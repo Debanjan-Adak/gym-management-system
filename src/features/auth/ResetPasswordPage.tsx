@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router'
 import { z } from 'zod'
 import { FullScreenMessage } from '@/components/shared/FullScreenMessage'
+import { FullScreenSpinner } from '@/components/shared/Spinner'
 import { Field, primaryBtn } from '@/components/shared/Field'
 import { supabase } from '@/lib/supabase/client'
 import { useAuth } from './AuthProvider'
@@ -20,7 +21,7 @@ export default function ResetPasswordPage() {
   const [serverError, setServerError] = useState<string | null>(null)
   const { register, handleSubmit, formState } = useForm<Values>({ resolver: zodResolver(schema) })
 
-  if (loading) return <FullScreenMessage title="Loading…" />
+  if (loading) return <FullScreenSpinner />
   if (!session) {
     return (
       <FullScreenMessage title="Link expired">
