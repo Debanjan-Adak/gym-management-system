@@ -1,0 +1,36 @@
+import path from 'node:path'
+import tailwindcss from '@tailwindcss/vite'
+import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vite'
+import { VitePWA } from 'vite-plugin-pwa'
+
+export default defineConfig({
+  resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
+  plugins: [
+    react(),
+    tailwindcss(),
+    VitePWA({
+      registerType: 'prompt',
+      includeAssets: ['favicon.svg'],
+      manifest: {
+        name: 'Gym Management',
+        short_name: 'Gym',
+        description: 'Gym management app',
+        start_url: '/',
+        display: 'standalone',
+        // Placeholder values; replace when brand colors are decided (see docs/UI.md).
+        theme_color: '#111111',
+        background_color: '#ffffff',
+        icons: [
+          { src: 'icons/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+        ],
+      },
+      workbox: {
+        // App shell only. Supabase API/auth responses are never cached by the service worker.
+        globPatterns: ['**/*.{js,css,html,svg,woff2}'],
+        navigateFallback: '/index.html',
+        navigateFallbackDenylist: [/^\/functions\//, /^\/rest\//, /^\/auth\//],
+      },
+    }),
+  ],
+})
