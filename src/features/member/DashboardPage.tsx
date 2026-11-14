@@ -1,4 +1,6 @@
+import { ArrivalVoteCard } from './ArrivalVoteCard'
 import { MembershipCard } from './MembershipCard'
+import { OccupancyCard } from './OccupancyCard'
 
 export default function DashboardPage() {
   return (
@@ -8,6 +10,8 @@ export default function DashboardPage() {
         <div className="col-span-2">
           <MembershipCard />
         </div>
+        <OccupancyCard />
+        <ArrivalVoteCard />
       </div>
     </>
   )

@@ -1,7 +1,9 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect } from 'react'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { supabase } from '@/lib/supabase/client'
 import type { Database } from '@/lib/supabase/database.types'
+import { todayIST } from './dates'
 
 export type Subscription = Database['public']['Tables']['subscriptions']['Row']
 
@@ -56,5 +58,75 @@ export function useMyPayments() {
       if (error) throw error
       return data
     },
+  })
+}
+
+// ---- Live occupancy (count only, never identities) ----
+export function useOccupancy() {
+  const queryClient = useQueryClient()
+  const query = useQuery({
+    queryKey: ['occupancy'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('occupancy_state')
+        .select('current_occupancy, updated_at')
+        .eq('id', 1)
+        .maybeSingle()
+      if (error) throw error
+      return data
+    },
+  })
+
+  useEffect(() => {
+    const channel = supabase
+      .channel('occupancy-state')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'occupancy_state' }, () => {
+        queryClient.invalidateQueries({ queryKey: ['occupancy'] })
+      })
+      .subscribe()
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [queryClient])
+
+  return query
+}
+
+// ---- Arrival vote: one per member per day (DB-enforced) ----
+export function useTodayVote() {
+  const userId = useUserId()
+  return useQuery({
+    queryKey: ['member', userId, 'arrival-vote', todayIST()],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('arrival_votes')
+        .select('id, expected_at, status')
+        .eq('member_user_id', userId)
+        .eq('arrival_date', todayIST())
+        .maybeSingle()
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+export function useSetVote() {
+  const userId = useUserId()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: { status: 'PLANNED' | 'CANCELLED'; time: string }) => {
+      const arrival_date = todayIST()
+      const { error } = await supabase.from('arrival_votes').upsert(
+        {
+          member_user_id: userId,
+          arrival_date,
+          status: input.status,
+          expected_at: `${arrival_date}T${input.time}:00+05:30`,
+        },
+        { onConflict: 'member_user_id,arrival_date' },
+      )
+      if (error) throw error
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['member', userId, 'arrival-vote'] }),
   })
 }

@@ -42,7 +42,7 @@ export const router = createBrowserRouter([
               { index: true, element: <Navigate to="dashboard" replace /> },
               { path: 'dashboard', lazy: async () => ({ Component: (await import('@/features/member/DashboardPage')).default }) },
               { path: 'membership', lazy: async () => ({ Component: (await import('@/features/member/MembershipPage')).default }) },
-              { path: 'occupancy', element: <NotAvailable title="Busy" /> },
+              { path: 'occupancy', lazy: async () => ({ Component: (await import('@/features/member/OccupancyPage')).default }) },
               { path: 'workouts', element: <NotAvailable title="Workouts" note="Trainer-submitted sessions and plans will appear here." /> },
               { path: 'more', lazy: async () => ({ Component: (await import('@/features/member/MorePage')).default }) },
               { path: 'notifications', element: <NotAvailable title="Notifications" /> },
