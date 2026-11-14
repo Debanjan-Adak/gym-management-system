@@ -12,8 +12,8 @@ Last updated: 14 Nov 2026 (Iteration 1, in progress).
 | Login, forgot password, reset password | Built |
 | Role-based routing and access screen | Built |
 | Member app: home, plan, busy, notifications, profile | Built |
-| Member app: my trainer | Built |
-| Member app: workouts, chat, community, complaints, attendance | Screens say "Not available yet" |
+| Member app: my trainer, complaints | Built |
+| Member app: workouts, chat, community, attendance | Screens say "Not available yet" |
 | Trainer, Reception, Owner areas | Placeholder only (sign-in works, then "not built yet") |
 | Registration by invitation, memberships, payments, attendance hardware, push | Not built in the app |
 
@@ -63,7 +63,10 @@ There is no public sign-up. Membership is by invitation only.
 | `/member/profile` | Your details, password reset, log out |
 | `/member/more` | Menu of the other screens and Log out |
 | `/member/trainer` | Your assigned trainer |
-| `/member/workouts`, `/member/attendance`, `/member/chat`, `/member/community`, `/member/complaints` | "Not available yet" |
+| `/member/complaints` | Your complaints and their status |
+| `/member/complaints/new` | Write a new complaint |
+| `/member/complaints/:id` | One complaint with its messages |
+| `/member/workouts`, `/member/attendance`, `/member/chat`, `/member/community` | "Not available yet" |
 
 ### Other roles
 
@@ -130,6 +133,12 @@ One vote per member per day, in Indian time.
 ### My trainer (`/member/trainer`)
 - Shows your assigned trainer's name, experience, bio and specializations. If none is assigned it says so and points you to the front desk.
 
+### Complaints (`/member/complaints`)
+- Lists your own complaints, newest first, with a status (Received, Under review, In progress, Resolved, Not accepted). The **+** button opens the new-complaint form. Tap a complaint to open it.
+- **New complaint:** choose what it is about (Equipment, Facility, Trainer, Staff, Management, Other), a title (3 to 100 characters) and what happened (10 to 2000 characters). A checkbox asks the owner to share it with other members after reviewing it; left unticked, the complaint stays private. **Send complaint** saves it as "Received" and opens it. You cannot publish a complaint to the community yourself.
+- **Complaint page:** the details, whether it is private, waiting for review or shared, and the message thread. **Send** adds your message. Names of other people are not shown, so on your own complaint anyone else is labelled "Gym team".
+- Voting on complaints and the community feed come with the Community screen.
+
 ### Notifications (`/member/notifications`)
 - Newest first. Unread items are bold with a dot.
 - **Mark read:** marks that notification as read. New notifications appear without reloading.
@@ -168,7 +177,7 @@ Everything goes straight to Supabase from the browser using the publishable key.
 
 **Finish Iteration 1 (member app)**
 - Workouts: see trainer-submitted sessions, confirm or dispute them, view workout plans.
-- Chat (with attachments), Community feed with voting, Complaints (create, comment, track), Attendance history.
+- Chat (with attachments), Community feed with voting, Attendance history.
 - Busy-time history chart.
 - PWA polish: install prompt, "update available" message, and offline testing.
 - An owner screen to set the gym capacity.
