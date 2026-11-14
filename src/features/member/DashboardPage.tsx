@@ -1,6 +1,7 @@
 import { ArrivalVoteCard } from './ArrivalVoteCard'
 import { MembershipCard } from './MembershipCard'
 import { OccupancyCard } from './OccupancyCard'
+import { UnreadTile } from './UnreadTile'
 
 export default function DashboardPage() {
   return (
@@ -12,6 +13,7 @@ export default function DashboardPage() {
         </div>
         <OccupancyCard />
         <ArrivalVoteCard />
+        <UnreadTile />
       </div>
     </>
   )

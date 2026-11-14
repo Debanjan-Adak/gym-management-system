@@ -130,3 +130,61 @@ export function useSetVote() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['member', userId, 'arrival-vote'] }),
   })
 }
+
+// ---- Notifications (own inbox; Realtime keeps it fresh) ----
+export function useNotifications() {
+  const userId = useUserId()
+  const queryClient = useQueryClient()
+  const query = useQuery({
+    queryKey: ['member', userId, 'notifications'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('notifications')
+        .select('id, title, body, read_at, created_at')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .limit(50)
+      if (error) throw error
+      return data
+    },
+  })
+
+  useEffect(() => {
+    const channel = supabase
+      .channel(`notifications-${userId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` }, () => {
+        queryClient.invalidateQueries({ queryKey: ['member', userId, 'notifications'] })
+      })
+      .subscribe()
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [queryClient, userId])
+
+  return query
+}
+
+export function useMarkRead() {
+  const userId = useUserId()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', id).eq('user_id', userId)
+      if (error) throw error
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['member', userId, 'notifications'] }),
+  })
+}
+
+// ---- Own profile (read-only in the app; contact changes go through the front desk) ----
+export function useMyProfile() {
+  const userId = useUserId()
+  return useQuery({
+    queryKey: ['member', userId, 'profile'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('profiles').select('full_name, email, phone').eq('id', userId).maybeSingle()
+      if (error) throw error
+      return data
+    },
+  })
+}
