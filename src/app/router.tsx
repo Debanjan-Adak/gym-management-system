@@ -14,7 +14,16 @@ export const router = createBrowserRouter([
   {
     element: <Root />,
     children: [
-      { path: '/', lazy: async () => ({ Component: (await import('@/dev/Preview')).default }) },
+      {
+        lazy: async () => ({ Component: (await import('@/features/public/PublicLayout')).default }),
+        children: [
+          { path: '/', lazy: async () => ({ Component: (await import('@/features/public/HomePage')).default }) },
+          { path: '/plans', lazy: async () => ({ Component: (await import('@/features/public/PlansPage')).default }) },
+          { path: '/trainers', lazy: async () => ({ Component: (await import('@/features/public/TrainersPage')).default }) },
+          { path: '/equipment', lazy: async () => ({ Component: (await import('@/features/public/EquipmentPage')).default }) },
+          { path: '/offers', lazy: async () => ({ Component: (await import('@/features/public/OffersPage')).default }) },
+        ],
+      },
       {
         element: <RedirectIfSignedIn />,
         children: [{ path: '/login', lazy: async () => ({ Component: (await import('@/features/auth/LoginPage')).default }) }],

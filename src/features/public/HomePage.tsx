@@ -1,0 +1,47 @@
+import { Link } from 'react-router'
+import { useGymProfile } from './api'
+
+const tiles = [
+  { to: '/plans', title: 'Membership plans', hint: 'Prices and durations' },
+  { to: '/trainers', title: 'Trainers', hint: 'Meet the team' },
+  { to: '/equipment', title: 'Equipment', hint: "What's on the floor" },
+  { to: '/offers', title: 'Offers', hint: 'Current deals' },
+]
+
+export default function HomePage() {
+  const { data: gym, isPending, isError } = useGymProfile()
+
+  if (isPending) return <div className="h-64 animate-pulse rounded-[var(--radius-lg)] bg-card" aria-busy="true" />
+  if (isError) return <p role="alert">Couldn't load the gym details. Please refresh.</p>
+
+  const contact = [gym?.public_phone, gym?.public_email].filter(Boolean)
+
+  return (
+    <div className="grid grid-cols-2 gap-[var(--tile-gap)]">
+      <section className="col-span-2 rounded-[var(--radius-lg)] bg-tile-paper p-6 text-tile-paper-fg">
+        <h1 className="text-5xl font-black leading-[0.95]">{gym?.gym_name ?? 'Welcome'}</h1>
+        {gym?.description && <p className="mt-4 max-w-prose">{gym.description}</p>}
+        {(gym?.address || gym?.city) && (
+          <p className="mt-4 text-sm opacity-70">{[gym.address, gym.city, gym.state, gym.postal_code].filter(Boolean).join(', ')}</p>
+        )}
+        {contact.length > 0 && <p className="mt-1 text-sm opacity-70">{contact.join(' · ')}</p>}
+      </section>
+
+      {tiles.map((t) => (
+        <Link key={t.to} to={t.to} className="flex min-h-32 flex-col justify-between rounded-[var(--radius-lg)] border bg-card p-4">
+          <span className="font-heading text-xl font-extrabold leading-tight">{t.title}</span>
+          <span className="text-sm text-muted-foreground">{t.hint}</span>
+        </Link>
+      ))}
+
+      <section className="col-span-2 flex items-center justify-between gap-4 rounded-[var(--radius-lg)] bg-accent p-5 text-accent-foreground">
+        <p className="font-semibold">Already a member?</p>
+        <Link to="/login" className="inline-flex min-h-12 items-center rounded-full bg-black px-5 text-sm font-semibold text-white">Log in</Link>
+      </section>
+
+      <p className="col-span-2 text-sm text-[var(--text-faint)]">
+        Membership is by invitation. Ask at the front desk to join.
+      </p>
+    </div>
+  )
+}
