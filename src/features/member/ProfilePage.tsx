@@ -1,20 +1,12 @@
-import { useState } from 'react'
 import { primaryBtn } from '@/components/shared/Field'
 import { useAuth } from '@/features/auth/AuthProvider'
-import { supabase } from '@/lib/supabase/client'
+import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm'
 import { useMyProfile } from './api'
 
 export default function ProfilePage() {
   const { data, isPending, isError } = useMyProfile()
   const { session, signOut } = useAuth()
-  const [resetSent, setResetSent] = useState(false)
   const email = data?.email ?? session?.user.email
-
-  const sendReset = async () => {
-    if (!email) return
-    await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` })
-    setResetSent(true)
-  }
 
   return (
     <>
@@ -35,12 +27,9 @@ export default function ProfilePage() {
       )}
       <p className="mt-3 text-sm text-muted-foreground">To change your details, ask at the front desk.</p>
 
-      <h2 className="mb-2 mt-8 text-xl font-extrabold">Password</h2>
-      {resetSent ? (
-        <p role="status" className="text-sm">A password reset link is on its way to your email.</p>
-      ) : (
-        <button onClick={sendReset} className="rounded-full border px-5 text-sm">Email me a reset link</button>
-      )}
+      <div className="mt-8">
+        <ChangePasswordForm />
+      </div>
 
       <button onClick={signOut} className={`${primaryBtn} mt-8 w-full`}>Log out</button>
     </>

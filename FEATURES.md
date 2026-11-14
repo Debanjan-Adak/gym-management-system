@@ -69,9 +69,9 @@ There is no public sign-up. Membership is by invitation only.
 
 | Route | Role | Current state |
 |---|---|---|
-| `/trainer/*` | TRAINER | Placeholder with a Log out button |
-| `/reception/*` | RECEPTIONIST | Placeholder with a Log out button |
-| `/owner/*` | OWNER | Placeholder with a Log out button |
+| `/trainer/*` | TRAINER | Placeholder: change password and Log out |
+| `/reception/*` | RECEPTIONIST | Placeholder: change password and Log out |
+| `/owner/*` | OWNER | Placeholder: change password and Log out |
 
 A signed-out visitor who opens a protected route goes to `/login`. A signed-in user who opens another role's area is sent to their own.
 
@@ -96,7 +96,7 @@ Read-only lists. Each shows a loading skeleton, a clear empty message if there i
 - **Forgot password?:** goes to `/forgot-password`.
 
 ### Forgot password (`/forgot-password`)
-- **Send reset link:** asks Supabase to email a reset link that returns to `/reset-password`. It always shows the same "If that email belongs to an account..." message, so nobody can learn whether an email has an account.
+- **Send reset link:** asks Supabase to email a reset link that returns to `/reset-password`. When sent it always shows the same "If that email belongs to an account..." message, so nobody can learn whether an email has an account. If Supabase is rate-limiting emails it says "Too many requests. Wait a few minutes..." instead. The link opens on the same host it was requested from (or `VITE_APP_URL` if set), so open it on the device that runs the app.
 - **Back to log in:** goes to `/login`.
 
 ### Reset password (`/reset-password`)
@@ -136,14 +136,14 @@ One vote per member per day, in Indian time.
 
 ### Profile (`/member/profile`)
 - Shows your name, email and phone (read-only; changes go through the front desk).
-- **Email me a reset link:** sends a password reset email to your address.
+- **Change password:** current password, new password (12+ characters), confirm. The server enforces its strength rules and shows its own message if the password is refused. **Forgot it? Email me a reset link** sends a reset email instead.
 - **Log out:** signs out and clears all locally cached account data.
 
 ### More (`/member/more`)
 - Links to Notifications, Attendance, My trainer, Chat, Community, Complaints and Profile, plus **Log out**.
 
 ### Trainer, Reception and Owner placeholders
-Show "Signed in. This area is not built yet." and a **Log out** button.
+Show who is signed in, a **Change password** form (same as the member Profile) and a **Log out** button. The rest of the area is not built yet.
 
 ## Cross-cutting behaviour
 
