@@ -552,6 +552,54 @@ export type Database = {
           },
         ]
       }
+      fingerprint_reservations: {
+        Row: {
+          created_at: string
+          device_id: string | null
+          enrolled_at: string | null
+          fingerprint_id: number
+          invitation_id: string
+          linked_at: string | null
+          linked_user_id: string | null
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          device_id?: string | null
+          enrolled_at?: string | null
+          fingerprint_id: number
+          invitation_id: string
+          linked_at?: string | null
+          linked_user_id?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          device_id?: string | null
+          enrolled_at?: string | null
+          fingerprint_id?: number
+          invitation_id?: string
+          linked_at?: string | null
+          linked_user_id?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fingerprint_reservations_device_id_fkey"
+            columns: ["device_id"]
+            isOneToOne: false
+            referencedRelation: "devices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fingerprint_reservations_invitation_id_fkey"
+            columns: ["invitation_id"]
+            isOneToOne: true
+            referencedRelation: "registration_invitations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       gym_posts: {
         Row: {
           audience: Database["public"]["Enums"]["post_audience"]
@@ -1840,7 +1888,26 @@ export type Database = {
         }[]
       }
       close_stale_sessions: { Args: never; Returns: number }
+      confirm_fingerprint_enrollment: {
+        Args: {
+          p_credential_hash: string
+          p_device_identifier: string
+          p_fingerprint_id: number
+        }
+        Returns: Json
+      }
+      create_post: {
+        Args: {
+          p_audience: Database["public"]["Enums"]["post_audience"]
+          p_body?: string
+          p_expires_at?: string
+          p_post_type: Database["public"]["Enums"]["gym_post_type"]
+          p_title: string
+        }
+        Returns: string
+      }
       delete_complaint: { Args: { p_complaint_id: string }; Returns: undefined }
+      delete_post: { Args: { p_post_id: string }; Returns: undefined }
       device_heartbeat: {
         Args: { p_credential_hash: string; p_device_identifier: string }
         Returns: Json
@@ -1853,6 +1920,10 @@ export type Database = {
         }[]
       }
       gym_capacity: { Args: never; Returns: number }
+      link_fingerprint_now: {
+        Args: { p_invitation_id: string }
+        Returns: boolean
+      }
       list_device_mappings: {
         Args: never
         Returns: {
@@ -1879,6 +1950,47 @@ export type Database = {
           status: Database["public"]["Enums"]["device_status"]
         }[]
       }
+      list_fingerprint_reservations: {
+        Args: never
+        Returns: {
+          created_at: string
+          enrolled_at: string
+          fingerprint_id: number
+          intended_name: string
+          invitation_id: string
+          linked_at: string
+          status: string
+        }[]
+      }
+      list_posts: {
+        Args: { p_limit?: number }
+        Returns: {
+          audience: Database["public"]["Enums"]["post_audience"]
+          author_label: string
+          body: string
+          expires_at: string
+          i_voted: boolean
+          id: string
+          post_type: Database["public"]["Enums"]["gym_post_type"]
+          published_at: string
+          title: string
+          vote_count: number
+        }[]
+      }
+      moderate_post: {
+        Args: { p_action: string; p_post_id: string }
+        Returns: undefined
+      }
+      my_posts: {
+        Args: never
+        Returns: {
+          created_at: string
+          id: string
+          post_type: Database["public"]["Enums"]["gym_post_type"]
+          status: Database["public"]["Enums"]["post_status"]
+          title: string
+        }[]
+      }
       my_trainer: {
         Args: never
         Returns: {
@@ -1888,6 +2000,10 @@ export type Database = {
           public_avatar_path: string
           specializations: string[]
         }[]
+      }
+      next_fingerprint_enrollment: {
+        Args: { p_credential_hash: string; p_device_identifier: string }
+        Returns: Json
       }
       process_attendance_event: {
         Args: {
@@ -1906,6 +2022,7 @@ export type Database = {
         Args: { p_identifier: string; p_name: string }
         Returns: Json
       }
+      reserve_fingerprint_id: { Args: { p_token_hash: string }; Returns: Json }
       review_community_request: {
         Args: { p_approve: boolean; p_complaint_id: string }
         Returns: undefined

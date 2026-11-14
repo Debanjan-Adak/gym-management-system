@@ -5,7 +5,7 @@ import { QueryList } from '@/components/shared/QueryState'
 import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm'
 import { formatDate, formatDays, formatINR } from '@/lib/format'
 import { CapacityForm } from './CapacityForm'
-import { useAllPlans, useDirectory, useEquipmentAndIssues, useGymSettings, useRegistrations, useSetIssueStatus, useStaff } from './api'
+import { useAllPlans, useDirectory, useEquipmentAndIssues, useGymSettings, useSetIssueStatus, useStaff } from './api'
 
 const chip = 'shrink-0 rounded-full bg-secondary px-3 py-1 text-xs'
 const card = 'rounded-[var(--radius-lg)] border bg-card p-4'
@@ -51,30 +51,6 @@ export function TeamPage() {
                 </li>
               )
             })}
-          </ul>
-        )}
-      </QueryList>
-    </>
-  )
-}
-
-export function RegistrationsPage() {
-  const query = useRegistrations()
-  return (
-    <>
-      <h1 className="mb-4 text-4xl font-black">Registrations</h1>
-      <QueryList query={query} emptyTitle="No registration requests">
-        {(rows) => (
-          <ul className="flex flex-col gap-[var(--tile-gap)]">
-            {rows.map((r) => (
-              <li key={r.id} className={`${card} flex items-center justify-between gap-3`}>
-                <div className="min-w-0">
-                  <p className="truncate font-semibold">{r.full_name}</p>
-                  <p className="text-xs text-muted-foreground">{r.registration_type === 'TRAINER' ? 'Trainer' : 'Member'} · {formatDate(r.submitted_at)}</p>
-                </div>
-                <span className={chip}>{r.status === 'PENDING_REVIEW' ? 'To review' : r.status === 'APPROVED' ? 'Approved' : 'Rejected'}</span>
-              </li>
-            ))}
           </ul>
         )}
       </QueryList>

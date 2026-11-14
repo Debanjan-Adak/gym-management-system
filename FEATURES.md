@@ -18,6 +18,7 @@ Last updated: 14 Nov 2026 (Iteration 1, in progress).
 | Owner area: overview, lists, complaints, capacity, plans, equipment, public profile | Built (payments, registrations and staff editing not yet) |
 | Fingerprint device endpoint (tap in, tap out), 12-hour auto-exit, trainer presence, attendance screens, device mock | Built and tested end to end (not yet tried with the real device) |
 | Owner forecast of expected arrivals by hour | Built |
+| New-member registration: invitation, form with fingerprint ID, review, account creation, automatic fingerprint link | Built (staff screens not yet tried signed in; the original server functions behind them are unreviewed) |
 | Trainer and Reception areas | Placeholder only (sign-in, change password, log out) |
 | Registration by invitation, memberships, payments, attendance hardware, push | Not built in the app |
 
@@ -160,6 +161,8 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 | `components/shared/RowLink.tsx` | A menu row with an icon, a label and a chevron |
 | `lib/toast.ts` | Where pop-up messages are queued from anywhere in the app |
 | `lib/occupancy.ts` | The Quiet / Moderate / Busy / Full levels and their colors |
+| `lib/app-url.ts` | The address used inside links and QR codes (set `VITE_APP_URL` for phones) |
+| `lib/supabase/functions.ts` | Calls the server functions, with or without the signed-in user |
 | `lib/utils.ts` | Small helper from shadcn |
 | `components/ui/button.tsx` | shadcn button |
 | `components/shared/Field.tsx` | Form pieces: labelled input, text area, dropdown and tick box (each with its error message), and the main button style |
@@ -232,7 +235,7 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 | `ComplaintDetailPage.tsx` | One complaint, messages and reply box |
 | `ManageComplaint.tsx` | Status picker, the share / keep-private buttons, and the two-step delete |
 | `MorePage.tsx` | Owner menu and Log out |
-| `SmallPages.tsx` | Team, Registrations, Equipment (with issue status), Plans, Gym settings and Account screens |
+| `SmallPages.tsx` | Team, Equipment (with issue status), Plans, Gym settings and Account screens |
 | `PlanEditPage.tsx` | Create or edit a plan |
 | `EquipmentEditPage.tsx` | Add or edit equipment |
 | `PublicProfilePage.tsx` | Edit the public gym profile |
@@ -240,6 +243,14 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 | `AttendancePage.tsx` | Attendance screen: visits, fingerprint log, devices tabs |
 | `DevicesPanel.tsx` | Register devices and link fingerprints to members |
 | `ForecastPanel.tsx` | The expected-arrivals forecast by hour |
+| `InvitationsPage.tsx` | Create invitation links and QR codes |
+| `RegistrationsPage.tsx` | Review registrations, create accounts, link fingerprints |
+
+**New-member form (`src/features/registration/`)**
+
+| File | What it does |
+|---|---|
+| `RegisterPage.tsx` | The public form opened from an invitation: shows the fingerprint ID, collects name, email and phone, and submits for review |
 
 **Trainer and Reception placeholders (`src/features/areas/`)**
 
@@ -251,6 +262,33 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 **Kept on your computer only (not pushed)**
 
 `CLAUDE.md`, `DESIGN.md`, `PRODUCT.md`, `TODO.md`, `docs/`, `design/`, the master specification, `.claude/` and `.env.local` are ignored by git on purpose.
+
+## New-member registration and fingerprint IDs
+
+**The flow**
+1. **Invite.** The owner opens More > Invitations, enters the new member's name and an email or phone, and picks how long the link works (1 hour, 1 day or 7 days). The app shows a link and a QR code **once**.
+2. **The member opens the form** (`/register/<token>`). The form asks the server for a **fingerprint ID** and shows it in a large tile: "Your fingerprint ID: 23". The name and email are prefilled from the invitation. Refreshing the form shows the same number.
+3. **Enroll the finger.** Staff enroll the member's finger on the reader under that number. The reader reports it to the server (see `hardware/README.md`, section 8b). The Registrations screen then shows "Finger enrolled".
+4. **The member submits** the form. Nothing is created yet; it waits for review.
+5. **Staff approve** on Owner > More > Registrations (or reject with a reason), then press **Create account**. The server creates the login, gives the member role and emails a password-setup link.
+6. **The fingerprint links itself.** When the account is created, the ID is linked to the new member automatically, and the very next tap at the door is recorded as theirs. This works in either order: if the finger is enrolled after the account exists, it links the moment the reader reports it. A **Link fingerprint now** button covers the rare case where it did not run.
+
+**How the IDs stay unique**
+- Fingerprint IDs come from a database counter. Two people opening the form at the same instant always get different numbers. This was tested with 10 forms opened in parallel: IDs 21 to 30, all different and in order.
+- A number is **never reused**. If a registration is never approved, rejected, or abandoned, its number stays taken and the counter keeps moving up, so a later member can never collide with it. Gaps in the sequence are normal.
+- One number per invitation. Refreshing or reopening the form returns the same number and does not use up a new one.
+- The counter started after the highest ID already linked (the 20 demo members use 1 to 20), so the first real new member gets 21.
+- The reader must enroll the number the form shows (or the next waiting number from the server). If it enrolled a number the server never handed out, the server refuses it.
+
+**Screens**
+- **Invitations:** a form (name, email, phone, link duration) and a list of recent invitations with their state (Waiting, Used, Cancelled).
+- **Registrations:** each request shows the applicant, whether it is to review, approved or rejected, whether the account exists, and the fingerprint ID with its state (Waiting for finger, Finger enrolled, Linked). **Approve** and **Reject** (with a short reason, not shown to the applicant) appear while it is waiting. After approval, **Create account**, then **Link fingerprint now** if needed.
+
+**Limits today**
+- Only member invitations are supported in the form. Trainer sign-up is handled by the owner another way.
+- An email is required, because the password-setup link is sent by email. Supabase's built-in email sender allows very few emails, so creating many accounts quickly can hit its limit.
+- Approving does not create the account by itself: that is a second button on purpose.
+- The server functions that approve, reject and create accounts were written earlier and have not been through the safety review the spec asks for.
 
 ## Hardware device API (fingerprint entry device)
 
@@ -322,6 +360,7 @@ There are four gym roles: `OWNER`, `RECEPTIONIST`, `TRAINER`, `MEMBER`. A role c
 | `/equipment` | Public equipment grouped by category; maintenance items are flagged |
 | `/offers` | Published public offers that have not expired |
 | `/login` | Email and password sign-in (signed-in users are sent to their area) |
+| `/register/:token` | The new-member form, opened from an invitation link or QR code |
 | `/forgot-password` | Request a password reset email |
 | `/reset-password` | Set a new password from the emailed link |
 | `/no-access` | Shown to signed-in users with no active role |
@@ -367,7 +406,8 @@ There is no public sign-up. Membership is by invitation only.
 | `/owner/attendance` | Visits, fingerprint log and devices |
 | `/owner/more` | Menu plus Log out |
 | `/owner/team` | Staff accounts and roles |
-| `/owner/registrations` | Registration requests |
+| `/owner/invitations` | Create invitation links and QR codes for new members |
+| `/owner/registrations` | Review registration requests, create accounts, link fingerprints |
 | `/owner/equipment` | Equipment list and reported issues |
 | `/owner/equipment/new` | Add equipment |
 | `/owner/equipment/:id` | Edit one piece of equipment |
@@ -471,7 +511,7 @@ Owners log in on the same `/login` page and land on `/owner/dashboard`. The bott
   - **Expected today:** the forecast. How many members said they plan to come today, the busiest hour, and one row per hour with the number planned and **about what percent of the gym's capacity** that is, with a bar. Trainers carry a Trainer tag, and a visit closed after 12 hours without a tap-out says so.
   - **Fingerprint log:** every tap the device sent, as IN or OUT, with the device time, which device, the fingerprint ID and the person it belongs to. Taps that could not be used are listed too, marked Rejected with the reason.
   - **Devices:** register a device (the owner gets a secret shown **once**, with a Copy button), see each device's last-seen time and last event number, link a fingerprint ID to a member or trainer (and remove a link).
-- **More:** Attendance and devices, Team, Registrations, Equipment and issues, Membership plans, Gym settings, Public profile, Account and password, and **Log out**.
+- **More:** Attendance and devices, Team, Invitations, Registrations, Equipment and issues, Membership plans, Gym settings, Public profile, Account and password, and **Log out**.
 - **Gym settings:** shows capacity, time zone and currency. The **capacity** box (1 to 10,000) with **Set capacity** or **Update capacity** saves it; this also creates the settings row the first time. Once set, members see a busy level (Quiet, Moderate, Busy, Full). If it has never been set, the screen says so. Time zone and currency are display only.
 - **Account:** the change-password form.
 

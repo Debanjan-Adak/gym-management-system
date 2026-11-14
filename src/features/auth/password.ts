@@ -1,8 +1,6 @@
+import { appUrl } from '@/lib/app-url'
 import { supabase } from '@/lib/supabase/client'
 
-// Base URL used inside emailed links. Set VITE_APP_URL when testing from a phone or in production;
-// it must also be allow-listed in Supabase Auth > URL Configuration. Defaults to the current origin.
-const appUrl = (import.meta.env.VITE_APP_URL || window.location.origin).replace(/\/$/, '')
 
 export type ResetResult = 'sent' | 'rate_limited' | 'failed'
 

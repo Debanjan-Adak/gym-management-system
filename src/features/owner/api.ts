@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase/client'
+import { callFunction } from '@/lib/supabase/functions'
 import { useRealtimeInvalidate } from '@/lib/supabase/realtime'
 import type { Database } from '@/lib/supabase/database.types'
 import { todayIST } from '../member/dates'
@@ -122,7 +123,7 @@ export function useRegistrations() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('registration_requests')
-        .select('id, registration_type, full_name, status, provisioning_status, submitted_at')
+        .select('id, invitation_id, registration_type, full_name, email, status, provisioning_status, rejection_reason, submitted_at')
         .order('submitted_at', { ascending: false })
         .limit(100)
       if (error) throw error
@@ -409,5 +410,82 @@ export function useDeleteComplaint(id: string) {
       if (error) throw error
     },
     onSuccess: refresh,
+  })
+}
+
+
+// ---- Registration: invitations, review, account creation, fingerprint link ----
+type Reply<T = unknown> = { success: boolean; error?: string; data?: T }
+
+export function useInvitations() {
+  return useQuery({
+    queryKey: ['owner', 'invitations'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('registration_invitations')
+        .select('id, registration_type, intended_name, status, expires_at, created_at')
+        .order('created_at', { ascending: false })
+        .limit(50)
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+export function useCreateInvitation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (v: { name: string; email: string; phone: string; minutes: number }) => {
+      const r = await callFunction<Reply<{ token: string }>>('registration-invitations', {
+        asUser: true,
+        body: { registration_type: 'MEMBER', intended_name: v.name, intended_email: v.email, intended_phone: v.phone, expires_in_minutes: v.minutes },
+      })
+      if (!r.data.success || !r.data.data) throw new Error(r.data.error ?? 'failed')
+      return r.data.data.token
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['owner', 'invitations'] }),
+  })
+}
+
+export function useReservations() {
+  return useQuery({
+    queryKey: ['owner', 'reservations'],
+    refetchInterval: 10_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('list_fingerprint_reservations')
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+function useRegistrationAction<V>(run: (v: V) => Promise<Reply>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (v: V) => {
+      const r = await run(v)
+      if (!r.success) throw new Error(r.error ?? 'failed')
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['owner'] }),
+  })
+}
+
+export const useDecideRegistration = () =>
+  useRegistrationAction((v: { id: string; decision: 'APPROVE' | 'REJECT'; reason?: string }) =>
+    callFunction<Reply>('registration-decision', { asUser: true, body: { request_id: v.id, decision: v.decision, rejection_reason: v.reason ?? '' } }).then((r) => r.data),
+  )
+
+export const useCreateAccount = () =>
+  useRegistrationAction((id: string) => callFunction<Reply>('registration-provision', { asUser: true, body: { request_id: id } }).then((r) => r.data))
+
+export function useLinkFingerprintNow() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (invitationId: string) => {
+      const { data, error } = await supabase.rpc('link_fingerprint_now', { p_invitation_id: invitationId })
+      if (error) throw error
+      if (!data) throw new Error('not ready')
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['owner'] }),
   })
 }
