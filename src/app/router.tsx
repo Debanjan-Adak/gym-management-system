@@ -68,7 +68,27 @@ export const router = createBrowserRouter([
       },
       {
         element: <RequireRole role="OWNER" />,
-        children: [{ path: '/owner/*', lazy: async () => ({ Component: (await import('@/features/areas/owner')).default }) }],
+        children: [
+          {
+            path: '/owner',
+            lazy: async () => ({ Component: (await import('@/features/owner/OwnerLayout')).default }),
+            children: [
+              { index: true, element: <Navigate to="dashboard" replace /> },
+              { path: 'dashboard', lazy: async () => ({ Component: (await import('@/features/owner/DashboardPage')).default }) },
+              { path: 'members', lazy: async () => ({ Component: (await import('@/features/owner/MembersPage')).default }) },
+              { path: 'payments', lazy: async () => ({ Component: (await import('@/features/owner/PaymentsPage')).default }) },
+              { path: 'complaints', lazy: async () => ({ Component: (await import('@/features/owner/ComplaintsPage')).default }) },
+              { path: 'complaints/:id', lazy: async () => ({ Component: (await import('@/features/owner/ComplaintDetailPage')).default }) },
+              { path: 'more', lazy: async () => ({ Component: (await import('@/features/owner/MorePage')).default }) },
+              { path: 'team', lazy: async () => ({ Component: (await import('@/features/owner/SmallPages')).TeamPage }) },
+              { path: 'registrations', lazy: async () => ({ Component: (await import('@/features/owner/SmallPages')).RegistrationsPage }) },
+              { path: 'equipment', lazy: async () => ({ Component: (await import('@/features/owner/SmallPages')).EquipmentPage }) },
+              { path: 'plans', lazy: async () => ({ Component: (await import('@/features/owner/SmallPages')).PlansPage }) },
+              { path: 'settings', lazy: async () => ({ Component: (await import('@/features/owner/SmallPages')).SettingsPage }) },
+              { path: 'account', lazy: async () => ({ Component: (await import('@/features/owner/SmallPages')).AccountPage }) },
+            ],
+          },
+        ],
       },
       { path: '*', element: <Navigate to="/" replace /> },
     ],

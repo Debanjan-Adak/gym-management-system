@@ -14,7 +14,8 @@ Last updated: 14 Nov 2026 (Iteration 1, in progress).
 | Member app: home, plan, busy, notifications, profile | Built |
 | Member app: my trainer, complaints | Built |
 | Member app: workouts, chat, community, attendance | Screens say "Not available yet" |
-| Trainer, Reception, Owner areas | Placeholder only (sign-in works, then "not built yet") |
+| Owner area: overview and read-only screens, complaint replies | Built (no editing yet) |
+| Trainer and Reception areas | Placeholder only (sign-in, change password, log out) |
 | Registration by invitation, memberships, payments, attendance hardware, push | Not built in the app |
 
 ## Running it
@@ -27,6 +28,65 @@ npm run build                   # type-check + production build
 ```
 
 `.env.local` needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. Only the publishable key is ever used in the browser. The service-role key must never be added to this app.
+
+## Folder structure
+
+```
+gym-management-system/
+├── src/                          FRONTEND (React + TypeScript), everything the browser runs
+│   ├── main.tsx                  App entry: query client, then <App />
+│   ├── App.tsx                   Wraps the router in the sign-in provider
+│   ├── index.css                 Tailwind setup and mobile base styles
+│   ├── app/
+│   │   └── router.tsx            Every route, and which screens load lazily
+│   ├── styles/
+│   │   └── tokens.css            Colors, fonts, radii: change the look here
+│   ├── lib/
+│   │   ├── supabase/
+│   │   │   ├── client.ts         The one Supabase connection (publishable key only)
+│   │   │   └── database.types.ts Generated from the live database (do not edit by hand)
+│   │   ├── query-client.ts       Data-fetching cache settings
+│   │   ├── format.ts             Rupee and date formatting
+│   │   └── utils.ts              Small shared helper (from shadcn)
+│   ├── components/
+│   │   ├── ui/                   shadcn base components
+│   │   └── shared/               Reusable pieces: form field, list states, offline banner,
+│   │                             swipe and pull-to-refresh, "not available yet" block
+│   └── features/                 One folder per area of the app
+│       ├── auth/                 Sign-in session, login, forgot/reset password, change password,
+│       │                         role routing and guards
+│       ├── public/               Home, plans, trainers, equipment, offers (no login)
+│       ├── member/               Member app (home, plan, busy, notifications, profile, trainer)
+│       │   └── complaints/       Member complaints
+│       ├── owner/                Owner app (overview, members, payments, complaints, more...)
+│       └── areas/                Placeholders for trainer and reception, not built yet
+├── supabase/                     BACKEND (database) files kept in this repo
+│   └── migrations/               SQL changes made to the database, in order
+├── public/                       Static files: icons, favicon (the installable-app assets)
+├── index.html                    Page shell
+├── vite.config.ts                Build setup, including the installable-app (PWA) settings
+├── package.json                  Dependencies and the npm commands
+├── .env.example                  Names of the settings you need in your own .env.local
+├── FEATURES.md                   This file
+└── tsconfig*.json, components.json, .oxlintrc.json   Tooling settings
+```
+
+### Where the backend lives
+- **The backend is Supabase, hosted online** (project `gym-management-dev`). It is not a server inside this repo. It provides the database, sign-in, access rules (row level security), live updates, file storage and the Edge Functions.
+- **In this repo:** only `supabase/migrations/`, the SQL for database changes made from here. The current one adds three read-only helper functions for members.
+- **Not in this repo:** the original database tables and access rules (created earlier directly in Supabase), and the source code of the deployed Edge Functions (registration and public-info functions). That code was written on a teammate's machine. To change them, get the source from that teammate or download it with the Supabase CLI.
+- **The frontend talks to the backend directly** from the browser, using the publishable key in `.env.local`. There is no separate API server.
+
+### Where to find things
+| I want to change... | Look in |
+|---|---|
+| A route or which screen opens | `src/app/router.tsx` |
+| What a member screen shows | `src/features/member/` |
+| What an owner screen shows | `src/features/owner/` |
+| Colors, fonts, rounding | `src/styles/tokens.css` |
+| How data is loaded for a screen | the `api.ts` file next to that screen |
+| Who can see or change data | Supabase access rules (database policies), not the frontend |
+| The database structure | Supabase dashboard, plus `supabase/migrations/` for changes made here |
 
 ## Roles
 
@@ -74,7 +134,24 @@ There is no public sign-up. Membership is by invitation only.
 |---|---|---|
 | `/trainer/*` | TRAINER | Placeholder: change password and Log out |
 | `/reception/*` | RECEPTIONIST | Placeholder: change password and Log out |
-| `/owner/*` | OWNER | Placeholder: change password and Log out |
+
+### Owner (requires an active OWNER role)
+
+| Route | Screen |
+|---|---|
+| `/owner` | Redirects to `/owner/dashboard` |
+| `/owner/dashboard` | Overview of the whole gym |
+| `/owner/members` | Every member with their latest membership |
+| `/owner/payments` | The last 100 payments |
+| `/owner/complaints` | Every complaint, with who sent it |
+| `/owner/complaints/:id` | One complaint, its messages, and a reply box |
+| `/owner/more` | Menu plus Log out |
+| `/owner/team` | Staff accounts and roles |
+| `/owner/registrations` | Registration requests |
+| `/owner/equipment` | Equipment list and reported issues |
+| `/owner/plans` | All membership plans, including inactive ones |
+| `/owner/settings` | Gym capacity, time zone, currency |
+| `/owner/account` | Change password |
 
 A signed-out visitor who opens a protected route goes to `/login`. A signed-in user who opens another role's area is sent to their own.
 
@@ -151,8 +228,18 @@ One vote per member per day, in Indian time.
 ### More (`/member/more`)
 - Links to Notifications, Attendance, My trainer, Chat, Community, Complaints and Profile, plus **Log out**.
 
-### Trainer, Reception and Owner placeholders
-Show who is signed in, a **Change password** form (same as the member Profile) and a **Log out** button. The rest of the area is not built yet.
+### Owner screens
+Owners log in on the same `/login` page and land on `/owner/dashboard`. The bottom bar is icon-only: Overview, Members, Payments, Complaints, More. Everything here is **read-only**, except replying to complaints.
+- **Overview:** tiles for people in the gym now (and capacity), members and trainers, active memberships (and how many end within 7 days), revenue over the last 30 days, open complaints, registrations to review, open equipment issues and active plans. Each tile opens its list. Below are the five latest complaints. A tile shows an em dash if its number could not be loaded.
+- **Members:** each member with their latest plan, its status and end date, and a Suspended marker if their role is suspended.
+- **Payments:** amount, who paid, method, date and Paid / Pending / Failed.
+- **Complaints:** all complaints with category, whether private, asked-to-share or shared, who sent it and the date. Opening one shows the full text and the message thread. **Send reply** adds a message the member can read. The status of a complaint cannot be changed yet, and the owner cannot publish one to members yet; both need a database change that has not been made.
+- **More:** Team, Registrations, Equipment and issues, Membership plans, Gym settings, Account and password, and **Log out**.
+- **Gym settings:** shows capacity, time zone and currency. Today the settings row does not exist, so it says capacity is not set and members see no busy level. Creating it needs a database change.
+- **Account:** the change-password form.
+
+### Trainer and Reception placeholders
+Show who is signed in, a **Change password** form and a **Log out** button. The rest of those areas is not built yet.
 
 ## Cross-cutting behaviour
 
@@ -187,7 +274,8 @@ Everything goes straight to Supabase from the browser using the publishable key.
 - Registration by invitation and staff management (invitation links and QR, review queue, approve or reject, account creation, staff roles and suspension). Existing registration functions need a safety review first.
 - Memberships and offline payments: create, renew, freeze, cancel, record payments, refunds, expiry and renewal reminders.
 - Trainer area: clients, appointments, workout sessions and plans, certificates, targets.
-- Reception and Owner areas: dashboards, members, payments, complaints, equipment, public profile, analytics.
+- Reception area: the whole front-desk workflow.
+- Owner area, the write side: change complaint status and share complaints, create and edit plans, record payments, approve registrations, edit gym settings, equipment and the public profile, analytics.
 - Attendance from the fingerprint device: secure event intake, occupancy updates, manual corrections.
 - Push notifications.
 - AI features: workout plan generation, owner analysis, complaint summaries.

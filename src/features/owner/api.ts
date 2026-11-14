@@ -1,0 +1,167 @@
+import { useQuery } from '@tanstack/react-query'
+import { supabase } from '@/lib/supabase/client'
+import { todayIST } from '../member/dates'
+
+// Owner reads. The database policies decide what an owner may see; nothing here is a security boundary.
+
+const OPEN_COMPLAINTS = ['SUBMITTED', 'UNDER_REVIEW', 'IN_PROGRESS'] as const
+const OPEN_ISSUES = ['OPEN', 'IN_PROGRESS'] as const
+
+const count = async (q: PromiseLike<{ count: number | null; error: unknown }>) => {
+  const { count: n, error } = await q
+  return error ? null : (n ?? 0) // null = could not load, shown as an em dash
+}
+
+function plusDays(date: string, days: number) {
+  const d = new Date(`${date}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + days)
+  return d.toISOString().slice(0, 10)
+}
+
+export function useOverview() {
+  return useQuery({
+    queryKey: ['owner', 'overview'],
+    queryFn: async () => {
+      const today = todayIST()
+      const since = new Date(Date.now() - 30 * 86_400_000).toISOString()
+      const head = { count: 'exact', head: true } as const
+      const [members, trainers, activeSubs, expiring, pendingRegs, openComplaints, openIssues, plans, occupancy, capacity, revenue] =
+        await Promise.all([
+          count(supabase.from('user_roles').select('id', head).eq('role', 'MEMBER').eq('status', 'ACTIVE')),
+          count(supabase.from('user_roles').select('id', head).eq('role', 'TRAINER').eq('status', 'ACTIVE')),
+          count(supabase.from('subscriptions').select('id', head).in('status', ['ACTIVE', 'FROZEN'])),
+          count(supabase.from('subscriptions').select('id', head).eq('status', 'ACTIVE').lte('end_date', plusDays(today, 7)).gte('end_date', today)),
+          count(supabase.from('registration_requests').select('id', head).eq('status', 'PENDING_REVIEW')),
+          count(supabase.from('complaints').select('id', head).in('status', [...OPEN_COMPLAINTS])),
+          count(supabase.from('equipment_issues').select('id', head).in('status', [...OPEN_ISSUES])),
+          count(supabase.from('membership_plans').select('id', head).eq('is_active', true)),
+          supabase.from('occupancy_state').select('current_occupancy').eq('id', 1).maybeSingle().then((r) => r.data?.current_occupancy ?? null),
+          supabase.from('gym_settings').select('max_capacity').eq('id', 1).maybeSingle().then((r) => r.data?.max_capacity ?? null),
+          supabase.from('payments').select('amount').eq('status', 'SUCCESS').gte('paid_at', since).then((r) => (r.error ? null : r.data.reduce((s, p) => s + Number(p.amount), 0))),
+        ])
+      return { members, trainers, activeSubs, expiring, pendingRegs, openComplaints, openIssues, plans, occupancy, capacity, revenue }
+    },
+  })
+}
+
+/** id -> person, for labelling rows. Owners and receptionists can read every profile. */
+export function useDirectory() {
+  return useQuery({
+    queryKey: ['owner', 'directory'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('profiles').select('id, full_name, email, phone')
+      if (error) throw error
+      return new Map(data.map((p) => [p.id, p]))
+    },
+  })
+}
+
+export function useAllComplaints() {
+  return useQuery({
+    queryKey: ['owner', 'complaints'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('complaints')
+        .select('id, category, title, status, visibility, priority, created_by, created_at')
+        .order('created_at', { ascending: false })
+        .limit(200)
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+export function useMembers() {
+  return useQuery({
+    queryKey: ['owner', 'members'],
+    queryFn: async () => {
+      const [roles, subs] = await Promise.all([
+        supabase.from('user_roles').select('user_id, role, status'),
+        supabase.from('subscriptions').select('member_user_id, plan_name_snapshot, status, end_date, created_at').order('created_at', { ascending: false }),
+      ])
+      if (roles.error) throw roles.error
+      if (subs.error) throw subs.error
+      const latest = new Map<string, (typeof subs.data)[number]>()
+      for (const s of subs.data) if (!latest.has(s.member_user_id)) latest.set(s.member_user_id, s)
+      return roles.data.filter((r) => r.role === 'MEMBER').map((r) => ({ ...r, subscription: latest.get(r.user_id) ?? null }))
+    },
+  })
+}
+
+export function useStaff() {
+  return useQuery({
+    queryKey: ['owner', 'staff'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('user_roles').select('user_id, role, status, created_at').neq('role', 'MEMBER')
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+export function usePayments() {
+  return useQuery({
+    queryKey: ['owner', 'payments'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('payments')
+        .select('id, member_user_id, amount, payment_method, status, paid_at, created_at, provider_reference')
+        .order('created_at', { ascending: false })
+        .limit(100)
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+export function useRegistrations() {
+  return useQuery({
+    queryKey: ['owner', 'registrations'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('registration_requests')
+        .select('id, registration_type, full_name, status, provisioning_status, submitted_at')
+        .order('submitted_at', { ascending: false })
+        .limit(100)
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+export function useEquipmentAndIssues() {
+  return useQuery({
+    queryKey: ['owner', 'equipment'],
+    queryFn: async () => {
+      const [eq, issues] = await Promise.all([
+        supabase.from('equipment').select('id, name, category, status, is_public').order('name'),
+        supabase.from('equipment_issues').select('id, title, priority, status, created_at').order('created_at', { ascending: false }).limit(50),
+      ])
+      if (eq.error) throw eq.error
+      if (issues.error) throw issues.error
+      return { equipment: eq.data, issues: issues.data }
+    },
+  })
+}
+
+export function useAllPlans() {
+  return useQuery({
+    queryKey: ['owner', 'plans'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('membership_plans').select('id, name, duration_days, price, is_active').order('price')
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+export function useGymSettings() {
+  return useQuery({
+    queryKey: ['owner', 'settings'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('gym_settings').select('max_capacity, timezone, currency_code').eq('id', 1).maybeSingle()
+      if (error) throw error
+      return data
+    },
+  })
+}
