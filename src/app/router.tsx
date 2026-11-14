@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate, Outlet } from 'react-router'
 import { NotAvailable } from '@/components/shared/NotAvailable'
+import { NotFoundPage, RouteError } from '@/components/shared/ErrorPages'
 import { OfflineBanner } from '@/components/shared/OfflineBanner'
 import { RedirectIfSignedIn, RequireRole } from '@/features/auth/guards'
 
@@ -14,6 +15,7 @@ const Root = () => (
 export const router = createBrowserRouter([
   {
     element: <Root />,
+    errorElement: <RouteError />,
     children: [
       {
         lazy: async () => ({ Component: (await import('@/features/public/PublicLayout')).default }),
@@ -96,7 +98,7 @@ export const router = createBrowserRouter([
           },
         ],
       },
-      { path: '*', element: <Navigate to="/" replace /> },
+      { path: '*', element: <NotFoundPage /> },
     ],
   },
 ])

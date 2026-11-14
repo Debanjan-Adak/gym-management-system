@@ -142,6 +142,7 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 | File | What it does |
 |---|---|
 | `lib/supabase/client.ts` | The Supabase connection (publishable key only) |
+| `lib/supabase/realtime.ts` | Live-update helper: gives every subscription its own channel so two screens can listen to the same table safely |
 | `lib/supabase/database.types.ts` | Database types generated from the live project (do not edit by hand) |
 | `lib/query-client.ts` | Data-fetching cache settings |
 | `lib/format.ts` | Rupee, date and day-count formatting |
@@ -153,6 +154,7 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 | `components/shared/NotAvailable.tsx` | The "Not available yet" block |
 | `components/shared/OfflineBanner.tsx` | The "You are offline" bar |
 | `components/shared/GestureShell.tsx` | Swipe left to go back, pull down to refresh |
+| `components/shared/ErrorPages.tsx` | The custom 404 page, and the "Something went wrong" page shown if a screen breaks (with Reload and Go home) |
 
 **Sign-in and roles (`src/features/auth/`)**
 
@@ -305,7 +307,7 @@ There are four gym roles: `OWNER`, `RECEPTIONIST`, `TRAINER`, `MEMBER`. A role c
 | `/forgot-password` | Request a password reset email |
 | `/reset-password` | Set a new password from the emailed link |
 | `/no-access` | Shown to signed-in users with no active role |
-| any other path | Redirects to `/` |
+| any other path | Shows a **404 "Page not found"** screen with a Go to the home page button and a Go back link |
 
 There is no public sign-up. Membership is by invitation only.
 
@@ -358,7 +360,7 @@ There is no public sign-up. Membership is by invitation only.
 | `/owner/settings` | Gym capacity, time zone, currency |
 | `/owner/account` | Change password |
 
-A signed-out visitor who opens a protected route goes to `/login`. A signed-in user who opens another role's area is sent to their own.
+If a screen crashes while loading, the app shows a friendly "Something went wrong" page with a Reload button instead of a technical error (developers still see the message in development). A signed-out visitor who opens a protected route goes to `/login`. A signed-in user who opens another role's area is sent to their own.
 
 ## Screens and what every control does
 

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect } from 'react'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { supabase } from '@/lib/supabase/client'
+import { useRealtimeInvalidate } from '@/lib/supabase/realtime'
 import type { Database } from '@/lib/supabase/database.types'
 import { todayIST } from './dates'
 
@@ -63,7 +63,6 @@ export function useMyPayments() {
 
 // ---- Live occupancy (count only, never identities) ----
 export function useOccupancy() {
-  const queryClient = useQueryClient()
   const query = useQuery({
     queryKey: ['occupancy'],
     queryFn: async () => {
@@ -77,17 +76,7 @@ export function useOccupancy() {
     },
   })
 
-  useEffect(() => {
-    const channel = supabase
-      .channel('occupancy-state')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'occupancy_state' }, () => {
-        queryClient.invalidateQueries({ queryKey: ['occupancy'] })
-      })
-      .subscribe()
-    return () => {
-      supabase.removeChannel(channel)
-    }
-  }, [queryClient])
+  useRealtimeInvalidate({ table: 'occupancy_state', queryKey: ['occupancy'] })
 
   return query
 }
@@ -131,7 +120,6 @@ export function useSetVote() {
 // ---- Notifications (own inbox; Realtime keeps it fresh) ----
 export function useNotifications() {
   const userId = useUserId()
-  const queryClient = useQueryClient()
   const query = useQuery({
     queryKey: ['member', userId, 'notifications'],
     queryFn: async () => {
@@ -146,17 +134,7 @@ export function useNotifications() {
     },
   })
 
-  useEffect(() => {
-    const channel = supabase
-      .channel(`notifications-${userId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` }, () => {
-        queryClient.invalidateQueries({ queryKey: ['member', userId, 'notifications'] })
-      })
-      .subscribe()
-    return () => {
-      supabase.removeChannel(channel)
-    }
-  }, [queryClient, userId])
+  useRealtimeInvalidate({ table: 'notifications', filter: `user_id=eq.${userId}`, queryKey: ['member', userId, 'notifications'] })
 
   return query
 }
