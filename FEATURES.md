@@ -110,6 +110,7 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 | `.gitignore` | What git skips (secrets, builds, local notes) |
 | `scripts/esp32-mock.mjs` | A mock of the ESP32 fingerprint device, for demos and testing (Node, no installs) |
 | `hardware/esp32_example.ino` | Untested example of the ESP32 side of the flow |
+| `hardware/README.md` | Plain-language guide for the device developer: the request to send, the answers, retries, a test checklist and questions to answer |
 | `.mcp.json` | Connects Claude Code to the Supabase project |
 | `FEATURES.md` | This document |
 | `public/favicon.svg`, `public/icons/icon.svg` | Browser tab icon and the installable-app icon (placeholders) |
@@ -279,6 +280,8 @@ That is all that is required. Optional extras:
 | `500` | Server error | Retry later with the same `timestamp` |
 
 Taps are processed in the order they arrive, not by their timestamp. **Heartbeat (optional):** `POST .../hardware-device-heartbeat` with the same two headers; it updates the device's last-seen time.
+
+**Guide for the device developer:** `hardware/README.md` (plain language, with a test checklist). Send it to whoever programs the ESP32.
 
 **Mock device for demos:** `scripts/esp32-mock.mjs` behaves like the ESP32. Register a device in the app, then run
 ```

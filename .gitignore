@@ -11,3 +11,4 @@ design/
 *.md
 *.tsbuildinfo
 !FEATURES.md
+!hardware/README.md
