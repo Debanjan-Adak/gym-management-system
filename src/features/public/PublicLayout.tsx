@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet } from 'react-router'
+import { GestureShell } from '@/components/shared/GestureShell'
 import { useGymProfile } from './api'
 
 const links = [
@@ -11,6 +12,7 @@ const links = [
 export default function PublicLayout() {
   const { data: gym } = useGymProfile()
   return (
+    <GestureShell>
     <div className="mx-auto flex min-h-dvh max-w-3xl flex-col px-4 pb-10 pt-4">
       <header className="flex items-center justify-between gap-3 rounded-[var(--radius-pill)] border px-5">
         <Link to="/" className="inline-flex items-center font-heading text-xl font-extrabold">
@@ -43,5 +45,6 @@ export default function PublicLayout() {
         {gym && [gym.address, gym.city, gym.state].filter(Boolean).join(', ')}
       </footer>
     </div>
+    </GestureShell>
   )
 }

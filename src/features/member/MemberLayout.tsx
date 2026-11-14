@@ -1,5 +1,6 @@
 import { Barbell, DotsThreeCircle, Gauge, House, IdentificationCard, type Icon } from '@phosphor-icons/react'
 import { NavLink, Outlet } from 'react-router'
+import { GestureShell } from '@/components/shared/GestureShell'
 
 // Phosphor, one family: Regular for inactive, Fill for the selected tab (a shape cue, not just color).
 // Icon-only by design (no text under the icons); aria-label keeps each tab named for screen readers.
@@ -13,6 +14,7 @@ const tabs: { to: string; label: string; Icon: Icon }[] = [
 
 export default function MemberLayout() {
   return (
+    <GestureShell>
     <div className="mx-auto min-h-dvh max-w-md px-4 pb-28 pt-4">
       <Outlet />
       <nav
@@ -33,5 +35,6 @@ export default function MemberLayout() {
         ))}
       </nav>
     </div>
+    </GestureShell>
   )
 }
