@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes } from 'react'
+import type { InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
 
 type Props = InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string }
 
@@ -21,3 +21,36 @@ export function Field({ label, error, id, ...rest }: Props) {
 
 export const primaryBtn =
   'h-12 rounded-full bg-accent px-6 text-base font-semibold text-accent-foreground disabled:opacity-50'
+
+const controlClass = 'rounded-md border border-[var(--border-strong)] bg-background px-3 text-base text-foreground'
+
+export function TextAreaField({ label, error, id, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; error?: string }) {
+  const fieldId = id ?? rest.name
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={fieldId} className="text-sm text-muted-foreground">{label}</label>
+      <textarea id={fieldId} rows={4} aria-invalid={!!error} className={`py-3 ${controlClass}`} {...rest} />
+      {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
+    </div>
+  )
+}
+
+export function SelectField({ label, error, id, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement> & { label: string; error?: string }) {
+  const fieldId = id ?? rest.name
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={fieldId} className="text-sm text-muted-foreground">{label}</label>
+      <select id={fieldId} aria-invalid={!!error} className={`h-12 ${controlClass}`} {...rest}>{children}</select>
+      {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
+    </div>
+  )
+}
+
+export function CheckField({ label, ...rest }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
+  return (
+    <label className="flex min-h-12 items-center gap-3 text-sm">
+      <input type="checkbox" className="size-6 accent-[var(--accent)]" {...rest} />
+      <span>{label}</span>
+    </label>
+  )
+}

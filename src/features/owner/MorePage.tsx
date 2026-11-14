@@ -8,6 +8,7 @@ const items = [
   { to: '/owner/equipment', label: 'Equipment and issues' },
   { to: '/owner/plans', label: 'Membership plans' },
   { to: '/owner/settings', label: 'Gym settings' },
+  { to: '/owner/public-profile', label: 'Public profile' },
   { to: '/owner/account', label: 'Account and password' },
 ]
 

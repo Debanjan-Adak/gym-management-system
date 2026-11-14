@@ -14,7 +14,7 @@ Last updated: 14 Nov 2026 (Iteration 1, in progress).
 | Member app: home, plan, busy, notifications, profile | Built |
 | Member app: my trainer, complaints | Built |
 | Member app: workouts, chat, community, attendance | Screens say "Not available yet" |
-| Owner area: overview, lists, complaint management, gym capacity | Built (other editing not yet) |
+| Owner area: overview, lists, complaints, capacity, plans, equipment, public profile | Built (payments, registrations and staff editing not yet) |
 | Trainer and Reception areas | Placeholder only (sign-in, change password, log out) |
 | Registration by invitation, memberships, payments, attendance hardware, push | Not built in the app |
 
@@ -135,7 +135,7 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 | `lib/format.ts` | Rupee, date and day-count formatting |
 | `lib/utils.ts` | Small helper from shadcn |
 | `components/ui/button.tsx` | shadcn button |
-| `components/shared/Field.tsx` | Labelled form input with its error message, and the main button style |
+| `components/shared/Field.tsx` | Form pieces: labelled input, text area, dropdown and tick box (each with its error message), and the main button style |
 | `components/shared/FullScreenMessage.tsx` | Centered title-and-text screen (loading, expired link, no access) |
 | `components/shared/QueryState.tsx` | Loading, error-with-retry and empty states for any list |
 | `components/shared/NotAvailable.tsx` | The "Not available yet" block |
@@ -201,7 +201,10 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 | `ComplaintDetailPage.tsx` | One complaint, messages and reply box |
 | `ManageComplaint.tsx` | Status picker and the share / keep-private buttons |
 | `MorePage.tsx` | Owner menu and Log out |
-| `SmallPages.tsx` | Team, Registrations, Equipment, Plans, Gym settings and Account screens |
+| `SmallPages.tsx` | Team, Registrations, Equipment (with issue status), Plans, Gym settings and Account screens |
+| `PlanEditPage.tsx` | Create or edit a plan |
+| `EquipmentEditPage.tsx` | Add or edit equipment |
+| `PublicProfilePage.tsx` | Edit the public gym profile |
 | `CapacityForm.tsx` | The gym capacity form on the settings screen |
 
 **Trainer and Reception placeholders (`src/features/areas/`)**
@@ -276,7 +279,12 @@ There is no public sign-up. Membership is by invitation only.
 | `/owner/team` | Staff accounts and roles |
 | `/owner/registrations` | Registration requests |
 | `/owner/equipment` | Equipment list and reported issues |
+| `/owner/equipment/new` | Add equipment |
+| `/owner/equipment/:id` | Edit one piece of equipment |
 | `/owner/plans` | All membership plans, including inactive ones |
+| `/owner/plans/new` | Create a plan |
+| `/owner/plans/:id` | Edit one plan |
+| `/owner/public-profile` | Edit what the public home page shows |
 | `/owner/settings` | Gym capacity, time zone, currency |
 | `/owner/account` | Change password |
 
@@ -356,12 +364,15 @@ One vote per member per day, in Indian time.
 - Links to Notifications, Attendance, My trainer, Chat, Community, Complaints and Profile, plus **Log out**.
 
 ### Owner screens
-Owners log in on the same `/login` page and land on `/owner/dashboard`. The bottom bar is icon-only: Overview, Members, Payments, Complaints, More. Most screens are read-only lists. The owner can act on complaints (reply, change status, approve or decline sharing) and set the gym capacity; everything else is view-only for now.
+Owners log in on the same `/login` page and land on `/owner/dashboard`. The bottom bar is icon-only: Overview, Members, Payments, Complaints, More. The owner can act on complaints (reply, change status, approve or decline sharing), set the gym capacity, manage plans and equipment, change equipment issue status, and edit the public profile. Members, payments, team and registrations are view-only for now.
 - **Overview:** tiles for people in the gym now (and capacity), members and trainers, active memberships (and how many end within 7 days), revenue over the last 30 days, open complaints, registrations to review, open equipment issues and active plans. Each tile opens its list. Below are the five latest complaints. A tile shows an em dash if its number could not be loaded.
 - **Members:** each member with their latest plan, its status and end date, and a Suspended marker if their role is suspended.
 - **Payments:** amount, who paid, method, date and Paid / Pending / Failed.
 - **Complaints:** all complaints with category, whether private, asked-to-share or shared, who sent it and the date. Opening one shows the full text and the message thread. **Send reply** adds a message the member can read. A **Manage** box lets the owner pick a status (Received, Under review, In progress, Resolved, Not accepted) and press **Update status**; the member gets a notification, and Resolved records the date. If the member asked to share the complaint, **Share with members** makes it visible to every member and **Keep private** declines; the member is notified either way. Only owners can do this, the database checks the role itself, and every change is written to the audit log.
-- **More:** Team, Registrations, Equipment and issues, Membership plans, Gym settings, Account and password, and **Log out**.
+- **Plans:** the **+** button creates a plan (name, days, price in rupees, optional description, an Active tick). Tap a plan to edit it. Inactive plans disappear from the public Plans page. Memberships already sold keep their original price and length. Plans cannot be deleted, only made inactive.
+- **Equipment:** the **+** button adds an item (name, category, brand, model, public description, status Available / Under maintenance / Retired, and whether it shows on the public page). Tap an item to edit it. Each reported **issue** has a status picker (Open, In progress, Resolved, Closed) that saves as soon as you change it.
+- **Public profile:** edit the gym name, about text, address, city, state, postal code, phone, email and website that visitors see. **Save** updates the public pages straight away.
+- **More:** Team, Registrations, Equipment and issues, Membership plans, Gym settings, Public profile, Account and password, and **Log out**.
 - **Gym settings:** shows capacity, time zone and currency. The **capacity** box (1 to 10,000) with **Set capacity** or **Update capacity** saves it; this also creates the settings row the first time. Once set, members see a busy level (Quiet, Moderate, Busy, Full). If it has never been set, the screen says so. Time zone and currency are display only.
 - **Account:** the change-password form.
 
@@ -402,7 +413,7 @@ Everything goes straight to Supabase from the browser using the publishable key.
 - Memberships and offline payments: create, renew, freeze, cancel, record payments, refunds, expiry and renewal reminders.
 - Trainer area: clients, appointments, workout sessions and plans, certificates, targets.
 - Reception area: the whole front-desk workflow.
-- Owner area, the rest of the write side: create and edit plans, record payments, approve registrations, edit equipment and the public profile, analytics.
+- Owner area, the rest of the write side: record payments and create, renew or freeze memberships, invite and approve registrations, manage staff, analytics.
 - Attendance from the fingerprint device: secure event intake, occupancy updates, manual corrections.
 - Push notifications.
 - AI features: workout plan generation, owner analysis, complaint summaries.

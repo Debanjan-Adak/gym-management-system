@@ -211,3 +211,103 @@ export function useSetCapacity() {
       ]),
   })
 }
+
+// ---- Owner edits that the existing database policies already allow (no migration needed) ----
+type PlanInsert = Database['public']['Tables']['membership_plans']['Insert']
+type EquipmentInsert = Database['public']['Tables']['equipment']['Insert']
+type ProfileUpdate = Database['public']['Tables']['gym_public_profile']['Update']
+type IssueStatus = Database['public']['Enums']['equipment_issue_status']
+
+function useRefreshOwnerAndPublic() {
+  const queryClient = useQueryClient()
+  return () => Promise.all([queryClient.invalidateQueries({ queryKey: ['owner'] }), queryClient.invalidateQueries({ queryKey: ['public'] })])
+}
+
+export function usePlan(id: string | undefined) {
+  return useQuery({
+    queryKey: ['owner', 'plan', id],
+    enabled: !!id,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('membership_plans').select('id, name, description, duration_days, price, is_active').eq('id', id!).maybeSingle()
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+// created_by defaults to the signed-in user in the database; the insert policy requires it to match.
+export function useSavePlan(id: string | undefined) {
+  const refresh = useRefreshOwnerAndPublic()
+  return useMutation({
+    mutationFn: async (values: PlanInsert) => {
+      const { error } = id ? await supabase.from('membership_plans').update(values).eq('id', id) : await supabase.from('membership_plans').insert(values)
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+}
+
+export function useEquipmentItem(id: string | undefined) {
+  return useQuery({
+    queryKey: ['owner', 'equipment-item', id],
+    enabled: !!id,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('equipment')
+        .select('id, name, category, brand, model, public_description, status, is_public')
+        .eq('id', id!)
+        .maybeSingle()
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+export function useSaveEquipment(id: string | undefined) {
+  const refresh = useRefreshOwnerAndPublic()
+  return useMutation({
+    mutationFn: async (values: EquipmentInsert) => {
+      const { error } = id ? await supabase.from('equipment').update(values).eq('id', id) : await supabase.from('equipment').insert(values)
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+}
+
+export function useSetIssueStatus() {
+  const refresh = useRefreshOwnerAndPublic()
+  return useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: IssueStatus }) => {
+      const done = status === 'RESOLVED' || status === 'CLOSED'
+      const { error } = await supabase.from('equipment_issues').update({ status, resolved_at: done ? new Date().toISOString() : null }).eq('id', id)
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+}
+
+export function usePublicProfileEdit() {
+  return useQuery({
+    queryKey: ['owner', 'public-profile'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('gym_public_profile')
+        .select('gym_name, description, address, city, state, postal_code, public_phone, public_email, website_url')
+        .eq('id', 1)
+        .maybeSingle()
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+export function useSavePublicProfile() {
+  const refresh = useRefreshOwnerAndPublic()
+  return useMutation({
+    mutationFn: async (values: ProfileUpdate) => {
+      const { error } = await supabase.from('gym_public_profile').update(values).eq('id', 1)
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+}
