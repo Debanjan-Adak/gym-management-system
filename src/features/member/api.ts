@@ -221,3 +221,22 @@ export function useExpectedArrivals() {
     },
   })
 }
+
+// ---- Own gym visits (IN / OUT times recorded by the entry device) ----
+export function useMyAttendance() {
+  const userId = useUserId()
+  return useQuery({
+    queryKey: ['member', userId, 'attendance'],
+    refetchInterval: 15_000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('attendance_sessions')
+        .select('id, check_in, check_out, status')
+        .eq('member_user_id', userId)
+        .order('check_in', { ascending: false })
+        .limit(60)
+      if (error) throw error
+      return data
+    },
+  })
+}

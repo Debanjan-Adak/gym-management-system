@@ -36,7 +36,7 @@ export default function OwnerDashboardPage() {
       )}
 
       <div className="grid grid-cols-2 gap-[var(--tile-gap)]">
-        <Stat label="In the gym now" value={overview.isPending ? dash : n(o?.occupancy ?? null)} note={o?.capacity ? `Capacity ${o.capacity}` : 'Capacity not set'} />
+        <Stat to="/owner/attendance" label="In the gym now" value={overview.isPending ? dash : n(o?.occupancy ?? null)} note={o?.capacity ? `Capacity ${o.capacity}` : 'Capacity not set'} />
         <Stat to="/owner/members" label="Members" value={overview.isPending ? dash : n(o?.members ?? null)} note={o ? `${n(o.trainers)} trainers` : undefined} />
         <Stat to="/owner/members" label="Active memberships" value={overview.isPending ? dash : n(o?.activeSubs ?? null)} note={o ? `${n(o.expiring)} ending in 7 days` : undefined} />
         <Stat to="/owner/payments" label="Revenue, last 30 days" value={overview.isPending ? dash : o?.revenue == null ? dash : formatINR(o.revenue)} />

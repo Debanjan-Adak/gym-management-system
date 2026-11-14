@@ -3,6 +3,7 @@ import { primaryBtn } from '@/components/shared/Field'
 import { useAuth } from '@/features/auth/AuthProvider'
 
 const items = [
+  { to: '/owner/attendance', label: 'Attendance and devices' },
   { to: '/owner/team', label: 'Team' },
   { to: '/owner/registrations', label: 'Registrations' },
   { to: '/owner/equipment', label: 'Equipment and issues' },

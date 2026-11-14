@@ -1824,6 +1824,25 @@ export type Database = {
       }
     }
     Functions: {
+      attendance_event_log: {
+        Args: { p_limit?: number }
+        Returns: {
+          device_member_identifier: string
+          device_name: string
+          device_timestamp: string
+          event_type: Database["public"]["Enums"]["attendance_event_type"]
+          id: string
+          member_email: string
+          member_name: string
+          processing_status: Database["public"]["Enums"]["attendance_processing_status"]
+          received_at: string
+          rejection_reason: string
+        }[]
+      }
+      device_heartbeat: {
+        Args: { p_credential_hash: string; p_device_identifier: string }
+        Returns: Json
+      }
       expected_arrivals: {
         Args: never
         Returns: {
@@ -1832,6 +1851,32 @@ export type Database = {
         }[]
       }
       gym_capacity: { Args: never; Returns: number }
+      list_device_mappings: {
+        Args: never
+        Returns: {
+          created_at: string
+          device_id: string
+          device_member_identifier: string
+          device_name: string
+          id: string
+          is_active: boolean
+          member_email: string
+          member_name: string
+          member_user_id: string
+        }[]
+      }
+      list_devices: {
+        Args: never
+        Returns: {
+          created_at: string
+          device_identifier: string
+          device_name: string
+          id: string
+          last_heartbeat_at: string
+          last_sequence_number: number
+          status: Database["public"]["Enums"]["device_status"]
+        }[]
+      }
       my_trainer: {
         Args: never
         Returns: {
@@ -1842,14 +1887,43 @@ export type Database = {
           specializations: string[]
         }[]
       }
+      process_attendance_event: {
+        Args: {
+          p_credential_hash: string
+          p_device_identifier: string
+          p_device_ts: string
+          p_event_id: string
+          p_event_type: Database["public"]["Enums"]["attendance_event_type"]
+          p_member_identifier: string
+          p_payload_hash: string
+          p_sequence: number
+        }
+        Returns: Json
+      }
+      register_device: {
+        Args: { p_identifier: string; p_name: string }
+        Returns: Json
+      }
       review_community_request: {
         Args: { p_approve: boolean; p_complaint_id: string }
+        Returns: undefined
+      }
+      revoke_device_mapping: {
+        Args: { p_mapping_id: string }
         Returns: undefined
       }
       set_complaint_status: {
         Args: {
           p_complaint_id: string
           p_status: Database["public"]["Enums"]["complaint_status"]
+        }
+        Returns: undefined
+      }
+      set_device_mapping: {
+        Args: {
+          p_device_id: string
+          p_identifier: string
+          p_member_user_id: string
         }
         Returns: undefined
       }

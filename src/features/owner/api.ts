@@ -311,3 +311,89 @@ export function useSavePublicProfile() {
     onSuccess: refresh,
   })
 }
+
+// ---- Attendance, fingerprint log and devices ----
+export function useSessions() {
+  return useQuery({
+    queryKey: ['owner', 'sessions'],
+    refetchInterval: 10_000, // demo-friendly: new check-ins appear within seconds
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('attendance_sessions')
+        .select('id, member_user_id, check_in, check_out, status')
+        .order('check_in', { ascending: false })
+        .limit(100)
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+export function useEventLog() {
+  return useQuery({
+    queryKey: ['owner', 'event-log'],
+    refetchInterval: 10_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('attendance_event_log', { p_limit: 100 })
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+export function useDevices() {
+  return useQuery({
+    queryKey: ['owner', 'devices'],
+    refetchInterval: 15_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('list_devices')
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+export function useDeviceMappings() {
+  return useQuery({
+    queryKey: ['owner', 'device-mappings'],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('list_device_mappings')
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+export function useRegisterDevice() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: { identifier: string; name: string }) => {
+      const { data, error } = await supabase.rpc('register_device', { p_identifier: input.identifier, p_name: input.name })
+      if (error) throw error
+      return data as { id: string; device_identifier: string; secret: string }
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['owner', 'devices'] }),
+  })
+}
+
+export function useSetMapping() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: { deviceId: string; identifier: string; memberId: string }) => {
+      const { error } = await supabase.rpc('set_device_mapping', { p_device_id: input.deviceId, p_identifier: input.identifier, p_member_user_id: input.memberId })
+      if (error) throw error
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['owner', 'device-mappings'] }),
+  })
+}
+
+export function useRevokeMapping() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (mappingId: string) => {
+      const { error } = await supabase.rpc('revoke_device_mapping', { p_mapping_id: mappingId })
+      if (error) throw error
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['owner', 'device-mappings'] }),
+  })
+}
