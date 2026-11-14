@@ -397,3 +397,15 @@ export function useRevokeMapping() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['owner', 'device-mappings'] }),
   })
 }
+
+// Permanent. The database function checks the role, removes the complaint and its messages, and logs it.
+export function useDeleteComplaint(id: string) {
+  const refresh = useRefreshAfterWrite()
+  return useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.rpc('delete_complaint', { p_complaint_id: id })
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+}

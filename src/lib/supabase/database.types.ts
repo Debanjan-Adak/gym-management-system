@@ -1840,6 +1840,7 @@ export type Database = {
         }[]
       }
       close_stale_sessions: { Args: never; Returns: number }
+      delete_complaint: { Args: { p_complaint_id: string }; Returns: undefined }
       device_heartbeat: {
         Args: { p_credential_hash: string; p_device_identifier: string }
         Returns: Json

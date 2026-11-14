@@ -1,8 +1,47 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router'
 import { STATUS_LABEL, type Status } from '../member/complaints/api'
-import { useReviewShare, useSetComplaintStatus } from './api'
+import { useDeleteComplaint, useReviewShare, useSetComplaintStatus } from './api'
 
 const statuses = Object.keys(STATUS_LABEL) as Status[]
+
+/** Two steps on purpose: delete is permanent. */
+function DeleteComplaint({ id }: { id: string }) {
+  const navigate = useNavigate()
+  const del = useDeleteComplaint(id)
+  const [confirming, setConfirming] = useState(false)
+
+  return (
+    <div className="mt-5 border-t pt-4">
+      {!confirming ? (
+        <button type="button" onClick={() => setConfirming(true)} className="h-12 w-full rounded-full border border-[var(--danger)] px-5 font-semibold text-[var(--danger)]">
+          Delete complaint
+        </button>
+      ) : (
+        <div role="alertdialog" aria-labelledby="delete-title" className="rounded-[var(--radius-lg)] border border-[var(--danger)] p-4">
+          <p id="delete-title" className="font-semibold">Delete this complaint for good?</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            The complaint and all its messages are removed and cannot be recovered. The member is not told. A record that it was deleted is kept in the audit log.
+          </p>
+          {del.isError && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">Couldn't delete it. Please try again.</p>}
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+            <button
+              type="button"
+              disabled={del.isPending}
+              onClick={() => del.mutate(undefined, { onSuccess: () => navigate('/owner/complaints', { replace: true }) })}
+              className="h-12 flex-1 rounded-full bg-[var(--danger)] px-5 font-semibold text-black disabled:opacity-50"
+            >
+              {del.isPending ? 'Deleting…' : 'Yes, delete it'}
+            </button>
+            <button type="button" disabled={del.isPending} onClick={() => setConfirming(false)} className="h-12 flex-1 rounded-full border px-5 font-semibold">
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
 
 /** Owner-only controls. The database function re-checks the role; this UI is a convenience. */
 export function ManageComplaint({ id, status, visibility }: { id: string; status: Status; visibility: string }) {
@@ -52,6 +91,8 @@ export function ManageComplaint({ id, status, visibility }: { id: string; status
           {review.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save your decision. Please try again.</p>}
         </div>
       )}
+
+      <DeleteComplaint id={id} />
     </section>
   )
 }

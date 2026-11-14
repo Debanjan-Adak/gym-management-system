@@ -125,6 +125,7 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 | `supabase/migrations/20261114210000_attendance_toggle_and_auto_close.sql` | First tap in / next tap out, the 12-hour auto-exit for members, trainer presence, and the one constraint change that allows a system-closed visit |
 | `supabase/migrations/20261114210500_schedule_stale_session_sweep.sql` | Runs the 12-hour sweep every 5 minutes |
 | `supabase/migrations/20261114220000_fix_expected_arrivals_hour_bucket.sql` | Groups expected arrivals by Indian-time hour (was off by 30 minutes) |
+| `supabase/migrations/20261114230000_owner_delete_complaint.sql` | Owner-only function that permanently deletes a complaint and logs it |
 | `supabase/functions/hardware-attendance-events/index.ts` | The web address the fingerprint device calls to send an IN or OUT scan |
 | `supabase/functions/hardware-device-heartbeat/index.ts` | The web address the device calls to say it is alive |
 
@@ -215,7 +216,7 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 | `PaymentsPage.tsx` | The last 100 payments |
 | `ComplaintsPage.tsx` | All complaints |
 | `ComplaintDetailPage.tsx` | One complaint, messages and reply box |
-| `ManageComplaint.tsx` | Status picker and the share / keep-private buttons |
+| `ManageComplaint.tsx` | Status picker, the share / keep-private buttons, and the two-step delete |
 | `MorePage.tsx` | Owner menu and Log out |
 | `SmallPages.tsx` | Team, Registrations, Equipment (with issue status), Plans, Gym settings and Account screens |
 | `PlanEditPage.tsx` | Create or edit a plan |
@@ -442,11 +443,11 @@ One vote per member per day, in Indian time.
 - Links to Notifications, Attendance, My trainer, Chat, Community, Complaints and Profile, plus **Log out**.
 
 ### Owner screens
-Owners log in on the same `/login` page and land on `/owner/dashboard`. The bottom bar is icon-only: Overview, Members, Payments, Complaints, More. The owner can act on complaints (reply, change status, approve or decline sharing), set the gym capacity, manage plans and equipment, change equipment issue status, and edit the public profile. Members, payments, team and registrations are view-only for now.
+Owners log in on the same `/login` page and land on `/owner/dashboard`. The bottom bar is icon-only: Overview, Members, Payments, Complaints, More. The owner can act on complaints (reply, change status, approve or decline sharing, delete), set the gym capacity, manage plans and equipment, change equipment issue status, and edit the public profile. Members, payments, team and registrations are view-only for now.
 - **Overview:** tiles for people in the gym now (and capacity), members planning to come today, members and trainers, active memberships (and how many end within 7 days), revenue over the last 30 days, open complaints, registrations to review, open equipment issues and active plans. Each tile opens its list. Below are the five latest complaints. A tile shows an em dash if its number could not be loaded.
 - **Members:** each member with their latest plan, its status and end date, and a Suspended marker if their role is suspended.
 - **Payments:** amount, who paid, method, date and Paid / Pending / Failed.
-- **Complaints:** all complaints with category, whether private, asked-to-share or shared, who sent it and the date. Opening one shows the full text and the message thread. **Send reply** adds a message the member can read. A **Manage** box lets the owner pick a status (Received, Under review, In progress, Resolved, Not accepted) and press **Update status**; the member gets a notification, and Resolved records the date. If the member asked to share the complaint, **Share with members** makes it visible to every member and **Keep private** declines; the member is notified either way. Only owners can do this, the database checks the role itself, and every change is written to the audit log.
+- **Complaints:** all complaints with category, whether private, asked-to-share or shared, who sent it and the date. Opening one shows the full text and the message thread. **Send reply** adds a message the member can read. A **Manage** box lets the owner pick a status (Received, Under review, In progress, Resolved, Not accepted) and press **Update status**; the member gets a notification, and Resolved records the date. If the member asked to share the complaint, **Share with members** makes it visible to every member and **Keep private** declines; the member is notified either way. **Delete complaint** removes the complaint and all its messages for good. It asks "Delete this complaint for good?" first and the member is not told. Only owners can do any of this, the database checks the role itself, and every change is written to the audit log (a deletion records the title, status, who sent it and how many messages, but not the text).
 - **Plans:** the **+** button creates a plan (name, days, price in rupees, optional description, an Active tick). Tap a plan to edit it. Inactive plans disappear from the public Plans page. Memberships already sold keep their original price and length. Plans cannot be deleted, only made inactive.
 - **Equipment:** the **+** button adds an item (name, category, brand, model, public description, status Available / Under maintenance / Retired, and whether it shows on the public page). Tap an item to edit it. Each reported **issue** has a status picker (Open, In progress, Resolved, Closed) that saves as soon as you change it.
 - **Public profile:** edit the gym name, about text, address, city, state, postal code, phone, email and website that visitors see. **Save** updates the public pages straight away.
