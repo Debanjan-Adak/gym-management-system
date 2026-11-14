@@ -1,0 +1,12 @@
+node_modules
+dist
+.env
+.env.local
+.supabase
+*.log
+.env*
+!.env.example
+design/
+.claude/
+*.md
+*.tsbuildinfo
