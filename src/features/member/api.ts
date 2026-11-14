@@ -240,3 +240,16 @@ export function useMyAttendance() {
     },
   })
 }
+
+// ---- Trainers in the gym right now (a count, never names) ----
+export function useTrainersPresent() {
+  return useQuery({
+    queryKey: ['trainers-present'],
+    refetchInterval: 20_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('trainers_present')
+      if (error) throw error
+      return data
+    },
+  })
+}

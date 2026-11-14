@@ -165,14 +165,13 @@ export function DevicesPanel() {
         <h3 id="device-api" className="text-lg font-extrabold">For the device developer</h3>
         <p className="mt-2 text-xs text-muted-foreground">POST JSON to this address with the headers x-device-id and x-device-secret:</p>
         <p className="mt-2 break-all rounded-md bg-secondary p-2 font-mono text-xs">{baseUrl}/hardware-attendance-events</p>
-        <pre className="mt-2 overflow-x-auto rounded-md bg-secondary p-2 font-mono text-xs">{`{
-  "event_id": "<new uuid per event>",
-  "device_member_identifier": "<fingerprint id>",
-  "event_type": "ENTRY" or "EXIT",
-  "sequence_number": 1,
-  "device_timestamp": "2026-11-14T18:30:00+05:30"
-}`}</pre>
-        <p className="mt-2 text-xs text-muted-foreground">Heartbeat: POST (no body needed) to {baseUrl}/hardware-device-heartbeat with the same headers. Re-sending an event with the same event_id is safe.</p>
+        <pre className="mt-2 overflow-x-auto rounded-md bg-secondary p-2 font-mono text-xs">{`{ "user_id": "12" }`}</pre>
+        <p className="mt-2 text-xs text-muted-foreground">
+          That is all the device needs to send. The first tap of a person is their IN and the next tap is their OUT. Members who forget to tap out are
+          signed out automatically after 12 hours; trainers are not. Optional extras: "timestamp" (ISO time with time zone, or Unix seconds) so a re-sent
+          tap is recognised, and "event_type" ("ENTRY" or "EXIT") to force a direction.
+        </p>
+        <p className="mt-2 text-xs text-muted-foreground">Heartbeat: POST (no body needed) to {baseUrl}/hardware-device-heartbeat with the same headers. To rehearse without the hardware, run scripts/esp32-mock.mjs. A second tap by the same person within 10 seconds is ignored.</p>
       </section>
     </div>
   )

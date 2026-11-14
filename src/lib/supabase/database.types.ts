@@ -1839,6 +1839,7 @@ export type Database = {
           rejection_reason: string
         }[]
       }
+      close_stale_sessions: { Args: never; Returns: number }
       device_heartbeat: {
         Args: { p_credential_hash: string; p_device_identifier: string }
         Returns: Json
@@ -1891,12 +1892,12 @@ export type Database = {
         Args: {
           p_credential_hash: string
           p_device_identifier: string
-          p_device_ts: string
-          p_event_id: string
-          p_event_type: Database["public"]["Enums"]["attendance_event_type"]
+          p_device_ts?: string
+          p_event_id?: string
+          p_event_type?: Database["public"]["Enums"]["attendance_event_type"]
           p_member_identifier: string
-          p_payload_hash: string
-          p_sequence: number
+          p_payload_hash?: string
+          p_sequence?: number
         }
         Returns: Json
       }
@@ -1939,6 +1940,7 @@ export type Database = {
         }
         Returns: string
       }
+      trainers_present: { Args: never; Returns: number }
     }
     Enums: {
       ai_feature_type: "WORKOUT_PLAN" | "GYM_ANALYSIS" | "COMPLAINT_SUMMARY"

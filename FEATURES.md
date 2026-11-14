@@ -16,7 +16,8 @@ Last updated: 14 Nov 2026 (Iteration 1, in progress).
 | Member app: attendance (own visits) | Built |
 | Member app: workouts, chat, community | Screens say "Not available yet" |
 | Owner area: overview, lists, complaints, capacity, plans, equipment, public profile | Built (payments, registrations and staff editing not yet) |
-| Fingerprint device endpoint, IN/OUT logging, attendance screens | Built and tested end to end (not yet tried with the real device) |
+| Fingerprint device endpoint (tap in, tap out), 12-hour auto-exit, trainer presence, attendance screens, device mock | Built and tested end to end (not yet tried with the real device) |
+| Owner forecast of expected arrivals by hour | Built |
 | Trainer and Reception areas | Placeholder only (sign-in, change password, log out) |
 | Registration by invitation, memberships, payments, attendance hardware, push | Not built in the app |
 
@@ -75,7 +76,7 @@ gym-management-system/
 
 ### Where the backend lives
 - **The backend is Supabase, hosted online** (project `gym-management-dev`). It is not a server inside this repo. It provides the database, sign-in, access rules (row level security), live updates, file storage and the Edge Functions.
-- **In this repo:** `supabase/migrations/` (SQL for database changes made from here) and `supabase/functions/` (the two hardware Edge Functions, already deployed). There are two: `member_read_helpers` (three read-only functions that give members the gym capacity, their trainer, and expected arrivals) and `owner_manage_complaints_and_capacity` (owner-only functions to change a complaint's status, review a share request, and set the capacity). Both are already applied to the hosted database.
+- **In this repo:** `supabase/migrations/` (SQL for database changes made from here) and `supabase/functions/` (the two hardware Edge Functions, already deployed), plus `scripts/` and `hardware/` for the device mock and example. There are several; for example `member_read_helpers` (three read-only functions that give members the gym capacity, their trainer, and expected arrivals) and `owner_manage_complaints_and_capacity` (owner-only functions to change a complaint's status, review a share request, and set the capacity). Both are already applied to the hosted database.
 - **Not in this repo:** the original database tables and access rules (created earlier directly in Supabase), and the source code of the other deployed Edge Functions (registration and public-info functions). That code was written on a teammate's machine. To change them, get the source from that teammate or download it with the Supabase CLI.
 - **The fingerprint device talks to the backend** through the `hardware-attendance-events` Edge Function, never directly to the database.
 - **The frontend talks to the backend directly** from the browser, using the publishable key in `.env.local`. There is no separate API server.
@@ -107,6 +108,8 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 | `.oxlintrc.json` | Linter settings |
 | `.env.example` | Names of the settings each developer puts in their own `.env.local` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, optional `VITE_APP_URL`) |
 | `.gitignore` | What git skips (secrets, builds, local notes) |
+| `scripts/esp32-mock.mjs` | A mock of the ESP32 fingerprint device, for demos and testing (Node, no installs) |
+| `hardware/esp32_example.ino` | Untested example of the ESP32 side of the flow |
 | `.mcp.json` | Connects Claude Code to the Supabase project |
 | `FEATURES.md` | This document |
 | `public/favicon.svg`, `public/icons/icon.svg` | Browser tab icon and the installable-app icon (placeholders) |
@@ -118,6 +121,9 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 | `supabase/migrations/20261114120000_member_read_helpers.sql` | Three read-only functions: gym capacity, my trainer, expected arrivals |
 | `supabase/migrations/20261114150000_owner_manage_complaints_and_capacity.sql` | Three owner-only functions: set complaint status, review a share request, set gym capacity |
 | `supabase/migrations/20261114180000_hardware_attendance.sql` | Device event intake (one atomic function), heartbeat, device registration, fingerprint-to-member links, and the staff event log |
+| `supabase/migrations/20261114210000_attendance_toggle_and_auto_close.sql` | First tap in / next tap out, the 12-hour auto-exit for members, trainer presence, and the one constraint change that allows a system-closed visit |
+| `supabase/migrations/20261114210500_schedule_stale_session_sweep.sql` | Runs the 12-hour sweep every 5 minutes |
+| `supabase/migrations/20261114220000_fix_expected_arrivals_hour_bucket.sql` | Groups expected arrivals by Indian-time hour (was off by 30 minutes) |
 | `supabase/functions/hardware-attendance-events/index.ts` | The web address the fingerprint device calls to send an IN or OUT scan |
 | `supabase/functions/hardware-device-heartbeat/index.ts` | The web address the device calls to say it is alive |
 
@@ -215,6 +221,7 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 | `CapacityForm.tsx` | The gym capacity form on the settings screen |
 | `AttendancePage.tsx` | Attendance screen: visits, fingerprint log, devices tabs |
 | `DevicesPanel.tsx` | Register devices, link fingerprints to members, and the device developer guide |
+| `ForecastPanel.tsx` | The expected-arrivals forecast by hour |
 
 **Trainer and Reception placeholders (`src/features/areas/`)**
 
@@ -229,44 +236,55 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 
 ## Hardware device API (fingerprint entry device)
 
-The device sends one HTTPS request per scan. The server logs the scan, links it to a member, and fills in the IN or OUT time. No fingerprint data is ever sent or stored: the device only sends its own ID for the person.
+**The flow:** fingerprint reader, then an ESP32, which sends one HTTPS request per tap with the person's ID on the device. The **first tap is their IN, the next tap is their OUT**; the server works that out, so the device never has to say which. No fingerprint data is sent or stored.
 
-**Set up (done by the owner in the app):** Owner > More > Attendance and devices > Devices. Register the device to get its secret (shown once), then link each fingerprint ID on the device to a member.
+**Set up (done by the owner in the app):** Owner > More > Attendance and devices > Devices. Register the device to get its secret (shown once), then link each fingerprint ID on the device to a member (or trainer).
 
-**Send an event**
+**Send a tap**
 ```
 POST https://<project>.supabase.co/functions/v1/hardware-attendance-events
 Headers:  x-device-id: <device ID>      x-device-secret: <secret>      content-type: application/json
-Body:     {
-            "event_id": "<a new UUID for every scan>",
-            "device_member_identifier": "<the person's ID on the device>",
-            "event_type": "ENTRY" or "EXIT",
-            "sequence_number": <whole number, 1 or more, higher for each new scan>,
-            "device_timestamp": "2026-11-14T18:30:00+05:30"   (ISO 8601 with a time zone)
-          }
+Body:     { "user_id": "12" }
 ```
+That is all that is required. Optional extras:
+
+| Field | Use |
+|---|---|
+| `timestamp` | When the tap happened: ISO 8601 with a time zone, or Unix seconds. Omit it and the server time is used. Send it if the ESP32 has the time, and when taps are saved while offline, so a re-sent tap is recognised as the same tap. |
+| `event_type` | `"ENTRY"` or `"EXIT"` to force a direction instead of letting the server decide. |
+| `event_id`, `sequence_number` | Your own tap UUID and counter, if the device keeps them. Not needed. |
+
+`device_member_identifier` and `device_timestamp` are accepted as other names for `user_id` and `timestamp`.
+
+**What the server does on each tap**
+- Logs the tap first, so nothing is lost, even a rejected one.
+- A person with no open visit gets an IN and an open visit; a person with an open visit gets an OUT that fills in the OUT time and the duration.
+- A second tap by the same person within 10 seconds is ignored (accidental double tap).
+- **Members are signed out automatically 12 hours after they entered** if they never tapped out. The visit is closed at exactly 12 hours and marked as auto-closed. This runs every 5 minutes, and on every tap and heartbeat.
+- **Trainers are exempt.** They are recorded as present, never auto-signed-out, and not counted in the gym's "inside now" number. Members see only how many trainers are here, never who.
+- The "inside now" count only counts members and never goes below zero.
 
 | Answer | Meaning | What the device should do |
 |---|---|---|
-| `200` `{"ok":true,"status":"PROCESSED"}` | Recorded | Done |
-| `200` `{"ok":true,"duplicate":true,...}` | This `event_id` was already received | Done (safe to resend) |
-| `200` `{"ok":true,"status":"REJECTED","reason":"..."}` | Logged but not usable: `unknown_member_identifier`, `already_inside`, `no_active_session`, `exit_before_entry` | Do not retry |
-| `400` | Missing or invalid field (the answer lists which) | Fix the payload |
+| `200` `{"ok":true,"status":"PROCESSED","event_type":"ENTRY"}` | Recorded (`ENTRY` = IN, `EXIT` = OUT) | Done |
+| `200` `{"ok":true,"duplicate":true,...}` | This tap was already received | Done |
+| `200` `{"ok":true,"status":"REJECTED","reason":"..."}` | Logged but not used: `unknown_member_identifier`, `too_soon`, `not_an_active_member_or_trainer`, `already_inside`, `no_active_session`, `exit_before_entry` | Do not retry |
+| `400` | A field is invalid (the answer lists which) | Fix the payload |
 | `401` | Wrong device ID or secret | Check the settings |
 | `403` | Device is disabled | Contact the owner |
-| `409` | That `sequence_number` was already used by a different event | Use a new number |
+| `409` | That `sequence_number` was already used by a different tap | Use a new number |
 | `422` | Timestamp more than 5 minutes in the future or older than 7 days | Fix the device clock |
-| `500` | Server error | Retry later with the **same** `event_id` |
+| `500` | Server error | Retry later with the same `timestamp` |
 
-**Rules that keep the data correct**
-- Re-sending the same `event_id` never creates a second check-in, so the device can safely retry after a lost connection.
-- Each member can have only one open visit. A second ENTRY is rejected; an EXIT with no open visit is rejected. Both are still logged.
-- The "inside now" count never goes below zero.
-- Offline events can arrive late (up to 7 days old); the time recorded is the device's `device_timestamp`.
+Taps are processed in the order they arrive, not by their timestamp. **Heartbeat (optional):** `POST .../hardware-device-heartbeat` with the same two headers; it updates the device's last-seen time.
 
-**Heartbeat (optional):** `POST https://<project>.supabase.co/functions/v1/hardware-device-heartbeat` with the same two headers. It updates the device's "last seen" time.
+**Mock device for demos:** `scripts/esp32-mock.mjs` behaves like the ESP32. Register a device in the app, then run
+```
+DEVICE_ID=gym-door-1 DEVICE_SECRET=<secret> node scripts/esp32-mock.mjs
+```
+Type a fingerprint ID and press Enter for one tap. Other commands: `tap <id>`, `demo <id> <id>`, `old-entry <id> --hours 13` (shows the 12-hour auto-exit) and `heartbeat`. It reads the project address from `.env.local`. `hardware/esp32_example.ino` is an **untested** sketch of the ESP32 side.
 
-**Status:** tested end to end against the live server with test events (check-in, check-out, resend, double check-in, unknown fingerprint, reused sequence, wrong secret, bad timestamp). Not yet tried with the real device. Per-device secrets are compared by hash; a signed-request scheme is not used, so agree with the device developer if one is wanted. There is no rate limit yet.
+**Status:** tested end to end against the live server with the mock (IN, double tap ignored, OUT, unknown fingerprint, resent tap, heartbeat, wrong secret, bad field, and a 13-hour-old visit auto-closed at 12 hours). The trainer rules were tested in the database, not through the mock. Not yet tried with the real device. Devices are identified by a secret compared as a hash; there is no request signing and no rate limit yet.
 
 ## Roles
 
@@ -392,7 +410,7 @@ One vote per member per day, in Indian time.
 - Membership card, a reminder that renewing or freezing is done at the front desk, and a list of your payments (amount, method, date, and Paid / Pending / Failed). You cannot pay, renew or freeze in the app.
 
 ### Busy (`/member/occupancy`)
-- Live count and the arrival vote, an **Expected today** list (how many members plan to arrive in each hour; counts only, no names), plus a placeholder where busy-time history will appear once attendance data exists.
+- Live count (with how many trainers are here), the arrival vote, an **Expected today** list (how many members plan to arrive in each hour; counts only, no names), plus a placeholder where busy-time history will appear once attendance data exists.
 
 ### My trainer (`/member/trainer`)
 - Shows your assigned trainer's name, experience, bio and specializations. If none is assigned it says so and points you to the front desk.
@@ -404,7 +422,7 @@ One vote per member per day, in Indian time.
 - Voting on complaints and the community feed come with the Community screen.
 
 ### Attendance (`/member/attendance`)
-- Your visits, newest first: date, IN time, OUT time and how long you stayed. A visit still in progress shows "Inside now". It refreshes every 15 seconds and with pull-down.
+- Your visits, newest first: date, IN time, OUT time and how long you stayed. A visit still in progress shows "Inside now". If you did not tap out, the visit is closed automatically after 12 hours and says so. It refreshes every 15 seconds and with pull-down.
 
 ### Notifications (`/member/notifications`)
 - Newest first. Unread items are bold with a dot.
@@ -420,17 +438,18 @@ One vote per member per day, in Indian time.
 
 ### Owner screens
 Owners log in on the same `/login` page and land on `/owner/dashboard`. The bottom bar is icon-only: Overview, Members, Payments, Complaints, More. The owner can act on complaints (reply, change status, approve or decline sharing), set the gym capacity, manage plans and equipment, change equipment issue status, and edit the public profile. Members, payments, team and registrations are view-only for now.
-- **Overview:** tiles for people in the gym now (and capacity), members and trainers, active memberships (and how many end within 7 days), revenue over the last 30 days, open complaints, registrations to review, open equipment issues and active plans. Each tile opens its list. Below are the five latest complaints. A tile shows an em dash if its number could not be loaded.
+- **Overview:** tiles for people in the gym now (and capacity), members planning to come today, members and trainers, active memberships (and how many end within 7 days), revenue over the last 30 days, open complaints, registrations to review, open equipment issues and active plans. Each tile opens its list. Below are the five latest complaints. A tile shows an em dash if its number could not be loaded.
 - **Members:** each member with their latest plan, its status and end date, and a Suspended marker if their role is suspended.
 - **Payments:** amount, who paid, method, date and Paid / Pending / Failed.
 - **Complaints:** all complaints with category, whether private, asked-to-share or shared, who sent it and the date. Opening one shows the full text and the message thread. **Send reply** adds a message the member can read. A **Manage** box lets the owner pick a status (Received, Under review, In progress, Resolved, Not accepted) and press **Update status**; the member gets a notification, and Resolved records the date. If the member asked to share the complaint, **Share with members** makes it visible to every member and **Keep private** declines; the member is notified either way. Only owners can do this, the database checks the role itself, and every change is written to the audit log.
 - **Plans:** the **+** button creates a plan (name, days, price in rupees, optional description, an Active tick). Tap a plan to edit it. Inactive plans disappear from the public Plans page. Memberships already sold keep their original price and length. Plans cannot be deleted, only made inactive.
 - **Equipment:** the **+** button adds an item (name, category, brand, model, public description, status Available / Under maintenance / Retired, and whether it shows on the public page). Tap an item to edit it. Each reported **issue** has a status picker (Open, In progress, Resolved, Closed) that saves as soon as you change it.
 - **Public profile:** edit the gym name, about text, address, city, state, postal code, phone, email and website that visitors see. **Save** updates the public pages straight away.
-- **Attendance and devices** (More > Attendance and devices, or tap "In the gym now" on the Overview): shows the live inside-now count and three views that refresh by themselves every few seconds.
-  - **Visits:** each member's check-in and check-out time and how long they stayed, or "Inside" if still in.
-  - **Fingerprint log:** every scan the device sent, as IN or OUT, with the time on the device, which device, the fingerprint ID and the member it belongs to. Scans that could not be used are listed too, marked Rejected with the reason (fingerprint not linked to a member, already checked in, exit with no check-in).
-  - **Devices:** register a device (the owner gets a secret shown **once**, with a Copy button), see each device's last-seen time and last event number, link a fingerprint ID from the device to a member (and remove a link), and a short guide for the device developer.
+- **Attendance and devices** (More > Attendance and devices, or tap "In the gym now" or "Planning to come today" on the Overview): shows the live inside-now count, how many trainers are here, and four views that refresh by themselves every few seconds.
+  - **Expected today:** the forecast. How many members said they plan to come today, the busiest hour, and one row per hour with the number planned and **about what percent of the gym's capacity** that is, with a bar. It is an estimate: it counts only members who said they would come, not everyone who plans shows up, and it shows arrivals per hour, not how long people stay.
+  - **Visits:** each person's check-in and check-out time and how long they stayed, or "Inside" if still in. Trainers carry a Trainer tag, and a visit closed after 12 hours without a tap-out says so.
+  - **Fingerprint log:** every tap the device sent, as IN or OUT, with the device time, which device, the fingerprint ID and the person it belongs to. Taps that could not be used are listed too, marked Rejected with the reason.
+  - **Devices:** register a device (the owner gets a secret shown **once**, with a Copy button), see each device's last-seen time and last event number, link a fingerprint ID to a member or trainer (and remove a link), and a short guide for the device developer.
 - **More:** Attendance and devices, Team, Registrations, Equipment and issues, Membership plans, Gym settings, Public profile, Account and password, and **Log out**.
 - **Gym settings:** shows capacity, time zone and currency. The **capacity** box (1 to 10,000) with **Set capacity** or **Update capacity** saves it; this also creates the settings row the first time. Once set, members see a busy level (Quiet, Moderate, Busy, Full). If it has never been set, the screen says so. Time zone and currency are display only.
 - **Account:** the change-password form.

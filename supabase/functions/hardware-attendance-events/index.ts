@@ -1,27 +1,32 @@
-// Fingerprint device -> attendance. One POST per ENTRY / EXIT event.
+// Fingerprint reader -> ESP32 -> this function. One POST per tap.
 //
-// Auth: the device sends its identifier and secret in headers. The secret is hashed here and compared by
-// the database function; the raw secret is never stored or logged. No Supabase user/JWT is involved, so
-// this function is deployed with JWT verification off.
+// The simplest request is just the person's id on the device:
 //
 //   POST /functions/v1/hardware-attendance-events
-//   Headers:  x-device-id: <device identifier>      x-device-secret: <device secret>
-//   Body:     {
-//               "event_id": "<uuid, unique per event: re-sending the same id is safe>",
-//               "device_member_identifier": "<fingerprint/user id on the device, opaque>",
-//               "event_type": "ENTRY" | "EXIT",
-//               "sequence_number": <integer > 0, increasing per device>,
-//               "device_timestamp": "<ISO 8601 with timezone, e.g. 2026-11-14T18:30:00+05:30>"
-//             }
+//   Headers:  x-device-id: <device id>     x-device-secret: <device secret>
+//   Body:     { "user_id": "12" }
 //
-// Responses (JSON): 200 {ok:true, duplicate, status:"PROCESSED"|"REJECTED", reason}
-//                   400 invalid body, 401 bad credentials, 403 device disabled,
-//                   409 sequence already used by another event, 422 timestamp out of range, 500 server error.
-// A REJECTED event (e.g. unknown fingerprint) is still logged and still answers 200, so the device does not retry it.
+// The first tap of a person is their ENTRY, the next tap is their EXIT. Members are signed out automatically
+// 12 hours after they entered. Trainers are tracked as present and are never auto-signed-out.
+//
+// Optional body fields (the device may send any of them):
+//   "timestamp"        when the tap happened: ISO 8601 with a time zone, or Unix seconds / milliseconds.
+//                      Omit it and the server time is used. Send it when the device buffers taps offline, so a
+//                      re-sent tap is recognised as the same tap.
+//   "event_type"       "ENTRY" or "EXIT" to force the direction instead of letting the server decide.
+//   "event_id"         your own UUID for the tap (re-sending the same id is safe).
+//   "sequence_number"  your own counter (whole number, 1 or more).
+// Aliases: "device_member_identifier" = "user_id", "device_timestamp" = "timestamp".
+//
+// Responses: 200 {ok:true, duplicate, status:"PROCESSED"|"REJECTED", reason, event_type, person}
+//            400 invalid body, 401 bad credentials, 403 device disabled,
+//            409 sequence already used by another tap, 422 timestamp out of range, 500 server error.
+// A REJECTED tap (unknown fingerprint, tapped twice within 10 s, ...) is logged and answers 200: do not retry it.
 
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+const ISO_WITH_ZONE = /[zZ]$|[+-]\d{2}:?\d{2}$/
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
@@ -34,6 +39,16 @@ async function sha256Hex(text: string): Promise<string> {
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false },
 })
+
+/** ISO string with zone, or Unix seconds/milliseconds. Returns null if it is not a usable time. */
+function parseTime(v: unknown): Date | null {
+  if (typeof v === 'number' && Number.isFinite(v)) return new Date(v < 1e12 ? v * 1000 : v)
+  if (typeof v === 'string' && ISO_WITH_ZONE.test(v)) {
+    const d = new Date(v)
+    return Number.isNaN(d.getTime()) ? null : d
+  }
+  return null
+}
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405)
@@ -54,24 +69,30 @@ Deno.serve(async (req) => {
     return json({ ok: false, error: 'invalid_json' }, 400)
   }
 
-  const { event_id, device_member_identifier, event_type, sequence_number, device_timestamp } = body
-  const ts = typeof device_timestamp === 'string' ? new Date(device_timestamp) : null
+  const idRaw = body.user_id ?? body.device_member_identifier
+  const userId = typeof idRaw === 'number' && Number.isSafeInteger(idRaw) ? String(idRaw) : idRaw
+  const tsRaw = body.timestamp ?? body.device_timestamp
+  const ts = tsRaw === undefined || tsRaw === null ? null : parseTime(tsRaw)
+  const { event_id, event_type, sequence_number } = body
+
   const problems: string[] = []
-  if (typeof event_id !== 'string' || !UUID.test(event_id)) problems.push('event_id')
-  if (typeof device_member_identifier !== 'string' || device_member_identifier.length < 1 || device_member_identifier.length > 100) problems.push('device_member_identifier')
-  if (event_type !== 'ENTRY' && event_type !== 'EXIT') problems.push('event_type')
-  if (!Number.isSafeInteger(sequence_number) || (sequence_number as number) < 1) problems.push('sequence_number')
-  if (!ts || Number.isNaN(ts.getTime()) || !/[zZ]|[+-]\d{2}:?\d{2}$/.test(device_timestamp as string)) problems.push('device_timestamp')
+  if (typeof userId !== 'string' || userId.trim().length < 1 || userId.length > 100) problems.push('user_id')
+  if (tsRaw !== undefined && tsRaw !== null && !ts) problems.push('timestamp')
+  if (event_id !== undefined && event_id !== null && (typeof event_id !== 'string' || !UUID.test(event_id))) problems.push('event_id')
+  if (event_type !== undefined && event_type !== null && event_type !== 'ENTRY' && event_type !== 'EXIT') problems.push('event_type')
+  if (sequence_number !== undefined && sequence_number !== null && (!Number.isSafeInteger(sequence_number) || (sequence_number as number) < 1)) {
+    problems.push('sequence_number')
+  }
   if (problems.length) return json({ ok: false, error: 'invalid_fields', fields: problems }, 400)
 
   const { data, error } = await admin.rpc('process_attendance_event', {
     p_device_identifier: deviceId,
     p_credential_hash: await sha256Hex(secret),
-    p_event_id: event_id as string,
-    p_member_identifier: device_member_identifier as string,
-    p_event_type: event_type as 'ENTRY' | 'EXIT',
-    p_sequence: sequence_number as number,
-    p_device_ts: ts!.toISOString(),
+    p_member_identifier: (userId as string).trim(),
+    p_event_id: (event_id as string | undefined) ?? null,
+    p_event_type: (event_type as 'ENTRY' | 'EXIT' | undefined) ?? null,
+    p_sequence: (sequence_number as number | undefined) ?? null,
+    p_device_ts: ts ? ts.toISOString() : null,
     p_payload_hash: await sha256Hex(raw),
   })
 
@@ -80,10 +101,19 @@ Deno.serve(async (req) => {
     return json({ ok: false, error: 'server_error' }, 500)
   }
 
-  const result = data as { ok: boolean; code?: string; duplicate?: boolean; status?: string; reason?: string | null }
+  const result = data as {
+    ok: boolean; code?: string; duplicate?: boolean; status?: string; reason?: string | null; event_type?: string; person?: string | null
+  }
   if (!result.ok) {
     const map: Record<string, number> = { unauthorized: 401, device_inactive: 403, sequence_conflict: 409, bad_timestamp: 422 }
     return json({ ok: false, error: result.code }, map[result.code ?? ''] ?? 400)
   }
-  return json({ ok: true, duplicate: result.duplicate ?? false, status: result.status, reason: result.reason ?? null })
+  return json({
+    ok: true,
+    duplicate: result.duplicate ?? false,
+    status: result.status,
+    reason: result.reason ?? null,
+    event_type: result.event_type,
+    person: result.person ?? null,
+  })
 })

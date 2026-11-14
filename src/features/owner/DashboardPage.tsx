@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { QueryList } from '@/components/shared/QueryState'
 import { formatDate, formatINR } from '@/lib/format'
 import { CATEGORY_LABEL, STATUS_LABEL } from '../member/complaints/api'
+import { useExpectedArrivals } from '../member/api'
 import { useAllComplaints, useDirectory, useOverview } from './api'
 
 const dash = '—'
@@ -23,6 +24,8 @@ export default function OwnerDashboardPage() {
   const overview = useOverview()
   const complaints = useAllComplaints()
   const directory = useDirectory()
+  const arrivals = useExpectedArrivals()
+  const planned = arrivals.data?.reduce((sum, r) => sum + r.planned_count, 0)
   const o = overview.data
 
   return (
@@ -37,6 +40,7 @@ export default function OwnerDashboardPage() {
 
       <div className="grid grid-cols-2 gap-[var(--tile-gap)]">
         <Stat to="/owner/attendance" label="In the gym now" value={overview.isPending ? dash : n(o?.occupancy ?? null)} note={o?.capacity ? `Capacity ${o.capacity}` : 'Capacity not set'} />
+        <Stat to="/owner/attendance" label="Planning to come today" value={arrivals.isPending ? dash : planned === undefined ? dash : String(planned)} note="Tap for the hourly forecast" />
         <Stat to="/owner/members" label="Members" value={overview.isPending ? dash : n(o?.members ?? null)} note={o ? `${n(o.trainers)} trainers` : undefined} />
         <Stat to="/owner/members" label="Active memberships" value={overview.isPending ? dash : n(o?.activeSubs ?? null)} note={o ? `${n(o.expiring)} ending in 7 days` : undefined} />
         <Stat to="/owner/payments" label="Revenue, last 30 days" value={overview.isPending ? dash : o?.revenue == null ? dash : formatINR(o.revenue)} />

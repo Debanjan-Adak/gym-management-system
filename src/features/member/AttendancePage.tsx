@@ -23,6 +23,7 @@ export default function AttendancePage() {
                 <p className="mt-1 text-sm text-muted-foreground">
                   In {formatTime(s.check_in)} · Out {s.check_out ? formatTime(s.check_out) : '—'}
                 </p>
+                {s.status === 'MANUALLY_CLOSED' && <p className="mt-1 text-xs">You did not tap out, so this visit was closed after 12 hours.</p>}
               </li>
             ))}
           </ul>

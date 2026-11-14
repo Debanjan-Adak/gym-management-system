@@ -1,4 +1,4 @@
-import { useGymCapacity, useOccupancy } from './api'
+import { useGymCapacity, useOccupancy, useTrainersPresent } from './api'
 
 // Level thresholds are a product choice (share of capacity); the label always accompanies the color.
 function level(count: number, capacity: number) {
@@ -14,6 +14,7 @@ const timeFmt = new Intl.DateTimeFormat('en-IN', { timeStyle: 'short', timeZone:
 export function OccupancyCard() {
   const { data, isPending, isError } = useOccupancy()
   const { data: capacity } = useGymCapacity()
+  const trainers = useTrainersPresent()
 
   if (isPending) return <div className="h-36 animate-pulse rounded-[var(--radius-lg)] bg-card" aria-busy="true" />
   if (isError || !data) {
@@ -33,6 +34,9 @@ export function OccupancyCard() {
         <p className="mt-2 text-xs" style={{ color: level(data.current_occupancy, capacity).color }}>
           {level(data.current_occupancy, capacity).text} · of {capacity}
         </p>
+      )}
+      {trainers.data != null && trainers.data > 0 && (
+        <p className="mt-2 text-xs text-muted-foreground">{trainers.data} {trainers.data === 1 ? 'trainer' : 'trainers'} here</p>
       )}
       <p className="mt-2 text-xs text-[var(--text-faint)]">Updated {timeFmt.format(new Date(data.updated_at))}</p>
     </section>
