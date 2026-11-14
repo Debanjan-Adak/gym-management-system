@@ -1,0 +1,86 @@
+/*
+  Design tokens. The ONLY place raw colors, fonts and radii are defined.
+  Direction: dark stage, thin borders, one signal accent, bento tiles (see DESIGN.md).
+  Brand name/logo/final palette are undecided; edit this file to re-skin.
+*/
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --bg: #000000;
+  --surface: #111111;
+  --surface-2: #1a1a1a;
+  --border: #374151;
+  --border-strong: #6b7280;
+
+  /* Text */
+  --text: #ffffff;
+  --text-muted: #bdbdbd;
+  --text-faint: #8a8a8a;
+
+  /* Accent (signal) */
+  --accent: #ff4d2e;
+  --accent-fg: #000000;
+
+  /* Light "paper" tile and warm tile: used sparingly for bento contrast */
+  --tile-paper: #ecece6;
+  --tile-paper-fg: #0a0a0a;
+  --tile-sand: #ffd9a8;
+  --tile-sand-fg: #0a0a0a;
+
+  /* Status */
+  --success: #8bd5a6;
+  --warning: #ffd9a8;
+  --danger: #ff4d2e;
+  --info: #9db8ff;
+
+  /* Occupancy scale (always paired with a text label, never color alone) */
+  --occ-low: #8bd5a6;
+  --occ-mid: #ffd9a8;
+  --occ-high: #ff4d2e;
+  --occ-full: #ff4d2e;
+
+  /* Type */
+  --font-display: 'Archivo Variable', 'Arial Narrow', sans-serif;
+  --font-body: 'Geist Variable', system-ui, sans-serif;
+
+  /* Shape */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 20px; /* bento tiles */
+  --radius-pill: 9999px;
+
+  /* Layout */
+  --gutter: 16px;
+  --tile-gap: 8px;
+  --tap: 48px; /* minimum touch target */
+
+  /* Motion (transform/opacity only) */
+  --dur: 160ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Light: for bright front-desk use */
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f4f4ef;
+  --surface: #ffffff;
+  --surface-2: #ecece6;
+  --border: #c9c9c2;
+  --border-strong: #6b7280;
+  --text: #0a0a0a;
+  --text-muted: #3f3f3f;
+  --text-faint: #5c5c5c;
+  --accent: #d9381c;
+  --accent-fg: #ffffff;
+  --tile-paper: #0a0a0a;
+  --tile-paper-fg: #ffffff;
+  --success: #1f7a43;
+  --warning: #8a5a00;
+  --danger: #d9381c;
+  --info: #2748b8;
+  --occ-low: #1f7a43;
+  --occ-mid: #8a5a00;
+  --occ-high: #d9381c;
+  --occ-full: #d9381c;
+}
