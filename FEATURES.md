@@ -88,6 +88,133 @@ gym-management-system/
 | Who can see or change data | Supabase access rules (database policies), not the frontend |
 | The database structure | Supabase dashboard, plus `supabase/migrations/` for changes made here |
 
+### Every file, and what it does
+
+Paths are from the project root. Frontend files are all under `src/`; backend files are only under `supabase/`.
+
+**Project root (tooling and settings)**
+
+| File | What it does |
+|---|---|
+| `package.json` | Dependencies and the npm commands (`dev`, `build`, `lint`) |
+| `index.html` | The single HTML page; sets the phone viewport and theme color |
+| `vite.config.ts` | Build setup: React, Tailwind, the `@/` import shortcut, and the installable-app (PWA) manifest and service worker |
+| `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json` | TypeScript settings |
+| `components.json` | shadcn component settings |
+| `.oxlintrc.json` | Linter settings |
+| `.env.example` | Names of the settings each developer puts in their own `.env.local` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, optional `VITE_APP_URL`) |
+| `.gitignore` | What git skips (secrets, builds, local notes) |
+| `.mcp.json` | Connects Claude Code to the Supabase project |
+| `FEATURES.md` | This document |
+| `public/favicon.svg`, `public/icons/icon.svg` | Browser tab icon and the installable-app icon (placeholders) |
+
+**Backend (`supabase/`)**
+
+| File | What it does |
+|---|---|
+| `supabase/migrations/20261114120000_member_read_helpers.sql` | Three read-only functions: gym capacity, my trainer, expected arrivals |
+| `supabase/migrations/20261114150000_owner_manage_complaints_and_capacity.sql` | Three owner-only functions: set complaint status, review a share request, set gym capacity |
+
+**App core (`src/`)**
+
+| File | What it does |
+|---|---|
+| `main.tsx` | Starts the app and the data-fetching cache |
+| `App.tsx` | Puts the router inside the sign-in provider |
+| `index.css` | Tailwind setup, the mobile base rules, and links the design tokens |
+| `styles/tokens.css` | Colors, fonts, radii, spacing: the one place to change the look |
+| `app/router.tsx` | Every route, the role guards, and lazy loading of each area |
+
+**Shared code (`src/lib/`, `src/components/`)**
+
+| File | What it does |
+|---|---|
+| `lib/supabase/client.ts` | The Supabase connection (publishable key only) |
+| `lib/supabase/database.types.ts` | Database types generated from the live project (do not edit by hand) |
+| `lib/query-client.ts` | Data-fetching cache settings |
+| `lib/format.ts` | Rupee, date and day-count formatting |
+| `lib/utils.ts` | Small helper from shadcn |
+| `components/ui/button.tsx` | shadcn button |
+| `components/shared/Field.tsx` | Labelled form input with its error message, and the main button style |
+| `components/shared/FullScreenMessage.tsx` | Centered title-and-text screen (loading, expired link, no access) |
+| `components/shared/QueryState.tsx` | Loading, error-with-retry and empty states for any list |
+| `components/shared/NotAvailable.tsx` | The "Not available yet" block |
+| `components/shared/OfflineBanner.tsx` | The "You are offline" bar |
+| `components/shared/GestureShell.tsx` | Swipe left to go back, pull down to refresh |
+
+**Sign-in and roles (`src/features/auth/`)**
+
+| File | What it does |
+|---|---|
+| `AuthProvider.tsx` | Keeps the signed-in session and the user's active roles; clears cached data on logout |
+| `roles.ts` | The four roles, which area each opens, and the order used when someone has several |
+| `guards.tsx` | Route guards: require a role, or bounce signed-in users away from login |
+| `LoginPage.tsx` | Email and password sign-in |
+| `ForgotPasswordPage.tsx` | Request a reset email |
+| `ResetPasswordPage.tsx` | Set a new password from the emailed link |
+| `password.ts` | Sends the reset email and reports rate limits; sets the link address |
+| `ChangePasswordForm.tsx` | Change password (current, new, confirm); used by every role |
+| `NoAccessPage.tsx` | Shown when an account has no active role |
+
+**Public site (`src/features/public/`)**
+
+| File | What it does |
+|---|---|
+| `api.ts` | Loads the gym profile, plans, trainers, equipment and offers |
+| `PublicLayout.tsx` | Header, section pills and footer for the public pages |
+| `HomePage.tsx`, `PlansPage.tsx`, `TrainersPage.tsx`, `EquipmentPage.tsx`, `OffersPage.tsx` | The five public pages |
+
+**Member app (`src/features/member/`)**
+
+| File | What it does |
+|---|---|
+| `api.ts` | Loads and saves member data: memberships, payments, live count, arrival vote, notifications, profile, capacity, trainer, expected arrivals |
+| `dates.ts` | Indian-time date helpers (today, days between) |
+| `MemberLayout.tsx` | The page frame and the icon-only bottom bar |
+| `DashboardPage.tsx` | Home: puts the cards below together |
+| `MembershipCard.tsx` | Plan name, days left, status |
+| `OccupancyCard.tsx` | Live head count and busy level |
+| `ArrivalVoteCard.tsx` | "Coming today?": save, change or cancel your planned time |
+| `UnreadTile.tsx` | The unread-notifications row |
+| `MembershipPage.tsx` | Membership plus payment history |
+| `OccupancyPage.tsx` | Live count, vote and expected arrivals |
+| `ExpectedArrivalsCard.tsx` | How many people plan to arrive each hour |
+| `NotificationsPage.tsx` | Inbox with Mark read |
+| `TrainerPage.tsx` | Your assigned trainer |
+| `ProfilePage.tsx` | Your details, change password, log out |
+| `MorePage.tsx` | Menu of the other screens and Log out |
+| `complaints/api.ts` | Loads and saves complaints and messages; the labels for categories and statuses |
+| `complaints/ComplaintsPage.tsx` | Your complaints list |
+| `complaints/NewComplaintPage.tsx` | The new-complaint form |
+| `complaints/ComplaintDetailPage.tsx` | One complaint and its message thread |
+
+**Owner app (`src/features/owner/`)**
+
+| File | What it does |
+|---|---|
+| `api.ts` | Loads owner data (overview numbers, members, payments, complaints and more) and runs the owner actions |
+| `OwnerLayout.tsx` | The page frame and the icon-only bottom bar |
+| `DashboardPage.tsx` | Overview tiles and latest complaints |
+| `MembersPage.tsx` | All members with their latest membership |
+| `PaymentsPage.tsx` | The last 100 payments |
+| `ComplaintsPage.tsx` | All complaints |
+| `ComplaintDetailPage.tsx` | One complaint, messages and reply box |
+| `ManageComplaint.tsx` | Status picker and the share / keep-private buttons |
+| `MorePage.tsx` | Owner menu and Log out |
+| `SmallPages.tsx` | Team, Registrations, Equipment, Plans, Gym settings and Account screens |
+| `CapacityForm.tsx` | The gym capacity form on the settings screen |
+
+**Trainer and Reception placeholders (`src/features/areas/`)**
+
+| File | What it does |
+|---|---|
+| `AreaPlaceholder.tsx` | Temporary page: who is signed in, change password, log out |
+| `trainer.tsx`, `reception.tsx` | Open the placeholder for those two roles |
+
+**Kept on your computer only (not pushed)**
+
+`CLAUDE.md`, `DESIGN.md`, `PRODUCT.md`, `TODO.md`, `docs/`, `design/`, the master specification, `.claude/` and `.env.local` are ignored by git on purpose.
+
 ## Roles
 
 There are four gym roles: `OWNER`, `RECEPTIONIST`, `TRAINER`, `MEMBER`. A role can be `ACTIVE` or `SUSPENDED`; only active roles count. If a user has several active roles they land in the highest one in this order: Owner, Receptionist, Trainer, Member. Route guards are for convenience only. The database (row level security) decides what data a person can actually read or write.
