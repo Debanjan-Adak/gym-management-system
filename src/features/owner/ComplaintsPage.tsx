@@ -12,14 +12,14 @@ export default function OwnerComplaintsPage() {
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Complaints</h1>
-      <QueryList query={query} emptyTitle="No complaints yet.">
+      <QueryList query={query} emptyTitle="No complaints yet">
         {(rows) => (
           <ul className="flex flex-col gap-[var(--tile-gap)]">
             {rows.map((c) => (
               <li key={c.id} className="cv-auto">
                 <Link to={c.id} className="block rounded-[var(--radius-lg)] border bg-card p-4">
                   <div className="flex items-start justify-between gap-3">
-                    <h2 className="font-extrabold">{c.title}</h2>
+                    <h2 className="font-bold">{c.title}</h2>
                     <span className="shrink-0 rounded-full bg-secondary px-3 py-1 text-xs">{STATUS_LABEL[c.status]}</span>
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">

@@ -6,11 +6,11 @@ export function ExpectedArrivalsCard() {
   const { data, isPending, isError } = useExpectedArrivals()
   return (
     <section className="col-span-2 rounded-[var(--radius-lg)] border bg-card p-4">
-      <h2 className="text-lg font-extrabold">Expected today</h2>
+      <h2 className="text-lg font-bold">Expected today</h2>
       {isPending ? (
         <div className="mt-3 h-12 animate-pulse rounded-md bg-secondary" aria-busy="true" />
       ) : isError ? (
-        <p className="mt-2 text-sm text-muted-foreground">Couldn't load expected arrivals.</p>
+        <p className="mt-2 text-sm text-muted-foreground">Couldn't load expected arrivals</p>
       ) : data.length === 0 ? (
         <p className="mt-2 text-sm text-muted-foreground">No one has planned a visit yet.</p>
       ) : (

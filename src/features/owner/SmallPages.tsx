@@ -37,7 +37,7 @@ export function TeamPage() {
     <>
       <Back />
       <h1 className="mb-4 text-4xl font-black">Team</h1>
-      <QueryList query={query} emptyTitle="No staff accounts.">
+      <QueryList query={query} emptyTitle="No staff accounts">
         {(rows) => (
           <ul className="flex flex-col gap-[var(--tile-gap)]">
             {rows.map((r) => {
@@ -65,7 +65,7 @@ export function RegistrationsPage() {
     <>
       <Back />
       <h1 className="mb-4 text-4xl font-black">Registrations</h1>
-      <QueryList query={query} emptyTitle="No registration requests." emptyHint="Applications from invitation links will appear here.">
+      <QueryList query={query} emptyTitle="No registration requests" emptyHint="Applications from invitation links will appear here.">
         {(rows) => (
           <ul className="flex flex-col gap-[var(--tile-gap)]">
             {rows.map((r) => (
@@ -101,7 +101,7 @@ export function EquipmentPage() {
         <p role="alert">Couldn't load equipment. <button onClick={() => query.refetch()} className="underline">Try again</button></p>
       ) : (
         <>
-          <h2 className="mb-3 text-xl font-extrabold">Issues</h2>
+          <h2 className="mb-3 text-xl font-bold">Issues</h2>
           {query.data.issues.length === 0 ? (
             <p className="text-sm text-muted-foreground">No equipment issues reported.</p>
           ) : (
@@ -117,7 +117,7 @@ export function EquipmentPage() {
               ))}
             </ul>
           )}
-          <h2 className="mb-3 mt-8 text-xl font-extrabold">Equipment list</h2>
+          <h2 className="mb-3 mt-8 text-xl font-bold">Equipment list</h2>
           {query.data.equipment.length === 0 ? (
             <p className="text-sm text-muted-foreground">No equipment added yet.</p>
           ) : (
@@ -152,7 +152,7 @@ export function PlansPage() {
           <Plus size={24} weight="bold" aria-hidden="true" />
         </Link>
       </div>
-      <QueryList query={query} emptyTitle="No plans yet." emptyHint="Use the plus button to create the first plan.">
+      <QueryList query={query} emptyTitle="No plans yet" emptyHint="Use the plus button to create the first plan.">
         {(rows) => (
           <ul className="flex flex-col gap-[var(--tile-gap)]">
             {rows.map((p) => (
@@ -185,7 +185,7 @@ export function SettingsPage() {
       {isPending ? (
         <div className="h-24 animate-pulse rounded-[var(--radius-lg)] bg-card" aria-busy="true" />
       ) : isError ? (
-        <p role="alert">Couldn't load settings.</p>
+        <p role="alert">Couldn't load settings</p>
       ) : !data ? (
         <>
           <div className="rounded-[var(--radius-lg)] border border-dashed p-5">

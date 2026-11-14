@@ -33,7 +33,7 @@ function RegisterDevice() {
 
   return (
     <section className={card} aria-labelledby="register-device">
-      <h3 id="register-device" className="text-lg font-extrabold">Register a device</h3>
+      <h3 id="register-device" className="text-lg font-bold">Register a device</h3>
       <form onSubmit={handleSubmit(onSubmit)} className="mt-3 flex flex-col gap-3" noValidate>
         <Field label="Device ID (used by the device)" autoCapitalize="none" error={formState.errors.identifier?.message} {...register('identifier')} />
         <Field label="Name (for you)" error={formState.errors.name?.message} {...register('name')} />
@@ -89,7 +89,7 @@ function Mappings() {
 
   return (
     <section className={card} aria-labelledby="link-fingerprints">
-      <h3 id="link-fingerprints" className="text-lg font-extrabold">Link fingerprints to members</h3>
+      <h3 id="link-fingerprints" className="text-lg font-bold">Link fingerprints to members</h3>
       <p className="mt-1 text-xs text-muted-foreground">Enter the ID the device reports for a person's fingerprint, then choose the member. Only this ID is stored, never the fingerprint.</p>
       <form
         onSubmit={handleSubmit((v) => setMapping.mutate(v, { onSuccess: () => reset({ deviceId: v.deviceId, identifier: '', memberId: '' }) }))}
@@ -134,11 +134,11 @@ export function DevicesPanel() {
   return (
     <div className="flex flex-col gap-4">
       <section aria-labelledby="devices-heading">
-        <h3 id="devices-heading" className="mb-2 text-lg font-extrabold">Devices</h3>
+        <h3 id="devices-heading" className="mb-2 text-lg font-bold">Devices</h3>
         {devices.isPending ? (
           <div className="h-16 animate-pulse rounded-[var(--radius-lg)] bg-card" aria-busy="true" />
         ) : devices.isError ? (
-          <p role="alert" className="text-sm">Couldn't load devices.</p>
+          <p role="alert" className="text-sm">Couldn't load devices</p>
         ) : devices.data.length === 0 ? (
           <p className="text-sm text-muted-foreground">No devices registered yet.</p>
         ) : (
@@ -162,7 +162,7 @@ export function DevicesPanel() {
       <Mappings />
 
       <section className={card} aria-labelledby="device-api">
-        <h3 id="device-api" className="text-lg font-extrabold">For the device developer</h3>
+        <h3 id="device-api" className="text-lg font-bold">For the device developer</h3>
         <p className="mt-2 text-xs text-muted-foreground">POST JSON to this address with the headers x-device-id and x-device-secret:</p>
         <p className="mt-2 break-all rounded-md bg-secondary p-2 font-mono text-xs">{baseUrl}/hardware-attendance-events</p>
         <pre className="mt-2 overflow-x-auto rounded-md bg-secondary p-2 font-mono text-xs">{`{ "user_id": "12" }`}</pre>

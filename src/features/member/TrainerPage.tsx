@@ -9,7 +9,7 @@ export default function TrainerPage() {
         <div className="h-36 animate-pulse rounded-[var(--radius-lg)] bg-card" aria-busy="true" />
       ) : isError ? (
         <div role="alert" className="rounded-[var(--radius-lg)] border p-5">
-          <p className="font-semibold">Couldn't load your trainer.</p>
+          <p className="font-semibold">Couldn't load your trainer</p>
           <button onClick={() => refetch()} className="mt-3 rounded-full border px-5 text-sm">Try again</button>
         </div>
       ) : !data ? (
@@ -19,7 +19,7 @@ export default function TrainerPage() {
         </div>
       ) : (
         <section className="rounded-[var(--radius-lg)] border bg-card p-5">
-          <h2 className="text-2xl font-extrabold">{data.display_name ?? 'Your trainer'}</h2>
+          <h2 className="text-2xl font-bold">{data.display_name ?? 'Your trainer'}</h2>
           {data.experience_years != null && <p className="text-sm text-muted-foreground">{data.experience_years} yrs experience</p>}
           {data.bio && <p className="mt-3 text-sm">{data.bio}</p>}
           {data.specializations.length > 0 && (

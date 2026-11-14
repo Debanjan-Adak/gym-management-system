@@ -63,7 +63,7 @@ export default function PublicProfilePage() {
   const back = <Link to="/owner/more" className="inline-flex min-h-12 min-w-12 items-center text-sm underline">Back</Link>
 
   if (profile.isPending) return <>{back}<div className="h-40 animate-pulse rounded-[var(--radius-lg)] bg-card" aria-busy="true" /></>
-  if (profile.isError || !profile.data) return <>{back}<p role="alert">Couldn't load the public profile.</p></>
+  if (profile.isError || !profile.data) return <>{back}<p role="alert">Couldn't load the public profile</p></>
 
   const d = profile.data
   const initial: Values = {

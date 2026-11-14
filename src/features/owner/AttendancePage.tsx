@@ -29,7 +29,7 @@ function Sessions() {
   const staff = useStaff()
   const trainerIds = new Set((staff.data ?? []).filter((r) => r.role === 'TRAINER' && r.status === 'ACTIVE').map((r) => r.user_id))
   return (
-    <QueryList query={query} emptyTitle="No visits recorded yet." emptyHint="Visits appear here as soon as the entry device sends a check-in.">
+    <QueryList query={query} emptyTitle="No visits recorded yet" emptyHint="Visits appear here as soon as the entry device sends a check-in.">
       {(rows) => (
         <ul className="flex flex-col gap-[var(--tile-gap)]">
           {rows.map((s) => {
@@ -44,7 +44,7 @@ function Sessions() {
                   {s.check_out ? (
                     <span className="shrink-0 rounded-full bg-secondary px-3 py-1 text-xs">{formatDuration(s.check_in, s.check_out)}</span>
                   ) : (
-                    <span className="shrink-0 rounded-full bg-accent px-3 py-1 text-xs text-accent-foreground">Inside</span>
+                    <span className="shrink-0 rounded-full bg-[var(--success)] px-3 py-1 text-xs font-semibold text-black">Inside</span>
                   )}
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">
@@ -63,7 +63,7 @@ function Sessions() {
 function EventLog() {
   const query = useEventLog()
   return (
-    <QueryList query={query} emptyTitle="No fingerprint events yet." emptyHint="Every scan the device sends is logged here, including ones that were rejected.">
+    <QueryList query={query} emptyTitle="No fingerprint events yet" emptyHint="Every scan the device sends is logged here, including ones that were rejected.">
       {(rows) => (
         <ul className="flex flex-col gap-[var(--tile-gap)]">
           {rows.map((e) => (

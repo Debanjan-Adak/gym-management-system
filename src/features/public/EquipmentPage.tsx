@@ -6,13 +6,13 @@ export default function EquipmentPage() {
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Equipment</h1>
-      <QueryList query={query} emptyTitle="Equipment list coming soon.">
+      <QueryList query={query} emptyTitle="Equipment list coming soon">
         {(items) => (
           <ul className="grid grid-cols-1 gap-[var(--tile-gap)] sm:grid-cols-2">
             {items.map((e) => (
               <li key={e.id} className="cv-auto rounded-[var(--radius-lg)] border bg-card p-5">
                 {e.category && <p className="text-xs text-muted-foreground">{e.category}</p>}
-                <h2 className="text-lg font-extrabold">{e.name}</h2>
+                <h2 className="text-lg font-bold">{e.name}</h2>
                 {(e.brand || e.model) && <p className="text-sm text-muted-foreground">{[e.brand, e.model].filter(Boolean).join(' ')}</p>}
                 {e.public_description && <p className="mt-2 text-sm">{e.public_description}</p>}
                 {e.status === 'MAINTENANCE' && (

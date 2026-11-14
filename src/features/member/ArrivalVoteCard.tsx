@@ -15,11 +15,11 @@ export function ArrivalVoteCard() {
   const [time, setTime] = useState(nextHour)
   const [editing, setEditing] = useState(false)
 
-  if (isPending) return <div className="h-36 animate-pulse rounded-[var(--radius-lg)] bg-accent/60" aria-busy="true" />
+  if (isPending) return <div className="h-36 animate-pulse rounded-[var(--radius-lg)] bg-card" aria-busy="true" />
   if (isError) {
     return (
       <section className="rounded-[var(--radius-lg)] border p-4">
-        <p className="text-sm">Couldn't load today's plan.</p>
+        <p className="text-sm">Couldn't load today's plan</p>
       </section>
     )
   }
@@ -27,18 +27,18 @@ export function ArrivalVoteCard() {
   const planned = vote?.status === 'PLANNED'
 
   return (
-    <section className="flex flex-col justify-between rounded-[var(--radius-lg)] bg-accent p-4 text-accent-foreground">
+    <section className="flex flex-col justify-between rounded-[var(--radius-lg)] border bg-card p-4">
       <p className="text-sm font-medium">{planned ? "You're coming today" : 'Coming today?'}</p>
 
       {planned && !editing ? (
         <>
           <p className="mt-2 font-heading text-3xl font-black leading-none">{timeFmt.format(new Date(vote.expected_at))}</p>
           <div className="mt-4 flex flex-col gap-2">
-            <button onClick={() => setEditing(true)} className="rounded-full bg-black px-4 text-sm font-semibold text-white">Change</button>
+            <button onClick={() => setEditing(true)} className="rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">Change</button>
             <button
               disabled={setVote.isPending}
               onClick={() => setVote.mutate({ existingId: vote.id, status: 'CANCELLED', time: hhmmFmt.format(new Date(vote.expected_at)) })}
-              className="rounded-full border border-black px-4 text-sm font-semibold"
+              className="rounded-full border px-4 text-sm font-semibold"
             >
               Cancel
             </button>
@@ -59,9 +59,9 @@ export function ArrivalVoteCard() {
             required
             value={time}
             onChange={(e) => setTime(e.target.value)}
-            className="h-12 rounded-md border border-black bg-transparent px-3 text-base"
+            className="h-12 rounded-md border border-[var(--border-strong)] bg-background px-3 text-base"
           />
-          <button type="submit" disabled={setVote.isPending} className="rounded-full bg-black px-4 text-sm font-semibold text-white disabled:opacity-50">
+          <button type="submit" disabled={setVote.isPending} className="rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground disabled:opacity-50">
             {setVote.isPending ? 'Saving…' : "I'm coming"}
           </button>
         </form>

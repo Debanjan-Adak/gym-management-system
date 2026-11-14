@@ -22,7 +22,7 @@ export function QueryList<T>({ query, emptyTitle, emptyHint, children }: Props<T
   if (query.isError) {
     return (
       <div role="alert" className="rounded-[var(--radius-lg)] border p-5">
-        <p className="font-semibold">Couldn't load this.</p>
+        <p className="font-semibold">Couldn't load this</p>
         <button onClick={() => query.refetch()} className="mt-3 rounded-full border px-5 text-sm">Try again</button>
       </div>
     )

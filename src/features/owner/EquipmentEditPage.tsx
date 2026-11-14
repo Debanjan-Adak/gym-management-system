@@ -55,7 +55,7 @@ export default function EquipmentEditPage() {
   const back = <Link to="/owner/equipment" className="inline-flex min-h-12 min-w-12 items-center text-sm underline">Back</Link>
 
   if (id && item.isPending) return <>{back}<div className="h-40 animate-pulse rounded-[var(--radius-lg)] bg-card" aria-busy="true" /></>
-  if (id && item.isError) return <>{back}<p role="alert">Couldn't load this item.</p></>
+  if (id && item.isError) return <>{back}<p role="alert">Couldn't load this item</p></>
   if (id && !item.data) return <>{back}<p>This item isn't available.</p></>
 
   const d = item.data

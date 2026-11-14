@@ -50,15 +50,15 @@ export default function OwnerDashboardPage() {
         <Stat to="/owner/plans" label="Active plans" value={overview.isPending ? dash : n(o?.plans ?? null)} />
       </div>
 
-      <h2 className="mb-3 mt-8 text-xl font-extrabold">Latest complaints</h2>
-      <QueryList query={complaints} emptyTitle="No complaints yet.">
+      <h2 className="mb-3 mt-8 text-xl font-bold">Latest complaints</h2>
+      <QueryList query={complaints} emptyTitle="No complaints yet">
         {(rows) => (
           <ul className="flex flex-col gap-[var(--tile-gap)]">
             {rows.slice(0, 5).map((c) => (
               <li key={c.id}>
                 <Link to={`/owner/complaints/${c.id}`} className="block rounded-[var(--radius-lg)] border bg-card p-4">
                   <div className="flex items-start justify-between gap-3">
-                    <h3 className="font-extrabold">{c.title}</h3>
+                    <h3 className="font-bold">{c.title}</h3>
                     <span className="shrink-0 rounded-full bg-secondary px-3 py-1 text-xs">{STATUS_LABEL[c.status]}</span>
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">

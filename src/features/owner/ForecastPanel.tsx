@@ -11,7 +11,7 @@ export function ForecastPanel() {
   const capacity = settings.data?.max_capacity ?? null
 
   if (arrivals.isPending) return <div className="h-32 animate-pulse rounded-[var(--radius-lg)] bg-card" aria-busy="true" />
-  if (arrivals.isError) return <p role="alert" className="text-sm">Couldn't load the forecast.</p>
+  if (arrivals.isError) return <p role="alert" className="text-sm">Couldn't load the forecast</p>
 
   const rows = arrivals.data
   const total = rows.reduce((s, r) => s + r.planned_count, 0)

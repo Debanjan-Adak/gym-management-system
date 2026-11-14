@@ -30,7 +30,7 @@ export default function OwnerComplaintDetailPage() {
   const back = <Link to="/owner/complaints" className="inline-flex min-h-12 min-w-12 items-center text-sm underline">Back</Link>
 
   if (complaint.isPending) return <>{back}<div className="h-40 animate-pulse rounded-[var(--radius-lg)] bg-card" aria-busy="true" /></>
-  if (complaint.isError) return <>{back}<p role="alert">Couldn't load this complaint.</p></>
+  if (complaint.isError) return <>{back}<p role="alert">Couldn't load this complaint</p></>
   if (!complaint.data) return <>{back}<p>This complaint isn't available.</p></>
 
   const c = complaint.data
@@ -51,11 +51,11 @@ export default function OwnerComplaintDetailPage() {
       <p className="mt-3 text-sm text-muted-foreground">{VISIBILITY[c.visibility]}</p>
       <ManageComplaint key={`${c.status}-${c.visibility}`} id={c.id} status={c.status} visibility={c.visibility} />
 
-      <h2 className="mb-3 mt-8 text-xl font-extrabold">Messages</h2>
+      <h2 className="mb-3 mt-8 text-xl font-bold">Messages</h2>
       {comments.isPending ? (
         <div className="h-16 animate-pulse rounded-[var(--radius-lg)] bg-card" aria-busy="true" />
       ) : comments.isError ? (
-        <p role="alert" className="text-sm">Couldn't load messages.</p>
+        <p role="alert" className="text-sm">Couldn't load messages</p>
       ) : comments.data.length === 0 ? (
         <p className="text-sm text-muted-foreground">No messages yet.</p>
       ) : (

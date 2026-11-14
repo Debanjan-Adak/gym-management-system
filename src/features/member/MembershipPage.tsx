@@ -11,8 +11,8 @@ export default function MembershipPage() {
       <MembershipCard />
       <p className="mt-3 text-sm text-muted-foreground">To renew or freeze, ask at the front desk.</p>
 
-      <h2 className="mb-3 mt-8 text-xl font-extrabold">Payments</h2>
-      <QueryList query={payments} emptyTitle="No payments recorded yet.">
+      <h2 className="mb-3 mt-8 text-xl font-bold">Payments</h2>
+      <QueryList query={payments} emptyTitle="No payments recorded yet">
         {(rows) => (
           <ul className="flex flex-col gap-[var(--tile-gap)]">
             {rows.map((p) => (

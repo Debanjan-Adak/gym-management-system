@@ -29,7 +29,7 @@ export default function HomePage() {
 
       {tiles.map((t) => (
         <Link key={t.to} to={t.to} className="flex min-h-32 flex-col justify-between rounded-[var(--radius-lg)] border bg-card p-4">
-          <span className="font-heading text-xl font-extrabold leading-tight">{t.title}</span>
+          <span className="font-heading text-xl font-bold leading-tight">{t.title}</span>
           <span className="text-sm text-muted-foreground">{t.hint}</span>
         </Link>
       ))}

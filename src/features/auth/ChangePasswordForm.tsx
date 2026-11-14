@@ -39,7 +39,7 @@ export function ChangePasswordForm() {
 
   return (
     <section aria-labelledby="change-password">
-      <h2 id="change-password" className="mb-3 text-xl font-extrabold">Change password</h2>
+      <h2 id="change-password" className="mb-3 text-xl font-bold">Change password</h2>
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
         <Field label="Current password" type="password" autoComplete="current-password" error={formState.errors.current?.message} {...register('current')} />
         <Field label="New password" type="password" autoComplete="new-password" error={formState.errors.next?.message} {...register('next')} />

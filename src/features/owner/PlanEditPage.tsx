@@ -44,7 +44,7 @@ export default function PlanEditPage() {
   const back = <Link to="/owner/plans" className="inline-flex min-h-12 min-w-12 items-center text-sm underline">Back</Link>
 
   if (id && plan.isPending) return <>{back}<div className="h-40 animate-pulse rounded-[var(--radius-lg)] bg-card" aria-busy="true" /></>
-  if (id && plan.isError) return <>{back}<p role="alert">Couldn't load this plan.</p></>
+  if (id && plan.isError) return <>{back}<p role="alert">Couldn't load this plan</p></>
   if (id && !plan.data) return <>{back}<p>This plan isn't available.</p></>
 
   const initial: Values = plan.data

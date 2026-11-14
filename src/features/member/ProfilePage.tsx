@@ -14,7 +14,7 @@ export default function ProfilePage() {
       {isPending ? (
         <div className="h-32 animate-pulse rounded-[var(--radius-lg)] bg-card" aria-busy="true" />
       ) : isError ? (
-        <p role="alert">Couldn't load your profile.</p>
+        <p role="alert">Couldn't load your profile</p>
       ) : (
         <dl className="rounded-[var(--radius-lg)] border bg-card p-5">
           <dt className="text-xs text-muted-foreground">Name</dt>
