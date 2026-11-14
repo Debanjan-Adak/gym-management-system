@@ -1,11 +1,14 @@
+import { Barbell, DotsThreeCircle, Gauge, House, IdentificationCard, type Icon } from '@phosphor-icons/react'
 import { NavLink, Outlet } from 'react-router'
 
-const tabs = [
-  { to: '/member/dashboard', label: 'Home' },
-  { to: '/member/membership', label: 'Plan' },
-  { to: '/member/occupancy', label: 'Busy' },
-  { to: '/member/workouts', label: 'Train' },
-  { to: '/member/more', label: 'More' },
+// Phosphor, one family: Regular for inactive, Fill for the selected tab (a shape cue, not just color).
+// Icon-only by design (no text under the icons); aria-label keeps each tab named for screen readers.
+const tabs: { to: string; label: string; Icon: Icon }[] = [
+  { to: '/member/dashboard', label: 'Home', Icon: House },
+  { to: '/member/membership', label: 'Plan', Icon: IdentificationCard },
+  { to: '/member/occupancy', label: 'Busy', Icon: Gauge },
+  { to: '/member/workouts', label: 'Train', Icon: Barbell },
+  { to: '/member/more', label: 'More', Icon: DotsThreeCircle },
 ]
 
 export default function MemberLayout() {
@@ -14,17 +17,18 @@ export default function MemberLayout() {
       <Outlet />
       <nav
         aria-label="Member"
-        className="fixed inset-x-0 bottom-0 z-40 mx-auto flex max-w-md justify-around border-t bg-background px-2 pt-1 pb-[max(env(safe-area-inset-bottom),0.25rem)]"
+        className="fixed inset-x-0 bottom-0 z-40 mx-auto grid max-w-md grid-cols-5 border-t bg-background pb-[max(env(safe-area-inset-bottom),0.25rem)]"
       >
-        {tabs.map((t) => (
+        {tabs.map(({ to, label, Icon }) => (
           <NavLink
-            key={t.to}
-            to={t.to}
+            key={to}
+            to={to}
+            aria-label={label}
             className={({ isActive }) =>
-              `flex min-h-12 min-w-14 items-center justify-center rounded-full px-3 text-xs ${isActive ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`
+              `flex min-h-16 items-center justify-center ${isActive ? 'text-foreground' : 'text-muted-foreground'}`
             }
           >
-            {t.label}
+            {({ isActive }) => <Icon size={28} weight={isActive ? 'fill' : 'regular'} aria-hidden="true" />}
           </NavLink>
         ))}
       </nav>

@@ -10,3 +10,4 @@ design/
 .claude/
 *.md
 *.tsbuildinfo
+!FEATURES.md

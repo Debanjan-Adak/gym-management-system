@@ -9,7 +9,7 @@ export function NotAvailable({ title, note }: { title: string; note?: string }) 
         <p className="font-semibold">Not available yet</p>
         <p className="mt-1 text-sm text-muted-foreground">{note ?? 'This feature is still being built.'}</p>
       </div>
-      <Link to="/member/more" className="mt-4 inline-flex min-h-12 items-center text-sm underline">Back</Link>
+      <Link to="/member/more" className="mt-4 inline-flex min-h-12 min-w-12 items-center text-sm underline">Back</Link>
     </>
   )
 }
