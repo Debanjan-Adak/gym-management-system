@@ -1842,6 +1842,18 @@ export type Database = {
           specializations: string[]
         }[]
       }
+      review_community_request: {
+        Args: { p_approve: boolean; p_complaint_id: string }
+        Returns: undefined
+      }
+      set_complaint_status: {
+        Args: {
+          p_complaint_id: string
+          p_status: Database["public"]["Enums"]["complaint_status"]
+        }
+        Returns: undefined
+      }
+      set_gym_capacity: { Args: { p_max_capacity: number }; Returns: undefined }
       submit_registration: {
         Args: {
           p_email: string

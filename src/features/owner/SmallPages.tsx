@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { QueryList } from '@/components/shared/QueryState'
 import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm'
 import { formatDate, formatDays, formatINR } from '@/lib/format'
+import { CapacityForm } from './CapacityForm'
 import { useAllPlans, useDirectory, useEquipmentAndIssues, useGymSettings, useRegistrations, useStaff } from './api'
 
 const Back = () => <Link to="/owner/more" className="inline-flex min-h-12 min-w-12 items-center text-sm underline">Back</Link>
@@ -151,21 +152,25 @@ export function SettingsPage() {
       ) : isError ? (
         <p role="alert">Couldn't load settings.</p>
       ) : !data ? (
-        <div className="rounded-[var(--radius-lg)] border border-dashed p-5">
-          <p className="font-semibold">Capacity is not set.</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            The settings row does not exist yet, so members cannot see how busy the gym is. Creating it needs a database change; editing here is not available yet.
-          </p>
-        </div>
+        <>
+          <div className="rounded-[var(--radius-lg)] border border-dashed p-5">
+            <p className="font-semibold">Capacity is not set.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Until it is set, members only see a head count, not how busy the gym is.</p>
+          </div>
+          <CapacityForm current={null} />
+        </>
       ) : (
-        <dl className={card}>
-          <dt className="text-xs text-muted-foreground">Maximum capacity</dt>
-          <dd className="mb-3 font-semibold">{data.max_capacity}</dd>
-          <dt className="text-xs text-muted-foreground">Time zone</dt>
-          <dd className="mb-3 font-semibold">{data.timezone}</dd>
-          <dt className="text-xs text-muted-foreground">Currency</dt>
-          <dd className="font-semibold">{data.currency_code}</dd>
-        </dl>
+        <>
+          <dl className={card}>
+            <dt className="text-xs text-muted-foreground">Maximum capacity</dt>
+            <dd className="mb-3 font-semibold">{data.max_capacity}</dd>
+            <dt className="text-xs text-muted-foreground">Time zone</dt>
+            <dd className="mb-3 font-semibold">{data.timezone}</dd>
+            <dt className="text-xs text-muted-foreground">Currency</dt>
+            <dd className="font-semibold">{data.currency_code}</dd>
+          </dl>
+          <CapacityForm key={data.max_capacity} current={data.max_capacity} />
+        </>
       )}
     </>
   )

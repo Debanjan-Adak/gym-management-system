@@ -14,7 +14,7 @@ Last updated: 14 Nov 2026 (Iteration 1, in progress).
 | Member app: home, plan, busy, notifications, profile | Built |
 | Member app: my trainer, complaints | Built |
 | Member app: workouts, chat, community, attendance | Screens say "Not available yet" |
-| Owner area: overview and read-only screens, complaint replies | Built (no editing yet) |
+| Owner area: overview, lists, complaint management, gym capacity | Built (other editing not yet) |
 | Trainer and Reception areas | Placeholder only (sign-in, change password, log out) |
 | Registration by invitation, memberships, payments, attendance hardware, push | Not built in the app |
 
@@ -73,7 +73,7 @@ gym-management-system/
 
 ### Where the backend lives
 - **The backend is Supabase, hosted online** (project `gym-management-dev`). It is not a server inside this repo. It provides the database, sign-in, access rules (row level security), live updates, file storage and the Edge Functions.
-- **In this repo:** only `supabase/migrations/`, the SQL for database changes made from here. The current one adds three read-only helper functions for members.
+- **In this repo:** only `supabase/migrations/`, the SQL for database changes made from here. There are two: `member_read_helpers` (three read-only functions that give members the gym capacity, their trainer, and expected arrivals) and `owner_manage_complaints_and_capacity` (owner-only functions to change a complaint's status, review a share request, and set the capacity). Both are already applied to the hosted database.
 - **Not in this repo:** the original database tables and access rules (created earlier directly in Supabase), and the source code of the deployed Edge Functions (registration and public-info functions). That code was written on a teammate's machine. To change them, get the source from that teammate or download it with the Supabase CLI.
 - **The frontend talks to the backend directly** from the browser, using the publishable key in `.env.local`. There is no separate API server.
 
@@ -229,13 +229,13 @@ One vote per member per day, in Indian time.
 - Links to Notifications, Attendance, My trainer, Chat, Community, Complaints and Profile, plus **Log out**.
 
 ### Owner screens
-Owners log in on the same `/login` page and land on `/owner/dashboard`. The bottom bar is icon-only: Overview, Members, Payments, Complaints, More. Everything here is **read-only**, except replying to complaints.
+Owners log in on the same `/login` page and land on `/owner/dashboard`. The bottom bar is icon-only: Overview, Members, Payments, Complaints, More. Most screens are read-only lists. The owner can act on complaints (reply, change status, approve or decline sharing) and set the gym capacity; everything else is view-only for now.
 - **Overview:** tiles for people in the gym now (and capacity), members and trainers, active memberships (and how many end within 7 days), revenue over the last 30 days, open complaints, registrations to review, open equipment issues and active plans. Each tile opens its list. Below are the five latest complaints. A tile shows an em dash if its number could not be loaded.
 - **Members:** each member with their latest plan, its status and end date, and a Suspended marker if their role is suspended.
 - **Payments:** amount, who paid, method, date and Paid / Pending / Failed.
-- **Complaints:** all complaints with category, whether private, asked-to-share or shared, who sent it and the date. Opening one shows the full text and the message thread. **Send reply** adds a message the member can read. The status of a complaint cannot be changed yet, and the owner cannot publish one to members yet; both need a database change that has not been made.
+- **Complaints:** all complaints with category, whether private, asked-to-share or shared, who sent it and the date. Opening one shows the full text and the message thread. **Send reply** adds a message the member can read. A **Manage** box lets the owner pick a status (Received, Under review, In progress, Resolved, Not accepted) and press **Update status**; the member gets a notification, and Resolved records the date. If the member asked to share the complaint, **Share with members** makes it visible to every member and **Keep private** declines; the member is notified either way. Only owners can do this, the database checks the role itself, and every change is written to the audit log.
 - **More:** Team, Registrations, Equipment and issues, Membership plans, Gym settings, Account and password, and **Log out**.
-- **Gym settings:** shows capacity, time zone and currency. Today the settings row does not exist, so it says capacity is not set and members see no busy level. Creating it needs a database change.
+- **Gym settings:** shows capacity, time zone and currency. The **capacity** box (1 to 10,000) with **Set capacity** or **Update capacity** saves it; this also creates the settings row the first time. Once set, members see a busy level (Quiet, Moderate, Busy, Full). If it has never been set, the screen says so. Time zone and currency are display only.
 - **Account:** the change-password form.
 
 ### Trainer and Reception placeholders
@@ -256,7 +256,7 @@ Show who is signed in, a **Change password** form and a **Log out** button. The 
 Everything goes straight to Supabase from the browser using the publishable key. Three small read-only database functions (gym capacity, my trainer, expected arrivals) give members just the safe slice of data they need; their SQL is in `supabase/migrations/`. What a person can see or change is enforced by database row level security, not by the app screens. Live updates (occupancy, notifications) use Supabase Realtime.
 
 ## Known limits today
-- The gym has no capacity saved yet, so the busy level stays hidden until the owner sets one (there is no owner screen for it yet).
+- Until the owner sets the gym capacity (Owner > More > Gym settings), members see a head count but no busy level.
 - No images are shown anywhere; there is no storage bucket for gym, equipment or trainer pictures yet.
 - The gym profile and some sample rows in the dev database are test data.
 
@@ -275,7 +275,7 @@ Everything goes straight to Supabase from the browser using the publishable key.
 - Memberships and offline payments: create, renew, freeze, cancel, record payments, refunds, expiry and renewal reminders.
 - Trainer area: clients, appointments, workout sessions and plans, certificates, targets.
 - Reception area: the whole front-desk workflow.
-- Owner area, the write side: change complaint status and share complaints, create and edit plans, record payments, approve registrations, edit gym settings, equipment and the public profile, analytics.
+- Owner area, the rest of the write side: create and edit plans, record payments, approve registrations, edit equipment and the public profile, analytics.
 - Attendance from the fingerprint device: secure event intake, occupancy updates, manual corrections.
 - Push notifications.
 - AI features: workout plan generation, owner analysis, complaint summaries.

@@ -7,6 +7,7 @@ import { formatDate } from '@/lib/format'
 import { useUserId } from '../member/api'
 import { CATEGORY_LABEL, STATUS_LABEL, useAddComment, useComplaint, useComplaintComments } from '../member/complaints/api'
 import { useDirectory } from './api'
+import { ManageComplaint } from './ManageComplaint'
 
 const schema = z.object({ comment: z.string().trim().min(1, 'Write a message').max(1000, 'Keep it under 1000 characters') })
 type Values = z.infer<typeof schema>
@@ -48,9 +49,7 @@ export default function OwnerComplaintDetailPage() {
       </p>
       <p className="mt-4 whitespace-pre-wrap">{c.description}</p>
       <p className="mt-3 text-sm text-muted-foreground">{VISIBILITY[c.visibility]}</p>
-      <p className="mt-2 rounded-[var(--radius-lg)] border border-dashed p-3 text-xs text-muted-foreground">
-        Changing the status or sharing a complaint with members is not available yet. It needs a database change that has not been made.
-      </p>
+      <ManageComplaint key={`${c.status}-${c.visibility}`} id={c.id} status={c.status} visibility={c.visibility} />
 
       <h2 className="mb-3 mt-8 text-xl font-extrabold">Messages</h2>
       {comments.isPending ? (

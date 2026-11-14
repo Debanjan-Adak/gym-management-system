@@ -1,5 +1,6 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase/client'
+import type { Database } from '@/lib/supabase/database.types'
 import { todayIST } from '../member/dates'
 
 // Owner reads. The database policies decide what an owner may see; nothing here is a security boundary.
@@ -163,5 +164,50 @@ export function useGymSettings() {
       if (error) throw error
       return data
     },
+  })
+}
+
+// ---- Owner actions (database functions from migration owner_manage_complaints_and_capacity) ----
+type ComplaintStatus = Database['public']['Enums']['complaint_status']
+
+function useRefreshAfterWrite() {
+  const queryClient = useQueryClient()
+  return () => Promise.all([queryClient.invalidateQueries({ queryKey: ['owner'] }), queryClient.invalidateQueries({ queryKey: ['member'] })])
+}
+
+export function useSetComplaintStatus(id: string) {
+  const refresh = useRefreshAfterWrite()
+  return useMutation({
+    mutationFn: async (status: ComplaintStatus) => {
+      const { error } = await supabase.rpc('set_complaint_status', { p_complaint_id: id, p_status: status })
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+}
+
+export function useReviewShare(id: string) {
+  const refresh = useRefreshAfterWrite()
+  return useMutation({
+    mutationFn: async (approve: boolean) => {
+      const { error } = await supabase.rpc('review_community_request', { p_complaint_id: id, p_approve: approve })
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+}
+
+export function useSetCapacity() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (capacity: number) => {
+      const { error } = await supabase.rpc('set_gym_capacity', { p_max_capacity: capacity })
+      if (error) throw error
+    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['owner'] }),
+        queryClient.invalidateQueries({ queryKey: ['gym-capacity'] }),
+      ]),
   })
 }
