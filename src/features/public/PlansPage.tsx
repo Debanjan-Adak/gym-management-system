@@ -7,7 +7,7 @@ export default function PlansPage() {
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Plans</h1>
-      <QueryList query={query} emptyTitle="Plans are coming soon" emptyHint="Ask at the front desk for current membership options.">
+      <QueryList query={query} emptyTitle="Plans are coming soon">
         {(plans) => (
           <ul className="flex flex-col gap-[var(--tile-gap)]">
             {plans.map((p) => (
@@ -23,7 +23,6 @@ export default function PlansPage() {
           </ul>
         )}
       </QueryList>
-      <p className="mt-6 text-sm text-[var(--text-faint)]">Pay at the front desk. Membership starts once reception records your payment.</p>
     </>
   )
 }

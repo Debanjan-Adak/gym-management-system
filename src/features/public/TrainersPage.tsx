@@ -20,7 +20,7 @@ export default function TrainersPage() {
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Trainers</h1>
-      <QueryList query={query} emptyTitle="Our trainers will be listed here" emptyHint="Only trainers with verified qualifications appear.">
+      <QueryList query={query} emptyTitle="Our trainers will be listed here">
         {(trainers) => (
           <ul className="flex flex-col gap-[var(--tile-gap)]">
             {trainers.map((t) => {

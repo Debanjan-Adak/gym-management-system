@@ -18,6 +18,6 @@ export async function requestPasswordReset(email: string): Promise<ResetResult> 
 }
 
 export const RESET_MESSAGES: Record<Exclude<ResetResult, 'sent'>, string> = {
-  rate_limited: 'Too many requests. Wait a few minutes before asking for another email.',
-  failed: "Couldn't send the email. Please try again.",
+  rate_limited: 'Too many requests. Wait a few minutes and try again.',
+  failed: "Couldn't send the email. Try again.",
 }

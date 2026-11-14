@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
@@ -9,7 +10,6 @@ import {
 } from './api'
 
 const card = 'rounded-[var(--radius-lg)] border bg-card p-4'
-const baseUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1`
 
 const registerSchema = z.object({
   identifier: z.string().trim().regex(/^[A-Za-z0-9._-]{3,64}$/, '3 to 64 letters, digits, dot, dash or underscore'),
@@ -44,7 +44,7 @@ function RegisterDevice() {
       {created && (
         <div role="status" className="mt-4 rounded-[var(--radius-lg)] bg-tile-sand p-4 text-tile-sand-fg">
           <p className="font-semibold">Device secret for {created.device_identifier}</p>
-          <p className="mt-1 text-sm">Copy it now and give it to whoever configures the device. It is shown only once and cannot be recovered.</p>
+          <p className="mt-1 text-sm">Shown once. Copy it now.</p>
           <p className="mt-2 break-all rounded-md bg-black/10 p-2 font-mono text-xs">{created.secret}</p>
           <button
             type="button"
@@ -90,7 +90,6 @@ function Mappings() {
   return (
     <section className={card} aria-labelledby="link-fingerprints">
       <h3 id="link-fingerprints" className="text-lg font-bold">Link fingerprints to members</h3>
-      <p className="mt-1 text-xs text-muted-foreground">Enter the ID the device reports for a person's fingerprint, then choose the member. Only this ID is stored, never the fingerprint.</p>
       <form
         onSubmit={handleSubmit((v) => setMapping.mutate(v, { onSuccess: () => reset({ deviceId: v.deviceId, identifier: '', memberId: '' }) }))}
         className="mt-3 flex flex-col gap-3"
@@ -110,7 +109,7 @@ function Mappings() {
             return <option key={m.user_id} value={m.user_id}>{p?.full_name ?? p?.email ?? m.user_id}</option>
           })}
         </SelectField>
-        {setMapping.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save the link. Please try again.</p>}
+        {setMapping.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save the link. Try again.</p>}
         <button type="submit" disabled={setMapping.isPending} className={primaryBtn}>{setMapping.isPending ? 'Saving…' : 'Link fingerprint'}</button>
       </form>
 
@@ -136,7 +135,7 @@ export function DevicesPanel() {
       <section aria-labelledby="devices-heading">
         <h3 id="devices-heading" className="mb-2 text-lg font-bold">Devices</h3>
         {devices.isPending ? (
-          <div className="h-16 animate-pulse rounded-[var(--radius-lg)] bg-card" aria-busy="true" />
+          <SkeletonCard className="h-16 rounded-[var(--radius-lg)]" />
         ) : devices.isError ? (
           <p role="alert" className="text-sm">Couldn't load devices</p>
         ) : devices.data.length === 0 ? (
@@ -160,19 +159,6 @@ export function DevicesPanel() {
 
       <RegisterDevice />
       <Mappings />
-
-      <section className={card} aria-labelledby="device-api">
-        <h3 id="device-api" className="text-lg font-bold">For the device developer</h3>
-        <p className="mt-2 text-xs text-muted-foreground">POST JSON to this address with the headers x-device-id and x-device-secret:</p>
-        <p className="mt-2 break-all rounded-md bg-secondary p-2 font-mono text-xs">{baseUrl}/hardware-attendance-events</p>
-        <pre className="mt-2 overflow-x-auto rounded-md bg-secondary p-2 font-mono text-xs">{`{ "user_id": "12" }`}</pre>
-        <p className="mt-2 text-xs text-muted-foreground">
-          That is all the device needs to send. The first tap of a person is their IN and the next tap is their OUT. Members who forget to tap out are
-          signed out automatically after 12 hours; trainers are not. Optional extras: "timestamp" (ISO time with time zone, or Unix seconds) so a re-sent
-          tap is recognised, and "event_type" ("ENTRY" or "EXIT") to force a direction.
-        </p>
-        <p className="mt-2 text-xs text-muted-foreground">Heartbeat: POST (no body needed) to {baseUrl}/hardware-device-heartbeat with the same headers. To rehearse without the hardware, run scripts/esp32-mock.mjs. A second tap by the same person within 10 seconds is ignored.</p>
-      </section>
     </div>
   )
 }

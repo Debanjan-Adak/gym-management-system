@@ -10,10 +10,6 @@ export default function OccupancyPage() {
         <OccupancyCard />
         <ArrivalVoteCard />
         <ExpectedArrivalsCard />
-        <section className="col-span-2 rounded-[var(--radius-lg)] border border-dashed p-5">
-          <p className="font-semibold">Busy-time history</p>
-          <p className="mt-1 text-sm text-muted-foreground">Charts appear once the gym has collected attendance data.</p>
-        </section>
       </div>
     </>
   )

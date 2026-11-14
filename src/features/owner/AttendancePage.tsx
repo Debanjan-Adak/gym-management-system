@@ -29,7 +29,7 @@ function Sessions() {
   const staff = useStaff()
   const trainerIds = new Set((staff.data ?? []).filter((r) => r.role === 'TRAINER' && r.status === 'ACTIVE').map((r) => r.user_id))
   return (
-    <QueryList query={query} emptyTitle="No visits recorded yet" emptyHint="Visits appear here as soon as the entry device sends a check-in.">
+    <QueryList query={query} emptyTitle="No visits recorded yet">
       {(rows) => (
         <ul className="flex flex-col gap-[var(--tile-gap)]">
           {rows.map((s) => {
@@ -48,9 +48,9 @@ function Sessions() {
                   )}
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {formatDateTime(s.check_in)} · In {formatTime(s.check_in)} · Out {s.check_out ? formatTime(s.check_out) : '—'}
+                  {formatDateTime(s.check_in)} · In {formatTime(s.check_in)} · Out {s.check_out ? formatTime(s.check_out) : 'not yet'}
                 </p>
-                {s.status === 'MANUALLY_CLOSED' && <p className="mt-1 text-xs">Did not tap out: closed automatically after 12 hours.</p>}
+                {s.status === 'MANUALLY_CLOSED' && <p className="mt-1 text-xs">Auto-closed after 12 hours</p>}
               </li>
             )
           })}
@@ -63,7 +63,7 @@ function Sessions() {
 function EventLog() {
   const query = useEventLog()
   return (
-    <QueryList query={query} emptyTitle="No fingerprint events yet" emptyHint="Every scan the device sends is logged here, including ones that were rejected.">
+    <QueryList query={query} emptyTitle="No fingerprint events yet">
       {(rows) => (
         <ul className="flex flex-col gap-[var(--tile-gap)]">
           {rows.map((e) => (
@@ -97,9 +97,8 @@ export default function OwnerAttendancePage() {
     <>
       <h1 className="text-4xl font-black">Attendance</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        Inside now: <span className="font-heading text-2xl font-black text-foreground" aria-live="polite">{occupancy.data?.current_occupancy ?? '—'}</span>
-        <span className="ml-3">Trainers here: <span className="font-semibold text-foreground">{trainers.data ?? '—'}</span></span>
-        <span className="ml-3 text-xs">Updates every few seconds</span>
+        Inside now: <span className="font-heading text-2xl font-black text-foreground" aria-live="polite">{occupancy.data?.current_occupancy ?? 'n/a'}</span>
+        <span className="ml-3">Trainers here: <span className="font-semibold text-foreground">{trainers.data ?? 'n/a'}</span></span>
       </p>
 
       <div role="tablist" aria-label="Attendance views" className="mt-4 flex gap-2 overflow-x-auto">

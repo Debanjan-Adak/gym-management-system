@@ -1,4 +1,5 @@
 import { useMyTrainer } from './api'
+import { SkeletonCard } from '@/components/shared/Skeleton'
 
 export default function TrainerPage() {
   const { data, isPending, isError, refetch } = useMyTrainer()
@@ -6,7 +7,7 @@ export default function TrainerPage() {
     <>
       <h1 className="mb-4 text-4xl font-black">My trainer</h1>
       {isPending ? (
-        <div className="h-36 animate-pulse rounded-[var(--radius-lg)] bg-card" aria-busy="true" />
+        <SkeletonCard className="h-36 rounded-[var(--radius-lg)]" />
       ) : isError ? (
         <div role="alert" className="rounded-[var(--radius-lg)] border p-5">
           <p className="font-semibold">Couldn't load your trainer</p>
@@ -15,7 +16,6 @@ export default function TrainerPage() {
       ) : !data ? (
         <div className="rounded-[var(--radius-lg)] border border-dashed p-6">
           <p className="font-semibold">No trainer assigned yet.</p>
-          <p className="mt-1 text-sm text-muted-foreground">Ask at the front desk to be matched with a trainer.</p>
         </div>
       ) : (
         <section className="rounded-[var(--radius-lg)] border bg-card p-5">

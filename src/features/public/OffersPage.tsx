@@ -7,7 +7,7 @@ export default function OffersPage() {
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Offers</h1>
-      <QueryList query={query} emptyTitle="No offers right now" emptyHint="Check back soon.">
+      <QueryList query={query} emptyTitle="No offers right now">
         {(offers) => (
           <ul className="flex flex-col gap-[var(--tile-gap)]">
             {offers.map((o) => (

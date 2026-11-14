@@ -8,7 +8,7 @@ export default function NotificationsPage() {
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Notifications</h1>
-      <QueryList query={query} emptyTitle="You're all caught up" emptyHint="New updates from the gym will show here.">
+      <QueryList query={query} emptyTitle="You're all caught up">
         {(rows) => (
           <ul className="flex flex-col gap-[var(--tile-gap)]">
             {rows.map((n) => {

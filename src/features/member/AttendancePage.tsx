@@ -7,7 +7,7 @@ export default function AttendancePage() {
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Attendance</h1>
-      <QueryList query={query} emptyTitle="No visits recorded yet" emptyHint="Your check-in and check-out times appear here after you use the entry scanner.">
+      <QueryList query={query} emptyTitle="No visits recorded yet">
         {(rows) => (
           <ul className="flex flex-col gap-[var(--tile-gap)]">
             {rows.map((s) => (
@@ -21,9 +21,9 @@ export default function AttendancePage() {
                   )}
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  In {formatTime(s.check_in)} · Out {s.check_out ? formatTime(s.check_out) : '—'}
+                  In {formatTime(s.check_in)} · Out {s.check_out ? formatTime(s.check_out) : 'not yet'}
                 </p>
-                {s.status === 'MANUALLY_CLOSED' && <p className="mt-1 text-xs">You did not tap out, so this visit was closed after 12 hours.</p>}
+                {s.status === 'MANUALLY_CLOSED' && <p className="mt-1 text-xs">Auto-closed after 12 hours</p>}
               </li>
             ))}
           </ul>

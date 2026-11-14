@@ -1,4 +1,5 @@
 import { Plus } from '@phosphor-icons/react'
+import { SkeletonCard } from '@/components/shared/Skeleton'
 import { Link } from 'react-router'
 import { QueryList } from '@/components/shared/QueryState'
 import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm'
@@ -6,7 +7,6 @@ import { formatDate, formatDays, formatINR } from '@/lib/format'
 import { CapacityForm } from './CapacityForm'
 import { useAllPlans, useDirectory, useEquipmentAndIssues, useGymSettings, useRegistrations, useSetIssueStatus, useStaff } from './api'
 
-const Back = () => <Link to="/owner/more" className="inline-flex min-h-12 min-w-12 items-center text-sm underline">Back</Link>
 const chip = 'shrink-0 rounded-full bg-secondary px-3 py-1 text-xs'
 const card = 'rounded-[var(--radius-lg)] border bg-card p-4'
 
@@ -35,7 +35,6 @@ export function TeamPage() {
   const directory = useDirectory()
   return (
     <>
-      <Back />
       <h1 className="mb-4 text-4xl font-black">Team</h1>
       <QueryList query={query} emptyTitle="No staff accounts">
         {(rows) => (
@@ -63,9 +62,8 @@ export function RegistrationsPage() {
   const query = useRegistrations()
   return (
     <>
-      <Back />
       <h1 className="mb-4 text-4xl font-black">Registrations</h1>
-      <QueryList query={query} emptyTitle="No registration requests" emptyHint="Applications from invitation links will appear here.">
+      <QueryList query={query} emptyTitle="No registration requests">
         {(rows) => (
           <ul className="flex flex-col gap-[var(--tile-gap)]">
             {rows.map((r) => (
@@ -88,7 +86,6 @@ export function EquipmentPage() {
   const query = useEquipmentAndIssues()
   return (
     <>
-      <Back />
       <div className="mb-4 flex items-center justify-between gap-3">
         <h1 className="text-4xl font-black">Equipment</h1>
         <Link to="new" aria-label="Add equipment" className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
@@ -96,7 +93,7 @@ export function EquipmentPage() {
         </Link>
       </div>
       {query.isPending ? (
-        <div className="h-24 animate-pulse rounded-[var(--radius-lg)] bg-card" aria-busy="true" />
+        <SkeletonCard className="h-24 rounded-[var(--radius-lg)]" />
       ) : query.isError ? (
         <p role="alert">Couldn't load equipment. <button onClick={() => query.refetch()} className="underline">Try again</button></p>
       ) : (
@@ -145,14 +142,13 @@ export function PlansPage() {
   const query = useAllPlans()
   return (
     <>
-      <Back />
       <div className="mb-4 flex items-center justify-between gap-3">
         <h1 className="text-4xl font-black">Plans</h1>
         <Link to="new" aria-label="New plan" className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
           <Plus size={24} weight="bold" aria-hidden="true" />
         </Link>
       </div>
-      <QueryList query={query} emptyTitle="No plans yet" emptyHint="Use the plus button to create the first plan.">
+      <QueryList query={query} emptyTitle="No plans yet">
         {(rows) => (
           <ul className="flex flex-col gap-[var(--tile-gap)]">
             {rows.map((p) => (
@@ -180,17 +176,15 @@ export function SettingsPage() {
   const { data, isPending, isError } = useGymSettings()
   return (
     <>
-      <Back />
       <h1 className="mb-4 text-4xl font-black">Gym settings</h1>
       {isPending ? (
-        <div className="h-24 animate-pulse rounded-[var(--radius-lg)] bg-card" aria-busy="true" />
+        <SkeletonCard className="h-24 rounded-[var(--radius-lg)]" />
       ) : isError ? (
         <p role="alert">Couldn't load settings</p>
       ) : !data ? (
         <>
           <div className="rounded-[var(--radius-lg)] border border-dashed p-5">
             <p className="font-semibold">Capacity is not set.</p>
-            <p className="mt-1 text-sm text-muted-foreground">Until it is set, members only see a head count, not how busy the gym is.</p>
           </div>
           <CapacityForm current={null} />
         </>
@@ -214,7 +208,6 @@ export function SettingsPage() {
 export function AccountPage() {
   return (
     <>
-      <Back />
       <h1 className="mb-4 text-4xl font-black">Account</h1>
       <ChangePasswordForm />
     </>

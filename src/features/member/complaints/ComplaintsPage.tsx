@@ -18,9 +18,8 @@ export default function ComplaintsPage() {
           <Plus size={24} weight="bold" aria-hidden="true" />
         </Link>
       </div>
-      <p className="mb-4 text-sm text-muted-foreground">Complaints go to the gym owner. They are private unless you ask to share them.</p>
 
-      <QueryList query={query} emptyTitle="No complaints yet" emptyHint="Use the plus button to tell the gym about a problem.">
+      <QueryList query={query} emptyTitle="No complaints yet">
         {(rows) => (
           <ul className="flex flex-col gap-[var(--tile-gap)]">
             {rows.map((c) => (

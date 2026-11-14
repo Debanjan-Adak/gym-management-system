@@ -17,7 +17,6 @@ const linkBtn = `${primaryBtn} inline-flex items-center justify-center`
 export function NotFoundPage() {
   return (
     <Screen code="404" title="Page not found">
-      <p className="text-muted-foreground">That page doesn't exist, or the link is out of date.</p>
       <Link to="/" className={linkBtn}>Go to the home page</Link>
       <button type="button" onClick={() => window.history.back()} className="min-h-12 self-start text-sm underline">Go back</button>
     </Screen>
@@ -34,8 +33,8 @@ export function RouteError() {
   const detail = import.meta.env.DEV && error instanceof Error ? error.message : null
 
   return (
-    <Screen code="Oops" title="Something went wrong">
-      <p className="text-muted-foreground">The page hit a problem. Your data is safe. Reloading usually fixes it.</p>
+    <Screen code="Error" title="Something went wrong">
+      <p className="text-muted-foreground">Try reloading the page</p>
       <button type="button" onClick={() => window.location.reload()} className={primaryBtn}>Reload the page</button>
       <a href="/" className="inline-flex min-h-12 items-center self-start text-sm underline">Go to the home page</a>
       {detail && <pre className="mt-2 overflow-x-auto rounded-md bg-secondary p-3 text-xs">{detail}</pre>}

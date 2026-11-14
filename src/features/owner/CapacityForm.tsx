@@ -30,8 +30,8 @@ export function CapacityForm({ current }: { current: number | null }) {
         error={formState.errors.capacity?.message}
         {...register('capacity')}
       />
-      {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save. Please try again.</p>}
-      {save.isSuccess && <p role="status" className="text-sm text-[var(--success)]">Saved. Members now see a busy level.</p>}
+      {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save. Try again.</p>}
+      {save.isSuccess && <p role="status" className="text-sm text-[var(--success)]">Saved</p>}
       <button type="submit" disabled={save.isPending} className={primaryBtn}>
         {save.isPending ? 'Saving…' : current == null ? 'Set capacity' : 'Update capacity'}
       </button>

@@ -79,3 +79,36 @@
   content-visibility: auto;
   contain-intrinsic-size: auto 96px;
 }
+
+/* Loading placeholders: a slow light sweep instead of a blink, so the wait reads as calm.
+   The band takes the placeholder's own animation-delay, so a column of them ripples. Transform only. */
+@keyframes skeleton-sweep {
+  to { transform: translateX(100%); }
+}
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--surface-2);
+}
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--skeleton-glint), transparent);
+  transform: translateX(-100%);
+  animation: skeleton-sweep 1500ms ease-in-out infinite;
+  animation-delay: inherit;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after { animation: none; display: none; }
+}
+
+/* Pop-up messages slide down and fade in (transform and opacity only). */
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(-12px); }
+  to { opacity: 1; transform: none; }
+}
+.toast-in { animation: toast-in 220ms var(--ease) both; }
+@media (prefers-reduced-motion: reduce) {
+  .toast-in { animation: none; }
+}

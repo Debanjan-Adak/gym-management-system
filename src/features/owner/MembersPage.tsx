@@ -14,7 +14,7 @@ export default function MembersPage() {
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Members</h1>
-      <QueryList query={query} emptyTitle="No members yet" emptyHint="Members appear here once their accounts are created.">
+      <QueryList query={query} emptyTitle="No members yet">
         {(rows) => (
           <ul className="flex flex-col gap-[var(--tile-gap)]">
             {rows.map((m) => {

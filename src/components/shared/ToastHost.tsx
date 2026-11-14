@@ -1,0 +1,49 @@
+import { SignIn, SignOut, X } from '@phosphor-icons/react'
+import { useEffect } from 'react'
+import { useToasts, type Toast } from '@/lib/toast'
+
+const FILL: Record<Toast['tone'], string> = { in: 'var(--success)', out: 'var(--tile-sand)', info: 'var(--tile-paper)' }
+
+function ToastItem({ toast }: { toast: Toast }) {
+  const dismiss = useToasts((s) => s.dismiss)
+
+  useEffect(() => {
+    const id = setTimeout(() => dismiss(toast.id), 6000)
+    return () => clearTimeout(id)
+  }, [dismiss, toast.id])
+
+  const Icon = toast.tone === 'out' ? SignOut : SignIn
+
+  return (
+    <div
+      role="status"
+      className="toast-in pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-[var(--radius-lg)] p-3 text-[var(--occ-fg)]"
+      style={{ backgroundColor: FILL[toast.tone] }}
+    >
+      {toast.tone !== 'info' && (
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-black/10">
+          <Icon size={22} weight="bold" aria-hidden="true" />
+        </span>
+      )}
+      <div className="min-w-0 flex-1">
+        <p className="font-heading text-lg font-black leading-tight">{toast.title}</p>
+        {toast.body && <p className="text-sm">{toast.body}</p>}
+      </div>
+      <button type="button" onClick={() => dismiss(toast.id)} aria-label="Dismiss" className="flex size-11 shrink-0 items-center justify-center rounded-full">
+        <X size={18} weight="bold" aria-hidden="true" />
+      </button>
+    </div>
+  )
+}
+
+/** Pop-up messages pinned to the top of the screen, below the phone's status bar. Mounted once, at the app root. */
+export function ToastHost() {
+  const toasts = useToasts((s) => s.toasts)
+  return (
+    <div className="pointer-events-none fixed inset-x-0 top-0 z-[70] flex flex-col items-center gap-2 px-4 pt-[max(env(safe-area-inset-top),0.75rem)]">
+      {toasts.map((t) => (
+        <ToastItem key={t.id} toast={t} />
+      ))}
+    </div>
+  )
+}

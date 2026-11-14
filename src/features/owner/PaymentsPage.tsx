@@ -10,7 +10,7 @@ export default function PaymentsPage() {
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Payments</h1>
-      <QueryList query={query} emptyTitle="No payments recorded yet" emptyHint="Payments appear here once the front desk records them.">
+      <QueryList query={query} emptyTitle="No payments recorded yet">
         {(rows) => (
           <ul className="flex flex-col gap-[var(--tile-gap)]">
             {rows.map((p) => {

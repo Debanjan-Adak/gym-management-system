@@ -2,11 +2,14 @@ import { createBrowserRouter, Navigate, Outlet } from 'react-router'
 import { NotAvailable } from '@/components/shared/NotAvailable'
 import { NotFoundPage, RouteError } from '@/components/shared/ErrorPages'
 import { OfflineBanner } from '@/components/shared/OfflineBanner'
+import { PageSkeleton } from '@/components/shared/Skeleton'
+import { ToastHost } from '@/components/shared/ToastHost'
 import { RedirectIfSignedIn, RequireRole } from '@/features/auth/guards'
 
 const Root = () => (
   <>
     <OfflineBanner />
+    <ToastHost />
     <Outlet />
   </>
 )
@@ -16,6 +19,7 @@ export const router = createBrowserRouter([
   {
     element: <Root />,
     errorElement: <RouteError />,
+    hydrateFallbackElement: <PageSkeleton />,
     children: [
       {
         lazy: async () => ({ Component: (await import('@/features/public/PublicLayout')).default }),
@@ -45,7 +49,7 @@ export const router = createBrowserRouter([
               { path: 'dashboard', lazy: async () => ({ Component: (await import('@/features/member/DashboardPage')).default }) },
               { path: 'membership', lazy: async () => ({ Component: (await import('@/features/member/MembershipPage')).default }) },
               { path: 'occupancy', lazy: async () => ({ Component: (await import('@/features/member/OccupancyPage')).default }) },
-              { path: 'workouts', element: <NotAvailable title="Workouts" note="Trainer-submitted sessions and plans will appear here." /> },
+              { path: 'workouts', element: <NotAvailable title="Workouts" /> },
               { path: 'more', lazy: async () => ({ Component: (await import('@/features/member/MorePage')).default }) },
               { path: 'notifications', lazy: async () => ({ Component: (await import('@/features/member/NotificationsPage')).default }) },
               { path: 'attendance', lazy: async () => ({ Component: (await import('@/features/member/AttendancePage')).default }) },

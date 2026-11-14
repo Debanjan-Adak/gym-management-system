@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { z } from 'zod'
 import { Field, primaryBtn } from '@/components/shared/Field'
 import { CATEGORY_LABEL, useCreateComplaint, type Category } from './api'
@@ -30,7 +30,6 @@ export default function NewComplaintPage() {
 
   return (
     <>
-      <Link to="/member/complaints" className="inline-flex min-h-12 min-w-12 items-center text-sm underline">Back</Link>
       <h1 className="mb-4 text-4xl font-black">New complaint</h1>
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
         <div className="flex flex-col gap-1.5">
@@ -56,9 +55,9 @@ export default function NewComplaintPage() {
         </div>
         <label className="flex min-h-12 items-center gap-3 text-sm">
           <input type="checkbox" className="size-6 accent-[var(--accent)]" {...register('shareWithMembers')} />
-          <span>Ask the owner to share this with other members (they review it first)</span>
+          <span>Ask the owner to share this with members</span>
         </label>
-        {create.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't send your complaint. Please try again.</p>}
+        {create.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't send your complaint. Try again.</p>}
         <button type="submit" disabled={create.isPending} className={primaryBtn}>
           {create.isPending ? 'Sending…' : 'Send complaint'}
         </button>

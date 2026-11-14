@@ -22,7 +22,7 @@ export default function ForgotPasswordPage() {
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-4">
       <h1 className="text-4xl font-black">Reset password</h1>
       {result === 'sent' ? (
-        <p role="status">If that email belongs to an account, a reset link is on its way. Check your inbox.</p>
+        <p role="status">If that email has an account, a reset link is on the way.</p>
       ) : (
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
           <Field label="Email" type="email" autoComplete="email" inputMode="email" error={formState.errors.email?.message} {...register('email')} />

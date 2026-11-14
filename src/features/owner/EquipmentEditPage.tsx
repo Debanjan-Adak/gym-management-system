@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useForm } from 'react-hook-form'
-import { Link, useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 import { z } from 'zod'
 import { CheckField, Field, primaryBtn, SelectField, TextAreaField } from '@/components/shared/Field'
 import { useEquipmentItem, useSaveEquipment } from './api'
@@ -43,7 +44,7 @@ function EquipmentForm({ id, initial }: { id?: string; initial: Values }) {
         ))}
       </SelectField>
       <CheckField label="Show on the public equipment page" {...register('is_public')} />
-      {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save. Please try again.</p>}
+      {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save. Try again.</p>}
       <button type="submit" disabled={save.isPending} className={primaryBtn}>{save.isPending ? 'Saving…' : id ? 'Save changes' : 'Add equipment'}</button>
     </form>
   )
@@ -52,11 +53,10 @@ function EquipmentForm({ id, initial }: { id?: string; initial: Values }) {
 export default function EquipmentEditPage() {
   const { id } = useParams()
   const item = useEquipmentItem(id)
-  const back = <Link to="/owner/equipment" className="inline-flex min-h-12 min-w-12 items-center text-sm underline">Back</Link>
 
-  if (id && item.isPending) return <>{back}<div className="h-40 animate-pulse rounded-[var(--radius-lg)] bg-card" aria-busy="true" /></>
-  if (id && item.isError) return <>{back}<p role="alert">Couldn't load this item</p></>
-  if (id && !item.data) return <>{back}<p>This item isn't available.</p></>
+  if (id && item.isPending) return <SkeletonCard className="h-40 rounded-[var(--radius-lg)]" />
+  if (id && item.isError) return <p role="alert">Couldn't load this item</p>
+  if (id && !item.data) return <p>This item isn't available.</p>
 
   const d = item.data
   const initial: Values = d
@@ -65,7 +65,6 @@ export default function EquipmentEditPage() {
 
   return (
     <>
-      {back}
       <h1 className="mb-4 text-4xl font-black">{id ? 'Edit equipment' : 'Add equipment'}</h1>
       <EquipmentForm id={id} initial={initial} />
     </>

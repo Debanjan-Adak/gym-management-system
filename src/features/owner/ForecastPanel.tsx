@@ -1,4 +1,5 @@
 import { useExpectedArrivals, useOccupancy } from '../member/api'
+import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useGymSettings } from './api'
 
 const hourFmt = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', hour12: true, timeZone: 'Asia/Kolkata' })
@@ -10,7 +11,7 @@ export function ForecastPanel() {
   const occupancy = useOccupancy()
   const capacity = settings.data?.max_capacity ?? null
 
-  if (arrivals.isPending) return <div className="h-32 animate-pulse rounded-[var(--radius-lg)] bg-card" aria-busy="true" />
+  if (arrivals.isPending) return <SkeletonCard className="h-32 rounded-[var(--radius-lg)]" />
   if (arrivals.isError) return <p role="alert" className="text-sm">Couldn't load the forecast</p>
 
   const rows = arrivals.data
@@ -29,7 +30,7 @@ export function ForecastPanel() {
             : 'Nobody has said they plan to come yet.'}
         </p>
         <p className="mt-1 text-sm opacity-70">
-          Inside now: {occupancy.data?.current_occupancy ?? '—'}
+          Inside now: {occupancy.data?.current_occupancy ?? 'n/a'}
           {capacity ? ` · Capacity ${capacity}` : ' · Capacity not set'}
         </p>
       </section>
@@ -56,11 +57,6 @@ export function ForecastPanel() {
           })}
         </ul>
       )}
-
-      <p className="text-xs text-muted-foreground">
-        This is an estimate. It counts only members who said they plan to come at that hour. Not everyone who plans shows up, and people who did not say
-        they were coming may still arrive. It shows arrivals per hour, not how long people stay.
-      </p>
     </div>
   )
 }

@@ -152,6 +152,11 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 | `lib/format.ts` | Rupee, date, time and duration formatting |
 | `lib/useNow.ts` | A clock that ticks every minute, for "in the gym for 1h 20m" |
 | `components/shared/Spinner.tsx` | The spinner shown while the app checks your sign-in or opens a link |
+| `components/shared/Skeleton.tsx` | Loading outlines: single cards, list rows, the owner stat grid and a whole page |
+| `components/shared/ToastHost.tsx` | The pop-up messages at the top of the screen |
+| `components/shared/RowLink.tsx` | A menu row with an icon, a label and a chevron |
+| `lib/toast.ts` | Where pop-up messages are queued from anywhere in the app |
+| `lib/occupancy.ts` | The Quiet / Moderate / Busy / Full levels and their colors |
 | `lib/utils.ts` | Small helper from shadcn |
 | `components/ui/button.tsx` | shadcn button |
 | `components/shared/Field.tsx` | Form pieces: labelled input, text area, dropdown and tick box (each with its error message), and the main button style |
@@ -201,6 +206,7 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 | `ExpectedArrivalsCard.tsx` | How many people plan to arrive each hour |
 | `NotificationsPage.tsx` | Inbox with Mark read |
 | `InGymBanner.tsx` | The "You're in the gym" banner shown while you have an open visit |
+| `useCheckInToasts.ts` | Shows the pop-up when you tap in or out at the door |
 | `AttendancePage.tsx` | Your visits with IN and OUT times |
 | `TrainerPage.tsx` | Your assigned trainer |
 | `ProfilePage.tsx` | Your details, change password, log out |
@@ -229,7 +235,7 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 | `PublicProfilePage.tsx` | Edit the public gym profile |
 | `CapacityForm.tsx` | The gym capacity form on the settings screen |
 | `AttendancePage.tsx` | Attendance screen: visits, fingerprint log, devices tabs |
-| `DevicesPanel.tsx` | Register devices, link fingerprints to members, and the device developer guide |
+| `DevicesPanel.tsx` | Register devices and link fingerprints to members |
 | `ForecastPanel.tsx` | The expected-arrivals forecast by hour |
 
 **Trainer and Reception placeholders (`src/features/areas/`)**
@@ -406,9 +412,10 @@ Read-only lists. Each shows a loading skeleton, a clear empty message if there i
 Home, Plan, Busy, Train and More. The active tab is highlighted. **Train** currently opens "Not available yet".
 
 ### Member Home (`/member/dashboard`)
+- **"You're in the gym" pop-up:** the moment you tap in at the door, a green message drops from the top of the app on any member screen ("You're in the gym, checked in at 6:12 pm"). When you tap out you get "You left the gym" with how long you stayed. It disappears after a few seconds or when you tap the X.
 - **"You're in the gym" banner:** a green card at the top that appears the moment you tap in at the door and disappears when you tap out. It shows your check-in time and how long you have been in, and updates by itself.
 - **Membership card:** shows your current plan. For an active plan it shows days left (the end date counts as a day) and the end date. It also handles Frozen, Starts soon, Awaiting payment, Expired and Cancelled. With no membership it says "No membership yet. Ask at the front desk."
-- **In the gym now:** the live number of people inside. It updates by itself when the count changes. It shows only a number, never who is there. Once the owner has set the gym's capacity it also shows a level (Quiet, Moderate, Busy or Full) with "of N". Until then it shows the count only.
+- **In the gym now:** the live number of people inside. It updates by itself when the count changes. It shows only a number, never who is there. Once the owner has set the gym's capacity the whole tile takes the level's color (green Quiet, yellow Moderate, orange Busy, red Full) and shows the level name and a 4-step meter, so it still reads without color. Until then it shows the count only.
 - **Coming today? (orange card):** see Arrival vote below.
 - **Notifications row:** shows "N unread" or "All read" and opens `/member/notifications`.
 
@@ -458,10 +465,9 @@ Owners log in on the same `/login` page and land on `/owner/dashboard`. The bott
 - **Equipment:** the **+** button adds an item (name, category, brand, model, public description, status Available / Under maintenance / Retired, and whether it shows on the public page). Tap an item to edit it. Each reported **issue** has a status picker (Open, In progress, Resolved, Closed) that saves as soon as you change it.
 - **Public profile:** edit the gym name, about text, address, city, state, postal code, phone, email and website that visitors see. **Save** updates the public pages straight away.
 - **Attendance and devices** (More > Attendance and devices, or tap "In the gym now" or "Planning to come today" on the Overview): shows the live inside-now count, how many trainers are here, and four views that refresh by themselves every few seconds.
-  - **Expected today:** the forecast. How many members said they plan to come today, the busiest hour, and one row per hour with the number planned and **about what percent of the gym's capacity** that is, with a bar. It is an estimate: it counts only members who said they would come, not everyone who plans shows up, and it shows arrivals per hour, not how long people stay.
-  - **Visits:** each person's check-in and check-out time and how long they stayed, or "Inside" if still in. Trainers carry a Trainer tag, and a visit closed after 12 hours without a tap-out says so.
+  - **Expected today:** the forecast. How many members said they plan to come today, the busiest hour, and one row per hour with the number planned and **about what percent of the gym's capacity** that is, with a bar. Trainers carry a Trainer tag, and a visit closed after 12 hours without a tap-out says so.
   - **Fingerprint log:** every tap the device sent, as IN or OUT, with the device time, which device, the fingerprint ID and the person it belongs to. Taps that could not be used are listed too, marked Rejected with the reason.
-  - **Devices:** register a device (the owner gets a secret shown **once**, with a Copy button), see each device's last-seen time and last event number, link a fingerprint ID to a member or trainer (and remove a link), and a short guide for the device developer.
+  - **Devices:** register a device (the owner gets a secret shown **once**, with a Copy button), see each device's last-seen time and last event number, link a fingerprint ID to a member or trainer (and remove a link).
 - **More:** Attendance and devices, Team, Registrations, Equipment and issues, Membership plans, Gym settings, Public profile, Account and password, and **Log out**.
 - **Gym settings:** shows capacity, time zone and currency. The **capacity** box (1 to 10,000) with **Set capacity** or **Update capacity** saves it; this also creates the settings row the first time. Once set, members see a busy level (Quiet, Moderate, Busy, Full). If it has never been set, the screen says so. Time zone and currency are display only.
 - **Account:** the change-password form.
@@ -473,6 +479,8 @@ Show who is signed in, a **Change password** form and a **Log out** button. The 
 
 - **Gestures (member and public screens):** swipe **left** to go back one step (it never leaves the app, and is ignored over inputs and sideways-scrolling lists); pull **down** from the top of a screen to refresh the data on it. Swipe right does nothing.
 - **Navigation bar:** icon-only (Home, Plan, Busy, Train, More); the selected one is filled. Each icon has a hidden name for screen readers.
+- **Loading screens:** each screen draws its own outline while data loads (placeholders sized like the real content, with a slow light sweep; still when reduced motion is on). The sign-in check and opening a link show a spinner.
+- **Icons:** one icon set (Phosphor) in one weight. Menu rows have a leading icon and a chevron, empty states have a small tray icon, and the public home tiles have an icon each. There is no Back button: swipe left to go back.
 - **Offline banner:** a bar at the top says "You are offline. Changes can't be saved until you reconnect." whenever the phone has no connection.
 - **Installable app (PWA):** a web app manifest and service worker are set up and the app shell is cached. Sign-in and data requests are never cached by the service worker. There is no in-app "Install" button or "update available" message yet.
 - **Logout and account switching:** all cached account data is cleared.

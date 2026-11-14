@@ -1,4 +1,5 @@
 import { useExpectedArrivals } from './api'
+import { SkeletonCard } from '@/components/shared/Skeleton'
 
 const hourFmt = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', hour12: true, timeZone: 'Asia/Kolkata' })
 
@@ -8,7 +9,7 @@ export function ExpectedArrivalsCard() {
     <section className="col-span-2 rounded-[var(--radius-lg)] border bg-card p-4">
       <h2 className="text-lg font-bold">Expected today</h2>
       {isPending ? (
-        <div className="mt-3 h-12 animate-pulse rounded-md bg-secondary" aria-busy="true" />
+        <SkeletonCard className="mt-3 h-12 rounded-md" />
       ) : isError ? (
         <p className="mt-2 text-sm text-muted-foreground">Couldn't load expected arrivals</p>
       ) : data.length === 0 ? (

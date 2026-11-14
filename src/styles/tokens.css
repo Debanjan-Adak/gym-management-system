@@ -37,8 +37,14 @@
   /* Occupancy scale (always paired with a text label, never color alone) */
   --occ-low: #8bd5a6;
   --occ-mid: #ffd9a8;
-  --occ-high: #ff4d2e;
-  --occ-full: #ff4d2e;
+  --occ-high: #ff8a3d;
+  --occ-full: #ff3b5c;
+  /* Level tiles: solid fills with black text (every fill passes 4.5:1 against --occ-fg), same in both themes */
+  --occ-low-bg: #8bd5a6;
+  --occ-mid-bg: #ffd166;
+  --occ-high-bg: #ff8a3d;
+  --occ-full-bg: #ff3b5c;
+  --occ-fg: #0a0a0a;
 
   /* Type */
   --font-display: 'Archivo Variable', 'Arial Narrow', sans-serif;
@@ -55,6 +61,9 @@
   --tile-gap: 8px;
   --tap: 48px; /* minimum touch target */
 
+  /* Loading placeholders: the band of light that sweeps across them */
+  --skeleton-glint: rgb(255 255 255 / 0.06);
+
   /* Motion (transform/opacity only) */
   --dur: 160ms;
   --ease: cubic-bezier(0.2, 0, 0, 1);
@@ -63,6 +72,7 @@
 /* Light: for bright front-desk use */
 [data-theme='light'] {
   color-scheme: light;
+  --skeleton-glint: rgb(255 255 255 / 0.6);
   --bg: #f4f4ef;
   --surface: #ffffff;
   --surface-2: #ecece6;
@@ -81,6 +91,6 @@
   --info: #2748b8;
   --occ-low: #1f7a43;
   --occ-mid: #8a5a00;
-  --occ-high: #d9381c;
-  --occ-full: #d9381c;
+  --occ-high: #b45309;
+  --occ-full: #c0143c;
 }

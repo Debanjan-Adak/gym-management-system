@@ -1,4 +1,6 @@
+import { SignOut } from '@phosphor-icons/react'
 import { primaryBtn } from '@/components/shared/Field'
+import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm'
 import { useMyProfile } from './api'
@@ -12,7 +14,7 @@ export default function ProfilePage() {
     <>
       <h1 className="mb-4 text-4xl font-black">Profile</h1>
       {isPending ? (
-        <div className="h-32 animate-pulse rounded-[var(--radius-lg)] bg-card" aria-busy="true" />
+        <SkeletonCard className="h-32 rounded-[var(--radius-lg)]" />
       ) : isError ? (
         <p role="alert">Couldn't load your profile</p>
       ) : (
@@ -25,13 +27,15 @@ export default function ProfilePage() {
           <dd className="font-semibold">{data?.phone ?? 'Not set'}</dd>
         </dl>
       )}
-      <p className="mt-3 text-sm text-muted-foreground">To change your details, ask at the front desk.</p>
 
       <div className="mt-8">
         <ChangePasswordForm />
       </div>
 
-      <button onClick={signOut} className={`${primaryBtn} mt-8 w-full`}>Log out</button>
+      <button onClick={signOut} className={`${primaryBtn} mt-8 inline-flex w-full items-center justify-center gap-2`}>
+        <SignOut size={20} aria-hidden="true" />
+        Log out
+      </button>
     </>
   )
 }

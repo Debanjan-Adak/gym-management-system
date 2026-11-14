@@ -10,7 +10,7 @@ export default function NoAccessPage() {
   if (!session) return <Navigate to="/login" replace />
   return (
     <FullScreenMessage title="No access">
-      <p className="text-muted-foreground">Your account has no active role. Contact the front desk.</p>
+      <p className="text-muted-foreground">Your account isn't active yet. Ask the front desk.</p>
       <button onClick={signOut} className={primaryBtn}>Log out</button>
     </FullScreenMessage>
   )

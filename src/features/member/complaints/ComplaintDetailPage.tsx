@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useForm } from 'react-hook-form'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { z } from 'zod'
 import { primaryBtn } from '@/components/shared/Field'
 import { useUserId } from '../api'
@@ -18,11 +19,10 @@ export default function ComplaintDetailPage() {
   const add = useAddComment(id)
   const { register, handleSubmit, reset, formState } = useForm<Values>({ resolver: zodResolver(schema) })
 
-  const back = <Link to="/member/complaints" className="inline-flex min-h-12 min-w-12 items-center text-sm underline">Back</Link>
 
-  if (complaint.isPending) return <>{back}<div className="h-40 animate-pulse rounded-[var(--radius-lg)] bg-card" aria-busy="true" /></>
-  if (complaint.isError) return <>{back}<p role="alert">Couldn't load this complaint</p></>
-  if (!complaint.data) return <>{back}<p>This complaint isn't available.</p></>
+  if (complaint.isPending) return <SkeletonCard className="h-40 rounded-[var(--radius-lg)]" />
+  if (complaint.isError) return <p role="alert">Couldn't load this complaint</p>
+  if (!complaint.data) return <p>This complaint isn't available.</p>
 
   const c = complaint.data
   const mine = c.created_by === userId
@@ -35,7 +35,6 @@ export default function ComplaintDetailPage() {
 
   return (
     <>
-      {back}
       <div className="flex items-start justify-between gap-3">
         <h1 className="text-3xl font-black">{c.title}</h1>
         <span className="mt-2 shrink-0 rounded-full bg-secondary px-3 py-1 text-xs">{STATUS_LABEL[c.status]}</span>
@@ -49,7 +48,7 @@ export default function ComplaintDetailPage() {
 
       <h2 className="mb-3 mt-8 text-xl font-bold">Messages</h2>
       {comments.isPending ? (
-        <div className="h-16 animate-pulse rounded-[var(--radius-lg)] bg-card" aria-busy="true" />
+        <SkeletonCard className="h-16 rounded-[var(--radius-lg)]" />
       ) : comments.isError ? (
         <p role="alert" className="text-sm">Couldn't load messages</p>
       ) : comments.data.length === 0 ? (
@@ -81,7 +80,7 @@ export default function ComplaintDetailPage() {
           {...register('comment')}
         />
         {formState.errors.comment && <p role="alert" className="text-sm text-[var(--danger)]">{formState.errors.comment.message}</p>}
-        {add.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't send. Please try again.</p>}
+        {add.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't send. Try again.</p>}
         <button type="submit" disabled={add.isPending} className={primaryBtn}>{add.isPending ? 'Sending…' : 'Send'}</button>
       </form>
     </>

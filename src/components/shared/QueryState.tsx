@@ -1,5 +1,7 @@
 import type { UseQueryResult } from '@tanstack/react-query'
+import { Tray } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
+import { ListSkeleton } from './Skeleton'
 
 type Props<T> = {
   query: UseQueryResult<T[]>
@@ -10,15 +12,7 @@ type Props<T> = {
 
 // One place for the loading / error / empty states every list screen needs.
 export function QueryList<T>({ query, emptyTitle, emptyHint, children }: Props<T>) {
-  if (query.isPending) {
-    return (
-      <div className="flex flex-col gap-2" aria-busy="true" aria-label="Loading">
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="h-24 animate-pulse rounded-[var(--radius-lg)] bg-card" />
-        ))}
-      </div>
-    )
-  }
+  if (query.isPending) return <ListSkeleton rows={4} />
   if (query.isError) {
     return (
       <div role="alert" className="rounded-[var(--radius-lg)] border p-5">
@@ -30,6 +24,7 @@ export function QueryList<T>({ query, emptyTitle, emptyHint, children }: Props<T
   if (query.data.length === 0) {
     return (
       <div className="rounded-[var(--radius-lg)] border border-dashed p-6">
+        <Tray size={28} className="mb-2 text-muted-foreground" aria-hidden="true" />
         <p className="font-semibold">{emptyTitle}</p>
         {emptyHint && <p className="mt-1 text-sm text-muted-foreground">{emptyHint}</p>}
       </div>

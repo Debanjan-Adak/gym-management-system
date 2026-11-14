@@ -1,4 +1,5 @@
 import { formatDate } from '@/lib/format'
+import { SkeletonCard } from '@/components/shared/Skeleton'
 import { daysBetween, todayIST } from './dates'
 import { pickCurrent, useMySubscriptions } from './api'
 
@@ -14,7 +15,7 @@ const STATUS_TEXT: Record<string, string> = {
 export function MembershipCard() {
   const { data, isPending, isError, refetch } = useMySubscriptions()
 
-  if (isPending) return <div className="h-36 animate-pulse rounded-[var(--radius-lg)] bg-card" aria-busy="true" />
+  if (isPending) return <SkeletonCard className="h-36 rounded-[var(--radius-lg)]" />
   if (isError) {
     return (
       <div role="alert" className="rounded-[var(--radius-lg)] border p-5">

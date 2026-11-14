@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { supabase } from '@/lib/supabase/client'
+import { useToasts } from '@/lib/toast'
 import type { AppRole } from './roles'
 
 type AuthState = {
@@ -27,7 +28,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Keep this callback synchronous: no Supabase calls inside it.
     const { data } = supabase.auth.onAuthStateChange((event, next) => {
       setSession(next)
-      if (event === 'SIGNED_OUT') queryClient.clear() // drop all user-scoped cache
+      if (event === 'SIGNED_OUT') {
+        queryClient.clear() // drop all user-scoped cache
+        useToasts.getState().clear()
+      }
     })
     return () => data.subscription.unsubscribe()
   }, [queryClient])

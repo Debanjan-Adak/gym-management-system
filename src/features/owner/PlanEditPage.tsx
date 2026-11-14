@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useForm } from 'react-hook-form'
-import { Link, useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 import { z } from 'zod'
 import { CheckField, Field, primaryBtn, TextAreaField } from '@/components/shared/Field'
 import { usePlan, useSavePlan } from './api'
@@ -32,7 +33,7 @@ function PlanForm({ id, initial }: { id?: string; initial: Values }) {
       <Field label="Price (₹)" type="number" inputMode="decimal" step="0.01" error={formState.errors.price?.message} {...register('price', { valueAsNumber: true })} />
       <TextAreaField label="Description (optional)" maxLength={500} error={formState.errors.description?.message} {...register('description')} />
       <CheckField label="Active: members can see and buy this plan" {...register('is_active')} />
-      {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save the plan. Please try again.</p>}
+      {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save the plan. Try again.</p>}
       <button type="submit" disabled={save.isPending} className={primaryBtn}>{save.isPending ? 'Saving…' : id ? 'Save changes' : 'Create plan'}</button>
     </form>
   )
@@ -41,11 +42,10 @@ function PlanForm({ id, initial }: { id?: string; initial: Values }) {
 export default function PlanEditPage() {
   const { id } = useParams()
   const plan = usePlan(id)
-  const back = <Link to="/owner/plans" className="inline-flex min-h-12 min-w-12 items-center text-sm underline">Back</Link>
 
-  if (id && plan.isPending) return <>{back}<div className="h-40 animate-pulse rounded-[var(--radius-lg)] bg-card" aria-busy="true" /></>
-  if (id && plan.isError) return <>{back}<p role="alert">Couldn't load this plan</p></>
-  if (id && !plan.data) return <>{back}<p>This plan isn't available.</p></>
+  if (id && plan.isPending) return <SkeletonCard className="h-40 rounded-[var(--radius-lg)]" />
+  if (id && plan.isError) return <p role="alert">Couldn't load this plan</p>
+  if (id && !plan.data) return <p>This plan isn't available.</p>
 
   const initial: Values = plan.data
     ? { name: plan.data.name, description: plan.data.description ?? '', duration_days: plan.data.duration_days, price: Number(plan.data.price), is_active: plan.data.is_active }
@@ -53,10 +53,8 @@ export default function PlanEditPage() {
 
   return (
     <>
-      {back}
       <h1 className="mb-4 text-4xl font-black">{id ? 'Edit plan' : 'New plan'}</h1>
       <PlanForm id={id} initial={initial} />
-      {id && <p className="mt-4 text-xs text-muted-foreground">Changing a plan does not change memberships that were already sold: they keep the price and length they were sold at.</p>}
     </>
   )
 }

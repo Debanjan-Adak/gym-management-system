@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useForm } from 'react-hook-form'
-import { Link } from 'react-router'
 import { z } from 'zod'
 import { Field, primaryBtn, TextAreaField } from '@/components/shared/Field'
 import { usePublicProfileEdit, useSavePublicProfile } from './api'
@@ -51,8 +51,8 @@ function ProfileForm({ initial }: { initial: Values }) {
       <Field label="Public phone (optional)" type="tel" inputMode="tel" error={e.public_phone?.message} {...register('public_phone')} />
       <Field label="Public email (optional)" type="email" inputMode="email" error={e.public_email?.message} {...register('public_email')} />
       <Field label="Website (optional)" type="url" inputMode="url" error={e.website_url?.message} {...register('website_url')} />
-      {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save. Please try again.</p>}
-      {save.isSuccess && <p role="status" className="text-sm text-[var(--success)]">Saved. The public pages now show this.</p>}
+      {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save. Try again.</p>}
+      {save.isSuccess && <p role="status" className="text-sm text-[var(--success)]">Saved</p>}
       <button type="submit" disabled={save.isPending} className={primaryBtn}>{save.isPending ? 'Saving…' : 'Save'}</button>
     </form>
   )
@@ -60,10 +60,9 @@ function ProfileForm({ initial }: { initial: Values }) {
 
 export default function PublicProfilePage() {
   const profile = usePublicProfileEdit()
-  const back = <Link to="/owner/more" className="inline-flex min-h-12 min-w-12 items-center text-sm underline">Back</Link>
 
-  if (profile.isPending) return <>{back}<div className="h-40 animate-pulse rounded-[var(--radius-lg)] bg-card" aria-busy="true" /></>
-  if (profile.isError || !profile.data) return <>{back}<p role="alert">Couldn't load the public profile</p></>
+  if (profile.isPending) return <SkeletonCard className="h-40 rounded-[var(--radius-lg)]" />
+  if (profile.isError || !profile.data) return <p role="alert">Couldn't load the public profile</p>
 
   const d = profile.data
   const initial: Values = {
@@ -80,9 +79,7 @@ export default function PublicProfilePage() {
 
   return (
     <>
-      {back}
       <h1 className="mb-1 text-4xl font-black">Public profile</h1>
-      <p className="mb-4 text-sm text-muted-foreground">This is what visitors see on the home page. It is public.</p>
       <ProfileForm initial={initial} />
     </>
   )
