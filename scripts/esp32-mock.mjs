@@ -14,6 +14,8 @@
 //   tap <id> [--time ISO] [--type ENTRY|EXIT]   send one tap
 //   demo <id> <id> ...              each person taps in, then out
 //   old-entry <id> [--hours 13]     tap IN as if it happened N hours ago (to see the 12-hour auto-exit)
+//   next                            ask the server which fingerprint ID to enroll next
+//   enroll <id>                     tell the server "I enrolled a finger as this ID" (new-member registration)
 //   heartbeat                       send a heartbeat
 //   Any command also accepts:  --url <base>  --device <id>  --secret <secret>
 
@@ -47,9 +49,9 @@ if (!BASE || !DEVICE_ID || !SECRET) {
 const headers = { 'content-type': 'application/json', 'x-device-id': DEVICE_ID, 'x-device-secret': SECRET }
 const clock = () => new Date().toLocaleTimeString('en-IN', { hour12: false })
 
-async function send(path, body) {
+async function send(path, body, method = 'POST') {
   try {
-    const res = await fetch(`${BASE}/functions/v1/${path}`, { method: 'POST', headers, body: body ? JSON.stringify(body) : undefined })
+    const res = await fetch(`${BASE}/functions/v1/${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined })
     return { http: res.status, data: await res.json().catch(() => ({})) }
   } catch (e) {
     return { http: 0, data: { error: `network: ${e.message}` } }
@@ -94,6 +96,13 @@ async function main() {
     console.log(`Entered ${hours}h ago. After the next tap, heartbeat or the 5-minute sweep, this visit auto-closes at 12h.`)
     console.log(`Sending a heartbeat now to trigger the sweep...`)
     console.log('heartbeat ->', (await send('hardware-device-heartbeat')).http)
+  } else if (cmd === 'next') {
+    const r = await send('hardware-enrollment', undefined, 'GET')
+    console.log(`[${clock()}] next -> HTTP ${r.http} ${JSON.stringify(r.data)}`)
+  } else if (cmd === 'enroll') {
+    if (!rest[0]) return console.error('Usage: enroll <id>')
+    const r = await send('hardware-enrollment', { user_id: String(rest[0]) })
+    console.log(`[${clock()}] enroll ${rest[0]} -> HTTP ${r.http} ${JSON.stringify(r.data)}`)
   } else if (cmd === 'heartbeat') {
     const r = await send('hardware-device-heartbeat')
     console.log(`[${clock()}] heartbeat -> HTTP ${r.http} ${JSON.stringify(r.data)}`)

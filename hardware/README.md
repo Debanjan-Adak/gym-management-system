@@ -149,6 +149,39 @@ Answer `200 {"ok":true}`. The app shows the device's "last seen" time.
 
 ---
 
+## 8b. Enrolling a new member's finger
+
+When someone joins, the registration form shows them a **fingerprint ID** (for example 23). Your reader enrolls their finger under that number, then tells the server. The server never allocates the same number twice, even when several people register at the same time.
+
+**Step 1: find out which ID to enroll (optional but recommended).** Ask the server for the next waiting number:
+```
+GET https://lwefplxpreykiqqrttul.supabase.co/functions/v1/hardware-enrollment
+Headers: x-device-id, x-device-secret
+Answer:  { "ok": true, "next_id": 23, "waiting": 2 }      (next_id is null when nobody is waiting)
+```
+If the reader lets you choose the ID when enrolling, use the one the member's form shows (or `next_id`). If two people register at once, the form's number is the safe one to use, because it is the one the member was told.
+
+**Step 2: after enrolling, report it.**
+```
+POST https://lwefplxpreykiqqrttul.supabase.co/functions/v1/hardware-enrollment
+Headers: x-device-id, x-device-secret, content-type: application/json
+Body:    { "user_id": "23" }
+```
+
+| Answer | Meaning |
+|---|---|
+| `200` `{"ok":true,"status":"ENROLLED"}` | Saved. It links to the member automatically when staff approve and create the account. |
+| `200` `{"ok":true,"status":"LINKED"}` | The account already existed, so the finger is linked to the member right now. |
+| `404` `not_reserved` | No form handed out that number. Do not enroll numbers the form did not show. |
+| `409` `enrolled_on_other_device` | That number was already enrolled on a different reader. |
+| `401` / `403` | Wrong secret / device switched off. |
+
+Reporting the same number twice is safe. Numbers are never reused, so a member who never gets approved simply leaves a gap in the sequence.
+
+**Try it with the pretend device:** `node scripts/esp32-mock.mjs next` and `node scripts/esp32-mock.mjs enroll 23`.
+
+---
+
 ## 9. Example ESP32 code
 
 `hardware/esp32_example.ino` is a short example of the sending part. **It has not been run on a real ESP32**; treat it as a starting point. You must add the part that reads your fingerprint sensor.

@@ -128,6 +128,9 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 | `supabase/migrations/20261114230000_owner_delete_complaint.sql` | Owner-only function that permanently deletes a complaint and logs it |
 | `supabase/migrations/20261115100000_community_posts.sql` | Functions to create, review and delete community posts, plus the feed and "my posts" (the posts screens are not built yet) |
 | `supabase/migrations/20261115103000_realtime_attendance_sessions.sql` | Sends check-ins and check-outs to the app instantly |
+| `supabase/migrations/20261115120000_fingerprint_id_reservations.sql` | Hands out fingerprint IDs for new registrations from a counter that never repeats a number, tracks whether the finger was enrolled, and links it to the member when the account is created |
+| `supabase/functions/registration-fingerprint/index.ts` | The new-member form calls this to get its fingerprint ID |
+| `supabase/functions/hardware-enrollment/index.ts` | The reader calls this to ask which ID to enroll next and to report that a finger was enrolled |
 | `supabase/functions/hardware-attendance-events/index.ts` | The web address the fingerprint device calls to send an IN or OUT scan |
 | `supabase/functions/hardware-device-heartbeat/index.ts` | The web address the device calls to say it is alive |
 
