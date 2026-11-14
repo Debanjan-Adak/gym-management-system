@@ -185,3 +185,39 @@ export function useMyProfile() {
     },
   })
 }
+
+// ---- Database helper functions (migration member_read_helpers) ----
+export function useGymCapacity() {
+  return useQuery({
+    queryKey: ['gym-capacity'],
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('gym_capacity')
+      if (error) throw error
+      return data // null until the owner sets a capacity
+    },
+  })
+}
+
+export function useMyTrainer() {
+  const userId = useUserId()
+  return useQuery({
+    queryKey: ['member', userId, 'trainer'],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('my_trainer')
+      if (error) throw error
+      return data[0] ?? null
+    },
+  })
+}
+
+export function useExpectedArrivals() {
+  return useQuery({
+    queryKey: ['expected-arrivals', todayIST()],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('expected_arrivals')
+      if (error) throw error
+      return data
+    },
+  })
+}

@@ -1824,6 +1824,24 @@ export type Database = {
       }
     }
     Functions: {
+      expected_arrivals: {
+        Args: never
+        Returns: {
+          hour_start: string
+          planned_count: number
+        }[]
+      }
+      gym_capacity: { Args: never; Returns: number }
+      my_trainer: {
+        Args: never
+        Returns: {
+          bio: string
+          display_name: string
+          experience_years: number
+          public_avatar_path: string
+          specializations: string[]
+        }[]
+      }
       submit_registration: {
         Args: {
           p_email: string

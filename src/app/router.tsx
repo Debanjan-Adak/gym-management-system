@@ -47,7 +47,7 @@ export const router = createBrowserRouter([
               { path: 'more', lazy: async () => ({ Component: (await import('@/features/member/MorePage')).default }) },
               { path: 'notifications', lazy: async () => ({ Component: (await import('@/features/member/NotificationsPage')).default }) },
               { path: 'attendance', element: <NotAvailable title="Attendance" note="Check-ins appear once the gym's entry device is live." /> },
-              { path: 'trainer', element: <NotAvailable title="My trainer" /> },
+              { path: 'trainer', lazy: async () => ({ Component: (await import('@/features/member/TrainerPage')).default }) },
               { path: 'chat', element: <NotAvailable title="Chat" /> },
               { path: 'community', element: <NotAvailable title="Community" /> },
               { path: 'complaints', element: <NotAvailable title="Complaints" /> },

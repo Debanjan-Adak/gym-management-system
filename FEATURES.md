@@ -12,7 +12,8 @@ Last updated: 14 Nov 2026 (Iteration 1, in progress).
 | Login, forgot password, reset password | Built |
 | Role-based routing and access screen | Built |
 | Member app: home, plan, busy, notifications, profile | Built |
-| Member app: workouts, trainer, chat, community, complaints, attendance | Screens say "Not available yet" |
+| Member app: my trainer | Built |
+| Member app: workouts, chat, community, complaints, attendance | Screens say "Not available yet" |
 | Trainer, Reception, Owner areas | Placeholder only (sign-in works, then "not built yet") |
 | Registration by invitation, memberships, payments, attendance hardware, push | Not built in the app |
 
@@ -61,7 +62,8 @@ There is no public sign-up. Membership is by invitation only.
 | `/member/notifications` | Inbox |
 | `/member/profile` | Your details, password reset, log out |
 | `/member/more` | Menu of the other screens and Log out |
-| `/member/workouts`, `/member/attendance`, `/member/trainer`, `/member/chat`, `/member/community`, `/member/complaints` | "Not available yet" |
+| `/member/trainer` | Your assigned trainer |
+| `/member/workouts`, `/member/attendance`, `/member/chat`, `/member/community`, `/member/complaints` | "Not available yet" |
 
 ### Other roles
 
@@ -109,7 +111,7 @@ Home, Plan, Busy, Train and More. The active tab is highlighted. **Train** curre
 
 ### Member Home (`/member/dashboard`)
 - **Membership card:** shows your current plan. For an active plan it shows days left (the end date counts as a day) and the end date. It also handles Frozen, Starts soon, Awaiting payment, Expired and Cancelled. With no membership it says "No membership yet. Ask at the front desk."
-- **In the gym now:** the live number of people inside. It updates by itself when the count changes. It shows only a number, never who is there.
+- **In the gym now:** the live number of people inside. It updates by itself when the count changes. It shows only a number, never who is there. Once the owner has set the gym's capacity it also shows a level (Quiet, Moderate, Busy or Full) with "of N". Until then it shows the count only.
 - **Coming today? (orange card):** see Arrival vote below.
 - **Notifications row:** shows "N unread" or "All read" and opens `/member/notifications`.
 
@@ -123,7 +125,10 @@ One vote per member per day, in Indian time.
 - Membership card, a reminder that renewing or freezing is done at the front desk, and a list of your payments (amount, method, date, and Paid / Pending / Failed). You cannot pay, renew or freeze in the app.
 
 ### Busy (`/member/occupancy`)
-- Live count and the arrival vote, plus a placeholder where busy-time history will appear once attendance data exists.
+- Live count and the arrival vote, an **Expected today** list (how many members plan to arrive in each hour; counts only, no names), plus a placeholder where busy-time history will appear once attendance data exists.
+
+### My trainer (`/member/trainer`)
+- Shows your assigned trainer's name, experience, bio and specializations. If none is assigned it says so and points you to the front desk.
 
 ### Notifications (`/member/notifications`)
 - Newest first. Unread items are bold with a dot.
@@ -142,6 +147,8 @@ Show "Signed in. This area is not built yet." and a **Log out** button.
 
 ## Cross-cutting behaviour
 
+- **Gestures (member and public screens):** swipe **left** to go back one step (it never leaves the app, and is ignored over inputs and sideways-scrolling lists); pull **down** from the top of a screen to refresh the data on it. Swipe right does nothing.
+- **Navigation bar:** icon-only (Home, Plan, Busy, Train, More); the selected one is filled. Each icon has a hidden name for screen readers.
 - **Offline banner:** a bar at the top says "You are offline. Changes can't be saved until you reconnect." whenever the phone has no connection.
 - **Installable app (PWA):** a web app manifest and service worker are set up and the app shell is cached. Sign-in and data requests are never cached by the service worker. There is no in-app "Install" button or "update available" message yet.
 - **Logout and account switching:** all cached account data is cleared.
@@ -150,12 +157,10 @@ Show "Signed in. This area is not built yet." and a **Log out** button.
 - **Design:** dark, mobile-first, 48px touch targets. Colors, fonts and radii live in one file, `src/styles/tokens.css`, so the look can be changed in one place. A light theme is defined but there is no theme switch yet.
 
 ## How data is accessed
-Everything goes straight to Supabase from the browser using the publishable key. What a person can see or change is enforced by database row level security, not by the app screens. Live updates (occupancy, notifications) use Supabase Realtime.
+Everything goes straight to Supabase from the browser using the publishable key. Three small read-only database functions (gym capacity, my trainer, expected arrivals) give members just the safe slice of data they need; their SQL is in `supabase/migrations/`. What a person can see or change is enforced by database row level security, not by the app screens. Live updates (occupancy, notifications) use Supabase Realtime.
 
 ## Known limits today
-- Members cannot see the gym's capacity, so there is no "busy level", only a count. The database does not let members read the capacity setting.
-- Members cannot see their trainer's name; the trainer screen waits on a small database change.
-- Members see only their own arrival votes, so there is no "expected arrivals" total.
+- The gym has no capacity saved yet, so the busy level stays hidden until the owner sets one (there is no owner screen for it yet).
 - No images are shown anywhere; there is no storage bucket for gym, equipment or trainer pictures yet.
 - The gym profile and some sample rows in the dev database are test data.
 
@@ -163,10 +168,10 @@ Everything goes straight to Supabase from the browser using the publishable key.
 
 **Finish Iteration 1 (member app)**
 - Workouts: see trainer-submitted sessions, confirm or dispute them, view workout plans.
-- My trainer, Chat (with attachments), Community feed with voting, Complaints (create, comment, track), Attendance history.
+- Chat (with attachments), Community feed with voting, Complaints (create, comment, track), Attendance history.
 - Busy-time history chart.
 - PWA polish: install prompt, "update available" message, and offline testing.
-- Small database changes for capacity, trainer name and expected arrivals (need review first).
+- An owner screen to set the gym capacity.
 - Visual cleanup pass and a security check of access rules for every role.
 
 **Later iterations**
