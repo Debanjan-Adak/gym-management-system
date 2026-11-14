@@ -126,6 +126,8 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 | `supabase/migrations/20261114210500_schedule_stale_session_sweep.sql` | Runs the 12-hour sweep every 5 minutes |
 | `supabase/migrations/20261114220000_fix_expected_arrivals_hour_bucket.sql` | Groups expected arrivals by Indian-time hour (was off by 30 minutes) |
 | `supabase/migrations/20261114230000_owner_delete_complaint.sql` | Owner-only function that permanently deletes a complaint and logs it |
+| `supabase/migrations/20261115100000_community_posts.sql` | Functions to create, review and delete community posts, plus the feed and "my posts" (the posts screens are not built yet) |
+| `supabase/migrations/20261115103000_realtime_attendance_sessions.sql` | Sends check-ins and check-outs to the app instantly |
 | `supabase/functions/hardware-attendance-events/index.ts` | The web address the fingerprint device calls to send an IN or OUT scan |
 | `supabase/functions/hardware-device-heartbeat/index.ts` | The web address the device calls to say it is alive |
 
@@ -147,7 +149,9 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 | `lib/supabase/realtime.ts` | Live-update helper: gives every subscription its own channel so two screens can listen to the same table safely |
 | `lib/supabase/database.types.ts` | Database types generated from the live project (do not edit by hand) |
 | `lib/query-client.ts` | Data-fetching cache settings |
-| `lib/format.ts` | Rupee, date and day-count formatting |
+| `lib/format.ts` | Rupee, date, time and duration formatting |
+| `lib/useNow.ts` | A clock that ticks every minute, for "in the gym for 1h 20m" |
+| `components/shared/Spinner.tsx` | The spinner shown while the app checks your sign-in or opens a link |
 | `lib/utils.ts` | Small helper from shadcn |
 | `components/ui/button.tsx` | shadcn button |
 | `components/shared/Field.tsx` | Form pieces: labelled input, text area, dropdown and tick box (each with its error message), and the main button style |
@@ -196,6 +200,7 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 | `OccupancyPage.tsx` | Live count, vote and expected arrivals |
 | `ExpectedArrivalsCard.tsx` | How many people plan to arrive each hour |
 | `NotificationsPage.tsx` | Inbox with Mark read |
+| `InGymBanner.tsx` | The "You're in the gym" banner shown while you have an open visit |
 | `AttendancePage.tsx` | Your visits with IN and OUT times |
 | `TrainerPage.tsx` | Your assigned trainer |
 | `ProfilePage.tsx` | Your details, change password, log out |
@@ -401,6 +406,7 @@ Read-only lists. Each shows a loading skeleton, a clear empty message if there i
 Home, Plan, Busy, Train and More. The active tab is highlighted. **Train** currently opens "Not available yet".
 
 ### Member Home (`/member/dashboard`)
+- **"You're in the gym" banner:** a green card at the top that appears the moment you tap in at the door and disappears when you tap out. It shows your check-in time and how long you have been in, and updates by itself.
 - **Membership card:** shows your current plan. For an active plan it shows days left (the end date counts as a day) and the end date. It also handles Frozen, Starts soon, Awaiting payment, Expired and Cancelled. With no membership it says "No membership yet. Ask at the front desk."
 - **In the gym now:** the live number of people inside. It updates by itself when the count changes. It shows only a number, never who is there. Once the owner has set the gym's capacity it also shows a level (Quiet, Moderate, Busy or Full) with "of N". Until then it shows the count only.
 - **Coming today? (orange card):** see Arrival vote below.
@@ -445,7 +451,7 @@ One vote per member per day, in Indian time.
 ### Owner screens
 Owners log in on the same `/login` page and land on `/owner/dashboard`. The bottom bar is icon-only: Overview, Members, Payments, Complaints, More. The owner can act on complaints (reply, change status, approve or decline sharing, delete), set the gym capacity, manage plans and equipment, change equipment issue status, and edit the public profile. Members, payments, team and registrations are view-only for now.
 - **Overview:** tiles for people in the gym now (and capacity), members planning to come today, members and trainers, active memberships (and how many end within 7 days), revenue over the last 30 days, open complaints, registrations to review, open equipment issues and active plans. Each tile opens its list. Below are the five latest complaints. A tile shows an em dash if its number could not be loaded.
-- **Members:** each member with their latest plan, its status and end date, and a Suspended marker if their role is suspended.
+- **Members:** each member with their latest plan, its status and end date, a green **In the gym** tag if they are inside right now, and a Suspended marker if their role is suspended.
 - **Payments:** amount, who paid, method, date and Paid / Pending / Failed.
 - **Complaints:** all complaints with category, whether private, asked-to-share or shared, who sent it and the date. Opening one shows the full text and the message thread. **Send reply** adds a message the member can read. A **Manage** box lets the owner pick a status (Received, Under review, In progress, Resolved, Not accepted) and press **Update status**; the member gets a notification, and Resolved records the date. If the member asked to share the complaint, **Share with members** makes it visible to every member and **Keep private** declines; the member is notified either way. **Delete complaint** removes the complaint and all its messages for good. It asks "Delete this complaint for good?" first and the member is not told. Only owners can do any of this, the database checks the role itself, and every change is written to the audit log (a deletion records the title, status, who sent it and how many messages, but not the text).
 - **Plans:** the **+** button creates a plan (name, days, price in rupees, optional description, an Active tick). Tap a plan to edit it. Inactive plans disappear from the public Plans page. Memberships already sold keep their original price and length. Plans cannot be deleted, only made inactive.

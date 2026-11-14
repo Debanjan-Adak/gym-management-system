@@ -1,6 +1,6 @@
 import { QueryList } from '@/components/shared/QueryState'
 import { formatDate } from '@/lib/format'
-import { useDirectory, useMembers } from './api'
+import { useDirectory, useMembers, useSessions } from './api'
 
 const SUB_STATUS: Record<string, string> = {
   ACTIVE: 'Active', FROZEN: 'Frozen', SCHEDULED: 'Starts soon', PENDING_PAYMENT: 'Awaiting payment', EXPIRED: 'Expired', CANCELLED: 'Cancelled',
@@ -9,6 +9,8 @@ const SUB_STATUS: Record<string, string> = {
 export default function MembersPage() {
   const query = useMembers()
   const directory = useDirectory()
+  const sessions = useSessions()
+  const inside = new Set((sessions.data ?? []).filter((x) => x.status === 'ACTIVE').map((x) => x.member_user_id))
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Members</h1>
@@ -25,6 +27,7 @@ export default function MembersPage() {
                       <h2 className="truncate font-extrabold">{person?.full_name ?? person?.email ?? 'Member'}</h2>
                       {person?.full_name && <p className="truncate text-xs text-muted-foreground">{person.email}</p>}
                     </div>
+                    {inside.has(m.user_id) && <span className="shrink-0 rounded-full bg-[var(--success)] px-3 py-1 text-xs font-semibold text-black">In the gym</span>}
                     {m.status === 'SUSPENDED' && <span className="shrink-0 rounded-full bg-secondary px-3 py-1 text-xs">Suspended</span>}
                   </div>
                   <p className="mt-2 text-sm text-muted-foreground">

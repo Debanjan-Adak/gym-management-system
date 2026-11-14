@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase/client'
+import { useRealtimeInvalidate } from '@/lib/supabase/realtime'
 import type { Database } from '@/lib/supabase/database.types'
 import { todayIST } from '../member/dates'
 
@@ -314,6 +315,7 @@ export function useSavePublicProfile() {
 
 // ---- Attendance, fingerprint log and devices ----
 export function useSessions() {
+  useRealtimeInvalidate({ table: 'attendance_sessions', queryKey: ['owner', 'sessions'] })
   return useQuery({
     queryKey: ['owner', 'sessions'],
     refetchInterval: 10_000, // demo-friendly: new check-ins appear within seconds

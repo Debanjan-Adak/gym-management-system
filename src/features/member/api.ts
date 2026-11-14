@@ -203,6 +203,8 @@ export function useExpectedArrivals() {
 // ---- Own gym visits (IN / OUT times recorded by the entry device) ----
 export function useMyAttendance() {
   const userId = useUserId()
+  // Check-ins and check-outs arrive instantly; the interval below is only a safety net.
+  useRealtimeInvalidate({ table: 'attendance_sessions', filter: `member_user_id=eq.${userId}`, queryKey: ['member', userId, 'attendance'] })
   return useQuery({
     queryKey: ['member', userId, 'attendance'],
     refetchInterval: 15_000,
@@ -230,4 +232,11 @@ export function useTrainersPresent() {
       return data
     },
   })
+}
+
+/** The member's open visit, if they are in the gym right now. */
+export function useInsideNow() {
+  const query = useMyAttendance()
+  const open = query.data?.find((s) => s.status === 'ACTIVE') ?? null
+  return { open, isPending: query.isPending }
 }
