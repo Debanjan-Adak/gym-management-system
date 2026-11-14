@@ -1,5 +1,11 @@
-import Preview from '@/dev/Preview'
+import { RouterProvider } from 'react-router'
+import { router } from '@/app/router'
+import { AuthProvider } from '@/features/auth/AuthProvider'
 
 export default function App() {
-  return <Preview />
+  return (
+    <AuthProvider>
+      <RouterProvider router={router} />
+    </AuthProvider>
+  )
 }

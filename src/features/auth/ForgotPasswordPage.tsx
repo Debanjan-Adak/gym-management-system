@@ -1,0 +1,38 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { Link } from 'react-router'
+import { z } from 'zod'
+import { Field, primaryBtn } from '@/components/shared/Field'
+import { supabase } from '@/lib/supabase/client'
+
+const schema = z.object({ email: z.email('Enter a valid email') })
+type Values = z.infer<typeof schema>
+
+export default function ForgotPasswordPage() {
+  const [sent, setSent] = useState(false)
+  const { register, handleSubmit, formState } = useForm<Values>({ resolver: zodResolver(schema) })
+
+  const onSubmit = async ({ email }: Values) => {
+    // The redirect URL must be allow-listed in Supabase Auth.
+    await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` })
+    setSent(true) // Same message whether or not the account exists.
+  }
+
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-4">
+      <h1 className="text-4xl font-black">Reset password</h1>
+      {sent ? (
+        <p role="status">If that email belongs to an account, a reset link is on its way. Check your inbox.</p>
+      ) : (
+        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
+          <Field label="Email" type="email" autoComplete="email" inputMode="email" error={formState.errors.email?.message} {...register('email')} />
+          <button type="submit" disabled={formState.isSubmitting} className={primaryBtn}>
+            {formState.isSubmitting ? 'Sending…' : 'Send reset link'}
+          </button>
+        </form>
+      )}
+      <Link to="/login" className="inline-flex min-h-12 items-center text-sm text-muted-foreground underline">Back to log in</Link>
+    </main>
+  )
+}

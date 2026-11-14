@@ -1,0 +1,70 @@
+import type { Session } from '@supabase/supabase-js'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { supabase } from '@/lib/supabase/client'
+import type { AppRole } from './roles'
+
+type AuthState = {
+  loading: boolean
+  session: Session | null
+  /** ACTIVE roles only. Suspended roles never appear here. */
+  roles: AppRole[]
+  signOut: () => Promise<void>
+}
+
+const AuthContext = createContext<AuthState | null>(null)
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient()
+  const [session, setSession] = useState<Session | null>(null)
+  const [initialised, setInitialised] = useState(false)
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session)
+      setInitialised(true)
+    })
+    // Keep this callback synchronous: no Supabase calls inside it.
+    const { data } = supabase.auth.onAuthStateChange((event, next) => {
+      setSession(next)
+      if (event === 'SIGNED_OUT') queryClient.clear() // drop all user-scoped cache
+    })
+    return () => data.subscription.unsubscribe()
+  }, [queryClient])
+
+  const userId = session?.user.id
+  const rolesQuery = useQuery({
+    queryKey: ['auth', 'roles', userId],
+    enabled: !!userId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', userId!)
+        .eq('status', 'ACTIVE')
+      if (error) throw error
+      return data.map((r) => r.role)
+    },
+  })
+
+  const value = useMemo<AuthState>(
+    () => ({
+      loading: !initialised || (!!userId && rolesQuery.isPending),
+      session,
+      roles: rolesQuery.data ?? [],
+      signOut: async () => {
+        await supabase.auth.signOut()
+        queryClient.clear()
+      },
+    }),
+    [initialised, userId, rolesQuery.isPending, rolesQuery.data, session, queryClient],
+  )
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext)
+  if (!ctx) throw new Error('useAuth must be used inside AuthProvider')
+  return ctx
+}
