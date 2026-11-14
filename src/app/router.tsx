@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate, Outlet } from 'react-router'
+import { NotAvailable } from '@/components/shared/NotAvailable'
 import { OfflineBanner } from '@/components/shared/OfflineBanner'
 import { RedirectIfSignedIn, RequireRole } from '@/features/auth/guards'
 
@@ -33,7 +34,27 @@ export const router = createBrowserRouter([
       { path: '/no-access', lazy: async () => ({ Component: (await import('@/features/auth/NoAccessPage')).default }) },
       {
         element: <RequireRole role="MEMBER" />,
-        children: [{ path: '/member/*', lazy: async () => ({ Component: (await import('@/features/areas/member')).default }) }],
+        children: [
+          {
+            path: '/member',
+            lazy: async () => ({ Component: (await import('@/features/member/MemberLayout')).default }),
+            children: [
+              { index: true, element: <Navigate to="dashboard" replace /> },
+              { path: 'dashboard', element: <NotAvailable title="Home" /> },
+              { path: 'membership', element: <NotAvailable title="Membership" /> },
+              { path: 'occupancy', element: <NotAvailable title="Busy" /> },
+              { path: 'workouts', element: <NotAvailable title="Workouts" note="Trainer-submitted sessions and plans will appear here." /> },
+              { path: 'more', lazy: async () => ({ Component: (await import('@/features/member/MorePage')).default }) },
+              { path: 'notifications', element: <NotAvailable title="Notifications" /> },
+              { path: 'attendance', element: <NotAvailable title="Attendance" note="Check-ins appear once the gym's entry device is live." /> },
+              { path: 'trainer', element: <NotAvailable title="My trainer" /> },
+              { path: 'chat', element: <NotAvailable title="Chat" /> },
+              { path: 'community', element: <NotAvailable title="Community" /> },
+              { path: 'complaints', element: <NotAvailable title="Complaints" /> },
+              { path: 'profile', element: <NotAvailable title="Profile" /> },
+            ],
+          },
+        ],
       },
       {
         element: <RequireRole role="TRAINER" />,
