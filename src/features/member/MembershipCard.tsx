@@ -1,0 +1,56 @@
+import { formatDate } from '@/lib/format'
+import { daysBetween, todayIST } from './dates'
+import { pickCurrent, useMySubscriptions } from './api'
+
+const STATUS_TEXT: Record<string, string> = {
+  ACTIVE: 'Active',
+  FROZEN: 'Frozen',
+  SCHEDULED: 'Starts soon',
+  PENDING_PAYMENT: 'Awaiting payment',
+  EXPIRED: 'Expired',
+  CANCELLED: 'Cancelled',
+}
+
+export function MembershipCard() {
+  const { data, isPending, isError, refetch } = useMySubscriptions()
+
+  if (isPending) return <div className="h-36 animate-pulse rounded-[var(--radius-lg)] bg-card" aria-busy="true" />
+  if (isError) {
+    return (
+      <div role="alert" className="rounded-[var(--radius-lg)] border p-5">
+        <p className="font-semibold">Couldn't load your membership.</p>
+        <button onClick={() => refetch()} className="mt-3 rounded-full border px-5 text-sm">Try again</button>
+      </div>
+    )
+  }
+
+  const sub = pickCurrent(data)
+  if (!sub) {
+    return (
+      <section className="rounded-[var(--radius-lg)] bg-tile-sand p-5 text-tile-sand-fg">
+        <p className="text-sm opacity-70">Membership</p>
+        <h2 className="mt-1 text-2xl font-black">No membership yet</h2>
+        <p className="mt-2 text-sm">Ask at the front desk to start one.</p>
+      </section>
+    )
+  }
+
+  const today = todayIST()
+  const daysLeft = daysBetween(today, sub.end_date) + 1 // end date is inclusive
+  const running = sub.status === 'ACTIVE' || sub.status === 'FROZEN'
+  const headline =
+    sub.status === 'ACTIVE' ? (daysLeft > 0 ? `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left` : 'Ends today')
+    : sub.status === 'FROZEN' ? 'Frozen'
+    : STATUS_TEXT[sub.status] ?? sub.status
+
+  return (
+    <section className="rounded-[var(--radius-lg)] bg-tile-paper p-5 text-tile-paper-fg">
+      <p className="text-sm opacity-70">{sub.plan_name_snapshot}</p>
+      <h2 className="mt-1 text-4xl font-black leading-none">{headline}</h2>
+      <p className="mt-3 text-sm opacity-80">
+        {STATUS_TEXT[sub.status] ?? sub.status}
+        {running || sub.status === 'SCHEDULED' ? ` · ${sub.status === 'SCHEDULED' ? 'starts' : 'ends'} ${formatDate(`${sub.status === 'SCHEDULED' ? sub.start_date : sub.end_date}T00:00:00+05:30`)}` : ''}
+      </p>
+    </section>
+  )
+}
