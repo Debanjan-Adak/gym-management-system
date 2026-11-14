@@ -114,17 +114,14 @@ export function useSetVote() {
   const userId = useUserId()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (input: { status: 'PLANNED' | 'CANCELLED'; time: string }) => {
+    // Not an upsert: the INSERT policy only allows PLANNED, and an upsert is checked as an insert.
+    // Insert the first vote of the day; afterwards update the same row (cancel / change time).
+    mutationFn: async (input: { existingId?: string; status: 'PLANNED' | 'CANCELLED'; time: string }) => {
       const arrival_date = todayIST()
-      const { error } = await supabase.from('arrival_votes').upsert(
-        {
-          member_user_id: userId,
-          arrival_date,
-          status: input.status,
-          expected_at: `${arrival_date}T${input.time}:00+05:30`,
-        },
-        { onConflict: 'member_user_id,arrival_date' },
-      )
+      const expected_at = `${arrival_date}T${input.time}:00+05:30`
+      const { error } = input.existingId
+        ? await supabase.from('arrival_votes').update({ status: input.status, expected_at }).eq('id', input.existingId).eq('member_user_id', userId)
+        : await supabase.from('arrival_votes').insert({ member_user_id: userId, arrival_date, status: 'PLANNED', expected_at })
       if (error) throw error
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['member', userId, 'arrival-vote'] }),

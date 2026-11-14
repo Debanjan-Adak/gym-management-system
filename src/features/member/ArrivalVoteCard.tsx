@@ -37,7 +37,7 @@ export function ArrivalVoteCard() {
             <button onClick={() => setEditing(true)} className="rounded-full bg-black px-4 text-sm font-semibold text-white">Change</button>
             <button
               disabled={setVote.isPending}
-              onClick={() => setVote.mutate({ status: 'CANCELLED', time: hhmmFmt.format(new Date(vote.expected_at)) })}
+              onClick={() => setVote.mutate({ existingId: vote.id, status: 'CANCELLED', time: hhmmFmt.format(new Date(vote.expected_at)) })}
               className="rounded-full border border-black px-4 text-sm font-semibold"
             >
               Cancel
@@ -49,7 +49,7 @@ export function ArrivalVoteCard() {
           className="mt-3 flex flex-col gap-3"
           onSubmit={(e) => {
             e.preventDefault()
-            setVote.mutate({ status: 'PLANNED', time }, { onSuccess: () => setEditing(false) })
+            setVote.mutate({ existingId: vote?.id, status: 'PLANNED', time }, { onSuccess: () => setEditing(false) })
           }}
         >
           <label className="text-xs" htmlFor="arrival-time">Expected arrival</label>
