@@ -228,7 +228,6 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 | `MembershipCard.tsx` | Plan name, days left, status |
 | `OccupancyCard.tsx` | Live head count and busy level |
 | `ArrivalVoteCard.tsx` | "Coming today?": save, change or cancel your planned time |
-| `UnreadTile.tsx` | The unread-notifications row |
 | `MembershipPage.tsx` | Membership plus payment history |
 | `OccupancyPage.tsx` | Live count, vote and expected arrivals |
 | `ExpectedArrivalsCard.tsx` | How many people plan to arrive each hour |
@@ -501,13 +500,14 @@ Every list is one card in the notifications style: header with title, small icon
 Home, Plan, Busy, Train and More. The active tab is highlighted. **Train** opens the workouts your trainer has sent (see Workouts below).
 
 ### Member Home (`/member/dashboard`)
+The title reads **Hi** and your first name (or the first part of your email if there is no name).
 - **"You're in the gym" pop-up:** the moment you tap in at the door, a green message drops from the top of the app on any member screen ("You're in the gym, checked in at 6:12 pm"). When you tap out you get "You left the gym" with how long you stayed. It disappears after a few seconds or when you tap the X.
 - **"You're in the gym" banner:** a green card at the top that appears the moment you tap in at the door and disappears when you tap out. It shows your check-in time and how long you have been in, and updates by itself.
 - **Membership card:** shows your current plan. For an active plan it shows days left (the end date counts as a day) and the end date. It also handles Frozen, Starts soon, Awaiting payment, Expired and Cancelled. With no membership it says "No membership yet. Ask at the front desk."
 - **In the gym now:** the live number of people inside. It updates by itself when the count changes. It shows only a number, never who is there. Once the owner has set the gym's capacity the whole tile takes the level's color (green Quiet, yellow Moderate, orange Busy, red Full) and shows the level name and a 4-step meter, so it still reads without color. Until then it shows the count only.
 - **Coming today? (orange card):** see Arrival vote below.
 - **Upcoming sessions:** a box listing the training sessions your trainer has booked for you (date and time, length, "in 2 days"); "No sessions booked" when there are none. A booking, a move and a cancellation each send you a notification.
-- **Notifications row:** shows "N unread" or "All read" and opens `/member/notifications`.
+- **Notifications:** there is no row on Home any more; the bell (top right on phones, the rail on PC) opens them and shows the unread count.
 
 ### Arrival vote
 One vote per member per day, in Indian time.
