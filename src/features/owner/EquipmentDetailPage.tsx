@@ -6,6 +6,7 @@ import { formatAgo, formatDate, formatINR } from '@/lib/format'
 import { useSetIssueStatus } from './api'
 import { EQUIPMENT_STATUS } from './EquipmentPage'
 import { COST_KINDS, useAddCost, useDeleteCost, useEquipmentDetail, useSetRepairCost, useUpdateCost, type CostInput, type CostKind } from './people-api'
+import { Select } from '@/components/shared/Select'
 
 const ISSUE_STATUS = { OPEN: 'Open', IN_PROGRESS: 'In progress', RESOLVED: 'Resolved', CLOSED: 'Closed' } as const
 type IssueStatus = keyof typeof ISSUE_STATUS
@@ -60,11 +61,11 @@ function CostForm2({ initial, submitLabel, pending, onSubmit, onCancel }: {
       }}
     >
       <div className="grid grid-cols-2 gap-2">
-        <select aria-label="Cost type" value={kind} onChange={(e) => setKind(e.target.value as CostKind)} className={`${field} text-sm`}>
+        <Select aria-label="Cost type" value={kind} onChange={(e) => setKind(e.target.value as CostKind)} className={`${field} text-sm`}>
           {Object.entries(COST_KINDS).map(([v, l]) => (
             <option key={v} value={v}>{l}</option>
           ))}
-        </select>
+        </Select>
         <input aria-label="Amount in rupees" placeholder="Amount (INR)" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className={`${field} font-dot text-lg`} />
       </div>
       <input aria-label="Date" type="date" value={date} max={todayStr()} onChange={(e) => setDate(e.target.value)} className={field} />
@@ -200,7 +201,7 @@ export default function EquipmentDetailPage() {
                 {i.description && <p className="mt-2 rounded-lg bg-secondary p-3 text-sm">{i.description}</p>}
                 <div className="mt-3">
                   <label className="sr-only" htmlFor={`s-${i.id}`}>Issue status</label>
-                  <select
+                  <Select
                     id={`s-${i.id}`}
                     value={i.status}
                     disabled={setStatus.isPending}
@@ -210,7 +211,7 @@ export default function EquipmentDetailPage() {
                     {Object.entries(ISSUE_STATUS).map(([v, l]) => (
                       <option key={v} value={v}>{l}</option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
                 <CostForm issue={i} />
               </ListRow>

@@ -7,6 +7,7 @@ import {
   actionError, useActivePlans, useCancelSubscription, useFreeze, useMemberSubscriptions, useOpenFreezes, useSellMembership, useUnfreeze,
   type PaymentMethod,
 } from './staff-api'
+import { Select } from '@/components/shared/Select'
 
 const STATUS: Record<string, string> = {
   ACTIVE: 'Active', FROZEN: 'Frozen', SCHEDULED: 'Starts soon', PENDING_PAYMENT: 'Awaiting payment', EXPIRED: 'Expired', CANCELLED: 'Cancelled',
@@ -58,19 +59,19 @@ function SellForm({ memberId }: { memberId: string }) {
     >
       <h2 className="text-lg font-extrabold leading-none">Sell or renew</h2>
       <p className="text-sm text-muted-foreground">Records the payment and starts the membership. A renewal starts the day after the current plan ends.</p>
-      <select aria-label="Plan" value={planId} onChange={(e) => { setPlanId(e.target.value); setDone(false) }} className={field}>
+      <Select aria-label="Plan" value={planId} onChange={(e) => { setPlanId(e.target.value); setDone(false) }} className={field}>
         <option value="">Choose a plan</option>
         {(plans.data ?? []).map((p) => (
           <option key={p.id} value={p.id}>{p.name} · {p.duration_days} days · {formatINR(Number(p.price))}</option>
         ))}
-      </select>
+      </Select>
       <div className="grid grid-cols-2 gap-2">
         <input aria-label="Discount in rupees" placeholder="Discount (INR)" inputMode="decimal" value={discount} onChange={(e) => setDiscount(e.target.value)} className={field} />
-        <select aria-label="Payment method" value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)} className={field}>
+        <Select aria-label="Payment method" value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)} className={field}>
           {METHODS.map((m) => (
             <option key={m.value} value={m.value}>{m.label}</option>
           ))}
-        </select>
+        </Select>
       </div>
       <input aria-label="Reference or UTR" placeholder="Reference or UTR (optional)" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={100} className={field} />
       <input aria-label="Note" placeholder="Note (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} className={field} />
@@ -119,11 +120,11 @@ function SubActions({ sub, resumesOn }: { sub: Sub; resumesOn?: string }) {
             freeze.mutate({ id: sub.id, resumeOn: addDays(todayIst(), Number(days)), reason: reason.trim() }, { onSuccess: () => setMode(null) })
           }}
         >
-          <select aria-label="Freeze length" value={days} onChange={(e) => setDays(e.target.value)} className={field}>
+          <Select aria-label="Freeze length" value={days} onChange={(e) => setDays(e.target.value)} className={field}>
             {[3, 7, 10, 14, 21, 30].map((d) => (
               <option key={d} value={d}>{d} days (resumes {dateOf(addDays(todayIst(), d))})</option>
             ))}
-          </select>
+          </Select>
           <input aria-label="Reason" placeholder="Reason (optional)" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} className={field} />
           <div className="flex gap-2">
             <button type="submit" disabled={freeze.isPending} className={`${btn} flex-1 bg-accent text-accent-foreground`}>{freeze.isPending ? 'Freezing…' : 'Freeze'}</button>

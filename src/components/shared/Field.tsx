@@ -1,4 +1,5 @@
 import type { InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
+import { Select } from './Select'
 
 type Props = InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string }
 
@@ -40,7 +41,7 @@ export function SelectField({ label, error, id, children, ...rest }: SelectHTMLA
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={fieldId} className="text-sm text-muted-foreground">{label}</label>
-      <select id={fieldId} aria-invalid={!!error} className={`h-12 ${controlClass}`} {...rest}>{children}</select>
+      <Select id={fieldId} aria-invalid={!!error} className="h-12 w-full px-4 text-base text-foreground" {...rest}>{children}</Select>
       {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
     </div>
   )

@@ -69,7 +69,7 @@ export function TimeSelect({ value, onChange }: { value: string; onChange: (v: s
         </span>
       </button>
       {open && (
-        <ul role="listbox" aria-label="Arrival time" className="menu-in absolute inset-x-0 top-full z-20 mt-2 max-h-52 overflow-y-auto rounded-2xl bg-black p-1.5 shadow-[0_12px_32px_rgb(0_0_0/0.5)]">
+        <ul role="listbox" aria-label="Arrival time" className="menu-in absolute inset-x-0 top-full z-20 mt-2 max-h-52 overflow-y-auto rounded-2xl border border-white/10 bg-black p-1.5 shadow-[0_12px_32px_rgb(0_0_0/0.5)]">
           {slots.map((t) => {
             const on = t === value
             const d = display(t)

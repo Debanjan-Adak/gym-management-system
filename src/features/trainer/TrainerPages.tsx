@@ -12,6 +12,7 @@ import {
   useAddAppointment, useAppointments, useCreateWorkout, useMyClients, useSetAppointmentStatus, useSubmitWorkout, useTrainerWorkouts,
   type Exercise,
 } from './trainer-api'
+import { Select } from '@/components/shared/Select'
 
 const field = 'h-12 w-full rounded-md border border-[var(--border-strong)] bg-background px-4 text-base transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:bg-foreground/5 focus:border-foreground'
 const EYEBROW = 'flex h-6 items-center text-base font-extrabold leading-none'
@@ -172,12 +173,12 @@ export function NewWorkout() {
     <>
       <h1 className="mb-4 text-4xl font-black">New workout</h1>
       <form className="flex flex-col gap-3 lg:max-w-xl" onSubmit={(e) => { e.preventDefault(); if (valid) save(false) }}>
-        <select aria-label="Client" value={clientId} onChange={(e) => setClientId(e.target.value)} className={field}>
+        <Select aria-label="Client" value={clientId} onChange={(e) => setClientId(e.target.value)} className={field}>
           <option value="">Choose a client</option>
           {(clients.data ?? []).map((c) => (
             <option key={c.link_id} value={c.link_id}>{c.full_name ?? c.email}</option>
           ))}
-        </select>
+        </Select>
         <input aria-label="Title" placeholder="Title, for example Push day" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} className={field} />
         <input aria-label="Date and time" type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} className={field} />
         <h2 className="mt-2 text-lg font-extrabold">Exercises</h2>
@@ -228,19 +229,19 @@ export function TrainerSchedule() {
         }}
       >
         <h2 className="text-lg font-extrabold leading-none">Book a session</h2>
-        <select aria-label="Client" value={clientId} onChange={(e) => setClientId(e.target.value)} className={field}>
+        <Select aria-label="Client" value={clientId} onChange={(e) => setClientId(e.target.value)} className={field}>
           <option value="">Choose a client</option>
           {(clients.data ?? []).map((c) => (
             <option key={c.link_id} value={c.link_id}>{c.full_name ?? c.email}</option>
           ))}
-        </select>
+        </Select>
         <div className="grid grid-cols-2 gap-2">
           <input aria-label="Start" type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} className={field} />
-          <select aria-label="Length" value={minutes} onChange={(e) => setMinutes(e.target.value)} className={field}>
+          <Select aria-label="Length" value={minutes} onChange={(e) => setMinutes(e.target.value)} className={field}>
             {[30, 45, 60, 90].map((m) => (
               <option key={m} value={m}>{m} minutes</option>
             ))}
-          </select>
+          </Select>
         </div>
         {add.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn&apos;t book it. Try again.</p>}
         <button type="submit" disabled={!client || add.isPending} className={`${primaryBtn} disabled:opacity-50`}>{add.isPending ? 'Booking…' : 'Book session'}</button>

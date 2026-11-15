@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { STATUS_LABEL, type Status } from '../member/complaints/api'
 import { useDeleteComplaint, useReviewShare, useSetComplaintStatus } from './api'
+import { Select } from '@/components/shared/Select'
 
 const statuses = Object.keys(STATUS_LABEL) as Status[]
 
@@ -57,7 +58,7 @@ export function ManageComplaint({ id, status, visibility }: { id: string; status
 
       <div className="mt-3 flex flex-col gap-2">
         <label htmlFor="status" className="text-sm text-muted-foreground">Status</label>
-        <select
+        <Select
           id="status"
           value={next}
           onChange={(e) => setNext(e.target.value as Status)}
@@ -66,7 +67,7 @@ export function ManageComplaint({ id, status, visibility }: { id: string; status
           {statuses.map((s) => (
             <option key={s} value={s}>{STATUS_LABEL[s]}</option>
           ))}
-        </select>
+        </Select>
         <button
           type="button"
           disabled={setStatus.isPending || next === status}

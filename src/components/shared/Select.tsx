@@ -1,0 +1,171 @@
+import { CaretDown } from '@phosphor-icons/react'
+import {
+  Children, isValidElement, useCallback, useEffect, useRef, useState,
+  type KeyboardEvent, type ReactNode, type Ref, type SelectHTMLAttributes,
+} from 'react'
+import { createPortal } from 'react-dom'
+
+// The app's own select: a field-styled button that opens a rounded black menu with the chosen option in orange, in place of the
+// browser's white pop-up. It takes the same <option> children as a native select. Used controlled (value + onChange) or
+// uncontrolled inside react-hook-form (register): then a hidden native select keeps the form's value and gets a real change event.
+
+type Opt = { value: string; label: ReactNode }
+type Props = Omit<SelectHTMLAttributes<HTMLSelectElement>, 'onChange'> & {
+  // Bivariant on purpose: a native change handler (from react-hook-form) and a plain { target: { value } } handler both fit.
+  onChange?: { bivarianceHack(e: { target: { value: string; name?: string } }): unknown }['bivarianceHack']
+  ref?: Ref<HTMLSelectElement>
+}
+
+function optionsOf(children: ReactNode): Opt[] {
+  const out: Opt[] = []
+  Children.forEach(children, (c) => {
+    if (!isValidElement<{ value?: string | number; children?: ReactNode }>(c) || c.type !== 'option') return
+    const label = c.props.children
+    out.push({ value: c.props.value === undefined ? String(label ?? '') : String(c.props.value), label })
+  })
+  return out
+}
+
+export function Select({ children, value, defaultValue, onChange, className = '', id, disabled, name, onBlur, ref, ...rest }: Props) {
+  const options = optionsOf(children)
+  const controlled = value !== undefined
+  const hidden = useRef<HTMLSelectElement | null>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const list = useRef<HTMLUListElement>(null)
+  const [open, setOpen] = useState(false)
+  const [active, setActive] = useState(0)
+  const [box, setBox] = useState({ top: 0, left: 0, width: 0, max: 256, above: false })
+  const [inner, setInner] = useState(String(defaultValue ?? ''))
+
+  const setRefs = useCallback((el: HTMLSelectElement | null) => {
+    hidden.current = el
+    if (typeof ref === 'function') ref(el)
+    else if (ref) (ref as { current: HTMLSelectElement | null }).current = el
+  }, [ref])
+
+  // Uncontrolled: the form library writes the value straight onto the hidden select (also on reset), with no event, so mirror it.
+  useEffect(() => {
+    if (controlled) return
+    const el = hidden.current
+    if (!el) return
+    const sync = () => setInner((v) => (el.value !== v ? el.value : v))
+    queueMicrotask(sync)
+    const t = setInterval(sync, 200)
+    return () => clearInterval(t)
+  }, [controlled])
+  const current = controlled ? String(value) : inner
+  const chosen = options.find((o) => o.value === current) ?? options[0]
+
+  const commit = (v: string) => {
+    setOpen(false)
+    trigger.current?.focus()
+    if (controlled) {
+      onChange?.({ target: { value: v, name } })
+    } else if (hidden.current) {
+      hidden.current.value = v
+      hidden.current.dispatchEvent(new Event('change', { bubbles: true }))
+      setInner(v)
+    }
+  }
+
+  const show = () => {
+    const r = trigger.current?.getBoundingClientRect()
+    if (!r) return
+    const below = window.innerHeight - r.bottom - 12
+    const above = r.top - 12
+    const flip = below < 200 && above > below
+    setBox({ top: flip ? r.top - 4 : r.bottom + 4, left: r.left, width: r.width, max: Math.min(288, Math.max(160, flip ? above : below)), above: flip })
+    setActive(Math.max(0, options.findIndex((o) => o.value === current)))
+    setOpen(true)
+  }
+
+  useEffect(() => {
+    if (!open) return
+    const away = (e: MouseEvent) => {
+      const t = e.target as Node
+      if (!trigger.current?.contains(t) && !list.current?.contains(t)) setOpen(false)
+    }
+    const close = () => setOpen(false)
+    document.addEventListener('mousedown', away)
+    window.addEventListener('resize', close)
+    window.addEventListener('scroll', close, true)
+    return () => {
+      document.removeEventListener('mousedown', away)
+      window.removeEventListener('resize', close)
+      window.removeEventListener('scroll', close, true)
+    }
+  }, [open])
+
+  useEffect(() => {
+    if (open) list.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: 'nearest' })
+  }, [open, active])
+
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') { setOpen(false); return }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      if (!open) { show(); return }
+      setActive((a) => Math.min(options.length - 1, Math.max(0, a + (e.key === 'ArrowDown' ? 1 : -1))))
+    } else if (e.key === 'Enter' && open) {
+      e.preventDefault()
+      if (options[active]) commit(options[active].value)
+    }
+  }
+
+  const placeholder = !!chosen && chosen.value === ''
+
+  return (
+    <>
+      {!controlled && (
+        <select ref={setRefs} name={name} defaultValue={defaultValue} onChange={onChange as SelectHTMLAttributes<HTMLSelectElement>['onChange']} onBlur={onBlur} tabIndex={-1} aria-hidden="true" className="sr-only" disabled={disabled}>
+          {children}
+        </select>
+      )}
+      <button
+        ref={trigger}
+        id={id}
+        type="button"
+        role="combobox"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-invalid={rest['aria-invalid']}
+        aria-label={rest['aria-label']}
+        disabled={disabled}
+        onClick={() => (open ? setOpen(false) : show())}
+        onKeyDown={onKey}
+        className={`flex items-center justify-between gap-2 rounded-md border border-[var(--border-strong)] bg-background text-left transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:bg-foreground/5 focus:border-foreground disabled:opacity-50 ${className} ${placeholder ? 'text-[var(--text-faint)]' : ''}`}
+      >
+        <span className="min-w-0 flex-1 truncate">{chosen?.label ?? ''}</span>
+        <CaretDown size={18} weight="bold" aria-hidden="true" className={`shrink-0 text-muted-foreground transition-transform duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open &&
+        createPortal(
+          <ul
+            ref={list}
+            role="listbox"
+            aria-label={rest['aria-label']}
+            className="menu-in fixed z-[80] overflow-y-auto rounded-2xl border border-white/10 bg-black p-1.5 shadow-[0_12px_32px_rgb(0_0_0/0.5)]"
+            style={{ left: box.left, width: box.width, maxHeight: box.max, ...(box.above ? { bottom: window.innerHeight - box.top } : { top: box.top }) }}
+          >
+            {options.map((o, i) => {
+              const on = o.value === current
+              return (
+                <li
+                  key={o.value + i}
+                  role="option"
+                  aria-selected={on}
+                  data-active={i === active}
+                  onMouseEnter={() => setActive(i)}
+                  onClick={() => commit(o.value)}
+                  className={`flex min-h-12 cursor-pointer items-center rounded-xl px-4 py-2 text-sm font-semibold transition-colors duration-200 ${on ? 'bg-accent text-black' : i === active ? 'bg-white/15 text-white' : 'text-white'}`}
+                >
+                  {o.label}
+                </li>
+              )
+            })}
+          </ul>,
+          document.body,
+        )}
+    </>
+  )
+}

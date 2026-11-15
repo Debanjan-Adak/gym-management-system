@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router'
 import { z } from 'zod'
 import { Field, primaryBtn } from '@/components/shared/Field'
 import { CATEGORY_LABEL, useCreateComplaint, type Category } from './api'
+import { Select } from '@/components/shared/Select'
 
 const categories = Object.keys(CATEGORY_LABEL) as Category[]
 
@@ -34,11 +35,11 @@ export default function NewComplaintPage() {
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 lg:max-w-xl" noValidate>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="category" className="text-sm text-muted-foreground">What is it about?</label>
-          <select id="category" className={`h-12 ${inputClass}`} {...register('category')}>
+          <Select id="category" className={`h-12 ${inputClass}`} {...register('category')}>
             {categories.map((c) => (
               <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>
             ))}
-          </select>
+          </Select>
         </div>
         <Field label="Title" maxLength={100} error={formState.errors.title?.message} {...register('title')} />
         <div className="flex flex-col gap-1.5">

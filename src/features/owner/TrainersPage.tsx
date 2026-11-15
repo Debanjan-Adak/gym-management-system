@@ -5,6 +5,7 @@ import { QueryList } from '@/components/shared/QueryState'
 import { formatINR } from '@/lib/format'
 import { useDirectory, useMembers, useTrainerStats } from './api'
 import { useAssignClient, useEndClient, useSetClientFee, useSetTrainerMargin, useTrainerClients } from './people-api'
+import { Select } from '@/components/shared/Select'
 
 type Trainer = NonNullable<ReturnType<typeof useTrainerStats>['data']>[number]
 
@@ -110,12 +111,12 @@ function Clients({ trainerId }: { trainerId: string }) {
         }}
       >
         <label htmlFor={`a-${trainerId}`} className="text-sm text-muted-foreground">Add a client</label>
-        <select id={`a-${trainerId}`} value={memberId} onChange={(e) => setMemberId(e.target.value)} className={input}>
+        <Select id={`a-${trainerId}`} value={memberId} onChange={(e) => setMemberId(e.target.value)} className={input}>
           <option value="">Choose a member</option>
           {options.map((m) => (
             <option key={m.user_id} value={m.user_id}>{name(m.user_id)}</option>
           ))}
-        </select>
+        </Select>
         <input aria-label="Monthly personal-training fee in rupees" placeholder="Monthly fee (INR)" inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} className={input} />
         {assign.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't add the client. Try again.</p>}
         <button type="submit" disabled={!canAdd || assign.isPending} className={`${btn} border`}>{assign.isPending ? 'Adding…' : 'Add client'}</button>
