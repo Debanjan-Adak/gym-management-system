@@ -3,6 +3,7 @@ import { InGymBanner } from './InGymBanner'
 import { MembershipCard } from './MembershipCard'
 import { OccupancyCard } from './OccupancyCard'
 import { UnreadTile } from './UnreadTile'
+import { UpcomingSessions } from './UpcomingSessions'
 
 export default function DashboardPage() {
   return (
@@ -18,6 +19,7 @@ export default function DashboardPage() {
         <OccupancyCard />
         <ArrivalVoteCard />
         <UnreadTile />
+        <UpcomingSessions />
       </div>
     </>
   )

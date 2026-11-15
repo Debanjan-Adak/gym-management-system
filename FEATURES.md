@@ -130,6 +130,7 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 | `supabase/migrations/20261114230000_owner_delete_complaint.sql` | Owner-only function that permanently deletes a complaint and logs it |
 | `supabase/migrations/20261115100000_community_posts.sql` | Functions to create, review and delete community posts, plus the feed and "my posts" (the posts screens are not built yet) |
 | `supabase/migrations/20261115103000_realtime_attendance_sessions.sql` | Sends check-ins and check-outs to the app instantly |
+| `supabase/migrations/20261115220000_notify_appointments.sql` | Notifies the member when a training session is booked, moved or cancelled (a trigger, so it works whoever books it) |
 | `supabase/migrations/20261115210000_staff_assign_trainer.sql` | Front desk and owner: list trainers, assign a trainer to a member (checks both roles, refuses duplicates and self-assignment, audited, notifies the member) and end an assignment. Tested as the receptionist, refused for a member |
 | `supabase/migrations/20261115200000_trainer_my_clients.sql` | A trainer's own client list with names and plan status (trainers cannot read profiles directly); the draft, submit, confirm and appointment flow already worked through the existing row-level rules and was tested end to end |
 | `supabase/migrations/20261115190000_staff_member_search.sql` | Front-desk member lookup (name, email or phone), staff only, 50 rows at most, with each member's current membership and whether they are inside |
@@ -505,6 +506,7 @@ Home, Plan, Busy, Train and More. The active tab is highlighted. **Train** opens
 - **Membership card:** shows your current plan. For an active plan it shows days left (the end date counts as a day) and the end date. It also handles Frozen, Starts soon, Awaiting payment, Expired and Cancelled. With no membership it says "No membership yet. Ask at the front desk."
 - **In the gym now:** the live number of people inside. It updates by itself when the count changes. It shows only a number, never who is there. Once the owner has set the gym's capacity the whole tile takes the level's color (green Quiet, yellow Moderate, orange Busy, red Full) and shows the level name and a 4-step meter, so it still reads without color. Until then it shows the count only.
 - **Coming today? (orange card):** see Arrival vote below.
+- **Upcoming sessions:** a box listing the training sessions your trainer has booked for you (date and time, length, "in 2 days"); "No sessions booked" when there are none. A booking, a move and a cancellation each send you a notification.
 - **Notifications row:** shows "N unread" or "All read" and opens `/member/notifications`.
 
 ### Arrival vote
