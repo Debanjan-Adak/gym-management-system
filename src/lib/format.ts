@@ -21,3 +21,15 @@ export function formatDuration(fromIso: string, toIso: string) {
   if (m > 0) return `${m}m`
   return `${s}s`
 }
+
+const ago = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
+/** e.g. "2 hours ago", "yesterday" */
+export function formatAgo(iso: string) {
+  const mins = Math.round((new Date(iso).getTime() - Date.now()) / 60000)
+  const abs = Math.abs(mins)
+  if (abs < 1) return 'just now'
+  if (abs < 60) return ago.format(mins, 'minute')
+  if (abs < 60 * 24) return ago.format(Math.round(mins / 60), 'hour')
+  if (abs < 60 * 24 * 30) return ago.format(Math.round(mins / 1440), 'day')
+  return formatDate(iso)
+}

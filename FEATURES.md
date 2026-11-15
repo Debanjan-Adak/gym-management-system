@@ -171,6 +171,7 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 | `components/shared/NotAvailable.tsx` | The "Not available yet" block |
 | `components/shared/OfflineBanner.tsx` | The "You are offline" bar |
 | `components/shared/GestureShell.tsx` | Swipe left to go back, pull down to refresh |
+| `components/shared/FilterTabs.tsx` | Small All/Unread style tab switch with counts in the dot font |
 | `components/shared/SideNav.tsx` | PC navigation: a slim left icon rail that opens only on hover to show labels, with a More menu and log out. Hidden on phones |
 | `public/fonts/doto-plain-zero.woff2` | Doto dot-matrix font (SIL OFL, licence beside it) with a plain zero. Used for numbers and status tags via the `--font-dot` token. Swap the token to change it |
 | `components/shared/ErrorPages.tsx` | The custom 404 page, and the "Something went wrong" page shown if a screen breaks (with Reload and Go home) |
@@ -212,10 +213,10 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 | `MembershipPage.tsx` | Membership plus payment history |
 | `OccupancyPage.tsx` | Live count, vote and expected arrivals |
 | `ExpectedArrivalsCard.tsx` | How many people plan to arrive each hour |
-| `NotificationsPage.tsx` | Inbox with Mark read |
+| `NotificationsPage.tsx` | Inbox card with All/Unread tabs, dashed dividers, Mark read |
 | `InGymBanner.tsx` | The "You're in the gym" banner shown while you have an open visit |
 | `useCheckInToasts.ts` | Shows the pop-up when you tap in or out at the door |
-| `AttendancePage.tsx` | Your visits with IN and OUT times |
+| `AttendancePage.tsx` | Your visits card with All/This month tabs, IN and OUT times |
 | `TrainerPage.tsx` | Your assigned trainer |
 | `ProfilePage.tsx` | Your details, change password, log out |
 | `MorePage.tsx` | Menu of the other screens and Log out |
