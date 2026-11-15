@@ -44,8 +44,8 @@ function Accounts({ grain }: { grain: Grain }) {
   return (
     <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
       <Figure label="Revenue" value={revenue === null ? 'n/a' : formatINR(revenue)} note={grain === 'week' ? 'This week' : 'This month'} />
-      <Figure label="Repairs" value={repairs === null ? 'n/a' : formatINR(repairs)} note="Equipment repair costs" />
-      <Figure label="Net" value={revenue === null || repairs === null ? 'n/a' : formatINR(revenue - repairs)} note="Revenue minus repairs" />
+      <Figure label="Equipment costs" value={repairs === null ? 'n/a' : formatINR(repairs)} note="Repairs and maintenance" />
+      <Figure label="Net" value={revenue === null || repairs === null ? 'n/a' : formatINR(revenue - repairs)} note="Revenue minus equipment costs" />
     </div>
   )
 }

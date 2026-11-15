@@ -41,7 +41,10 @@ export function useOverview() {
           supabase.from('occupancy_state').select('current_occupancy').eq('id', 1).maybeSingle().then((r) => r.data?.current_occupancy ?? null),
           supabase.from('gym_settings').select('max_capacity').eq('id', 1).maybeSingle().then((r) => r.data?.max_capacity ?? null),
           supabase.from('payments').select('amount').eq('status', 'SUCCESS').gte('paid_at', since).then((r) => (r.error ? null : r.data.reduce((s, p) => s + Number(p.amount), 0))),
-          supabase.from('equipment_issues').select('repair_cost').not('repair_cost', 'is', null).gte('resolved_at', since).then((r) => (r.error ? null : r.data.reduce((s, i) => s + Number(i.repair_cost), 0))),
+          Promise.all([
+            supabase.from('equipment_issues').select('repair_cost').not('repair_cost', 'is', null).gte('resolved_at', since),
+            supabase.from('equipment_costs').select('amount').gte('incurred_on', since.slice(0, 10)),
+          ]).then(([a, b]) => (a.error || b.error ? null : a.data.reduce((s, i) => s + Number(i.repair_cost), 0) + b.data.reduce((s, c) => s + Number(c.amount), 0))),
         ])
       // Repair costs the owner entered come off revenue, so the figure shown is what the gym kept.
       return { members, trainers, activeSubs, expiring, pendingRegs, openComplaints, openIssues, plans, occupancy, capacity, revenue: revenue === null ? null : revenue - (repairs ?? 0), repairs }

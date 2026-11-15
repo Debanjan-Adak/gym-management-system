@@ -115,7 +115,7 @@ function RevenueTile() {
       <Figure value={value} />
       <Foot>
         <p className="text-xs text-[var(--text-faint)] lg:text-sm">
-          {PERIOD_NOTE[grain]}{repairs > 0 ? ` · ${formatINR(Number(row?.revenue ?? 0))} collected, ${formatINR(repairs)} repairs` : ''}
+          {PERIOD_NOTE[grain]}{repairs > 0 ? ` · ${formatINR(Number(row?.revenue ?? 0))} collected, ${formatINR(repairs)} equipment costs` : ''}
         </p>
       </Foot>
     </section>

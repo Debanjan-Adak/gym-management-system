@@ -499,6 +499,47 @@ export type Database = {
         }
         Relationships: []
       }
+      equipment_costs: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string | null
+          equipment_id: string
+          id: string
+          incurred_on: string
+          kind: string
+          note: string | null
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          created_by?: string | null
+          equipment_id: string
+          id?: string
+          incurred_on?: string
+          kind: string
+          note?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          equipment_id?: string
+          id?: string
+          incurred_on?: string
+          kind?: string
+          note?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "equipment_costs_equipment_id_fkey"
+            columns: ["equipment_id"]
+            isOneToOne: false
+            referencedRelation: "equipment"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       equipment_issues: {
         Row: {
           assigned_to: string | null
@@ -1899,6 +1940,16 @@ export type Database = {
       }
     }
     Functions: {
+      add_equipment_cost: {
+        Args: {
+          p_amount: number
+          p_equipment_id: string
+          p_incurred_on?: string
+          p_kind: string
+          p_note?: string
+        }
+        Returns: string
+      }
       attendance_event_log: {
         Args: { p_limit?: number }
         Returns: {
@@ -1934,6 +1985,7 @@ export type Database = {
         Returns: string
       }
       delete_complaint: { Args: { p_complaint_id: string }; Returns: undefined }
+      delete_equipment_cost: { Args: { p_cost_id: string }; Returns: undefined }
       delete_post: { Args: { p_post_id: string }; Returns: undefined }
       device_heartbeat: {
         Args: { p_credential_hash: string; p_device_identifier: string }
@@ -2167,6 +2219,16 @@ export type Database = {
         Returns: string
       }
       trainers_present: { Args: never; Returns: number }
+      update_equipment_cost: {
+        Args: {
+          p_amount: number
+          p_cost_id: string
+          p_incurred_on: string
+          p_kind: string
+          p_note: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       ai_feature_type: "WORKOUT_PLAN" | "GYM_ANALYSIS" | "COMPLAINT_SUMMARY"

@@ -130,17 +130,57 @@ export function useEquipmentDetail(id: string | undefined) {
     queryKey: ['owner', 'equipment-detail', id],
     enabled: !!id,
     queryFn: async () => {
-      const [eq, issues] = await Promise.all([
+      const [eq, issues, costs] = await Promise.all([
         supabase.from('equipment').select('id, name, category, brand, model, public_description, status, is_public, created_at').eq('id', id!).maybeSingle(),
         supabase
           .from('equipment_issues')
           .select('id, title, description, priority, status, repair_cost, resolution_note, resolved_at, created_at')
           .eq('equipment_id', id!)
           .order('created_at', { ascending: false }),
+        supabase.from('equipment_costs').select('id, kind, amount, incurred_on, note').eq('equipment_id', id!).order('incurred_on', { ascending: false }),
       ])
       if (eq.error) throw eq.error
       if (issues.error) throw issues.error
-      return { equipment: eq.data, issues: issues.data }
+      if (costs.error) throw costs.error
+      return { equipment: eq.data, issues: issues.data, costs: costs.data }
     },
+  })
+}
+
+export const COST_KINDS = { MAINTENANCE: 'Maintenance', REPAIR: 'Repair', PARTS: 'Parts', PURCHASE: 'Purchase', OTHER: 'Other' } as const
+export type CostKind = keyof typeof COST_KINDS
+export type CostInput = { kind: CostKind; amount: number; date: string; note: string }
+
+/** Costs the owner enters for a piece of equipment. They come off revenue everywhere. */
+export function useAddCost(equipmentId: string) {
+  const refresh = useRefreshTrainers()
+  return useMutation({
+    mutationFn: async (v: CostInput) => {
+      const { error } = await supabase.rpc('add_equipment_cost', { p_equipment_id: equipmentId, p_kind: v.kind, p_amount: v.amount, p_incurred_on: v.date, p_note: v.note })
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+}
+
+export function useUpdateCost() {
+  const refresh = useRefreshTrainers()
+  return useMutation({
+    mutationFn: async ({ id, ...v }: CostInput & { id: string }) => {
+      const { error } = await supabase.rpc('update_equipment_cost', { p_cost_id: id, p_kind: v.kind, p_amount: v.amount, p_incurred_on: v.date, p_note: v.note })
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+}
+
+export function useDeleteCost() {
+  const refresh = useRefreshTrainers()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.rpc('delete_equipment_cost', { p_cost_id: id })
+      if (error) throw error
+    },
+    onSuccess: refresh,
   })
 }
