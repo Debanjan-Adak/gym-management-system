@@ -34,10 +34,10 @@ export function Dropdown<T extends string>({
         className={`relative inline-flex items-center gap-1.5 rounded-full text-base font-extrabold ${compact ? "h-6 min-h-0 leading-none before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-['']" : 'h-9'}`}
       >
         {children ?? current?.label}
-        <CaretDown size={16} weight="bold" aria-hidden="true" className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+        <CaretDown size={16} weight="bold" aria-hidden="true" className={`transition-transform duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
-        <ul role="listbox" aria-label={label} className={`absolute top-full z-30 mt-1 min-w-36 rounded-2xl bg-black p-1.5 shadow-[0_12px_32px_rgb(0_0_0/0.5)] ${align === 'right' ? 'right-0' : 'left-0'}`}>
+        <ul role="listbox" aria-label={label} className={`menu-in absolute top-full z-30 mt-1 min-w-36 rounded-2xl bg-black p-1.5 shadow-[0_12px_32px_rgb(0_0_0/0.5)] ${align === 'right' ? 'right-0' : 'left-0'}`}>
           {options.map((o) => {
             const on = o.value === value
             return (
@@ -46,7 +46,7 @@ export function Dropdown<T extends string>({
                 role="option"
                 aria-selected={on}
                 onClick={() => { onChange(o.value); setOpen(false) }}
-                className={`flex h-11 cursor-pointer items-center whitespace-nowrap rounded-xl px-3 text-sm font-semibold ${on ? 'bg-accent text-black' : 'text-white hover:bg-white/15'}`}
+                className={`flex h-12 cursor-pointer items-center whitespace-nowrap rounded-xl px-4 text-sm font-semibold transition-colors duration-200 ${on ? 'bg-accent text-black' : 'text-white hover:bg-white/15'}`}
               >
                 {o.label}
               </li>

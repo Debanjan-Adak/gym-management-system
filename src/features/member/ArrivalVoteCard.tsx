@@ -69,7 +69,7 @@ export function TimeSelect({ value, onChange }: { value: string; onChange: (v: s
         </span>
       </button>
       {open && (
-        <ul role="listbox" aria-label="Arrival time" className="absolute inset-x-0 top-full z-20 mt-2 max-h-52 overflow-y-auto rounded-2xl bg-black p-1.5 shadow-[0_12px_32px_rgb(0_0_0/0.5)]">
+        <ul role="listbox" aria-label="Arrival time" className="menu-in absolute inset-x-0 top-full z-20 mt-2 max-h-52 overflow-y-auto rounded-2xl bg-black p-1.5 shadow-[0_12px_32px_rgb(0_0_0/0.5)]">
           {slots.map((t) => {
             const on = t === value
             const d = display(t)
@@ -80,7 +80,7 @@ export function TimeSelect({ value, onChange }: { value: string; onChange: (v: s
                 aria-selected={on}
                 ref={(el) => { if (on && el) el.scrollIntoView({ block: 'center' }) }}
                 onClick={() => { onChange(t); setOpen(false) }}
-                className={`flex h-11 cursor-pointer items-center whitespace-nowrap rounded-xl px-2.5 font-dot text-base ${on ? 'bg-accent text-black' : 'text-white hover:bg-white/15'}`}
+                className={`flex h-12 cursor-pointer items-center whitespace-nowrap rounded-xl px-3 font-dot text-base transition-colors duration-200 ${on ? 'bg-accent text-black' : 'text-white hover:bg-white/15'}`}
               >
                 {d.clock} {d.meridiem}
               </li>
