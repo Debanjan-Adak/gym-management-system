@@ -507,6 +507,7 @@ export type Database = {
           equipment_id: string | null
           id: string
           priority: Database["public"]["Enums"]["equipment_issue_priority"]
+          repair_cost: number | null
           reported_by: string
           resolution_note: string | null
           resolved_at: string | null
@@ -521,6 +522,7 @@ export type Database = {
           equipment_id?: string | null
           id?: string
           priority?: Database["public"]["Enums"]["equipment_issue_priority"]
+          repair_cost?: number | null
           reported_by: string
           resolution_note?: string | null
           resolved_at?: string | null
@@ -535,6 +537,7 @@ export type Database = {
           equipment_id?: string | null
           id?: string
           priority?: Database["public"]["Enums"]["equipment_issue_priority"]
+          repair_cost?: number | null
           reported_by?: string
           resolution_note?: string | null
           resolved_at?: string | null
@@ -1423,6 +1426,7 @@ export type Database = {
           ended_on: string | null
           id: string
           member_user_id: string
+          monthly_fee: number
           started_on: string
           status: Database["public"]["Enums"]["trainer_assignment_status"]
           trainer_user_id: string
@@ -1433,6 +1437,7 @@ export type Database = {
           ended_on?: string | null
           id?: string
           member_user_id: string
+          monthly_fee?: number
           started_on?: string
           status?: Database["public"]["Enums"]["trainer_assignment_status"]
           trainer_user_id: string
@@ -1443,6 +1448,7 @@ export type Database = {
           ended_on?: string | null
           id?: string
           member_user_id?: string
+          monthly_fee?: number
           started_on?: string
           status?: Database["public"]["Enums"]["trainer_assignment_status"]
           trainer_user_id?: string
@@ -1518,6 +1524,27 @@ export type Database = {
           specializations?: string[]
           updated_at?: string
           verified_qualifications?: Json
+        }
+        Relationships: []
+      }
+      trainer_settings: {
+        Row: {
+          owner_margin_percent: number
+          trainer_user_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          owner_margin_percent?: number
+          trainer_user_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          owner_margin_percent?: number
+          trainer_user_id?: string
+          updated_at?: string
+          updated_by?: string | null
         }
         Relationships: []
       }
@@ -2005,6 +2032,75 @@ export type Database = {
         Args: { p_credential_hash: string; p_device_identifier: string }
         Returns: Json
       }
+      owner_gym_avg_visit: {
+        Args: { p_days?: number }
+        Returns: {
+          avg_minutes: number
+          sessions: number
+          visits_per_day: number
+        }[]
+      }
+      owner_membership_movement: {
+        Args: { p_grain: string; p_periods?: number }
+        Returns: {
+          bucket: string
+          churn_rate: number
+          churned: number
+          ended: number
+          new_members: number
+          renewals: number
+        }[]
+      }
+      owner_revenue_series: {
+        Args: { p_grain: string; p_periods?: number }
+        Returns: {
+          bucket: string
+          payments: number
+          repair_cost: number
+          revenue: number
+        }[]
+      }
+      owner_trainer_stats: {
+        Args: { p_days?: number }
+        Returns: {
+          active_clients: number
+          avg_visits_per_client: number
+          client_visits: number
+          clients_lapsed: number
+          clients_renewed: number
+          clients_with_plan: number
+          display_name: string
+          margin_percent: number
+          membership_revenue: number
+          owner_cut: number
+          pt_fee_monthly: number
+          trainer_pay: number
+          trainer_user_id: string
+        }[]
+      }
+      owner_utilization: {
+        Args: { p_days?: number }
+        Returns: {
+          avg_people: number
+          hour: number
+          peak_people: number
+        }[]
+      }
+      owner_visit_stats: {
+        Args: { p_days?: number }
+        Returns: {
+          avg_minutes: number
+          days_visited: number
+          email: string
+          full_name: string
+          last_visit: string
+          max_visits_in_day: number
+          member_user_id: string
+          multi_visit_days: number
+          total_minutes: number
+          visits: number
+        }[]
+      }
       process_attendance_event: {
         Args: {
           p_credential_hash: string
@@ -2031,6 +2127,10 @@ export type Database = {
         Args: { p_mapping_id: string }
         Returns: undefined
       }
+      set_client_fee: {
+        Args: { p_fee: number; p_trainer_client_id: string }
+        Returns: undefined
+      }
       set_complaint_status: {
         Args: {
           p_complaint_id: string
@@ -2047,6 +2147,14 @@ export type Database = {
         Returns: undefined
       }
       set_gym_capacity: { Args: { p_max_capacity: number }; Returns: undefined }
+      set_issue_repair_cost: {
+        Args: { p_cost: number; p_issue_id: string }
+        Returns: undefined
+      }
+      set_trainer_margin: {
+        Args: { p_percent: number; p_trainer_id: string }
+        Returns: undefined
+      }
       submit_registration: {
         Args: {
           p_email: string
