@@ -454,7 +454,14 @@ Read-only lists. Each shows a loading skeleton, a clear empty message if there i
 ### No access (`/no-access`)
 - **Log out:** signs out. Shown when an account has no active role.
 
-### Member tab bar (bottom of every member screen)
+### PC layout (screens 1024px wide and up)
+Phones keep the bottom tab bar. On PC the bottom bar is replaced by a left icon rail (`SideNav`). It is always a slim 72px strip of icons and opens to 244px with labels **only while the pointer is over it** (not on keyboard focus). The bottom button, **More**, opens a menu with the pages that live behind More on the phone, plus Log out. Member rail: Home, Plan, Busy, Workouts, Attendance, Notifications (orange dot when unread). Owner rail: Overview, Members, Payments, Complaints, Attendance, Invitations. Pages are wider (member 6xl, owner 7xl), home and overview tiles go four across, and lists of cards sit in two columns.
+
+### Type and tiles
+- Headings stay in the heavy grotesque. **Numbers and status text** (counts, times, durations, Active / Paid / Recorded tags, level names) use the dot-matrix font through the `--font-dot` token. Small labels ("In the gym now", "Coming today?") use the regular font in extra bold.
+- Every dashboard tile shares a minimum height (`.tile`, `.tile-hero`), taller on PC, so tiles in a row always match. Tile figures use one scale (about 72px on phones, 60px on PC). On phones the arrival time stacks hours over minutes so it can be large.
+
+### Member tab bar (bottom of every member screen, phones)
 Home, Plan, Busy, Train and More. The active tab is highlighted. **Train** currently opens "Not available yet".
 
 ### Member Home (`/member/dashboard`)
@@ -467,7 +474,7 @@ Home, Plan, Busy, Train and More. The active tab is highlighted. **Train** curre
 
 ### Arrival vote
 One vote per member per day, in Indian time.
-- No vote yet: pick a time (defaults to the next full hour) and press **I'm coming** to save it.
+- No vote yet: pick a time from the dropdown (every half hour, defaults to the next full hour) and press **I'm coming** to save it.
 - Vote saved: the card shows the time. **Change** lets you pick a new time and save again. **Cancel** marks today's vote cancelled; you can plan again afterwards.
 - If saving fails it says "Couldn't save. Try again."
 
@@ -487,10 +494,10 @@ One vote per member per day, in Indian time.
 - Voting on complaints and the community feed come with the Community screen.
 
 ### Attendance (`/member/attendance`)
-- Your visits, newest first: date, IN time, OUT time and how long you stayed. A visit still in progress shows "Inside now". If you did not tap out, the visit is closed automatically after 12 hours and says so. It refreshes every 15 seconds and with pull-down.
+- A card with **All visits / This month** tabs (with counts). Your visits, newest first: date, IN time, OUT time, how long you stayed (large, dot font) and how long ago. A visit still in progress shows "Inside now". If you did not tap out, the visit is closed automatically after 12 hours and says so. It refreshes every 15 seconds and with pull-down.
 
 ### Notifications (`/member/notifications`)
-- Newest first. Unread items are bold with a dot.
+- A card with **All / Unread** tabs (with counts). Newest first, dashed dividers, date and "2 hours ago" on each row, the message in a shaded block. Unread items are bold with a green dot.
 - **Mark read:** marks that notification as read. New notifications appear without reloading.
 
 ### Profile (`/member/profile`)
