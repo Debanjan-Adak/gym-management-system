@@ -1300,6 +1300,50 @@ export type Database = {
           },
         ]
       }
+      subscription_freezes: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          days_frozen: number | null
+          frozen_on: string
+          id: string
+          reason: string | null
+          resumed_on: string | null
+          scheduled_resume_on: string
+          subscription_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          days_frozen?: number | null
+          frozen_on: string
+          id?: string
+          reason?: string | null
+          resumed_on?: string | null
+          scheduled_resume_on: string
+          subscription_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          days_frozen?: number | null
+          frozen_on?: string
+          id?: string
+          reason?: string | null
+          resumed_on?: string | null
+          scheduled_resume_on?: string
+          subscription_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscription_freezes_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       subscriptions: {
         Row: {
           created_at: string
@@ -1965,6 +2009,10 @@ export type Database = {
           rejection_reason: string
         }[]
       }
+      cancel_subscription: {
+        Args: { p_reason: string; p_subscription_id: string }
+        Returns: undefined
+      }
       close_stale_sessions: { Args: never; Returns: number }
       confirm_fingerprint_enrollment: {
         Args: {
@@ -1998,7 +2046,24 @@ export type Database = {
           planned_count: number
         }[]
       }
+      freeze_subscription: {
+        Args: {
+          p_reason: string
+          p_resume_on: string
+          p_subscription_id: string
+        }
+        Returns: undefined
+      }
       gym_capacity: { Args: never; Returns: number }
+      initiate_refund: {
+        Args: {
+          p_amount: number
+          p_idempotency: string
+          p_payment_id: string
+          p_reason: string
+        }
+        Returns: string
+      }
       link_fingerprint_now: {
         Args: { p_invitation_id: string }
         Returns: boolean
@@ -2179,6 +2244,20 @@ export type Database = {
         Args: { p_mapping_id: string }
         Returns: undefined
       }
+      run_membership_jobs: { Args: never; Returns: Json }
+      sell_membership: {
+        Args: {
+          p_discount: number
+          p_idempotency: string
+          p_member_id: string
+          p_method: Database["public"]["Enums"]["payment_method"]
+          p_notes: string
+          p_plan_id: string
+          p_reference: string
+          p_start_date: string
+        }
+        Returns: string
+      }
       set_client_fee: {
         Args: { p_fee: number; p_trainer_client_id: string }
         Returns: undefined
@@ -2207,6 +2286,16 @@ export type Database = {
         Args: { p_percent: number; p_trainer_id: string }
         Returns: undefined
       }
+      staff_financial_summary: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          collected: number
+          net: number
+          payment_method: string
+          payments: number
+          refunded: number
+        }[]
+      }
       submit_registration: {
         Args: {
           p_email: string
@@ -2219,6 +2308,10 @@ export type Database = {
         Returns: string
       }
       trainers_present: { Args: never; Returns: number }
+      unfreeze_subscription: {
+        Args: { p_subscription_id: string }
+        Returns: undefined
+      }
       update_equipment_cost: {
         Args: {
           p_amount: number
@@ -2227,6 +2320,10 @@ export type Database = {
           p_kind: string
           p_note: string
         }
+        Returns: undefined
+      }
+      verify_refund: {
+        Args: { p_reference: string; p_refund_id: string; p_success: boolean }
         Returns: undefined
       }
     }
