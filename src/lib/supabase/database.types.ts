@@ -2320,6 +2320,20 @@ export type Database = {
         }
         Returns: string
       }
+      trainer_my_clients: {
+        Args: never
+        Returns: {
+          email: string
+          full_name: string
+          last_visit: string
+          link_id: string
+          member_user_id: string
+          phone: string
+          started_on: string
+          sub_end: string
+          sub_status: Database["public"]["Enums"]["subscription_status"]
+        }[]
+      }
       trainers_present: { Args: never; Returns: number }
       unfreeze_subscription: {
         Args: { p_subscription_id: string }
