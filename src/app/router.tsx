@@ -84,6 +84,7 @@ export const router = createBrowserRouter([
               { path: 'dashboard', lazy: async () => ({ Component: (await import('@/features/owner/DashboardPage')).default }) },
               { path: 'members', lazy: async () => ({ Component: (await import('@/features/owner/MembersPage')).default }) },
               { path: 'members/:id', lazy: async () => ({ Component: (await import('@/features/owner/MemberDetailPage')).default }) },
+              { path: 'trainers', lazy: async () => ({ Component: (await import('@/features/owner/TrainersPage')).default }) },
               { path: 'payments', lazy: async () => ({ Component: (await import('@/features/owner/PaymentsPage')).default }) },
               { path: 'complaints', lazy: async () => ({ Component: (await import('@/features/owner/ComplaintsPage')).default }) },
               { path: 'complaints/:id', lazy: async () => ({ Component: (await import('@/features/owner/ComplaintDetailPage')).default }) },

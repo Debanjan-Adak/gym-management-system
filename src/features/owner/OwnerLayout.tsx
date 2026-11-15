@@ -1,5 +1,5 @@
 import {
-  Bell, ChatCircleText, ClipboardText, CurrencyInr, DotsThreeCircle, Fingerprint, Gear, House, Lock, QrCode, Storefront, Ticket, UsersThree, Wrench,
+  PersonSimpleRun, Bell, ChatCircleText, ClipboardText, CurrencyInr, DotsThreeCircle, Fingerprint, Gear, House, Lock, QrCode, Storefront, Ticket, UsersThree, Wrench,
 } from '@phosphor-icons/react'
 import { NavLink, Outlet } from 'react-router'
 import { GestureShell } from '@/components/shared/GestureShell'
@@ -30,6 +30,7 @@ const railItems: NavItem[] = [
 const railMore: NavItem[] = [
   { to: '/owner/notifications', label: 'Notifications', Icon: Bell },
   { to: '/owner/registrations', label: 'Registrations', Icon: ClipboardText },
+  { to: '/owner/trainers', label: 'Trainers', Icon: PersonSimpleRun },
   { to: '/owner/team', label: 'Team', Icon: UsersThree },
   { to: '/owner/equipment', label: 'Equipment', Icon: Wrench },
   { to: '/owner/plans', label: 'Plans', Icon: Ticket },

@@ -1,10 +1,11 @@
-import { ClipboardText, Fingerprint, Gear, Lock, QrCode, SignOut, Storefront, Ticket, UsersThree, Wrench } from '@phosphor-icons/react'
+import { PersonSimpleRun, ClipboardText, Fingerprint, Gear, Lock, QrCode, SignOut, Storefront, Ticket, UsersThree, Wrench } from '@phosphor-icons/react'
 import { primaryBtn } from '@/components/shared/Field'
 import { RowLink } from '@/components/shared/RowLink'
 import { useAuth } from '@/features/auth/AuthProvider'
 
 const items = [
   { to: '/owner/attendance', label: 'Attendance and devices', Icon: Fingerprint },
+  { to: '/owner/trainers', label: 'Trainers', Icon: PersonSimpleRun },
   { to: '/owner/team', label: 'Team', Icon: UsersThree },
   { to: '/owner/invitations', label: 'Invitations', Icon: QrCode },
   { to: '/owner/registrations', label: 'Registrations', Icon: ClipboardText },
