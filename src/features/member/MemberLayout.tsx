@@ -3,6 +3,7 @@ import {
 } from '@phosphor-icons/react'
 import { NavLink, Outlet } from 'react-router'
 import { GestureShell } from '@/components/shared/GestureShell'
+import { NotificationBell } from '@/components/shared/NotificationBell'
 import { SideNav, type NavItem } from '@/components/shared/SideNav'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useGymProfile } from '@/features/public/api'
@@ -32,7 +33,8 @@ export default function MemberLayout() {
   const { signOut } = useAuth()
   const { data: gym } = useGymProfile()
   const notifications = useNotifications()
-  const hasUnread = notifications.data?.some((n) => !n.read_at) ?? false
+  const unread = notifications.data?.filter((n) => !n.read_at).length ?? 0
+  const hasUnread = unread > 0
 
   const railItems: NavItem[] = [
     { to: '/member/dashboard', label: 'Home', Icon: House },
@@ -48,6 +50,7 @@ export default function MemberLayout() {
       <SideNav brand={gym?.gym_name ?? 'Gym'} items={railItems} more={railMore} onSignOut={signOut} />
       <div className="lg:pl-[72px]">
         <div className="mx-auto min-h-dvh max-w-md px-4 pb-28 pt-4 lg:max-w-6xl lg:px-12 lg:pb-16 lg:pt-10">
+          <NotificationBell to="/member/notifications" unread={unread} />
           <Outlet />
         </div>
       </div>

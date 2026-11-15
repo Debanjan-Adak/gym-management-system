@@ -1,11 +1,13 @@
 import {
-  ChatCircleText, ClipboardText, CurrencyInr, DotsThreeCircle, Fingerprint, Gear, House, Lock, QrCode, Storefront, Ticket, UsersThree, Wrench,
+  Bell, ChatCircleText, ClipboardText, CurrencyInr, DotsThreeCircle, Fingerprint, Gear, House, Lock, QrCode, Storefront, Ticket, UsersThree, Wrench,
 } from '@phosphor-icons/react'
 import { NavLink, Outlet } from 'react-router'
 import { GestureShell } from '@/components/shared/GestureShell'
+import { NotificationBell } from '@/components/shared/NotificationBell'
 import { SideNav, type NavItem } from '@/components/shared/SideNav'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useGymProfile } from '@/features/public/api'
+import { useNotifications } from '../member/api'
 
 // Phones: icon-only bottom bar. Each icon keeps an aria-label.
 const tabs = [
@@ -26,6 +28,7 @@ const railItems: NavItem[] = [
   { to: '/owner/invitations', label: 'Invitations', Icon: QrCode },
 ]
 const railMore: NavItem[] = [
+  { to: '/owner/notifications', label: 'Notifications', Icon: Bell },
   { to: '/owner/registrations', label: 'Registrations', Icon: ClipboardText },
   { to: '/owner/team', label: 'Team', Icon: UsersThree },
   { to: '/owner/equipment', label: 'Equipment', Icon: Wrench },
@@ -38,12 +41,14 @@ const railMore: NavItem[] = [
 export default function OwnerLayout() {
   const { signOut } = useAuth()
   const { data: gym } = useGymProfile()
+  const unread = useNotifications().data?.filter((n) => !n.read_at).length ?? 0
 
   return (
     <GestureShell>
       <SideNav brand={gym?.gym_name ?? 'Gym'} items={railItems} more={railMore} onSignOut={signOut} />
       <div className="lg:pl-[72px]">
         <div className="mx-auto min-h-dvh max-w-3xl px-4 pb-28 pt-4 lg:max-w-7xl lg:px-12 lg:pb-16 lg:pt-10">
+          <NotificationBell to="/owner/notifications" unread={unread} />
           <Outlet />
         </div>
       </div>
