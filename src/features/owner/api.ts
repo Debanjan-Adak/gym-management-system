@@ -138,7 +138,7 @@ export function useEquipmentAndIssues() {
     queryFn: async () => {
       const [eq, issues] = await Promise.all([
         supabase.from('equipment').select('id, name, category, status, is_public').order('name'),
-        supabase.from('equipment_issues').select('id, title, priority, status, created_at').order('created_at', { ascending: false }).limit(50),
+        supabase.from('equipment_issues').select('id, equipment_id, title, priority, status, created_at').order('created_at', { ascending: false }).limit(50),
       ])
       if (eq.error) throw eq.error
       if (issues.error) throw issues.error

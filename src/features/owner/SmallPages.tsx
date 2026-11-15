@@ -1,34 +1,15 @@
 import { Plus } from '@phosphor-icons/react'
-import { SkeletonCard } from '@/components/shared/Skeleton'
 import { Link } from 'react-router'
+import { ListCard, ListRow, RowHead } from '@/components/shared/ListCard'
+import { SkeletonCard } from '@/components/shared/Skeleton'
 import { QueryList } from '@/components/shared/QueryState'
 import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm'
-import { formatDate, formatDays, formatINR } from '@/lib/format'
+import { formatDays, formatINR } from '@/lib/format'
 import { CapacityForm } from './CapacityForm'
-import { useAllPlans, useDirectory, useEquipmentAndIssues, useGymSettings, useSetIssueStatus, useStaff } from './api'
+import { useAllPlans, useDirectory, useGymSettings, useStaff } from './api'
 
 const chip = 'shrink-0 rounded-full bg-secondary px-3 py-1 font-dot text-sm'
 const card = 'rounded-[var(--radius-lg)] border bg-card p-4'
-
-const ISSUE_STATUS = { OPEN: 'Open', IN_PROGRESS: 'In progress', RESOLVED: 'Resolved', CLOSED: 'Closed' } as const
-
-/** Changes take effect immediately. The select is labelled for screen readers. */
-function IssueStatusSelect({ id, status }: { id: string; status: keyof typeof ISSUE_STATUS }) {
-  const setStatus = useSetIssueStatus()
-  return (
-    <select
-      aria-label="Issue status"
-      value={status}
-      disabled={setStatus.isPending}
-      onChange={(e) => setStatus.mutate({ id, status: e.target.value as keyof typeof ISSUE_STATUS })}
-      className="h-12 shrink-0 rounded-md border border-[var(--border-strong)] bg-background px-2 text-sm"
-    >
-      {Object.entries(ISSUE_STATUS).map(([v, l]) => (
-        <option key={v} value={v}>{l}</option>
-      ))}
-    </select>
-  )
-}
 
 export function TeamPage() {
   const query = useStaff()
@@ -38,78 +19,22 @@ export function TeamPage() {
       <h1 className="mb-4 text-4xl font-black">Team</h1>
       <QueryList query={query} emptyTitle="No staff accounts">
         {(rows) => (
-          <ul className="flex flex-col gap-[var(--tile-gap)] pc-list">
+          <ListCard>
             {rows.map((r) => {
               const p = directory.data?.get(r.user_id)
               return (
-                <li key={`${r.user_id}-${r.role}`} className={`${card} flex items-center justify-between gap-3`}>
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold">{p?.full_name ?? p?.email ?? 'Staff'}</p>
-                    {p?.full_name && <p className="truncate text-xs text-muted-foreground">{p.email}</p>}
-                  </div>
-                  <span className={chip}>{r.role.charAt(0) + r.role.slice(1).toLowerCase()}{r.status === 'SUSPENDED' ? ' · suspended' : ''}</span>
-                </li>
+                <ListRow key={`${r.user_id}-${r.role}`}>
+                  <RowHead
+                    title={p?.full_name ?? p?.email ?? 'Staff'}
+                    aside={<span className={chip}>{r.role.charAt(0) + r.role.slice(1).toLowerCase()}{r.status === 'SUSPENDED' ? ' · suspended' : ''}</span>}
+                    sub={p?.full_name ? p.email : undefined}
+                  />
+                </ListRow>
               )
             })}
-          </ul>
+          </ListCard>
         )}
       </QueryList>
-    </>
-  )
-}
-
-export function EquipmentPage() {
-  const query = useEquipmentAndIssues()
-  return (
-    <>
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h1 className="text-4xl font-black">Equipment</h1>
-        <Link to="new" aria-label="Add equipment" className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
-          <Plus size={24} weight="bold" aria-hidden="true" />
-        </Link>
-      </div>
-      {query.isPending ? (
-        <SkeletonCard className="h-24 rounded-[var(--radius-lg)]" />
-      ) : query.isError ? (
-        <p role="alert">Couldn't load equipment. <button onClick={() => query.refetch()} className="underline">Try again</button></p>
-      ) : (
-        <>
-          <h2 className="mb-3 text-xl font-bold">Issues</h2>
-          {query.data.issues.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No equipment issues reported.</p>
-          ) : (
-            <ul className="flex flex-col gap-[var(--tile-gap)] pc-list">
-              {query.data.issues.map((i) => (
-                <li key={i.id} className={`${card} flex items-center justify-between gap-3`}>
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold">{i.title}</p>
-                    <p className="text-xs text-muted-foreground">{i.priority.toLowerCase()} priority · {formatDate(i.created_at)}</p>
-                  </div>
-                  <IssueStatusSelect id={i.id} status={i.status} />
-                </li>
-              ))}
-            </ul>
-          )}
-          <h2 className="mb-3 mt-8 text-xl font-bold">Equipment list</h2>
-          {query.data.equipment.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No equipment added yet.</p>
-          ) : (
-            <ul className="flex flex-col gap-[var(--tile-gap)] pc-list">
-              {query.data.equipment.map((e) => (
-                <li key={e.id}>
-                  <Link to={e.id} className={`${card} flex items-center justify-between gap-3`}>
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold">{e.name}</p>
-                      <p className="text-xs text-muted-foreground">{e.category ?? 'Uncategorised'}{e.is_public ? '' : ' · hidden from public'}</p>
-                    </div>
-                    <span className={chip}>{e.status.toLowerCase()}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
-      )}
     </>
   )
 }
@@ -126,22 +51,19 @@ export function PlansPage() {
       </div>
       <QueryList query={query} emptyTitle="No plans yet">
         {(rows) => (
-          <ul className="flex flex-col gap-[var(--tile-gap)] pc-list">
+          <ListCard>
             {rows.map((p) => (
-              <li key={p.id}>
-                <Link to={p.id} className={`${card} flex items-center justify-between gap-3`}>
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold">{p.name}</p>
-                    <p className="text-xs text-muted-foreground">{formatDays(p.duration_days)}</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="font-heading text-xl font-black">{formatINR(p.price)}</p>
-                    {!p.is_active && <span className={chip}>inactive</span>}
-                  </div>
+              <ListRow key={p.id}>
+                <Link to={p.id} className="block">
+                  <RowHead
+                    title={p.name}
+                    aside={<span className="font-dot text-2xl leading-none">{formatINR(p.price)}</span>}
+                    sub={`${formatDays(p.duration_days)}${p.is_active ? '' : ' · inactive'}`}
+                  />
                 </Link>
-              </li>
+              </ListRow>
             ))}
-          </ul>
+          </ListCard>
         )}
       </QueryList>
     </>
