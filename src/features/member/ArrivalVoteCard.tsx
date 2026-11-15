@@ -46,7 +46,7 @@ export function ArrivalVoteCard() {
 
       {planned && !editing ? (
         <>
-          <p className="mt-3 font-dot text-4xl leading-none lg:text-5xl">
+          <p className="mt-3 font-dot text-[2.6rem] leading-none lg:text-7xl">
             {display(hhmmFmt.format(new Date(vote.expected_at))).clock}
             <span className="mt-2 block text-2xl">{display(hhmmFmt.format(new Date(vote.expected_at))).meridiem}</span>
           </p>
@@ -69,7 +69,7 @@ export function ArrivalVoteCard() {
             setVote.mutate({ existingId: vote?.id, status: 'PLANNED', time }, { onSuccess: () => setEditing(false) })
           }}
         >
-          <p className="mt-3 font-dot text-4xl leading-none lg:text-5xl" aria-live="polite">
+          <p className="mt-3 font-dot text-[2.6rem] leading-none lg:text-7xl" aria-live="polite">
             {display(time).clock}
             <span className="mt-2 block text-2xl">{display(time).meridiem}</span>
           </p>
