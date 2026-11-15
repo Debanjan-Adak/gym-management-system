@@ -1,3 +1,4 @@
+import { Minus, Plus } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useSetVote, useTodayVote } from './api'
@@ -45,9 +46,9 @@ export function ArrivalVoteCard() {
 
       {planned && !editing ? (
         <>
-          <p className="mt-3 font-dot text-4xl leading-none lg:text-6xl">
+          <p className="mt-3 font-dot text-4xl leading-none lg:text-5xl">
             {display(hhmmFmt.format(new Date(vote.expected_at))).clock}
-            <span className="ml-1 text-lg">{display(hhmmFmt.format(new Date(vote.expected_at))).meridiem}</span>
+            <span className="ml-2 text-2xl">{display(hhmmFmt.format(new Date(vote.expected_at))).meridiem}</span>
           </p>
           <div className="mt-4 flex flex-col gap-2">
             <button onClick={() => setEditing(true)} className="rounded-full bg-black px-4 text-sm font-semibold text-white">Change</button>
@@ -68,16 +69,16 @@ export function ArrivalVoteCard() {
             setVote.mutate({ existingId: vote?.id, status: 'PLANNED', time }, { onSuccess: () => setEditing(false) })
           }}
         >
-          <p className="font-dot text-4xl leading-none lg:text-6xl" aria-live="polite">
+          <p className="font-dot text-4xl leading-none lg:text-5xl" aria-live="polite">
             {display(time).clock}
-            <span className="ml-1 text-lg">{display(time).meridiem}</span>
+            <span className="ml-2 text-2xl">{display(time).meridiem}</span>
           </p>
           <div role="group" aria-label="Expected arrival time" className="grid grid-cols-2 gap-2">
-            <button type="button" aria-label="15 minutes earlier" onClick={() => setTime((t) => shift(t, -15))} className="h-10 rounded-full border border-black font-dot text-2xl leading-none">
-              -
+            <button type="button" aria-label="15 minutes earlier" onClick={() => setTime((t) => shift(t, -15))} className="grid h-12 place-items-center rounded-full border-2 border-black hover:bg-black/10">
+              <Minus size={22} weight="bold" aria-hidden="true" />
             </button>
-            <button type="button" aria-label="15 minutes later" onClick={() => setTime((t) => shift(t, 15))} className="h-10 rounded-full border border-black font-dot text-2xl leading-none">
-              +
+            <button type="button" aria-label="15 minutes later" onClick={() => setTime((t) => shift(t, 15))} className="grid h-12 place-items-center rounded-full border-2 border-black hover:bg-black/10">
+              <Plus size={22} weight="bold" aria-hidden="true" />
             </button>
           </div>
           <button type="submit" disabled={setVote.isPending} className="rounded-full bg-black px-4 text-sm font-semibold text-white disabled:opacity-50">
