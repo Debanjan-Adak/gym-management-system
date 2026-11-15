@@ -50,7 +50,7 @@ export const router = createBrowserRouter([
               { path: 'dashboard', lazy: async () => ({ Component: (await import('@/features/member/DashboardPage')).default }) },
               { path: 'membership', lazy: async () => ({ Component: (await import('@/features/member/MembershipPage')).default }) },
               { path: 'occupancy', lazy: async () => ({ Component: (await import('@/features/member/OccupancyPage')).default }) },
-              { path: 'workouts', element: <NotAvailable title="Workouts" /> },
+              { path: 'workouts', lazy: async () => ({ Component: (await import('@/features/member/WorkoutsPage')).default }) },
               { path: 'more', lazy: async () => ({ Component: (await import('@/features/member/MorePage')).default }) },
               { path: 'notifications', lazy: async () => ({ Component: (await import('@/features/member/NotificationsPage')).default }) },
               { path: 'attendance', lazy: async () => ({ Component: (await import('@/features/member/AttendancePage')).default }) },
@@ -67,7 +67,22 @@ export const router = createBrowserRouter([
       },
       {
         element: <RequireRole role="TRAINER" />,
-        children: [{ path: '/trainer/*', lazy: async () => ({ Component: (await import('@/features/areas/trainer')).default }) }],
+        children: [
+          {
+            path: '/trainer',
+            lazy: async () => ({ Component: (await import('@/features/trainer/TrainerLayout')).default }),
+            children: [
+              { index: true, element: <Navigate to="home" replace /> },
+              { path: 'home', lazy: async () => ({ Component: (await import('@/features/trainer/TrainerPages')).TrainerHome }) },
+              { path: 'clients', lazy: async () => ({ Component: (await import('@/features/trainer/TrainerPages')).TrainerClients }) },
+              { path: 'workouts', lazy: async () => ({ Component: (await import('@/features/trainer/TrainerPages')).TrainerWorkouts }) },
+              { path: 'workouts/new', lazy: async () => ({ Component: (await import('@/features/trainer/TrainerPages')).NewWorkout }) },
+              { path: 'schedule', lazy: async () => ({ Component: (await import('@/features/trainer/TrainerPages')).TrainerSchedule }) },
+              { path: 'notifications', lazy: async () => ({ Component: (await import('@/features/member/NotificationsPage')).default }) },
+              { path: 'more', lazy: async () => ({ Component: (await import('@/features/trainer/TrainerPages')).TrainerMore }) },
+            ],
+          },
+        ],
       },
       {
         element: <RequireRole role="RECEPTIONIST" />,
