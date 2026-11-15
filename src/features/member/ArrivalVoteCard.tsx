@@ -1,5 +1,5 @@
-import { Minus, Plus } from '@phosphor-icons/react'
-import { useState } from 'react'
+import { CaretDown } from '@phosphor-icons/react'
+import { useEffect, useRef, useState } from 'react'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useSetVote, useTodayVote } from './api'
 
@@ -10,17 +10,86 @@ function nextHour(): string {
   return `${hhmmFmt.format(next).slice(0, 2)}:00`
 }
 
-/** Move an HH:MM time by some minutes, wrapping around midnight. */
-function shift(hhmm: string, delta: number): string {
-  const [h, m] = hhmm.split(':').map(Number)
-  const total = (((h * 60 + m + delta) % 1440) + 1440) % 1440
-  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
-}
+/** Every half hour of the day, as HH:MM. */
+const SLOTS = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`)
 
 /** 18:05 becomes { clock: '06:05', meridiem: 'PM' }. */
 function display(hhmm: string) {
   const [h, m] = hhmm.split(':').map(Number)
-  return { clock: `${String(h % 12 || 12).padStart(2, '0')}:${String(m).padStart(2, '0')}`, meridiem: h >= 12 ? 'PM' : 'AM' }
+  const hh = String(h % 12 || 12).padStart(2, '0')
+  const mm = String(m).padStart(2, '0')
+  return { hh, mm, clock: `${hh}:${mm}`, meridiem: h >= 12 ? 'PM' : 'AM' }
+}
+
+/** The time in big dot digits: hours over minutes on phones (so it can be large), one line on PC. */
+function BigTime({ value }: { value: string }) {
+  const d = display(value)
+  return (
+    <span className="font-dot text-[4.5rem] leading-[0.9] lg:text-6xl">
+      <span className="block lg:inline">{d.hh}</span>
+      <span className="hidden lg:inline">:</span>
+      <span className="block lg:inline">{d.mm}</span>
+    </span>
+  )
+}
+
+/** A styled dropdown for the arrival time. The list opens under the button and scrolls to the chosen time. */
+export function TimeSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  const slots = SLOTS.includes(value) ? SLOTS : [...SLOTS, value].sort()
+  const shown = display(value)
+
+  useEffect(() => {
+    if (!open) return
+    const away = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false)
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    document.addEventListener('mousedown', away)
+    document.addEventListener('keydown', esc)
+    return () => {
+      document.removeEventListener('mousedown', away)
+      document.removeEventListener('keydown', esc)
+    }
+  }, [open])
+
+  return (
+    <div ref={box} className="relative mt-3">
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={`Expected arrival time, ${shown.clock} ${shown.meridiem}`}
+        onClick={() => setOpen((o) => !o)}
+        className="flex w-full flex-col text-left"
+      >
+        <BigTime value={value} />
+        <span className="mt-3 flex items-center justify-between">
+          <span className="font-dot text-2xl leading-none">{shown.meridiem}</span>
+          <CaretDown size={20} weight="bold" aria-hidden="true" className={`shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+        </span>
+      </button>
+      {open && (
+        <ul role="listbox" aria-label="Arrival time" className="absolute inset-x-0 top-full z-20 mt-2 max-h-52 overflow-y-auto rounded-2xl bg-black p-1.5 shadow-[0_12px_32px_rgb(0_0_0/0.5)]">
+          {slots.map((t) => {
+            const on = t === value
+            const d = display(t)
+            return (
+              <li
+                key={t}
+                role="option"
+                aria-selected={on}
+                ref={(el) => { if (on && el) el.scrollIntoView({ block: 'center' }) }}
+                onClick={() => { onChange(t); setOpen(false) }}
+                className={`flex h-11 cursor-pointer items-center whitespace-nowrap rounded-xl px-2.5 font-dot text-base ${on ? 'bg-accent text-black' : 'text-white hover:bg-white/15'}`}
+              >
+                {d.clock} {d.meridiem}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
+  )
 }
 
 export function ArrivalVoteCard() {
@@ -46,9 +115,9 @@ export function ArrivalVoteCard() {
 
       {planned && !editing ? (
         <>
-          <p className="mt-3 font-dot text-[2.6rem] leading-none lg:text-7xl">
-            {display(hhmmFmt.format(new Date(vote.expected_at))).clock}
-            <span className="mt-2 block text-2xl">{display(hhmmFmt.format(new Date(vote.expected_at))).meridiem}</span>
+          <p className="mt-3">
+            <BigTime value={hhmmFmt.format(new Date(vote.expected_at))} />
+            <span className="mt-3 block font-dot text-2xl leading-none">{display(hhmmFmt.format(new Date(vote.expected_at))).meridiem}</span>
           </p>
           <div className="mt-auto flex flex-col gap-2 pt-4">
             <button onClick={() => setEditing(true)} className="h-12 rounded-full bg-black px-4 text-sm font-semibold text-white">Change</button>
@@ -69,20 +138,9 @@ export function ArrivalVoteCard() {
             setVote.mutate({ existingId: vote?.id, status: 'PLANNED', time }, { onSuccess: () => setEditing(false) })
           }}
         >
-          <p className="mt-3 font-dot text-[2.6rem] leading-none lg:text-7xl" aria-live="polite">
-            {display(time).clock}
-            <span className="mt-2 block text-2xl">{display(time).meridiem}</span>
-          </p>
-          <div className="mt-auto flex flex-col gap-2 pt-4">
-          <div role="group" aria-label="Expected arrival time" className="grid grid-cols-2 gap-2">
-            <button type="button" aria-label="15 minutes earlier" onClick={() => setTime((t) => shift(t, -15))} className="grid h-12 place-items-center rounded-full border-2 border-black hover:bg-black/10">
-              <Minus size={22} weight="bold" aria-hidden="true" />
-            </button>
-            <button type="button" aria-label="15 minutes later" onClick={() => setTime((t) => shift(t, 15))} className="grid h-12 place-items-center rounded-full border-2 border-black hover:bg-black/10">
-              <Plus size={22} weight="bold" aria-hidden="true" />
-            </button>
-          </div>
-          <button type="submit" disabled={setVote.isPending} className="h-12 rounded-full bg-black px-4 text-sm font-semibold text-white disabled:opacity-50">
+          <TimeSelect value={time} onChange={setTime} />
+          <div className="mt-auto pt-4">
+          <button type="submit" disabled={setVote.isPending} className="h-12 w-full rounded-full bg-black px-4 text-sm font-semibold text-white disabled:opacity-50">
             {setVote.isPending ? 'Saving…' : "I'm coming"}
           </button>
           </div>
