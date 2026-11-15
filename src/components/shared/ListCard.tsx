@@ -46,7 +46,7 @@ export function Avatar({ name, children }: { name?: string | null; children?: Re
     .map((w) => w[0].toUpperCase())
     .join('')
   return (
-    <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-secondary ring-1 ring-border">
+    <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full border border-border bg-secondary">
       {children ?? <span className="font-dot text-lg leading-none">{initials || '?'}</span>}
     </span>
   )
