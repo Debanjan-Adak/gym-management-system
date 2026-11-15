@@ -29,7 +29,7 @@ function ToastItem({ toast }: { toast: Toast }) {
         <p className="font-heading text-lg font-black leading-tight">{toast.title}</p>
         {toast.body && <p className="text-sm">{toast.body}</p>}
       </div>
-      <button type="button" onClick={() => dismiss(toast.id)} aria-label="Dismiss" className="flex size-11 shrink-0 items-center justify-center rounded-full">
+      <button type="button" onClick={() => dismiss(toast.id)} aria-label="Dismiss" className="flex size-12 shrink-0 items-center justify-center rounded-full transition-colors duration-200 hover:bg-black/10">
         <X size={18} weight="bold" aria-hidden="true" />
       </button>
     </div>
