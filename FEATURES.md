@@ -176,7 +176,8 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 | `components/shared/GestureShell.tsx` | Swipe left to go back, pull down to refresh |
 | `components/shared/FilterTabs.tsx` | Small All/Unread style tab switch with counts in the dot font |
 | `components/shared/Dropdown.tsx` | The styled dropdown used for periods, sorting and the revenue range |
-| `components/shared/ListCard.tsx` | The one list style: a bordered card with dashed dividers between rows |
+| `components/shared/ListCard.tsx` | The one list style: a bordered card with an optional header (title, icon actions, tabs), dashed dividers, initials avatars and the name / action / target row |
+| `components/shared/Figure.tsx` | The big number of a tile: one cap size, shrinks to fit the tile, fixed-height zone so tiles share a baseline |
 | `components/shared/NotificationBell.tsx` | The bell at the top right of every phone screen, on the title line |
 | `components/shared/SideNav.tsx` | PC navigation: a slim left icon rail that opens only on hover to show labels, with a More menu and log out. Hidden on phones |
 | `public/fonts/doto-plain-zero.woff2` | Doto dot-matrix font (SIL OFL, licence beside it) with a plain zero. Used for numbers and status tags via the `--font-dot` token. Swap the token to change it |
@@ -474,6 +475,9 @@ Read-only lists. Each shows a loading skeleton, a clear empty message if there i
 
 ### PC layout (screens 1024px wide and up)
 Phones keep the bottom tab bar. On PC the bottom bar is replaced by a left icon rail (`SideNav`). It is always a slim 72px strip of icons and opens to 244px with labels **only while the pointer is over it** (not on keyboard focus). The bottom button, **More**, opens a menu with the pages that live behind More on the phone, plus Log out. Member rail: Home, Plan, Busy, Workouts, Attendance, Notifications (orange dot when unread). Owner rail: Overview, Members, Payments, Complaints, Attendance, Invitations. Pages are wider (member 6xl, owner 7xl), home and overview tiles go four across, and lists of cards sit in two columns.
+
+### Lists, controls and motion
+Every list is one card in the notifications style: header with title, small icon actions and tabs with counts, then rows with an initials avatar, a line of name, action and target, the date on the left and the time ago on the right, and any message in a shaded block. Dropdown lists have 48px options and open with a 200ms eased fade; form fields have 16px side padding and ease their border on hover and focus; toast dismiss buttons are 48px.
 
 ### Type and tiles
 - Headings stay in the heavy grotesque. **Numbers and status text** (counts, times, durations, Active / Paid / Recorded tags, level names) use the dot-matrix font through the `--font-dot` token. Small labels ("In the gym now", "Coming today?") use the regular font in extra bold.
