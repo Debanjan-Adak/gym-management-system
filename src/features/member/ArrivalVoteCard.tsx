@@ -25,7 +25,7 @@ function display(hhmm: string) {
 function BigTime({ value }: { value: string }) {
   const d = display(value)
   return (
-    <span className="font-dot text-[4.5rem] leading-[0.9] lg:text-6xl">
+    <span className="font-dot text-[clamp(2.75rem,17vw,4.5rem)] leading-[0.9] lg:text-6xl">
       <span className="block lg:inline">{d.hh}</span>
       <span className="hidden lg:inline">:</span>
       <span className="block lg:inline">{d.mm}</span>

@@ -5,8 +5,8 @@ export type Option<T extends string> = { value: T; label: string }
 
 /** A styled dropdown: a quiet button with a caret, and a dark list that opens under it. */
 export function Dropdown<T extends string>({
-  value, options, onChange, label, align = 'left', children,
-}: { value: T; options: Option<T>[]; onChange: (v: T) => void; label: string; align?: 'left' | 'right'; children?: ReactNode }) {
+  value, options, onChange, label, align = 'left', compact = false, children,
+}: { value: T; options: Option<T>[]; onChange: (v: T) => void; label: string; align?: 'left' | 'right'; compact?: boolean; children?: ReactNode }) {
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const current = options.find((o) => o.value === value)
@@ -24,14 +24,14 @@ export function Dropdown<T extends string>({
   }, [open])
 
   return (
-    <div ref={box} className="relative inline-block">
+    <div ref={box} className="relative inline-flex">
       <button
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`${label}: ${current?.label ?? ''}`}
         onClick={() => setOpen((o) => !o)}
-        className="inline-flex h-9 items-center gap-1.5 rounded-full text-base font-extrabold"
+        className={`relative inline-flex items-center gap-1.5 rounded-full text-base font-extrabold ${compact ? "h-6 min-h-0 leading-none before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-['']" : 'h-9'}`}
       >
         {children ?? current?.label}
         <CaretDown size={16} weight="bold" aria-hidden="true" className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />

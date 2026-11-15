@@ -1,14 +1,14 @@
 import { Bell } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 
-/** The bell at the top left of every phone screen. On PC the side rail carries Notifications instead. */
+/** The bell at the top right of every phone screen, on the same line as the page title. The layout reserves room
+ *  for it (see the pr-14 rule on the first child), and on PC the side rail carries Notifications instead. */
 export function NotificationBell({ to, unread }: { to: string; unread: number }) {
   return (
-    <div className="mb-2 flex h-12 items-center lg:hidden">
       <Link
         to={to}
         aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
-        className="relative grid size-12 place-items-center rounded-full border bg-card"
+        className="absolute right-4 top-3.5 z-10 grid size-11 place-items-center rounded-full border bg-card lg:hidden"
       >
         <Bell size={24} weight={unread > 0 ? 'fill' : 'regular'} aria-hidden="true" />
         {unread > 0 && (
@@ -17,6 +17,5 @@ export function NotificationBell({ to, unread }: { to: string; unread: number })
           </span>
         )}
       </Link>
-    </div>
   )
 }

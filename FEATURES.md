@@ -129,6 +129,7 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 | `supabase/migrations/20261114230000_owner_delete_complaint.sql` | Owner-only function that permanently deletes a complaint and logs it |
 | `supabase/migrations/20261115100000_community_posts.sql` | Functions to create, review and delete community posts, plus the feed and "my posts" (the posts screens are not built yet) |
 | `supabase/migrations/20261115103000_realtime_attendance_sessions.sql` | Sends check-ins and check-outs to the app instantly |
+| `supabase/migrations/20261115140000_owner_analytics_and_trainer_fees.sql` | Repair cost on equipment issues, a personal-training fee per trainer-client, the owner's cut per trainer, and owner-only functions for busy hours, visit stats, revenue, new vs renewed vs churned members and trainer stats. Each checks the OWNER role itself and was tested as refused for a member |
 | `supabase/migrations/20261115120000_fingerprint_id_reservations.sql` | Hands out fingerprint IDs for new registrations from a counter that never repeats a number, tracks whether the finger was enrolled, and links it to the member when the account is created |
 | `supabase/functions/registration-fingerprint/index.ts` | The new-member form calls this to get its fingerprint ID |
 | `supabase/functions/hardware-enrollment/index.ts` | The reader calls this to ask which ID to enroll next and to report that a finger was enrolled |
@@ -153,6 +154,7 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 | `lib/supabase/realtime.ts` | Live-update helper: gives every subscription its own channel so two screens can listen to the same table safely |
 | `lib/supabase/database.types.ts` | Database types generated from the live project (do not edit by hand) |
 | `lib/query-client.ts` | Data-fetching cache settings |
+| `lib/csv.ts` | Builds and downloads CSV files in the browser, guarding against spreadsheet formulas |
 | `lib/format.ts` | Rupee, date, time and duration formatting |
 | `lib/useNow.ts` | A clock that ticks every minute, for "in the gym for 1h 20m" |
 | `components/shared/Spinner.tsx` | The spinner shown while the app checks your sign-in or opens a link |
@@ -172,6 +174,9 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 | `components/shared/OfflineBanner.tsx` | The "You are offline" bar |
 | `components/shared/GestureShell.tsx` | Swipe left to go back, pull down to refresh |
 | `components/shared/FilterTabs.tsx` | Small All/Unread style tab switch with counts in the dot font |
+| `components/shared/Dropdown.tsx` | The styled dropdown used for periods, sorting and the revenue range |
+| `components/shared/ListCard.tsx` | The one list style: a bordered card with dashed dividers between rows |
+| `components/shared/NotificationBell.tsx` | The bell at the top right of every phone screen, on the title line |
 | `components/shared/SideNav.tsx` | PC navigation: a slim left icon rail that opens only on hover to show labels, with a More menu and log out. Hidden on phones |
 | `public/fonts/doto-plain-zero.woff2` | Doto dot-matrix font (SIL OFL, licence beside it) with a plain zero. Used for numbers and status tags via the `--font-dot` token. Swap the token to change it |
 | `components/shared/ErrorPages.tsx` | The custom 404 page, and the "Something went wrong" page shown if a screen breaks (with Reload and Go home) |
@@ -229,6 +234,13 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 
 | File | What it does |
 |---|---|
+| `MemberDetailPage.tsx` | One member: weekday summary, weekly calendar, visits |
+| `WeekCalendar.tsx` | Monday-to-Sunday calendar with a block per visit |
+| `TrainersPage.tsx` | Trainer stats, owner cut, client fees |
+| `EquipmentPage.tsx` / `EquipmentDetailPage.tsx` | Equipment tiles; one item with its purpose, issues and repair costs |
+| `UtilizationChart.tsx` | The busy-hours chart (Recharts) |
+| `people-api.ts` | Member visits, trainer clients and fees, repair cost, equipment detail |
+| `ist.ts` | Indian-time date helpers |
 | `api.ts` | Loads owner data (overview numbers, members, payments, complaints and more) and runs the owner actions |
 | `OwnerLayout.tsx` | The page frame: icon-only bottom bar on phones, the left rail on PC |
 | `DashboardPage.tsx` | Overview tiles and latest complaints |
@@ -402,8 +414,11 @@ There is no public sign-up. Membership is by invitation only.
 |---|---|
 | `/owner` | Redirects to `/owner/dashboard` |
 | `/owner/dashboard` | Overview of the whole gym |
-| `/owner/members` | Every member with their latest membership |
-| `/owner/payments` | The last 100 payments |
+| `/owner/members` | Members with visit stats, sorting and filters |
+| `/owner/members/:id` | One member: days they come, weekly calendar of visits |
+| `/owner/trainers` | Trainers: clients, renewals, revenue, fees and your cut |
+| `/owner/notifications` | The owner's own notifications |
+| `/owner/payments` | Transactions, new vs renewed vs churned members, repairs, net, CSV export |
 | `/owner/complaints` | Every complaint, with who sent it |
 | `/owner/complaints/:id` | One complaint, its messages, and a reply box |
 | `/owner/attendance` | Visits, fingerprint log and devices |
@@ -411,7 +426,9 @@ There is no public sign-up. Membership is by invitation only.
 | `/owner/team` | Staff accounts and roles |
 | `/owner/invitations` | Create invitation links and QR codes for new members |
 | `/owner/registrations` | Review registration requests, create accounts, link fingerprints |
-| `/owner/equipment` | Equipment list and reported issues |
+| `/owner/equipment` | Equipment tiles and open issues |
+| `/owner/equipment/:id` | What the equipment is for, its issues and repair costs |
+| `/owner/equipment/:id/edit` | Edit equipment |
 | `/owner/equipment/new` | Add equipment |
 | `/owner/equipment/:id` | Edit one piece of equipment |
 | `/owner/plans` | All membership plans, including inactive ones |
@@ -510,12 +527,13 @@ One vote per member per day, in Indian time.
 
 ### Owner screens
 Owners log in on the same `/login` page and land on `/owner/dashboard`. The bottom bar is icon-only: Overview, Members, Payments, Complaints, More. The owner can act on complaints (reply, change status, approve or decline sharing, delete), set the gym capacity, manage plans and equipment, change equipment issue status, and edit the public profile. Members, payments, team and registrations are view-only for now.
-- **Overview:** tiles for people in the gym now (and capacity), members planning to come today, members and trainers, active memberships (and how many end within 7 days), revenue over the last 30 days, open complaints, registrations to review, open equipment issues and active plans. Each tile opens its list. Below are the five latest complaints. A tile shows an em dash if its number could not be loaded.
-- **Members:** each member with their latest plan, its status and end date, a green **In the gym** tag if they are inside right now, and a Suspended marker if their role is suspended.
-- **Payments:** amount, who paid, method, date and Paid / Pending / Failed.
+- **Overview** (laid out like the owner sketch in `design/`): the level-colored **In the gym now** tile; **Revenue** with a Daily / Weekly / Monthly / Yearly dropdown at the top right of the tile; **Active members** with how many are new this month; a **Busy hours** chart (average people in the gym at each hour over the last 30 days, capacity as a dashed line); an **Equipment** tile with an alert when issues are open; open complaints; and an orange **Analyze with markr. Intelligence** tile that says Not available yet. Below are smaller numbers (planning to come today, members, memberships ending soon, registrations to review, revenue over 30 days, active plans) and the five latest complaints. **Revenue is net of repair costs:** the repair costs the owner enters come off it, and the note under the figure shows collected and repairs. Every tile shares one layout (label, figure, fixed-height footer) so the numbers line up. A tile shows n/a if its number could not be loaded.
+- **Members:** the whole gym's **average visit** length and visits per day, then every member with visits, days visited, total workout time and their plan. A period dropdown (7, 30, 90 days) and a **Sort by** dropdown (most workout time, most visits, last visit, name) apply, and tabs filter to **Several visits a day** or **Inside now**. Tap a member for their page: days visited, visits, which weekdays they come (a bar per weekday over 90 days), and a **weekly calendar** (Monday to Sunday columns, a block for each visit at its time of day, x2 when there are several in a day, Earlier / Later to change week) with that week's visits listed below.
+- **Payments:** a weekly/monthly dropdown drives **Revenue, Repairs and Net** tiles. Two tabs: **Transactions** (amount, who, method, date, status) and **Members** (per week or month: new members, renewals, memberships ended, not renewed and the churn rate). Each tab has **Export CSV**, built in the browser, nothing is uploaded.
 - **Complaints:** all complaints with category, whether private, asked-to-share or shared, who sent it and the date. Opening one shows the full text and the message thread. **Send reply** adds a message the member can read. A **Manage** box lets the owner pick a status (Received, Under review, In progress, Resolved, Not accepted) and press **Update status**; the member gets a notification, and Resolved records the date. If the member asked to share the complaint, **Share with members** makes it visible to every member and **Keep private** declines; the member is notified either way. **Delete complaint** removes the complaint and all its messages for good. It asks "Delete this complaint for good?" first and the member is not told. Only owners can do any of this, the database checks the role itself, and every change is written to the audit log (a deletion records the title, status, who sent it and how many messages, but not the text).
 - **Plans:** the **+** button creates a plan (name, days, price in rupees, optional description, an Active tick). Tap a plan to edit it. Inactive plans disappear from the public Plans page. Memberships already sold keep their original price and length. Plans cannot be deleted, only made inactive.
-- **Equipment:** the **+** button adds an item (name, category, brand, model, public description, status Available / Under maintenance / Retired, and whether it shows on the public page). Tap an item to edit it. Each reported **issue** has a status picker (Open, In progress, Resolved, Closed) that saves as soon as you change it.
+- **Equipment:** tiles (name, category, status, a count when issues are open). The **+** button adds an item. Tap a tile for its page: **What it is for** (the description), status, total repair spend, and every issue with a status picker (Open, In progress, Resolved, Closed). When an issue is Resolved or Closed a **Repair cost** box appears; the owner types the cost and saves, and it comes off revenue everywhere. **Edit** opens the edit form. There are 8 dummy items in the database for now (listed in TODO.md).
+- **Trainers:** per trainer (last 30 / 90 days or a year): clients, clients with a plan, renewed, lapsed, visits, visits per client, membership revenue from their clients, personal-training fees per month, and **your share and the trainer's share**. The owner sets **your cut (%)** per trainer and each client's monthly fee, can add a client (choose a member and a fee) or end one. Nothing shows until trainer accounts exist.
 - **Public profile:** edit the gym name, about text, address, city, state, postal code, phone, email and website that visitors see. **Save** updates the public pages straight away.
 - **Attendance and devices** (More > Attendance and devices, or tap "In the gym now" or "Planning to come today" on the Overview): shows the live inside-now count, how many trainers are here, and four views that refresh by themselves every few seconds.
   - **Expected today:** the forecast. How many members said they plan to come today, the busiest hour, and one row per hour with the number planned and **about what percent of the gym's capacity** that is, with a bar. Trainers carry a Trainer tag, and a visit closed after 12 hours without a tap-out says so.

@@ -20,13 +20,13 @@ export function UtilizationChart({ capacity, days = 30 }: { capacity: number | n
   const rows = data
     .filter((d) => d.hour >= from && d.hour <= to)
     .map((d) => ({ hour: d.hour, people: Number(d.avg_people), peak: d.peak_people }))
-  const tick = { fill: 'currentColor', fontSize: 12 }
+  const tick = { fill: 'currentColor', fontSize: 13, fontWeight: 600 }
 
   return (
-    <div className="h-56 text-neutral-400 lg:h-72" role="img" aria-label={`Average people in the gym by hour of day over the last ${days} days`}>
+    <div className="h-56 text-neutral-100 lg:h-72" role="img" aria-label={`Average people in the gym by hour of day over the last ${days} days`}>
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: -20 }}>
-          <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 5" />
+          <CartesianGrid vertical={false} stroke="#4a4a4a" strokeDasharray="3 5" />
           <XAxis
             dataKey="hour"
             ticks={rows.filter((r) => r.hour % 3 === 0).map((r) => r.hour)}
@@ -37,7 +37,7 @@ export function UtilizationChart({ capacity, days = 30 }: { capacity: number | n
           />
           <YAxis allowDecimals={false} tick={tick} axisLine={false} tickLine={false} domain={[0, (max: number) => Math.max(Math.ceil(max), capacity ?? 0)]} />
           {capacity ? (
-            <ReferenceLine y={capacity} stroke="currentColor" strokeDasharray="6 6" label={{ value: 'Capacity', position: 'insideTopRight', fill: 'currentColor', fontSize: 11 }} />
+            <ReferenceLine y={capacity} stroke="currentColor" strokeDasharray="6 6" label={{ value: 'Capacity', position: 'insideTopRight', fill: 'currentColor', fontSize: 12, fontWeight: 600 }} />
           ) : null}
           <Tooltip
             cursor={{ stroke: 'var(--muted-foreground)' }}

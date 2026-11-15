@@ -28,7 +28,7 @@ export function useOverview() {
       const today = todayIST()
       const since = new Date(Date.now() - 30 * 86_400_000).toISOString()
       const head = { count: 'exact', head: true } as const
-      const [members, trainers, activeSubs, expiring, pendingRegs, openComplaints, openIssues, plans, occupancy, capacity, revenue] =
+      const [members, trainers, activeSubs, expiring, pendingRegs, openComplaints, openIssues, plans, occupancy, capacity, revenue, repairs] =
         await Promise.all([
           count(supabase.from('user_roles').select('id', head).eq('role', 'MEMBER').eq('status', 'ACTIVE')),
           count(supabase.from('user_roles').select('id', head).eq('role', 'TRAINER').eq('status', 'ACTIVE')),
@@ -41,8 +41,10 @@ export function useOverview() {
           supabase.from('occupancy_state').select('current_occupancy').eq('id', 1).maybeSingle().then((r) => r.data?.current_occupancy ?? null),
           supabase.from('gym_settings').select('max_capacity').eq('id', 1).maybeSingle().then((r) => r.data?.max_capacity ?? null),
           supabase.from('payments').select('amount').eq('status', 'SUCCESS').gte('paid_at', since).then((r) => (r.error ? null : r.data.reduce((s, p) => s + Number(p.amount), 0))),
+          supabase.from('equipment_issues').select('repair_cost').not('repair_cost', 'is', null).gte('resolved_at', since).then((r) => (r.error ? null : r.data.reduce((s, i) => s + Number(i.repair_cost), 0))),
         ])
-      return { members, trainers, activeSubs, expiring, pendingRegs, openComplaints, openIssues, plans, occupancy, capacity, revenue }
+      // Repair costs the owner entered come off revenue, so the figure shown is what the gym kept.
+      return { members, trainers, activeSubs, expiring, pendingRegs, openComplaints, openIssues, plans, occupancy, capacity, revenue: revenue === null ? null : revenue - (repairs ?? 0), repairs }
     },
   })
 }

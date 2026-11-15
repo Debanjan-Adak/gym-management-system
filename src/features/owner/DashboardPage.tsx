@@ -1,5 +1,5 @@
 import { Barbell } from '@phosphor-icons/react'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Dropdown } from '@/components/shared/Dropdown'
 import { ListCard, ListRow, RowHead } from '@/components/shared/ListCard'
@@ -14,17 +14,48 @@ import { UtilizationChart } from './UtilizationChart'
 
 const dash = 'n/a'
 const n = (v: number | null) => (v === null ? dash : String(v))
-const EYEBROW = 'text-base font-extrabold'
+const EYEBROW = 'flex h-6 items-center text-base font-extrabold leading-none'
 
-/** Figure size steps down with length so it always stays inside its tile. */
-const figureSize = (len: number) => (len <= 3 ? 'text-[4.5rem] lg:text-6xl' : len <= 5 ? 'text-5xl lg:text-6xl' : len <= 8 ? 'text-4xl lg:text-5xl' : 'text-3xl lg:text-4xl')
+/** The big number of a tile. Every tile uses the same cap size (72px); a long value is measured against
+ *  its tile and shrinks to fit. The zone has a fixed height and the number sits on its bottom edge. A tile reads top to bottom as:
+ *  label, space, Figure, Foot (fixed height), so every tile in a row shares one baseline whatever its footer says. */
+function Figure({ value, suffix }: { value: string; suffix?: ReactNode }) {
+  const zone = useRef<HTMLDivElement>(null)
+  const [size, setSize] = useState(60)
+  useLayoutEffect(() => {
+    const el = zone.current
+    if (!el) return
+    const measure = () => {
+      const cap = 72
+      const fit = el.clientWidth / (value.length * 0.62 + (suffix ? 0.9 : 0.2))
+      setSize(Math.max(24, Math.min(cap, Math.floor(fit))))
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [value, suffix])
+  return (
+    <div ref={zone} className="mt-auto flex h-[4.5rem] items-end pt-4">
+      <p className="font-dot leading-none" style={{ fontSize: size }}>
+        {value}
+        {suffix}
+      </p>
+    </div>
+  )
+}
+
+/** The fixed-height footer under a tile figure. Equal height in every tile keeps the figures on one line. */
+function Foot({ children }: { children?: ReactNode }) {
+  return <div className="mt-2 h-12">{children}</div>
+}
 
 function Stat({ to, label, value, note }: { to?: string; label: string; value: string; note?: string }) {
   const body = (
     <>
       <p className="text-sm text-muted-foreground lg:text-base">{label}</p>
-      <p className={`mt-auto pt-3 font-dot leading-none ${value.length > 5 ? 'text-2xl lg:text-4xl' : 'text-4xl lg:text-6xl'}`}>{value}</p>
-      {note ? <p className="mt-2 text-xs text-[var(--text-faint)] lg:text-sm">{note}</p> : <span className="mt-2 block h-4" aria-hidden="true" />}
+      <Figure value={value} />
+      <Foot>{note && <p className="text-xs text-[var(--text-faint)] lg:text-sm">{note}</p>}</Foot>
     </>
   )
   const cls = 'tile flex flex-col rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5'
@@ -45,16 +76,15 @@ function OccupancyStat({ count, capacity }: { count: number | null; capacity: nu
       style={{ backgroundColor: levelFill(level.key) }}
     >
       <p className={`${EYEBROW} opacity-90`}>In the gym now</p>
-      <p className="mt-auto pt-3 font-dot text-[4.5rem] leading-none lg:text-6xl">
-        {count}
-        <span className="ml-1 text-sm font-bold opacity-70">/ {capacity}</span>
-      </p>
-      <p className="mt-2 font-dot text-2xl leading-tight">{level.label}</p>
-      <div className="mt-3 grid grid-cols-4 gap-1" aria-hidden="true">
-        {LEVELS.map((l) => (
-          <span key={l.key} className={`h-1.5 rounded-full ${l.step <= level.step ? 'bg-black' : 'bg-black/20'}`} />
-        ))}
-      </div>
+      <Figure value={String(count)} suffix={<span className="ml-1 text-sm font-bold opacity-70">/ {capacity}</span>} />
+      <Foot>
+        <p className="font-dot text-2xl leading-tight">{level.label}</p>
+        <div className="mt-2 grid grid-cols-4 gap-1" aria-hidden="true">
+          {LEVELS.map((l) => (
+            <span key={l.key} className={`h-1.5 rounded-full ${l.step <= level.step ? 'bg-black' : 'bg-black/20'}`} />
+          ))}
+        </div>
+      </Foot>
     </Link>
   )
 }
@@ -72,18 +102,22 @@ function RevenueTile() {
   const [grain, setGrain] = useState<Grain>('month')
   const { data, isPending, isError } = useRevenueSeries(grain, 1)
   const row = data?.[data.length - 1]
-  const value = isPending || isError || !row ? dash : formatINR(Number(row.revenue))
   const repairs = row ? Number(row.repair_cost) : 0
+  // Revenue after repair costs: what the gym kept in this period.
+  const value = isPending || isError || !row ? dash : formatINR(Number(row.revenue) - repairs)
 
   return (
     <section className="tile flex flex-col rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
-      <Dropdown label="Revenue period" value={grain} options={[...PERIODS]} onChange={setGrain}>
-        Revenue
-      </Dropdown>
-      <p className={`mt-auto pt-3 font-dot leading-none ${figureSize(value.length)}`} aria-live="polite">{value}</p>
-      <p className="mt-2 text-xs text-[var(--text-faint)] lg:text-sm">
-        {PERIOD_NOTE[grain]}{repairs > 0 ? ` · after repairs ${formatINR(Number(row?.revenue ?? 0) - repairs)}` : ''}
-      </p>
+      <div className="flex h-6 items-center justify-between gap-2">
+        <p className={EYEBROW}>Revenue</p>
+        <Dropdown label="Revenue period" value={grain} options={[...PERIODS]} onChange={setGrain} align="right" compact />
+      </div>
+      <Figure value={value} />
+      <Foot>
+        <p className="text-xs text-[var(--text-faint)] lg:text-sm">
+          {PERIOD_NOTE[grain]}{repairs > 0 ? ` · ${formatINR(Number(row?.revenue ?? 0))} collected, ${formatINR(repairs)} repairs` : ''}
+        </p>
+      </Foot>
     </section>
   )
 }
@@ -94,10 +128,12 @@ function ActiveMembersTile({ value }: { value: number | null }) {
   return (
     <Link to="/owner/members" className="tile flex flex-col rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
       <p className={EYEBROW}>Active members</p>
-      <p className="mt-auto pt-3 font-dot text-[4.5rem] leading-none lg:text-6xl">{value === null ? dash : value}</p>
-      <p className={`mt-2 text-sm font-semibold ${added > 0 ? 'text-[var(--success)]' : 'text-[var(--text-faint)]'}`}>
-        {added > 0 ? `▲ ${added} new this month` : 'None new this month'}
-      </p>
+      <Figure value={value === null ? dash : String(value)} />
+      <Foot>
+        <p className={`text-sm font-semibold ${added > 0 ? 'text-[var(--success)]' : 'text-[var(--text-faint)]'}`}>
+          {added > 0 ? `▲ ${added} new this month` : 'None new this month'}
+        </p>
+      </Foot>
     </Link>
   )
 }
@@ -109,8 +145,12 @@ function EquipmentTile({ open }: { open: number | null }) {
       {open !== null && open > 0 && (
         <span className="absolute right-4 top-4 grid size-6 place-items-center rounded-full bg-accent font-dot text-sm text-black" aria-label={`${open} open issues`}>!</span>
       )}
-      <Barbell size={64} weight="regular" className="mt-auto" aria-hidden="true" />
-      <p className="mt-3 text-sm text-[var(--text-faint)]">{open === null ? 'Could not load' : open === 0 ? 'No open issues' : `${open} open ${open === 1 ? 'issue' : 'issues'}`}</p>
+      <div className="mt-auto flex h-[4.5rem] items-end pt-4">
+        <Barbell size={64} weight="regular" aria-hidden="true" />
+      </div>
+      <Foot>
+        <p className="text-sm text-[var(--text-faint)]">{open === null ? 'Could not load' : open === 0 ? 'No open issues' : `${open} open ${open === 1 ? 'issue' : 'issues'}`}</p>
+      </Foot>
     </Link>
   )
 }

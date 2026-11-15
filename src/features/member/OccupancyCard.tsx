@@ -31,7 +31,7 @@ export function OccupancyCard() {
     return (
       <section className="tile-hero rounded-[var(--radius-lg)] border bg-card p-4">
         <p className="text-base font-extrabold text-muted-foreground">In the gym now</p>
-        <p className="mt-3 font-dot text-[4.5rem] leading-none lg:text-6xl" aria-live="polite">{data.current_occupancy}</p>
+        <p className="mt-3 font-dot text-[clamp(2.75rem,17vw,4.5rem)] leading-none lg:text-6xl" aria-live="polite">{data.current_occupancy}</p>
         <p className="mt-2 text-xs text-[var(--text-faint)]">{trainerLine}{updated}</p>
       </section>
     )
@@ -50,7 +50,7 @@ export function OccupancyTile({ count, capacity, footer }: { count: number; capa
       style={{ backgroundColor: levelFill(level.key) }}
     >
       <p className="text-base font-extrabold opacity-90">In the gym now</p>
-      <p className="mt-3 font-dot text-[4.5rem] leading-none lg:text-6xl" aria-live="polite">
+      <p className="mt-3 font-dot text-[clamp(2.75rem,17vw,4.5rem)] leading-none lg:text-6xl" aria-live="polite">
         {count}
         <span className="ml-1 text-sm font-bold opacity-70">/ {capacity}</span>
       </p>
