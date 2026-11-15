@@ -48,7 +48,7 @@ export function ArrivalVoteCard() {
         <>
           <p className="mt-3 font-dot text-4xl leading-none lg:text-5xl">
             {display(hhmmFmt.format(new Date(vote.expected_at))).clock}
-            <span className="ml-2 text-2xl">{display(hhmmFmt.format(new Date(vote.expected_at))).meridiem}</span>
+            <span className="mt-2 block text-2xl">{display(hhmmFmt.format(new Date(vote.expected_at))).meridiem}</span>
           </p>
           <div className="mt-auto flex flex-col gap-2 pt-4">
             <button onClick={() => setEditing(true)} className="h-12 rounded-full bg-black px-4 text-sm font-semibold text-white">Change</button>
@@ -71,7 +71,7 @@ export function ArrivalVoteCard() {
         >
           <p className="mt-3 font-dot text-4xl leading-none lg:text-5xl" aria-live="polite">
             {display(time).clock}
-            <span className="ml-2 text-2xl">{display(time).meridiem}</span>
+            <span className="mt-2 block text-2xl">{display(time).meridiem}</span>
           </p>
           <div className="mt-auto flex flex-col gap-2 pt-4">
           <div role="group" aria-label="Expected arrival time" className="grid grid-cols-2 gap-2">
