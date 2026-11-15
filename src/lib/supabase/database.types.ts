@@ -2286,6 +2286,15 @@ export type Database = {
         Args: { p_percent: number; p_trainer_id: string }
         Returns: undefined
       }
+      staff_assign_trainer: {
+        Args: {
+          p_member_id: string
+          p_monthly_fee?: number
+          p_trainer_id: string
+        }
+        Returns: string
+      }
+      staff_end_trainer: { Args: { p_link_id: string }; Returns: undefined }
       staff_financial_summary: {
         Args: { p_from: string; p_to: string }
         Returns: {
@@ -2306,6 +2315,14 @@ export type Database = {
           sub_end: string
           sub_plan: string
           sub_status: Database["public"]["Enums"]["subscription_status"]
+          user_id: string
+        }[]
+      }
+      staff_trainers: {
+        Args: never
+        Returns: {
+          active_clients: number
+          display_name: string
           user_id: string
         }[]
       }
