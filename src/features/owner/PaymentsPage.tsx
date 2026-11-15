@@ -23,7 +23,7 @@ export default function PaymentsPage() {
                       {person?.full_name ?? person?.email ?? 'Member'} · {p.payment_method.replace('_', ' ')} · {formatDate(p.paid_at ?? p.created_at)}
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-full bg-secondary px-3 py-1 text-xs">{STATUS[p.status] ?? p.status}</span>
+                  <span className="shrink-0 rounded-full bg-secondary px-3 py-1 font-dot text-sm">{STATUS[p.status] ?? p.status}</span>
                 </li>
               )
             })}

@@ -39,10 +39,10 @@ function Sessions() {
                 <div className="flex items-start justify-between gap-3">
                   <p className="min-w-0 truncate font-semibold">
                     {p?.full_name ?? p?.email ?? 'Member'}
-                    {trainerIds.has(s.member_user_id) && <span className="ml-2 rounded-full bg-secondary px-2 py-0.5 text-xs font-normal">Trainer</span>}
+                    {trainerIds.has(s.member_user_id) && <span className="ml-2 rounded-full bg-secondary px-2 py-0.5 font-dot text-sm">Trainer</span>}
                   </p>
                   {s.check_out ? (
-                    <span className="shrink-0 rounded-full bg-secondary px-3 py-1 text-xs">{formatDuration(s.check_in, s.check_out)}</span>
+                    <span className="shrink-0 rounded-full bg-secondary px-3 py-1 font-dot text-sm">{formatDuration(s.check_in, s.check_out)}</span>
                   ) : (
                     <span className="shrink-0 rounded-full bg-[var(--success)] px-3 py-1 text-xs font-semibold text-black">Inside</span>
                   )}

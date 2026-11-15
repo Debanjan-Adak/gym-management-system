@@ -14,7 +14,7 @@ function Stat({ to, label, value, note }: { to?: string; label: string; value: s
   const body = (
     <>
       <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="mt-1 font-heading text-4xl font-black leading-none">{value}</p>
+      <p className="mt-1 font-dot text-4xl leading-none">{value}</p>
       {note && <p className="mt-2 text-xs text-[var(--text-faint)]">{note}</p>}
     </>
   )
@@ -44,7 +44,7 @@ function OccupancyStat({ count, capacity, pending }: { count: number | null; cap
       style={{ backgroundColor: levelFill(level.key) }}
     >
       <p className="text-sm font-medium opacity-80">In the gym now</p>
-      <p className="mt-1 font-heading text-4xl font-black leading-none">
+      <p className="mt-1 font-dot text-4xl leading-none">
         {count}
         <span className="ml-1 text-sm font-bold opacity-70">/ {capacity}</span>
       </p>
@@ -101,7 +101,7 @@ export default function OwnerDashboardPage() {
                 <Link to={`/owner/complaints/${c.id}`} className="block rounded-[var(--radius-lg)] border bg-card p-4">
                   <div className="flex items-start justify-between gap-3">
                     <h3 className="font-bold">{c.title}</h3>
-                    <span className="shrink-0 rounded-full bg-secondary px-3 py-1 text-xs">{STATUS_LABEL[c.status]}</span>
+                    <span className="shrink-0 rounded-full bg-secondary px-3 py-1 font-dot text-sm">{STATUS_LABEL[c.status]}</span>
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {CATEGORY_LABEL[c.category]} · {directory.data?.get(c.created_by)?.email ?? 'Member'} · {formatDate(c.created_at)}

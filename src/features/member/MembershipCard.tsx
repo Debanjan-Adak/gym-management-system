@@ -47,8 +47,8 @@ export function MembershipCard() {
   return (
     <section className="rounded-[var(--radius-lg)] bg-tile-paper p-5 text-tile-paper-fg">
       <p className="text-sm opacity-70">{sub.plan_name_snapshot}</p>
-      <h2 className="mt-1 text-4xl font-black leading-none">{headline}</h2>
-      <p className="mt-3 text-sm opacity-80">
+      <h2 className="mt-1 font-dot text-4xl leading-none">{headline}</h2>
+      <p className="mt-3 font-dot text-base opacity-80">
         {STATUS_TEXT[sub.status] ?? sub.status}
         {running || sub.status === 'SCHEDULED' ? ` · ${sub.status === 'SCHEDULED' ? 'starts' : 'ends'} ${formatDate(`${sub.status === 'SCHEDULED' ? sub.start_date : sub.end_date}T00:00:00+05:30`)}` : ''}
       </p>

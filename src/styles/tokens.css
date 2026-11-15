@@ -48,6 +48,7 @@
 
   /* Type */
   --font-display: 'Archivo Variable', 'Arial Narrow', sans-serif;
+  --font-dot: 'Doto Plain Zero', 'Geist Mono', monospace; /* dot-matrix, for numbers and status tags only */
   --font-body: 'Geist Variable', system-ui, sans-serif;
 
   /* Shape */

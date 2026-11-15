@@ -22,7 +22,7 @@ export default function MembershipPage() {
                     {p.payment_method.replace('_', ' ')} · {formatDate(p.paid_at ?? p.created_at)}
                   </p>
                 </div>
-                <span className="rounded-full bg-secondary px-3 py-1 text-xs">{p.status === 'SUCCESS' ? 'Paid' : p.status === 'PENDING' ? 'Pending' : 'Failed'}</span>
+                <span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{p.status === 'SUCCESS' ? 'Paid' : p.status === 'PENDING' ? 'Pending' : 'Failed'}</span>
               </li>
             ))}
           </ul>

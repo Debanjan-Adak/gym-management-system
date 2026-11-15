@@ -22,7 +22,7 @@ function FingerprintTile({ id }: { id: number }) {
   return (
     <section className="rounded-[var(--radius-lg)] bg-tile-paper p-5 text-tile-paper-fg" aria-label={`Your fingerprint ID is ${id}`}>
       <p className="text-sm opacity-70">Your fingerprint ID</p>
-      <p className="font-heading text-7xl font-black leading-none">{id}</p>
+      <p className="font-dot text-7xl leading-none">{id}</p>
       <p className="mt-2 text-sm">Tell the front desk this number when they scan your finger</p>
     </section>
   )

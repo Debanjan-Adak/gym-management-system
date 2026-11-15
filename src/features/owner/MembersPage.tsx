@@ -28,7 +28,7 @@ export default function MembersPage() {
                       {person?.full_name && <p className="truncate text-xs text-muted-foreground">{person.email}</p>}
                     </div>
                     {inside.has(m.user_id) && <span className="shrink-0 rounded-full bg-[var(--success)] px-3 py-1 text-xs font-semibold text-black">In the gym</span>}
-                    {m.status === 'SUSPENDED' && <span className="shrink-0 rounded-full bg-secondary px-3 py-1 text-xs">Suspended</span>}
+                    {m.status === 'SUSPENDED' && <span className="shrink-0 rounded-full bg-secondary px-3 py-1 font-dot text-sm">Suspended</span>}
                   </div>
                   <p className="mt-2 text-sm text-muted-foreground">
                     {sub ? `${sub.plan_name_snapshot} · ${SUB_STATUS[sub.status] ?? sub.status} · ends ${formatDate(`${sub.end_date}T00:00:00+05:30`)}` : 'No membership'}

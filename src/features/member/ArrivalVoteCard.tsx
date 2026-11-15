@@ -33,7 +33,7 @@ export function ArrivalVoteCard() {
 
       {planned && !editing ? (
         <>
-          <p className="mt-2 font-heading text-3xl font-black leading-none">{timeFmt.format(new Date(vote.expected_at))}</p>
+          <p className="mt-2 font-dot text-3xl leading-none">{timeFmt.format(new Date(vote.expected_at))}</p>
           <div className="mt-4 flex flex-col gap-2">
             <button onClick={() => setEditing(true)} className="rounded-full bg-black px-4 text-sm font-semibold text-white">Change</button>
             <button

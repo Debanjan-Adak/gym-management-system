@@ -146,7 +146,7 @@ export function DevicesPanel() {
               <li key={d.id} className={card}>
                 <div className="flex items-start justify-between gap-3">
                   <p className="font-semibold">{d.device_name}</p>
-                  <span className="shrink-0 rounded-full bg-secondary px-3 py-1 text-xs">{d.status.toLowerCase()}</span>
+                  <span className="shrink-0 rounded-full bg-secondary px-3 py-1 font-dot text-sm">{d.status.toLowerCase()}</span>
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">
                   ID {d.device_identifier} · {d.last_heartbeat_at ? `last seen ${formatDateTime(d.last_heartbeat_at)}` : 'never connected'} · last event #{d.last_sequence_number}

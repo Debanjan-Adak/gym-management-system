@@ -172,6 +172,7 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 | `components/shared/OfflineBanner.tsx` | The "You are offline" bar |
 | `components/shared/GestureShell.tsx` | Swipe left to go back, pull down to refresh |
 | `components/shared/SideNav.tsx` | PC navigation: a slim left icon rail that opens only on hover to show labels, with a More menu and log out. Hidden on phones |
+| `public/fonts/doto-plain-zero.woff2` | Doto dot-matrix font (SIL OFL, licence beside it) with a plain zero. Used for numbers and status tags via the `--font-dot` token. Swap the token to change it |
 | `components/shared/ErrorPages.tsx` | The custom 404 page, and the "Something went wrong" page shown if a screen breaks (with Reload and Go home) |
 
 **Sign-in and roles (`src/features/auth/`)**

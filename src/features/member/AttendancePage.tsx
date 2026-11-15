@@ -15,7 +15,7 @@ export default function AttendancePage() {
                 <div className="flex items-start justify-between gap-3">
                   <p className="font-semibold">{formatDateTime(s.check_in)}</p>
                   {s.check_out ? (
-                    <span className="shrink-0 rounded-full bg-secondary px-3 py-1 text-xs">{formatDuration(s.check_in, s.check_out)}</span>
+                    <span className="shrink-0 rounded-full bg-secondary px-3 py-1 font-dot text-sm">{formatDuration(s.check_in, s.check_out)}</span>
                   ) : (
                     <span className="shrink-0 rounded-full bg-[var(--success)] px-3 py-1 text-xs font-semibold text-black">Inside now</span>
                   )}

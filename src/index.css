@@ -121,3 +121,19 @@
     gap: var(--tile-gap);
   }
 }
+
+/* Dot-matrix type (Doto) for numbers and status tags. Never for headings or body text. */
+.font-dot {
+  font-family: var(--font-dot);
+  font-weight: 900;
+  font-variation-settings: 'ROND' 100;
+  letter-spacing: 0.02em;
+}
+
+/* Doto (SIL OFL, see public/fonts/doto-OFL.txt) with the digit 0 drawn as a plain oval instead of the slashed zero. Renamed because it is a modified copy. */
+@font-face {
+  font-family: 'Doto Plain Zero';
+  src: url('/fonts/doto-plain-zero.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}

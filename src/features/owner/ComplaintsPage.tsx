@@ -20,7 +20,7 @@ export default function OwnerComplaintsPage() {
                 <Link to={c.id} className="block rounded-[var(--radius-lg)] border bg-card p-4">
                   <div className="flex items-start justify-between gap-3">
                     <h2 className="font-bold">{c.title}</h2>
-                    <span className="shrink-0 rounded-full bg-secondary px-3 py-1 text-xs">{STATUS_LABEL[c.status]}</span>
+                    <span className="shrink-0 rounded-full bg-secondary px-3 py-1 font-dot text-sm">{STATUS_LABEL[c.status]}</span>
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {CATEGORY_LABEL[c.category]} · {VISIBILITY[c.visibility]} · {directory.data?.get(c.created_by)?.email ?? 'Member'} · {formatDate(c.created_at)}

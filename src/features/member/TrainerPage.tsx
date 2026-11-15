@@ -25,7 +25,7 @@ export default function TrainerPage() {
           {data.specializations.length > 0 && (
             <ul className="mt-3 flex flex-wrap gap-2">
               {data.specializations.map((s) => (
-                <li key={s} className="rounded-full bg-secondary px-3 py-1 text-xs">{s}</li>
+                <li key={s} className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{s}</li>
               ))}
             </ul>
           )}

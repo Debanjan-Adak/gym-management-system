@@ -7,7 +7,7 @@ import { formatDate, formatDays, formatINR } from '@/lib/format'
 import { CapacityForm } from './CapacityForm'
 import { useAllPlans, useDirectory, useEquipmentAndIssues, useGymSettings, useSetIssueStatus, useStaff } from './api'
 
-const chip = 'shrink-0 rounded-full bg-secondary px-3 py-1 text-xs'
+const chip = 'shrink-0 rounded-full bg-secondary px-3 py-1 font-dot text-sm'
 const card = 'rounded-[var(--radius-lg)] border bg-card p-4'
 
 const ISSUE_STATUS = { OPEN: 'Open', IN_PROGRESS: 'In progress', RESOLVED: 'Resolved', CLOSED: 'Closed' } as const

@@ -99,7 +99,7 @@ export default function InvitationsPage() {
                   <p className="truncate font-semibold">{i.intended_name}</p>
                   <p className="text-xs text-muted-foreground">Expires {formatDateTime(i.expires_at)}</p>
                 </div>
-                <span className="shrink-0 rounded-full bg-secondary px-3 py-1 text-xs">{STATUS[i.status] ?? i.status}</span>
+                <span className="shrink-0 rounded-full bg-secondary px-3 py-1 font-dot text-sm">{STATUS[i.status] ?? i.status}</span>
               </li>
             ))}
           </ul>

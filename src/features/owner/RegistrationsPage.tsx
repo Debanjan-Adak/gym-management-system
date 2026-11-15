@@ -9,7 +9,7 @@ import {
 const REVIEW: Record<string, string> = { PENDING_REVIEW: 'To review', APPROVED: 'Approved', REJECTED: 'Rejected' }
 const ACCOUNT: Record<string, string> = { NOT_STARTED: 'No account yet', IN_PROGRESS: 'Creating account', COMPLETED: 'Account created', FAILED: 'Account failed' }
 const FINGER: Record<string, string> = { RESERVED: 'Waiting for finger', ENROLLED: 'Finger enrolled', LINKED: 'Linked' }
-const chip = 'rounded-full bg-secondary px-3 py-1 text-xs'
+const chip = 'rounded-full bg-secondary px-3 py-1 font-dot text-sm'
 const btn = 'h-12 rounded-full px-5 text-sm font-semibold disabled:opacity-50'
 
 type Row = NonNullable<ReturnType<typeof useRegistrations>['data']>[number]

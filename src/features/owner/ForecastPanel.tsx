@@ -23,7 +23,7 @@ export function ForecastPanel() {
     <div className="flex flex-col gap-4">
       <section className="rounded-[var(--radius-lg)] bg-tile-paper p-5 text-tile-paper-fg" aria-label="Forecast summary">
         <p className="text-sm opacity-70">Members planning to come today</p>
-        <p className="mt-1 font-heading text-5xl font-black leading-none">{total}</p>
+        <p className="mt-1 font-dot text-5xl leading-none">{total}</p>
         <p className="mt-3 text-sm">
           {peak
             ? `Busiest hour: ${hourFmt.format(new Date(peak.hour_start))} with ${peak.planned_count} planned${pct(peak.planned_count) !== null ? ` (about ${pct(peak.planned_count)}% of capacity)` : ''}.`
