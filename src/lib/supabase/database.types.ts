@@ -2296,6 +2296,19 @@ export type Database = {
           refunded: number
         }[]
       }
+      staff_member_search: {
+        Args: { p_query?: string }
+        Returns: {
+          email: string
+          full_name: string
+          inside: boolean
+          phone: string
+          sub_end: string
+          sub_plan: string
+          sub_status: Database["public"]["Enums"]["subscription_status"]
+          user_id: string
+        }[]
+      }
       submit_registration: {
         Args: {
           p_email: string
