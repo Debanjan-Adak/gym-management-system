@@ -6,6 +6,7 @@ import { SkeletonCard } from '@/components/shared/Skeleton'
 import { formatDateTime, formatDuration } from '@/lib/format'
 import { MembershipPanel } from '../staff/MembershipPanel'
 import { PaymentsPanel } from '../staff/PaymentsPanel'
+import { TrainerPanel } from '../staff/TrainerPanel'
 import { useDirectory } from './api'
 import { useMemberRecent, useMemberSessions } from './people-api'
 import { addDays, DAY_NAMES, formatMinutes, istParts, istStart, mondayOf, todayIst } from './ist'
@@ -52,7 +53,8 @@ export default function MemberDetailPage() {
       {person?.full_name && <p className="mb-4 mt-1 text-sm text-muted-foreground">{person.email}</p>}
       {!person?.full_name && <div className="mb-4" />}
 
-      {id && <MembershipPanel memberId={id} />}
+      {id && <MembershipPanel memberId={id} plansHref="/owner/plans/new" />}
+      {id && <TrainerPanel memberId={id} />}
       {id && <div className="mt-4"><PaymentsPanel memberId={id} canVerify /></div>}
 
       <h2 className="mb-3 mt-8 text-xl font-bold">Visits</h2>

@@ -1,4 +1,4 @@
-import { MagnifyingGlass, SignOut } from '@phosphor-icons/react'
+import { MagnifyingGlass, Plus, SignOut } from '@phosphor-icons/react'
 import { useDeferredValue, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { FilterTabs } from '@/components/shared/FilterTabs'
@@ -13,6 +13,7 @@ import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm'
 import { formatAgo, formatDate, formatDateTime, formatINR } from '@/lib/format'
 import { MembershipPanel } from '../staff/MembershipPanel'
 import { PaymentsPanel } from '../staff/PaymentsPanel'
+import { TrainerPanel } from '../staff/TrainerPanel'
 import { addDays } from '../owner/ist'
 import { useDesk, useFinancialSummary, useMemberSearch, useRecentPayments, todayIst } from './reception-api'
 
@@ -84,11 +85,19 @@ export function DeskPage() {
 }
 
 type Filter = 'all' | 'ending' | 'expired' | 'noplan' | 'inside'
+type Sort = 'name' | 'ending' | 'status'
+const SORTS = [
+  { value: 'name', label: 'Name' },
+  { value: 'ending', label: 'Ending soonest' },
+  { value: 'status', label: 'Plan status' },
+] as const
+const STATUS_ORDER: Record<string, number> = { ACTIVE: 0, FROZEN: 1, SCHEDULED: 2, EXPIRED: 3 }
 
 /** Find a member by name, email or phone, and narrow the list by membership state. */
 export function ReceptionMembersPage() {
   const [text, setText] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
+  const [sort, setSort] = useState<Sort>('name')
   const [today] = useState(todayIst)
   const query = useDeferredValue(text.trim())
   const search = useMemberSearch(query)
@@ -105,7 +114,12 @@ export function ReceptionMembersPage() {
 
   return (
     <>
-      <h1 className="mb-4 text-4xl font-black">Members</h1>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h1 className="text-4xl font-black">Members</h1>
+        <Link to="/reception/invitations" aria-label="New member" className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
+          <Plus size={24} weight="bold" aria-hidden="true" />
+        </Link>
+      </div>
       <div className="relative mb-3">
         <MagnifyingGlass size={20} aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
         <input
@@ -115,6 +129,9 @@ export function ReceptionMembersPage() {
           onChange={(e) => setText(e.target.value)}
           className="h-12 w-full rounded-md border border-[var(--border-strong)] bg-background pl-11 pr-4 text-base transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:bg-foreground/5 focus:border-foreground"
         />
+      </div>
+      <div className="mb-3">
+        <Dropdown label="Sort by" value={sort} options={[...SORTS]} onChange={setSort} />
       </div>
       <div className="mb-4 overflow-x-auto">
         <FilterTabs
@@ -132,7 +149,10 @@ export function ReceptionMembersPage() {
       </div>
       <QueryList query={search} emptyTitle={query ? 'No member found' : 'No members yet'}>
         {(rows) => {
-          const shown = rows.filter((m) => matches(m, filter))
+          const shown = rows.filter((m) => matches(m, filter)).sort((a, b) =>
+            sort === 'ending' ? (a.sub_end ?? '9999').localeCompare(b.sub_end ?? '9999')
+            : sort === 'status' ? (STATUS_ORDER[a.sub_status ?? ''] ?? 9) - (STATUS_ORDER[b.sub_status ?? ''] ?? 9)
+            : (a.full_name ?? a.email ?? '').localeCompare(b.full_name ?? b.email ?? ''))
           return (
             <ListCard empty={shown.length === 0 ? 'No members match this filter' : undefined}>
               {shown.map((m) => (
@@ -164,6 +184,7 @@ export function ReceptionMemberPage() {
       <h1 className="text-4xl font-black">{me?.full_name ?? me?.email ?? 'Member'}</h1>
       <p className="mb-4 mt-1 text-sm text-muted-foreground">{[me?.email, me?.phone].filter(Boolean).join(' · ')}</p>
       {id && <MembershipPanel memberId={id} />}
+      {id && <TrainerPanel memberId={id} />}
       {id && <div className="mt-4"><PaymentsPanel memberId={id} canVerify={false} /></div>}
     </>
   )

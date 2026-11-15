@@ -25,6 +25,7 @@ const railItems: NavItem[] = [
   { to: '/owner/payments', label: 'Payments', Icon: CurrencyInr },
   { to: '/owner/complaints', label: 'Complaints', Icon: ChatCircleText },
   { to: '/owner/attendance', label: 'Attendance', Icon: Fingerprint },
+  { to: '/owner/plans', label: 'Plans', Icon: Ticket },
   { to: '/owner/invitations', label: 'Invitations', Icon: QrCode },
 ]
 const railMore: NavItem[] = [
@@ -33,7 +34,6 @@ const railMore: NavItem[] = [
   { to: '/owner/trainers', label: 'Trainers', Icon: PersonSimpleRun },
   { to: '/owner/team', label: 'Team', Icon: UsersThree },
   { to: '/owner/equipment', label: 'Equipment', Icon: Wrench },
-  { to: '/owner/plans', label: 'Plans', Icon: Ticket },
   { to: '/owner/settings', label: 'Gym settings', Icon: Gear },
   { to: '/owner/public-profile', label: 'Public profile', Icon: Storefront },
   { to: '/owner/account', label: 'Account', Icon: Lock },

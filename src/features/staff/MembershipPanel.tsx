@@ -1,5 +1,6 @@
 import { IdentificationCard } from '@phosphor-icons/react'
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { Avatar, ListCard, ListItem } from '@/components/shared/ListCard'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { formatDate, formatINR } from '@/lib/format'
@@ -29,7 +30,7 @@ const addDays = (date: string, n: number) => {
 const dateOf = (d: string) => formatDate(`${d}T00:00:00+05:30`)
 
 /** Sell a new membership or renew one. A renewal starts the day after the member's current plan ends. */
-function SellForm({ memberId }: { memberId: string }) {
+function SellForm({ memberId, plansHref }: { memberId: string; plansHref?: string }) {
   const plans = useActivePlans()
   const sell = useSellMembership()
   const [planId, setPlanId] = useState('')
@@ -59,6 +60,12 @@ function SellForm({ memberId }: { memberId: string }) {
     >
       <h2 className="text-lg font-extrabold leading-none">Sell or renew</h2>
       <p className="text-sm text-muted-foreground">Records the payment and starts the membership. A renewal starts the day after the current plan ends.</p>
+      {plans.data && plans.data.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          There are no active plans to sell yet.{' '}
+          {plansHref ? <Link to={plansHref} className="font-semibold text-foreground underline">Add a plan</Link> : 'The owner adds plans.'}
+        </p>
+      )}
       <Select aria-label="Plan" value={planId} onChange={(e) => { setPlanId(e.target.value); setDone(false) }} className={field}>
         <option value="">Choose a plan</option>
         {(plans.data ?? []).map((p) => (
@@ -154,14 +161,14 @@ function SubActions({ sub, resumesOn }: { sub: Sub; resumesOn?: string }) {
 }
 
 /** Everything staff do about one member's membership: sell or renew, freeze, resume, cancel. */
-export function MembershipPanel({ memberId }: { memberId: string }) {
+export function MembershipPanel({ memberId, plansHref }: { memberId: string; plansHref?: string }) {
   const subs = useMemberSubscriptions(memberId)
   const frozenIds = (subs.data ?? []).filter((s) => s.status === 'FROZEN').map((s) => s.id)
   const freezes = useOpenFreezes(frozenIds)
 
   return (
     <>
-      <SellForm memberId={memberId} />
+      <SellForm memberId={memberId} plansHref={plansHref} />
       {subs.isPending ? (
         <SkeletonCard className="tile rounded-[var(--radius-lg)]" />
       ) : subs.isError ? (
