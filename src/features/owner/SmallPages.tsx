@@ -38,7 +38,7 @@ export function TeamPage() {
       <h1 className="mb-4 text-4xl font-black">Team</h1>
       <QueryList query={query} emptyTitle="No staff accounts">
         {(rows) => (
-          <ul className="flex flex-col gap-[var(--tile-gap)]">
+          <ul className="flex flex-col gap-[var(--tile-gap)] pc-list">
             {rows.map((r) => {
               const p = directory.data?.get(r.user_id)
               return (
@@ -78,7 +78,7 @@ export function EquipmentPage() {
           {query.data.issues.length === 0 ? (
             <p className="text-sm text-muted-foreground">No equipment issues reported.</p>
           ) : (
-            <ul className="flex flex-col gap-[var(--tile-gap)]">
+            <ul className="flex flex-col gap-[var(--tile-gap)] pc-list">
               {query.data.issues.map((i) => (
                 <li key={i.id} className={`${card} flex items-center justify-between gap-3`}>
                   <div className="min-w-0">
@@ -94,7 +94,7 @@ export function EquipmentPage() {
           {query.data.equipment.length === 0 ? (
             <p className="text-sm text-muted-foreground">No equipment added yet.</p>
           ) : (
-            <ul className="flex flex-col gap-[var(--tile-gap)]">
+            <ul className="flex flex-col gap-[var(--tile-gap)] pc-list">
               {query.data.equipment.map((e) => (
                 <li key={e.id}>
                   <Link to={e.id} className={`${card} flex items-center justify-between gap-3`}>
@@ -126,7 +126,7 @@ export function PlansPage() {
       </div>
       <QueryList query={query} emptyTitle="No plans yet">
         {(rows) => (
-          <ul className="flex flex-col gap-[var(--tile-gap)]">
+          <ul className="flex flex-col gap-[var(--tile-gap)] pc-list">
             {rows.map((p) => (
               <li key={p.id}>
                 <Link to={p.id} className={`${card} flex items-center justify-between gap-3`}>

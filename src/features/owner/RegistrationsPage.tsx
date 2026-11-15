@@ -103,7 +103,7 @@ export default function RegistrationsPage() {
       <h1 className="mb-4 text-4xl font-black">Registrations</h1>
       <QueryList query={query} emptyTitle="No registration requests">
         {(rows) => (
-          <ul className="flex flex-col gap-[var(--tile-gap)]">
+          <ul className="flex flex-col gap-[var(--tile-gap)] pc-list">
             {rows.map((r) => (
               <RegistrationCard key={r.id} r={r} finger={byInvitation.get(r.invitation_id)} />
             ))}

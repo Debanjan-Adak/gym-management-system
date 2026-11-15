@@ -31,7 +31,7 @@ export default function NewComplaintPage() {
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">New complaint</h1>
-      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
+      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 lg:max-w-xl" noValidate>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="category" className="text-sm text-muted-foreground">What is it about?</label>
           <select id="category" className={`h-12 ${inputClass}`} {...register('category')}>

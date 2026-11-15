@@ -32,7 +32,7 @@ function EquipmentForm({ id, initial }: { id?: string; initial: Values }) {
     )
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
+    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 lg:max-w-xl" noValidate>
       <Field label="Name" maxLength={100} error={formState.errors.name?.message} {...register('name')} />
       <Field label="Category (optional)" maxLength={60} error={formState.errors.category?.message} {...register('category')} />
       <Field label="Brand (optional)" maxLength={60} error={formState.errors.brand?.message} {...register('brand')} />

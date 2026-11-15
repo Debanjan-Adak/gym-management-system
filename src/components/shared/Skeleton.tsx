@@ -45,7 +45,7 @@ export function ListSkeleton({ rows = 4, label = 'Loading' }: { rows?: number; l
 /** A grid of stat tiles in outline (the owner overview). Same 2-column grid and tile size as the real tiles. */
 export function StatGridSkeleton({ tiles = 8, label = 'Loading' }: { tiles?: number; label?: string }) {
   return (
-    <div aria-busy="true" aria-label={label} className="grid grid-cols-2 gap-[var(--tile-gap)]">
+    <div aria-busy="true" aria-label={label} className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
       {Array.from({ length: tiles }, (_, i) => (
         <div key={i} aria-hidden="true" className="rounded-[var(--radius-lg)] border bg-card p-4">
           <Block className="h-4 w-24 rounded-md" i={i} />

@@ -1,0 +1,104 @@
+import { List, SignOut, type Icon } from '@phosphor-icons/react'
+import { useEffect, useRef, useState } from 'react'
+import { NavLink, useLocation } from 'react-router'
+
+export type NavItem = { to: string; label: string; Icon: Icon; badge?: boolean }
+
+// The PC navigation: a slim icon rail down the left edge that opens ONLY while the pointer is over it, to show what each icon
+// is, the way Instagram's web app does. At rest it is always collapsed. It overlays the page (the page keeps a fixed 72px gutter), so nothing shifts.
+// Phones never see it: it is hidden below the lg breakpoint and the bottom tab bar is used instead.
+
+const label =
+  'whitespace-nowrap text-base opacity-0 -translate-x-1 transition-[opacity,transform] duration-200 delay-75 motion-reduce:transition-none ' +
+  'group-hover:translate-x-0 group-hover:opacity-100 ' +
+  'group-data-[open=true]:translate-x-0 group-data-[open=true]:opacity-100'
+
+const row =
+  'flex h-12 w-full items-center gap-4 overflow-hidden rounded-lg px-3 text-left transition-colors duration-150 hover:bg-foreground/10 motion-reduce:transition-none'
+
+function RailLink({ to, label: text, Icon, badge }: NavItem) {
+  return (
+    <NavLink to={to} className={`group/item ${row}`} aria-label={text}>
+      {({ isActive }) => (
+        <>
+          <span className="relative shrink-0">
+            <Icon size={26} weight={isActive ? 'fill' : 'regular'} className="transition-transform duration-150 group-hover/item:scale-105 motion-reduce:transition-none" aria-hidden="true" />
+            {badge && <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-accent ring-2 ring-background" aria-hidden="true" />}
+          </span>
+          <span className={`${label} ${isActive ? 'font-bold' : ''}`}>{text}</span>
+        </>
+      )}
+    </NavLink>
+  )
+}
+
+export function SideNav({ brand, items, more, onSignOut }: { brand: string; items: NavItem[]; more: NavItem[]; onSignOut: () => void }) {
+  // The menu belongs to the page it was opened on, so navigating away closes it with no effect needed.
+  const { pathname } = useLocation()
+  const [openOn, setOpenOn] = useState<string | null>(null)
+  const open = openOn === pathname
+  const setOpen = (v: boolean | ((o: boolean) => boolean)) => setOpenOn((prev) => ((typeof v === 'function' ? v(prev === pathname) : v) ? pathname : null))
+  const ref = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const down = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpenOn(null)
+    }
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && setOpenOn(null)
+    document.addEventListener('mousedown', down)
+    document.addEventListener('keydown', key)
+    return () => {
+      document.removeEventListener('mousedown', down)
+      document.removeEventListener('keydown', key)
+    }
+  }, [open])
+
+  return (
+    <nav
+      ref={ref}
+      aria-label="Main"
+      className="group fixed inset-y-0 left-0 z-40 hidden w-[72px] flex-col border-r bg-background px-3 pb-5 pt-6 transition-[width] duration-200 ease-[var(--ease)] hover:w-[244px] motion-reduce:transition-none lg:flex"
+    >
+      {/* Wordmark: the first letter in the rail, the full name when it opens. */}
+      <div className="relative mb-6 h-12 overflow-hidden px-3" aria-label={brand} role="img">
+        <span className="absolute inset-y-0 left-3 flex items-center font-heading text-3xl font-black leading-none transition-opacity duration-150 group-hover:opacity-0">
+          {brand.charAt(0)}
+        </span>
+        <span className="absolute inset-y-0 left-3 flex items-center whitespace-nowrap font-heading text-2xl font-black leading-none opacity-0 transition-opacity duration-200 delay-75 group-hover:opacity-100">
+          {brand}
+        </span>
+      </div>
+
+      <ul className="flex flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden">
+        {items.map((i) => (
+          <li key={i.to}>
+            <RailLink {...i} />
+          </li>
+        ))}
+      </ul>
+
+      <div className="relative mt-2">
+        {open && (
+          <div role="menu" aria-label="More" className="absolute bottom-full left-0 mb-2 w-[220px] rounded-2xl border bg-card p-2 shadow-[0_8px_32px_rgb(0_0_0/0.45)]">
+            {more.map(({ to, label: text, Icon }) => (
+              <NavLink key={to} to={to} role="menuitem" className="flex h-12 items-center gap-3 rounded-lg px-3 text-sm hover:bg-foreground/10">
+                <Icon size={22} aria-hidden="true" />
+                {text}
+              </NavLink>
+            ))}
+            <div className="my-1 border-t" />
+            <button type="button" role="menuitem" onClick={onSignOut} className="flex h-12 w-full items-center gap-3 rounded-lg px-3 text-left text-sm hover:bg-foreground/10">
+              <SignOut size={22} aria-hidden="true" />
+              Log out
+            </button>
+          </div>
+        )}
+        <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} className={row} aria-label="More">
+          <List size={26} weight={open ? 'bold' : 'regular'} className="shrink-0" aria-hidden="true" />
+          <span className={`${label} ${open ? 'font-bold' : ''}`}>More</span>
+        </button>
+      </div>
+    </nav>
+  )
+}

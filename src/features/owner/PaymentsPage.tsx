@@ -12,7 +12,7 @@ export default function PaymentsPage() {
       <h1 className="mb-4 text-4xl font-black">Payments</h1>
       <QueryList query={query} emptyTitle="No payments recorded yet">
         {(rows) => (
-          <ul className="flex flex-col gap-[var(--tile-gap)]">
+          <ul className="flex flex-col gap-[var(--tile-gap)] pc-list">
             {rows.map((p) => {
               const person = directory.data?.get(p.member_user_id)
               return (

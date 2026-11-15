@@ -9,7 +9,7 @@ export default function OffersPage() {
       <h1 className="mb-4 text-4xl font-black">Offers</h1>
       <QueryList query={query} emptyTitle="No offers right now">
         {(offers) => (
-          <ul className="flex flex-col gap-[var(--tile-gap)]">
+          <ul className="flex flex-col gap-[var(--tile-gap)] pc-list">
             {offers.map((o) => (
               <li key={o.id} className="cv-auto rounded-[var(--radius-lg)] bg-tile-sand p-5 text-tile-sand-fg">
                 <h2 className="text-xl font-bold">{o.title}</h2>

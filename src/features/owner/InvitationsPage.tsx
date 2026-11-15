@@ -50,7 +50,7 @@ export default function InvitationsPage() {
     <>
       <h1 className="mb-4 text-4xl font-black">Invitations</h1>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
+      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 lg:max-w-xl" noValidate>
         <Field label="Member name" error={formState.errors.name?.message} {...register('name')} />
         <Field label="Email" type="email" inputMode="email" error={formState.errors.email?.message} {...register('email')} />
         <Field label="Phone (optional)" type="tel" inputMode="tel" {...register('phone')} />
@@ -92,7 +92,7 @@ export default function InvitationsPage() {
       <h2 className="mb-3 mt-8 text-xl font-bold">Recent invitations</h2>
       <QueryList query={list} emptyTitle="No invitations yet">
         {(rows) => (
-          <ul className="flex flex-col gap-[var(--tile-gap)]">
+          <ul className="flex flex-col gap-[var(--tile-gap)] pc-list">
             {rows.map((i) => (
               <li key={i.id} className="flex items-center justify-between gap-3 rounded-[var(--radius-lg)] border bg-card p-4">
                 <div className="min-w-0">

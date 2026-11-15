@@ -14,7 +14,7 @@ export default function OwnerComplaintsPage() {
       <h1 className="mb-4 text-4xl font-black">Complaints</h1>
       <QueryList query={query} emptyTitle="No complaints yet">
         {(rows) => (
-          <ul className="flex flex-col gap-[var(--tile-gap)]">
+          <ul className="flex flex-col gap-[var(--tile-gap)] pc-list">
             {rows.map((c) => (
               <li key={c.id} className="cv-auto">
                 <Link to={c.id} className="block rounded-[var(--radius-lg)] border bg-card p-4">

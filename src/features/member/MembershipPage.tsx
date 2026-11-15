@@ -13,7 +13,7 @@ export default function MembershipPage() {
       <h2 className="mb-3 mt-8 text-xl font-bold">Payments</h2>
       <QueryList query={payments} emptyTitle="No payments recorded yet">
         {(rows) => (
-          <ul className="flex flex-col gap-[var(--tile-gap)]">
+          <ul className="flex flex-col gap-[var(--tile-gap)] pc-list">
             {rows.map((p) => (
               <li key={p.id} className="cv-auto flex items-center justify-between rounded-[var(--radius-lg)] border bg-card p-4">
                 <div>

@@ -16,7 +16,7 @@ export default function MembersPage() {
       <h1 className="mb-4 text-4xl font-black">Members</h1>
       <QueryList query={query} emptyTitle="No members yet">
         {(rows) => (
-          <ul className="flex flex-col gap-[var(--tile-gap)]">
+          <ul className="flex flex-col gap-[var(--tile-gap)] pc-list">
             {rows.map((m) => {
               const person = directory.data?.get(m.user_id)
               const sub = m.subscription

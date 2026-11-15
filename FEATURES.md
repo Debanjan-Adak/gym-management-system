@@ -201,7 +201,7 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 |---|---|
 | `api.ts` | Loads and saves member data: memberships, payments, live count, arrival vote, notifications, profile, capacity, trainer, expected arrivals |
 | `dates.ts` | Indian-time date helpers (today, days between) |
-| `MemberLayout.tsx` | The page frame and the icon-only bottom bar |
+| `MemberLayout.tsx` | The page frame: icon-only bottom bar on phones, the left rail on PC |
 | `DashboardPage.tsx` | Home: puts the cards below together |
 | `MembershipCard.tsx` | Plan name, days left, status |
 | `OccupancyCard.tsx` | Live head count and busy level |
@@ -227,7 +227,7 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 | File | What it does |
 |---|---|
 | `api.ts` | Loads owner data (overview numbers, members, payments, complaints and more) and runs the owner actions |
-| `OwnerLayout.tsx` | The page frame and the icon-only bottom bar |
+| `OwnerLayout.tsx` | The page frame: icon-only bottom bar on phones, the left rail on PC |
 | `DashboardPage.tsx` | Overview tiles and latest complaints |
 | `MembersPage.tsx` | All members with their latest membership |
 | `PaymentsPage.tsx` | The last 100 payments |

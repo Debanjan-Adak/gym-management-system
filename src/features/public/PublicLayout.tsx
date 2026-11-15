@@ -13,7 +13,7 @@ export default function PublicLayout() {
   const { data: gym } = useGymProfile()
   return (
     <GestureShell>
-    <div className="mx-auto flex min-h-dvh max-w-3xl flex-col px-4 pb-10 pt-4">
+    <div className="mx-auto flex min-h-dvh max-w-3xl flex-col lg:max-w-5xl px-4 pb-10 pt-4">
       <header className="flex items-center justify-between gap-3 rounded-[var(--radius-pill)] border px-5">
         <Link to="/" className="inline-flex items-center font-heading text-xl font-bold">
           {gym?.gym_name ?? 'Gym'}

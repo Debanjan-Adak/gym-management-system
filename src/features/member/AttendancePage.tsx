@@ -9,7 +9,7 @@ export default function AttendancePage() {
       <h1 className="mb-4 text-4xl font-black">Attendance</h1>
       <QueryList query={query} emptyTitle="No visits recorded yet">
         {(rows) => (
-          <ul className="flex flex-col gap-[var(--tile-gap)]">
+          <ul className="flex flex-col gap-[var(--tile-gap)] pc-list">
             {rows.map((s) => (
               <li key={s.id} className="cv-auto rounded-[var(--radius-lg)] border bg-card p-4">
                 <div className="flex items-start justify-between gap-3">

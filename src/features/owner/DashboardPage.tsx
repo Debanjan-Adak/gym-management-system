@@ -79,7 +79,7 @@ export default function OwnerDashboardPage() {
       {overview.isPending ? (
         <StatGridSkeleton tiles={8} label="Loading overview" />
       ) : (
-      <div className="grid grid-cols-2 gap-[var(--tile-gap)]">
+      <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
         <OccupancyStat count={o?.occupancy ?? null} capacity={o?.capacity ?? null} pending={overview.isPending} />
         <Stat to="/owner/attendance" label="Planning to come today" value={arrivals.isPending ? dash : planned === undefined ? dash : String(planned)} />
         <Stat to="/owner/members" label="Members" value={overview.isPending ? dash : n(o?.members ?? null)} note={o ? `${n(o.trainers)} trainers` : undefined} />
@@ -95,7 +95,7 @@ export default function OwnerDashboardPage() {
       <h2 className="mb-3 mt-8 text-xl font-bold">Latest complaints</h2>
       <QueryList query={complaints} emptyTitle="No complaints yet">
         {(rows) => (
-          <ul className="flex flex-col gap-[var(--tile-gap)]">
+          <ul className="flex flex-col gap-[var(--tile-gap)] pc-list">
             {rows.slice(0, 5).map((c) => (
               <li key={c.id}>
                 <Link to={`/owner/complaints/${c.id}`} className="block rounded-[var(--radius-lg)] border bg-card p-4">

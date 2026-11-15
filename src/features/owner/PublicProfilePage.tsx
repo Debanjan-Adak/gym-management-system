@@ -41,7 +41,7 @@ function ProfileForm({ initial }: { initial: Values }) {
     })
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
+    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 lg:max-w-xl" noValidate>
       <Field label="Gym name" error={e.gym_name?.message} {...register('gym_name')} />
       <TextAreaField label="About the gym (optional)" maxLength={1000} error={e.description?.message} {...register('description')} />
       <Field label="Address (optional)" error={e.address?.message} {...register('address')} />

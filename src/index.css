@@ -112,3 +112,12 @@
 @media (prefers-reduced-motion: reduce) {
   .toast-in { animation: none; }
 }
+
+/* PC: lists of cards sit in two columns instead of one long strip. Phones keep a single column. */
+@media (min-width: 1024px) {
+  .pc-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--tile-gap);
+  }
+}

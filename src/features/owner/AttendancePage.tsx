@@ -31,7 +31,7 @@ function Sessions() {
   return (
     <QueryList query={query} emptyTitle="No visits recorded yet">
       {(rows) => (
-        <ul className="flex flex-col gap-[var(--tile-gap)]">
+        <ul className="flex flex-col gap-[var(--tile-gap)] pc-list">
           {rows.map((s) => {
             const p = directory.data?.get(s.member_user_id)
             return (
@@ -65,7 +65,7 @@ function EventLog() {
   return (
     <QueryList query={query} emptyTitle="No fingerprint events yet">
       {(rows) => (
-        <ul className="flex flex-col gap-[var(--tile-gap)]">
+        <ul className="flex flex-col gap-[var(--tile-gap)] pc-list">
           {rows.map((e) => (
             <li key={e.id} className="cv-auto rounded-[var(--radius-lg)] border bg-card p-4">
               <div className="flex items-start justify-between gap-3">

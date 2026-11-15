@@ -19,8 +19,8 @@ export default function HomePage() {
   const contact = [gym?.public_phone, gym?.public_email].filter(Boolean)
 
   return (
-    <div className="grid grid-cols-2 gap-[var(--tile-gap)]">
-      <section className="col-span-2 rounded-[var(--radius-lg)] bg-tile-paper p-6 text-tile-paper-fg">
+    <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
+      <section className="col-span-2 rounded-[var(--radius-lg)] bg-tile-paper lg:col-span-4 p-6 text-tile-paper-fg">
         <h1 className="text-5xl font-black leading-[0.95]">{gym?.gym_name ?? 'Welcome'}</h1>
         {gym?.description && <p className="mt-4 max-w-prose">{gym.description}</p>}
         {(gym?.address || gym?.city) && (
@@ -37,7 +37,7 @@ export default function HomePage() {
         </Link>
       ))}
 
-      <section className="col-span-2 flex items-center justify-between gap-4 rounded-[var(--radius-lg)] bg-accent p-5 text-accent-foreground">
+      <section className="col-span-2 flex items-center justify-between gap-4 rounded-[var(--radius-lg)] bg-accent lg:col-span-4 p-5 text-accent-foreground">
         <p className="font-semibold">Already a member?</p>
         <Link to="/login" className="inline-flex min-h-12 items-center rounded-full bg-black px-5 text-sm font-semibold text-white">Log in</Link>
       </section>

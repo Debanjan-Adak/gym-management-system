@@ -27,7 +27,7 @@ function PlanForm({ id, initial }: { id?: string; initial: Values }) {
     )
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
+    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 lg:max-w-xl" noValidate>
       <Field label="Plan name" maxLength={80} error={formState.errors.name?.message} {...register('name')} />
       <Field label="Duration (days)" type="number" inputMode="numeric" error={formState.errors.duration_days?.message} {...register('duration_days', { valueAsNumber: true })} />
       <Field label="Price (₹)" type="number" inputMode="decimal" step="0.01" error={formState.errors.price?.message} {...register('price', { valueAsNumber: true })} />

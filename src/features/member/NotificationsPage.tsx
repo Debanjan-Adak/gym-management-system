@@ -10,7 +10,7 @@ export default function NotificationsPage() {
       <h1 className="mb-4 text-4xl font-black">Notifications</h1>
       <QueryList query={query} emptyTitle="You're all caught up">
         {(rows) => (
-          <ul className="flex flex-col gap-[var(--tile-gap)]">
+          <ul className="flex flex-col gap-[var(--tile-gap)] pc-list">
             {rows.map((n) => {
               const unread = !n.read_at
               return (

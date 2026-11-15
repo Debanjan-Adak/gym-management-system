@@ -9,7 +9,7 @@ export default function PlansPage() {
       <h1 className="mb-4 text-4xl font-black">Plans</h1>
       <QueryList query={query} emptyTitle="Plans are coming soon">
         {(plans) => (
-          <ul className="flex flex-col gap-[var(--tile-gap)]">
+          <ul className="flex flex-col gap-[var(--tile-gap)] pc-list">
             {plans.map((p) => (
               <li key={p.id} className="cv-auto rounded-[var(--radius-lg)] border bg-card p-5">
                 <div className="flex items-baseline justify-between gap-4">
