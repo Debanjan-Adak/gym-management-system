@@ -17,7 +17,7 @@ export function OccupancyCard() {
   if (isError || !data) {
     return (
       <section className="tile-hero rounded-[var(--radius-lg)] border p-4">
-        <p className="text-sm text-muted-foreground">In the gym now</p>
+        <p className="text-base font-extrabold text-muted-foreground">In the gym now</p>
         <p className="mt-2 text-sm">Live count unavailable right now</p>
       </section>
     )
@@ -30,7 +30,7 @@ export function OccupancyCard() {
   if (!capacity || capacity <= 0) {
     return (
       <section className="tile-hero rounded-[var(--radius-lg)] border bg-card p-4">
-        <p className="text-sm text-muted-foreground">In the gym now</p>
+        <p className="text-base font-extrabold text-muted-foreground">In the gym now</p>
         <p className="mt-3 font-dot text-4xl leading-none lg:text-6xl" aria-live="polite">{data.current_occupancy}</p>
         <p className="mt-2 text-xs text-[var(--text-faint)]">{trainerLine}{updated}</p>
       </section>
@@ -49,7 +49,7 @@ export function OccupancyTile({ count, capacity, footer }: { count: number; capa
       className="tile-hero flex flex-col rounded-[var(--radius-lg)] p-4 text-[var(--occ-fg)] lg:p-5 transition-[background-color] duration-300"
       style={{ backgroundColor: levelFill(level.key) }}
     >
-      <p className="text-sm font-medium opacity-80">In the gym now</p>
+      <p className="text-base font-extrabold opacity-90">In the gym now</p>
       <p className="mt-3 font-dot text-4xl leading-none lg:text-6xl" aria-live="polite">
         {count}
         <span className="ml-1 text-sm font-bold opacity-70">/ {capacity}</span>

@@ -43,7 +43,7 @@ function OccupancyStat({ count, capacity, pending }: { count: number | null; cap
       className="tile flex flex-col rounded-[var(--radius-lg)] p-4 text-[var(--occ-fg)] lg:p-5"
       style={{ backgroundColor: levelFill(level.key) }}
     >
-      <p className="text-sm font-medium opacity-80">In the gym now</p>
+      <p className="text-base font-extrabold opacity-90">In the gym now</p>
       <p className="mt-auto pt-3 font-dot text-4xl leading-none lg:text-6xl">
         {count}
         <span className="ml-1 text-sm font-bold opacity-70">/ {capacity}</span>
