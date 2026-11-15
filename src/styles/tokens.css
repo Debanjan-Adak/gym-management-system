@@ -60,6 +60,8 @@
   /* Layout */
   --gutter: 16px;
   --tile-gap: 8px;
+  --tile-h: 10.5rem; /* every dashboard tile is at least this tall, so a row of tiles always matches */
+  --tile-h-wide: 14rem;
   --tap: 48px; /* minimum touch target */
 
   /* Loading placeholders: the band of light that sweeps across them */

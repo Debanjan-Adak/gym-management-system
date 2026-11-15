@@ -15,7 +15,7 @@ const STATUS_TEXT: Record<string, string> = {
 export function MembershipCard() {
   const { data, isPending, isError, refetch } = useMySubscriptions()
 
-  if (isPending) return <SkeletonCard className="h-36 rounded-[var(--radius-lg)]" />
+  if (isPending) return <SkeletonCard className="tile-hero rounded-[var(--radius-lg)]" />
   if (isError) {
     return (
       <div role="alert" className="rounded-[var(--radius-lg)] border p-5">
@@ -28,7 +28,7 @@ export function MembershipCard() {
   const sub = pickCurrent(data)
   if (!sub) {
     return (
-      <section className="rounded-[var(--radius-lg)] bg-tile-sand p-5 text-tile-sand-fg">
+      <section className="tile-hero rounded-[var(--radius-lg)] bg-tile-sand p-5 text-tile-sand-fg lg:p-7">
         <p className="text-sm opacity-70">Membership</p>
         <h2 className="mt-1 text-2xl font-black">No membership yet</h2>
         <p className="mt-2 text-sm">Ask at the front desk to start one.</p>
@@ -45,10 +45,10 @@ export function MembershipCard() {
     : STATUS_TEXT[sub.status] ?? sub.status
 
   return (
-    <section className="rounded-[var(--radius-lg)] bg-tile-paper p-5 text-tile-paper-fg">
-      <p className="text-sm opacity-70">{sub.plan_name_snapshot}</p>
-      <h2 className="mt-1 font-dot text-4xl leading-none">{headline}</h2>
-      <p className="mt-3 font-dot text-base opacity-80">
+    <section className="tile-hero flex flex-col justify-between rounded-[var(--radius-lg)] bg-tile-paper p-5 text-tile-paper-fg lg:p-7">
+      <p className="text-sm opacity-70 lg:text-base">{sub.plan_name_snapshot}</p>
+      <h2 className="mt-4 font-dot text-5xl leading-none lg:text-7xl">{headline}</h2>
+      <p className="mt-4 font-dot text-base opacity-80 lg:text-xl">
         {STATUS_TEXT[sub.status] ?? sub.status}
         {running || sub.status === 'SCHEDULED' ? ` · ${sub.status === 'SCHEDULED' ? 'starts' : 'ends'} ${formatDate(`${sub.status === 'SCHEDULED' ? sub.start_date : sub.end_date}T00:00:00+05:30`)}` : ''}
       </p>

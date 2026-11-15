@@ -137,3 +137,19 @@
   font-weight: 100 900;
   font-display: swap;
 }
+
+/* Dashboard tiles: one shared minimum height (taller on PC) so neighbours always line up. */
+.tile {
+  min-height: var(--tile-h);
+}
+.tile-hero {
+  min-height: calc(var(--tile-h) * 1.15);
+}
+@media (min-width: 1024px) {
+  .tile {
+    min-height: var(--tile-h-wide);
+  }
+  .tile-hero {
+    min-height: calc(var(--tile-h-wide) * 1.15);
+  }
+}

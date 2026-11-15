@@ -16,10 +16,10 @@ export function ArrivalVoteCard() {
   const [time, setTime] = useState(nextHour)
   const [editing, setEditing] = useState(false)
 
-  if (isPending) return <SkeletonCard className="h-36 rounded-[var(--radius-lg)]" />
+  if (isPending) return <SkeletonCard className="tile-hero rounded-[var(--radius-lg)]" />
   if (isError) {
     return (
-      <section className="rounded-[var(--radius-lg)] border p-4">
+      <section className="tile-hero rounded-[var(--radius-lg)] border p-4">
         <p className="text-sm">Couldn't load today's plan.</p>
       </section>
     )
@@ -28,7 +28,7 @@ export function ArrivalVoteCard() {
   const planned = vote?.status === 'PLANNED'
 
   return (
-    <section className="flex flex-col justify-between rounded-[var(--radius-lg)] bg-accent p-4 text-accent-foreground">
+    <section className="tile-hero flex flex-col justify-between rounded-[var(--radius-lg)] bg-accent p-4 text-accent-foreground lg:p-5">
       <p className="text-sm font-medium">{planned ? "You're coming today" : 'Coming today?'}</p>
 
       {planned && !editing ? (

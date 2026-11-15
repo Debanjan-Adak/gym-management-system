@@ -43,7 +43,7 @@ export default function OwnerLayout() {
     <GestureShell>
       <SideNav brand={gym?.gym_name ?? 'Gym'} items={railItems} more={railMore} onSignOut={signOut} />
       <div className="lg:pl-[72px]">
-        <div className="mx-auto min-h-dvh max-w-3xl px-4 pb-28 pt-4 lg:max-w-6xl lg:px-10 lg:pb-16 lg:pt-10">
+        <div className="mx-auto min-h-dvh max-w-3xl px-4 pb-28 pt-4 lg:max-w-7xl lg:px-12 lg:pb-16 lg:pt-10">
           <Outlet />
         </div>
       </div>

@@ -13,10 +13,10 @@ export function OccupancyCard() {
   const { data: capacity } = useGymCapacity()
   const trainers = useTrainersPresent()
 
-  if (isPending) return <SkeletonCard className="h-36 rounded-[var(--radius-lg)]" />
+  if (isPending) return <SkeletonCard className="tile-hero rounded-[var(--radius-lg)]" />
   if (isError || !data) {
     return (
-      <section className="rounded-[var(--radius-lg)] border p-4">
+      <section className="tile-hero rounded-[var(--radius-lg)] border p-4">
         <p className="text-sm text-muted-foreground">In the gym now</p>
         <p className="mt-2 text-sm">Live count unavailable right now</p>
       </section>
@@ -29,7 +29,7 @@ export function OccupancyCard() {
   // Without a capacity there is no level to show: just the count.
   if (!capacity || capacity <= 0) {
     return (
-      <section className="rounded-[var(--radius-lg)] border bg-card p-4">
+      <section className="tile-hero rounded-[var(--radius-lg)] border bg-card p-4">
         <p className="text-sm text-muted-foreground">In the gym now</p>
         <p className="mt-2 font-dot text-6xl leading-none" aria-live="polite">{data.current_occupancy}</p>
         <p className="mt-2 text-xs text-[var(--text-faint)]">{trainerLine}{updated}</p>
@@ -46,17 +46,17 @@ export function OccupancyTile({ count, capacity, footer }: { count: number; capa
   return (
     <section
       aria-label={`Gym is ${level.label.toLowerCase()}`}
-      className="rounded-[var(--radius-lg)] p-4 text-[var(--occ-fg)] transition-[background-color] duration-300"
+      className="tile-hero flex flex-col rounded-[var(--radius-lg)] p-4 text-[var(--occ-fg)] lg:p-5 transition-[background-color] duration-300"
       style={{ backgroundColor: levelFill(level.key) }}
     >
       <p className="text-sm font-medium opacity-80">In the gym now</p>
-      <p className="mt-1 font-dot text-5xl leading-none" aria-live="polite">
+      <p className="mt-1 font-dot text-5xl leading-none lg:text-6xl" aria-live="polite">
         {count}
         <span className="ml-1 text-sm font-bold opacity-70">/ {capacity}</span>
       </p>
       <p className="mt-1 font-dot text-2xl leading-tight">{level.label}</p>
 
-      <div className="mt-2 grid grid-cols-4 gap-1" role="img" aria-label={`Busy level ${level.step} of 4`}>
+      <div className="mt-auto grid grid-cols-4 gap-1 pt-2" role="img" aria-label={`Busy level ${level.step} of 4`}>
         {LEVELS.map((l) => (
           <span key={l.key} className={`h-1.5 rounded-full ${l.step <= level.step ? 'bg-black' : 'bg-black/20'}`} />
         ))}

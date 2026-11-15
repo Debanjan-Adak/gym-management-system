@@ -14,12 +14,12 @@ function Stat({ to, label, value, note }: { to?: string; label: string; value: s
   const body = (
     <>
       <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="mt-1 font-dot text-4xl leading-none">{value}</p>
-      {note && <p className="mt-2 text-xs text-[var(--text-faint)]">{note}</p>}
+      <p className="mt-auto pt-3 font-dot text-4xl leading-none lg:text-5xl">{value}</p>
+      {note ? <p className="mt-2 text-xs text-[var(--text-faint)] lg:text-sm">{note}</p> : <span className="mt-2 block h-4" aria-hidden="true" />}
     </>
   )
-  const cls = 'rounded-[var(--radius-lg)] border bg-card p-4'
-  return to ? <Link to={to} className={`block ${cls}`}>{body}</Link> : <div className={cls}>{body}</div>
+  const cls = 'tile flex flex-col rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5'
+  return to ? <Link to={to} className={cls}>{body}</Link> : <div className={cls}>{body}</div>
 }
 
 
@@ -40,11 +40,11 @@ function OccupancyStat({ count, capacity, pending }: { count: number | null; cap
     <Link
       to="/owner/attendance"
       aria-label={`In the gym now: ${count} of ${capacity}, ${level.label}`}
-      className="block rounded-[var(--radius-lg)] p-4 text-[var(--occ-fg)]"
+      className="tile flex flex-col rounded-[var(--radius-lg)] p-4 text-[var(--occ-fg)] lg:p-5"
       style={{ backgroundColor: levelFill(level.key) }}
     >
       <p className="text-sm font-medium opacity-80">In the gym now</p>
-      <p className="mt-1 font-dot text-4xl leading-none">
+      <p className="mt-auto pt-3 font-dot text-4xl leading-none lg:text-5xl">
         {count}
         <span className="ml-1 text-sm font-bold opacity-70">/ {capacity}</span>
       </p>

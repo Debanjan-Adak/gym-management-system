@@ -47,7 +47,7 @@ export function StatGridSkeleton({ tiles = 8, label = 'Loading' }: { tiles?: num
   return (
     <div aria-busy="true" aria-label={label} className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
       {Array.from({ length: tiles }, (_, i) => (
-        <div key={i} aria-hidden="true" className="rounded-[var(--radius-lg)] border bg-card p-4">
+        <div key={i} aria-hidden="true" className="tile rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
           <Block className="h-4 w-24 rounded-md" i={i} />
           <Block className="mt-3 h-9 w-16 rounded-md" i={i + 1} />
           <Block className="mt-3 h-3 w-28 max-w-full rounded-md" i={i + 2} />
