@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useSetVote, useTodayVote } from './api'
 
-const timeFmt = new Intl.DateTimeFormat('en-IN', { timeStyle: 'short', timeZone: 'Asia/Kolkata' })
 const hhmmFmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' })
 
 function nextHour(): string {
@@ -46,7 +45,10 @@ export function ArrivalVoteCard() {
 
       {planned && !editing ? (
         <>
-          <p className="mt-2 font-dot text-3xl leading-none">{timeFmt.format(new Date(vote.expected_at))}</p>
+          <p className="mt-3 font-dot text-4xl leading-none lg:text-6xl">
+            {display(hhmmFmt.format(new Date(vote.expected_at))).clock}
+            <span className="ml-1 text-lg">{display(hhmmFmt.format(new Date(vote.expected_at))).meridiem}</span>
+          </p>
           <div className="mt-4 flex flex-col gap-2">
             <button onClick={() => setEditing(true)} className="rounded-full bg-black px-4 text-sm font-semibold text-white">Change</button>
             <button
@@ -60,21 +62,21 @@ export function ArrivalVoteCard() {
         </>
       ) : (
         <form
-          className="mt-3 flex flex-col gap-3"
+          className="mt-3 flex flex-col gap-2"
           onSubmit={(e) => {
             e.preventDefault()
             setVote.mutate({ existingId: vote?.id, status: 'PLANNED', time }, { onSuccess: () => setEditing(false) })
           }}
         >
-          <div role="group" aria-label="Expected arrival time" className="flex items-center justify-between gap-2">
-            <button type="button" aria-label="15 minutes earlier" onClick={() => setTime((t) => shift(t, -15))} className="grid size-10 shrink-0 place-items-center rounded-full border border-black font-dot text-2xl leading-none">
+          <p className="font-dot text-4xl leading-none lg:text-6xl" aria-live="polite">
+            {display(time).clock}
+            <span className="ml-1 text-lg">{display(time).meridiem}</span>
+          </p>
+          <div role="group" aria-label="Expected arrival time" className="grid grid-cols-2 gap-2">
+            <button type="button" aria-label="15 minutes earlier" onClick={() => setTime((t) => shift(t, -15))} className="h-10 rounded-full border border-black font-dot text-2xl leading-none">
               -
             </button>
-            <p className="min-w-0 text-center" aria-live="polite">
-              <span className="font-dot text-4xl leading-none">{display(time).clock}</span>
-              <span className="ml-1 font-dot text-lg">{display(time).meridiem}</span>
-            </p>
-            <button type="button" aria-label="15 minutes later" onClick={() => setTime((t) => shift(t, 15))} className="grid size-10 shrink-0 place-items-center rounded-full border border-black font-dot text-2xl leading-none">
+            <button type="button" aria-label="15 minutes later" onClick={() => setTime((t) => shift(t, 15))} className="h-10 rounded-full border border-black font-dot text-2xl leading-none">
               +
             </button>
           </div>

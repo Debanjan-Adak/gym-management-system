@@ -14,7 +14,7 @@ function Stat({ to, label, value, note }: { to?: string; label: string; value: s
   const body = (
     <>
       <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="mt-auto pt-3 font-dot text-4xl leading-none lg:text-5xl">{value}</p>
+      <p className={`mt-auto pt-3 font-dot leading-none ${value.length > 5 ? 'text-2xl lg:text-4xl' : 'text-4xl lg:text-6xl'}`}>{value}</p>
       {note ? <p className="mt-2 text-xs text-[var(--text-faint)] lg:text-sm">{note}</p> : <span className="mt-2 block h-4" aria-hidden="true" />}
     </>
   )
@@ -44,7 +44,7 @@ function OccupancyStat({ count, capacity, pending }: { count: number | null; cap
       style={{ backgroundColor: levelFill(level.key) }}
     >
       <p className="text-sm font-medium opacity-80">In the gym now</p>
-      <p className="mt-auto pt-3 font-dot text-4xl leading-none lg:text-5xl">
+      <p className="mt-auto pt-3 font-dot text-4xl leading-none lg:text-6xl">
         {count}
         <span className="ml-1 text-sm font-bold opacity-70">/ {capacity}</span>
       </p>

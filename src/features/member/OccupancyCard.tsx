@@ -31,7 +31,7 @@ export function OccupancyCard() {
     return (
       <section className="tile-hero rounded-[var(--radius-lg)] border bg-card p-4">
         <p className="text-sm text-muted-foreground">In the gym now</p>
-        <p className="mt-2 font-dot text-6xl leading-none" aria-live="polite">{data.current_occupancy}</p>
+        <p className="mt-3 font-dot text-4xl leading-none lg:text-6xl" aria-live="polite">{data.current_occupancy}</p>
         <p className="mt-2 text-xs text-[var(--text-faint)]">{trainerLine}{updated}</p>
       </section>
     )
@@ -50,19 +50,19 @@ export function OccupancyTile({ count, capacity, footer }: { count: number; capa
       style={{ backgroundColor: levelFill(level.key) }}
     >
       <p className="text-sm font-medium opacity-80">In the gym now</p>
-      <p className="mt-1 font-dot text-5xl leading-none lg:text-6xl" aria-live="polite">
+      <p className="mt-3 font-dot text-4xl leading-none lg:text-6xl" aria-live="polite">
         {count}
         <span className="ml-1 text-sm font-bold opacity-70">/ {capacity}</span>
       </p>
-      <p className="mt-1 font-dot text-2xl leading-tight">{level.label}</p>
+      <p className="mt-2 font-dot text-2xl leading-tight">{level.label}</p>
 
-      <div className="mt-auto grid grid-cols-4 gap-1 pt-2" role="img" aria-label={`Busy level ${level.step} of 4`}>
+      <div className="mt-auto grid grid-cols-4 gap-1 pt-4" role="img" aria-label={`Busy level ${level.step} of 4`}>
         {LEVELS.map((l) => (
           <span key={l.key} className={`h-1.5 rounded-full ${l.step <= level.step ? 'bg-black' : 'bg-black/20'}`} />
         ))}
       </div>
 
-      <p className="mt-2 text-[11px] leading-tight opacity-80">{footer}</p>
+      <p className="mt-3 text-[11px] leading-tight opacity-80">{footer}</p>
     </section>
   )
 }
