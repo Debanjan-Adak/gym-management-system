@@ -14,7 +14,8 @@ Last updated: 14 Nov 2026 (Iteration 1, in progress).
 | Member app: home, plan, busy, notifications, profile | Built |
 | Member app: my trainer, complaints | Built |
 | Member app: attendance (own visits) | Built |
-| Member app: workouts, chat, community | Screens say "Not available yet" |
+| Member app: workouts | Built: see workouts your trainer sent, confirm or dispute them |
+| Member app: chat, community | Screens say "Not available yet" |
 | Owner area: overview, lists, complaints, capacity, plans, equipment, public profile | Built (payments, registrations and staff editing not yet) |
 | Fingerprint device endpoint (tap in, tap out), 12-hour auto-exit, trainer presence, attendance screens, device mock | Built and tested end to end (not yet tried with the real device) |
 | Owner forecast of expected arrivals by hour | Built |
@@ -129,6 +130,7 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 | `supabase/migrations/20261114230000_owner_delete_complaint.sql` | Owner-only function that permanently deletes a complaint and logs it |
 | `supabase/migrations/20261115100000_community_posts.sql` | Functions to create, review and delete community posts, plus the feed and "my posts" (the posts screens are not built yet) |
 | `supabase/migrations/20261115103000_realtime_attendance_sessions.sql` | Sends check-ins and check-outs to the app instantly |
+| `supabase/migrations/20261115200000_trainer_my_clients.sql` | A trainer's own client list with names and plan status (trainers cannot read profiles directly); the draft, submit, confirm and appointment flow already worked through the existing row-level rules and was tested end to end |
 | `supabase/migrations/20261115190000_staff_member_search.sql` | Front-desk member lookup (name, email or phone), staff only, 50 rows at most, with each member's current membership and whether they are inside |
 | `supabase/migrations/20261115180000_membership_and_payments.sql` | Memberships and payments: sell or renew with the payment in one step (safe against double taps), freeze (1 to 30 days, extends the end date by the days actually frozen and pushes back a scheduled renewal), resume, cancel, refunds (staff request, the owner confirms, never more than the payment), a staff money summary, and a daily job at 00:05 Indian time that ends scheduled freezes, expires finished memberships, starts scheduled ones and sends a renewal reminder 3 days before the end. Tested as staff and refused for a member |
 | `supabase/migrations/20261115160000_equipment_costs.sql` | A table of equipment costs the owner enters (maintenance, repair, parts, purchase, other), owner-only add, edit and delete functions that write the audit log, and the revenue function now counts these costs. Also grants owners read access to this table and to the trainer cut table (rows are still limited to owners by policy) |
@@ -178,6 +180,8 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 | `components/shared/GestureShell.tsx` | Swipe left to go back, pull down to refresh |
 | `components/shared/FilterTabs.tsx` | Small All/Unread style tab switch with counts in the dot font |
 | `features/staff/staff-api.ts`, `MembershipPanel.tsx`, `PaymentsPanel.tsx` | Shared by the owner and reception: sell or renew, freeze, resume, cancel, payments and refunds |
+| `features/trainer/` | The trainer area: layout, pages (home, clients, workouts, schedule), data hooks |
+| `features/member/WorkoutsPage.tsx` | Member view of sent workouts, confirm or dispute |
 | `features/reception/` | The reception area: layout, desk and pages, data hooks |
 | `components/shared/Dropdown.tsx` | The styled dropdown used for periods, sorting and the revenue range |
 | `components/shared/ListCard.tsx` | The one list style: a bordered card with an optional header (title, icon actions, tabs), dashed dividers, initials avatars and the name / action / target row |
@@ -405,7 +409,8 @@ There is no public sign-up. Membership is by invitation only.
 | `/member/complaints/new` | Write a new complaint |
 | `/member/complaints/:id` | One complaint with its messages |
 | `/member/attendance` | Your visits with IN and OUT times |
-| `/member/workouts`, `/member/chat`, `/member/community` | "Not available yet" |
+| `/member/workouts` | Workouts your trainer sent; confirm or dispute |
+| `/member/chat`, `/member/community` | "Not available yet" |
 
 ### Other roles
 
@@ -488,7 +493,7 @@ Every list is one card in the notifications style: header with title, small icon
 - Every dashboard tile shares a minimum height (`.tile`, `.tile-hero`), taller on PC, so tiles in a row always match. Tile figures use one scale (about 72px on phones, 60px on PC). On phones the arrival time stacks hours over minutes so it can be large.
 
 ### Member tab bar (bottom of every member screen, phones)
-Home, Plan, Busy, Train and More. The active tab is highlighted. **Train** currently opens "Not available yet".
+Home, Plan, Busy, Train and More. The active tab is highlighted. **Train** opens the workouts your trainer has sent (see Workouts below).
 
 ### Member Home (`/member/dashboard`)
 - **"You're in the gym" pop-up:** the moment you tap in at the door, a green message drops from the top of the app on any member screen ("You're in the gym, checked in at 6:12 pm"). When you tap out you get "You left the gym" with how long you stayed. It disappears after a few seconds or when you tap the X.
@@ -562,8 +567,18 @@ Phones get an icon-only bottom bar (Desk, Members, Registrations, Payments, More
 - **More:** change password and log out. **Notifications:** the receptionist's own inbox.
 - The owner has the same sell, renew, freeze, cancel and refund tools on a member's page, and is the one who confirms or declines refunds there.
 
-### Trainer placeholder
-Show who is signed in, a **Change password** form and a **Log out** button. The rest of those areas is not built yet.
+### Workouts (member, `/member/workouts`)
+Workouts your trainer has sent, newest first: title, date, the exercises (sets x reps, kilograms) and the trainer's notes. **I did this** confirms the session; **Not right** asks what was different (at least 3 characters) and sends it as a dispute. Once you answer it shows Confirmed or Disputed. Drafts are never visible to you.
+
+### Trainer (`/trainer`, requires an active TRAINER role)
+Phones get an icon-only bottom bar (Home, Clients, Workouts, Schedule, More); PC gets the left rail. A trainer who logs in lands on Home.
+- **Home:** counts of active clients, sessions booked today and drafts not sent yet, plus today's sessions.
+- **Clients:** your active clients with their plan status and when they last visited. The owner or front desk assigns clients (and the owner sets each client's monthly fee and your cut).
+- **Workouts:** the **+** button opens **New workout**: choose a client, a title, a date and time, add exercises (name, sets, reps, kilograms) and optional notes, then **Save draft** or **Send to client**. A draft shows **Send to client** in the list; once sent, the exercises are locked and the status reads Waiting for client, then Confirmed or Disputed (with the client's comment).
+- **Schedule:** **Book a session** (client, start, 30 to 90 minutes), then a list of upcoming and recent sessions with **Done**, **No show** and **Cancel**.
+- **More:** change password and log out. **Notifications:** the trainer's own inbox.
+- Not built yet for trainers: certificates upload, performance targets view, AI workout plans, chat.
+
 
 ## Cross-cutting behaviour
 
