@@ -559,11 +559,11 @@ Owners log in on the same `/login` page and land on `/owner/dashboard`. The bott
 
 ### Reception (`/reception`, requires an active RECEPTIONIST role)
 Phones get an icon-only bottom bar (Desk, Members, Registrations, Payments, More); PC gets the left rail. A receptionist who logs in lands on the Desk.
-- **Desk:** live count of people in the gym, memberships ending in the next 7 days, and new-member requests to review. Below is the list of members whose plan ends in 7 days; tap one to open them.
-- **Members:** search by name, email or phone. Each row shows their plan status (Active, Frozen, Starts soon, Expired, No plan) and a note if they are in the gym.
+- **Desk:** live count of people in the gym, memberships ending in the next 7 days, and new-member requests to review. Below are an **Inside now** list (who checked in and when) and the members whose plan ends in 7 days; tap anyone to open them. Any unknown address under `/reception` or `/trainer` goes back to the desk or trainer home.
+- **Members:** search by name, email or phone, and filter with tabs and counts: All, Ending soon (within 7 days), Expired, No plan, Inside. Each row shows their plan status (Active, Frozen, Starts soon, Expired, No plan) and a note if they are in the gym.
 - **A member's page:** **Sell or renew** (choose a plan, optional discount, payment method, reference or UTR, note; shows the amount to collect; **Record payment** saves the payment and starts the membership in one step, and the member gets a notification; a renewal starts the day after the current plan ends). **Memberships** list with **Freeze** (3 to 30 days), **Resume now** and **Cancel membership** (asks for a reason and warns it cannot be undone). **Payments** list with **Refund** (amount and reason; the owner has to confirm it before it counts, and a refund can never exceed what was paid).
 - **Registrations:** the same review screen the owner uses.
-- **Payments:** money taken, by payment method, for Today, the last 7 days or the last 30 days, with refunds taken off.
+- **Payments:** money taken, by payment method, for Today, the last 7 days or the last 30 days, with refunds taken off. Below it, a **Latest payments** list (who paid, amount, method, status); tap one to open that member.
 - **More:** change password and log out. **Notifications:** the receptionist's own inbox.
 - The owner has the same sell, renew, freeze, cancel and refund tools on a member's page, and is the one who confirms or declines refunds there.
 

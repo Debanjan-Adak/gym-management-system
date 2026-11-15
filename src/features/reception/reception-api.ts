@@ -30,7 +30,7 @@ export function useDesk() {
     queryFn: async () => {
       const today = todayIst()
       const head = { count: 'exact', head: true } as const
-      const [occupancy, regs, ending] = await Promise.all([
+      const [occupancy, regs, ending, inside] = await Promise.all([
         supabase.from('occupancy_state').select('current_occupancy').eq('id', 1).maybeSingle(),
         supabase.from('registration_requests').select('id', head).eq('status', 'PENDING_REVIEW'),
         supabase
@@ -40,9 +40,11 @@ export function useDesk() {
           .gte('end_date', today)
           .lte('end_date', plusDays(today, 7))
           .order('end_date'),
+        supabase.from('attendance_sessions').select('id, member_user_id, check_in').eq('status', 'ACTIVE').order('check_in', { ascending: false }).limit(100),
       ])
       if (ending.error) throw ending.error
-      const ids = [...new Set(ending.data.map((s) => s.member_user_id))]
+      if (inside.error) throw inside.error
+      const ids = [...new Set([...ending.data.map((s) => s.member_user_id), ...inside.data.map((s) => s.member_user_id)])]
       const { data: people, error } = ids.length ? await supabase.from('profiles').select('id, full_name, email').in('id', ids) : { data: [], error: null }
       if (error) throw error
       const byId = new Map(people.map((p) => [p.id, p]))
@@ -50,6 +52,7 @@ export function useDesk() {
         occupancy: occupancy.data?.current_occupancy ?? null,
         pendingRegs: regs.error ? null : (regs.count ?? 0),
         ending: ending.data.map((s) => ({ ...s, name: byId.get(s.member_user_id)?.full_name ?? byId.get(s.member_user_id)?.email ?? 'Member' })),
+        inside: inside.data.map((s) => ({ ...s, name: byId.get(s.member_user_id)?.full_name ?? byId.get(s.member_user_id)?.email ?? 'Member' })),
       }
     },
   })
@@ -62,6 +65,26 @@ export function useFinancialSummary(from: string, to: string) {
       const { data, error } = await supabase.rpc('staff_financial_summary', { p_from: from, p_to: to })
       if (error) throw error
       return data
+    },
+  })
+}
+
+/** The latest payments taken, with who paid. */
+export function useRecentPayments() {
+  return useQuery({
+    queryKey: ['staff', 'recent-payments'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('payments')
+        .select('id, member_user_id, amount, payment_method, status, paid_at, created_at')
+        .order('created_at', { ascending: false })
+        .limit(30)
+      if (error) throw error
+      const ids = [...new Set(data.map((p) => p.member_user_id))]
+      const { data: people, error: e2 } = ids.length ? await supabase.from('profiles').select('id, full_name, email').in('id', ids) : { data: [], error: null }
+      if (e2) throw e2
+      const byId = new Map(people.map((p) => [p.id, p]))
+      return data.map((p) => ({ ...p, name: byId.get(p.member_user_id)?.full_name ?? byId.get(p.member_user_id)?.email ?? 'Member' }))
     },
   })
 }

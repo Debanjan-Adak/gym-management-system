@@ -1,6 +1,7 @@
 import { MagnifyingGlass, SignOut } from '@phosphor-icons/react'
 import { useDeferredValue, useState } from 'react'
 import { Link, useParams } from 'react-router'
+import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Dropdown } from '@/components/shared/Dropdown'
 import { primaryBtn } from '@/components/shared/Field'
 import { Figure } from '@/components/shared/Figure'
@@ -9,11 +10,11 @@ import { QueryList } from '@/components/shared/QueryState'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm'
-import { formatDate, formatINR } from '@/lib/format'
+import { formatAgo, formatDate, formatDateTime, formatINR } from '@/lib/format'
 import { MembershipPanel } from '../staff/MembershipPanel'
 import { PaymentsPanel } from '../staff/PaymentsPanel'
 import { addDays } from '../owner/ist'
-import { useDesk, useFinancialSummary, useMemberSearch, todayIst } from './reception-api'
+import { useDesk, useFinancialSummary, useMemberSearch, useRecentPayments, todayIst } from './reception-api'
 
 const SUB: Record<string, string> = { ACTIVE: 'Active', FROZEN: 'Frozen', SCHEDULED: 'Starts soon', EXPIRED: 'Expired' }
 const EYEBROW = 'flex h-6 items-center text-base font-extrabold leading-none'
@@ -45,14 +46,29 @@ export function DeskPage() {
         <>
           <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
             <Tile label="In the gym now" value={desk.data.occupancy === null ? 'n/a' : String(desk.data.occupancy)} note="Live count" />
-            <Tile to="members" label="Ending soon" value={String(desk.data.ending.length)} note="Memberships ending in 7 days" />
-            <Tile to="registrations" label="To review" value={desk.data.pendingRegs === null ? 'n/a' : String(desk.data.pendingRegs)} note="New member requests" />
+            <Tile to="/reception/members" label="Ending soon" value={String(desk.data.ending.length)} note="Memberships ending in 7 days" />
+            <Tile to="/reception/registrations" label="To review" value={desk.data.pendingRegs === null ? 'n/a' : String(desk.data.pendingRegs)} note="New member requests" />
+          </div>
+          <div className="mb-4">
+            <ListCard title="Inside now" empty={desk.data.inside.length === 0 ? 'Nobody is inside' : undefined}>
+              {desk.data.inside.map((s) => (
+                <ListItem
+                  key={s.id}
+                  to={`/reception/members/${s.member_user_id}`}
+                  avatar={<Avatar name={s.name} />}
+                  who={s.name}
+                  action="checked in"
+                  date={formatDateTime(s.check_in)}
+                  ago={formatAgo(s.check_in)}
+                />
+              ))}
+            </ListCard>
           </div>
           <ListCard title="Ending in the next 7 days" empty={desk.data.ending.length === 0 ? 'No memberships ending soon' : undefined}>
             {desk.data.ending.map((s) => (
               <ListItem
                 key={s.id}
-                to={`members/${s.member_user_id}`}
+                to={`/reception/members/${s.member_user_id}`}
                 avatar={<Avatar name={s.name} />}
                 who={s.name}
                 action="ends"
@@ -67,15 +83,30 @@ export function DeskPage() {
   )
 }
 
-/** Find a member by name, email or phone. */
+type Filter = 'all' | 'ending' | 'expired' | 'noplan' | 'inside'
+
+/** Find a member by name, email or phone, and narrow the list by membership state. */
 export function ReceptionMembersPage() {
   const [text, setText] = useState('')
+  const [filter, setFilter] = useState<Filter>('all')
+  const [today] = useState(todayIst)
   const query = useDeferredValue(text.trim())
   const search = useMemberSearch(query)
+
+  const week = addDays(today, 7)
+  const matches = (m: NonNullable<typeof search.data>[number], f: Filter) =>
+    f === 'all' ? true
+    : f === 'ending' ? m.sub_status === 'ACTIVE' && !!m.sub_end && m.sub_end <= week
+    : f === 'expired' ? m.sub_status === 'EXPIRED'
+    : f === 'noplan' ? !m.sub_status
+    : m.inside
+  const all = search.data ?? []
+  const count = (f: Filter) => all.filter((m) => matches(m, f)).length
+
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Members</h1>
-      <div className="relative mb-4">
+      <div className="relative mb-3">
         <MagnifyingGlass size={20} aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
         <input
           aria-label="Search members"
@@ -85,22 +116,39 @@ export function ReceptionMembersPage() {
           className="h-12 w-full rounded-md border border-[var(--border-strong)] bg-background pl-11 pr-4 text-base transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:bg-foreground/5 focus:border-foreground"
         />
       </div>
+      <div className="mb-4 overflow-x-auto">
+        <FilterTabs
+          label="Filter members"
+          value={filter}
+          onChange={setFilter}
+          tabs={[
+            { id: 'all', label: 'All', count: all.length },
+            { id: 'ending', label: 'Ending soon', count: count('ending') },
+            { id: 'expired', label: 'Expired', count: count('expired') },
+            { id: 'noplan', label: 'No plan', count: count('noplan') },
+            { id: 'inside', label: 'Inside', count: count('inside') },
+          ]}
+        />
+      </div>
       <QueryList query={search} emptyTitle={query ? 'No member found' : 'No members yet'}>
-        {(rows) => (
-          <ListCard>
-            {rows.map((m) => (
-              <ListItem
-                key={m.user_id}
-                to={m.user_id}
-                avatar={<Avatar name={m.full_name ?? m.email} />}
-                who={m.full_name ?? m.email ?? 'Member'}
-                action={m.inside ? 'is in the gym' : undefined}
-                aside={m.sub_status ? <span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{SUB[m.sub_status] ?? m.sub_status}</span> : <span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">No plan</span>}
-                date={m.sub_plan && m.sub_end ? `${m.sub_plan} · ends ${dateOf(m.sub_end)}` : (m.phone ?? m.email)}
-              />
-            ))}
-          </ListCard>
-        )}
+        {(rows) => {
+          const shown = rows.filter((m) => matches(m, filter))
+          return (
+            <ListCard empty={shown.length === 0 ? 'No members match this filter' : undefined}>
+              {shown.map((m) => (
+                <ListItem
+                  key={m.user_id}
+                  to={m.user_id}
+                  avatar={<Avatar name={m.full_name ?? m.email} />}
+                  who={m.full_name ?? m.email ?? 'Member'}
+                  action={m.inside ? 'is in the gym' : undefined}
+                  aside={<span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{m.sub_status ? (SUB[m.sub_status] ?? m.sub_status) : 'No plan'}</span>}
+                  date={m.sub_plan && m.sub_end ? `${m.sub_plan} · ends ${dateOf(m.sub_end)}` : (m.phone ?? m.email)}
+                />
+              ))}
+            </ListCard>
+          )
+        }}
       </QueryList>
     </>
   )
@@ -129,6 +177,7 @@ const RANGES = [
 
 /** Money taken at the desk: by payment method, with refunds taken off. */
 export function ReceptionPaymentsPage() {
+  const recent = useRecentPayments()
   const [range, setRange] = useState<(typeof RANGES)[number]['value']>('today')
   const [today] = useState(todayIst)
   const from = range === 'today' ? today : addDays(today, range === 'week' ? -6 : -29)
@@ -159,6 +208,23 @@ export function ReceptionPaymentsPage() {
           </ListCard>
         )}
       </QueryList>
+      <div className="mt-4">
+        <ListCard title="Latest payments" empty={recent.data && recent.data.length === 0 ? 'No payments yet' : undefined}>
+          {(recent.data ?? []).map((p) => (
+            <ListItem
+              key={p.id}
+              to={`/reception/members/${p.member_user_id}`}
+              avatar={<Avatar name={p.name} />}
+              who={p.name}
+              action="paid"
+              target={<span className="font-dot text-xl leading-none">{formatINR(Number(p.amount))}</span>}
+              aside={<span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{p.status === 'SUCCESS' ? 'Paid' : p.status === 'PENDING' ? 'Pending' : 'Failed'}</span>}
+              date={`${formatDate(p.paid_at ?? p.created_at)} · ${p.payment_method.replace('_', ' ').toLowerCase()}`}
+              ago={formatAgo(p.paid_at ?? p.created_at)}
+            />
+          ))}
+        </ListCard>
+      </div>
     </>
   )
 }

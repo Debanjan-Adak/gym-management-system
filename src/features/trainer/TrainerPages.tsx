@@ -56,9 +56,9 @@ export function TrainerHome() {
     <>
       <h1 className="mb-4 text-4xl font-black">Home</h1>
       <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-        <Tile to="clients" label="Clients" value={clients.data ? String(clients.data.length) : 'n/a'} note="Active" />
-        <Tile to="schedule" label="Today" value={appts.data ? String(today.length) : 'n/a'} note="Sessions booked" />
-        <Tile to="workouts" label="Drafts" value={workouts.data ? String(drafts) : 'n/a'} note="Workouts not sent yet" />
+        <Tile to="/trainer/clients" label="Clients" value={clients.data ? String(clients.data.length) : 'n/a'} note="Active" />
+        <Tile to="/trainer/schedule" label="Today" value={appts.data ? String(today.length) : 'n/a'} note="Sessions booked" />
+        <Tile to="/trainer/workouts" label="Drafts" value={workouts.data ? String(drafts) : 'n/a'} note="Workouts not sent yet" />
       </div>
       <ListCard title="Today's sessions" empty={today.length === 0 ? 'Nothing booked today' : undefined}>
         {today.map((a) => (
