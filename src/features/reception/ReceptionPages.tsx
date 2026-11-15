@@ -1,0 +1,179 @@
+import { MagnifyingGlass, SignOut } from '@phosphor-icons/react'
+import { useDeferredValue, useState } from 'react'
+import { Link, useParams } from 'react-router'
+import { Dropdown } from '@/components/shared/Dropdown'
+import { primaryBtn } from '@/components/shared/Field'
+import { Figure } from '@/components/shared/Figure'
+import { Avatar, ListCard, ListItem } from '@/components/shared/ListCard'
+import { QueryList } from '@/components/shared/QueryState'
+import { SkeletonCard } from '@/components/shared/Skeleton'
+import { useAuth } from '@/features/auth/AuthProvider'
+import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm'
+import { formatDate, formatINR } from '@/lib/format'
+import { MembershipPanel } from '../staff/MembershipPanel'
+import { PaymentsPanel } from '../staff/PaymentsPanel'
+import { addDays } from '../owner/ist'
+import { useDesk, useFinancialSummary, useMemberSearch, todayIst } from './reception-api'
+
+const SUB: Record<string, string> = { ACTIVE: 'Active', FROZEN: 'Frozen', SCHEDULED: 'Starts soon', EXPIRED: 'Expired' }
+const EYEBROW = 'flex h-6 items-center text-base font-extrabold leading-none'
+const dateOf = (d: string) => formatDate(`${d}T00:00:00+05:30`)
+
+function Tile({ to, label, value, note }: { to?: string; label: string; value: string; note?: string }) {
+  const body = (
+    <>
+      <p className={EYEBROW}>{label}</p>
+      <Figure value={value} />
+      <div className="mt-2 h-12 text-xs text-[var(--text-faint)] lg:text-sm">{note}</div>
+    </>
+  )
+  const cls = 'tile flex flex-col rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5'
+  return to ? <Link to={to} className={cls}>{body}</Link> : <div className={cls}>{body}</div>
+}
+
+/** The front desk home: who is inside, memberships ending soon, requests waiting. */
+export function DeskPage() {
+  const desk = useDesk()
+  return (
+    <>
+      <h1 className="mb-4 text-4xl font-black">Desk</h1>
+      {desk.isPending ? (
+        <SkeletonCard className="tile rounded-[var(--radius-lg)]" />
+      ) : desk.isError ? (
+        <p role="alert" className="text-sm">Couldn&apos;t load the desk. <button onClick={() => desk.refetch()} className="underline">Try again</button></p>
+      ) : (
+        <>
+          <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
+            <Tile label="In the gym now" value={desk.data.occupancy === null ? 'n/a' : String(desk.data.occupancy)} note="Live count" />
+            <Tile to="members" label="Ending soon" value={String(desk.data.ending.length)} note="Memberships ending in 7 days" />
+            <Tile to="registrations" label="To review" value={desk.data.pendingRegs === null ? 'n/a' : String(desk.data.pendingRegs)} note="New member requests" />
+          </div>
+          <ListCard title="Ending in the next 7 days" empty={desk.data.ending.length === 0 ? 'No memberships ending soon' : undefined}>
+            {desk.data.ending.map((s) => (
+              <ListItem
+                key={s.id}
+                to={`members/${s.member_user_id}`}
+                avatar={<Avatar name={s.name} />}
+                who={s.name}
+                action="ends"
+                target={dateOf(s.end_date)}
+                date={s.plan_name_snapshot}
+              />
+            ))}
+          </ListCard>
+        </>
+      )}
+    </>
+  )
+}
+
+/** Find a member by name, email or phone. */
+export function ReceptionMembersPage() {
+  const [text, setText] = useState('')
+  const query = useDeferredValue(text.trim())
+  const search = useMemberSearch(query)
+  return (
+    <>
+      <h1 className="mb-4 text-4xl font-black">Members</h1>
+      <div className="relative mb-4">
+        <MagnifyingGlass size={20} aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
+        <input
+          aria-label="Search members"
+          placeholder="Search by name, email or phone"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          className="h-12 w-full rounded-md border border-[var(--border-strong)] bg-background pl-11 pr-4 text-base transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:bg-foreground/5 focus:border-foreground"
+        />
+      </div>
+      <QueryList query={search} emptyTitle={query ? 'No member found' : 'No members yet'}>
+        {(rows) => (
+          <ListCard>
+            {rows.map((m) => (
+              <ListItem
+                key={m.user_id}
+                to={m.user_id}
+                avatar={<Avatar name={m.full_name ?? m.email} />}
+                who={m.full_name ?? m.email ?? 'Member'}
+                action={m.inside ? 'is in the gym' : undefined}
+                aside={m.sub_status ? <span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{SUB[m.sub_status] ?? m.sub_status}</span> : <span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">No plan</span>}
+                date={m.sub_plan && m.sub_end ? `${m.sub_plan} · ends ${dateOf(m.sub_end)}` : (m.phone ?? m.email)}
+              />
+            ))}
+          </ListCard>
+        )}
+      </QueryList>
+    </>
+  )
+}
+
+/** One member for the front desk: sell or renew, freeze, cancel, payments and refunds. */
+export function ReceptionMemberPage() {
+  const { id } = useParams()
+  const search = useMemberSearch('')
+  const me = search.data?.find((m) => m.user_id === id)
+  return (
+    <>
+      <h1 className="text-4xl font-black">{me?.full_name ?? me?.email ?? 'Member'}</h1>
+      <p className="mb-4 mt-1 text-sm text-muted-foreground">{[me?.email, me?.phone].filter(Boolean).join(' · ')}</p>
+      {id && <MembershipPanel memberId={id} />}
+      {id && <div className="mt-4"><PaymentsPanel memberId={id} canVerify={false} /></div>}
+    </>
+  )
+}
+
+const RANGES = [
+  { value: 'today', label: 'Today' },
+  { value: 'week', label: 'Last 7 days' },
+  { value: 'month', label: 'Last 30 days' },
+] as const
+
+/** Money taken at the desk: by payment method, with refunds taken off. */
+export function ReceptionPaymentsPage() {
+  const [range, setRange] = useState<(typeof RANGES)[number]['value']>('today')
+  const [today] = useState(todayIst)
+  const from = range === 'today' ? today : addDays(today, range === 'week' ? -6 : -29)
+  const q = useFinancialSummary(from, today)
+  const total = (q.data ?? []).reduce((s, r) => s + Number(r.net), 0)
+  return (
+    <>
+      <h1 className="mb-2 text-4xl font-black">Payments</h1>
+      <div className="mb-4">
+        <Dropdown label="Period" value={range} options={[...RANGES]} onChange={setRange} />
+      </div>
+      <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
+        <Tile label="Collected" value={q.data ? formatINR(total) : 'n/a'} note="After refunds" />
+      </div>
+      <QueryList query={q} emptyTitle="No payments in this period">
+        {(rows) => (
+          <ListCard title="By payment method">
+            {rows.map((r) => (
+              <ListItem
+                key={r.payment_method}
+                avatar={<Avatar name={r.payment_method.replace('_', ' ')} />}
+                who={r.payment_method.replace('_', ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase())}
+                action={`${r.payments} ${r.payments === 1 ? 'payment' : 'payments'}`}
+                aside={<span className="font-dot text-2xl leading-none">{formatINR(Number(r.net))}</span>}
+                date={`Collected ${formatINR(Number(r.collected))}${Number(r.refunded) > 0 ? ` · refunded ${formatINR(Number(r.refunded))}` : ''}`}
+              />
+            ))}
+          </ListCard>
+        )}
+      </QueryList>
+    </>
+  )
+}
+
+export function ReceptionMorePage() {
+  const { signOut, session } = useAuth()
+  return (
+    <>
+      <h1 className="text-4xl font-black">More</h1>
+      <p className="mb-4 mt-1 text-sm text-muted-foreground">Signed in as {session?.user.email}</p>
+      <ChangePasswordForm />
+      <button onClick={signOut} className={`${primaryBtn} mt-6 inline-flex w-full items-center justify-center gap-2`}>
+        <SignOut size={20} aria-hidden="true" />
+        Log out
+      </button>
+    </>
+  )
+}

@@ -7,7 +7,7 @@ export const ROLE_PRECEDENCE: AppRole[] = ['OWNER', 'RECEPTIONIST', 'TRAINER', '
 
 export const ROLE_HOME: Record<AppRole, string> = {
   OWNER: '/owner/dashboard',
-  RECEPTIONIST: '/reception/dashboard',
+  RECEPTIONIST: '/reception/desk',
   TRAINER: '/trainer/dashboard',
   MEMBER: '/member/dashboard',
 }

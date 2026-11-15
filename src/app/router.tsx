@@ -71,7 +71,22 @@ export const router = createBrowserRouter([
       },
       {
         element: <RequireRole role="RECEPTIONIST" />,
-        children: [{ path: '/reception/*', lazy: async () => ({ Component: (await import('@/features/areas/reception')).default }) }],
+        children: [
+          {
+            path: '/reception',
+            lazy: async () => ({ Component: (await import('@/features/reception/ReceptionLayout')).default }),
+            children: [
+              { index: true, element: <Navigate to="desk" replace /> },
+              { path: 'desk', lazy: async () => ({ Component: (await import('@/features/reception/ReceptionPages')).DeskPage }) },
+              { path: 'members', lazy: async () => ({ Component: (await import('@/features/reception/ReceptionPages')).ReceptionMembersPage }) },
+              { path: 'members/:id', lazy: async () => ({ Component: (await import('@/features/reception/ReceptionPages')).ReceptionMemberPage }) },
+              { path: 'registrations', lazy: async () => ({ Component: (await import('@/features/owner/RegistrationsPage')).default }) },
+              { path: 'payments', lazy: async () => ({ Component: (await import('@/features/reception/ReceptionPages')).ReceptionPaymentsPage }) },
+              { path: 'notifications', lazy: async () => ({ Component: (await import('@/features/member/NotificationsPage')).default }) },
+              { path: 'more', lazy: async () => ({ Component: (await import('@/features/reception/ReceptionPages')).ReceptionMorePage }) },
+            ],
+          },
+        ],
       },
       {
         element: <RequireRole role="OWNER" />,
