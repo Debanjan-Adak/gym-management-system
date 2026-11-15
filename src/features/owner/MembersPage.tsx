@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
 import { Dropdown } from '@/components/shared/Dropdown'
 import { FilterTabs } from '@/components/shared/FilterTabs'
-import { ListCard, ListRow, RowHead } from '@/components/shared/ListCard'
+import { Avatar, ListCard, ListItem } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
-import { formatDate } from '@/lib/format'
+import { formatAgo, formatDate } from '@/lib/format'
 import { useGymAvgVisit, useMembers, useSessions, useVisitStats } from './api'
 import { formatMinutes } from './ist'
 
@@ -92,31 +91,31 @@ export default function MembersPage() {
               {sorted.map((m) => {
                 const s = sub.get(m.member_user_id)?.subscription
                 const suspended = sub.get(m.member_user_id)?.status === 'SUSPENDED'
+                const name = m.full_name ?? m.email ?? 'Member'
                 return (
-                  <ListRow key={m.member_user_id}>
-                    <Link to={m.member_user_id} className="block">
-                      <RowHead
-                        title={m.full_name ?? m.email ?? 'Member'}
-                        aside={
-                          inside.has(m.member_user_id) ? (
-                            <span className="rounded-full bg-[var(--success)] px-3 py-1 font-dot text-sm text-black">In the gym</span>
-                          ) : suspended ? (
-                            <span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">Suspended</span>
-                          ) : (
-                            <span className="font-dot text-2xl leading-none">{formatMinutes(m.total_minutes)}</span>
-                          )
-                        }
-                        sub={m.full_name ? m.email : undefined}
-                      />
-                      <p className="mt-2 text-sm text-muted-foreground">
+                  <ListItem
+                    key={m.member_user_id}
+                    to={m.member_user_id}
+                    avatar={<Avatar name={name} />}
+                    who={name}
+                    action={m.last_visit ? `last visited ${formatAgo(m.last_visit)}` : 'has not visited yet'}
+                    aside={
+                      inside.has(m.member_user_id) ? (
+                        <span className="rounded-full bg-[var(--success)] px-3 py-1 font-dot text-sm text-black">In the gym</span>
+                      ) : suspended ? (
+                        <span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">Suspended</span>
+                      ) : (
+                        <span className="font-dot text-2xl leading-none">{formatMinutes(m.total_minutes)}</span>
+                      )
+                    }
+                    date={s ? `${s.plan_name_snapshot} · ${SUB_STATUS[s.status] ?? s.status} · ends ${formatDate(`${s.end_date}T00:00:00+05:30`)}` : 'No membership'}
+                    content={
+                      <>
                         <span className="font-dot text-base">{m.visits}</span> {m.visits === 1 ? 'visit' : 'visits'} on <span className="font-dot text-base">{m.days_visited}</span> {m.days_visited === 1 ? 'day' : 'days'}
                         {m.multi_visit_days > 0 && <> · <span className="font-dot text-base">{m.multi_visit_days}</span> {m.multi_visit_days === 1 ? 'day' : 'days'} with several visits</>}
-                      </p>
-                      <p className="mt-0.5 text-xs text-[var(--text-faint)]">
-                        {s ? `${s.plan_name_snapshot} · ${SUB_STATUS[s.status] ?? s.status} · ends ${formatDate(`${s.end_date}T00:00:00+05:30`)}` : 'No membership'}
-                      </p>
-                    </Link>
-                  </ListRow>
+                      </>
+                    }
+                  />
                 )
               })}
             </ListCard>

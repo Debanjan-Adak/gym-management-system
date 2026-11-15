@@ -1,0 +1,30 @@
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+
+/** The big number of a tile. Every tile uses the same cap size (72px); a long value is measured against
+ *  its tile and shrinks to fit. The zone has a fixed height and the number sits on its bottom edge. A tile reads top to bottom as:
+ *  label, space, Figure, Foot (fixed height), so every tile in a row shares one baseline whatever its footer says. */
+export function Figure({ value, suffix }: { value: string; suffix?: ReactNode }) {
+  const zone = useRef<HTMLDivElement>(null)
+  const [size, setSize] = useState(60)
+  useLayoutEffect(() => {
+    const el = zone.current
+    if (!el) return
+    const measure = () => {
+      const cap = 72
+      const fit = el.clientWidth / (value.length * 0.62 + (suffix ? 0.9 : 0.2))
+      setSize(Math.max(24, Math.min(cap, Math.floor(fit))))
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [value, suffix])
+  return (
+    <div ref={zone} className="mt-auto flex h-[4.5rem] items-end pt-4">
+      <p className="font-dot leading-none" style={{ fontSize: size }}>
+        {value}
+        {suffix}
+      </p>
+    </div>
+  )
+}

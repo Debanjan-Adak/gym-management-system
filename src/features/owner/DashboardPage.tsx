@@ -1,8 +1,9 @@
 import { Barbell } from '@phosphor-icons/react'
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Dropdown } from '@/components/shared/Dropdown'
-import { ListCard, ListRow, RowHead } from '@/components/shared/ListCard'
+import { Figure } from '@/components/shared/Figure'
+import { Avatar, ListCard, ListItem } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { StatGridSkeleton } from '@/components/shared/Skeleton'
 import { formatAgo, formatINR } from '@/lib/format'
@@ -15,35 +16,6 @@ import { UtilizationChart } from './UtilizationChart'
 const dash = 'n/a'
 const n = (v: number | null) => (v === null ? dash : String(v))
 const EYEBROW = 'flex h-6 items-center text-base font-extrabold leading-none'
-
-/** The big number of a tile. Every tile uses the same cap size (72px); a long value is measured against
- *  its tile and shrinks to fit. The zone has a fixed height and the number sits on its bottom edge. A tile reads top to bottom as:
- *  label, space, Figure, Foot (fixed height), so every tile in a row shares one baseline whatever its footer says. */
-function Figure({ value, suffix }: { value: string; suffix?: ReactNode }) {
-  const zone = useRef<HTMLDivElement>(null)
-  const [size, setSize] = useState(60)
-  useLayoutEffect(() => {
-    const el = zone.current
-    if (!el) return
-    const measure = () => {
-      const cap = 72
-      const fit = el.clientWidth / (value.length * 0.62 + (suffix ? 0.9 : 0.2))
-      setSize(Math.max(24, Math.min(cap, Math.floor(fit))))
-    }
-    measure()
-    const ro = new ResizeObserver(measure)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [value, suffix])
-  return (
-    <div ref={zone} className="mt-auto flex h-[4.5rem] items-end pt-4">
-      <p className="font-dot leading-none" style={{ fontSize: size }}>
-        {value}
-        {suffix}
-      </p>
-    </div>
-  )
-}
 
 /** The fixed-height footer under a tile figure. Equal height in every tile keeps the figures on one line. */
 function Foot({ children }: { children?: ReactNode }) {
@@ -220,17 +192,23 @@ export default function OwnerDashboardPage() {
       <QueryList query={complaints} emptyTitle="No complaints yet">
         {(rows) => (
           <ListCard>
-            {rows.slice(0, 5).map((c) => (
-              <ListRow key={c.id}>
-                <Link to={`/owner/complaints/${c.id}`} className="block">
-                  <RowHead
-                    title={c.title}
-                    aside={<span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{STATUS_LABEL[c.status]}</span>}
-                    sub={`${CATEGORY_LABEL[c.category]} · ${directory.data?.get(c.created_by)?.email ?? 'Member'} · ${formatAgo(c.created_at)}`}
-                  />
-                </Link>
-              </ListRow>
-            ))}
+            {rows.slice(0, 5).map((c) => {
+              const who = directory.data?.get(c.created_by)
+              const name = who?.full_name ?? who?.email ?? 'Member'
+              return (
+                <ListItem
+                  key={c.id}
+                  to={`/owner/complaints/${c.id}`}
+                  avatar={<Avatar name={name} />}
+                  who={name}
+                  action="sent a complaint:"
+                  target={c.title}
+                  aside={<span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{STATUS_LABEL[c.status]}</span>}
+                  date={CATEGORY_LABEL[c.category]}
+                  ago={formatAgo(c.created_at)}
+                />
+              )
+            })}
           </ListCard>
         )}
       </QueryList>

@@ -1,5 +1,4 @@
-import { Link } from 'react-router'
-import { ListCard, ListRow, RowHead } from '@/components/shared/ListCard'
+import { Avatar, ListCard, ListItem } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { formatAgo } from '@/lib/format'
 import { CATEGORY_LABEL, STATUS_LABEL } from '../member/complaints/api'
@@ -16,17 +15,23 @@ export default function OwnerComplaintsPage() {
       <QueryList query={query} emptyTitle="No complaints yet">
         {(rows) => (
           <ListCard>
-            {rows.map((c) => (
-              <ListRow key={c.id}>
-                <Link to={c.id} className="block">
-                  <RowHead
-                    title={c.title}
-                    aside={<span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{STATUS_LABEL[c.status]}</span>}
-                    sub={`${CATEGORY_LABEL[c.category]} · ${VISIBILITY[c.visibility]} · ${directory.data?.get(c.created_by)?.email ?? 'Member'} · ${formatAgo(c.created_at)}`}
-                  />
-                </Link>
-              </ListRow>
-            ))}
+            {rows.map((c) => {
+              const who = directory.data?.get(c.created_by)
+              const name = who?.full_name ?? who?.email ?? 'Member'
+              return (
+                <ListItem
+                  key={c.id}
+                  to={c.id}
+                  avatar={<Avatar name={name} />}
+                  who={name}
+                  action="sent a complaint:"
+                  target={c.title}
+                  aside={<span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{STATUS_LABEL[c.status]}</span>}
+                  date={`${CATEGORY_LABEL[c.category]} · ${VISIBILITY[c.visibility]}`}
+                  ago={formatAgo(c.created_at)}
+                />
+              )
+            })}
           </ListCard>
         )}
       </QueryList>

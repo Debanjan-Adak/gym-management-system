@@ -1,11 +1,12 @@
 import { DownloadSimple } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Dropdown } from '@/components/shared/Dropdown'
+import { Figure as BigFigure } from '@/components/shared/Figure'
 import { FilterTabs } from '@/components/shared/FilterTabs'
-import { ListCard, ListRow, RowHead } from '@/components/shared/ListCard'
+import { Avatar, IconAction, ListCard, ListItem, ListRow, RowHead } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { downloadCsv } from '@/lib/csv'
-import { formatDate, formatINR } from '@/lib/format'
+import { formatAgo, formatDate, formatINR } from '@/lib/format'
 import { useDirectory, useMovement, usePayments, useRevenueSeries } from './api'
 
 const STATUS: Record<string, string> = { SUCCESS: 'Paid', PENDING: 'Pending', FAILED: 'Failed' }
@@ -29,7 +30,7 @@ function Figure({ label, value, note }: { label: string; value: string; note?: s
   return (
     <div className="tile flex flex-col rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
       <p className="text-base font-extrabold">{label}</p>
-      <p className={`mt-auto pt-3 font-dot leading-none ${value.length > 7 ? 'text-3xl lg:text-5xl' : 'text-4xl lg:text-6xl'}`}>{value}</p>
+      <BigFigure value={value} />
       <p className="mt-2 text-xs text-[var(--text-faint)] lg:text-sm">{note ?? ' '}</p>
     </div>
   )
@@ -56,33 +57,35 @@ function Transactions() {
   const name = (id: string) => directory.data?.get(id)?.full_name ?? directory.data?.get(id)?.email ?? 'Member'
   return (
     <>
-      <div className="mb-3 flex justify-end">
-        <button
-          type="button"
-          className={BTN}
-          disabled={!query.data?.length}
-          onClick={() =>
-            downloadCsv(`transactions-${dateStamp()}.csv`, [
-              ['Date', 'Member', 'Amount (INR)', 'Method', 'Status', 'Reference'],
-              ...(query.data ?? []).map((p) => [(p.paid_at ?? p.created_at).slice(0, 10), name(p.member_user_id), p.amount, p.payment_method, p.status, p.provider_reference]),
-            ])
-          }
-        >
-          <DownloadSimple size={18} aria-hidden="true" />
-          Export CSV
-        </button>
-      </div>
       <QueryList query={query} emptyTitle="No payments recorded yet">
         {(rows) => (
-          <ListCard>
+          <ListCard
+            title="Transactions"
+            actions={
+              <IconAction
+                label="Export CSV"
+                onClick={() =>
+                  downloadCsv(`transactions-${dateStamp()}.csv`, [
+                    ['Date', 'Member', 'Amount (INR)', 'Method', 'Status', 'Reference'],
+                    ...rows.map((p) => [(p.paid_at ?? p.created_at).slice(0, 10), name(p.member_user_id), p.amount, p.payment_method, p.status, p.provider_reference]),
+                  ])
+                }
+              >
+                <DownloadSimple size={22} aria-hidden="true" />
+              </IconAction>
+            }
+          >
             {rows.map((p) => (
-              <ListRow key={p.id}>
-                <RowHead
-                  title={<span className="font-dot text-2xl leading-none">{formatINR(p.amount)}</span>}
-                  aside={<span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{STATUS[p.status] ?? p.status}</span>}
-                  sub={`${name(p.member_user_id)} · ${p.payment_method.replace('_', ' ').toLowerCase()} · ${formatDate(p.paid_at ?? p.created_at)}`}
-                />
-              </ListRow>
+              <ListItem
+                key={p.id}
+                avatar={<Avatar name={name(p.member_user_id)} />}
+                who={name(p.member_user_id)}
+                action="paid"
+                target={<span className="font-dot text-xl leading-none">{formatINR(p.amount)}</span>}
+                aside={<span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{STATUS[p.status] ?? p.status}</span>}
+                date={`${formatDate(p.paid_at ?? p.created_at)} · ${p.payment_method.replace('_', ' ').toLowerCase()}`}
+                ago={formatAgo(p.paid_at ?? p.created_at)}
+              />
             ))}
           </ListCard>
         )}

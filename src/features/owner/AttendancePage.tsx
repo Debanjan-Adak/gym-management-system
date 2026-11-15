@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { ListCard, ListRow, RowHead } from '@/components/shared/ListCard'
+import { Fingerprint } from '@phosphor-icons/react'
+import { Avatar, ListCard, ListItem } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { formatAgo, formatDateTime, formatDuration, formatTime } from '@/lib/format'
 import { useOccupancy, useTrainersPresent } from '../member/api'
@@ -35,31 +36,24 @@ function Sessions() {
         <ListCard>
           {rows.map((s) => {
             const p = directory.data?.get(s.member_user_id)
+            const name = p?.full_name ?? p?.email ?? 'Member'
             return (
-              <ListRow key={s.id}>
-                <RowHead
-                  title={
-                    <>
-                      {p?.full_name ?? p?.email ?? 'Member'}
-                      {trainerIds.has(s.member_user_id) && <span className="ml-2 rounded-full bg-secondary px-2 py-0.5 font-dot text-sm">Trainer</span>}
-                    </>
-                  }
-                  aside={
-                    s.check_out ? (
-                      <span className="font-dot text-2xl leading-none">{formatDuration(s.check_in, s.check_out)}</span>
-                    ) : (
-                      <span className="rounded-full bg-[var(--success)] px-3 py-1 font-dot text-sm text-black">Inside</span>
-                    )
-                  }
-                  sub={
-                    <span className="flex items-center justify-between gap-3">
-                      <span>In {formatTime(s.check_in)} · Out {s.check_out ? formatTime(s.check_out) : 'not yet'}</span>
-                      <span>{formatAgo(s.check_in)}</span>
-                    </span>
-                  }
-                />
-                {s.status === 'MANUALLY_CLOSED' && <p className="mt-2 rounded-lg bg-secondary p-3 text-sm">Auto-closed after 12 hours</p>}
-              </ListRow>
+              <ListItem
+                key={s.id}
+                avatar={<Avatar name={name} />}
+                who={name}
+                action={trainerIds.has(s.member_user_id) ? 'trainer, visited' : 'visited'}
+                aside={
+                  s.check_out ? (
+                    <span className="font-dot text-2xl leading-none">{formatDuration(s.check_in, s.check_out)}</span>
+                  ) : (
+                    <span className="rounded-full bg-[var(--success)] px-3 py-1 font-dot text-sm text-black">Inside</span>
+                  )
+                }
+                date={`In ${formatTime(s.check_in)} · Out ${s.check_out ? formatTime(s.check_out) : 'not yet'}`}
+                ago={formatAgo(s.check_in)}
+                content={s.status === 'MANUALLY_CLOSED' ? 'Auto-closed after 12 hours' : undefined}
+              />
             )
           })}
         </ListCard>
@@ -74,20 +68,25 @@ function EventLog() {
     <QueryList query={query} emptyTitle="No fingerprint events yet">
       {(rows) => (
         <ListCard>
-          {rows.map((e) => (
-            <ListRow key={e.id}>
-              <RowHead
-                title={`${e.event_type === 'ENTRY' ? 'IN' : 'OUT'} · ${e.member_name ?? e.member_email ?? `Fingerprint ${e.device_member_identifier}`}`}
+          {rows.map((e) => {
+            const name = e.member_name ?? e.member_email ?? `Fingerprint ${e.device_member_identifier}`
+            return (
+              <ListItem
+                key={e.id}
+                avatar={e.member_name || e.member_email ? <Avatar name={name} /> : <Avatar><Fingerprint size={22} /></Avatar>}
+                who={name}
+                action={e.event_type === 'ENTRY' ? 'tapped in' : 'tapped out'}
                 aside={
                   <span className={`rounded-full px-3 py-1 font-dot text-sm ${e.processing_status === 'REJECTED' ? 'bg-tile-sand text-tile-sand-fg' : 'bg-secondary'}`}>
                     {e.processing_status === 'PROCESSED' ? 'Recorded' : e.processing_status === 'REJECTED' ? 'Rejected' : 'Received'}
                   </span>
                 }
-                sub={`${formatDateTime(e.device_timestamp)} · ${e.device_name} · ID ${e.device_member_identifier}`}
+                date={`${formatDateTime(e.device_timestamp)} · ${e.device_name} · ID ${e.device_member_identifier}`}
+                ago={formatAgo(e.device_timestamp)}
+                content={e.rejection_reason ? (REASON[e.rejection_reason] ?? e.rejection_reason) : undefined}
               />
-              {e.rejection_reason && <p className="mt-2 rounded-lg bg-secondary p-3 text-sm">{REASON[e.rejection_reason] ?? e.rejection_reason}</p>}
-            </ListRow>
-          ))}
+            )
+          })}
         </ListCard>
       )}
     </QueryList>

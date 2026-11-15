@@ -151,6 +151,18 @@ export function useMarkRead() {
   })
 }
 
+export function useMarkAllRead() {
+  const userId = useUserId()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('user_id', userId).is('read_at', null)
+      if (error) throw error
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['member', userId, 'notifications'] }),
+  })
+}
+
 // ---- Own profile (read-only in the app; contact changes go through the front desk) ----
 export function useMyProfile() {
   const userId = useUserId()
