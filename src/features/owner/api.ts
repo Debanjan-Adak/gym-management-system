@@ -489,3 +489,74 @@ export function useLinkFingerprintNow() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['owner'] }),
   })
 }
+
+// ---- Analytics (owner-only database functions; they refuse anyone else) ----
+
+export type Grain = 'day' | 'week' | 'month' | 'year'
+
+/** Average members inside per hour of the day (Indian time) over the last N days. */
+export function useUtilization(days = 30) {
+  return useQuery({
+    queryKey: ['owner', 'utilization', days],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('owner_utilization', { p_days: days })
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+export function useGymAvgVisit(days = 30) {
+  return useQuery({
+    queryKey: ['owner', 'avg-visit', days],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('owner_gym_avg_visit', { p_days: days })
+      if (error) throw error
+      return data[0] ?? null
+    },
+  })
+}
+
+export function useVisitStats(days = 30) {
+  return useQuery({
+    queryKey: ['owner', 'visit-stats', days],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('owner_visit_stats', { p_days: days })
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+export function useRevenueSeries(grain: Grain, periods = 12) {
+  return useQuery({
+    queryKey: ['owner', 'revenue-series', grain, periods],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('owner_revenue_series', { p_grain: grain, p_periods: periods })
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+export function useMovement(grain: Grain, periods = 12) {
+  return useQuery({
+    queryKey: ['owner', 'movement', grain, periods],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('owner_membership_movement', { p_grain: grain, p_periods: periods })
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+export function useTrainerStats(days = 30) {
+  return useQuery({
+    queryKey: ['owner', 'trainer-stats', days],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('owner_trainer_stats', { p_days: days })
+      if (error) throw error
+      return data
+    },
+  })
+}

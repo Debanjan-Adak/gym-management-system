@@ -1,0 +1,59 @@
+import { CaretDown } from '@phosphor-icons/react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+
+export type Option<T extends string> = { value: T; label: string }
+
+/** A styled dropdown: a quiet button with a caret, and a dark list that opens under it. */
+export function Dropdown<T extends string>({
+  value, options, onChange, label, align = 'left', children,
+}: { value: T; options: Option<T>[]; onChange: (v: T) => void; label: string; align?: 'left' | 'right'; children?: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  const current = options.find((o) => o.value === value)
+
+  useEffect(() => {
+    if (!open) return
+    const away = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false)
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    document.addEventListener('mousedown', away)
+    document.addEventListener('keydown', esc)
+    return () => {
+      document.removeEventListener('mousedown', away)
+      document.removeEventListener('keydown', esc)
+    }
+  }, [open])
+
+  return (
+    <div ref={box} className="relative inline-block">
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={`${label}: ${current?.label ?? ''}`}
+        onClick={() => setOpen((o) => !o)}
+        className="inline-flex h-9 items-center gap-1.5 rounded-full text-base font-extrabold"
+      >
+        {children ?? current?.label}
+        <CaretDown size={16} weight="bold" aria-hidden="true" className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <ul role="listbox" aria-label={label} className={`absolute top-full z-30 mt-1 min-w-36 rounded-2xl bg-black p-1.5 shadow-[0_12px_32px_rgb(0_0_0/0.5)] ${align === 'right' ? 'right-0' : 'left-0'}`}>
+          {options.map((o) => {
+            const on = o.value === value
+            return (
+              <li
+                key={o.value}
+                role="option"
+                aria-selected={on}
+                onClick={() => { onChange(o.value); setOpen(false) }}
+                className={`flex h-11 cursor-pointer items-center whitespace-nowrap rounded-xl px-3 text-sm font-semibold ${on ? 'bg-accent text-black' : 'text-white hover:bg-white/15'}`}
+              >
+                {o.label}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
+  )
+}
