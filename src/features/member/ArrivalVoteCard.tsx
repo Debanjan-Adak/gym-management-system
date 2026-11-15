@@ -41,7 +41,7 @@ export function ArrivalVoteCard() {
   const planned = vote?.status === 'PLANNED'
 
   return (
-    <section className="tile-hero flex flex-col justify-between rounded-[var(--radius-lg)] bg-accent p-4 text-accent-foreground lg:p-5">
+    <section className="tile-hero flex flex-col rounded-[var(--radius-lg)] bg-accent p-4 text-accent-foreground lg:p-5">
       <p className="text-base font-extrabold">{planned ? "You're coming today" : 'Coming today?'}</p>
 
       {planned && !editing ? (
@@ -50,12 +50,12 @@ export function ArrivalVoteCard() {
             {display(hhmmFmt.format(new Date(vote.expected_at))).clock}
             <span className="ml-2 text-2xl">{display(hhmmFmt.format(new Date(vote.expected_at))).meridiem}</span>
           </p>
-          <div className="mt-4 flex flex-col gap-2">
-            <button onClick={() => setEditing(true)} className="rounded-full bg-black px-4 text-sm font-semibold text-white">Change</button>
+          <div className="mt-auto flex flex-col gap-2 pt-4">
+            <button onClick={() => setEditing(true)} className="h-12 rounded-full bg-black px-4 text-sm font-semibold text-white">Change</button>
             <button
               disabled={setVote.isPending}
               onClick={() => setVote.mutate({ existingId: vote.id, status: 'CANCELLED', time: hhmmFmt.format(new Date(vote.expected_at)) })}
-              className="rounded-full border border-black px-4 text-sm font-semibold"
+              className="h-12 rounded-full border-2 border-black px-4 text-sm font-semibold"
             >
               Cancel
             </button>
@@ -63,16 +63,17 @@ export function ArrivalVoteCard() {
         </>
       ) : (
         <form
-          className="mt-3 flex flex-col gap-2"
+          className="flex flex-1 flex-col"
           onSubmit={(e) => {
             e.preventDefault()
             setVote.mutate({ existingId: vote?.id, status: 'PLANNED', time }, { onSuccess: () => setEditing(false) })
           }}
         >
-          <p className="font-dot text-4xl leading-none lg:text-5xl" aria-live="polite">
+          <p className="mt-3 font-dot text-4xl leading-none lg:text-5xl" aria-live="polite">
             {display(time).clock}
             <span className="ml-2 text-2xl">{display(time).meridiem}</span>
           </p>
+          <div className="mt-auto flex flex-col gap-2 pt-4">
           <div role="group" aria-label="Expected arrival time" className="grid grid-cols-2 gap-2">
             <button type="button" aria-label="15 minutes earlier" onClick={() => setTime((t) => shift(t, -15))} className="grid h-12 place-items-center rounded-full border-2 border-black hover:bg-black/10">
               <Minus size={22} weight="bold" aria-hidden="true" />
@@ -81,9 +82,10 @@ export function ArrivalVoteCard() {
               <Plus size={22} weight="bold" aria-hidden="true" />
             </button>
           </div>
-          <button type="submit" disabled={setVote.isPending} className="rounded-full bg-black px-4 text-sm font-semibold text-white disabled:opacity-50">
+          <button type="submit" disabled={setVote.isPending} className="h-12 rounded-full bg-black px-4 text-sm font-semibold text-white disabled:opacity-50">
             {setVote.isPending ? 'Saving…' : "I'm coming"}
           </button>
+          </div>
         </form>
       )}
 
