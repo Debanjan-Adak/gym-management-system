@@ -129,6 +129,8 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 | `supabase/migrations/20261114230000_owner_delete_complaint.sql` | Owner-only function that permanently deletes a complaint and logs it |
 | `supabase/migrations/20261115100000_community_posts.sql` | Functions to create, review and delete community posts, plus the feed and "my posts" (the posts screens are not built yet) |
 | `supabase/migrations/20261115103000_realtime_attendance_sessions.sql` | Sends check-ins and check-outs to the app instantly |
+| `supabase/migrations/20261115190000_staff_member_search.sql` | Front-desk member lookup (name, email or phone), staff only, 50 rows at most, with each member's current membership and whether they are inside |
+| `supabase/migrations/20261115180000_membership_and_payments.sql` | Memberships and payments: sell or renew with the payment in one step (safe against double taps), freeze (1 to 30 days, extends the end date by the days actually frozen and pushes back a scheduled renewal), resume, cancel, refunds (staff request, the owner confirms, never more than the payment), a staff money summary, and a daily job at 00:05 Indian time that ends scheduled freezes, expires finished memberships, starts scheduled ones and sends a renewal reminder 3 days before the end. Tested as staff and refused for a member |
 | `supabase/migrations/20261115160000_equipment_costs.sql` | A table of equipment costs the owner enters (maintenance, repair, parts, purchase, other), owner-only add, edit and delete functions that write the audit log, and the revenue function now counts these costs. Also grants owners read access to this table and to the trainer cut table (rows are still limited to owners by policy) |
 | `supabase/migrations/20261115140000_owner_analytics_and_trainer_fees.sql` | Repair cost on equipment issues, a personal-training fee per trainer-client, the owner's cut per trainer, and owner-only functions for busy hours, visit stats, revenue, new vs renewed vs churned members and trainer stats. Each checks the OWNER role itself and was tested as refused for a member |
 | `supabase/migrations/20261115120000_fingerprint_id_reservations.sql` | Hands out fingerprint IDs for new registrations from a counter that never repeats a number, tracks whether the finger was enrolled, and links it to the member when the account is created |
@@ -175,6 +177,8 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 | `components/shared/OfflineBanner.tsx` | The "You are offline" bar |
 | `components/shared/GestureShell.tsx` | Swipe left to go back, pull down to refresh |
 | `components/shared/FilterTabs.tsx` | Small All/Unread style tab switch with counts in the dot font |
+| `features/staff/staff-api.ts`, `MembershipPanel.tsx`, `PaymentsPanel.tsx` | Shared by the owner and reception: sell or renew, freeze, resume, cancel, payments and refunds |
+| `features/reception/` | The reception area: layout, desk and pages, data hooks |
 | `components/shared/Dropdown.tsx` | The styled dropdown used for periods, sorting and the revenue range |
 | `components/shared/ListCard.tsx` | The one list style: a bordered card with an optional header (title, icon actions, tabs), dashed dividers, initials avatars and the name / action / target row |
 | `components/shared/Figure.tsx` | The big number of a tile: one cap size, shrinks to fit the tile, fixed-height zone so tiles share a baseline |
@@ -417,7 +421,7 @@ There is no public sign-up. Membership is by invitation only.
 | `/owner` | Redirects to `/owner/dashboard` |
 | `/owner/dashboard` | Overview of the whole gym |
 | `/owner/members` | Members with visit stats, sorting and filters |
-| `/owner/members/:id` | One member: days they come, weekly calendar of visits |
+| `/owner/members/:id` | One member: sell or renew, freeze, cancel, payments and refunds, days they come, weekly calendar of visits |
 | `/owner/trainers` | Trainers: clients, renewals, revenue, fees and your cut |
 | `/owner/notifications` | The owner's own notifications |
 | `/owner/payments` | Transactions, new vs renewed vs churned members, repairs, net, CSV export |
@@ -548,7 +552,17 @@ Owners log in on the same `/login` page and land on `/owner/dashboard`. The bott
 - **Gym settings:** shows capacity, time zone and currency. The **capacity** box (1 to 10,000) with **Set capacity** or **Update capacity** saves it; this also creates the settings row the first time. Once set, members see a busy level (Quiet, Moderate, Busy, Full). If it has never been set, the screen says so. Time zone and currency are display only.
 - **Account:** the change-password form.
 
-### Trainer and Reception placeholders
+### Reception (`/reception`, requires an active RECEPTIONIST role)
+Phones get an icon-only bottom bar (Desk, Members, Registrations, Payments, More); PC gets the left rail. A receptionist who logs in lands on the Desk.
+- **Desk:** live count of people in the gym, memberships ending in the next 7 days, and new-member requests to review. Below is the list of members whose plan ends in 7 days; tap one to open them.
+- **Members:** search by name, email or phone. Each row shows their plan status (Active, Frozen, Starts soon, Expired, No plan) and a note if they are in the gym.
+- **A member's page:** **Sell or renew** (choose a plan, optional discount, payment method, reference or UTR, note; shows the amount to collect; **Record payment** saves the payment and starts the membership in one step, and the member gets a notification; a renewal starts the day after the current plan ends). **Memberships** list with **Freeze** (3 to 30 days), **Resume now** and **Cancel membership** (asks for a reason and warns it cannot be undone). **Payments** list with **Refund** (amount and reason; the owner has to confirm it before it counts, and a refund can never exceed what was paid).
+- **Registrations:** the same review screen the owner uses.
+- **Payments:** money taken, by payment method, for Today, the last 7 days or the last 30 days, with refunds taken off.
+- **More:** change password and log out. **Notifications:** the receptionist's own inbox.
+- The owner has the same sell, renew, freeze, cancel and refund tools on a member's page, and is the one who confirms or declines refunds there.
+
+### Trainer placeholder
 Show who is signed in, a **Change password** form and a **Log out** button. The rest of those areas is not built yet.
 
 ## Cross-cutting behaviour
