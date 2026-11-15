@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { Field, primaryBtn, SelectField } from '@/components/shared/Field'
+import { ListCard, ListRow, RowHead } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { appUrl } from '@/lib/app-url'
 import { formatDateTime } from '@/lib/format'
@@ -92,17 +93,17 @@ export default function InvitationsPage() {
       <h2 className="mb-3 mt-8 text-xl font-bold">Recent invitations</h2>
       <QueryList query={list} emptyTitle="No invitations yet">
         {(rows) => (
-          <ul className="flex flex-col gap-[var(--tile-gap)] pc-list">
+          <ListCard>
             {rows.map((i) => (
-              <li key={i.id} className="flex items-center justify-between gap-3 rounded-[var(--radius-lg)] border bg-card p-4">
-                <div className="min-w-0">
-                  <p className="truncate font-semibold">{i.intended_name}</p>
-                  <p className="text-xs text-muted-foreground">Expires {formatDateTime(i.expires_at)}</p>
-                </div>
-                <span className="shrink-0 rounded-full bg-secondary px-3 py-1 font-dot text-sm">{STATUS[i.status] ?? i.status}</span>
-              </li>
+              <ListRow key={i.id}>
+                <RowHead
+                  title={i.intended_name}
+                  aside={<span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{STATUS[i.status] ?? i.status}</span>}
+                  sub={`Expires ${formatDateTime(i.expires_at)}`}
+                />
+              </ListRow>
             ))}
-          </ul>
+          </ListCard>
         )}
       </QueryList>
     </>

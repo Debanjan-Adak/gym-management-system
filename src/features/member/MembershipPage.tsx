@@ -1,3 +1,4 @@
+import { ListCard, ListRow, RowHead } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { formatDate, formatINR } from '@/lib/format'
 import { useMyPayments } from './api'
@@ -13,19 +14,17 @@ export default function MembershipPage() {
       <h2 className="mb-3 mt-8 text-xl font-bold">Payments</h2>
       <QueryList query={payments} emptyTitle="No payments recorded yet">
         {(rows) => (
-          <ul className="flex flex-col gap-[var(--tile-gap)] pc-list">
+          <ListCard>
             {rows.map((p) => (
-              <li key={p.id} className="cv-auto flex items-center justify-between rounded-[var(--radius-lg)] border bg-card p-4">
-                <div>
-                  <p className="font-semibold">{formatINR(p.amount)}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {p.payment_method.replace('_', ' ')} · {formatDate(p.paid_at ?? p.created_at)}
-                  </p>
-                </div>
-                <span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{p.status === 'SUCCESS' ? 'Paid' : p.status === 'PENDING' ? 'Pending' : 'Failed'}</span>
-              </li>
+              <ListRow key={p.id}>
+                <RowHead
+                  title={<span className="font-dot text-2xl leading-none">{formatINR(p.amount)}</span>}
+                  aside={<span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{p.status === 'SUCCESS' ? 'Paid' : p.status === 'PENDING' ? 'Pending' : 'Failed'}</span>}
+                  sub={`${p.payment_method.replace('_', ' ').toLowerCase()} · ${formatDate(p.paid_at ?? p.created_at)}`}
+                />
+              </ListRow>
             ))}
-          </ul>
+          </ListCard>
         )}
       </QueryList>
     </>

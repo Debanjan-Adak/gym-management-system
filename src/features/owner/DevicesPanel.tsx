@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { ListCard, ListRow, RowHead } from '@/components/shared/ListCard'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -113,17 +114,19 @@ function Mappings() {
         <button type="submit" disabled={setMapping.isPending} className={primaryBtn}>{setMapping.isPending ? 'Saving…' : 'Link fingerprint'}</button>
       </form>
 
-      <ul className="mt-4 flex flex-col gap-2">
-        {(mappings.data ?? []).filter((m) => m.is_active).map((m) => (
-          <li key={m.id} className="flex items-center justify-between gap-3 rounded-md border p-3 text-sm">
-            <span className="min-w-0 truncate">
-              <span className="font-semibold">{m.device_member_identifier}</span> → {m.member_name ?? m.member_email} <span className="text-xs text-muted-foreground">({m.device_name})</span>
-            </span>
-            <button type="button" disabled={revoke.isPending} onClick={() => revoke.mutate(m.id)} className="shrink-0 rounded-full border px-4 text-xs">Remove</button>
-          </li>
-        ))}
-        {mappings.data && mappings.data.filter((m) => m.is_active).length === 0 && <li className="text-sm text-muted-foreground">No fingerprints linked yet.</li>}
-      </ul>
+      <div className="mt-4">
+        <ListCard empty={mappings.data && mappings.data.filter((m) => m.is_active).length === 0 ? 'No fingerprints linked yet' : undefined}>
+          {(mappings.data ?? []).filter((m) => m.is_active).map((m) => (
+            <ListRow key={m.id}>
+              <RowHead
+                title={<><span className="font-dot text-xl">{m.device_member_identifier}</span> → {m.member_name ?? m.member_email}</>}
+                aside={<button type="button" disabled={revoke.isPending} onClick={() => revoke.mutate(m.id)} className="h-10 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10">Remove</button>}
+                sub={m.device_name}
+              />
+            </ListRow>
+          ))}
+        </ListCard>
+      </div>
     </section>
   )
 }
@@ -141,19 +144,17 @@ export function DevicesPanel() {
         ) : devices.data.length === 0 ? (
           <p className="text-sm text-muted-foreground">No devices registered yet.</p>
         ) : (
-          <ul className="flex flex-col gap-2">
+          <ListCard>
             {devices.data.map((d) => (
-              <li key={d.id} className={card}>
-                <div className="flex items-start justify-between gap-3">
-                  <p className="font-semibold">{d.device_name}</p>
-                  <span className="shrink-0 rounded-full bg-secondary px-3 py-1 font-dot text-sm">{d.status.toLowerCase()}</span>
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  ID {d.device_identifier} · {d.last_heartbeat_at ? `last seen ${formatDateTime(d.last_heartbeat_at)}` : 'never connected'} · last event #{d.last_sequence_number}
-                </p>
-              </li>
+              <ListRow key={d.id}>
+                <RowHead
+                  title={d.device_name}
+                  aside={<span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{d.status.toLowerCase()}</span>}
+                  sub={`ID ${d.device_identifier} · ${d.last_heartbeat_at ? `last seen ${formatDateTime(d.last_heartbeat_at)}` : 'never connected'} · last event #${d.last_sequence_number}`}
+                />
+              </ListRow>
             ))}
-          </ul>
+          </ListCard>
         )}
       </section>
 

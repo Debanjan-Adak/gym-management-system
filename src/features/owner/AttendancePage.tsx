@@ -1,6 +1,7 @@
 import { useState } from 'react'
+import { ListCard, ListRow, RowHead } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
-import { formatDateTime, formatDuration, formatTime } from '@/lib/format'
+import { formatAgo, formatDateTime, formatDuration, formatTime } from '@/lib/format'
 import { useOccupancy, useTrainersPresent } from '../member/api'
 import { useDirectory, useEventLog, useSessions, useStaff } from './api'
 import { DevicesPanel } from './DevicesPanel'
@@ -31,30 +32,37 @@ function Sessions() {
   return (
     <QueryList query={query} emptyTitle="No visits recorded yet">
       {(rows) => (
-        <ul className="flex flex-col gap-[var(--tile-gap)] pc-list">
+        <ListCard>
           {rows.map((s) => {
             const p = directory.data?.get(s.member_user_id)
             return (
-              <li key={s.id} className="cv-auto rounded-[var(--radius-lg)] border bg-card p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <p className="min-w-0 truncate font-semibold">
-                    {p?.full_name ?? p?.email ?? 'Member'}
-                    {trainerIds.has(s.member_user_id) && <span className="ml-2 rounded-full bg-secondary px-2 py-0.5 font-dot text-sm">Trainer</span>}
-                  </p>
-                  {s.check_out ? (
-                    <span className="shrink-0 rounded-full bg-secondary px-3 py-1 font-dot text-sm">{formatDuration(s.check_in, s.check_out)}</span>
-                  ) : (
-                    <span className="shrink-0 rounded-full bg-[var(--success)] px-3 py-1 text-xs font-semibold text-black">Inside</span>
-                  )}
-                </div>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {formatDateTime(s.check_in)} · In {formatTime(s.check_in)} · Out {s.check_out ? formatTime(s.check_out) : 'not yet'}
-                </p>
-                {s.status === 'MANUALLY_CLOSED' && <p className="mt-1 text-xs">Auto-closed after 12 hours</p>}
-              </li>
+              <ListRow key={s.id}>
+                <RowHead
+                  title={
+                    <>
+                      {p?.full_name ?? p?.email ?? 'Member'}
+                      {trainerIds.has(s.member_user_id) && <span className="ml-2 rounded-full bg-secondary px-2 py-0.5 font-dot text-sm">Trainer</span>}
+                    </>
+                  }
+                  aside={
+                    s.check_out ? (
+                      <span className="font-dot text-2xl leading-none">{formatDuration(s.check_in, s.check_out)}</span>
+                    ) : (
+                      <span className="rounded-full bg-[var(--success)] px-3 py-1 font-dot text-sm text-black">Inside</span>
+                    )
+                  }
+                  sub={
+                    <span className="flex items-center justify-between gap-3">
+                      <span>In {formatTime(s.check_in)} · Out {s.check_out ? formatTime(s.check_out) : 'not yet'}</span>
+                      <span>{formatAgo(s.check_in)}</span>
+                    </span>
+                  }
+                />
+                {s.status === 'MANUALLY_CLOSED' && <p className="mt-2 rounded-lg bg-secondary p-3 text-sm">Auto-closed after 12 hours</p>}
+              </ListRow>
             )
           })}
-        </ul>
+        </ListCard>
       )}
     </QueryList>
   )
@@ -65,24 +73,22 @@ function EventLog() {
   return (
     <QueryList query={query} emptyTitle="No fingerprint events yet">
       {(rows) => (
-        <ul className="flex flex-col gap-[var(--tile-gap)] pc-list">
+        <ListCard>
           {rows.map((e) => (
-            <li key={e.id} className="cv-auto rounded-[var(--radius-lg)] border bg-card p-4">
-              <div className="flex items-start justify-between gap-3">
-                <p className="min-w-0 truncate font-semibold">
-                  {e.event_type === 'ENTRY' ? 'IN' : 'OUT'} · {e.member_name ?? e.member_email ?? `Fingerprint ${e.device_member_identifier}`}
-                </p>
-                <span className={`shrink-0 rounded-full px-3 py-1 text-xs ${e.processing_status === 'REJECTED' ? 'bg-tile-sand text-tile-sand-fg' : 'bg-secondary'}`}>
-                  {e.processing_status === 'PROCESSED' ? 'Recorded' : e.processing_status === 'REJECTED' ? 'Rejected' : 'Received'}
-                </span>
-              </div>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {formatDateTime(e.device_timestamp)} {formatTime(e.device_timestamp)} · {e.device_name} · ID {e.device_member_identifier}
-              </p>
-              {e.rejection_reason && <p className="mt-1 text-xs">{REASON[e.rejection_reason] ?? e.rejection_reason}</p>}
-            </li>
+            <ListRow key={e.id}>
+              <RowHead
+                title={`${e.event_type === 'ENTRY' ? 'IN' : 'OUT'} · ${e.member_name ?? e.member_email ?? `Fingerprint ${e.device_member_identifier}`}`}
+                aside={
+                  <span className={`rounded-full px-3 py-1 font-dot text-sm ${e.processing_status === 'REJECTED' ? 'bg-tile-sand text-tile-sand-fg' : 'bg-secondary'}`}>
+                    {e.processing_status === 'PROCESSED' ? 'Recorded' : e.processing_status === 'REJECTED' ? 'Rejected' : 'Received'}
+                  </span>
+                }
+                sub={`${formatDateTime(e.device_timestamp)} · ${e.device_name} · ID ${e.device_member_identifier}`}
+              />
+              {e.rejection_reason && <p className="mt-2 rounded-lg bg-secondary p-3 text-sm">{REASON[e.rejection_reason] ?? e.rejection_reason}</p>}
+            </ListRow>
           ))}
-        </ul>
+        </ListCard>
       )}
     </QueryList>
   )

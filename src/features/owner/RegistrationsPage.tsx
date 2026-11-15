@@ -1,5 +1,6 @@
 import { Fingerprint } from '@phosphor-icons/react'
 import { useState } from 'react'
+import { ListCard } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { formatDate } from '@/lib/format'
 import {
@@ -23,7 +24,7 @@ function RegistrationCard({ r, finger }: { r: Row; finger?: { fingerprint_id: nu
   const error = decide.isError || createAccount.isError || link.isError
 
   return (
-    <li className="rounded-[var(--radius-lg)] border bg-card p-4">
+    <li className="cv-auto py-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate font-semibold">{r.full_name}</p>
@@ -103,11 +104,11 @@ export default function RegistrationsPage() {
       <h1 className="mb-4 text-4xl font-black">Registrations</h1>
       <QueryList query={query} emptyTitle="No registration requests">
         {(rows) => (
-          <ul className="flex flex-col gap-[var(--tile-gap)] pc-list">
+          <ListCard>
             {rows.map((r) => (
               <RegistrationCard key={r.id} r={r} finger={byInvitation.get(r.invitation_id)} />
             ))}
-          </ul>
+          </ListCard>
         )}
       </QueryList>
     </>
