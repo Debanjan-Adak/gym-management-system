@@ -15,7 +15,7 @@ export default function EquipmentPage() {
                   {e.image_path && <img src={equipmentImageUrl(e.image_path)!} alt="" loading="lazy" className="size-16 shrink-0 rounded-[var(--radius-md)] object-cover" />}
                   <div className="min-w-0">
                     {e.category && <p className="text-xs text-muted-foreground">{e.category}</p>}
-                    <h2 className="text-lg font-bold">{e.name}</h2>
+                    <h2 className="text-xl font-bold">{e.name}</h2>
                     {(e.brand || e.model) && <p className="text-sm text-muted-foreground">{[e.brand, e.model].filter(Boolean).join(' ')}</p>}
                   </div>
                 </div>

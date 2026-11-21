@@ -116,7 +116,7 @@ export function RevenueReport() {
     { key: 'r', label: 'Refunds (INR)', csv: (r) => r.refunds, show: (r) => formatINR(r.refunds), num: true },
     { key: 'e', label: 'Expenses (INR)', csv: (r) => r.expenses, show: (r) => formatINR(r.expenses), num: true },
     { key: 'n', label: 'Net (INR)', csv: (r) => r.net, show: (r) => formatINR(r.net), num: true },
-    { key: 't', label: 'Target (INR)', csv: (r) => r.target, show: (r) => (r.target === null ? 'n/a' : formatINR(r.target)), num: true },
+    { key: 't', label: 'Target (INR)', csv: (r) => r.target, show: (r) => (r.target === null ? '–' : formatINR(r.target)), num: true },
   ]
   return (
     <>
@@ -141,7 +141,7 @@ export function RetentionReport() {
     { key: 's', label: 'Active at start', csv: (r) => r.active_start, num: true },
     { key: 'e', label: 'Active at end', csv: (r) => r.active_end, num: true },
     { key: 'k', label: 'Stayed', csv: (r) => r.retained, num: true },
-    { key: 'p', label: 'Stayed (%)', csv: (r) => r.retention_rate, show: (r) => (r.retention_rate === null ? 'n/a' : `${r.retention_rate}%`), num: true },
+    { key: 'p', label: 'Stayed (%)', csv: (r) => r.retention_rate, show: (r) => (r.retention_rate === null ? '–' : `${r.retention_rate}%`), num: true },
   ]
   return (
     <>

@@ -84,7 +84,7 @@ function SellForm({ memberId, plansHref }: { memberId: string; plansHref?: strin
       <input aria-label="Note" placeholder="Note (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} className={field} />
       {!validOff && <p role="alert" className="text-sm text-[var(--danger)]">The discount cannot be more than the plan price.</p>}
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">To collect <span className="ml-1 font-dot text-2xl leading-none text-foreground">{plan ? formatINR(total) : 'n/a'}</span></p>
+        <p className="text-sm text-muted-foreground">To collect <span className="ml-1 font-semibold text-foreground">{plan ? formatINR(total) : '–'}</span></p>
         <button type="submit" disabled={!plan || !validOff || sell.isPending} className={`${btn} bg-accent text-accent-foreground`}>
           {sell.isPending ? 'Saving…' : 'Record payment'}
         </button>
@@ -181,7 +181,7 @@ export function MembershipPanel({ memberId, plansHref }: { memberId: string; pla
               avatar={<Avatar><IdentificationCard size={22} /></Avatar>}
               who={s.plan_name_snapshot}
               action={STATUS[s.status] ?? s.status}
-              aside={<span className="font-dot text-2xl leading-none">{formatINR(Number(s.final_amount ?? 0))}</span>}
+              aside={<span className="font-dot text-xl leading-none">{formatINR(Number(s.final_amount ?? 0))}</span>}
               date={`${dateOf(s.start_date)} to ${dateOf(s.end_date)}`}
               content={s.notes}
             >

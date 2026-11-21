@@ -90,7 +90,7 @@ function TargetForm({ month, current }: { month: string; current: number | null 
     >
       <label className="flex min-w-40 flex-1 flex-col gap-1.5 text-sm text-muted-foreground">
         Monthly target from {monthLong(month)} (₹)
-        <input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className="h-12 rounded-md border border-[var(--border-strong)] bg-background px-3 font-dot text-lg text-foreground" />
+        <input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className="h-12 rounded-md border border-[var(--border-strong)] bg-background px-3 font-dot text-xl text-foreground" />
       </label>
       <button type="submit" disabled={!valid || save.isPending || n === current} className="h-12 rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground disabled:opacity-50">
         {save.isPending ? 'Saving…' : 'Save target'}
@@ -198,7 +198,7 @@ export function ProfitChart({ months = 12 }: { months?: number }) {
                 <th className="py-1 text-right font-medium">Net</th>
               </tr>
             </thead>
-            <tbody className="font-dot">
+            <tbody className="tabular-nums">
               {[...rows].reverse().map((r) => (
                 <tr key={r.month} className="border-t border-dashed border-border">
                   <td className="py-1.5 font-sans">{monthLong(r.month)}</td>

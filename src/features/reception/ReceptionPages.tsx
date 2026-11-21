@@ -154,7 +154,7 @@ export function ReceptionMembersPage() {
                   avatar={<Avatar name={m.full_name ?? m.email} />}
                   who={m.full_name ?? m.email ?? 'Member'}
                   action={m.inside ? 'is in the gym' : undefined}
-                  aside={<span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{m.sub_status ? (SUB[m.sub_status] ?? m.sub_status) : 'No plan'}</span>}
+                  aside={<span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{m.sub_status ? (SUB[m.sub_status] ?? m.sub_status) : 'No plan'}</span>}
                   date={m.sub_plan && m.sub_end ? `${m.sub_plan} · ends ${dateOf(m.sub_end)}` : (m.phone ?? m.email)}
                 />
               ))}
@@ -175,7 +175,7 @@ export function ReceptionMemberPage() {
     <>
       <h1 className="text-4xl font-black">{me?.full_name ?? me?.email ?? 'Member'}</h1>
       <p className="mb-4 mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-        {me && <span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm text-foreground">{classLabel(me)}</span>}
+        {me && <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-foreground">{classLabel(me)}</span>}
         {me?.email}
       </p>
       {me && <div className="mb-4"><ContactButtons phone={me.phone} /></div>}
@@ -204,7 +204,7 @@ export function ReceptionPaymentsPage() {
   const total = (q.data ?? []).reduce((s, r) => s + Number(r.net), 0)
   return (
     <>
-      <h1 className="mb-2 text-4xl font-black">Payments</h1>
+      <h1 className="mb-4 text-4xl font-black">Payments</h1>
       <div className="mb-4">
         <Dropdown label="Period" value={range} options={[...RANGES]} onChange={setRange} />
       </div>
@@ -220,7 +220,7 @@ export function ReceptionPaymentsPage() {
                 avatar={<Avatar name={r.payment_method.replace('_', ' ')} />}
                 who={r.payment_method.replace('_', ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase())}
                 action={`${r.payments} ${r.payments === 1 ? 'payment' : 'payments'}`}
-                aside={<span className="font-dot text-2xl leading-none">{formatINR(Number(r.net))}</span>}
+                aside={<span className="font-dot text-xl leading-none">{formatINR(Number(r.net))}</span>}
                 date={`Collected ${formatINR(Number(r.collected))}${Number(r.refunded) > 0 ? ` · refunded ${formatINR(Number(r.refunded))}` : ''}`}
               />
             ))}
@@ -237,7 +237,7 @@ export function ReceptionPaymentsPage() {
               who={p.name}
               action="paid"
               target={<span className="font-dot text-xl leading-none">{formatINR(Number(p.amount))}</span>}
-              aside={<span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{p.status === 'SUCCESS' ? 'Paid' : p.status === 'PENDING' ? 'Pending' : 'Failed'}</span>}
+              aside={<span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{p.status === 'SUCCESS' ? 'Paid' : p.status === 'PENDING' ? 'Pending' : 'Failed'}</span>}
               date={`${formatDate(p.paid_at ?? p.created_at)} · ${p.payment_method.replace('_', ' ').toLowerCase()}`}
               ago={formatAgo(p.paid_at ?? p.created_at)}
             />

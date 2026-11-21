@@ -34,7 +34,7 @@ export function WeekCalendar({ weekStart, visits, onPrev, onNext, canNext }: {
     <section aria-label="Weekly visits" className="rounded-[var(--radius-lg)] border bg-card p-3 lg:p-5">
       <div className="mb-3 flex items-center justify-between gap-2">
         <button type="button" onClick={onPrev} aria-label="Previous week" className="h-10 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10">Earlier</button>
-        <p className="font-dot text-lg leading-none">{range}</p>
+        <p className="tabular-nums">{range}</p>
         <button type="button" onClick={onNext} disabled={!canNext} aria-label="Next week" className="h-10 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-40">Later</button>
       </div>
 
@@ -46,14 +46,14 @@ export function WeekCalendar({ weekStart, visits, onPrev, onNext, canNext }: {
             <div key={d} className={`pb-2 text-center ${d === today ? 'text-accent' : ''}`}>
               <p className="text-xs text-muted-foreground">{DAY_LETTERS[i]}</p>
               <p className="font-dot text-xl leading-none">{Number(d.slice(8))}</p>
-              {n > 1 && <p className="mt-1 font-dot text-xs leading-none text-accent">x{n}</p>}
+              {n > 1 && <p className="mt-1 text-xs font-semibold leading-none text-accent">x{n}</p>}
             </div>
           )
         })}
 
         <div className="relative" style={{ height: hours.length * HOUR_H }} aria-hidden="true">
           {hours.map((h, i) => (
-            <span key={h} className="absolute right-1 -translate-y-1/2 font-dot text-[10px] leading-none text-muted-foreground" style={{ top: i * HOUR_H }}>{label(h)}</span>
+            <span key={h} className="absolute right-1 -translate-y-1/2 text-[10px] leading-none text-muted-foreground tabular-nums" style={{ top: i * HOUR_H }}>{label(h)}</span>
           ))}
         </div>
         {days.map((d) => (
@@ -68,7 +68,7 @@ export function WeekCalendar({ weekStart, visits, onPrev, onNext, canNext }: {
                 <div
                   key={b.id}
                   title={`${clock12(b.start)} to ${b.open ? 'now' : clock12(b.end)}`}
-                  className={`absolute inset-x-0.5 overflow-hidden rounded-md px-0.5 font-dot text-[10px] leading-tight text-black ${b.open ? 'bg-[var(--success)]' : 'bg-accent'}`}
+                  className={`absolute inset-x-0.5 overflow-hidden rounded-md px-0.5 text-[10px] font-medium leading-tight text-black ${b.open ? 'bg-[var(--success)]' : 'bg-accent'}`}
                   style={{ top, height }}
                 >
                   {height >= 16 ? clock12(b.start).replace(' ', '') : null}

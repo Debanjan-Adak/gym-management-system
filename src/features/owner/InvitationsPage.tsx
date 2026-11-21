@@ -98,7 +98,7 @@ export default function InvitationsPage() {
               <ListRow key={i.id}>
                 <RowHead
                   title={i.intended_name}
-                  aside={<span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{STATUS[i.status] ?? i.status}</span>}
+                  aside={<span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{STATUS[i.status] ?? i.status}</span>}
                   sub={`Expires ${formatDateTime(i.expires_at)}`}
                 />
               </ListRow>

@@ -99,7 +99,7 @@ export function InvoicesPanel({ memberId, owner = false, printBase }: { memberId
         <ListCard
           title="Bills"
           actions={!creating && <button type="button" onClick={() => setCreating(true)} className={small}>New bill</button>}
-          tabs={owed > 0 ? <p className="text-sm text-muted-foreground">Left to pay <span className="ml-1 font-dot text-2xl leading-none text-foreground">{formatINR(owed)}</span></p> : undefined}
+          tabs={owed > 0 ? <p className="text-sm text-muted-foreground">Left to pay <span className="ml-1 font-semibold text-foreground">{formatINR(owed)}</span></p> : undefined}
           empty={bills.data.length === 0 ? 'No bills yet' : undefined}
         >
           {bills.data.map((b) => {
@@ -112,7 +112,7 @@ export function InvoicesPanel({ memberId, owner = false, printBase }: { memberId
                 who={b.invoice_number}
                 action={STATUS[b.status] ?? b.status}
                 target={kinds}
-                aside={<span className="font-dot text-2xl leading-none">{formatINR(Number(b.total))}</span>}
+                aside={<span className="font-dot text-xl leading-none">{formatINR(Number(b.total))}</span>}
                 date={b.status === 'DUE' ? `Pay by ${dateOf(b.due_on)}` : dateOf(b.issued_on)}
                 content={b.status === 'DUE' && Number(b.amount_paid) > 0 ? `Paid ${formatINR(Number(b.amount_paid))}, left ${formatINR(balance)}` : b.status === 'VOID' ? b.void_reason : null}
               >

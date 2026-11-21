@@ -47,7 +47,7 @@ export function DayPicker({ today, selected, onChange, closures }: {
                 isOn ? 'border-accent bg-accent text-accent-foreground' : 'bg-background hover:bg-foreground/10'
               } ${closed ? 'line-through' : ''} disabled:cursor-not-allowed disabled:opacity-40`}
             >
-              <span className="font-dot leading-none">{Number(d.slice(8))}</span>
+              <span className="font-dot text-xl leading-none">{Number(d.slice(8))}</span>
               {d === today && <span className="mt-0.5 text-[10px] font-semibold leading-none no-underline">Today</span>}
             </button>
           )

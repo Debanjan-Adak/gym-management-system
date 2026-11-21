@@ -89,7 +89,7 @@ export function MemberGroupChips({ member }: { member: DirectoryRow }) {
   if (groups.data && groups.data.length === 0) return null
   return (
     <section aria-label="Groups" className="mb-4">
-      <h2 className="mb-2 text-base font-extrabold">Groups</h2>
+      <h2 className="mb-2 text-lg font-extrabold">Groups</h2>
       <div className="flex flex-wrap gap-2">
         {mine.map((g) => (
           <button key={g.id} type="button" disabled={drop.isPending} onClick={() => drop.mutate({ groupId: g.id, memberId: member.user_id })} aria-label={`Remove from ${g.name}`} className="h-10 rounded-full bg-foreground px-4 text-sm font-semibold text-background">

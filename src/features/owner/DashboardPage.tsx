@@ -94,7 +94,7 @@ function EquipmentTile({ open }: { open: number | null }) {
     <Link to="/owner/equipment" className={`${TILE} relative`}>
       <p className={TILE_LABEL}>Equipment</p>
       {open !== null && open > 0 && (
-        <span className="absolute right-4 top-4 grid size-6 place-items-center rounded-full bg-accent font-dot text-sm text-black" aria-label={`${open} open issues`}>!</span>
+        <span className="absolute right-4 top-4 grid size-6 place-items-center rounded-full bg-accent text-sm font-bold text-black" aria-label={`${open} open issues`}>!</span>
       )}
       <div className="mt-auto flex h-[5.5rem] items-end pt-4 lg:h-[7rem]">
         <Barbell size={64} weight="regular" aria-hidden="true" />

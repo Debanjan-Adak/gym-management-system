@@ -74,7 +74,7 @@ export function TrainerClients() {
                 avatar={<Avatar name={c.full_name ?? c.email} />}
                 who={<Link to={`/trainer/clients/${c.member_user_id}`} className="underline-offset-4 hover:underline">{c.full_name ?? c.email ?? 'Client'}</Link>}
                 action={c.last_visit ? `last visited ${formatAgo(c.last_visit)}` : 'has not visited yet'}
-                aside={<span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{c.sub_status ? (SUB[c.sub_status] ?? c.sub_status) : 'No plan'}</span>}
+                aside={<span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{c.sub_status ? (SUB[c.sub_status] ?? c.sub_status) : 'No plan'}</span>}
                 date={`Client since ${c.started_on}`}
               >
                 <div className="flex flex-wrap items-center gap-2">
@@ -118,7 +118,7 @@ export function TrainerWorkouts() {
                 who={w.title ?? 'Workout'}
                 action="for"
                 target={names.get(w.member_user_id) ?? 'client'}
-                aside={<span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{statusOf(w)}</span>}
+                aside={<span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{statusOf(w)}</span>}
                 date={formatDateTime(w.session_date)}
                 content={
                   <>
@@ -223,7 +223,7 @@ export function TrainerSchedule() {
                 who={names.get(a.member_user_id) ?? 'Client'}
                 action="at"
                 target={formatTime(a.starts_at)}
-                aside={<span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{APPT[a.status] ?? a.status}</span>}
+                aside={<span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{APPT[a.status] ?? a.status}</span>}
                 date={formatDateTime(a.starts_at)}
                 ago={formatAgo(a.starts_at)}
               >

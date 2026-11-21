@@ -58,7 +58,7 @@ export default function MemberListPage() {
                   to={`/owner/members/${r.user_id}`}
                   avatar={<Avatar name={r.full_name} />}
                   who={r.full_name ?? 'Member'}
-                  aside={<span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{CLASS_LABEL[r.member_class] ?? r.member_class}</span>}
+                  aside={<span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{CLASS_LABEL[r.member_class] ?? r.member_class}</span>}
                   date={r.member_class === 'expired' && r.end_date ? `${r.plan_name} · ended ${formatDate(`${r.end_date}T00:00:00+05:30`)}` : endsText(r)}
                 />
               ))}

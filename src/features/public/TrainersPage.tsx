@@ -35,7 +35,7 @@ export default function TrainersPage() {
                   {specs.length > 0 && (
                     <ul className="mt-3 flex flex-wrap gap-2">
                       {specs.map((s) => (
-                        <li key={s} className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{s}</li>
+                        <li key={s} className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{s}</li>
                       ))}
                     </ul>
                   )}

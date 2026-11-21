@@ -132,16 +132,16 @@ export default function MembersPage() {
                     action={st?.last_visit ? `last visited ${formatAgo(st.last_visit)}` : 'has not visited yet'}
                     aside={
                       inside.has(m.user_id) ? (
-                        <span className="rounded-full bg-[var(--success)] px-3 py-1 font-dot text-sm text-black">In the gym</span>
+                        <span className="rounded-full bg-[var(--success)] px-3 py-1 text-xs font-medium text-black">In the gym</span>
                       ) : (
-                        <span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{classLabel(m)}</span>
+                        <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{classLabel(m)}</span>
                       )
                     }
                     date={m.sub_plan && m.sub_end ? `${m.sub_plan} · ends ${formatDate(`${m.sub_end}T00:00:00+05:30`)}` : 'No membership'}
                     content={st ? (
                       <>
-                        <span className="font-dot text-base">{formatMinutes(st.total_minutes)}</span> trained · <span className="font-dot text-base">{st.visits}</span> {st.visits === 1 ? 'visit' : 'visits'} on <span className="font-dot text-base">{st.days_visited}</span> {st.days_visited === 1 ? 'day' : 'days'}
-                        {st.multi_visit_days > 0 && <> · <span className="font-dot text-base">{st.multi_visit_days}</span> {st.multi_visit_days === 1 ? 'day' : 'days'} with several visits</>}
+                        <span className="font-medium tabular-nums text-foreground">{formatMinutes(st.total_minutes)}</span> trained · <span className="font-medium tabular-nums text-foreground">{st.visits}</span> {st.visits === 1 ? 'visit' : 'visits'} on <span className="font-medium tabular-nums text-foreground">{st.days_visited}</span> {st.days_visited === 1 ? 'day' : 'days'}
+                        {st.multi_visit_days > 0 && <> · <span className="font-medium tabular-nums text-foreground">{st.multi_visit_days}</span> {st.multi_visit_days === 1 ? 'day' : 'days'} with several visits</>}
                       </>
                     ) : undefined}
                   />

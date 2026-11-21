@@ -24,7 +24,7 @@ export function FilterTabs<T extends string>({
             className={`flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-3 text-sm font-medium transition-colors sm:flex-none sm:px-4 ${on ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground'}`}
           >
             <span className="truncate">{t.label}</span>
-            {t.count !== undefined && <span className="font-dot text-base leading-none">{t.count}</span>}
+            {t.count !== undefined && <span className="tabular-nums leading-none">{t.count}</span>}
           </button>
         )
       })}

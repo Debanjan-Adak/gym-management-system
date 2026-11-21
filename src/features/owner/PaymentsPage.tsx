@@ -97,7 +97,7 @@ function Payments({ range, label }: { range: Range; label: string }) {
                 who={name(p.member_user_id)}
                 action="paid"
                 target={<span className="font-dot text-xl leading-none">{formatINR(p.amount)}</span>}
-                aside={<span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{STATUS[p.status] ?? p.status}</span>}
+                aside={<span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{STATUS[p.status] ?? p.status}</span>}
                 date={`${formatDate(p.paid_at ?? p.created_at)} · ${p.payment_method.replace('_', ' ').toLowerCase()}`}
                 ago={formatAgo(p.paid_at ?? p.created_at)}
               />
@@ -134,7 +134,7 @@ function Movement({ grain }: { grain: Grain }) {
               <ListRow key={m.bucket}>
                 <RowHead
                   title={bucketLabel(m.bucket, grain)}
-                  aside={<span className="font-dot text-2xl leading-none">{m.churn_rate === null ? '–' : `${m.churn_rate}%`}</span>}
+                  aside={<span className="font-dot text-xl leading-none">{m.churn_rate === null ? '–' : `${m.churn_rate}%`}</span>}
                   sub="Churn: memberships that ended and were not renewed"
                 />
                 <dl className="mt-3 grid grid-cols-4 gap-2 text-center">
@@ -186,7 +186,7 @@ export default function PaymentsPage() {
       {tab === 'members' && <Movement grain={period.kind === 'week' ? 'week' : 'month'} />}
 
       <section className="mt-8 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
-        <h2 className="text-base font-extrabold">Profit by month</h2>
+        <h2 className="text-lg font-extrabold">Profit by month</h2>
         <p className="mb-3 text-xs text-[var(--text-faint)] lg:text-sm">Last 12 months. Net is collected minus refunds and expenses.</p>
         <ProfitChart />
       </section>

@@ -46,7 +46,7 @@ export default function MemberDetailPage() {
     <>
       <h1 className="text-4xl font-black">{person?.full_name ?? person?.email ?? 'Member'}</h1>
       <p className="mb-4 mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-        {person && <span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm text-foreground">{classLabel(person)}</span>}
+        {person && <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-foreground">{classLabel(person)}</span>}
         {person?.full_name && person.email}
       </p>
 
@@ -81,7 +81,7 @@ export default function MemberDetailPage() {
       </div>
 
       <section className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5" aria-label="Which days they come">
-        <h2 className="text-base font-extrabold">Which days they come</h2>
+        <h2 className="text-lg font-extrabold">Which days they come</h2>
         <p className="mb-3 text-xs text-[var(--text-faint)]">Visits per weekday, last 90 days</p>
         <ul className="grid grid-cols-7 gap-1.5">
           {summary.perDow.map((n, i) => (
@@ -89,7 +89,7 @@ export default function MemberDetailPage() {
               <div className="flex h-20 w-full items-end rounded-md bg-secondary lg:h-28">
                 <div className="w-full rounded-md bg-accent" style={{ height: `${(n / topDow) * 100}%` }} />
               </div>
-              <span className="font-dot text-sm leading-none">{n}</span>
+              <span className="text-sm font-medium tabular-nums leading-none">{n}</span>
               <span className="text-xs text-muted-foreground">{DAY_NAMES[i]}</span>
             </li>
           ))}
@@ -104,7 +104,7 @@ export default function MemberDetailPage() {
         canNext={weekStart < thisWeek}
       />
 
-      <h2 className="mb-3 mt-6 text-xl font-bold">Visits this week</h2>
+      <h2 className="mb-3 mt-8 text-xl font-bold">Visits this week</h2>
       <QueryList query={week} emptyTitle="No visits this week">
         {(rows) => (
           <ListCard>
@@ -112,7 +112,7 @@ export default function MemberDetailPage() {
               <ListRow key={v.id}>
                 <RowHead
                   title={formatDateTime(v.check_in)}
-                  aside={v.check_out ? <span className="font-dot text-2xl leading-none">{formatDuration(v.check_in, v.check_out)}</span> : <span className="rounded-full bg-[var(--success)] px-3 py-1 font-dot text-sm text-black">Inside now</span>}
+                  aside={v.check_out ? <span className="font-dot text-xl leading-none">{formatDuration(v.check_in, v.check_out)}</span> : <span className="rounded-full bg-[var(--success)] px-3 py-1 text-xs font-medium text-black">Inside now</span>}
                   sub={v.status === 'MANUALLY_CLOSED' ? 'Closed automatically after 12 hours' : undefined}
                 />
               </ListRow>

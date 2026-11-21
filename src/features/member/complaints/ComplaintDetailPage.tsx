@@ -37,8 +37,8 @@ export default function ComplaintDetailPage() {
   return (
     <>
       <div className="flex items-start justify-between gap-3">
-        <h1 className="text-3xl font-black">{c.title}</h1>
-        <span className="mt-2 shrink-0 rounded-full bg-secondary px-3 py-1 font-dot text-sm">{STATUS_LABEL[c.status]}</span>
+        <h1 className="min-w-0 break-words text-4xl font-black">{c.title}</h1>
+        <span className="mt-2 shrink-0 rounded-full bg-secondary px-3 py-1 text-xs font-medium">{STATUS_LABEL[c.status]}</span>
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
         {CATEGORY_LABEL[c.category]} · {formatDate(c.created_at)}

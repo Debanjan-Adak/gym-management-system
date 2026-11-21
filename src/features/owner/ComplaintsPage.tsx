@@ -26,7 +26,7 @@ export default function OwnerComplaintsPage() {
                   who={name}
                   action="sent a complaint:"
                   target={c.title}
-                  aside={<span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{STATUS_LABEL[c.status]}</span>}
+                  aside={<span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{STATUS_LABEL[c.status]}</span>}
                   date={`${CATEGORY_LABEL[c.category]} · ${VISIBILITY[c.visibility]}`}
                   ago={formatAgo(c.created_at)}
                 />

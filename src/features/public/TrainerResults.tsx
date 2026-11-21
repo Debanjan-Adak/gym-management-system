@@ -24,7 +24,7 @@ export function TrainerResults({ publicId }: { publicId: string }) {
         {data.map((r, i) => (
           <li key={i} className="flex flex-wrap justify-between gap-x-3 py-1.5">
             <span className="font-semibold">{r.label} <span className="font-normal text-muted-foreground">· {r.weeks} wk</span></span>
-            <span className="font-dot">
+            <span className="tabular-nums">
               {[
                 r.weight_change != null && `${fmt(Number(r.weight_change), 'kg')}`,
                 r.waist_change != null && `waist ${fmt(Number(r.waist_change), 'cm')}`,

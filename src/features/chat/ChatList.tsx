@@ -11,7 +11,7 @@ function StartButton({ row, base }: { row: ChatRow; base: string }) {
     <button
       disabled={open.isPending}
       onClick={() => open.mutate(row.other_user_id, { onSuccess: (id) => navigate(`${base}/${id}`) })}
-      className="h-9 w-fit rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground disabled:opacity-50"
+      className="h-10 w-fit rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground disabled:opacity-50"
     >
       {open.isPending ? 'Opening…' : 'Send a message'}
     </button>
@@ -38,7 +38,7 @@ function ChatList({ base, emptyTitle }: { base: string; emptyTitle: string }) {
                 ago={c.last_at ? formatAgo(c.last_at) : undefined}
                 aside={
                   c.unread_count > 0 ? (
-                    <span className="grid min-w-7 place-items-center rounded-full bg-accent px-2 py-0.5 font-dot text-sm text-accent-foreground" aria-label={`${c.unread_count} unread`}>
+                    <span className="grid min-w-7 place-items-center rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground" aria-label={`${c.unread_count} unread`}>
                       {c.unread_count}
                     </span>
                   ) : undefined

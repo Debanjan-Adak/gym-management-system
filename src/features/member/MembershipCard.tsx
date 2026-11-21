@@ -59,7 +59,7 @@ export function MembershipCard() {
       </div>
       <Figure value={headline} />
       <TileFoot>
-        <p className="font-dot text-base opacity-80 lg:text-xl">
+        <p className="text-xs opacity-80 lg:text-sm">
           {STATUS_TEXT[sub.status] ?? sub.status}
           {running || sub.status === 'SCHEDULED' ? ` · ${sub.status === 'SCHEDULED' ? 'starts' : 'ends'} ${formatDate(`${sub.status === 'SCHEDULED' ? sub.start_date : sub.end_date}T00:00:00+05:30`)}` : ''}
         </p>

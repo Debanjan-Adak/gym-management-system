@@ -46,7 +46,7 @@ export default function GroupsPage() {
                 key={g.id}
                 avatar={<Avatar><UsersFour size={22} /></Avatar>}
                 who={g.name}
-                aside={<span className="font-dot text-2xl leading-none">{sizes.get(g.id) ?? 0}</span>}
+                aside={<span className="font-dot text-xl leading-none">{sizes.get(g.id) ?? 0}</span>}
                 date={(sizes.get(g.id) ?? 0) === 1 ? '1 member' : `${sizes.get(g.id) ?? 0} members`}
               >
                 {editing?.id === g.id ? (

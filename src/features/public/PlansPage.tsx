@@ -14,7 +14,7 @@ export default function PlansPage() {
               <li key={p.id} className="cv-auto rounded-[var(--radius-lg)] border bg-card p-5">
                 <div className="flex items-baseline justify-between gap-4">
                   <h2 className="text-xl font-bold">{p.name}</h2>
-                  <span className="font-heading text-2xl font-black">{formatINR(p.price)}</span>
+                  <span className="font-dot text-xl leading-none">{formatINR(p.price)}</span>
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">{formatDays(p.duration_days)}</p>
                 {p.description && <p className="mt-3 text-sm">{p.description}</p>}

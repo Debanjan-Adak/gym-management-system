@@ -54,7 +54,7 @@ function FeeEditor({ linkId, fee }: { linkId: string; fee: number }) {
       }}
     >
       <label className="sr-only" htmlFor={`f-${linkId}`}>Monthly fee in rupees</label>
-      <input id={`f-${linkId}`} inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className="h-10 w-24 rounded-md border border-[var(--border-strong)] bg-background px-2 font-dot text-lg" />
+      <input id={`f-${linkId}`} inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className="h-10 w-24 rounded-md border border-[var(--border-strong)] bg-background px-2 font-dot text-xl" />
       <button type="submit" disabled={!valid || n === fee || save.isPending} className="h-10 rounded-full border px-4 text-sm font-medium disabled:opacity-40">Save</button>
     </form>
   )
@@ -122,7 +122,7 @@ function TrainerCard({ t }: { t: Trainer }) {
     <section className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
       <div className="flex items-start justify-between gap-3">
         <h2 className="text-xl font-bold">{t.display_name}</h2>
-        <span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{t.margin_percent}% cut</span>
+        <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{t.margin_percent}% cut</span>
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
@@ -152,7 +152,7 @@ export default function TrainersPage() {
   const query = useTrainerStats(Number(period))
   return (
     <>
-      <h1 className="mb-2 text-4xl font-black">Trainers</h1>
+      <h1 className="mb-4 text-4xl font-black">Trainers</h1>
       <div className="mb-4">
         <Dropdown label="Period" value={period} options={[...PERIODS]} onChange={setPeriod} />
       </div>

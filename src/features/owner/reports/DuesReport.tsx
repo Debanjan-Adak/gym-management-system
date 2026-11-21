@@ -68,7 +68,7 @@ export function DuesReport() {
         <Loading q={dues}>
           {() => (
             <>
-              {owed > 0 && <p className="text-sm text-muted-foreground">Left to collect <span className="ml-1 font-dot text-2xl leading-none text-foreground">{formatINR(owed)}</span></p>}
+              {owed > 0 && <p className="text-sm text-muted-foreground">Left to collect <span className="ml-1 font-semibold text-foreground">{formatINR(owed)}</span></p>}
               <ReportTable
                 title={tab === 'PLAN' ? 'Unpaid membership bills' : 'Unpaid personal training bills'}
                 columns={dueColumns}

@@ -120,7 +120,7 @@ function Mappings() {
           {(mappings.data ?? []).filter((m) => m.is_active).map((m) => (
             <ListRow key={m.id}>
               <RowHead
-                title={<><span className="font-dot text-xl">{m.device_member_identifier}</span> → {m.member_name ?? m.member_email}</>}
+                title={<><span className="font-semibold tabular-nums">{m.device_member_identifier}</span> → {m.member_name ?? m.member_email}</>}
                 aside={<button type="button" disabled={revoke.isPending} onClick={() => revoke.mutate(m.id)} className="h-10 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10">Remove</button>}
                 sub={m.device_name}
               />
@@ -242,7 +242,7 @@ function Queue() {
             {queue.data.map((q) => (
               <ListRow key={q.id}>
                 <RowHead
-                  title={<>{q.queue_position ? <span className="font-dot">{q.queue_position}. </span> : null}{q.display_name}</>}
+                  title={<>{q.queue_position ? <span className="tabular-nums">{q.queue_position}. </span> : null}{q.display_name}</>}
                   aside={
                     <button
                       type="button"
@@ -298,7 +298,7 @@ export function DevicesPanel() {
               <ListRow key={d.id}>
                 <RowHead
                   title={d.device_name}
-                  aside={<span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{STATUS_LABEL[d.status] ?? d.status}</span>}
+                  aside={<span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{STATUS_LABEL[d.status] ?? d.status}</span>}
                   sub={`ID ${d.device_identifier} · ${d.last_heartbeat_at ? `last seen ${formatDateTime(d.last_heartbeat_at)}` : 'never connected'} · last event #${d.last_sequence_number}`}
                 />
                 <DeviceActions id={d.id} name={d.device_name} status={d.status} />

@@ -63,7 +63,7 @@ export default function ClosuresPage() {
                 onClick={() => pick(d)}
                 aria-pressed={on}
                 aria-label={`${dayFmt.format(utc(d))}${isClosed ? ', closed' : ''}`}
-                className={`flex aspect-square min-h-11 flex-col items-center justify-center rounded-md font-dot text-lg leading-none transition-colors ${
+                className={`flex aspect-square min-h-11 flex-col items-center justify-center rounded-md font-dot text-xl leading-none transition-colors ${
                   isClosed ? 'bg-[var(--danger)] text-black' : 'bg-secondary hover:bg-foreground/10'
                 } ${on ? 'ring-2 ring-foreground' : ''} ${d === today ? 'underline underline-offset-4' : ''}`}
               >
@@ -95,7 +95,7 @@ export default function ClosuresPage() {
       )}
 
       <section aria-label="Closed days this month" className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
-        <h2 className="mb-2 text-base font-extrabold">Closed this month</h2>
+        <h2 className="mb-2 text-lg font-extrabold">Closed this month</h2>
         {closed.size === 0 ? (
           <p className="text-sm text-muted-foreground">No closed days</p>
         ) : (

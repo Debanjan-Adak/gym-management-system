@@ -10,7 +10,7 @@ import {
 } from './community-api'
 import { PostComposer } from './PostComposer'
 
-const smallBtn = 'h-9 w-fit rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50'
+const smallBtn = 'h-10 w-fit rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50'
 
 function Header({ open, onToggle, label }: { open: boolean; onToggle: () => void; label: string }) {
   return (
@@ -40,7 +40,7 @@ function PostItem({ post, staff, owner }: { post: FeedPost; staff: boolean; owne
       who={post.title}
       date={[post.author_label, when && formatDate(when)].filter(Boolean).join(' · ')}
       ago={when && formatAgo(when)}
-      aside={<span className="rounded-full bg-secondary px-3 py-1 text-xs">{TYPE_LABEL[post.post_type]}</span>}
+      aside={<span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{TYPE_LABEL[post.post_type]}</span>}
       content={post.body ? <p className="whitespace-pre-wrap">{post.body}</p> : undefined}
     >
       {post.imageUrl && <img src={post.imageUrl} alt="" loading="lazy" className="max-h-96 w-full rounded-[var(--radius-lg)] border object-cover" />}
@@ -163,7 +163,7 @@ export function MemberCommunityPage() {
             <ListRow key={p.id}>
               <RowHead
                 title={p.title}
-                aside={<span className="rounded-full bg-secondary px-3 py-1 text-xs">{STATUS_LABEL[p.status]}</span>}
+                aside={<span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{STATUS_LABEL[p.status]}</span>}
                 sub={formatDate(p.created_at)}
               />
             </ListRow>

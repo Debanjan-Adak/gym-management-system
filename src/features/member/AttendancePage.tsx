@@ -128,7 +128,7 @@ export default function AttendancePage() {
                   s.check_out ? (
                     <span className="font-dot text-xl leading-none">{formatDuration(s.check_in, s.check_out)}</span>
                   ) : (
-                    <span className="rounded-full bg-[var(--success)] px-3 py-1 font-dot text-sm text-black">Inside now</span>
+                    <span className="rounded-full bg-[var(--success)] px-3 py-1 text-xs font-medium text-black">Inside now</span>
                   )
                 }
                 date={`In ${formatTime(s.check_in)} · Out ${s.check_out ? formatTime(s.check_out) : 'not yet'}`}

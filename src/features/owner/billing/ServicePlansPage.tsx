@@ -24,7 +24,7 @@ export default function ServicePlansPage() {
                 <Link to={p.id} className="block">
                   <RowHead
                     title={p.name}
-                    aside={<span className="font-dot text-2xl leading-none">{formatINR(Number(p.price))}</span>}
+                    aside={<span className="font-dot text-xl leading-none">{formatINR(Number(p.price))}</span>}
                     sub={`${p.kind === 'PERSONAL_TRAINING' ? 'Personal training' : 'Service'} · ${p.duration_days ? formatDays(p.duration_days) : 'one time'}${p.is_active ? '' : ' · inactive'}`}
                   />
                 </Link>

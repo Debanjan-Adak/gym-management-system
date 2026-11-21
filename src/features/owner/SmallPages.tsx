@@ -8,7 +8,7 @@ import { formatDays, formatINR } from '@/lib/format'
 import { CapacityForm } from './CapacityForm'
 import { useAllPlans, useDirectory, useGymSettings, useStaff } from './api'
 
-const chip = 'shrink-0 rounded-full bg-secondary px-3 py-1 font-dot text-sm'
+const chip = 'shrink-0 rounded-full bg-secondary px-3 py-1 text-xs font-medium'
 const card = 'rounded-[var(--radius-lg)] border bg-card p-4'
 
 export function TeamPage() {
@@ -57,7 +57,7 @@ export function PlansPage() {
                 <Link to={p.id} className="block">
                   <RowHead
                     title={p.name}
-                    aside={<span className="font-dot text-2xl leading-none">{formatINR(p.price)}</span>}
+                    aside={<span className="font-dot text-xl leading-none">{formatINR(p.price)}</span>}
                     sub={`${formatDays(p.duration_days)}${p.is_active ? '' : ' · inactive'}`}
                   />
                 </Link>

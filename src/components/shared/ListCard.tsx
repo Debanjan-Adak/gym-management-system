@@ -47,7 +47,7 @@ export function Avatar({ name, children }: { name?: string | null; children?: Re
     .join('')
   return (
     <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full border border-border bg-secondary">
-      {children ?? <span className="font-dot text-lg leading-none">{initials || '?'}</span>}
+      {children ?? <span className="font-dot text-xl leading-none">{initials || '?'}</span>}
     </span>
   )
 }

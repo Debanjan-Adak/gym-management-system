@@ -22,7 +22,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   return (
     <section className="flex flex-col gap-3">
       <h3 className="flex items-center gap-3 text-base font-extrabold">
-        <span aria-hidden="true" className="grid size-8 place-items-center rounded-full bg-secondary font-dot text-lg leading-none">{n}</span>
+        <span aria-hidden="true" className="grid size-8 place-items-center rounded-full bg-secondary text-sm font-semibold leading-none">{n}</span>
         {title}
       </h3>
       {children}
@@ -56,7 +56,7 @@ export function ScheduleSessionForm() {
           {schedule.data.map((r) => (
             <li key={r.day} className="flex items-center justify-between py-2.5">
               <span className="font-semibold">{dayFmt.format(new Date(`${r.day}T00:00:00Z`))}</span>
-              <span className={`rounded-full px-3 py-1 font-dot text-sm ${r.result === 'BOOKED' ? 'bg-accent text-accent-foreground' : 'bg-secondary'}`}>{RESULT[r.result] ?? r.result}</span>
+              <span className={`rounded-full px-3 py-1 text-xs font-medium ${r.result === 'BOOKED' ? 'bg-accent text-accent-foreground' : 'bg-secondary'}`}>{RESULT[r.result] ?? r.result}</span>
             </li>
           ))}
         </ul>

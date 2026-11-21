@@ -54,7 +54,7 @@ function ExpenseForm({ initial, submitLabel, pending, onSubmit, onCancel }: {
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
           Amount (₹)
-          <input className={`${field} font-dot text-lg`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <input className={`${field} font-dot text-xl`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </label>
         <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
           Date

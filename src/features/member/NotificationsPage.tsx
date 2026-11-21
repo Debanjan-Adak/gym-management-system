@@ -57,7 +57,7 @@ export default function NotificationsPage() {
                     content={n.body}
                   >
                     {link && (
-                      <Link to={link} className="inline-flex h-9 w-fit items-center rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground">
+                      <Link to={link} className="inline-flex h-10 w-fit items-center rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground">
                         Open
                       </Link>
                     )}
@@ -65,7 +65,7 @@ export default function NotificationsPage() {
                       <button
                         disabled={markRead.isPending}
                         onClick={() => markRead.mutate(n.id)}
-                        className="h-9 w-fit rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50"
+                        className="h-10 w-fit rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50"
                       >
                         Mark read
                       </button>

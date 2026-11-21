@@ -56,13 +56,13 @@ export default function EquipmentPage() {
                   <p className={`mt-1 text-xs lg:text-sm ${e.status === 'MAINTENANCE' ? 'opacity-75' : 'text-[var(--text-faint)]'}`}>{e.category ?? 'Uncategorised'}</p>
                   {issues > 0 && (
                     <span
-                      className={`absolute right-4 top-4 grid size-6 place-items-center rounded-full font-dot text-sm ${e.status === 'MAINTENANCE' ? 'bg-[var(--status-maintenance-fg)] text-[var(--status-maintenance)]' : 'bg-accent text-black'}`}
+                      className={`absolute right-4 top-4 grid size-6 place-items-center rounded-full text-sm font-bold ${e.status === 'MAINTENANCE' ? 'bg-[var(--status-maintenance-fg)] text-[var(--status-maintenance)]' : 'bg-accent text-black'}`}
                       aria-label={`${issues} open ${issues === 1 ? 'issue' : 'issues'}`}
                     >
                       {issues}
                     </span>
                   )}
-                  <span className={`mt-auto w-fit rounded-full px-3 py-1 font-dot text-sm ${CHIP[e.status]}`}>
+                  <span className={`mt-auto w-fit rounded-full px-3 py-1 text-xs font-medium ${CHIP[e.status]}`}>
                     {EQUIPMENT_STATUS[e.status]}
                   </span>
                 </Link>
@@ -84,7 +84,7 @@ export default function EquipmentPage() {
                   <Link to={i.equipment_id ?? ''} className="block">
                     <RowHead
                       title={i.title}
-                      aside={<span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{i.priority.toLowerCase()}</span>}
+                      aside={<span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{i.priority.toLowerCase()}</span>}
                       sub={`${nameOf.get(i.equipment_id ?? '') ?? 'Equipment'} · ${formatAgo(i.created_at)}`}
                     />
                   </Link>

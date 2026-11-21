@@ -32,7 +32,7 @@ function CostForm({ issue }: { issue: Issue }) {
     >
       <div className="flex-1">
         <label htmlFor={`c-${issue.id}`} className="mb-1 block text-sm text-muted-foreground">Repair cost (INR)</label>
-        <input id={`c-${issue.id}`} inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className={`${field} w-full font-dot text-lg`} />
+        <input id={`c-${issue.id}`} inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className={`${field} w-full font-dot text-xl`} />
       </div>
       <button type="submit" disabled={!valid || save.isPending || n === Number(issue.repair_cost)} className="h-12 rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground disabled:opacity-50">
         {save.isPending ? 'Saving…' : 'Save'}
@@ -68,7 +68,7 @@ function CostForm2({ initial, submitLabel, pending, onSubmit, onCancel }: {
             <option key={v} value={v}>{l}</option>
           ))}
         </Select>
-        <input aria-label="Amount in rupees" placeholder="Amount (INR)" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className={`${field} font-dot text-lg`} />
+        <input aria-label="Amount in rupees" placeholder="Amount (INR)" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className={`${field} font-dot text-xl`} />
       </div>
       <input aria-label="Date" type="date" value={date} max={todayStr()} onChange={(e) => setDate(e.target.value)} className={field} />
       <input aria-label="Note" placeholder="Note (optional)" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} className={field} />
@@ -105,7 +105,7 @@ function CostRow({ c }: { c: Cost }) {
     <ListRow>
       <RowHead
         title={COST_KINDS[c.kind as CostKind] ?? c.kind}
-        aside={<span className="font-dot text-2xl leading-none">{formatINR(Number(c.amount))}</span>}
+        aside={<span className="font-dot text-xl leading-none">{formatINR(Number(c.amount))}</span>}
         sub={`${formatDate(`${c.incurred_on}T00:00:00+05:30`)}${c.note ? ` · ${c.note}` : ''}`}
       />
       <div className="mt-3 flex gap-2">
@@ -180,13 +180,13 @@ export default function EquipmentDetailPage() {
 
       <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
         <section className="tile-hero col-span-2 flex flex-col rounded-[var(--radius-lg)] bg-tile-paper p-5 text-tile-paper-fg lg:p-7">
-          <h2 className="text-base font-extrabold">What it is for</h2>
+          <h2 className="text-lg font-extrabold">What it is for</h2>
           <p className="mt-3 text-base leading-relaxed lg:text-lg">{e.public_description ?? 'No description yet. Add one from Edit.'}</p>
         </section>
         <div className={TILE}>
           <p className={TILE_LABEL}>Status</p>
           <div className="mt-auto flex h-[5.5rem] items-end pt-4 lg:h-[7rem]">
-            <span className={`w-fit rounded-full px-3 py-1 font-dot text-base ${e.status === 'AVAILABLE' ? 'bg-[var(--success)] text-black' : e.status === 'MAINTENANCE' ? 'bg-[var(--status-maintenance)] text-[var(--status-maintenance-fg)]' : 'bg-secondary'}`}>{EQUIPMENT_STATUS[e.status]}</span>
+            <span className={`w-fit rounded-full px-3 py-1 text-xs font-medium ${e.status === 'AVAILABLE' ? 'bg-[var(--success)] text-black' : e.status === 'MAINTENANCE' ? 'bg-[var(--status-maintenance)] text-[var(--status-maintenance-fg)]' : 'bg-secondary'}`}>{EQUIPMENT_STATUS[e.status]}</span>
           </div>
           <TileFoot><p className={TILE_NOTE}>{e.is_public ? 'Shown on the public site' : 'Hidden from the public site'}</p></TileFoot>
         </div>
@@ -201,7 +201,7 @@ export default function EquipmentDetailPage() {
           {issues.map((i) => {
             return (
               <ListRow key={i.id}>
-                <RowHead title={i.title} aside={<span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{i.priority.toLowerCase()}</span>} sub={`Reported ${formatAgo(i.created_at)}`} />
+                <RowHead title={i.title} aside={<span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{i.priority.toLowerCase()}</span>} sub={`Reported ${formatAgo(i.created_at)}`} />
                 {i.description && <p className="mt-2 rounded-lg bg-secondary p-3 text-sm">{i.description}</p>}
                 <div className="mt-3">
                   <label className="sr-only" htmlFor={`s-${i.id}`}>Issue status</label>

@@ -133,7 +133,7 @@ export default function MessagesPage() {
         <p className="text-sm">
           {directory.isPending ? 'Loading members…' : directory.isError ? "Couldn't load members." : (
             <>
-              <span className="font-dot text-lg">{reachable.length}</span> {reachable.length === 1 ? 'member' : 'members'} with a phone number
+              <span className="font-medium tabular-nums text-foreground">{reachable.length}</span> {reachable.length === 1 ? 'member' : 'members'} with a phone number
               {noPhone > 0 && <span className="text-muted-foreground"> · {noPhone} without a number left out</span>}
             </>
           )}
@@ -187,7 +187,7 @@ export default function MessagesPage() {
           ) : next ? (
             <div className="flex flex-col gap-3">
               <p className="text-base">
-                Next: <span className="font-semibold">{next.full_name ?? next.phone}</span> <span className="font-dot">({pos + 1}/{reachable.length})</span>
+                Next: <span className="font-semibold">{next.full_name ?? next.phone}</span> <span className="tabular-nums">({pos + 1}/{reachable.length})</span>
               </p>
               <a href={waHref(next.phone, textFor(next)) ?? undefined} target="_blank" rel="noreferrer" className={`${big} bg-accent text-accent-foreground`}>
                 <WhatsappLogo size={22} weight="bold" aria-hidden="true" />

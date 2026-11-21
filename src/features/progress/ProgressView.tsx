@@ -74,7 +74,7 @@ export function ProgressView({ memberId, canAdd, self }: { memberId: string; can
         <section key={s.key} className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
           <div className="mb-2 flex items-baseline justify-between gap-3">
             <h2 className="text-lg font-extrabold leading-none">{s.label}</h2>
-            <p className="font-dot text-lg">{s.last.value} {s.unit}</p>
+            <p className="font-dot text-xl leading-none">{s.last.value} {s.unit}</p>
           </div>
           <p className="mb-2 text-sm text-muted-foreground">{s.change == null ? 'One reading so far' : `${signed(s.change, s.unit)} since start`}</p>
           {s.points.length >= 2 && <MeasurementChart points={s.points} unit={s.unit} label={s.label} />}
@@ -82,7 +82,7 @@ export function ProgressView({ memberId, canAdd, self }: { memberId: string; can
             <summary className="cursor-pointer text-muted-foreground">See all readings</summary>
             <ul className="mt-2 divide-y divide-dashed divide-border">
               {[...s.points].reverse().map((p, i) => (
-                <li key={i} className="flex justify-between py-1.5"><span>{shortDay(p.date)}</span><span className="font-dot">{p.value} {s.unit}</span></li>
+                <li key={i} className="flex justify-between py-1.5"><span>{shortDay(p.date)}</span><span className="tabular-nums">{p.value} {s.unit}</span></li>
               ))}
             </ul>
           </details>

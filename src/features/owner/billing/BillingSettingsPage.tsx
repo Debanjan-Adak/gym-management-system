@@ -48,7 +48,7 @@ function SettingsForm({ initial, nextNumber }: { initial: Values; nextNumber: st
         <TextAreaField label="Top note (optional)" maxLength={500} error={e.invoice_header?.message} {...register('invoice_header')} />
         <TextAreaField label="Bottom note (optional), e.g. thank you or terms" maxLength={500} error={e.invoice_footer?.message} {...register('invoice_footer')} />
         <Field label="Bill number starts with" maxLength={10} autoCapitalize="characters" error={e.invoice_prefix?.message} {...register('invoice_prefix')} />
-        <p className="-mt-2 text-sm text-muted-foreground">Next bill number: <span className="font-dot text-base">{nextNumber}</span></p>
+        <p className="-mt-2 text-sm text-muted-foreground">Next bill number: <span className="font-medium tabular-nums text-foreground">{nextNumber}</span></p>
       </section>
 
       <section className={card}>

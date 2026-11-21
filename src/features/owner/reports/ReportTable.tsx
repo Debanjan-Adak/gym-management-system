@@ -40,7 +40,7 @@ export function ReportTable<T>({ title, columns, rows, filename, empty = 'Nothin
                   {columns.slice(1).map((c) => (
                     <div key={c.key} className="col-span-2 grid grid-cols-subgrid">
                       <dt className="text-muted-foreground">{c.label}</dt>
-                      <dd className={`min-w-0 break-words text-right ${c.num ? 'font-dot text-base' : ''}`}>{c.show ? c.show(r) : (c.csv(r) ?? '')}</dd>
+                      <dd className={`min-w-0 break-words text-right ${c.num ? 'tabular-nums' : ''}`}>{c.show ? c.show(r) : (c.csv(r) ?? '')}</dd>
                     </div>
                   ))}
                 </dl>
@@ -60,7 +60,7 @@ export function ReportTable<T>({ title, columns, rows, filename, empty = 'Nothin
               {shown.map((r, i) => (
                 <tr key={i} className="border-t border-dashed border-border">
                   {columns.map((c) => (
-                    <td key={c.key} className={`py-2 pr-4 align-top last:pr-0 ${c.num ? 'text-right font-dot text-base' : ''}`}>{c.show ? c.show(r) : (c.csv(r) ?? '')}</td>
+                    <td key={c.key} className={`py-2 pr-4 align-top last:pr-0 ${c.num ? 'text-right tabular-nums' : ''}`}>{c.show ? c.show(r) : (c.csv(r) ?? '')}</td>
                   ))}
                 </tr>
               ))}

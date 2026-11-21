@@ -80,7 +80,7 @@ export function TimeSelect({ value, onChange }: { value: string; onChange: (v: s
                 aria-selected={on}
                 ref={(el) => { if (on && el) el.scrollIntoView({ block: 'center' }) }}
                 onClick={() => { onChange(t); setOpen(false) }}
-                className={`flex h-12 cursor-pointer items-center whitespace-nowrap rounded-xl px-3 font-dot text-base transition-colors duration-200 ${on ? 'bg-accent text-black' : 'text-white hover:bg-white/15'}`}
+                className={`flex h-12 cursor-pointer items-center whitespace-nowrap rounded-xl px-3 font-dot text-xl transition-colors duration-200 ${on ? 'bg-accent text-black' : 'text-white hover:bg-white/15'}`}
               >
                 {d.clock} {d.meridiem}
               </li>

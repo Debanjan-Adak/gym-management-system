@@ -30,7 +30,7 @@ function RefundForm({ pay, left }: { pay: Pay; left: number }) {
         if (valid) initiate.mutate({ paymentId: pay.id, amount: n, reason: reason.trim(), key }, { onSuccess: () => { setOpen(false); setKey(crypto.randomUUID()) } })
       }}
     >
-      <input aria-label="Refund amount in rupees" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className={`${field} font-dot text-lg`} />
+      <input aria-label="Refund amount in rupees" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className={`${field} font-dot text-xl`} />
       <input aria-label="Reason" placeholder="Reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} className={field} />
       <p className="text-xs text-[var(--text-faint)]">Up to {formatINR(left)}. The owner confirms it before it counts.</p>
       <div className="flex gap-2">
@@ -75,14 +75,14 @@ export function PaymentsPanel({ memberId, canVerify }: { memberId: string; canVe
             avatar={<Avatar><CurrencyInr size={22} /></Avatar>}
             who="Paid"
             target={<span className="font-dot text-xl leading-none">{formatINR(Number(p.amount))}</span>}
-            aside={<span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{STATUS[p.status] ?? p.status}</span>}
+            aside={<span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{STATUS[p.status] ?? p.status}</span>}
             date={`${formatDate(p.paid_at ?? p.created_at)} · ${p.payment_method.replace('_', ' ').toLowerCase()}${p.provider_reference ? ` · ${p.provider_reference}` : ''}`}
             ago={formatAgo(p.paid_at ?? p.created_at)}
             content={
               p.refunds.length > 0 ? (
                 <ul className="flex flex-col gap-1">
                   {p.refunds.map((r) => (
-                    <li key={r.id}><span className="font-dot text-base">{formatINR(Number(r.amount))}</span> · {REFUND[r.status] ?? r.status}{r.reason ? ` · ${r.reason}` : ''}</li>
+                    <li key={r.id}><span className="font-medium tabular-nums text-foreground">{formatINR(Number(r.amount))}</span> · {REFUND[r.status] ?? r.status}{r.reason ? ` · ${r.reason}` : ''}</li>
                   ))}
                 </ul>
               ) : undefined

@@ -114,7 +114,7 @@ export default function WorkoutsPage() {
                   key={w.id}
                   avatar={<Avatar><Barbell size={22} /></Avatar>}
                   who={w.title ?? 'Workout'}
-                  aside={response ? <span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{response === 'CONFIRMED' ? 'Confirmed' : 'Disputed'}</span> : undefined}
+                  aside={response ? <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{response === 'CONFIRMED' ? 'Confirmed' : 'Disputed'}</span> : undefined}
                   date={formatDateTime(w.session_date)}
                   ago={formatAgo(w.session_date)}
                   content={

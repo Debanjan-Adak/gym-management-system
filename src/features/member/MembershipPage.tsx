@@ -18,8 +18,8 @@ export default function MembershipPage() {
             {rows.map((p) => (
               <ListRow key={p.id}>
                 <RowHead
-                  title={<span className="font-dot text-2xl leading-none">{formatINR(p.amount)}</span>}
-                  aside={<span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{p.status === 'SUCCESS' ? 'Paid' : p.status === 'PENDING' ? 'Pending' : 'Failed'}</span>}
+                  title={<span className="font-dot text-xl leading-none">{formatINR(p.amount)}</span>}
+                  aside={<span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{p.status === 'SUCCESS' ? 'Paid' : p.status === 'PENDING' ? 'Pending' : 'Failed'}</span>}
                   sub={`${p.payment_method.replace('_', ' ').toLowerCase()} · ${formatDate(p.paid_at ?? p.created_at)}`}
                 />
               </ListRow>
