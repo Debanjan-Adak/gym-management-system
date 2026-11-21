@@ -17,7 +17,9 @@ import { useBirthdaysToday, useMemberCounts, useToday, whatsAppWishLink } from '
 import { formatMinutes } from './ist'
 import { UtilizationChart } from './UtilizationChart'
 
-const dash = 'n/a'
+const dash = '–'
+/** Every hero figure is sized against this, so a short number and a rupee amount share one size. */
+const FIT = '₹00,000'
 const n = (v: number | null) => (v === null ? dash : String(v))
 const EYEBROW = 'flex h-6 items-center text-base font-extrabold leading-none'
 
@@ -29,8 +31,8 @@ function Foot({ children }: { children?: ReactNode }) {
 function Stat({ to, label, value, note }: { to?: string; label: string; value: string; note?: string }) {
   const body = (
     <>
-      <p className="text-sm text-muted-foreground lg:text-base">{label}</p>
-      <Figure value={value} />
+      <p className={EYEBROW}>{label}</p>
+      <Figure value={value} fit={FIT} />
       <Foot>{note && <p className="text-xs text-[var(--text-faint)] lg:text-sm">{note}</p>}</Foot>
     </>
   )
@@ -52,7 +54,7 @@ function OccupancyStat({ count, capacity }: { count: number | null; capacity: nu
       style={{ backgroundColor: levelFill(level.key) }}
     >
       <p className={`${EYEBROW} opacity-90`}>In the gym now</p>
-      <Figure value={String(count)} suffix={<span className="ml-1 text-sm font-bold opacity-70">/ {capacity}</span>} />
+      <Figure value={String(count)} fit={FIT} suffix={<span className="ml-1 text-sm font-bold opacity-70">/ {capacity}</span>} />
       <Foot>
         <p className="font-dot text-2xl leading-tight">{level.label}</p>
         <div className="mt-2 grid grid-cols-4 gap-1" aria-hidden="true">
@@ -87,15 +89,15 @@ function RevenueTile() {
     <section className="tile relative flex flex-col rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
       <Link to="/owner/payments" aria-label={`Revenue ${PERIOD_NOTE[grain].toLowerCase()}: ${value}. Open payments`} className="absolute inset-0 rounded-[var(--radius-lg)]" />
       <div className="flex h-6 items-center justify-between gap-2">
-        <p className={EYEBROW}>Revenue</p>
+        <p className={EYEBROW}>Net revenue</p>
         <div className="relative z-10">
           <Dropdown label="Revenue period" value={grain} options={[...PERIODS]} onChange={setGrain} align="right" compact />
         </div>
       </div>
-      <Figure value={value} />
+      <Figure value={value} fit={FIT} />
       <Foot>
         <p className="text-xs text-[var(--text-faint)] lg:text-sm">
-          {PERIOD_NOTE[grain]}{repairs > 0 ? ` · ${formatINR(Number(row?.revenue ?? 0))} collected, ${formatINR(repairs)} equipment costs` : ''}
+          {PERIOD_NOTE[grain]}{repairs > 0 ? ` · ${formatINR(Number(row?.revenue ?? 0))} collected, ${formatINR(repairs)} expenses` : ''}
         </p>
       </Foot>
     </section>
@@ -108,7 +110,7 @@ function ActiveMembersTile({ value }: { value: number | null }) {
   return (
     <Link to="/owner/members" className="tile flex flex-col rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
       <p className={EYEBROW}>Active members</p>
-      <Figure value={value === null ? dash : String(value)} />
+      <Figure value={value === null ? dash : String(value)} fit={FIT} />
       <Foot>
         <p className={`text-sm font-semibold ${added > 0 ? 'text-[var(--success)]' : 'text-[var(--text-faint)]'}`}>
           {added > 0 ? `▲ ${added} new this month` : 'None new this month'}
@@ -136,7 +138,7 @@ function EquipmentTile({ open }: { open: number | null }) {
 }
 
 const CARD = 'rounded-[var(--radius-lg)] border bg-card'
-const BIG = 'font-dot text-4xl leading-none lg:text-5xl'
+const BIG = 'font-dot text-4xl leading-none tabular-nums lg:text-5xl'
 
 /** Today: member visits (a count only) and money collected, each half opening its own page. */
 function TodayTile() {
@@ -147,12 +149,12 @@ function TodayTile() {
     <section aria-label="Today" className={`tile col-span-2 grid grid-cols-2 divide-x overflow-hidden ${CARD}`}>
       <Link to="/owner/attendance" className={half}>
         <p className={EYEBROW}>Visits today</p>
-        <Figure value={t ? String(t.visits) : dash} />
+        <Figure value={t ? String(t.visits) : dash} fit={FIT} />
         <Foot><p className="text-xs text-[var(--text-faint)] lg:text-sm">{t ? `${t.members} ${t.members === 1 ? 'member' : 'members'}` : today.isError ? 'Could not load' : ''}</p></Foot>
       </Link>
       <Link to="/owner/payments" className={half}>
         <p className={EYEBROW}>Collected today</p>
-        <Figure value={t ? formatINR(t.collected) : dash} />
+        <Figure value={t ? formatINR(t.collected) : dash} fit={FIT} />
         <Foot><p className="text-xs text-[var(--text-faint)] lg:text-sm">{t ? `${t.payments} ${t.payments === 1 ? 'payment' : 'payments'}` : today.isError ? 'Could not load' : ''}</p></Foot>
       </Link>
     </section>
@@ -166,7 +168,7 @@ function AvgVisitTile() {
     <Link to="/owner/members" className={`tile flex flex-col p-4 lg:p-5 ${CARD}`}>
       <p className={EYEBROW}>Average visit</p>
       <div className="mt-auto flex h-[4.5rem] items-end pt-4">
-        <p className="font-dot text-3xl leading-none lg:text-4xl">{a?.avg_minutes == null ? dash : formatMinutes(Number(a.avg_minutes))}</p>
+        <p className={BIG}>{a?.avg_minutes == null ? dash : formatMinutes(Number(a.avg_minutes))}</p>
       </div>
       <Foot><p className="text-xs text-[var(--text-faint)] lg:text-sm">Last 30 days{a?.visits_per_day != null ? ` · ${a.visits_per_day} visits a day` : ''}</p></Foot>
     </Link>
@@ -203,9 +205,8 @@ function MemberStatsTile() {
   return (
     <section aria-labelledby="member-stats" className={`tile col-span-2 flex flex-col p-4 lg:p-5 ${CARD}`}>
       <h2 id="member-stats" className={EYEBROW}>Members</h2>
-      <div className="mt-auto grid grid-cols-4 gap-1 pt-4">
+      <div className="mt-auto grid grid-cols-3 gap-1 pt-4">
         <Part to="/owner/members/list?show=all" value={c?.total} label="Total" />
-        <Part to="/owner/members/list?show=active" value={c?.active} label="Active" />
         <Part to="/owner/members/list?show=expired" value={c?.expired} label="Expired" />
         <Part to="/owner/members/list?show=blocked" value={c?.blocked} label="Blocked" />
       </div>
@@ -241,7 +242,7 @@ function BirthdaysTile() {
                   {b.turns > 0 && <span className="text-xs text-muted-foreground">Turns {b.turns}</span>}
                 </Link>
                 {wa ? (
-                  <a href={wa} target="_blank" rel="noopener noreferrer" className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-[var(--success)] px-4 text-sm font-semibold text-black">
+                  <a href={wa} target="_blank" rel="noopener noreferrer" className="flex h-[var(--tap)] shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10">
                     <WhatsappLogo size={20} weight="fill" aria-hidden="true" />
                     Wish
                   </a>
@@ -308,13 +309,12 @@ export default function OwnerDashboardPage() {
           <MemberStatsTile />
           <BirthdaysTile />
           <Stat to="/owner/registrations" label="Registrations to review" value={n(o?.pendingRegs ?? null)} />
-          <Stat to="/owner/payments" label="Revenue, last 30 days" value={o?.revenue == null ? dash : formatINR(o.revenue)} />
           <Stat to="/owner/plans" label="Active plans" value={n(o?.plans ?? null)} />
 
           <div
             role="group"
             aria-label="Analyze with AI, under construction"
-            className="col-span-2 flex min-h-24 flex-col items-start justify-center gap-2 rounded-[var(--radius-lg)] bg-accent p-4 text-accent-foreground lg:col-span-3 lg:p-5"
+            className="col-span-2 flex min-h-24 flex-col items-start justify-center gap-2 rounded-[var(--radius-lg)] border bg-card p-4 lg:col-span-3 lg:p-5"
           >
             <p className="text-base font-extrabold">Analyze with markr. Intelligence</p>
             <UnderConstruction />
@@ -337,7 +337,7 @@ export default function OwnerDashboardPage() {
                   who={name}
                   action="sent a complaint:"
                   target={c.title}
-                  aside={<span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{STATUS_LABEL[c.status]}</span>}
+                  aside={<span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{STATUS_LABEL[c.status]}</span>}
                   date={CATEGORY_LABEL[c.category]}
                   ago={formatAgo(c.created_at)}
                 />

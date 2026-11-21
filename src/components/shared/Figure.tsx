@@ -23,7 +23,7 @@ export function Figure({ value, suffix, fit }: { value: string; suffix?: ReactNo
   }, [value, suffix, fit])
   return (
     <div ref={zone} className="mt-auto flex h-[4.5rem] items-end pt-4">
-      <p className="font-dot leading-none" style={{ fontSize: size }}>
+      <p className="font-dot leading-none tabular-nums" style={{ fontSize: `${size / 16}rem` }}>
         {value}
         {suffix}
       </p>
