@@ -1,3 +1,5 @@
+import { IdentificationCard } from '@phosphor-icons/react'
+import { Link } from 'react-router'
 import { formatDate } from '@/lib/format'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { daysBetween, todayIST } from './dates'
@@ -46,7 +48,13 @@ export function MembershipCard() {
 
   return (
     <section className="tile-hero flex flex-col justify-between rounded-[var(--radius-lg)] bg-tile-paper p-5 text-tile-paper-fg lg:p-7">
-      <p className="text-sm opacity-70 lg:text-base">{sub.plan_name_snapshot}</p>
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-sm opacity-70 lg:text-base">{sub.plan_name_snapshot}</p>
+        <Link to="/member/card" className="-my-2 -mr-2 inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold hover:bg-current/10">
+          <IdentificationCard size={18} aria-hidden="true" />
+          My card
+        </Link>
+      </div>
       <h2 className="mt-4 font-dot text-5xl leading-none lg:text-7xl">{headline}</h2>
       <p className="mt-4 font-dot text-base opacity-80 lg:text-xl">
         {STATUS_TEXT[sub.status] ?? sub.status}

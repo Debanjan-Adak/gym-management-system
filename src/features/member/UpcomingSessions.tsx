@@ -1,7 +1,7 @@
 import { CalendarBlank } from '@phosphor-icons/react'
 import { useQuery } from '@tanstack/react-query'
 import { Avatar, ListCard, ListItem } from '@/components/shared/ListCard'
-import { formatAgo, formatDateTime } from '@/lib/format'
+import { formatAgo, formatDateTime, formatDuration } from '@/lib/format'
 import { supabase } from '@/lib/supabase/client'
 import { useUserId } from './api'
 
@@ -34,13 +34,12 @@ export function UpcomingSessions() {
     <div className="col-span-2 lg:col-span-4">
       <ListCard title="Upcoming sessions" empty={!isPending && data?.length === 0 ? 'No sessions booked' : undefined}>
         {(data ?? []).map((s) => {
-          const minutes = Math.round((new Date(s.ends_at).getTime() - new Date(s.starts_at).getTime()) / 60000)
           return (
             <ListItem
               key={s.id}
               avatar={<Avatar><CalendarBlank size={22} /></Avatar>}
               who="Training session"
-              aside={<span className="font-dot text-2xl leading-none">{minutes}m</span>}
+              aside={<span className="font-dot text-xl leading-none">{formatDuration(s.starts_at, s.ends_at)}</span>}
               date={formatDateTime(s.starts_at)}
               ago={formatAgo(s.starts_at)}
             />

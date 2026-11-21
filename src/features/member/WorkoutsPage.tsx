@@ -1,8 +1,9 @@
-import { Barbell } from '@phosphor-icons/react'
+import { Barbell, BowlFood, ForkKnife, type Icon } from '@phosphor-icons/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Avatar, ListCard, ListItem } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
+import { UnderConstruction } from '@/components/shared/UnderConstruction'
 import { formatAgo, formatDateTime } from '@/lib/format'
 import { supabase } from '@/lib/supabase/client'
 import { useUserId } from './api'
@@ -72,6 +73,32 @@ function Respond({ id }: { id: string }) {
   )
 }
 
+// AI features are not built yet (owner decision): each shows the Under construction sticker and what it will do. No sample content.
+function Soon({ Icon, title, line }: { Icon: Icon; title: string; line: string }) {
+  return (
+    <div className="flex flex-col gap-3 rounded-[var(--radius-lg)] border border-dashed bg-card p-4 lg:p-5">
+      <UnderConstruction />
+      <div className="flex items-start gap-3">
+        <Icon size={22} className="mt-0.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <div>
+          <h2 className="text-lg font-extrabold leading-tight">{title}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{line}</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function ComingLater() {
+  return (
+    <section aria-label="Coming later" className="mt-6 grid gap-[var(--tile-gap)] lg:grid-cols-3">
+      <Soon Icon={Barbell} title="Monthly AI workout plan" line="1 diet chart + 1 workout plan each month" />
+      <Soon Icon={BowlFood} title="Monthly AI diet chart" line="1 diet chart + 1 workout plan each month" />
+      <Soon Icon={ForkKnife} title="Meal log & nutrition check" line="Log 4 meals a day for a nutrition check" />
+    </section>
+  )
+}
+
 export default function WorkoutsPage() {
   const query = useMyWorkouts()
   return (
@@ -108,6 +135,7 @@ export default function WorkoutsPage() {
           </ListCard>
         )}
       </QueryList>
+      <ComingLater />
     </>
   )
 }

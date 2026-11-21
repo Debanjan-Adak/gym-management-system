@@ -1,8 +1,40 @@
+import { ArrowClockwise } from '@phosphor-icons/react'
+import { useIsFetching, useQueryClient } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
 import { LEVELS, levelFill, occupancyLevel } from '@/lib/occupancy'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useGymCapacity, useOccupancy, useTrainersPresent } from './api'
 
 const timeFmt = new Intl.DateTimeFormat('en-IN', { timeStyle: 'short', timeZone: 'Asia/Kolkata' })
+
+const OCC_KEYS = ['occupancy', 'gym-capacity', 'trainers-present']
+
+/** Fetches the count, capacity and trainers-here count again. The icon spins while any of them is loading. */
+function ReloadButton() {
+  const qc = useQueryClient()
+  const fetching = useIsFetching({ predicate: (q) => OCC_KEYS.includes(q.queryKey[0] as string) }) > 0
+  return (
+    <button
+      type="button"
+      aria-label="Reload"
+      title="Reload"
+      disabled={fetching}
+      onClick={() => OCC_KEYS.forEach((k) => qc.invalidateQueries({ queryKey: [k] }))}
+      className="-m-2 grid size-10 shrink-0 place-items-center rounded-full hover:bg-current/10 disabled:cursor-default"
+    >
+      <ArrowClockwise size={20} weight="bold" aria-hidden="true" className={fetching ? 'animate-spin' : ''} />
+    </button>
+  )
+}
+
+function Head({ className = '' }: { className?: string }) {
+  return (
+    <div className="flex items-start justify-between gap-2">
+      <p className={`text-base font-extrabold ${className}`}>In the gym now</p>
+      <ReloadButton />
+    </div>
+  )
+}
 
 /**
  * The live "how busy is it" tile, same size as before. The tile takes the level's color, and the level is also
@@ -17,7 +49,7 @@ export function OccupancyCard() {
   if (isError || !data) {
     return (
       <section className="tile-hero rounded-[var(--radius-lg)] border p-4">
-        <p className="text-base font-extrabold text-muted-foreground">In the gym now</p>
+        <Head className="text-muted-foreground" />
         <p className="mt-2 text-sm">Live count unavailable right now</p>
       </section>
     )
@@ -30,18 +62,18 @@ export function OccupancyCard() {
   if (!capacity || capacity <= 0) {
     return (
       <section className="tile-hero rounded-[var(--radius-lg)] border bg-card p-4">
-        <p className="text-base font-extrabold text-muted-foreground">In the gym now</p>
+        <Head className="text-muted-foreground" />
         <p className="mt-3 font-dot text-[clamp(2.75rem,17vw,4.5rem)] leading-none lg:text-6xl" aria-live="polite">{data.current_occupancy}</p>
         <p className="mt-2 text-xs text-[var(--text-faint)]">{trainerLine}{updated}</p>
       </section>
     )
   }
 
-  return <OccupancyTile count={data.current_occupancy} capacity={capacity} footer={`${trainerLine}${updated}`} />
+  return <OccupancyTile count={data.current_occupancy} capacity={capacity} footer={`${trainerLine}${updated}`} action={<ReloadButton />} />
 }
 
 /** The colored level tile. Pure (no data loading), so it can be shown for any count. */
-export function OccupancyTile({ count, capacity, footer }: { count: number; capacity: number; footer: string }) {
+export function OccupancyTile({ count, capacity, footer, action }: { count: number; capacity: number; footer: string; action?: ReactNode }) {
   const level = occupancyLevel(count, capacity)
   return (
     <section
@@ -49,7 +81,10 @@ export function OccupancyTile({ count, capacity, footer }: { count: number; capa
       className="tile-hero flex flex-col rounded-[var(--radius-lg)] p-4 text-[var(--occ-fg)] lg:p-5 transition-[background-color] duration-300"
       style={{ backgroundColor: levelFill(level.key) }}
     >
-      <p className="text-base font-extrabold opacity-90">In the gym now</p>
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-base font-extrabold opacity-90">In the gym now</p>
+        {action}
+      </div>
       <p className="mt-3 font-dot text-[clamp(2.75rem,17vw,4.5rem)] leading-none lg:text-6xl" aria-live="polite">
         {count}
         <span className="ml-1 text-sm font-bold opacity-70">/ {capacity}</span>

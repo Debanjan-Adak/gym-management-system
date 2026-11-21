@@ -233,6 +233,41 @@ export function useMyAttendance() {
   })
 }
 
+// ---- Own visits in a date range (IST days, both ends included) for the history and report ----
+export function useMyAttendanceRange(from: string, to: string) {
+  const userId = useUserId()
+  return useQuery({
+    // Under the 'attendance' key, so the Realtime invalidation above refreshes this too.
+    queryKey: ['member', userId, 'attendance', 'range', from, to],
+    queryFn: async () => {
+      const end = new Date(Date.parse(`${to}T00:00:00+05:30`) + 86_400_000).toISOString()
+      const { data, error } = await supabase
+        .from('attendance_sessions')
+        .select('id, check_in, check_out, status')
+        .eq('member_user_id', userId)
+        .gte('check_in', `${from}T00:00:00+05:30`)
+        .lt('check_in', end)
+        .order('check_in', { ascending: false })
+        .limit(1000)
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+// ---- Digital membership card (migration my_member_card): own row only ----
+export function useMyMemberCard() {
+  const userId = useUserId()
+  return useQuery({
+    queryKey: ['member', userId, 'card'],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('my_member_card')
+      if (error) throw error
+      return data[0] ?? null
+    },
+  })
+}
+
 // ---- Trainers in the gym right now (a count, never names) ----
 export function useTrainersPresent() {
   return useQuery({
