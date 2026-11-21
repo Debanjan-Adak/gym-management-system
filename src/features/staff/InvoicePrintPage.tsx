@@ -65,8 +65,8 @@ export default function InvoicePrintPage() {
           {s.member_email && <p>{s.member_email}</p>}
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[32rem] text-sm">
+        <div>
+          <table className="w-full text-xs sm:text-sm">
             <thead>
               <tr className="border-b border-current text-left">
                 <th className="py-2 pr-2 font-semibold">Item</th>

@@ -23,13 +23,13 @@ export default function PublicLayout() {
         </Link>
       </header>
 
-      <nav aria-label="Sections" className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1">
+      <nav aria-label="Sections" className="mt-3 flex flex-wrap gap-2">
         {links.map((l) => (
           <NavLink
             key={l.to}
             to={l.to}
             className={({ isActive }) =>
-              `inline-flex min-h-12 shrink-0 items-center rounded-full border px-5 text-sm ${isActive ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`
+              `inline-flex min-h-12 flex-1 items-center justify-center rounded-full border px-3 text-sm ${isActive ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`
             }
           >
             {l.label}

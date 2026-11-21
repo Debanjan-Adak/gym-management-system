@@ -18,7 +18,7 @@ export function ListCard({ children, empty, title, actions, tabs, className = ''
               {actions && <div className="ml-auto flex items-center gap-1">{actions}</div>}
             </div>
           )}
-          {tabs && <div className="overflow-x-auto">{tabs}</div>}
+          {tabs && <div className="min-w-0">{tabs}</div>}
         </div>
       )}
       {empty && <p className="py-8 text-center text-sm text-muted-foreground">{empty}</p>}

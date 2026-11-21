@@ -28,6 +28,15 @@ export function Figure({ value, suffix, fit }: { value: string; suffix?: ReactNo
     const el = zone.current
     if (!el) return
     const measure = () => {
+      if (/[a-z]/.test(value)) {
+        // A duration ("1 hr 05 min"): digits at 0.62em each, unit words at about 0.2em a letter plus their gaps.
+        const digits = value.replace(/[^\d]/g, '').length
+        const letters = value.replace(/[^a-z]/g, '').length
+        const words = value.split(/\d+/).filter((w) => w.trim()).length
+        const room = el.clientWidth / (digits * 0.62 + letters * 0.2 + words * 0.37 + 0.2)
+        setSize(Math.max(32, Math.min(96, Math.floor(room))))
+        return
+      }
       if (/^[\d–-]+$/.test(value)) {
         // A count: sized on its own digits (never on the row or the suffix), clamp(4rem, 18vw, 6rem), at least 64px.
         const cap = Math.min(96, Math.max(64, window.innerWidth * 0.18))
@@ -49,7 +58,7 @@ export function Figure({ value, suffix, fit }: { value: string; suffix?: ReactNo
   return (
     <div ref={zone} className="mt-auto flex h-[5.5rem] items-end pt-4 lg:h-[7rem]">
       <p ref={text} className="dot-num whitespace-nowrap" style={{ fontSize: `${size / 16}rem` }}>
-        {value.startsWith('₹') ? <><span className="rupee">₹</span>{value.slice(1)}</> : value}
+        {value.startsWith('₹') ? <><span className="rupee">₹</span>{value.slice(1)}</> : /[a-z]/.test(value) ? <DotUnits text={value} /> : value}
         {suffix}
       </p>
     </div>

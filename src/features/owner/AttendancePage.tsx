@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Fingerprint } from '@phosphor-icons/react'
 import { Avatar, ListCard, ListItem } from '@/components/shared/ListCard'
+import { FilterTabs } from '@/components/shared/FilterTabs'
 import { QueryList } from '@/components/shared/QueryState'
 import { formatAgo, formatDateTime, formatDuration, formatTime } from '@/lib/format'
 import { useOccupancy, useTrainersPresent } from '../member/api'
@@ -108,18 +109,8 @@ export default function OwnerAttendancePage() {
         <span className="ml-3">Trainers here: <span className="font-semibold text-foreground">{trainers.data ?? 'n/a'}</span></span>
       </p>
 
-      <div role="tablist" aria-label="Attendance views" className="mt-4 flex gap-2 overflow-x-auto">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            role="tab"
-            aria-selected={tab === t.id}
-            onClick={() => setTab(t.id)}
-            className={`shrink-0 rounded-full border px-5 text-sm ${tab === t.id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}
-          >
-            {t.label}
-          </button>
-        ))}
+      <div className="mt-4">
+        <FilterTabs label="Attendance views" value={tab} onChange={setTab} tabs={TABS} />
       </div>
 
       <div className="mt-4">

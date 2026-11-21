@@ -1,9 +1,17 @@
-// A small segmented filter with a count on each tab (counts use the dot font). Plain buttons, no extra library.
+import { Select } from '@/components/shared/Select'
+
+// Adaptive filter: up to 3 short options stay a segmented pill control (it shrinks to fit, never scrolls). More than 3 become one
+// dropdown showing the current choice and its count on screens under 1024px, and pills (wrapping) on wide screens.
 export function FilterTabs<T extends string>({
   tabs, value, onChange, label,
 }: { tabs: { id: T; label: string; count?: number }[]; value: T; onChange: (id: T) => void; label: string }) {
-  return (
-    <div role="tablist" aria-label={label} className="inline-flex rounded-full bg-secondary p-1">
+  const many = tabs.length > 3
+  const pills = (
+    <div
+      role="tablist"
+      aria-label={label}
+      className={`${many ? 'hidden lg:flex' : 'flex'} max-w-full flex-wrap rounded-3xl bg-secondary p-1 ${many ? 'w-fit' : 'w-full sm:w-fit'}`}
+    >
       {tabs.map((t) => {
         const on = t.id === value
         return (
@@ -13,13 +21,26 @@ export function FilterTabs<T extends string>({
             role="tab"
             aria-selected={on}
             onClick={() => onChange(t.id)}
-            className={`flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors ${on ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground'}`}
+            className={`flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-3 text-sm font-medium transition-colors sm:flex-none sm:px-4 ${on ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground'}`}
           >
-            {t.label}
+            <span className="truncate">{t.label}</span>
             {t.count !== undefined && <span className="font-dot text-base leading-none">{t.count}</span>}
           </button>
         )
       })}
     </div>
+  )
+  if (!many) return pills
+  return (
+    <>
+      <div className="w-full sm:max-w-xs lg:hidden">
+        <Select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)} className="h-12 w-full px-4 text-base text-foreground">
+          {tabs.map((t) => (
+            <option key={t.id} value={t.id}>{t.count !== undefined ? `${t.label} (${t.count})` : t.label}</option>
+          ))}
+        </Select>
+      </div>
+      {pills}
+    </>
   )
 }
