@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Bar, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { chartGrid, chartTick, chartTooltip } from '@/components/shared/chartStyle'
 import { formatINR } from '@/lib/format'
 import { toast } from '@/lib/toast'
 import { todayIst } from '../ist'
@@ -108,7 +109,7 @@ export function ProfitChart({ months = 12 }: { months?: number }) {
   const query = useFinanceMonthly(months)
   const thisMonth = `${todayIst().slice(0, 7)}-01`
 
-  if (query.isPending) return <div aria-busy="true" aria-label="Loading chart" className="skeleton h-72 rounded-[var(--radius-lg)]" />
+  if (query.isPending) return <div aria-busy="true" aria-label="Loading chart" className="skeleton h-60 rounded-[var(--radius-lg)] lg:h-80" />
   if (query.isError) {
     return (
       <p role="alert" className="text-sm text-muted-foreground">
@@ -121,7 +122,6 @@ export function ProfitChart({ months = 12 }: { months?: number }) {
   const s = stats(rows, thisMonth)
   const hasData = rows.some((r) => r.collected > 0 || r.expenses > 0)
   const hasTarget = rows.some((r) => r.target !== null)
-  const tick = { fill: 'currentColor', fontSize: 12, fontWeight: 600 }
   const trendText = !s.trend
     ? 'n/a'
     : s.trend.pct === null
@@ -139,24 +139,24 @@ export function ProfitChart({ months = 12 }: { months?: number }) {
             {s.avgCollected !== null && <Key color="var(--chart-guide)" label="Average collected" line dashed />}
             {hasTarget && <Key color="var(--accent)" label="Target" line dashed />}
           </ul>
-          <div className="h-64 text-[var(--text-muted)] lg:h-80" role="img" aria-label={`Collected, expenses and net for the last ${months} months`}>
+          <div className="h-60 lg:h-80" role="img" aria-label={`Collected, expenses and net for the last ${months} months`}>
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={rows} margin={{ top: 8, right: 4, bottom: 0, left: 0 }} barGap={2} barCategoryGap="24%">
-                <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeDasharray="3 5" />
-                <XAxis dataKey="month" tickFormatter={monthShort} tick={tick} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={8} />
-                <YAxis tickFormatter={compact} tick={tick} axisLine={false} tickLine={false} width={48} />
+                <CartesianGrid {...chartGrid} />
+                <XAxis dataKey="month" tickFormatter={monthShort} tick={chartTick} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={20} />
+                <YAxis tickFormatter={compact} tick={chartTick} axisLine={false} tickLine={false} width={40} />
                 <ReferenceLine y={0} stroke="var(--chart-grid)" />
                 {s.avgCollected !== null && <ReferenceLine y={s.avgCollected} stroke="var(--chart-guide)" strokeDasharray="6 6" />}
                 <Tooltip
-                  cursor={{ fill: 'currentColor', fillOpacity: 0.06 }}
-                  contentStyle={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, color: 'var(--text)' }}
+                  {...chartTooltip}
+                  cursor={{ fill: 'var(--text)', fillOpacity: 0.06 }}
                   labelFormatter={(m) => monthLong(String(m))}
                   formatter={(v, name) => [formatINR(Number(v)), String(name)]}
                 />
-                <Bar dataKey="collected" name="Collected" fill="var(--chart-collected)" radius={[4, 4, 0, 0]} maxBarSize={28} />
-                <Bar dataKey="expenses" name="Expenses" fill="var(--chart-expenses)" radius={[4, 4, 0, 0]} maxBarSize={28} />
-                <Line dataKey="net" name="Net" stroke="var(--chart-net)" strokeWidth={2} dot={{ r: 4, fill: 'var(--chart-net)', stroke: 'var(--surface)', strokeWidth: 2 }} activeDot={{ r: 5 }} />
-                {hasTarget && <Line dataKey="target" name="Target" type="stepAfter" stroke="var(--accent)" strokeWidth={2} strokeDasharray="6 4" dot={false} connectNulls={false} />}
+                <Bar dataKey="collected" name="Collected" fill="var(--chart-collected)" radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
+                <Bar dataKey="expenses" name="Expenses" fill="var(--chart-expenses)" radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
+                <Line dataKey="net" name="Net" stroke="var(--chart-net)" strokeWidth={2} dot={{ r: 3, fill: 'var(--chart-net)', stroke: 'var(--surface)', strokeWidth: 2 }} activeDot={{ r: 5 }} isAnimationActive={false} />
+                {hasTarget && <Line dataKey="target" name="Target" type="stepAfter" stroke="var(--accent)" strokeWidth={2} strokeDasharray="6 4" dot={false} connectNulls={false} isAnimationActive={false} />}
               </ComposedChart>
             </ResponsiveContainer>
           </div>

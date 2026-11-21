@@ -1,19 +1,14 @@
-import { Barricade } from '@phosphor-icons/react'
-
-/** A sticker for features that are not built yet (all AI features for now). Yellow with hazard stripes,
- *  so it reads as "coming later", not as broken or empty. Colors come from the tokens only. */
-export function UnderConstruction({ label = 'Under construction' }: { label?: string }) {
+/** A quiet status tag for features that are not built yet (all AI features for now).
+ *  Muted pill, dot-matrix text and a row of unlit dots. Colors come from the tokens only. */
+export function UnderConstruction({ label = 'Coming soon' }: { label?: string }) {
   return (
-    <span className="inline-flex -rotate-2 items-stretch overflow-hidden rounded-[var(--radius-sm)] bg-[var(--occ-mid-bg)] text-[var(--occ-fg)] shadow-[0_2px_0_var(--occ-fg)]">
-      <span
-        aria-hidden="true"
-        className="w-3 shrink-0"
-        style={{ background: 'repeating-linear-gradient(135deg, var(--occ-fg) 0 4px, transparent 4px 8px)' }}
-      />
-      <span className="flex items-center gap-1.5 px-2.5 py-1 text-sm font-bold">
-        <Barricade size={16} weight="bold" aria-hidden="true" />
-        {label}
+    <span className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] px-2.5 py-1 font-dot text-sm leading-none text-[var(--text-faint)]">
+      <span aria-hidden="true" className="flex gap-0.5">
+        <span className="size-1 rounded-full bg-[var(--text-faint)] opacity-60" />
+        <span className="size-1 rounded-full bg-[var(--text-faint)] opacity-35" />
+        <span className="size-1 rounded-full bg-[var(--text-faint)] opacity-15" />
       </span>
+      {label}
     </span>
   )
 }
