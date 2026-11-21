@@ -3,13 +3,25 @@ import { supabase } from '@/lib/supabase/client'
 
 // Public reads go through the Data API; RLS allows anon for exactly these rows.
 
+/** Public URL of the gym's logo; ?v= changes when the profile is saved, so a new logo is not hidden by the cache. */
+export function gymLogoUrl(profile: { logo_path: string | null; updated_at: string } | null | undefined) {
+  if (!profile?.logo_path) return null
+  const { data } = supabase.storage.from('gym-branding').getPublicUrl(profile.logo_path)
+  return `${data.publicUrl}?v=${encodeURIComponent(profile.updated_at)}`
+}
+
+/** Public URL of an equipment photo (the path already carries a unique name per upload). */
+export function equipmentImageUrl(path: string | null | undefined) {
+  return path ? supabase.storage.from('equipment-images').getPublicUrl(path).data.publicUrl : null
+}
+
 export function useGymProfile() {
   return useQuery({
     queryKey: ['public', 'profile'],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('gym_public_profile')
-        .select('gym_name, description, address, city, state, postal_code, public_phone, public_email, website_url')
+        .select('gym_name, description, address, city, state, postal_code, public_phone, public_email, website_url, logo_path, updated_at')
         .maybeSingle()
       if (error) throw error
       return data
@@ -51,7 +63,7 @@ export function useEquipment() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('equipment')
-        .select('id, name, category, brand, model, public_description, status')
+        .select('id, name, category, brand, model, public_description, status, image_path')
         .eq('is_public', true)
         .neq('status', 'RETIRED')
         .order('category')
@@ -75,6 +87,18 @@ export function useOffers() {
         .eq('status', 'PUBLISHED')
         .or(`expires_at.is.null,expires_at.gt.${now}`)
         .order('published_at', { ascending: false })
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+/** Factual results of one public trainer's clients (weeks tracked and rounded changes). No names unless the member chose to share. */
+export function useTrainerResults(publicId: string) {
+  return useQuery({
+    queryKey: ['public', 'trainer-results', publicId],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('trainer_results', { p_public_id: publicId })
       if (error) throw error
       return data
     },

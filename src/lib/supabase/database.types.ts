@@ -250,6 +250,102 @@ export type Database = {
         }
         Relationships: []
       }
+      billing_settings: {
+        Row: {
+          auto_pt_invoices: boolean
+          auto_renewal_invoices: boolean
+          billing_address: string | null
+          business_name: string | null
+          gstin: string | null
+          id: number
+          invoice_footer: string | null
+          invoice_header: string | null
+          invoice_prefix: string
+          next_invoice_number: number
+          prices_include_tax: boolean
+          renewal_invoice_days_before: number
+          tax_label: string
+          tax_percent: number
+          updated_at: string
+        }
+        Insert: {
+          auto_pt_invoices?: boolean
+          auto_renewal_invoices?: boolean
+          billing_address?: string | null
+          business_name?: string | null
+          gstin?: string | null
+          id?: number
+          invoice_footer?: string | null
+          invoice_header?: string | null
+          invoice_prefix?: string
+          next_invoice_number?: number
+          prices_include_tax?: boolean
+          renewal_invoice_days_before?: number
+          tax_label?: string
+          tax_percent?: number
+          updated_at?: string
+        }
+        Update: {
+          auto_pt_invoices?: boolean
+          auto_renewal_invoices?: boolean
+          billing_address?: string | null
+          business_name?: string | null
+          gstin?: string | null
+          id?: number
+          invoice_footer?: string | null
+          invoice_header?: string | null
+          invoice_prefix?: string
+          next_invoice_number?: number
+          prices_include_tax?: boolean
+          renewal_invoice_days_before?: number
+          tax_label?: string
+          tax_percent?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      body_measurements: {
+        Row: {
+          bicep_cm: number | null
+          chest_cm: number | null
+          created_at: string
+          id: string
+          leg_cm: number | null
+          measured_on: string
+          member_user_id: string
+          mid_abs_cm: number | null
+          recorded_by: string
+          waist_cm: number | null
+          weight_kg: number | null
+        }
+        Insert: {
+          bicep_cm?: number | null
+          chest_cm?: number | null
+          created_at?: string
+          id?: string
+          leg_cm?: number | null
+          measured_on?: string
+          member_user_id: string
+          mid_abs_cm?: number | null
+          recorded_by: string
+          waist_cm?: number | null
+          weight_kg?: number | null
+        }
+        Update: {
+          bicep_cm?: number | null
+          chest_cm?: number | null
+          created_at?: string
+          id?: string
+          leg_cm?: number | null
+          measured_on?: string
+          member_user_id?: string
+          mid_abs_cm?: number | null
+          recorded_by?: string
+          waist_cm?: number | null
+          weight_kg?: number | null
+        }
+        Relationships: []
+      }
       complaint_comments: {
         Row: {
           comment: string
@@ -313,6 +409,9 @@ export type Database = {
       }
       complaints: {
         Row: {
+          action_taken: string | null
+          action_taken_at: string | null
+          action_taken_by: string | null
           assigned_to: string | null
           category: Database["public"]["Enums"]["complaint_category"]
           created_at: string
@@ -320,7 +419,10 @@ export type Database = {
           description: string
           id: string
           priority: Database["public"]["Enums"]["complaint_priority"]
+          rated_at: string | null
           resolved_at: string | null
+          satisfaction_note: string | null
+          satisfaction_rating: number | null
           status: Database["public"]["Enums"]["complaint_status"]
           title: string
           updated_at: string
@@ -328,6 +430,9 @@ export type Database = {
           vote_count: number
         }
         Insert: {
+          action_taken?: string | null
+          action_taken_at?: string | null
+          action_taken_by?: string | null
           assigned_to?: string | null
           category: Database["public"]["Enums"]["complaint_category"]
           created_at?: string
@@ -335,7 +440,10 @@ export type Database = {
           description: string
           id?: string
           priority?: Database["public"]["Enums"]["complaint_priority"]
+          rated_at?: string | null
           resolved_at?: string | null
+          satisfaction_note?: string | null
+          satisfaction_rating?: number | null
           status?: Database["public"]["Enums"]["complaint_status"]
           title: string
           updated_at?: string
@@ -343,6 +451,9 @@ export type Database = {
           vote_count?: number
         }
         Update: {
+          action_taken?: string | null
+          action_taken_at?: string | null
+          action_taken_by?: string | null
           assigned_to?: string | null
           category?: Database["public"]["Enums"]["complaint_category"]
           created_at?: string
@@ -350,7 +461,10 @@ export type Database = {
           description?: string
           id?: string
           priority?: Database["public"]["Enums"]["complaint_priority"]
+          rated_at?: string | null
           resolved_at?: string | null
+          satisfaction_note?: string | null
+          satisfaction_rating?: number | null
           status?: Database["public"]["Enums"]["complaint_status"]
           title?: string
           updated_at?: string
@@ -415,6 +529,27 @@ export type Database = {
           created_by?: string
           id?: string
           title?: string | null
+        }
+        Relationships: []
+      }
+      device_settings: {
+        Row: {
+          enforce_membership_expiry: boolean
+          id: number
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          enforce_membership_expiry?: boolean
+          id?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          enforce_membership_expiry?: boolean
+          id?: number
+          updated_at?: string
+          updated_by?: string | null
         }
         Relationships: []
       }
@@ -596,6 +731,136 @@ export type Database = {
           },
         ]
       }
+      expenses: {
+        Row: {
+          amount: number
+          category: string
+          created_at: string
+          created_by: string | null
+          id: string
+          incurred_on: string
+          note: string | null
+          updated_at: string
+        }
+        Insert: {
+          amount: number
+          category: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          incurred_on?: string
+          note?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          incurred_on?: string
+          note?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      finance_targets: {
+        Row: {
+          month: string
+          revenue_target: number
+          set_by: string | null
+          updated_at: string
+        }
+        Insert: {
+          month: string
+          revenue_target: number
+          set_by?: string | null
+          updated_at?: string
+        }
+        Update: {
+          month?: string
+          revenue_target?: number
+          set_by?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      fingerprint_enrollment_queue: {
+        Row: {
+          cancelled_at: string | null
+          claimed_at: string | null
+          claimed_by_device_id: string | null
+          created_at: string
+          created_by: string | null
+          display_name: string
+          enrolled_at: string | null
+          fingerprint_id: number | null
+          id: string
+          invitation_id: string | null
+          linked_at: string | null
+          member_user_id: string | null
+          queued_at: string
+          registration_request_id: string | null
+          status: string
+        }
+        Insert: {
+          cancelled_at?: string | null
+          claimed_at?: string | null
+          claimed_by_device_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          display_name: string
+          enrolled_at?: string | null
+          fingerprint_id?: number | null
+          id?: string
+          invitation_id?: string | null
+          linked_at?: string | null
+          member_user_id?: string | null
+          queued_at?: string
+          registration_request_id?: string | null
+          status?: string
+        }
+        Update: {
+          cancelled_at?: string | null
+          claimed_at?: string | null
+          claimed_by_device_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          display_name?: string
+          enrolled_at?: string | null
+          fingerprint_id?: number | null
+          id?: string
+          invitation_id?: string | null
+          linked_at?: string | null
+          member_user_id?: string | null
+          queued_at?: string
+          registration_request_id?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fingerprint_enrollment_queue_claimed_by_device_id_fkey"
+            columns: ["claimed_by_device_id"]
+            isOneToOne: false
+            referencedRelation: "devices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fingerprint_enrollment_queue_invitation_id_fkey"
+            columns: ["invitation_id"]
+            isOneToOne: false
+            referencedRelation: "registration_invitations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fingerprint_enrollment_queue_registration_request_id_fkey"
+            columns: ["registration_request_id"]
+            isOneToOne: false
+            referencedRelation: "registration_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fingerprint_reservations: {
         Row: {
           created_at: string
@@ -643,6 +908,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      gym_closures: {
+        Row: {
+          closed_on: string
+          created_at: string
+          created_by: string
+          reason: string | null
+        }
+        Insert: {
+          closed_on: string
+          created_at?: string
+          created_by?: string
+          reason?: string | null
+        }
+        Update: {
+          closed_on?: string
+          created_at?: string
+          created_by?: string
+          reason?: string | null
+        }
+        Relationships: []
       }
       gym_posts: {
         Row: {
@@ -770,6 +1056,215 @@ export type Database = {
         }
         Relationships: []
       }
+      invoice_lines: {
+        Row: {
+          amount: number
+          description: string
+          discount_amount: number
+          discount_kind: string | null
+          discount_value: number
+          id: string
+          invoice_id: string
+          line_kind: string
+          period_end: string | null
+          period_start: string | null
+          plan_id: string | null
+          position: number
+          quantity: number
+          service_plan_id: string | null
+          subscription_id: string | null
+          trainer_client_id: string | null
+          unit_price: number
+        }
+        Insert: {
+          amount: number
+          description: string
+          discount_amount?: number
+          discount_kind?: string | null
+          discount_value?: number
+          id?: string
+          invoice_id: string
+          line_kind: string
+          period_end?: string | null
+          period_start?: string | null
+          plan_id?: string | null
+          position: number
+          quantity?: number
+          service_plan_id?: string | null
+          subscription_id?: string | null
+          trainer_client_id?: string | null
+          unit_price: number
+        }
+        Update: {
+          amount?: number
+          description?: string
+          discount_amount?: number
+          discount_kind?: string | null
+          discount_value?: number
+          id?: string
+          invoice_id?: string
+          line_kind?: string
+          period_end?: string | null
+          period_start?: string | null
+          plan_id?: string | null
+          position?: number
+          quantity?: number
+          service_plan_id?: string | null
+          subscription_id?: string | null
+          trainer_client_id?: string | null
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_lines_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_lines_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "membership_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_lines_service_plan_id_fkey"
+            columns: ["service_plan_id"]
+            isOneToOne: false
+            referencedRelation: "service_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_lines_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_lines_trainer_client_id_fkey"
+            columns: ["trainer_client_id"]
+            isOneToOne: false
+            referencedRelation: "trainer_clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoices: {
+        Row: {
+          amount_paid: number
+          billing_snapshot: Json
+          created_at: string
+          created_by: string | null
+          discount_amount: number
+          due_on: string
+          id: string
+          idempotency_key: string
+          invoice_number: string
+          issued_on: string
+          member_user_id: string
+          notes: string | null
+          prices_include_tax: boolean
+          source: string
+          status: string
+          subtotal: number
+          tax_amount: number
+          tax_label: string
+          tax_percent: number
+          taxable_amount: number
+          total: number
+          void_reason: string | null
+          voided_at: string | null
+          voided_by: string | null
+        }
+        Insert: {
+          amount_paid?: number
+          billing_snapshot?: Json
+          created_at?: string
+          created_by?: string | null
+          discount_amount?: number
+          due_on: string
+          id?: string
+          idempotency_key: string
+          invoice_number: string
+          issued_on?: string
+          member_user_id: string
+          notes?: string | null
+          prices_include_tax: boolean
+          source?: string
+          status?: string
+          subtotal?: number
+          tax_amount?: number
+          tax_label: string
+          tax_percent: number
+          taxable_amount?: number
+          total?: number
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Update: {
+          amount_paid?: number
+          billing_snapshot?: Json
+          created_at?: string
+          created_by?: string | null
+          discount_amount?: number
+          due_on?: string
+          id?: string
+          idempotency_key?: string
+          invoice_number?: string
+          issued_on?: string
+          member_user_id?: string
+          notes?: string | null
+          prices_include_tax?: boolean
+          source?: string
+          status?: string
+          subtotal?: number
+          tax_amount?: number
+          tax_label?: string
+          tax_percent?: number
+          taxable_amount?: number
+          total?: number
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Relationships: []
+      }
+      member_archive: {
+        Row: {
+          deleted_at: string
+          deleted_by: string | null
+          member_user_id: string
+          prior_role_status: Database["public"]["Enums"]["user_role_status"]
+          reason: string | null
+        }
+        Insert: {
+          deleted_at?: string
+          deleted_by?: string | null
+          member_user_id: string
+          prior_role_status: Database["public"]["Enums"]["user_role_status"]
+          reason?: string | null
+        }
+        Update: {
+          deleted_at?: string
+          deleted_by?: string | null
+          member_user_id?: string
+          prior_role_status?: Database["public"]["Enums"]["user_role_status"]
+          reason?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_archive_member_user_id_fkey"
+            columns: ["member_user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       member_device_mappings: {
         Row: {
           created_at: string
@@ -811,6 +1306,63 @@ export type Database = {
           },
         ]
       }
+      member_group_members: {
+        Row: {
+          added_at: string
+          added_by: string | null
+          group_id: string
+          member_user_id: string
+        }
+        Insert: {
+          added_at?: string
+          added_by?: string | null
+          group_id: string
+          member_user_id: string
+        }
+        Update: {
+          added_at?: string
+          added_by?: string | null
+          group_id?: string
+          member_user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_group_members_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "member_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_group_members_member_user_id_fkey"
+            columns: ["member_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      member_groups: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
       membership_plans: {
         Row: {
           created_at: string
@@ -843,6 +1395,36 @@ export type Database = {
           is_active?: boolean
           name?: string
           price?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      message_templates: {
+        Row: {
+          body: string
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          name?: string
           updated_at?: string
         }
         Relationships: []
@@ -1035,6 +1617,7 @@ export type Database = {
           currency_code: string
           id: string
           idempotency_key: string
+          invoice_id: string | null
           member_user_id: string
           notes: string | null
           paid_at: string | null
@@ -1042,7 +1625,7 @@ export type Database = {
           provider_reference: string | null
           recorded_by: string | null
           status: Database["public"]["Enums"]["payment_status"]
-          subscription_id: string
+          subscription_id: string | null
         }
         Insert: {
           amount: number
@@ -1050,6 +1633,7 @@ export type Database = {
           currency_code?: string
           id?: string
           idempotency_key?: string
+          invoice_id?: string | null
           member_user_id: string
           notes?: string | null
           paid_at?: string | null
@@ -1057,7 +1641,7 @@ export type Database = {
           provider_reference?: string | null
           recorded_by?: string | null
           status?: Database["public"]["Enums"]["payment_status"]
-          subscription_id: string
+          subscription_id?: string | null
         }
         Update: {
           amount?: number
@@ -1065,6 +1649,7 @@ export type Database = {
           currency_code?: string
           id?: string
           idempotency_key?: string
+          invoice_id?: string | null
           member_user_id?: string
           notes?: string | null
           paid_at?: string | null
@@ -1072,9 +1657,16 @@ export type Database = {
           provider_reference?: string | null
           recorded_by?: string | null
           status?: Database["public"]["Enums"]["payment_status"]
-          subscription_id?: string
+          subscription_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "payment_invoice_member_fk"
+            columns: ["invoice_id", "member_user_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id", "member_user_id"]
+          },
           {
             foreignKeyName: "payment_subscription_member_fk"
             columns: ["subscription_id", "member_user_id"]
@@ -1117,28 +1709,34 @@ export type Database = {
         Row: {
           avatar_path: string | null
           created_at: string
+          date_of_birth: string | null
           email: string | null
           full_name: string | null
           id: string
           phone: string | null
+          share_transformation: boolean
           updated_at: string
         }
         Insert: {
           avatar_path?: string | null
           created_at?: string
+          date_of_birth?: string | null
           email?: string | null
           full_name?: string | null
           id: string
           phone?: string | null
+          share_transformation?: boolean
           updated_at?: string
         }
         Update: {
           avatar_path?: string | null
           created_at?: string
+          date_of_birth?: string | null
           email?: string | null
           full_name?: string | null
           id?: string
           phone?: string | null
+          share_transformation?: boolean
           updated_at?: string
         }
         Relationships: []
@@ -1255,6 +1853,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      service_plans: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string | null
+          duration_days: number | null
+          id: string
+          is_active: boolean
+          kind: string
+          name: string
+          price: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          duration_days?: number | null
+          id?: string
+          is_active?: boolean
+          kind: string
+          name: string
+          price: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          duration_days?: number | null
+          id?: string
+          is_active?: boolean
+          kind?: string
+          name?: string
+          price?: number
+          updated_at?: string
+        }
+        Relationships: []
       }
       subscription_freeze_history: {
         Row: {
@@ -1994,6 +2631,19 @@ export type Database = {
         }
         Returns: string
       }
+      add_expense: {
+        Args: {
+          p_amount: number
+          p_category: string
+          p_incurred_on?: string
+          p_note?: string
+        }
+        Returns: string
+      }
+      archive_member: {
+        Args: { p_member: string; p_reason?: string }
+        Returns: undefined
+      }
       attendance_event_log: {
         Args: { p_limit?: number }
         Returns: {
@@ -2009,9 +2659,17 @@ export type Database = {
           rejection_reason: string
         }[]
       }
+      cancel_enrollment_entry: {
+        Args: { p_entry_id: string }
+        Returns: undefined
+      }
       cancel_subscription: {
         Args: { p_reason: string; p_subscription_id: string }
         Returns: undefined
+      }
+      claim_next_enrollment: {
+        Args: { p_credential_hash: string; p_device_identifier: string }
+        Returns: Json
       }
       close_stale_sessions: { Args: never; Returns: number }
       confirm_fingerprint_enrollment: {
@@ -2021,6 +2679,17 @@ export type Database = {
           p_fingerprint_id: number
         }
         Returns: Json
+      }
+      create_invoice: {
+        Args: {
+          p_due_on: string
+          p_idempotency: string
+          p_lines: Json
+          p_member_id: string
+          p_notes: string
+          p_payment?: Json
+        }
+        Returns: string
       }
       create_post: {
         Args: {
@@ -2034,10 +2703,19 @@ export type Database = {
       }
       delete_complaint: { Args: { p_complaint_id: string }; Returns: undefined }
       delete_equipment_cost: { Args: { p_cost_id: string }; Returns: undefined }
+      delete_expense: { Args: { p_expense_id: string }; Returns: undefined }
       delete_post: { Args: { p_post_id: string }; Returns: undefined }
       device_heartbeat: {
         Args: { p_credential_hash: string; p_device_identifier: string }
         Returns: Json
+      }
+      device_member_list: {
+        Args: { p_credential_hash: string; p_device_identifier: string }
+        Returns: Json
+      }
+      enqueue_member_for_fingerprint: {
+        Args: { p_user_id: string }
+        Returns: string
       }
       expected_arrivals: {
         Args: never
@@ -2054,6 +2732,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      get_device_settings: { Args: never; Returns: Json }
       gym_capacity: { Args: never; Returns: number }
       initiate_refund: {
         Args: {
@@ -2094,6 +2773,21 @@ export type Database = {
           status: Database["public"]["Enums"]["device_status"]
         }[]
       }
+      list_enrollment_queue: {
+        Args: never
+        Returns: {
+          claimed_at: string
+          device_name: string
+          display_name: string
+          enrolled_at: string
+          fingerprint_id: number
+          id: string
+          member_user_id: string
+          queue_position: number
+          queued_at: string
+          status: string
+        }[]
+      }
       list_fingerprint_reservations: {
         Args: never
         Returns: {
@@ -2121,9 +2815,48 @@ export type Database = {
           vote_count: number
         }[]
       }
+      log_measurement: {
+        Args: {
+          p_bicep_cm?: number
+          p_chest_cm?: number
+          p_leg_cm?: number
+          p_member_id?: string
+          p_mid_abs_cm?: number
+          p_waist_cm?: number
+          p_weight_kg?: number
+        }
+        Returns: string
+      }
+      mark_chat_read: {
+        Args: { p_conversation_id: string }
+        Returns: undefined
+      }
       moderate_post: {
         Args: { p_action: string; p_post_id: string }
         Returns: undefined
+      }
+      my_chats: {
+        Args: never
+        Returns: {
+          can_send: boolean
+          conversation_id: string
+          last_at: string
+          last_body: string
+          other_name: string
+          other_user_id: string
+          unread_count: number
+        }[]
+      }
+      my_member_card: {
+        Args: never
+        Returns: {
+          end_date: string
+          full_name: string
+          gym_name: string
+          member_no: string
+          plan_name: string
+          subscription_status: Database["public"]["Enums"]["subscription_status"]
+        }[]
       }
       my_posts: {
         Args: never
@@ -2149,6 +2882,84 @@ export type Database = {
         Args: { p_credential_hash: string; p_device_identifier: string }
         Returns: Json
       }
+      open_trainer_chat: { Args: { p_other: string }; Returns: string }
+      owner_admissions: {
+        Args: { p_grain: string; p_periods?: number }
+        Returns: {
+          approved: number
+          bucket: string
+          first_memberships: number
+          registrations: number
+        }[]
+      }
+      owner_attendance_daily: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          day: string
+          members_visited: number
+          visits: number
+        }[]
+      }
+      owner_daily_snapshot: {
+        Args: { p_date?: string }
+        Returns: {
+          collected: number
+          day: string
+          expenses: number
+          members_visited: number
+          new_memberships: number
+          payments: number
+          refunds: number
+          visits: number
+        }[]
+      }
+      owner_expense_list: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          amount: number
+          category: string
+          equipment_id: string
+          equipment_name: string
+          id: string
+          incurred_on: string
+          note: string
+          source: string
+        }[]
+      }
+      owner_export_chat_logs: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          body: string
+          conversation_id: string
+          message_type: Database["public"]["Enums"]["message_type"]
+          recipient_name: string
+          sender_name: string
+          sender_role: string
+          sent_at: string
+        }[]
+      }
+      owner_finance_monthly: {
+        Args: { p_months?: number }
+        Returns: {
+          collected: number
+          expenses: number
+          month: string
+          net: number
+          refunds: number
+          target: number
+        }[]
+      }
+      owner_finance_summary: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          collected: number
+          equipment_expenses: number
+          net: number
+          other_expenses: number
+          payments: number
+          refunds: number
+        }[]
+      }
       owner_gym_avg_visit: {
         Args: { p_days?: number }
         Returns: {
@@ -2166,6 +2977,16 @@ export type Database = {
           ended: number
           new_members: number
           renewals: number
+        }[]
+      }
+      owner_retention: {
+        Args: { p_months?: number }
+        Returns: {
+          active_end: number
+          active_start: number
+          month: string
+          retained: number
+          retention_rate: number
         }[]
       }
       owner_revenue_series: {
@@ -2231,11 +3052,35 @@ export type Database = {
         }
         Returns: Json
       }
+      rate_complaint_action: {
+        Args: { p_complaint_id: string; p_note?: string; p_rating: number }
+        Returns: undefined
+      }
+      record_invoice_payment: {
+        Args: {
+          p_amount: number
+          p_idempotency: string
+          p_invoice_id: string
+          p_method: Database["public"]["Enums"]["payment_method"]
+          p_notes: string
+          p_reference: string
+        }
+        Returns: string
+      }
       register_device: {
         Args: { p_identifier: string; p_name: string }
         Returns: Json
       }
+      release_enrollment_claim: {
+        Args: {
+          p_credential_hash: string
+          p_device_identifier: string
+          p_fingerprint_id: number
+        }
+        Returns: Json
+      }
       reserve_fingerprint_id: { Args: { p_token_hash: string }; Returns: Json }
+      restore_member: { Args: { p_member: string }; Returns: undefined }
       review_community_request: {
         Args: { p_approve: boolean; p_complaint_id: string }
         Returns: undefined
@@ -2244,6 +3089,8 @@ export type Database = {
         Args: { p_mapping_id: string }
         Returns: undefined
       }
+      run_billing_jobs: { Args: never; Returns: Json }
+      run_chat_retention: { Args: never; Returns: number }
       run_membership_jobs: { Args: never; Returns: Json }
       sell_membership: {
         Args: {
@@ -2262,6 +3109,10 @@ export type Database = {
         Args: { p_fee: number; p_trainer_client_id: string }
         Returns: undefined
       }
+      set_complaint_action: {
+        Args: { p_action: string; p_complaint_id: string }
+        Returns: undefined
+      }
       set_complaint_status: {
         Args: {
           p_complaint_id: string
@@ -2277,11 +3128,39 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_device_status: {
+        Args: {
+          p_device_id: string
+          p_status: Database["public"]["Enums"]["device_status"]
+        }
+        Returns: undefined
+      }
+      set_finance_target: {
+        Args: { p_amount: number; p_month: string }
+        Returns: undefined
+      }
       set_gym_capacity: { Args: { p_max_capacity: number }; Returns: undefined }
       set_issue_repair_cost: {
         Args: { p_cost: number; p_issue_id: string }
         Returns: undefined
       }
+      set_member_blocked: {
+        Args: { p_blocked: boolean; p_member: string }
+        Returns: undefined
+      }
+      set_membership_enforcement: {
+        Args: { p_enabled: boolean }
+        Returns: undefined
+      }
+      set_my_details: {
+        Args: { p_avatar_path: string; p_date_of_birth: string }
+        Returns: undefined
+      }
+      set_post_media: {
+        Args: { p_path: string; p_post_id: string }
+        Returns: undefined
+      }
+      set_share_transformation: { Args: { p_on: boolean }; Returns: boolean }
       set_trainer_margin: {
         Args: { p_percent: number; p_trainer_id: string }
         Returns: undefined
@@ -2294,6 +3173,39 @@ export type Database = {
         }
         Returns: string
       }
+      staff_birthdays_today: {
+        Args: never
+        Returns: {
+          full_name: string
+          phone: string
+          turns: number
+          user_id: string
+        }[]
+      }
+      staff_daily_attendance: {
+        Args: { p_day: string }
+        Returns: {
+          members: number
+          visits: number
+        }[]
+      }
+      staff_dues: {
+        Args: { p_kind?: string }
+        Returns: {
+          amount_paid: number
+          balance: number
+          days_overdue: number
+          due_on: string
+          invoice_id: string
+          invoice_number: string
+          issued_on: string
+          kinds: string[]
+          member_name: string
+          member_phone: string
+          member_user_id: string
+          total: number
+        }[]
+      }
       staff_end_trainer: { Args: { p_link_id: string }; Returns: undefined }
       staff_financial_summary: {
         Args: { p_from: string; p_to: string }
@@ -2303,6 +3215,49 @@ export type Database = {
           payment_method: string
           payments: number
           refunded: number
+        }[]
+      }
+      staff_member_classes: {
+        Args: never
+        Returns: {
+          days_left: number
+          end_date: string
+          full_name: string
+          member_class: string
+          phone: string
+          plan_name: string
+          user_id: string
+        }[]
+      }
+      staff_member_counts: {
+        Args: never
+        Returns: {
+          active: number
+          blocked: number
+          ends_0_3: number
+          ends_4_7: number
+          ends_8_15: number
+          expired: number
+          inactive: number
+          total: number
+          waiting: number
+        }[]
+      }
+      staff_member_directory: {
+        Args: { p_include_deleted?: boolean }
+        Returns: {
+          avatar_path: string
+          date_of_birth: string
+          deleted_at: string
+          email: string
+          full_name: string
+          group_ids: string[]
+          member_class: string
+          phone: string
+          sub_end: string
+          sub_plan: string
+          sub_status: Database["public"]["Enums"]["subscription_status"]
+          user_id: string
         }[]
       }
       staff_member_search: {
@@ -2317,6 +3272,30 @@ export type Database = {
           sub_status: Database["public"]["Enums"]["subscription_status"]
           user_id: string
         }[]
+      }
+      staff_renewals_due: {
+        Args: { p_days?: number }
+        Returns: {
+          days_left: number
+          end_date: string
+          member_name: string
+          member_phone: string
+          member_user_id: string
+          plan_name: string
+          renewal_invoice_id: string
+          renewal_invoice_number: string
+          subscription_id: string
+        }[]
+      }
+      staff_set_member_details: {
+        Args: {
+          p_avatar_path: string
+          p_date_of_birth: string
+          p_full_name: string
+          p_member: string
+          p_phone?: string
+        }
+        Returns: undefined
       }
       staff_trainers: {
         Args: never
@@ -2351,6 +3330,29 @@ export type Database = {
           sub_status: Database["public"]["Enums"]["subscription_status"]
         }[]
       }
+      trainer_results: {
+        Args: { p_public_id: string }
+        Returns: {
+          bicep_change: number
+          chest_change: number
+          label: string
+          waist_change: number
+          weeks: number
+          weight_change: number
+        }[]
+      }
+      trainer_schedule_sessions: {
+        Args: {
+          p_days: string[]
+          p_link_id: string
+          p_minutes: number
+          p_start: string
+        }
+        Returns: {
+          day: string
+          result: string
+        }[]
+      }
       trainers_present: { Args: never; Returns: number }
       unfreeze_subscription: {
         Args: { p_subscription_id: string }
@@ -2366,8 +3368,22 @@ export type Database = {
         }
         Returns: undefined
       }
+      update_expense: {
+        Args: {
+          p_amount: number
+          p_category: string
+          p_expense_id: string
+          p_incurred_on: string
+          p_note: string
+        }
+        Returns: undefined
+      }
       verify_refund: {
         Args: { p_reference: string; p_refund_id: string; p_success: boolean }
+        Returns: undefined
+      }
+      void_invoice: {
+        Args: { p_invoice_id: string; p_reason: string }
         Returns: undefined
       }
     }

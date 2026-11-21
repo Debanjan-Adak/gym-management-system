@@ -1,16 +1,18 @@
 import {
-  PersonSimpleRun, Bell, ChatCircleText, ClipboardText, CurrencyInr, DotsThreeCircle, Fingerprint, Gear, House, Lock, QrCode, Storefront, Ticket, UsersThree, Wrench,
+  CalendarX, ChatText, Notepad, PersonSimpleRun, Barbell, Bell, ChartBar, ChatCircleText, ClockCountdown, Receipt, ChatsCircle, ClipboardText, CurrencyInr, DotsThreeCircle, Fingerprint, Gear, House, Lock, Megaphone, QrCode, Storefront, Ticket, UsersThree, Wrench,
 } from '@phosphor-icons/react'
-import { NavLink, Outlet } from 'react-router'
+import { Outlet } from 'react-router'
+import { BackButton } from '@/components/shared/BackButton'
+import { BottomTabs, type Tab } from '@/components/shared/BottomTabs'
 import { GestureShell } from '@/components/shared/GestureShell'
 import { NotificationBell } from '@/components/shared/NotificationBell'
 import { SideNav, type NavItem } from '@/components/shared/SideNav'
 import { useAuth } from '@/features/auth/AuthProvider'
-import { useGymProfile } from '@/features/public/api'
+import { gymLogoUrl, useGymProfile } from '@/features/public/api'
 import { useNotifications } from '../member/api'
 
 // Phones: icon-only bottom bar. Each icon keeps an aria-label.
-const tabs = [
+const tabs: Tab[] = [
   { to: '/owner/dashboard', label: 'Overview', Icon: House },
   { to: '/owner/members', label: 'Members', Icon: UsersThree },
   { to: '/owner/payments', label: 'Payments', Icon: CurrencyInr },
@@ -34,6 +36,15 @@ const railMore: NavItem[] = [
   { to: '/owner/trainers', label: 'Trainers', Icon: PersonSimpleRun },
   { to: '/owner/team', label: 'Team', Icon: UsersThree },
   { to: '/owner/equipment', label: 'Equipment', Icon: Wrench },
+  { to: '/owner/community', label: 'Community', Icon: Megaphone },
+  { to: '/owner/chat-logs', label: 'Chat records', Icon: ChatsCircle },
+  { to: '/owner/dues', label: 'Dues', Icon: ClockCountdown },
+  { to: '/owner/reports', label: 'Reports', Icon: ChartBar },
+  { to: '/owner/billing', label: 'Billing', Icon: Receipt },
+  { to: '/owner/services', label: 'PT plans & services', Icon: Barbell },
+  { to: '/owner/messages', label: 'Send messages', Icon: ChatText },
+  { to: '/owner/templates', label: 'Message templates', Icon: Notepad },
+  { to: '/owner/closures', label: 'Holidays / closed days', Icon: CalendarX },
   { to: '/owner/settings', label: 'Gym settings', Icon: Gear },
   { to: '/owner/public-profile', label: 'Public profile', Icon: Storefront },
   { to: '/owner/account', label: 'Account', Icon: Lock },
@@ -46,28 +57,15 @@ export default function OwnerLayout() {
 
   return (
     <GestureShell>
-      <SideNav brand={gym?.gym_name ?? 'Gym'} items={railItems} more={railMore} onSignOut={signOut} />
+      <SideNav brand={gym?.gym_name ?? 'Gym'} logoUrl={gymLogoUrl(gym)} items={railItems} more={railMore} onSignOut={signOut} />
       <div className="lg:pl-[72px]">
         <div className="relative mx-auto min-h-dvh max-lg:[&>:first-child]:pr-14 max-w-3xl px-4 pb-28 pt-4 lg:max-w-7xl lg:px-12 lg:pb-16 lg:pt-10">
+          <BackButton tabs={tabs} />
           <Outlet />
           <NotificationBell to="/owner/notifications" unread={unread} />
         </div>
       </div>
-      <nav
-        aria-label="Owner"
-        className="fixed inset-x-0 bottom-0 z-40 mx-auto grid max-w-3xl grid-cols-5 border-t bg-background pb-[max(env(safe-area-inset-bottom),0.25rem)] lg:hidden"
-      >
-        {tabs.map(({ to, label, Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            aria-label={label}
-            className={({ isActive }) => `flex min-h-16 items-center justify-center ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}
-          >
-            {({ isActive }) => <Icon size={28} weight={isActive ? 'fill' : 'regular'} aria-hidden="true" />}
-          </NavLink>
-        ))}
-      </nav>
+      <BottomTabs tabs={tabs} label="Owner" />
     </GestureShell>
   )
 }

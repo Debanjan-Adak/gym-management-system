@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { normalizeIndianPhone } from '@/lib/contact'
 import { supabase } from '@/lib/supabase/client'
 import { callFunction } from '@/lib/supabase/functions'
 import { useRealtimeInvalidate } from '@/lib/supabase/realtime'
@@ -41,10 +42,10 @@ export function useOverview() {
           supabase.from('occupancy_state').select('current_occupancy').eq('id', 1).maybeSingle().then((r) => r.data?.current_occupancy ?? null),
           supabase.from('gym_settings').select('max_capacity').eq('id', 1).maybeSingle().then((r) => r.data?.max_capacity ?? null),
           supabase.from('payments').select('amount').eq('status', 'SUCCESS').gte('paid_at', since).then((r) => (r.error ? null : r.data.reduce((s, p) => s + Number(p.amount), 0))),
-          Promise.all([
-            supabase.from('equipment_issues').select('repair_cost').not('repair_cost', 'is', null).gte('resolved_at', since),
-            supabase.from('equipment_costs').select('amount').gte('incurred_on', since.slice(0, 10)),
-          ]).then(([a, b]) => (a.error || b.error ? null : a.data.reduce((s, i) => s + Number(i.repair_cost), 0) + b.data.reduce((s, c) => s + Number(c.amount), 0))),
+          // Equipment costs, repair costs and other expenses over the same 30 days.
+          supabase
+            .rpc('owner_finance_summary', { p_from: plusDays(today, -30), p_to: today })
+            .then((r) => (r.error || !r.data[0] ? null : Number(r.data[0].equipment_expenses) + Number(r.data[0].other_expenses))),
         ])
       // Repair costs the owner entered come off revenue, so the figure shown is what the gym kept.
       return { members, trainers, activeSubs, expiring, pendingRegs, openComplaints, openIssues, plans, occupancy, capacity, revenue: revenue === null ? null : revenue - (repairs ?? 0), repairs }
@@ -142,7 +143,7 @@ export function useEquipmentAndIssues() {
     queryKey: ['owner', 'equipment'],
     queryFn: async () => {
       const [eq, issues] = await Promise.all([
-        supabase.from('equipment').select('id, name, category, status, is_public').order('name'),
+        supabase.from('equipment').select('id, name, category, status, is_public, image_path').order('name'),
         supabase.from('equipment_issues').select('id, equipment_id, title, priority, status, created_at').order('created_at', { ascending: false }).limit(50),
       ])
       if (eq.error) throw eq.error
@@ -261,7 +262,7 @@ export function useEquipmentItem(id: string | undefined) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('equipment')
-        .select('id, name, category, brand, model, public_description, status, is_public')
+        .select('id, name, category, brand, model, public_description, status, is_public, image_path')
         .eq('id', id!)
         .maybeSingle()
       if (error) throw error
@@ -443,7 +444,7 @@ export function useCreateInvitation() {
     mutationFn: async (v: { name: string; email: string; phone: string; minutes: number }) => {
       const r = await callFunction<Reply<{ token: string }>>('registration-invitations', {
         asUser: true,
-        body: { registration_type: 'MEMBER', intended_name: v.name, intended_email: v.email, intended_phone: v.phone, expires_in_minutes: v.minutes },
+        body: { registration_type: 'MEMBER', intended_name: v.name, intended_email: v.email, intended_phone: normalizeIndianPhone(v.phone) ?? v.phone, expires_in_minutes: v.minutes },
       })
       if (!r.data.success || !r.data.data) throw new Error(r.data.error ?? 'failed')
       return r.data.data.token

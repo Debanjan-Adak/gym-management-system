@@ -1,18 +1,21 @@
-import { Barbell, CalendarBlank, Plus, SignOut } from '@phosphor-icons/react'
+import { ChatText, Barbell, CalendarBlank, ChatCircle, Megaphone, Plus, SignOut } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { primaryBtn } from '@/components/shared/Field'
 import { Figure } from '@/components/shared/Figure'
 import { Avatar, ListCard, ListItem } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
+import { RowLink } from '@/components/shared/RowLink'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm'
 import { formatAgo, formatDateTime, formatTime } from '@/lib/format'
 import {
-  useAddAppointment, useAppointments, useCreateWorkout, useMyClients, useSetAppointmentStatus, useSubmitWorkout, useTrainerWorkouts,
+  useAppointments, useCreateWorkout, useMyClients, useSetAppointmentStatus, useSubmitWorkout, useTrainerWorkouts,
   type Exercise,
 } from './trainer-api'
 import { Select } from '@/components/shared/Select'
+import { ScheduleSessionForm } from './ScheduleSessionForm'
+import { ContactButtons } from '../staff/comms/ContactButtons'
 
 const field = 'h-12 w-full rounded-md border border-[var(--border-strong)] bg-background px-4 text-base transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:bg-foreground/5 focus:border-foreground'
 const EYEBROW = 'flex h-6 items-center text-base font-extrabold leading-none'
@@ -82,11 +85,16 @@ export function TrainerClients() {
               <ListItem
                 key={c.link_id}
                 avatar={<Avatar name={c.full_name ?? c.email} />}
-                who={c.full_name ?? c.email ?? 'Client'}
+                who={<Link to={`/trainer/clients/${c.member_user_id}`} className="underline-offset-4 hover:underline">{c.full_name ?? c.email ?? 'Client'}</Link>}
                 action={c.last_visit ? `last visited ${formatAgo(c.last_visit)}` : 'has not visited yet'}
                 aside={<span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{c.sub_status ? (SUB[c.sub_status] ?? c.sub_status) : 'No plan'}</span>}
                 date={`Client since ${c.started_on}`}
-              />
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <ContactButtons phone={c.phone} sms={false} />
+                  <Link to={`/trainer/clients/${c.member_user_id}`} className="inline-flex h-11 items-center rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10">Open</Link>
+                </div>
+              </ListItem>
             ))}
           </ListCard>
         )}
@@ -209,43 +217,15 @@ export function NewWorkout() {
 
 export function TrainerSchedule() {
   const appts = useAppointments()
-  const clients = useMyClients()
-  const add = useAddAppointment()
   const setStatus = useSetAppointmentStatus()
   const names = useNames()
-  const [clientId, setClientId] = useState('')
-  const [start, setStart] = useState(nextSlot)
-  const [minutes, setMinutes] = useState('60')
-  const client = clients.data?.find((c) => c.link_id === clientId)
 
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Schedule</h1>
-      <form
-        className="mb-4 flex flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-4 lg:max-w-xl lg:p-5"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (client) add.mutate({ linkId: client.link_id, memberId: client.member_user_id, startsAt: start, minutes: Number(minutes) })
-        }}
-      >
-        <h2 className="text-lg font-extrabold leading-none">Book a session</h2>
-        <Select aria-label="Client" value={clientId} onChange={(e) => setClientId(e.target.value)} className={field}>
-          <option value="">Choose a client</option>
-          {(clients.data ?? []).map((c) => (
-            <option key={c.link_id} value={c.link_id}>{c.full_name ?? c.email}</option>
-          ))}
-        </Select>
-        <div className="grid grid-cols-2 gap-2">
-          <input aria-label="Start" type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} className={field} />
-          <Select aria-label="Length" value={minutes} onChange={(e) => setMinutes(e.target.value)} className={field}>
-            {[30, 45, 60, 90].map((m) => (
-              <option key={m} value={m}>{m} minutes</option>
-            ))}
-          </Select>
-        </div>
-        {add.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn&apos;t book it. Try again.</p>}
-        <button type="submit" disabled={!client || add.isPending} className={`${primaryBtn} disabled:opacity-50`}>{add.isPending ? 'Booking…' : 'Book session'}</button>
-      </form>
+      <div className="mb-4 lg:max-w-xl">
+        <ScheduleSessionForm />
+      </div>
       <QueryList query={appts} emptyTitle="No sessions booked">
         {(rows) => (
           <ListCard title="Upcoming and recent">
@@ -282,6 +262,11 @@ export function TrainerMore() {
     <>
       <h1 className="text-4xl font-black">More</h1>
       <p className="mb-4 mt-1 text-sm text-muted-foreground">Signed in as {session?.user.email}</p>
+      <ul className="mb-6 flex flex-col gap-[var(--tile-gap)]">
+        <li><RowLink to="/trainer/messages" label="Send messages to clients" Icon={ChatText} /></li>
+        <li><RowLink to="/trainer/chat" label="Chat with clients" Icon={ChatCircle} /></li>
+        <li><RowLink to="/trainer/community" label="Community" Icon={Megaphone} /></li>
+      </ul>
       <ChangePasswordForm />
       <button onClick={signOut} className={`${primaryBtn} mt-6 inline-flex w-full items-center justify-center gap-2`}>
         <SignOut size={20} aria-hidden="true" />

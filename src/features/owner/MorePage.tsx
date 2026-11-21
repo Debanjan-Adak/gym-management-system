@@ -1,4 +1,4 @@
-import { PersonSimpleRun, ClipboardText, Fingerprint, Gear, Lock, QrCode, SignOut, Storefront, Ticket, UsersThree, Wrench } from '@phosphor-icons/react'
+import { CalendarX, ChatText, Notepad, UsersFour, Barbell, ChartBar, ClockCountdown, Receipt, PersonSimpleRun, ChatsCircle, ClipboardText, Fingerprint, Gear, Lock, Megaphone, QrCode, SignOut, Storefront, Ticket, UsersThree, Wrench } from '@phosphor-icons/react'
 import { primaryBtn } from '@/components/shared/Field'
 import { RowLink } from '@/components/shared/RowLink'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -10,7 +10,17 @@ const items = [
   { to: '/owner/invitations', label: 'Invitations', Icon: QrCode },
   { to: '/owner/registrations', label: 'Registrations', Icon: ClipboardText },
   { to: '/owner/equipment', label: 'Equipment and issues', Icon: Wrench },
+  { to: '/owner/community', label: 'Community posts', Icon: Megaphone },
+  { to: '/owner/chat-logs', label: 'Chat records', Icon: ChatsCircle },
   { to: '/owner/plans', label: 'Membership plans', Icon: Ticket },
+  { to: '/owner/services', label: 'PT plans & services', Icon: Barbell },
+  { to: '/owner/billing', label: 'Billing', Icon: Receipt },
+  { to: '/owner/dues', label: 'Dues', Icon: ClockCountdown },
+  { to: '/owner/reports', label: 'Reports', Icon: ChartBar },
+  { to: '/owner/messages', label: 'Send messages', Icon: ChatText },
+  { to: '/owner/templates', label: 'Message templates', Icon: Notepad },
+  { to: '/owner/groups', label: 'Member groups', Icon: UsersFour },
+  { to: '/owner/closures', label: 'Holidays / closed days', Icon: CalendarX },
   { to: '/owner/settings', label: 'Gym settings', Icon: Gear },
   { to: '/owner/public-profile', label: 'Public profile', Icon: Storefront },
   { to: '/owner/account', label: 'Account and password', Icon: Lock },

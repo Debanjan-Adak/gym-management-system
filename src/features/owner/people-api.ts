@@ -131,7 +131,7 @@ export function useEquipmentDetail(id: string | undefined) {
     enabled: !!id,
     queryFn: async () => {
       const [eq, issues, costs] = await Promise.all([
-        supabase.from('equipment').select('id, name, category, brand, model, public_description, status, is_public, created_at').eq('id', id!).maybeSingle(),
+        supabase.from('equipment').select('id, name, category, brand, model, public_description, status, is_public, image_path, created_at').eq('id', id!).maybeSingle(),
         supabase
           .from('equipment_issues')
           .select('id, title, description, priority, status, repair_cost, resolution_note, resolved_at, created_at')

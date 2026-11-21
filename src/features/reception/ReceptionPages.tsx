@@ -1,4 +1,4 @@
-import { MagnifyingGlass, Plus, SignOut } from '@phosphor-icons/react'
+import { ChatText, Notepad, MagnifyingGlass, Megaphone, Plus, SignOut } from '@phosphor-icons/react'
 import { useDeferredValue, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { FilterTabs } from '@/components/shared/FilterTabs'
@@ -7,13 +7,18 @@ import { primaryBtn } from '@/components/shared/Field'
 import { Figure } from '@/components/shared/Figure'
 import { Avatar, ListCard, ListItem } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
+import { RowLink } from '@/components/shared/RowLink'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm'
 import { formatAgo, formatDate, formatDateTime, formatINR } from '@/lib/format'
 import { MembershipPanel } from '../staff/MembershipPanel'
 import { PaymentsPanel } from '../staff/PaymentsPanel'
+import { InvoicesPanel } from '../staff/InvoicesPanel'
 import { TrainerPanel } from '../staff/TrainerPanel'
+import { ContactButtons } from '../staff/comms/ContactButtons'
+import { MemberDetailsPanel } from '../staff/MemberDetailsPanel'
+import { classLabel, useMemberDirectory } from '../staff/members-api'
 import { addDays } from '../owner/ist'
 import { useDesk, useFinancialSummary, useMemberSearch, useRecentPayments, todayIst } from './reception-api'
 
@@ -177,14 +182,20 @@ export function ReceptionMembersPage() {
 /** One member for the front desk: sell or renew, freeze, cancel, payments and refunds. */
 export function ReceptionMemberPage() {
   const { id } = useParams()
-  const search = useMemberSearch('')
-  const me = search.data?.find((m) => m.user_id === id)
+  const directory = useMemberDirectory()
+  const me = directory.data?.find((m) => m.user_id === id)
   return (
     <>
       <h1 className="text-4xl font-black">{me?.full_name ?? me?.email ?? 'Member'}</h1>
-      <p className="mb-4 mt-1 text-sm text-muted-foreground">{[me?.email, me?.phone].filter(Boolean).join(' · ')}</p>
+      <p className="mb-4 mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+        {me && <span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm text-foreground">{classLabel(me)}</span>}
+        {me?.email}
+      </p>
+      {me && <div className="mb-4"><ContactButtons phone={me.phone} /></div>}
+      {me && <MemberDetailsPanel memberId={me.user_id} details={{ fullName: me.full_name, phone: me.phone, dob: me.date_of_birth, avatarPath: me.avatar_path }} />}
       {id && <MembershipPanel memberId={id} />}
       {id && <TrainerPanel memberId={id} />}
+      {id && <InvoicesPanel memberId={id} printBase="/reception/invoices" />}
       {id && <div className="mt-4"><PaymentsPanel memberId={id} canVerify={false} /></div>}
     </>
   )
@@ -256,6 +267,11 @@ export function ReceptionMorePage() {
     <>
       <h1 className="text-4xl font-black">More</h1>
       <p className="mb-4 mt-1 text-sm text-muted-foreground">Signed in as {session?.user.email}</p>
+      <ul className="mb-6 flex flex-col gap-[var(--tile-gap)]">
+        <li><RowLink to="/reception/messages" label="Send messages" Icon={ChatText} /></li>
+        <li><RowLink to="/reception/templates" label="Message templates" Icon={Notepad} /></li>
+        <li><RowLink to="/reception/community" label="Community posts" Icon={Megaphone} /></li>
+      </ul>
       <ChangePasswordForm />
       <button onClick={signOut} className={`${primaryBtn} mt-6 inline-flex w-full items-center justify-center gap-2`}>
         <SignOut size={20} aria-hidden="true" />

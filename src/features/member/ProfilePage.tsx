@@ -3,7 +3,9 @@ import { primaryBtn } from '@/components/shared/Field'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm'
+import { ShareToggle } from '@/features/progress/ShareToggle'
 import { useMyProfile } from './api'
+import { MyDetailsForm } from './MyDetailsForm'
 
 export default function ProfilePage() {
   const { data, isPending, isError } = useMyProfile()
@@ -27,6 +29,9 @@ export default function ProfilePage() {
           <dd className="font-semibold">{data?.phone ?? 'Not set'}</dd>
         </dl>
       )}
+      <MyDetailsForm />
+
+      <ShareToggle />
 
       <div className="mt-8">
         <ChangePasswordForm />
