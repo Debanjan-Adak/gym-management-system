@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { Field, primaryBtn } from '@/components/shared/Field'
 import { FullScreenMessage } from '@/components/shared/FullScreenMessage'
 import { FullScreenSpinner } from '@/components/shared/Spinner'
+import { normalizeIndianPhone } from '@/lib/contact'
 import { callFunction } from '@/lib/supabase/functions'
 
 type Reply<T> = { success: boolean; error?: string; data?: T }
@@ -14,16 +15,17 @@ type Invite = { registration_type: 'MEMBER' | 'TRAINER'; intended_name: string; 
 const schema = z.object({
   full_name: z.string().trim().min(2, 'Enter your full name').max(100),
   email: z.email('Enter a valid email'),
-  phone: z.string().trim().max(20).refine((v) => v === '' || /^[+0-9 ()-]{7,20}$/.test(v), 'Enter a valid phone number'),
+  phone: z.string().trim().refine((v) => normalizeIndianPhone(v) !== null, 'Enter your 10-digit mobile number'),
+  date_of_birth: z.string().refine((v) => v === '' || (/^\d{4}-\d{2}-\d{2}$/.test(v) && v > '1900-01-01' && v <= new Date().toISOString().slice(0, 10)), 'Enter a real date of birth'),
 })
 type Values = z.infer<typeof schema>
 
-function FingerprintTile({ id }: { id: number }) {
+// The fingerprint ID is given by the reader after approval, so the form no longer asks for one.
+function FingerprintTile() {
   return (
-    <section className="rounded-[var(--radius-lg)] bg-tile-paper p-5 text-tile-paper-fg" aria-label={`Your fingerprint ID is ${id}`}>
-      <p className="text-sm opacity-70">Your fingerprint ID</p>
-      <p className="font-dot text-7xl leading-none">{id}</p>
-      <p className="mt-2 text-sm">Tell the front desk this number when they scan your finger</p>
+    <section className="rounded-[var(--radius-lg)] bg-tile-paper p-5 text-tile-paper-fg">
+      <p className="text-sm opacity-70">Your fingerprint</p>
+      <p className="mt-1 text-base">Press REGISTER on the reader after the front desk approves you.</p>
     </section>
   )
 }
@@ -32,7 +34,7 @@ function FingerprintTile({ id }: { id: number }) {
 export default function RegisterPage() {
   const { token = '' } = useParams()
 
-  // The form opens, validates the invitation, then asks for this person's fingerprint ID. Asking again returns the same number.
+  // The form opens and validates the invitation.
   const setup = useQuery({
     queryKey: ['register', token],
     retry: false,
@@ -40,18 +42,17 @@ export default function RegisterPage() {
     queryFn: async () => {
       const valid = await callFunction<Reply<Invite>>('registration-invitation-validate', { method: 'GET', query: { token } })
       if (!valid.data.success || !valid.data.data) throw new Error('invalid')
-      const invite = valid.data.data
-      if (invite.registration_type !== 'MEMBER') return { invite, fingerprintId: null }
-      const fp = await callFunction<Reply<{ fingerprint_id: number }>>('registration-fingerprint', { body: { token } })
-      if (!fp.data.success || !fp.data.data) throw new Error('invalid')
-      return { invite, fingerprintId: fp.data.data.fingerprint_id }
+      return { invite: valid.data.data }
     },
   })
 
   const submit = useMutation({
     mutationFn: async (v: Values) => {
       const r = await callFunction<Reply<unknown>>('registration-submit', {
-        body: { token, full_name: v.full_name, email: v.email, phone: v.phone, form_data: {} },
+        body: {
+          token, full_name: v.full_name, email: v.email, phone: normalizeIndianPhone(v.phone),
+          form_data: v.date_of_birth ? { date_of_birth: v.date_of_birth } : {},
+        },
       })
       if (!r.data.success) throw new Error(r.data.error ?? 'failed')
     },
@@ -60,7 +61,7 @@ export default function RegisterPage() {
   const { register, handleSubmit, formState } = useForm<Values>({
     resolver: zodResolver(schema),
     values: setup.data
-      ? { full_name: setup.data.invite.intended_name, email: setup.data.invite.intended_email ?? '', phone: setup.data.invite.intended_phone ?? '' }
+      ? { full_name: setup.data.invite.intended_name, email: setup.data.invite.intended_email ?? '', phone: setup.data.invite.intended_phone?.replace(/^\+91/, '') ?? '', date_of_birth: '' }
       : undefined,
   })
 
@@ -72,8 +73,7 @@ export default function RegisterPage() {
       </FullScreenMessage>
     )
   }
-  const { fingerprintId } = setup.data
-  if (fingerprintId === null) {
+  if (setup.data.invite.registration_type !== 'MEMBER') {
     return <FullScreenMessage title="Not available here"><p className="text-muted-foreground">Trainer sign-up is handled by the gym owner.</p></FullScreenMessage>
   }
 
@@ -82,7 +82,7 @@ export default function RegisterPage() {
       <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 px-4 py-8">
         <h1 className="text-4xl font-black">Submitted</h1>
         <p className="text-muted-foreground">The gym will review your details. You will get an email to set your password once you are approved.</p>
-        <FingerprintTile id={fingerprintId} />
+        <FingerprintTile />
       </main>
     )
   }
@@ -90,11 +90,12 @@ export default function RegisterPage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 py-8">
       <h1 className="text-4xl font-black">Join the gym</h1>
-      <FingerprintTile id={fingerprintId} />
+      <FingerprintTile />
       <form onSubmit={handleSubmit((v) => submit.mutate(v))} className="flex flex-col gap-4" noValidate>
         <Field label="Full name" autoComplete="name" error={formState.errors.full_name?.message} {...register('full_name')} />
         <Field label="Email" type="email" inputMode="email" autoComplete="email" error={formState.errors.email?.message} {...register('email')} />
-        <Field label="Phone (optional)" type="tel" inputMode="tel" autoComplete="tel" error={formState.errors.phone?.message} {...register('phone')} />
+        <Field label="Mobile number" type="tel" inputMode="tel" autoComplete="tel" placeholder="10 digits" error={formState.errors.phone?.message} {...register('phone')} />
+        <Field label="Date of birth (optional)" type="date" error={formState.errors.date_of_birth?.message} {...register('date_of_birth')} />
         {submit.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't submit. Check your details and try again.</p>}
         <button type="submit" disabled={submit.isPending} className={primaryBtn}>{submit.isPending ? 'Sending…' : 'Submit'}</button>
       </form>

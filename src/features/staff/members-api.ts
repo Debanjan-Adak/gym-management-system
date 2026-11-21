@@ -1,0 +1,195 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { supabase } from '@/lib/supabase/client'
+import type { Database } from '@/lib/supabase/database.types'
+
+// Member admin shared by owner, front desk and trainer screens. Every database function checks the caller's role;
+// nothing here is a security boundary.
+
+export type DirectoryRow = Database['public']['Functions']['staff_member_directory']['Returns'][number]
+export type MemberClass = 'ACTIVE' | 'INACTIVE' | 'EXPIRED' | 'BLOCKED' | 'DELETED'
+
+export const CLASS_LABEL: Record<string, string> = {
+  ACTIVE: 'Active', INACTIVE: 'Inactive', EXPIRED: 'Expired', BLOCKED: 'Blocked', DELETED: 'Deleted',
+}
+
+/** The tag for a row: a frozen plan still counts as active, but says "Frozen". */
+export const classLabel = (m: Pick<DirectoryRow, 'member_class' | 'sub_status'>) =>
+  m.member_class === 'ACTIVE' && m.sub_status === 'FROZEN' ? 'Frozen' : (CLASS_LABEL[m.member_class] ?? m.member_class)
+
+export function useMemberDirectory(includeDeleted = false) {
+  return useQuery({
+    queryKey: ['staff', 'directory', includeDeleted],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('staff_member_directory', { p_include_deleted: includeDeleted })
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+function useRefresh() {
+  const qc = useQueryClient()
+  return () => Promise.all([qc.invalidateQueries({ queryKey: ['staff'] }), qc.invalidateQueries({ queryKey: ['owner'] })])
+}
+
+export function useSetBlocked() {
+  const refresh = useRefresh()
+  return useMutation({
+    mutationFn: async ({ id, blocked }: { id: string; blocked: boolean }) => {
+      const { error } = await supabase.rpc('set_member_blocked', { p_member: id, p_blocked: blocked })
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+}
+
+export function useArchiveMember() {
+  const refresh = useRefresh()
+  return useMutation({
+    mutationFn: async ({ id, reason }: { id: string; reason: string }) => {
+      const { error } = await supabase.rpc('archive_member', { p_member: id, p_reason: reason })
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+}
+
+export function useRestoreMember() {
+  const refresh = useRefresh()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.rpc('restore_member', { p_member: id })
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+}
+
+export type DetailsInput = { id: string; fullName: string; dob: string | null; avatarPath: string | null; phone: string | null }
+
+export function useSetMemberDetails() {
+  const refresh = useRefresh()
+  return useMutation({
+    mutationFn: async (v: DetailsInput) => {
+      const { error } = await supabase.rpc('staff_set_member_details', {
+        p_member: v.id, p_full_name: v.fullName, p_date_of_birth: v.dob as string, p_avatar_path: v.avatarPath as string,
+        p_phone: v.phone ?? undefined,
+      })
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+}
+
+/** Upload a photo to member-photos/<member uuid>/<time>.<ext> and return the path. */
+export async function uploadMemberPhoto(memberId: string, file: File) {
+  const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'
+  const path = `${memberId}/${Date.now()}.${ext}`
+  const { error } = await supabase.storage.from('member-photos').upload(path, file, { contentType: file.type, upsert: false })
+  if (error) throw error
+  return path
+}
+
+/** A short-lived link to a private member photo. */
+export function usePhotoUrl(path: string | null | undefined) {
+  return useQuery({
+    queryKey: ['staff', 'photo', path],
+    enabled: !!path,
+    staleTime: 50 * 60 * 1000,
+    queryFn: async () => {
+      const { data, error } = await supabase.storage.from('member-photos').createSignedUrl(path!, 60 * 60)
+      if (error) throw error
+      return data.signedUrl
+    },
+  })
+}
+
+// ---- Groups ----
+
+export function useGroups() {
+  return useQuery({
+    queryKey: ['staff', 'groups'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('member_groups').select('id, name').order('name')
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+export function useGroupActions() {
+  const refresh = useRefresh()
+  const create = useMutation({
+    mutationFn: async (name: string) => {
+      const { error } = await supabase.from('member_groups').insert({ name: name.trim() })
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+  const rename = useMutation({
+    mutationFn: async ({ id, name }: { id: string; name: string }) => {
+      const { error } = await supabase.from('member_groups').update({ name: name.trim() }).eq('id', id)
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+  const remove = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('member_groups').delete().eq('id', id)
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+  const add = useMutation({
+    mutationFn: async ({ groupId, memberId }: { groupId: string; memberId: string }) => {
+      const { error } = await supabase.from('member_group_members').insert({ group_id: groupId, member_user_id: memberId })
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+  const drop = useMutation({
+    mutationFn: async ({ groupId, memberId }: { groupId: string; memberId: string }) => {
+      const { error } = await supabase.from('member_group_members').delete().eq('group_id', groupId).eq('member_user_id', memberId)
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+  return { create, rename, remove, add, drop }
+}
+
+// ---- Message templates ----
+
+export type TemplateKind = 'GENERAL' | 'EXPIRY_REMINDER'
+
+export function useTemplates() {
+  return useQuery({
+    queryKey: ['staff', 'templates'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('message_templates').select('id, name, kind, body, updated_at').order('name')
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+export function useTemplateActions() {
+  const refresh = useRefresh()
+  const save = useMutation({
+    mutationFn: async (v: { id?: string; name: string; kind: TemplateKind; body: string }) => {
+      const row = { name: v.name.trim(), kind: v.kind, body: v.body.trim() }
+      const { error } = v.id
+        ? await supabase.from('message_templates').update(row).eq('id', v.id)
+        : await supabase.from('message_templates').insert(row)
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+  const remove = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('message_templates').delete().eq('id', id)
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+  return { save, remove }
+}

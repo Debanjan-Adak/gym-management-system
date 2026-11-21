@@ -6,8 +6,12 @@ import { SkeletonCard } from '@/components/shared/Skeleton'
 import { formatDateTime, formatDuration } from '@/lib/format'
 import { MembershipPanel } from '../staff/MembershipPanel'
 import { PaymentsPanel } from '../staff/PaymentsPanel'
+import { InvoicesPanel } from '../staff/InvoicesPanel'
 import { TrainerPanel } from '../staff/TrainerPanel'
-import { useDirectory } from './api'
+import { ContactButtons } from '../staff/comms/ContactButtons'
+import { MemberDetailsPanel } from '../staff/MemberDetailsPanel'
+import { classLabel, useMemberDirectory } from '../staff/members-api'
+import { MemberAdminActions, MemberGroupChips } from './MemberAdmin'
 import { useMemberRecent, useMemberSessions } from './people-api'
 import { addDays, DAY_NAMES, formatMinutes, istParts, istStart, mondayOf, todayIst } from './ist'
 import { WeekCalendar } from './WeekCalendar'
@@ -25,8 +29,8 @@ function Figure({ label, value, note }: { label: string; value: string; note?: s
 /** One member: how often they come, which days, and every visit laid out by week. */
 export default function MemberDetailPage() {
   const { id } = useParams()
-  const directory = useDirectory()
-  const person = id ? directory.data?.get(id) : undefined
+  const directory = useMemberDirectory(true)
+  const person = id ? directory.data?.find((m) => m.user_id === id) : undefined
   const thisWeek = mondayOf(todayIst())
   const [weekStart, setWeekStart] = useState(thisWeek)
 
@@ -50,11 +54,23 @@ export default function MemberDetailPage() {
   return (
     <>
       <h1 className="text-4xl font-black">{person?.full_name ?? person?.email ?? 'Member'}</h1>
-      {person?.full_name && <p className="mb-4 mt-1 text-sm text-muted-foreground">{person.email}</p>}
-      {!person?.full_name && <div className="mb-4" />}
+      <p className="mb-4 mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+        {person && <span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm text-foreground">{classLabel(person)}</span>}
+        {person?.full_name && person.email}
+      </p>
+
+      {person && (
+        <>
+          <div className="mb-4"><ContactButtons phone={person.phone} /></div>
+          <MemberDetailsPanel memberId={person.user_id} details={{ fullName: person.full_name, phone: person.phone, dob: person.date_of_birth, avatarPath: person.avatar_path }} />
+          <MemberGroupChips member={person} />
+          <MemberAdminActions member={person} />
+        </>
+      )}
 
       {id && <MembershipPanel memberId={id} plansHref="/owner/plans/new" />}
       {id && <TrainerPanel memberId={id} />}
+      {id && <InvoicesPanel memberId={id} owner printBase="/owner/invoices" />}
       {id && <div className="mt-4"><PaymentsPanel memberId={id} canVerify /></div>}
 
       <h2 className="mb-3 mt-8 text-xl font-bold">Visits</h2>
