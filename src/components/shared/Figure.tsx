@@ -4,6 +4,11 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
  *  its tile and shrinks to fit. The zone has a fixed height and the number sits on its bottom edge. A tile reads top to bottom as:
  *  label, space, Figure, Foot (fixed height), so every tile in a row shares one baseline whatever its footer says.
  *  `fit`: pass the longest value of the row to every tile so they all get the same size. */
+/** A duration like "1 hr 05 min" in the dot font: digits big, unit words small in body type (see .dot-num .unit). */
+export function DotUnits({ text }: { text: string }) {
+  return <>{text.split(/(\d+)/).map((part, i) => (/\d/.test(part) ? part : <span key={i} className="unit">{part}</span>))}</>
+}
+
 export function Figure({ value, suffix, fit }: { value: string; suffix?: ReactNode; fit?: string }) {
   const zone = useRef<HTMLDivElement>(null)
   const text = useRef<HTMLParagraphElement>(null)

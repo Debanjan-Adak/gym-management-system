@@ -1,3 +1,4 @@
+import { DotUnits } from '@/components/shared/Figure'
 import { ChatText, Trash, UsersFour } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
@@ -69,13 +70,13 @@ export default function MembersPage() {
 
       <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
         <Link to="/owner/attendance" className={tileCls}>
-          <p className="text-base font-extrabold">Average visit</p>
-          <p className="mt-auto pt-3 font-dot text-4xl leading-none lg:text-6xl">{avg.data?.avg_minutes == null ? 'n/a' : formatMinutes(Number(avg.data.avg_minutes))}</p>
+          <p className="text-sm font-extrabold lg:text-base">Average visit</p>
+          <p className="dot-num mt-auto whitespace-nowrap pt-3 text-3xl lg:text-6xl">{avg.data?.avg_minutes == null ? '–' : <DotUnits text={formatMinutes(Number(avg.data.avg_minutes))} />}</p>
           <p className="mt-2 text-xs text-[var(--text-faint)] lg:text-sm">Whole gym, {period} days</p>
         </Link>
         <Link to="/owner/attendance" className={tileCls}>
-          <p className="text-base font-extrabold">Visits per day</p>
-          <p className="mt-auto pt-3 font-dot text-4xl leading-none lg:text-6xl">{avg.data?.visits_per_day == null ? 'n/a' : String(avg.data.visits_per_day)}</p>
+          <p className="text-sm font-extrabold lg:text-base">Visits per day</p>
+          <p className="dot-num mt-auto whitespace-nowrap pt-3 text-3xl lg:text-6xl">{avg.data?.visits_per_day == null ? '–' : String(avg.data.visits_per_day)}</p>
           <p className="mt-2 text-xs text-[var(--text-faint)] lg:text-sm">{avg.data?.sessions ?? 0} finished visits</p>
         </Link>
       </div>

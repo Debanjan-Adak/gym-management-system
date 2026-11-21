@@ -2,7 +2,7 @@ import { Barbell, WhatsappLogo } from '@phosphor-icons/react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Dropdown } from '@/components/shared/Dropdown'
-import { Figure } from '@/components/shared/Figure'
+import { DotUnits, Figure } from '@/components/shared/Figure'
 import { Avatar, ListCard, ListItem } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { StatGridSkeleton } from '@/components/shared/Skeleton'
@@ -19,11 +19,13 @@ import { UtilizationChart } from './UtilizationChart'
 
 const dash = '–'
 const n = (v: number | null) => (v === null ? dash : String(v))
-const EYEBROW = 'flex h-6 items-center text-base font-extrabold leading-none'
+const EYEBROW = 'flex h-6 items-center text-sm font-extrabold leading-none lg:text-base'
 
 /** The fixed-height footer under a tile figure. Equal height in every tile keeps the figures on one line. */
 function Foot({ children }: { children?: ReactNode }) {
-  return <div className="mt-2 h-12">{children}</div>
+  // The first line of every footer sits on one 24px row with its capitals centred, so "Quiet" (dot font)
+  // and "1 new this month" (body type) line up across a row of tiles.
+  return <div className="mt-2 h-12 [&>p:first-child]:flex [&>p:first-child]:h-6 [&>p:first-child]:items-center [&>p:first-child]:leading-none">{children}</div>
 }
 
 function Stat({ to, label, value, note }: { to?: string; label: string; value: string; note?: string }) {
@@ -54,7 +56,7 @@ function OccupancyStat({ count, capacity }: { count: number | null; capacity: nu
       <p className={`${EYEBROW} opacity-90`}>In the gym now</p>
       <Figure value={String(count)} suffix={<span className="ml-2 text-sm font-bold opacity-70">/ {capacity}</span>} />
       <Foot>
-        <p className="font-dot text-2xl leading-tight">{level.label}</p>
+        <p className="font-dot text-2xl">{level.label}</p>
         <div className="mt-2 grid grid-cols-4 gap-1" aria-hidden="true">
           {LEVELS.map((l) => (
             <span key={l.key} className={`h-1.5 rounded-full ${l.step <= level.step ? 'bg-black' : 'bg-black/20'}`} />
@@ -110,7 +112,7 @@ function ActiveMembersTile({ value }: { value: number | null }) {
       <p className={EYEBROW}>Active members</p>
       <Figure value={value === null ? dash : String(value)} />
       <Foot>
-        <p className={`text-sm font-semibold ${added > 0 ? 'text-[var(--success)]' : 'text-[var(--text-faint)]'}`}>
+        <p className={`text-xs font-semibold lg:text-sm ${added > 0 ? 'text-[var(--success)]' : 'text-[var(--text-faint)]'}`}>
           {added > 0 ? `▲ ${added} new this month` : 'None new this month'}
         </p>
       </Foot>
@@ -166,7 +168,7 @@ function AvgVisitTile() {
     <Link to="/owner/members" className={`tile flex flex-col p-4 lg:p-5 ${CARD}`}>
       <p className={EYEBROW}>Average visit</p>
       <div className="mt-auto flex h-[5.5rem] items-end pt-4 lg:h-[7rem]">
-        <p className={BIG}>{a?.avg_minutes == null ? dash : formatMinutes(Number(a.avg_minutes)).split(/(\d+)/).map((part, i) => (/\d/.test(part) ? part : <span key={i} className="unit">{part}</span>))}</p>
+        <p className={BIG}>{a?.avg_minutes == null ? dash : <DotUnits text={formatMinutes(Number(a.avg_minutes))} />}</p>
       </div>
       <Foot><p className="text-xs text-[var(--text-faint)] lg:text-sm">Last 30 days{a?.visits_per_day != null ? ` · ${a.visits_per_day} visits a day` : ''}</p></Foot>
     </Link>
