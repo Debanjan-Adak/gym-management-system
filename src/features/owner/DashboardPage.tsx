@@ -18,8 +18,6 @@ import { formatMinutes } from './ist'
 import { UtilizationChart } from './UtilizationChart'
 
 const dash = '–'
-/** Every hero figure is sized against this, so a short number and a rupee amount share one size. */
-const FIT = '₹00,000'
 const n = (v: number | null) => (v === null ? dash : String(v))
 const EYEBROW = 'flex h-6 items-center text-base font-extrabold leading-none'
 
@@ -32,7 +30,7 @@ function Stat({ to, label, value, note }: { to?: string; label: string; value: s
   const body = (
     <>
       <p className={EYEBROW}>{label}</p>
-      <Figure value={value} fit={FIT} />
+      <Figure value={value} />
       <Foot>{note && <p className="text-xs text-[var(--text-faint)] lg:text-sm">{note}</p>}</Foot>
     </>
   )
@@ -54,7 +52,7 @@ function OccupancyStat({ count, capacity }: { count: number | null; capacity: nu
       style={{ backgroundColor: levelFill(level.key) }}
     >
       <p className={`${EYEBROW} opacity-90`}>In the gym now</p>
-      <Figure value={String(count)} fit={FIT} suffix={<span className="ml-1 text-sm font-bold opacity-70">/ {capacity}</span>} />
+      <Figure value={String(count)} suffix={<span className="ml-2 text-sm font-bold opacity-70">/ {capacity}</span>} />
       <Foot>
         <p className="font-dot text-2xl leading-tight">{level.label}</p>
         <div className="mt-2 grid grid-cols-4 gap-1" aria-hidden="true">
@@ -94,7 +92,7 @@ function RevenueTile() {
           <Dropdown label="Revenue period" value={grain} options={[...PERIODS]} onChange={setGrain} align="right" compact />
         </div>
       </div>
-      <Figure value={value} fit={FIT} />
+      <Figure value={value} />
       <Foot>
         <p className="text-xs text-[var(--text-faint)] lg:text-sm">
           {PERIOD_NOTE[grain]}{repairs > 0 ? ` · ${formatINR(Number(row?.revenue ?? 0))} collected, ${formatINR(repairs)} expenses` : ''}
@@ -110,7 +108,7 @@ function ActiveMembersTile({ value }: { value: number | null }) {
   return (
     <Link to="/owner/members" className="tile flex flex-col rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
       <p className={EYEBROW}>Active members</p>
-      <Figure value={value === null ? dash : String(value)} fit={FIT} />
+      <Figure value={value === null ? dash : String(value)} />
       <Foot>
         <p className={`text-sm font-semibold ${added > 0 ? 'text-[var(--success)]' : 'text-[var(--text-faint)]'}`}>
           {added > 0 ? `▲ ${added} new this month` : 'None new this month'}
@@ -127,7 +125,7 @@ function EquipmentTile({ open }: { open: number | null }) {
       {open !== null && open > 0 && (
         <span className="absolute right-4 top-4 grid size-6 place-items-center rounded-full bg-accent font-dot text-sm text-black" aria-label={`${open} open issues`}>!</span>
       )}
-      <div className="mt-auto flex h-[4.5rem] items-end pt-4">
+      <div className="mt-auto flex h-[5.5rem] items-end pt-4 lg:h-[7rem]">
         <Barbell size={64} weight="regular" aria-hidden="true" />
       </div>
       <Foot>
@@ -138,7 +136,7 @@ function EquipmentTile({ open }: { open: number | null }) {
 }
 
 const CARD = 'rounded-[var(--radius-lg)] border bg-card'
-const BIG = 'font-dot text-4xl leading-none tabular-nums lg:text-5xl'
+const BIG = 'dot-num text-4xl lg:text-5xl'
 
 /** Today: member visits (a count only) and money collected, each half opening its own page. */
 function TodayTile() {
@@ -146,15 +144,15 @@ function TodayTile() {
   const t = today.data
   const half = 'flex flex-col p-4 hover:bg-foreground/5 lg:p-5'
   return (
-    <section aria-label="Today" className={`tile col-span-2 grid grid-cols-2 divide-x overflow-hidden ${CARD}`}>
+    <section aria-label="Today" className={`tile col-span-2 grid grid-cols-1 divide-y overflow-hidden lg:grid-cols-2 lg:divide-x lg:divide-y-0 ${CARD}`}>
       <Link to="/owner/attendance" className={half}>
         <p className={EYEBROW}>Visits today</p>
-        <Figure value={t ? String(t.visits) : dash} fit={FIT} />
+        <Figure value={t ? String(t.visits) : dash} />
         <Foot><p className="text-xs text-[var(--text-faint)] lg:text-sm">{t ? `${t.members} ${t.members === 1 ? 'member' : 'members'}` : today.isError ? 'Could not load' : ''}</p></Foot>
       </Link>
       <Link to="/owner/payments" className={half}>
         <p className={EYEBROW}>Collected today</p>
-        <Figure value={t ? formatINR(t.collected) : dash} fit={FIT} />
+        <Figure value={t ? formatINR(t.collected) : dash} />
         <Foot><p className="text-xs text-[var(--text-faint)] lg:text-sm">{t ? `${t.payments} ${t.payments === 1 ? 'payment' : 'payments'}` : today.isError ? 'Could not load' : ''}</p></Foot>
       </Link>
     </section>
@@ -167,8 +165,8 @@ function AvgVisitTile() {
   return (
     <Link to="/owner/members" className={`tile flex flex-col p-4 lg:p-5 ${CARD}`}>
       <p className={EYEBROW}>Average visit</p>
-      <div className="mt-auto flex h-[4.5rem] items-end pt-4">
-        <p className={BIG}>{a?.avg_minutes == null ? dash : formatMinutes(Number(a.avg_minutes))}</p>
+      <div className="mt-auto flex h-[5.5rem] items-end pt-4 lg:h-[7rem]">
+        <p className={BIG}>{a?.avg_minutes == null ? dash : formatMinutes(Number(a.avg_minutes)).split(/(\d+)/).map((part, i) => (/\d/.test(part) ? part : <span key={i} className="unit">{part}</span>))}</p>
       </div>
       <Foot><p className="text-xs text-[var(--text-faint)] lg:text-sm">Last 30 days{a?.visits_per_day != null ? ` · ${a.visits_per_day} visits a day` : ''}</p></Foot>
     </Link>

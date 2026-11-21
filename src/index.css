@@ -165,3 +165,20 @@
 @media (prefers-reduced-motion: reduce) {
   .menu-in { animation: none; }
 }
+
+/* Phones: form controls at 16px or more so iOS does not zoom on focus. */
+@media (max-width: 767px) {
+  input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea {
+    font-size: max(16px, 1rem);
+  }
+}
+
+/* Dot-matrix numbers. The font's line box is 0.15em taller than the digits above and below (ascent 950, cap 700,
+   descent 250 at line-height 1), so the margin trims it: the digits' bottom edge is the box's bottom edge, and the gap
+   to the footer is the same at every size. */
+.dot-num { font-family: var(--font-dot); line-height: 1; font-variant-numeric: tabular-nums; margin-block: -0.15em; }
+/* The dot font has no rupee sign; the fallback glyph is solid and heavier, so it is set smaller and lighter with a
+   gap equal to the space between two digits (0.11em). */
+.dot-num .rupee { font-family: var(--font-body); font-size: 0.62em; font-weight: 500; margin-right: 0.11em; opacity: 0.8; }
+/* Unit words inside a dot-matrix duration ("1 hr 05 min"): body type at a third of the size, so the digits carry it and it fits a phone tile. */
+.dot-num .unit { font-family: var(--font-body); font-size: 0.36em; font-weight: 600; margin: 0 0.25em 0 0.12em; }

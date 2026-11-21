@@ -1,20 +1,40 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 
-/** The big number of a tile. Every tile uses the same cap size (72px); a long value is measured against
+/** The big number of a tile. Every tile uses the same cap size (72px, 96px on large screens); a long value is measured against
  *  its tile and shrinks to fit. The zone has a fixed height and the number sits on its bottom edge. A tile reads top to bottom as:
  *  label, space, Figure, Foot (fixed height), so every tile in a row shares one baseline whatever its footer says.
  *  `fit`: pass the longest value of the row to every tile so they all get the same size. */
 export function Figure({ value, suffix, fit }: { value: string; suffix?: ReactNode; fit?: string }) {
   const zone = useRef<HTMLDivElement>(null)
+  const text = useRef<HTMLParagraphElement>(null)
+  const previous = useRef(value)
   const [size, setSize] = useState(60)
+  // A changed value fades and rises into place, so a live update is noticed. Skipped for reduced motion.
+  useEffect(() => {
+    if (previous.current === value) return
+    previous.current = value
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    text.current?.animate(
+      [{ opacity: 0.35, transform: 'translateY(0.12em)' }, { opacity: 1, transform: 'none' }],
+      { duration: 350, easing: 'ease-out' },
+    )
+  }, [value])
   useLayoutEffect(() => {
     const el = zone.current
     if (!el) return
     const measure = () => {
-      const cap = 72
+      if (/^[\d–-]+$/.test(value)) {
+        // A count: sized on its own digits (never on the row or the suffix), clamp(4rem, 18vw, 6rem), at least 64px.
+        const cap = Math.min(96, Math.max(64, window.innerWidth * 0.18))
+        const room = (el.clientWidth - (suffix ? 40 : 0)) / (value.length * 0.62 + 0.2)
+        setSize(Math.max(64, Math.min(cap, Math.floor(room))))
+        return
+      }
+      // Money: shrinks to fit its tile, never below 40px.
+      const cap = window.innerWidth >= 1024 ? 96 : 72
       const chars = Math.max(value.length, fit?.length ?? 0)
-      const room = el.clientWidth / (chars * 0.62 + (suffix ? 0.9 : 0.2))
-      setSize(Math.max(24, Math.min(cap, Math.floor(room))))
+      const room = el.clientWidth / (chars * 0.72 + (suffix ? 0.9 : 0.2))
+      setSize(Math.max(40, Math.min(cap, Math.floor(room))))
     }
     measure()
     const ro = new ResizeObserver(measure)
@@ -22,9 +42,9 @@ export function Figure({ value, suffix, fit }: { value: string; suffix?: ReactNo
     return () => ro.disconnect()
   }, [value, suffix, fit])
   return (
-    <div ref={zone} className="mt-auto flex h-[4.5rem] items-end pt-4">
-      <p className="font-dot leading-none tabular-nums" style={{ fontSize: `${size / 16}rem` }}>
-        {value}
+    <div ref={zone} className="mt-auto flex h-[5.5rem] items-end pt-4 lg:h-[7rem]">
+      <p ref={text} className="dot-num whitespace-nowrap" style={{ fontSize: `${size / 16}rem` }}>
+        {value.startsWith('₹') ? <><span className="rupee">₹</span>{value.slice(1)}</> : value}
         {suffix}
       </p>
     </div>
