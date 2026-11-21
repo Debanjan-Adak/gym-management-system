@@ -1,3 +1,4 @@
+import { Block } from './Skeleton'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 
 /** The big number of a tile. Every tile uses the same cap size (72px, 96px on large screens); a long value is measured against
@@ -9,7 +10,7 @@ export function DotUnits({ text }: { text: string }) {
   return <>{text.split(/(\d+)/).map((part, i) => (/\d/.test(part) ? part : <span key={i} className="unit">{part}</span>))}</>
 }
 
-export function Figure({ value, suffix, fit }: { value: string; suffix?: ReactNode; fit?: string }) {
+export function Figure({ value, suffix, fit, loading }: { value: string; suffix?: ReactNode; fit?: string; loading?: boolean }) {
   const zone = useRef<HTMLDivElement>(null)
   const text = useRef<HTMLParagraphElement>(null)
   const previous = useRef(value)
@@ -57,10 +58,12 @@ export function Figure({ value, suffix, fit }: { value: string; suffix?: ReactNo
   }, [value, suffix, fit])
   return (
     <div ref={zone} className="mt-auto flex h-[5.5rem] items-end pt-4 lg:h-[7rem]">
+      {loading ? <Block className="h-12 w-24 rounded-[var(--radius-md)] lg:h-16 lg:w-32" /> : (
       <p ref={text} className="dot-num whitespace-nowrap" style={{ fontSize: `${size / 16}rem` }}>
-        {value.startsWith('₹') ? <><span className="rupee">₹</span>{value.slice(1)}</> : /[a-z]/.test(value) ? <DotUnits text={value} /> : value}
+        {value === '–' ? <span className="missing">–</span> : value.startsWith('₹') ? <><span className="rupee">₹</span>{value.slice(1)}</> : /[a-z]/.test(value) ? <DotUnits text={value} /> : value}
         {suffix}
       </p>
+      )}
     </div>
   )
 }

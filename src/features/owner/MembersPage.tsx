@@ -70,12 +70,12 @@ export default function MembersPage() {
       <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
         <StatTile
           to="/owner/attendance" label="Average visit"
-          value={avg.data?.avg_minutes == null ? '–' : formatMinutes(Number(avg.data.avg_minutes))}
+          value={avg.data?.avg_minutes == null ? '–' : formatMinutes(Number(avg.data.avg_minutes))} loading={avg.isPending}
           note={`Whole gym, ${period} days`}
         />
         <StatTile
           to="/owner/attendance" label="Visits per day"
-          value={avg.data?.visits_per_day == null ? '–' : String(avg.data.visits_per_day)}
+          value={avg.data?.visits_per_day == null ? '–' : String(avg.data.visits_per_day)} loading={avg.isPending}
           note={`${avg.data?.sessions ?? 0} finished visits`}
         />
       </div>

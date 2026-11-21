@@ -16,15 +16,15 @@ export function TileFoot({ children }: { children?: ReactNode }) {
 }
 
 export function StatTile({
-  label, value, note, to, aside, fit, onOpen, open, className = '',
-}: { label: string; value: string; note?: ReactNode; to?: string; aside?: ReactNode; fit?: string; onOpen?: () => void; open?: boolean; className?: string }) {
+  label, value, note, to, aside, fit, onOpen, open, loading, className = '',
+}: { loading?: boolean; label: string; value: string; note?: ReactNode; to?: string; aside?: ReactNode; fit?: string; onOpen?: () => void; open?: boolean; className?: string }) {
   const body = (
     <>
       <div className="flex h-6 items-center justify-between gap-2">
         <p className={TILE_LABEL}>{label}</p>
         {aside}
       </div>
-      <Figure value={value} fit={fit} />
+      <Figure value={value} fit={fit} loading={loading} />
       <TileFoot>{note != null && note !== '' && <p className={TILE_NOTE}>{note}</p>}</TileFoot>
     </>
   )

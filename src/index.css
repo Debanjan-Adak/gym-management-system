@@ -182,3 +182,5 @@
 .dot-num .rupee { font-family: var(--font-body); font-size: 0.62em; font-weight: 500; margin-right: 0.11em; opacity: 0.8; }
 /* Unit words inside a dot-matrix duration ("1 hr 05 min"): the same dot font at 0.4 of the size, so the digits carry it and it fits a phone tile. */
 .dot-num .unit { font-size: 0.4em; margin: 0 0.3em 0 0.15em; }
+/* A missing value ("–") in a dot-number slot: plain muted type, because the dot font draws a dash as a row of dots that looks like a loader. */
+.dot-num .missing { font-family: var(--font-body); font-weight: 400; color: var(--text-faint); }

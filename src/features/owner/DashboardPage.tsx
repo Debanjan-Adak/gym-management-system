@@ -2,6 +2,7 @@ import { Barbell, WhatsappLogo } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Dropdown } from '@/components/shared/Dropdown'
+import { Block } from '@/components/shared/Skeleton'
 import { Figure } from '@/components/shared/Figure'
 import { Avatar, ListCard, ListItem } from '@/components/shared/ListCard'
 import { StatTile, TILE, TILE_LABEL, TILE_NOTE, TileFoot } from '@/components/shared/StatTile'
@@ -71,7 +72,7 @@ function RevenueTile() {
     <section className="relative [&>.tile]:h-full">
       <Link to="/owner/payments" aria-label={`Revenue ${PERIOD_NOTE[grain].toLowerCase()}: ${value}. Open payments`} className="absolute inset-0 rounded-[var(--radius-lg)]" />
       <StatTile
-        label="Net revenue" value={value} note={note}
+        label="Net revenue" value={value} note={isPending ? '' : note} loading={isPending}
         aside={<div className="relative z-10"><Dropdown label="Revenue period" value={grain} options={[...PERIODS]} onChange={setGrain} align="right" compact /></div>}
       />
     </section>
@@ -119,12 +120,12 @@ function TodayTile() {
     <section aria-label="Today" className={`tile col-span-2 grid grid-cols-1 divide-y overflow-hidden lg:grid-cols-2 lg:divide-x lg:divide-y-0 ${CARD}`}>
       <Link to="/owner/attendance" className={half}>
         <p className={TILE_LABEL}>Visits today</p>
-        <Figure value={t ? String(t.visits) : dash} />
+        <Figure value={t ? String(t.visits) : dash} loading={today.isPending} />
         <TileFoot><p className={TILE_NOTE}>{t ? `${t.members} ${t.members === 1 ? 'member' : 'members'}` : today.isError ? 'Could not load' : ''}</p></TileFoot>
       </Link>
       <Link to="/owner/payments" className={half}>
         <p className={TILE_LABEL}>Collected today</p>
-        <Figure value={t ? formatINR(t.collected) : dash} />
+        <Figure value={t ? formatINR(t.collected) : dash} loading={today.isPending} />
         <TileFoot><p className={TILE_NOTE}>{t ? `${t.payments} ${t.payments === 1 ? 'payment' : 'payments'}` : today.isError ? 'Could not load' : ''}</p></TileFoot>
       </Link>
     </section>
@@ -137,17 +138,17 @@ function AvgVisitTile() {
   return (
     <StatTile
       to="/owner/members" label="Average visit"
-      value={a?.avg_minutes == null ? dash : formatMinutes(Number(a.avg_minutes))}
+      value={a?.avg_minutes == null ? dash : formatMinutes(Number(a.avg_minutes))} loading={avg.isPending}
       note={`Last 30 days${a?.visits_per_day != null ? ` · ${a.visits_per_day} visits a day` : ''}`}
     />
   )
 }
 
 /** A number with a label under it, as a link. Used inside the wide tiles that hold several. */
-function Part({ to, value, label, hot }: { to: string; value: number | null | undefined; label: string; hot?: boolean }) {
+function Part({ to, value, label, hot, loading }: { to: string; value: number | null | undefined; label: string; hot?: boolean; loading?: boolean }) {
   return (
     <Link to={to} className="flex flex-col justify-end rounded-[var(--radius-md)] p-2 hover:bg-foreground/10">
-      <span className={`${BIG} ${hot && value ? 'text-accent' : ''}`}>{value ?? dash}</span>
+      {loading ? <Block className="h-12 w-16 rounded-[var(--radius-md)] lg:h-16 lg:w-20" /> : <span className={`${BIG} ${hot && value ? 'text-accent' : ''}`}>{value ?? <span className="missing">–</span>}</span>}
       <span className="mt-2 text-xs text-muted-foreground lg:text-sm">{label}</span>
     </Link>
   )
@@ -155,28 +156,30 @@ function Part({ to, value, label, hot }: { to: string; value: number | null | un
 
 /** Active plans ending soon, by days left. Each count opens the list of those members. */
 function EndingTile() {
-  const c = useMemberCounts().data
+  const counts = useMemberCounts()
+  const c = counts.data
   return (
     <section aria-labelledby="ending" className={`tile col-span-2 flex flex-col p-4 lg:p-5 ${CARD}`}>
       <h2 id="ending" className={TILE_LABEL}>Plans ending</h2>
       <div className="mt-auto grid grid-cols-3 gap-1 pt-4">
-        <Part to="/owner/members/list?show=ends-0-3" value={c?.ends_0_3} label="0–3 days" hot />
-        <Part to="/owner/members/list?show=ends-4-7" value={c?.ends_4_7} label="4–7 days" />
-        <Part to="/owner/members/list?show=ends-8-15" value={c?.ends_8_15} label="8–15 days" />
+        <Part to="/owner/members/list?show=ends-0-3" value={c?.ends_0_3} label="0–3 days" hot loading={counts.isPending} />
+        <Part to="/owner/members/list?show=ends-4-7" value={c?.ends_4_7} label="4–7 days" loading={counts.isPending} />
+        <Part to="/owner/members/list?show=ends-8-15" value={c?.ends_8_15} label="8–15 days" loading={counts.isPending} />
       </div>
     </section>
   )
 }
 
 function MemberStatsTile() {
-  const c = useMemberCounts().data
+  const counts = useMemberCounts()
+  const c = counts.data
   return (
     <section aria-labelledby="member-stats" className={`tile col-span-2 flex flex-col p-4 lg:p-5 ${CARD}`}>
       <h2 id="member-stats" className={TILE_LABEL}>Members</h2>
       <div className="mt-auto grid grid-cols-3 gap-1 pt-4">
-        <Part to="/owner/members/list?show=all" value={c?.total} label="Total" />
-        <Part to="/owner/members/list?show=expired" value={c?.expired} label="Expired" />
-        <Part to="/owner/members/list?show=blocked" value={c?.blocked} label="Blocked" />
+        <Part to="/owner/members/list?show=all" value={c?.total} label="Total" loading={counts.isPending} />
+        <Part to="/owner/members/list?show=expired" value={c?.expired} label="Expired" loading={counts.isPending} />
+        <Part to="/owner/members/list?show=blocked" value={c?.blocked} label="Blocked" loading={counts.isPending} />
       </div>
       {!!c?.inactive && (
         <Link to="/owner/members/list?show=inactive" className="mt-1 w-fit px-2 text-xs text-[var(--text-faint)] underline-offset-2 hover:underline lg:text-sm">
@@ -272,7 +275,7 @@ export default function OwnerDashboardPage() {
 
           <TodayTile />
           <AvgVisitTile />
-          <StatTile to="/owner/attendance" label="Planning to come today" value={arrivals.isPending ? dash : planned === undefined ? dash : String(planned)} />
+          <StatTile to="/owner/attendance" label="Planning to come today" value={planned === undefined ? dash : String(planned)} loading={arrivals.isPending} />
           <EndingTile />
           <MemberStatsTile />
           <BirthdaysTile />
