@@ -37,7 +37,7 @@ export function Figure({ value, suffix, fit }: { value: string; suffix?: ReactNo
         setSize(Math.max(32, Math.min(96, Math.floor(room))))
         return
       }
-      if (/^[\d–-]+$/.test(value)) {
+      if (/^[\d–.-]+$/.test(value)) {
         // A count: sized on its own digits (never on the row or the suffix), clamp(4rem, 18vw, 6rem), at least 64px.
         const cap = Math.min(96, Math.max(64, window.innerWidth * 0.18))
         const room = (el.clientWidth - (suffix ? 40 : 0)) / (value.length * 0.62 + 0.2)

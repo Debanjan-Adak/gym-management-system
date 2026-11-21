@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Dropdown } from '@/components/shared/Dropdown'
 import { primaryBtn } from '@/components/shared/Field'
-import { Figure } from '@/components/shared/Figure'
+import { StatTile } from '@/components/shared/StatTile'
 import { Avatar, ListCard, ListItem } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { RowLink } from '@/components/shared/RowLink'
@@ -23,20 +23,7 @@ import { addDays } from '../owner/ist'
 import { useDesk, useFinancialSummary, useMemberSearch, useRecentPayments, todayIst } from './reception-api'
 
 const SUB: Record<string, string> = { ACTIVE: 'Active', FROZEN: 'Frozen', SCHEDULED: 'Starts soon', EXPIRED: 'Expired' }
-const EYEBROW = 'flex h-6 items-center text-base font-extrabold leading-none'
 const dateOf = (d: string) => formatDate(`${d}T00:00:00+05:30`)
-
-function Tile({ to, label, value, note }: { to?: string; label: string; value: string; note?: string }) {
-  const body = (
-    <>
-      <p className={EYEBROW}>{label}</p>
-      <Figure value={value} />
-      <div className="mt-2 h-12 text-xs text-[var(--text-faint)] lg:text-sm">{note}</div>
-    </>
-  )
-  const cls = 'tile flex flex-col rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5'
-  return to ? <Link to={to} className={cls}>{body}</Link> : <div className={cls}>{body}</div>
-}
 
 /** The front desk home: who is inside, memberships ending soon, requests waiting. */
 export function DeskPage() {
@@ -51,9 +38,9 @@ export function DeskPage() {
       ) : (
         <>
           <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-            <Tile label="In the gym now" value={desk.data.occupancy === null ? 'n/a' : String(desk.data.occupancy)} note="Live count" />
-            <Tile to="/reception/members" label="Ending soon" value={String(desk.data.ending.length)} note="Memberships ending in 7 days" />
-            <Tile to="/reception/registrations" label="To review" value={desk.data.pendingRegs === null ? 'n/a' : String(desk.data.pendingRegs)} note="New member requests" />
+            <StatTile label="In the gym now" value={desk.data.occupancy === null ? '–' : String(desk.data.occupancy)} note="Live count" />
+            <StatTile to="/reception/members" label="Ending soon" value={String(desk.data.ending.length)} note="Memberships ending in 7 days" />
+            <StatTile to="/reception/registrations" label="To review" value={desk.data.pendingRegs === null ? '–' : String(desk.data.pendingRegs)} note="New member requests" />
           </div>
           <div className="mb-4">
             <ListCard title="Inside now" empty={desk.data.inside.length === 0 ? 'Nobody is inside' : undefined}>
@@ -222,7 +209,7 @@ export function ReceptionPaymentsPage() {
         <Dropdown label="Period" value={range} options={[...RANGES]} onChange={setRange} />
       </div>
       <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-        <Tile label="Collected" value={q.data ? formatINR(total) : 'n/a'} note="After refunds" />
+        <StatTile label="Collected" value={q.data ? formatINR(total) : '–'} note="After refunds" />
       </div>
       <QueryList query={q} emptyTitle="No payments in this period">
         {(rows) => (

@@ -16,18 +16,21 @@ export function TileFoot({ children }: { children?: ReactNode }) {
 }
 
 export function StatTile({
-  label, value, note, to, aside, className = '',
-}: { label: string; value: string; note?: ReactNode; to?: string; aside?: ReactNode; className?: string }) {
+  label, value, note, to, aside, fit, onOpen, open, className = '',
+}: { label: string; value: string; note?: ReactNode; to?: string; aside?: ReactNode; fit?: string; onOpen?: () => void; open?: boolean; className?: string }) {
   const body = (
     <>
       <div className="flex h-6 items-center justify-between gap-2">
         <p className={TILE_LABEL}>{label}</p>
         {aside}
       </div>
-      <Figure value={value} />
+      <Figure value={value} fit={fit} />
       <TileFoot>{note != null && note !== '' && <p className={TILE_NOTE}>{note}</p>}</TileFoot>
     </>
   )
   const cls = `${TILE} ${to ? 'transition-colors hover:bg-foreground/5' : ''} ${className}`
+  if (onOpen) {
+    return <button type="button" onClick={onOpen} aria-pressed={open} className={`${cls} text-left hover:bg-foreground/5 ${open ? 'border-foreground' : ''}`}>{body}</button>
+  }
   return to ? <Link to={to} className={cls}>{body}</Link> : <div className={cls}>{body}</div>
 }

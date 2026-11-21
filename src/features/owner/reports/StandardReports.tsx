@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { StatTile } from '@/components/shared/StatTile'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { formatDate, formatINR } from '@/lib/format'
 import { useDirectory } from '../api'
@@ -12,15 +13,6 @@ import { Loading, ReportTable, type Column } from './ReportTable'
 const monthLong = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' })
 const METHOD: Record<string, string> = { CASH: 'Cash', UPI: 'UPI', CARD: 'Card', BANK_TRANSFER: 'Bank transfer', ONLINE_GATEWAY: 'Online', OTHER: 'Other' }
 const dateInput = 'h-12 rounded-md border border-[var(--border-strong)] bg-background px-3 text-base text-foreground'
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-[var(--radius-lg)] border bg-card p-4">
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="mt-2 font-dot text-3xl leading-none">{value}</p>
-    </div>
-  )
-}
 
 /** One day: visits, money in, refunds, new memberships and expenses. Counts only. */
 export function DailyReport() {
@@ -40,13 +32,13 @@ export function DailyReport() {
           ) : (
             <>
               <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-                <Stat label="Visits" value={String(r.visits)} />
-                <Stat label="Members who came" value={String(r.members_visited)} />
-                <Stat label="Collected" value={formatINR(r.collected)} />
-                <Stat label="Payments" value={String(r.payments)} />
-                <Stat label="Refunds" value={formatINR(r.refunds)} />
-                <Stat label="New memberships" value={String(r.new_memberships)} />
-                <Stat label="Expenses" value={formatINR(r.expenses)} />
+                <StatTile label="Visits" value={String(r.visits)} />
+                <StatTile label="Members who came" value={String(r.members_visited)} />
+                <StatTile label="Collected" value={formatINR(r.collected)} />
+                <StatTile label="Payments" value={String(r.payments)} />
+                <StatTile label="Refunds" value={formatINR(r.refunds)} />
+                <StatTile label="New memberships" value={String(r.new_memberships)} />
+                <StatTile label="Expenses" value={formatINR(r.expenses)} />
               </div>
               <ReportTable
                 columns={[

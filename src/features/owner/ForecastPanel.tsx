@@ -1,4 +1,5 @@
 import { useExpectedArrivals, useOccupancy } from '../member/api'
+import { StatTile } from '@/components/shared/StatTile'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useGymSettings } from './api'
 
@@ -21,19 +22,15 @@ export function ForecastPanel() {
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="rounded-[var(--radius-lg)] bg-tile-paper p-5 text-tile-paper-fg" aria-label="Forecast summary">
-        <p className="text-sm opacity-70">Members planning to come today</p>
-        <p className="mt-3 font-dot text-4xl leading-none lg:text-6xl">{total}</p>
-        <p className="mt-3 text-sm">
-          {peak
-            ? `Busiest hour: ${hourFmt.format(new Date(peak.hour_start))} with ${peak.planned_count} planned${pct(peak.planned_count) !== null ? ` (about ${pct(peak.planned_count)}% of capacity)` : ''}.`
-            : 'Nobody has said they plan to come yet.'}
-        </p>
-        <p className="mt-1 text-sm opacity-70">
-          Inside now: {occupancy.data?.current_occupancy ?? 'n/a'}
-          {capacity ? ` · Capacity ${capacity}` : ' · Capacity not set'}
-        </p>
-      </section>
+      <StatTile
+        label="Planning to come today" value={String(total)}
+        note={`Inside now: ${occupancy.data?.current_occupancy ?? '–'}${capacity ? ` · Capacity ${capacity}` : ' · Capacity not set'}`}
+      />
+      <p className="text-sm">
+        {peak
+          ? `Busiest hour: ${hourFmt.format(new Date(peak.hour_start))} with ${peak.planned_count} planned${pct(peak.planned_count) !== null ? ` (about ${pct(peak.planned_count)}% of capacity)` : ''}.`
+          : 'Nobody has said they plan to come yet.'}
+      </p>
 
       {rows.length > 0 && (
         <ul className="flex flex-col gap-[var(--tile-gap)]" aria-label="Planned arrivals by hour">

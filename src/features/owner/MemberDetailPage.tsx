@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useParams } from 'react-router'
 import { ListCard, ListRow, RowHead } from '@/components/shared/ListCard'
+import { StatTile } from '@/components/shared/StatTile'
 import { QueryList } from '@/components/shared/QueryState'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { formatDateTime, formatDuration } from '@/lib/format'
@@ -15,16 +16,6 @@ import { MemberAdminActions, MemberGroupChips } from './MemberAdmin'
 import { useMemberRecent, useMemberSessions } from './people-api'
 import { addDays, DAY_NAMES, formatMinutes, istParts, istStart, mondayOf, todayIst } from './ist'
 import { WeekCalendar } from './WeekCalendar'
-
-function Figure({ label, value, note }: { label: string; value: string; note?: string }) {
-  return (
-    <div className="tile flex flex-col rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
-      <p className="text-base font-extrabold">{label}</p>
-      <p className="mt-auto pt-3 font-dot text-4xl leading-none lg:text-6xl">{value}</p>
-      <p className="mt-2 text-xs text-[var(--text-faint)] lg:text-sm">{note ?? ' '}</p>
-    </div>
-  )
-}
 
 /** One member: how often they come, which days, and every visit laid out by week. */
 export default function MemberDetailPage() {
@@ -82,11 +73,11 @@ export default function MemberDetailPage() {
           </>
         ) : (
           <>
-            <Figure label="Days visited" value={String(summary.days)} note="Last 90 days" />
-            <Figure label="Visits" value={String(summary.visits)} note={summary.days > 0 ? `${(summary.visits / summary.days).toFixed(1)} per day visited` : undefined} />
+            <StatTile label="Days visited" value={String(summary.days)} note="Last 90 days" />
+            <StatTile label="Visits" value={String(summary.visits)} note={summary.days > 0 ? `${(summary.visits / summary.days).toFixed(1)} per day visited` : undefined} />
           </>
         )}
-        <Figure label="This week" value={String(week.data?.length ?? 0)} note={`${formatMinutes(weekMinutes)} trained`} />
+        <StatTile label="This week" value={String(week.data?.length ?? 0)} note={`${formatMinutes(weekMinutes)} trained`} />
       </div>
 
       <section className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5" aria-label="Which days they come">

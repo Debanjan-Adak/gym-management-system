@@ -1,4 +1,4 @@
-import { DotUnits } from '@/components/shared/Figure'
+import { StatTile } from '@/components/shared/StatTile'
 import { ChatText, Trash, UsersFour } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
@@ -37,7 +37,6 @@ const inTab = (m: DirectoryRow, t: Tab) =>
   : m.member_class === t.toUpperCase()
 
 const chip = 'inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10'
-const tileCls = 'tile flex flex-col rounded-[var(--radius-lg)] border bg-card p-4 transition-colors hover:bg-foreground/5 lg:p-5'
 
 export default function MembersPage() {
   const [sort, setSort] = useState<Sort>('time')
@@ -69,16 +68,16 @@ export default function MembersPage() {
       <h1 className="mb-4 text-4xl font-black">Members</h1>
 
       <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-        <Link to="/owner/attendance" className={tileCls}>
-          <p className="text-sm font-extrabold lg:text-base">Average visit</p>
-          <p className="dot-num mt-auto whitespace-nowrap pt-3 text-3xl lg:text-6xl">{avg.data?.avg_minutes == null ? '–' : <DotUnits text={formatMinutes(Number(avg.data.avg_minutes))} />}</p>
-          <p className="mt-2 text-xs text-[var(--text-faint)] lg:text-sm">Whole gym, {period} days</p>
-        </Link>
-        <Link to="/owner/attendance" className={tileCls}>
-          <p className="text-sm font-extrabold lg:text-base">Visits per day</p>
-          <p className="dot-num mt-auto whitespace-nowrap pt-3 text-3xl lg:text-6xl">{avg.data?.visits_per_day == null ? '–' : String(avg.data.visits_per_day)}</p>
-          <p className="mt-2 text-xs text-[var(--text-faint)] lg:text-sm">{avg.data?.sessions ?? 0} finished visits</p>
-        </Link>
+        <StatTile
+          to="/owner/attendance" label="Average visit"
+          value={avg.data?.avg_minutes == null ? '–' : formatMinutes(Number(avg.data.avg_minutes))}
+          note={`Whole gym, ${period} days`}
+        />
+        <StatTile
+          to="/owner/attendance" label="Visits per day"
+          value={avg.data?.visits_per_day == null ? '–' : String(avg.data.visits_per_day)}
+          note={`${avg.data?.sessions ?? 0} finished visits`}
+        />
       </div>
 
       <div className="mb-4 flex flex-wrap gap-2">

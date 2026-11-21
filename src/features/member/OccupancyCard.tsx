@@ -2,6 +2,8 @@ import { ArrowClockwise } from '@phosphor-icons/react'
 import { useIsFetching, useQueryClient } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { LEVELS, levelFill, occupancyLevel } from '@/lib/occupancy'
+import { Figure } from '@/components/shared/Figure'
+import { TILE, TILE_LABEL, TILE_NOTE, TileFoot } from '@/components/shared/StatTile'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useGymCapacity, useOccupancy, useTrainersPresent } from './api'
 
@@ -61,10 +63,13 @@ export function OccupancyCard() {
   // Without a capacity there is no level to show: just the count.
   if (!capacity || capacity <= 0) {
     return (
-      <section className="tile-hero rounded-[var(--radius-lg)] border bg-card p-4">
-        <Head className="text-muted-foreground" />
-        <p className="mt-3 font-dot text-[clamp(2.75rem,17vw,4.5rem)] leading-none lg:text-6xl" aria-live="polite">{data.current_occupancy}</p>
-        <p className="mt-2 text-xs text-[var(--text-faint)]">{trainerLine}{updated}</p>
+      <section className={TILE} aria-live="polite">
+        <div className="flex h-6 items-center justify-between gap-2">
+          <p className={TILE_LABEL}>In the gym now</p>
+          <ReloadButton />
+        </div>
+        <Figure value={String(data.current_occupancy)} />
+        <TileFoot><p className={TILE_NOTE}>{trainerLine}{updated}</p></TileFoot>
       </section>
     )
   }
@@ -78,26 +83,23 @@ export function OccupancyTile({ count, capacity, footer, action }: { count: numb
   return (
     <section
       aria-label={`Gym is ${level.label.toLowerCase()}`}
-      className="tile-hero flex flex-col rounded-[var(--radius-lg)] p-4 text-[var(--occ-fg)] lg:p-5 transition-[background-color] duration-300"
+      className="tile flex flex-col rounded-[var(--radius-lg)] p-4 text-[var(--occ-fg)] transition-[background-color] duration-300 lg:p-5"
       style={{ backgroundColor: levelFill(level.key) }}
     >
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-base font-extrabold opacity-90">In the gym now</p>
-        {action}
+      <div className="flex h-6 items-center justify-between gap-2">
+        <p className={`${TILE_LABEL} opacity-90`}>In the gym now</p>
+        {action && <div className="-my-2 -mr-2">{action}</div>}
       </div>
-      <p className="mt-3 font-dot text-[clamp(2.75rem,17vw,4.5rem)] leading-none lg:text-6xl" aria-live="polite">
-        {count}
-        <span className="ml-1 text-sm font-bold opacity-70">/ {capacity}</span>
-      </p>
-      <p className="mt-2 font-dot text-2xl leading-tight">{level.label}</p>
-
-      <div className="mt-auto grid grid-cols-4 gap-1 pt-4" role="img" aria-label={`Busy level ${level.step} of 4`}>
-        {LEVELS.map((l) => (
-          <span key={l.key} className={`h-1.5 rounded-full ${l.step <= level.step ? 'bg-black' : 'bg-black/20'}`} />
-        ))}
-      </div>
-
-      <p className="mt-3 text-[11px] leading-tight opacity-80">{footer}</p>
+      <Figure value={String(count)} suffix={<span className="ml-2 text-sm font-bold opacity-70">/ {capacity}</span>} />
+      <TileFoot>
+        <p className="font-dot text-2xl">{level.label}</p>
+        <div className="mt-2 grid grid-cols-4 gap-1" role="img" aria-label={`Busy level ${level.step} of 4`}>
+          {LEVELS.map((l) => (
+            <span key={l.key} className={`h-1.5 rounded-full ${l.step <= level.step ? 'bg-black' : 'bg-black/20'}`} />
+          ))}
+        </div>
+      </TileFoot>
+      <p className="mt-1 text-xs leading-tight opacity-80">{footer}</p>
     </section>
   )
 }

@@ -1,6 +1,8 @@
 import { IdentificationCard } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 import { formatDate } from '@/lib/format'
+import { Figure } from '@/components/shared/Figure'
+import { TILE_LABEL, TileFoot } from '@/components/shared/StatTile'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { daysBetween, todayIST } from './dates'
 import { pickCurrent, useMySubscriptions } from './api'
@@ -47,19 +49,21 @@ export function MembershipCard() {
     : STATUS_TEXT[sub.status] ?? sub.status
 
   return (
-    <section className="tile-hero flex flex-col justify-between rounded-[var(--radius-lg)] bg-tile-paper p-5 text-tile-paper-fg lg:p-7">
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-sm opacity-70 lg:text-base">{sub.plan_name_snapshot}</p>
+    <section className="tile flex flex-col rounded-[var(--radius-lg)] bg-tile-paper p-4 text-tile-paper-fg lg:p-5">
+      <div className="flex h-6 items-center justify-between gap-3">
+        <p className={`${TILE_LABEL} opacity-90`}>{sub.plan_name_snapshot}</p>
         <Link to="/member/card" className="-my-2 -mr-2 inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold hover:bg-current/10">
           <IdentificationCard size={18} aria-hidden="true" />
           My card
         </Link>
       </div>
-      <h2 className="mt-4 font-dot text-5xl leading-none lg:text-7xl">{headline}</h2>
-      <p className="mt-4 font-dot text-base opacity-80 lg:text-xl">
-        {STATUS_TEXT[sub.status] ?? sub.status}
-        {running || sub.status === 'SCHEDULED' ? ` · ${sub.status === 'SCHEDULED' ? 'starts' : 'ends'} ${formatDate(`${sub.status === 'SCHEDULED' ? sub.start_date : sub.end_date}T00:00:00+05:30`)}` : ''}
-      </p>
+      <Figure value={headline} />
+      <TileFoot>
+        <p className="font-dot text-base opacity-80 lg:text-xl">
+          {STATUS_TEXT[sub.status] ?? sub.status}
+          {running || sub.status === 'SCHEDULED' ? ` · ${sub.status === 'SCHEDULED' ? 'starts' : 'ends'} ${formatDate(`${sub.status === 'SCHEDULED' ? sub.start_date : sub.end_date}T00:00:00+05:30`)}` : ''}
+        </p>
+      </TileFoot>
     </section>
   )
 }

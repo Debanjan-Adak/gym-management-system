@@ -1,6 +1,6 @@
 import { DownloadSimple, SignIn } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { Figure } from '@/components/shared/Figure'
+import { StatTile } from '@/components/shared/StatTile'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Avatar, IconAction, ListCard, ListItem } from '@/components/shared/ListCard'
 import { ListSkeleton } from '@/components/shared/Skeleton'
@@ -30,15 +30,6 @@ function presetRange(p: Exclude<Preset, 'custom'>, today: string) {
 const span = (ms: number) => formatDuration(new Date(0).toISOString(), new Date(ms).toISOString())
 const showDay = (d: string) => formatDate(`${d}T00:00:00+05:30`)
 const dateInput = 'h-12 w-full rounded-md border border-[var(--border-strong)] bg-background px-3 text-base text-foreground hover:bg-foreground/5 focus:border-foreground'
-
-function Tile({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="tile flex flex-col rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
-      <p className="flex h-6 items-center text-base font-extrabold leading-none">{label}</p>
-      <Figure value={value} />
-    </div>
-  )
-}
 
 export default function AttendancePage() {
   const [today] = useState(todayIST)
@@ -111,10 +102,10 @@ export default function AttendancePage() {
       ) : (
         <>
           <div className="mb-[var(--tile-gap)] grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-            <Tile label="Visits" value={String(rows.length)} />
-            <Tile label="Days" value={String(days)} />
-            <Tile label="Total time" value={span(totalMs)} />
-            <Tile label="Average visit" value={span(done.length ? totalMs / done.length : 0)} />
+            <StatTile label="Visits" value={String(rows.length)} />
+            <StatTile label="Days" value={String(days)} />
+            <StatTile label="Total time" value={span(totalMs)} />
+            <StatTile label="Average visit" value={span(done.length ? totalMs / done.length : 0)} />
           </div>
 
           <ListCard

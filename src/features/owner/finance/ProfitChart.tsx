@@ -123,7 +123,7 @@ export function ProfitChart({ months = 12 }: { months?: number }) {
   const hasData = rows.some((r) => r.collected > 0 || r.expenses > 0)
   const hasTarget = rows.some((r) => r.target !== null)
   const trendText = !s.trend
-    ? 'n/a'
+    ? '–'
     : s.trend.pct === null
       ? `${s.trend.perMonth >= 0 ? '+' : '−'}${formatINR(Math.abs(Math.round(s.trend.perMonth)))}`
       : `${s.trend.pct >= 0 ? '▲' : '▼'} ${Math.abs(s.trend.pct).toFixed(0)}%`
@@ -166,8 +166,8 @@ export function ProfitChart({ months = 12 }: { months?: number }) {
       )}
 
       <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
-        <Stat label="Average collected" value={s.avgCollected === null ? 'n/a' : formatINR(Math.round(s.avgCollected))} note={s.months ? `Per month, ${s.months} full ${s.months === 1 ? 'month' : 'months'}` : 'Needs one full month'} />
-        <Stat label="Average net" value={s.avgNet === null ? 'n/a' : formatINR(Math.round(s.avgNet))} note="Per month, after expenses" />
+        <Stat label="Average collected" value={s.avgCollected === null ? '–' : formatINR(Math.round(s.avgCollected))} note={s.months ? `Per month, ${s.months} full ${s.months === 1 ? 'month' : 'months'}` : 'Needs one full month'} />
+        <Stat label="Average net" value={s.avgNet === null ? '–' : formatINR(Math.round(s.avgNet))} note="Per month, after expenses" />
         <Stat
           label="Trend"
           value={trendText}
@@ -179,7 +179,7 @@ export function ProfitChart({ months = 12 }: { months?: number }) {
         />
         <Stat
           label="Target this month"
-          value={s.attainment === null ? 'n/a' : `${Math.round(s.attainment)}%`}
+          value={s.attainment === null ? '–' : `${Math.round(s.attainment)}%`}
           note={s.current?.target ? `${formatINR(s.current.collected)} of ${formatINR(s.current.target)}` : 'No target set'}
         />
       </div>

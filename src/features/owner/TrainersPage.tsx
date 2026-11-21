@@ -1,3 +1,4 @@
+import { StatTile } from '@/components/shared/StatTile'
 import { useState } from 'react'
 import { Dropdown } from '@/components/shared/Dropdown'
 import { ListCard, ListRow, RowHead } from '@/components/shared/ListCard'
@@ -16,15 +17,6 @@ const PERIODS = [
 ] as const
 const input = 'h-12 w-full rounded-md border border-[var(--border-strong)] bg-background px-3 text-base'
 const btn = 'h-12 rounded-full px-5 text-sm font-semibold disabled:opacity-50'
-
-function Figure({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-lg bg-secondary px-2 py-3 text-center">
-      <p className={`font-dot leading-none ${value.length > 7 ? 'text-xl' : 'text-3xl'}`}>{value}</p>
-      <p className="mt-1.5 text-[11px] text-muted-foreground">{label}</p>
-    </div>
-  )
-}
 
 function MarginForm({ trainer }: { trainer: Trainer }) {
   const save = useSetTrainerMargin()
@@ -133,20 +125,20 @@ function TrainerCard({ t }: { t: Trainer }) {
         <span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{t.margin_percent}% cut</span>
       </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-2 lg:grid-cols-6">
-        <Figure label="Clients" value={String(t.active_clients)} />
-        <Figure label="With a plan" value={String(t.clients_with_plan)} />
-        <Figure label="Renewed" value={String(t.clients_renewed)} />
-        <Figure label="Lapsed" value={String(t.clients_lapsed)} />
-        <Figure label="Visits" value={String(t.client_visits)} />
-        <Figure label="Per client" value={String(t.avg_visits_per_client)} />
+      <div className="mt-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
+        <StatTile label="Clients" value={String(t.active_clients)} />
+        <StatTile label="With a plan" value={String(t.clients_with_plan)} />
+        <StatTile label="Renewed" value={String(t.clients_renewed)} />
+        <StatTile label="Lapsed" value={String(t.clients_lapsed)} />
+        <StatTile label="Visits" value={String(t.client_visits)} />
+        <StatTile label="Per client" value={String(t.avg_visits_per_client)} />
       </div>
 
-      <div className="mt-2 grid grid-cols-2 gap-2 lg:grid-cols-4">
-        <Figure label="Membership revenue" value={formatINR(Number(t.membership_revenue))} />
-        <Figure label="Training fees a month" value={formatINR(Number(t.pt_fee_monthly))} />
-        <Figure label="Your share" value={formatINR(Number(t.owner_cut))} />
-        <Figure label="Trainer share" value={formatINR(Number(t.trainer_pay))} />
+      <div className="mt-[var(--tile-gap)] grid grid-cols-1 gap-[var(--tile-gap)] sm:grid-cols-2 lg:grid-cols-4">
+        <StatTile label="Membership revenue" value={formatINR(Number(t.membership_revenue))} />
+        <StatTile label="Training fees a month" value={formatINR(Number(t.pt_fee_monthly))} />
+        <StatTile label="Your share" value={formatINR(Number(t.owner_cut))} />
+        <StatTile label="Trainer share" value={formatINR(Number(t.trainer_pay))} />
       </div>
 
       <MarginForm key={t.margin_percent} trainer={t} />

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
+import { StatTile, TILE, TILE_LABEL, TILE_NOTE, TileFoot } from '@/components/shared/StatTile'
 import { ListCard, ListRow, RowHead } from '@/components/shared/ListCard'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { formatAgo, formatDate, formatINR } from '@/lib/format'
@@ -182,16 +183,14 @@ export default function EquipmentDetailPage() {
           <h2 className="text-base font-extrabold">What it is for</h2>
           <p className="mt-3 text-base leading-relaxed lg:text-lg">{e.public_description ?? 'No description yet. Add one from Edit.'}</p>
         </section>
-        <div className="tile flex flex-col rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
-          <p className="text-base font-extrabold">Status</p>
-          <span className={`mt-auto w-fit rounded-full px-3 py-1 font-dot text-lg ${e.status === 'AVAILABLE' ? 'bg-[var(--success)] text-black' : e.status === 'MAINTENANCE' ? 'bg-[var(--status-maintenance)] text-[var(--status-maintenance-fg)]' : 'bg-secondary'}`}>{EQUIPMENT_STATUS[e.status]}</span>
-          <p className="mt-2 text-xs text-[var(--text-faint)] lg:text-sm">{e.is_public ? 'Shown on the public site' : 'Hidden from the public site'}</p>
+        <div className={TILE}>
+          <p className={TILE_LABEL}>Status</p>
+          <div className="mt-auto flex h-[5.5rem] items-end pt-4 lg:h-[7rem]">
+            <span className={`w-fit rounded-full px-3 py-1 font-dot text-base ${e.status === 'AVAILABLE' ? 'bg-[var(--success)] text-black' : e.status === 'MAINTENANCE' ? 'bg-[var(--status-maintenance)] text-[var(--status-maintenance-fg)]' : 'bg-secondary'}`}>{EQUIPMENT_STATUS[e.status]}</span>
+          </div>
+          <TileFoot><p className={TILE_NOTE}>{e.is_public ? 'Shown on the public site' : 'Hidden from the public site'}</p></TileFoot>
         </div>
-        <div className="tile flex flex-col rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
-          <p className="text-base font-extrabold">Spent</p>
-          <p className={`mt-auto pt-3 font-dot leading-none ${spent > 99999 ? 'text-3xl lg:text-4xl' : 'text-4xl lg:text-5xl'}`}>{formatINR(spent)}</p>
-          <p className="mt-2 text-xs text-[var(--text-faint)] lg:text-sm">{costs.length + issues.filter((i) => i.repair_cost !== null).length} entries</p>
-        </div>
+        <StatTile label="Spent" value={formatINR(spent)} note={`${costs.length + issues.filter((i) => i.repair_cost !== null).length} entries`} />
       </div>
 
       <h2 className="mb-3 text-xl font-bold">Issues</h2>
