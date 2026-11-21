@@ -19,7 +19,7 @@ export function PeriodPicker({ period }: { period: ReturnType<typeof usePeriod> 
             { id: 'custom', label: 'Custom' },
           ]}
         />
-        <p className="font-dot text-xl leading-none" aria-live="polite">{label}</p>
+        <p className="pl-1 text-sm font-medium tabular-nums text-muted-foreground" aria-live="polite">{label}</p>
       </div>
       {kind === 'custom' && (
         <div className="grid max-w-md grid-cols-2 gap-2">
