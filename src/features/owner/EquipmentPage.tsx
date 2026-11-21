@@ -1,7 +1,7 @@
+import { StatGridSkeleton } from '@/components/shared/Skeleton'
 import { Plus } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 import { ListCard, ListRow, RowHead } from '@/components/shared/ListCard'
-import { SkeletonCard } from '@/components/shared/Skeleton'
 import { formatAgo } from '@/lib/format'
 import { equipmentImageUrl } from '@/features/public/api'
 import { useEquipmentAndIssues } from './api'
@@ -38,7 +38,7 @@ export default function EquipmentPage() {
       </div>
 
       {query.isPending ? (
-        <SkeletonCard className="tile rounded-[var(--radius-lg)]" />
+        <StatGridSkeleton tiles={4} label="Loading equipment" />
       ) : query.isError ? (
         <p role="alert">Couldn&apos;t load equipment. <button onClick={() => query.refetch()} className="underline">Try again</button></p>
       ) : query.data.equipment.length === 0 ? (

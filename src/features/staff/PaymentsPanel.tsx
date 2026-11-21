@@ -1,7 +1,7 @@
+import { ListSkeleton } from '@/components/shared/Skeleton'
 import { CurrencyInr } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Avatar, ListCard, ListItem } from '@/components/shared/ListCard'
-import { SkeletonCard } from '@/components/shared/Skeleton'
 import { formatAgo, formatDate, formatINR } from '@/lib/format'
 import { actionError, useInitiateRefund, useMemberPayments, useVerifyRefund } from './staff-api'
 
@@ -61,7 +61,7 @@ function VerifyRow({ refundId, amount }: { refundId: string; amount: number }) {
 /** One member's payments, with refunds. Staff request a refund; only the owner (canVerify) confirms it. */
 export function PaymentsPanel({ memberId, canVerify }: { memberId: string; canVerify: boolean }) {
   const q = useMemberPayments(memberId)
-  if (q.isPending) return <SkeletonCard className="tile rounded-[var(--radius-lg)]" />
+  if (q.isPending) return <ListSkeleton rows={3} />
   if (q.isError) return <p role="alert" className="text-sm">Couldn&apos;t load payments. <button onClick={() => q.refetch()} className="underline">Try again</button></p>
 
   return (

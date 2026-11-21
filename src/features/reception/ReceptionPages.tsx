@@ -1,3 +1,4 @@
+import { StatGridSkeleton } from '@/components/shared/Skeleton'
 import { ChatText, Notepad, MagnifyingGlass, Megaphone, Plus, SignOut } from '@phosphor-icons/react'
 import { useDeferredValue, useState } from 'react'
 import { Link, useParams } from 'react-router'
@@ -8,7 +9,6 @@ import { StatTile } from '@/components/shared/StatTile'
 import { Avatar, ListCard, ListItem } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { RowLink } from '@/components/shared/RowLink'
-import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm'
 import { formatAgo, formatDate, formatDateTime, formatINR } from '@/lib/format'
@@ -32,7 +32,7 @@ export function DeskPage() {
     <>
       <h1 className="mb-4 text-4xl font-black">Desk</h1>
       {desk.isPending ? (
-        <SkeletonCard className="tile rounded-[var(--radius-lg)]" />
+        <StatGridSkeleton tiles={4} label="Loading the desk" />
       ) : desk.isError ? (
         <p role="alert" className="text-sm">Couldn&apos;t load the desk. <button onClick={() => desk.refetch()} className="underline">Try again</button></p>
       ) : (

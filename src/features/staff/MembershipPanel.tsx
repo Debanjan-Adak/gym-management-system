@@ -1,8 +1,8 @@
+import { ListSkeleton } from '@/components/shared/Skeleton'
 import { IdentificationCard } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Avatar, ListCard, ListItem } from '@/components/shared/ListCard'
-import { SkeletonCard } from '@/components/shared/Skeleton'
 import { formatDate, formatINR } from '@/lib/format'
 import {
   actionError, useActivePlans, useCancelSubscription, useFreeze, useMemberSubscriptions, useOpenFreezes, useSellMembership, useUnfreeze,
@@ -170,7 +170,7 @@ export function MembershipPanel({ memberId, plansHref }: { memberId: string; pla
     <>
       <SellForm memberId={memberId} plansHref={plansHref} />
       {subs.isPending ? (
-        <SkeletonCard className="tile rounded-[var(--radius-lg)]" />
+        <ListSkeleton rows={2} />
       ) : subs.isError ? (
         <p role="alert" className="text-sm">Couldn&apos;t load memberships. <button onClick={() => subs.refetch()} className="underline">Try again</button></p>
       ) : (

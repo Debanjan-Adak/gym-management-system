@@ -1,9 +1,9 @@
+import { StatTileSkeleton } from '@/components/shared/Skeleton'
 import { useMemo, useState } from 'react'
 import { useParams } from 'react-router'
 import { ListCard, ListRow, RowHead } from '@/components/shared/ListCard'
 import { StatTile } from '@/components/shared/StatTile'
 import { QueryList } from '@/components/shared/QueryState'
-import { SkeletonCard } from '@/components/shared/Skeleton'
 import { formatDateTime, formatDuration } from '@/lib/format'
 import { MembershipPanel } from '../staff/MembershipPanel'
 import { PaymentsPanel } from '../staff/PaymentsPanel'
@@ -68,8 +68,8 @@ export default function MemberDetailPage() {
       <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
         {recent.isPending ? (
           <>
-            <SkeletonCard className="tile rounded-[var(--radius-lg)]" />
-            <SkeletonCard className="tile rounded-[var(--radius-lg)]" />
+            <StatTileSkeleton />
+            <StatTileSkeleton />
           </>
         ) : (
           <>

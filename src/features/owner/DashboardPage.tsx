@@ -7,7 +7,6 @@ import { Figure } from '@/components/shared/Figure'
 import { Avatar, ListCard, ListItem } from '@/components/shared/ListCard'
 import { StatTile, TILE, TILE_LABEL, TILE_NOTE, TileFoot } from '@/components/shared/StatTile'
 import { QueryList } from '@/components/shared/QueryState'
-import { StatGridSkeleton } from '@/components/shared/Skeleton'
 import { UnderConstruction } from '@/components/shared/UnderConstruction'
 import { useGymProfile } from '@/features/public/api'
 import { formatAgo, formatINR } from '@/lib/format'
@@ -23,9 +22,9 @@ const dash = '–'
 const n = (v: number | null) => (v === null ? dash : String(v))
 
 /** The live count as a level-colored tile (like the member app); plain when no capacity is set. */
-function OccupancyStat({ count, capacity }: { count: number | null; capacity: number | null }) {
-  if (count === null || !capacity) {
-    return <StatTile to="/owner/attendance" label="In the gym now" value={count === null ? dash : String(count)} note={capacity ? `Capacity ${capacity}` : 'Capacity not set'} />
+function OccupancyStat({ count, capacity, loading }: { count: number | null; capacity: number | null; loading?: boolean }) {
+  if (loading || count === null || !capacity) {
+    return <StatTile to="/owner/attendance" label="In the gym now" value={count === null ? dash : String(count)} note={loading ? '' : capacity ? `Capacity ${capacity}` : 'Capacity not set'} loading={loading} />
   }
   const level = occupancyLevel(count, capacity)
   return (
@@ -79,18 +78,18 @@ function RevenueTile() {
   )
 }
 
-function ActiveMembersTile({ value }: { value: number | null }) {
+function ActiveMembersTile({ value, loading }: { value: number | null; loading?: boolean }) {
   const movement = useMovement('month', 1)
   const added = movement.data?.[0]?.new_members ?? 0
   return (
     <StatTile
-      to="/owner/members" label="Active members" value={value === null ? dash : String(value)}
-      note={<span className={`font-semibold ${added > 0 ? 'text-[var(--success)]' : ''}`}>{added > 0 ? `▲ ${added} new this month` : 'None new this month'}</span>}
+      to="/owner/members" label="Active members" value={value === null ? dash : String(value)} loading={loading}
+      note={loading ? '' : <span className={`font-semibold ${added > 0 ? 'text-[var(--success)]' : ''}`}>{added > 0 ? `▲ ${added} new this month` : 'None new this month'}</span>}
     />
   )
 }
 
-function EquipmentTile({ open }: { open: number | null }) {
+function EquipmentTile({ open, loading }: { open: number | null; loading?: boolean }) {
   return (
     <Link to="/owner/equipment" className={`${TILE} relative`}>
       <p className={TILE_LABEL}>Equipment</p>
@@ -101,7 +100,7 @@ function EquipmentTile({ open }: { open: number | null }) {
         <Barbell size={64} weight="regular" aria-hidden="true" />
       </div>
       <TileFoot>
-        <p className={TILE_NOTE}>{open === null ? 'Could not load' : open === 0 ? 'No open issues' : `${open} open ${open === 1 ? 'issue' : 'issues'}`}</p>
+        <p className={TILE_NOTE}>{loading ? '' : open === null ? 'Could not load' : open === 0 ? 'No open issues' : `${open} open ${open === 1 ? 'issue' : 'issues'}`}</p>
       </TileFoot>
     </Link>
   )
@@ -247,18 +246,17 @@ export default function OwnerDashboardPage() {
         </div>
       )}
 
-      {overview.isPending ? (
-        <StatGridSkeleton tiles={6} label="Loading overview" />
-      ) : (
-        <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
+      {/* The real grid renders at once; each tile shows its own skeleton until its data arrives, so nothing jumps. */}
+      {(
+        <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4" aria-busy={overview.isPending}>
           <div className="row-start-1 [&>a]:h-full [&>div]:h-full">
-            <OccupancyStat count={o?.occupancy ?? null} capacity={o?.capacity ?? null} />
+            <OccupancyStat count={o?.occupancy ?? null} capacity={o?.capacity ?? null} loading={overview.isPending} />
           </div>
           <div className="col-span-2 row-start-2 lg:col-span-2 lg:col-start-2 lg:row-start-1 [&>section]:h-full">
             <RevenueTile />
           </div>
           <div className="col-start-2 row-start-1 lg:col-start-4 [&>a]:h-full">
-            <ActiveMembersTile value={o?.activeSubs ?? null} />
+            <ActiveMembersTile value={o?.activeSubs ?? null} loading={overview.isPending} />
           </div>
 
           <section className="relative col-span-2 row-start-3 rounded-[var(--radius-lg)] border bg-card p-4 lg:col-span-3 lg:row-span-2 lg:row-start-2 lg:p-5">
@@ -269,9 +267,9 @@ export default function OwnerDashboardPage() {
           </section>
 
           <div className="row-start-4 lg:col-start-4 lg:row-start-2 [&>a]:h-full">
-            <EquipmentTile open={o?.openIssues ?? null} />
+            <EquipmentTile open={o?.openIssues ?? null} loading={overview.isPending} />
           </div>
-          <StatTile to="/owner/complaints" label="Open complaints" value={n(o?.openComplaints ?? null)} />
+          <StatTile to="/owner/complaints" label="Open complaints" value={n(o?.openComplaints ?? null)} loading={overview.isPending} />
 
           <TodayTile />
           <AvgVisitTile />
@@ -279,8 +277,8 @@ export default function OwnerDashboardPage() {
           <EndingTile />
           <MemberStatsTile />
           <BirthdaysTile />
-          <StatTile to="/owner/registrations" label="Registrations to review" value={n(o?.pendingRegs ?? null)} />
-          <StatTile to="/owner/plans" label="Active plans" value={n(o?.plans ?? null)} />
+          <StatTile to="/owner/registrations" label="Registrations to review" value={n(o?.pendingRegs ?? null)} loading={overview.isPending} />
+          <StatTile to="/owner/plans" label="Active plans" value={n(o?.plans ?? null)} loading={overview.isPending} />
 
           <div
             role="group"

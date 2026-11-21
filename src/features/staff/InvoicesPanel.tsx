@@ -1,9 +1,9 @@
+import { ListSkeleton } from '@/components/shared/Skeleton'
 import { Printer, Receipt } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Avatar, ListCard, ListItem } from '@/components/shared/ListCard'
 import { Select } from '@/components/shared/Select'
-import { SkeletonCard } from '@/components/shared/Skeleton'
 import { formatDate, formatINR } from '@/lib/format'
 import { KIND_LABEL, METHODS, useMemberInvoices, useRecordInvoicePayment, useVoidInvoice, type BillWithLines } from './billing-api'
 import { InvoiceForm } from './InvoiceForm'
@@ -92,7 +92,7 @@ export function InvoicesPanel({ memberId, owner = false, printBase }: { memberId
     <div className="mt-4">
       {creating && <InvoiceForm memberId={memberId} owner={owner} onDone={() => setCreating(false)} />}
       {bills.isPending ? (
-        <SkeletonCard className="tile rounded-[var(--radius-lg)]" />
+        <ListSkeleton rows={2} />
       ) : bills.isError ? (
         <p role="alert" className="text-sm">Couldn&apos;t load bills. <button onClick={() => bills.refetch()} className="underline">Try again</button></p>
       ) : (
