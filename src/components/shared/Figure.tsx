@@ -29,11 +29,11 @@ export function Figure({ value, suffix, fit }: { value: string; suffix?: ReactNo
     if (!el) return
     const measure = () => {
       if (/[a-z]/.test(value)) {
-        // A duration ("1 hr 05 min"): digits at 0.62em each, unit words at about 0.2em a letter plus their gaps.
+        // A duration ("1 hr 05 min"): digits at 0.62em each, unit words (dot font at 0.4em) at 0.25em a letter plus their gaps.
         const digits = value.replace(/[^\d]/g, '').length
         const letters = value.replace(/[^a-z]/g, '').length
         const words = value.split(/\d+/).filter((w) => w.trim()).length
-        const room = el.clientWidth / (digits * 0.62 + letters * 0.2 + words * 0.37 + 0.2)
+        const room = el.clientWidth / (digits * 0.62 + letters * 0.25 + words * 0.45 + 0.2)
         setSize(Math.max(32, Math.min(96, Math.floor(room))))
         return
       }

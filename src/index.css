@@ -180,5 +180,5 @@
 /* The dot font has no rupee sign; the fallback glyph is solid and heavier, so it is set smaller and lighter with a
    gap equal to the space between two digits (0.11em). */
 .dot-num .rupee { font-family: var(--font-body); font-size: 0.62em; font-weight: 500; margin-right: 0.11em; opacity: 0.8; }
-/* Unit words inside a dot-matrix duration ("1 hr 05 min"): body type at a third of the size, so the digits carry it and it fits a phone tile. */
-.dot-num .unit { font-family: var(--font-body); font-size: 0.36em; font-weight: 600; margin: 0 0.25em 0 0.12em; }
+/* Unit words inside a dot-matrix duration ("1 hr 05 min"): the same dot font at 0.4 of the size, so the digits carry it and it fits a phone tile. */
+.dot-num .unit { font-size: 0.4em; margin: 0 0.3em 0 0.15em; }
