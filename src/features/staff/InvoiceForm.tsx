@@ -1,0 +1,205 @@
+import { Plus, X } from '@phosphor-icons/react'
+import { useState } from 'react'
+import { Select } from '@/components/shared/Select'
+import { formatINR } from '@/lib/format'
+import {
+  billTotals, KIND_LABEL, lineMath, METHODS, useBillingSettings, useCreateInvoice, useMemberPtFees, useServicePlans,
+  type DraftLine, type LineKind,
+} from './billing-api'
+import { actionError, useActivePlans, type PaymentMethod } from './staff-api'
+
+const field = 'h-12 w-full rounded-md border border-[var(--border-strong)] bg-background px-4 text-base transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:bg-foreground/5 focus:border-foreground'
+const btn = 'h-12 rounded-full px-5 text-sm font-semibold disabled:opacity-50'
+const small = 'inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50'
+
+const todayIst = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+
+// Form state for one line. `pick` is the chosen item: a plan id, "svc:<id>" or "tc:<trainer assignment id>".
+type Row = { id: string; kind: LineKind; pick: string; qty: string; dKind: 'FIXED' | 'PERCENT'; dValue: string; desc: string; price: string }
+const newRow = (kind: LineKind): Row => ({ id: crypto.randomUUID(), kind, pick: '', qty: '1', dKind: 'FIXED', dValue: '', desc: '', price: '' })
+const num = (s: string) => (s.trim() === '' ? 0 : Number(s))
+
+/** Make a bill for a member: membership, PT, services (and, for the owner, any other item), each with its own ₹ or % discount.
+ *  The tax preview follows the billing settings. A payment can be recorded now, in full or in part, or later. */
+export function InvoiceForm({ memberId, owner, onDone }: { memberId: string; owner: boolean; onDone: () => void }) {
+  const plans = useActivePlans()
+  const services = useServicePlans(true)
+  const ptFees = useMemberPtFees(memberId)
+  const settings = useBillingSettings()
+  const create = useCreateInvoice()
+  const [rows, setRows] = useState<Row[]>([newRow('MEMBERSHIP')])
+  const [dueOn, setDueOn] = useState(todayIst())
+  const [notes, setNotes] = useState('')
+  const [payNow, setPayNow] = useState('')
+  const [method, setMethod] = useState<PaymentMethod>('CASH')
+  const [reference, setReference] = useState('')
+  const [key, setKey] = useState(() => crypto.randomUUID()) // one key per bill, so a double tap cannot bill twice
+
+  const set = (id: string, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch } : r)))
+
+  const priced = rows.map((r) => {
+    let unit: number | null = null
+    let qty = Math.max(1, Math.floor(num(r.qty)) || 1)
+    if (r.kind === 'MEMBERSHIP') {
+      const p = plans.data?.find((x) => x.id === r.pick)
+      unit = p ? Number(p.price) : null
+      qty = 1
+    } else if (r.kind === 'CUSTOM') {
+      unit = r.price.trim() === '' ? null : num(r.price)
+    } else if (r.pick.startsWith('svc:')) {
+      const s = services.data?.find((x) => x.id === r.pick.slice(4))
+      unit = s ? Number(s.price) : null
+    } else if (r.pick.startsWith('tc:')) {
+      const t = ptFees.data?.find((x) => x.id === r.pick.slice(3))
+      unit = t ? t.fee : null
+    }
+    const m = lineMath(unit ?? 0, qty, num(r.dValue) ? r.dKind : undefined, num(r.dValue))
+    const ready = unit !== null && Number.isFinite(unit) && unit >= 0 && (r.kind !== 'CUSTOM' || r.desc.trim() !== '')
+    return { row: r, qty, ready, ...m }
+  })
+  const allReady = priced.length > 0 && priced.every((p) => p.ready && p.valid)
+  const tax = Number(settings.data?.tax_percent ?? 0)
+  const inclusive = settings.data?.prices_include_tax ?? true
+  const totals = billTotals(priced, tax, inclusive)
+  const pay = num(payNow)
+  const payValid = Number.isFinite(pay) && pay >= 0 && pay <= totals.total
+
+  const toLine = (p: (typeof priced)[number]): DraftLine => {
+    const r = p.row
+    const discount = num(r.dValue) ? { discount_kind: r.dKind, discount_value: num(r.dValue) } : {}
+    if (r.kind === 'MEMBERSHIP') return { kind: r.kind, plan_id: r.pick, ...discount }
+    if (r.kind === 'CUSTOM') return { kind: r.kind, description: r.desc.trim(), unit_price: num(r.price), quantity: p.qty, ...discount }
+    const ref = r.pick.startsWith('svc:') ? { service_plan_id: r.pick.slice(4) } : { trainer_client_id: r.pick.slice(3) }
+    return { kind: r.kind, ...ref, quantity: p.qty, ...discount }
+  }
+
+  const kinds: LineKind[] = owner ? ['MEMBERSHIP', 'PERSONAL_TRAINING', 'SERVICE', 'CUSTOM'] : ['MEMBERSHIP', 'PERSONAL_TRAINING', 'SERVICE']
+  const ptOptions = [
+    ...(services.data ?? []).filter((s) => s.kind === 'PERSONAL_TRAINING').map((s) => ({ value: `svc:${s.id}`, label: `${s.name} · ${formatINR(Number(s.price))}` })),
+    ...(ptFees.data ?? []).map((t) => ({ value: `tc:${t.id}`, label: `Monthly fee with ${t.trainer} · ${formatINR(t.fee)}` })),
+  ]
+  const serviceOptions = (services.data ?? []).filter((s) => s.kind === 'SERVICE').map((s) => ({ value: `svc:${s.id}`, label: `${s.name} · ${formatINR(Number(s.price))}` }))
+
+  return (
+    <form
+      className="mb-4 flex flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (!allReady || !payValid) return
+        create.mutate(
+          {
+            memberId, lines: priced.map(toLine), dueOn: dueOn || null, notes: notes.trim(), key,
+            payment: pay > 0 ? { amount: pay, method, reference: reference.trim() } : null,
+          },
+          { onSuccess: () => { setKey(crypto.randomUUID()); onDone() } },
+        )
+      }}
+    >
+      <h2 className="text-lg font-extrabold leading-none">New bill</h2>
+      <p className="text-sm text-muted-foreground">A membership on the bill starts right away (or after the current one ends), even before it is paid.</p>
+
+      {priced.map((p, i) => {
+        const r = p.row
+        return (
+          <fieldset key={r.id} className="flex flex-col gap-2 rounded-md border border-dashed p-3">
+            <legend className="sr-only">Item {i + 1}</legend>
+            <div className="flex items-center gap-2">
+              <Select aria-label="Item type" value={r.kind} onChange={(e) => set(r.id, { kind: e.target.value as LineKind, pick: '' })} className={field}>
+                {kinds.map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
+              </Select>
+              {rows.length > 1 && (
+                <button type="button" aria-label="Remove item" onClick={() => setRows((rs) => rs.filter((x) => x.id !== r.id))} className="grid size-12 shrink-0 place-items-center rounded-full border hover:bg-foreground/10">
+                  <X size={18} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+            {r.kind === 'MEMBERSHIP' && (
+              <Select aria-label="Plan" value={r.pick} onChange={(e) => set(r.id, { pick: e.target.value })} className={field}>
+                <option value="">Choose a plan</option>
+                {(plans.data ?? []).map((pl) => <option key={pl.id} value={pl.id}>{pl.name} · {pl.duration_days} days · {formatINR(Number(pl.price))}</option>)}
+              </Select>
+            )}
+            {(r.kind === 'PERSONAL_TRAINING' || r.kind === 'SERVICE') && (
+              (r.kind === 'PERSONAL_TRAINING' ? ptOptions : serviceOptions).length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  {r.kind === 'PERSONAL_TRAINING' ? 'No PT plans yet, and no trainer with a monthly fee for this member.' : 'No services yet.'}{' '}
+                  {owner ? 'Add them in PT plans & services.' : 'The owner adds them.'}
+                </p>
+              ) : (
+                <Select aria-label={KIND_LABEL[r.kind]} value={r.pick} onChange={(e) => set(r.id, { pick: e.target.value })} className={field}>
+                  <option value="">Choose one</option>
+                  {(r.kind === 'PERSONAL_TRAINING' ? ptOptions : serviceOptions).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </Select>
+              )
+            )}
+            {r.kind === 'CUSTOM' && (
+              <div className="grid grid-cols-[1fr_8rem] gap-2">
+                <input aria-label="Item name" placeholder="Item name" value={r.desc} onChange={(e) => set(r.id, { desc: e.target.value })} maxLength={200} className={field} />
+                <input aria-label="Price in rupees" placeholder="Price (₹)" inputMode="decimal" value={r.price} onChange={(e) => set(r.id, { price: e.target.value })} className={field} />
+              </div>
+            )}
+            <div className="grid grid-cols-[5rem_1fr_6.5rem] gap-2">
+              <input aria-label="Quantity" inputMode="numeric" value={r.kind === 'MEMBERSHIP' ? '1' : r.qty} disabled={r.kind === 'MEMBERSHIP'} onChange={(e) => set(r.id, { qty: e.target.value })} className={`${field} disabled:opacity-50`} />
+              <input aria-label="Discount" placeholder="Discount" inputMode="decimal" value={r.dValue} onChange={(e) => set(r.id, { dValue: e.target.value })} className={field} />
+              <Select aria-label="Discount type" value={r.dKind} onChange={(e) => set(r.id, { dKind: e.target.value as 'FIXED' | 'PERCENT' })} className={field}>
+                <option value="FIXED">₹ off</option>
+                <option value="PERCENT">% off</option>
+              </Select>
+            </div>
+            {!p.valid && <p role="alert" className="text-sm text-[var(--danger)]">The discount cannot be more than the price.</p>}
+            {p.ready && <p className="text-right text-sm text-muted-foreground">{p.discount > 0 && <>{formatINR(p.gross)} − {formatINR(p.discount)} = </>}<span className="font-semibold text-foreground">{formatINR(p.amount)}</span></p>}
+          </fieldset>
+        )
+      })}
+      {rows.length < 20 && (
+        <button type="button" onClick={() => setRows((rs) => [...rs, newRow('SERVICE')])} className={`${small} self-start`}>
+          <Plus size={16} aria-hidden="true" /> Add item
+        </button>
+      )}
+
+      <div className="grid grid-cols-2 gap-2">
+        <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+          Pay by
+          <input type="date" value={dueOn} min={todayIst()} onChange={(e) => setDueOn(e.target.value)} className={`${field} text-foreground`} />
+        </label>
+        <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+          Note
+          <input placeholder="Optional" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} className={`${field} text-foreground`} />
+        </label>
+      </div>
+
+      <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 rounded-md bg-secondary p-3 text-sm">
+        <dt className="text-muted-foreground">Price</dt><dd className="text-right">{formatINR(totals.subtotal)}</dd>
+        {totals.discount > 0 && (<><dt className="text-muted-foreground">Discount</dt><dd className="text-right">− {formatINR(totals.discount)}</dd></>)}
+        {tax > 0 && (
+          <>
+            <dt className="text-muted-foreground">{settings.data?.tax_label} {tax}% {inclusive ? '(included)' : ''}</dt>
+            <dd className="text-right">{inclusive ? '' : '+ '}{formatINR(totals.tax)}</dd>
+          </>
+        )}
+        <dt className="font-semibold">Total</dt><dd className="text-right font-dot text-2xl leading-none">{formatINR(totals.total)}</dd>
+      </dl>
+
+      <p className="text-sm font-semibold">Paid now (leave empty if nothing is paid yet)</p>
+      <div className="grid grid-cols-2 gap-2">
+        <input aria-label="Amount paid now" placeholder={`Up to ${formatINR(totals.total)}`} inputMode="decimal" value={payNow} onChange={(e) => setPayNow(e.target.value)} className={field} />
+        <Select aria-label="Payment method" value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)} className={field}>
+          {METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+        </Select>
+      </div>
+      {pay > 0 && <input aria-label="Reference or UTR" placeholder="Reference or UTR (optional)" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={100} className={field} />}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => setPayNow(String(totals.total))} disabled={!allReady} className={small}>Paid in full</button>
+      </div>
+      {!payValid && <p role="alert" className="text-sm text-[var(--danger)]">The amount paid cannot be more than the total.</p>}
+
+      <div className="flex gap-2">
+        <button type="submit" disabled={!allReady || !payValid || create.isPending} className={`${btn} flex-1 bg-accent text-accent-foreground`}>
+          {create.isPending ? 'Saving…' : 'Save bill'}
+        </button>
+        <button type="button" onClick={onDone} className={`${btn} border`}>Close</button>
+      </div>
+      {create.isError && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(create.error, "Couldn't save the bill. Try again.")}</p>}
+    </form>
+  )
+}
