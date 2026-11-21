@@ -1,4 +1,5 @@
-import { DownloadSimple, PencilSimple, Plus, Trash, Wrench } from '@phosphor-icons/react'
+import { AddAction, CsvIconAction, EmptyAdd } from '@/components/shared/ListToolbar'
+import { PencilSimple, Trash, Wrench } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Avatar, IconAction, ListCard, ListItem } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
@@ -140,16 +141,6 @@ export function ExpensesList({ range, label }: { range: Range; label: string }) 
     ])
   return (
     <>
-      <div className="mb-3 flex flex-wrap justify-end gap-2">
-        <button type="button" onClick={() => setAdding(true)} disabled={adding} className="inline-flex h-10 items-center gap-2 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground disabled:opacity-50">
-          <Plus size={18} aria-hidden="true" />
-          Add expense
-        </button>
-        <button type="button" disabled={!query.data?.length} onClick={() => query.data && csv(query.data)} className="inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-40">
-          <DownloadSimple size={18} aria-hidden="true" />
-          Export CSV (opens in Excel)
-        </button>
-      </div>
       {adding && (
         <div className="mb-3 rounded-[var(--radius-lg)] border bg-card px-4 lg:px-6">
           <ExpenseForm
@@ -161,15 +152,28 @@ export function ExpensesList({ range, label }: { range: Range; label: string }) 
           />
         </div>
       )}
-      <QueryList query={query} emptyTitle={`No expenses for ${label}`} emptyHint="Add one above. Equipment and repair costs show here too.">
-        {(rows) => (
-          <ListCard title={`Expenses · ${formatINR(rows.reduce((s, e) => s + e.amount, 0))}`}>
-            {rows.map((e) => (
-              <Row key={`${e.source}-${e.id}`} e={e} />
-            ))}
-          </ListCard>
-        )}
-      </QueryList>
+      {query.data?.length === 0 && !adding ? (
+        <EmptyAdd label="Add expense" hint={`Nothing spent in ${label} yet. Equipment and repair costs show here too.`} onClick={() => setAdding(true)} />
+      ) : (
+        <QueryList query={query} emptyTitle={`No expenses for ${label}`}>
+          {(rows) => (
+            <ListCard
+              title="Expenses"
+              subtitle={`${formatINR(rows.reduce((s, e) => s + e.amount, 0))} · ${rows.length} ${rows.length === 1 ? 'entry' : 'entries'}`}
+              actions={
+                <>
+                  <CsvIconAction onClick={() => csv(rows)} />
+                  <AddAction label="Add expense" onClick={() => setAdding(true)} disabled={adding} />
+                </>
+              }
+            >
+              {rows.map((e) => (
+                <Row key={`${e.source}-${e.id}`} e={e} />
+              ))}
+            </ListCard>
+          )}
+        </QueryList>
+      )}
     </>
   )
 }

@@ -1,18 +1,13 @@
-import { DownloadSimple } from '@phosphor-icons/react'
+import { CsvButton } from '@/components/shared/ListToolbar'
 import type { ReactNode } from 'react'
 import { downloadCsv } from '@/lib/csv'
 
 export type Column<T> = { key: string; label: string; csv: (r: T) => string | number | null | undefined; show?: (r: T) => ReactNode; num?: boolean }
 
-const BTN = 'inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-40'
 
+/** Kept for callers: the shared CSV button, hidden when there is nothing to download. */
 export function ExportButton({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
-  return (
-    <button type="button" className={BTN} onClick={onClick} disabled={disabled}>
-      <DownloadSimple size={18} aria-hidden="true" />
-      Export CSV (opens in Excel)
-    </button>
-  )
+  return disabled ? null : <CsvButton onClick={onClick} />
 }
 
 /** A plain scrolling table with an Export CSV button. The CSV has exactly the columns shown. */

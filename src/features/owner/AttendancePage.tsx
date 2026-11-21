@@ -1,6 +1,7 @@
+import { CsvButton } from '@/components/shared/ListToolbar'
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { DownloadSimple, Fingerprint, MagnifyingGlass, SlidersHorizontal } from '@phosphor-icons/react'
+import { Fingerprint, MagnifyingGlass, SlidersHorizontal } from '@phosphor-icons/react'
 import { Avatar, ListCard, ListItem } from '@/components/shared/ListCard'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { QueryList } from '@/components/shared/QueryState'
@@ -117,11 +118,7 @@ function Toolbar({ f, searchLabel, extra, secondary, onExport, exportDisabled }:
 }) {
   const [open, setOpen] = useState(false)
   const active = extra.filter((k) => f.params.get(k)).length
-  const exportBtn = (cls: string) => (
-    <button type="button" onClick={onExport} disabled={exportDisabled} className={`h-12 items-center justify-center gap-2 rounded-full border border-[var(--border-strong)] px-5 text-sm font-medium disabled:opacity-50 ${cls}`}>
-      <DownloadSimple size={18} aria-hidden="true" /> Export CSV
-    </button>
-  )
+  const exportBtn = (cls: string) => (exportDisabled ? null : <span className={cls}><CsvButton onClick={onExport} /></span>)
   return (
     <div className="mb-4 flex flex-col gap-3">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">

@@ -1,4 +1,4 @@
-import { DownloadSimple } from '@phosphor-icons/react'
+import { CsvIconAction } from '@/components/shared/ListToolbar'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Avatar, ListCard, ListItem, ListRow, RowHead } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
@@ -24,7 +24,6 @@ const bucketLabel = (iso: string, grain: Grain) =>
     : `Week of ${new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' })}`
 
 const dateStamp = () => new Date().toISOString().slice(0, 10)
-const BTN = 'inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-40'
 
 /** Money in and out for the chosen range. Revenue and Expenses open their lists below. */
 function Accounts({ range, tab, open }: { range: Range; tab: Tab; open: (t: Tab) => void }) {
@@ -74,22 +73,16 @@ function Payments({ range, label }: { range: Range; label: string }) {
     <QueryList query={query} emptyTitle={`No payments for ${label}`}>
       {(rows) => (
         <>
-          <div className="mb-3 flex justify-end">
-            <button
-              type="button"
-              className={BTN}
-              onClick={() =>
+          <ListCard
+            title="Payments"
+            subtitle={`${formatINR(rows.reduce((sum, p) => sum + Number(p.amount), 0))} · ${rows.length} ${rows.length === 1 ? 'payment' : 'payments'}`}
+            actions={<CsvIconAction onClick={() =>
                 downloadCsv(`payments-${range.from}-to-${range.to}.csv`, [
                   ['Date', 'Member', 'Amount (INR)', 'Method', 'Status', 'Reference'],
                   ...rows.map((p) => [(p.paid_at ?? p.created_at).slice(0, 10), name(p.member_user_id), p.amount, p.payment_method, p.status, p.provider_reference]),
                 ])
-              }
-            >
-              <DownloadSimple size={18} aria-hidden="true" />
-              Export CSV (opens in Excel)
-            </button>
-          </div>
-          <ListCard title="Payments">
+            } />}
+          >
             {rows.map((p) => (
               <ListItem
                 key={p.id}
@@ -121,15 +114,9 @@ function Movement({ grain }: { grain: Grain }) {
     ])
   return (
     <>
-      <div className="mb-3 flex justify-end">
-        <button type="button" className={BTN} disabled={!query.data?.length} onClick={csv}>
-          <DownloadSimple size={18} aria-hidden="true" />
-          Export CSV (opens in Excel)
-        </button>
-      </div>
       <QueryList query={query} emptyTitle="Nothing to show yet">
         {(rows) => (
-          <ListCard>
+          <ListCard title="By period" actions={<CsvIconAction onClick={csv} />}>
             {[...rows].reverse().map((m) => (
               <ListRow key={m.bucket}>
                 <RowHead

@@ -5,8 +5,8 @@ import { Link } from 'react-router'
 // header (title, small icon actions, tabs), then rows split by dashed dividers. A row is an avatar, a line of
 // "name action target", the date on the left and the time ago on the right, and an optional shaded message block.
 
-export function ListCard({ children, empty, title, actions, tabs, className = '' }: {
-  children: ReactNode; empty?: string; title?: string; actions?: ReactNode; tabs?: ReactNode; className?: string
+export function ListCard({ children, empty, title, subtitle, actions, tabs, className = '' }: {
+  children: ReactNode; empty?: string; title?: string; subtitle?: ReactNode; actions?: ReactNode; tabs?: ReactNode; className?: string
 }) {
   return (
     <div className={`rounded-[var(--radius-lg)] border bg-card px-4 lg:px-6 ${className}`}>
@@ -14,7 +14,12 @@ export function ListCard({ children, empty, title, actions, tabs, className = ''
         <div className="flex flex-col gap-3 border-b border-dashed border-border pb-4 pt-4 lg:pt-5">
           {(title || actions) && (
             <div className="flex min-h-10 items-center justify-between gap-3">
-              {title && <h2 className="text-lg font-extrabold leading-none">{title}</h2>}
+              {title && (
+                <div className="min-w-0">
+                  <h2 className="text-lg font-extrabold leading-none">{title}</h2>
+                  {subtitle && <p className="mt-1.5 truncate text-sm text-muted-foreground tabular-nums">{subtitle}</p>}
+                </div>
+              )}
               {actions && <div className="ml-auto flex items-center gap-1">{actions}</div>}
             </div>
           )}
