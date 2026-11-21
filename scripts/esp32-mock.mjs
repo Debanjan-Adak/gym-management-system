@@ -14,8 +14,12 @@
 //   tap <id> [--time ISO] [--type ENTRY|EXIT]   send one tap
 //   demo <id> <id> ...              each person taps in, then out
 //   old-entry <id> [--hours 13]     tap IN as if it happened N hours ago (to see the 12-hour auto-exit)
-//   next                            ask the server which fingerprint ID to enroll next
-//   enroll <id>                     tell the server "I enrolled a finger as this ID" (new-member registration)
+//   members                         download the full member list (ids, names, access)
+//   register                        press REGISTER: take the next person from the queue, pretend to enroll, confirm.
+//                                   This really links the id. Use it only with a test member.
+//   next                            press REGISTER but stop before enrolling (the claim stays for 10 minutes)
+//   enroll <id>                     tell the server "I enrolled a finger as this ID"
+//   cancel <id>                     enrolling failed: put the person back at the end of the queue (keeps the id)
 //   heartbeat                       send a heartbeat
 //   Any command also accepts:  --url <base>  --device <id>  --secret <secret>
 
@@ -96,6 +100,24 @@ async function main() {
     console.log(`Entered ${hours}h ago. After the next tap, heartbeat or the 5-minute sweep, this visit auto-closes at 12h.`)
     console.log(`Sending a heartbeat now to trigger the sweep...`)
     console.log('heartbeat ->', (await send('hardware-device-heartbeat')).http)
+  } else if (cmd === 'members') {
+    const r = await send('hardware-members', undefined, 'GET')
+    if (!r.data.ok) return console.log(`[${clock()}] members -> HTTP ${r.http} ${JSON.stringify(r.data)}`)
+    console.log(`[${clock()}] members -> ${r.data.count} linked, enforcement ${r.data.enforce_membership_expiry ? 'ON' : 'off'}`)
+    for (const m of r.data.members) console.log(`  ${String(m.id).padStart(3)}  ${m.access ? 'open  ' : 'CLOSED'}  ${m.status.padEnd(8)} ${m.name}`)
+    if (r.data.remove.length) console.log(`  remove from reader: ${r.data.remove.join(', ')}`)
+  } else if (cmd === 'register') {
+    const claim = await send('hardware-enrollment', undefined, 'GET')
+    console.log(`[${clock()}] REGISTER -> HTTP ${claim.http} ${JSON.stringify(claim.data)}`)
+    if (!claim.data.ok || claim.data.id == null) return
+    console.log(`  screen: ID ${claim.data.id}  ${claim.data.name}${claim.data.recycled ? '  (recycled id)' : ''}`)
+    console.log(`  deleteModel(${claim.data.id}) ... enroll finger ... done`)
+    const r = await send('hardware-enrollment', { user_id: claim.data.id })
+    console.log(`[${clock()}] confirm ${claim.data.id} -> HTTP ${r.http} ${JSON.stringify(r.data)}`)
+  } else if (cmd === 'cancel') {
+    if (!rest[0]) return console.error('Usage: cancel <id>')
+    const r = await send('hardware-enrollment', { user_id: Number(rest[0]), action: 'cancel' })
+    console.log(`[${clock()}] cancel ${rest[0]} -> HTTP ${r.http} ${JSON.stringify(r.data)}`)
   } else if (cmd === 'next') {
     const r = await send('hardware-enrollment', undefined, 'GET')
     console.log(`[${clock()}] next -> HTTP ${r.http} ${JSON.stringify(r.data)}`)

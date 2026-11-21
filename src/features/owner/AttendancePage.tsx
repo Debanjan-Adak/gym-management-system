@@ -15,6 +15,8 @@ const REASON: Record<string, string> = {
   exit_before_entry: 'Exit time before check-in',
   too_soon: 'Second tap within 10 seconds, ignored',
   not_an_active_member_or_trainer: 'Person is not an active member or trainer',
+  membership_expired: 'Membership expired, door stayed shut',
+  membership_frozen: 'Membership frozen, door stayed shut',
 }
 
 type Tab = 'expected' | 'sessions' | 'log' | 'devices'

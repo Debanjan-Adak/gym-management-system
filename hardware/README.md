@@ -41,7 +41,7 @@ Body:
   { "user_id": "7" }
 ```
 
-`user_id` is **whatever number the fingerprint reader gives you for the finger that matched** (as text or as a number, both work).
+`user_id` is **whatever number the fingerprint reader gives you for the finger that matched** (as text or as a number, both work). Numbers run from **1 to 999**. `"007"` and `7` are treated as the same person.
 
 ### Try it from a computer first (PowerShell)
 ```powershell
@@ -81,6 +81,8 @@ Always read the **HTTP number** the server sends back.
 | `unknown_member_identifier` | This fingerprint number is not linked to anyone yet. The owner links it in the app. |
 | `too_soon` | The same person tapped twice within 10 seconds. The second tap is ignored on purpose. |
 | `not_an_active_member_or_trainer` | The person is linked but their account is not active. |
+| `membership_expired` | The member has no active plan today. Only happens when the owner turned on *Block expired memberships at the door*. Show "Membership expired". |
+| `membership_frozen` | The member's plan is paused (frozen). Same switch as above. |
 | `already_inside`, `no_active_session`, `exit_before_entry` | Only appear if you force a direction (not recommended). |
 
 ---
@@ -89,6 +91,7 @@ Always read the **HTTP number** the server sends back.
 
 - **First tap** of a person → IN. **Next tap** → OUT. The app shows the times and how long they stayed.
 - **Two taps within 10 seconds** by the same person → the second is ignored.
+- **Leaving (OUT) is never blocked**, even when the membership has expired.
 - **Members** who never tap out are signed out automatically **12 hours** after they came in.
 - **Trainers** are tracked too, but never auto-signed-out and not counted in the "people in the gym" number.
 - Every tap, including rejected ones, shows in the owner's *Fingerprint log* in the app. That is the first place to look when something seems wrong.
@@ -123,9 +126,8 @@ Other optional fields (usually leave them out): `event_type` (`"ENTRY"` or `"EXI
 ## 6. Fingerprint numbers and people
 
 - The reader keeps the fingerprints. **Never send or store the fingerprint itself.** You only send the number the reader gives for the matched finger.
-- To add a person: enrol their finger on the reader (this is done on the device) and note the number it gives them.
-- Then the owner links that **number to the member** in the app: *More → Attendance and devices → Devices → Link fingerprints*. Until then, taps show as "Fingerprint not linked to a member".
-- If the reader numbers fingers 1, 2, 3… per user, send that number as `user_id`.
+- New members get their number from the server when staff press **REGISTER** on the reader (section 8b). You do not choose numbers yourself.
+- The owner can also link a number by hand: *More → Attendance and devices → Devices → Link fingerprints* (numbers 1 to 999 only). Until a number is linked, taps show as "Fingerprint not linked to a member".
 
 ---
 
@@ -149,42 +151,78 @@ Answer `200 {"ok":true}`. The app shows the device's "last seen" time.
 
 ---
 
-## 8b. Enrolling a new member's finger
+## 8a. Full member list (download at boot and every 10 minutes)
 
-When someone joins, the registration form shows them a **fingerprint ID** (for example 23). Your reader enrolls their finger under that number, then tells the server. The server never allocates the same number twice, even when several people register at the same time.
+The reader can keep a copy of who is linked, so it can show a name and "Membership expired" without waiting for the server.
 
-**Step 1: find out which ID to enroll (optional but recommended).** Ask the server for the next waiting number:
+```
+GET https://lwefplxpreykiqqrttul.supabase.co/functions/v1/hardware-members
+Headers: x-device-id, x-device-secret
+Answer:
+{ "ok": true, "generated_at": "2026-11-21T10:00:00Z", "enforce_membership_expiry": false, "count": 2,
+  "members": [ { "id": 7, "name": "Asha K", "status": "ACTIVE", "access": true },
+               { "id": 8, "name": "Ravi S", "status": "EXPIRED", "access": true } ],
+  "remove":  [ 12 ] }
+```
+
+- `name` is at most 24 characters. No phone numbers or emails are sent.
+- `status` is `ACTIVE`, `TRAINER`, `FROZEN`, `EXPIRED` or `BLOCKED`. `access` is what the door should do today. While the owner's switch is off, everyone except `BLOCKED` has `access: true`.
+- `remove` lists numbers that were unlinked on this reader and not given to anyone else. You may delete those fingerprints from the reader.
+- **Never delete a fingerprint just because its number is missing from `members`**, and **never delete anything when the download fails** (no Wi-Fi, 500, bad JSON). Keep the last good copy.
+- `401` wrong secret, `403` device switched off (show "Device disabled").
+- The tap request (section 2) is still the one that counts. The list is only for the screen.
+
+---
+
+## 8b. Enrolling a new member's finger (REGISTER button)
+
+When the front desk approves a new member's form, that person joins a **queue** on the server. At the reader, staff press **REGISTER**:
+
+**Step 1: ask who is next.**
 ```
 GET https://lwefplxpreykiqqrttul.supabase.co/functions/v1/hardware-enrollment
 Headers: x-device-id, x-device-secret
-Answer:  { "ok": true, "next_id": 23, "waiting": 2 }      (next_id is null when nobody is waiting)
+Answer:  { "ok": true, "id": 23, "name": "Asha K", "waiting": 2, "recycled": false, "next_id": 23 }
 ```
-If the reader lets you choose the ID when enrolling, use the one the member's form shows (or `next_id`). If two people register at once, the form's number is the safe one to use, because it is the one the member was told.
+- `id` is the number to enroll (1 to 999). `id: null` means nobody is waiting: show "Nobody waiting".
+- Pressing REGISTER again before step 3 returns the **same person**. A claim nobody finishes in 10 minutes goes back to the queue.
+- When all 999 numbers are used, the server reuses the number of the **longest-inactive member** (no plan for over 30 days, not a trainer, not inside). Then `recycled` is `true`.
+- `409 no_free_id`: all 999 numbers are in use and nobody can be freed. Tell the owner.
+- `next_id` is the same as `id` (kept for older firmware).
 
-**Step 2: after enrolling, report it.**
+**Step 2: on the reader, delete whatever is stored at that number, then enroll the finger as that number.** Always delete first: the number may have belonged to someone else before.
+
+**Step 3a: enrolling worked. Report it.**
 ```
 POST https://lwefplxpreykiqqrttul.supabase.co/functions/v1/hardware-enrollment
-Headers: x-device-id, x-device-secret, content-type: application/json
-Body:    { "user_id": "23" }
+Body:    { "user_id": 23 }
 ```
-
 | Answer | Meaning |
 |---|---|
-| `200` `{"ok":true,"status":"ENROLLED"}` | Saved. It links to the member automatically when staff approve and create the account. |
-| `200` `{"ok":true,"status":"LINKED"}` | The account already existed, so the finger is linked to the member right now. |
-| `404` `not_reserved` | No form handed out that number. Do not enroll numbers the form did not show. |
-| `409` `enrolled_on_other_device` | That number was already enrolled on a different reader. |
-| `401` / `403` | Wrong secret / device switched off. |
+| `200` `{"ok":true,"status":"LINKED"}` | The member can tap in now. |
+| `200` `{"ok":true,"status":"ENROLLED"}` | Saved. It links by itself as soon as staff create the member's account. |
+| `404` `not_reserved` | That number was not handed to this reader (or the 10 minutes ran out). Press REGISTER again. |
+| `409` `enrolled_on_other_device` | Old flow only: the number was enrolled on a different reader. |
 
-Reporting the same number twice is safe. Numbers are never reused, so a member who never gets approved simply leaves a gap in the sequence.
+Reporting the same number twice is safe.
 
-**Try it with the pretend device:** `node scripts/esp32-mock.mjs next` and `node scripts/esp32-mock.mjs enroll 23`.
+**Step 3b: enrolling failed or staff cancelled. Give the person back.**
+```
+POST https://lwefplxpreykiqqrttul.supabase.co/functions/v1/hardware-enrollment
+Body:    { "user_id": 23, "action": "cancel" }
+Answer:  { "ok": true, "status": "QUEUED" }      (404 not_claimed if nothing was waiting)
+```
+The person goes to the end of the queue and keeps their number. Delete the half-made fingerprint at that number.
+
+The owner sees the queue in *Devices → Waiting for a fingerprint*, can cancel an entry, and can add an existing member (lost or new finger). An existing member keeps their old number.
+
+**Try it with the pretend device:** `node scripts/esp32-mock.mjs register` (claims, pretends to enroll, confirms), `node scripts/esp32-mock.mjs cancel 23`, `node scripts/esp32-mock.mjs members`.
 
 ---
 
 ## 9. Example ESP32 code
 
-`hardware/esp32_example.ino` is a short example of the sending part. **It has not been run on a real ESP32**; treat it as a starting point. You must add the part that reads your fingerprint sensor.
+`hardware/esp32_example.ino` is an example of the whole flow: taps, member list download, REGISTER. **It has not been run on a real ESP32 (UNTESTED)**; treat it as a starting point. It uses the ArduinoJson library. You must add the parts that talk to your fingerprint sensor.
 
 The heart of it:
 ```cpp
@@ -211,12 +249,15 @@ Do these in order. Check each result in the owner's app (*Attendance → Visits*
 7. ☐ Now repeat 3 and 4 with a **real finger** on the real door.
 8. ☐ Turn off Wi-Fi, tap, turn it back on: the tap arrives, once, with the right time (needs section 5).
 9. ☐ Tap twice quickly: the second is ignored (`too_soon`).
+10. ☐ Approve a test member in the app, press REGISTER: the reader shows their number and name. Enroll, then tap: `PROCESSED`.
+11. ☐ Press REGISTER, then cancel: the person is back at the end of *Waiting for a fingerprint*, same number.
+12. ☐ Reboot the reader with Wi-Fi off: it keeps its fingerprints and its last member list.
 
 ---
 
 ## 11. Questions we need you to answer
 
-1. **What does the reader return for a matched finger?** (a number? what range?) We use that as `user_id`.
+1. **Can the reader store a finger at a number we choose (1 to 999), and delete a single number?** The REGISTER flow needs both.
 2. **Does the ESP32 know the real time** (NTP over Wi-Fi)? If yes, send `timestamp`.
 3. **How many doors / readers?** Each needs its own Device ID and secret.
 4. **Is there a separate "exit" reader**, or does the same reader do both IN and OUT? (Our server works with one reader using first-tap-in, next-tap-out. A separate exit reader can send `"event_type":"EXIT"` to force the direction.)
@@ -232,4 +273,6 @@ $env:DEVICE_ID = "door-1"
 $env:DEVICE_SECRET = "<the secret>"
 node scripts/esp32-mock.mjs
 ```
-Type a fingerprint number and press Enter. First time = IN, wait 11 seconds, second time = OUT. Other commands: `tap 7`, `demo 7 8`, `old-entry 7 --hours 13` (shows the 12-hour auto sign-out) and `heartbeat`.
+Type a fingerprint number and press Enter. First time = IN, wait 11 seconds, second time = OUT. Other commands: `tap 7`, `demo 7 8`, `old-entry 7 --hours 13` (shows the 12-hour auto sign-out), `members`, `register`, `cancel 23` and `heartbeat`.
+
+Note: `register` really takes the next person off the queue and links their number. Use it only with a test member.

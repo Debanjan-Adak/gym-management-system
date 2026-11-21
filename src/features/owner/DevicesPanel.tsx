@@ -7,8 +7,9 @@ import { z } from 'zod'
 import { Field, primaryBtn, SelectField } from '@/components/shared/Field'
 import { formatDateTime } from '@/lib/format'
 import {
-  useDeviceMappings, useDevices, useDirectory, useMembers, useRegisterDevice, useRevokeMapping, useSetMapping,
+  useDeviceMappings, useDevices, useDirectory, useMembers, useRegisterDevice, useRevokeMapping, useSetMapping, useStaff,
 } from './api'
+import { useCancelEnrollment, useDeviceSettings, useEnqueueMember, useEnrollmentQueue, useSetDeviceStatus, useSetEnforcement } from './devices-api'
 
 const card = 'rounded-[var(--radius-lg)] border bg-card p-4'
 
@@ -72,7 +73,7 @@ function RegisterDevice() {
 
 const mapSchema = z.object({
   deviceId: z.string().min(1, 'Choose a device'),
-  identifier: z.string().trim().min(1, 'Enter the fingerprint ID from the device').max(100),
+  identifier: z.string().trim().regex(/^0*([1-9][0-9]{0,2})$/, 'Enter a number from 1 to 999'),
   memberId: z.string().min(1, 'Choose a member'),
 })
 type MapValues = z.infer<typeof mapSchema>
@@ -102,7 +103,7 @@ function Mappings() {
             <option key={d.id} value={d.id}>{d.device_name}</option>
           ))}
         </SelectField>
-        <Field label="Fingerprint ID on the device" autoCapitalize="none" error={formState.errors.identifier?.message} {...register('identifier')} />
+        <Field label="Fingerprint ID on the device (1 to 999)" inputMode="numeric" autoComplete="off" error={formState.errors.identifier?.message} {...register('identifier')} />
         <SelectField label="Member" error={formState.errors.memberId?.message} {...register('memberId')}>
           <option value="">Choose…</option>
           {activeMembers.map((m) => {
@@ -110,7 +111,7 @@ function Mappings() {
             return <option key={m.user_id} value={m.user_id}>{p?.full_name ?? p?.email ?? m.user_id}</option>
           })}
         </SelectField>
-        {setMapping.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save the link. Try again.</p>}
+        {setMapping.isError && <p role="alert" className="text-sm text-[var(--danger)]">{serverMessage(setMapping.error, "Couldn't save the link. Try again.")}</p>}
         <button type="submit" disabled={setMapping.isPending} className={primaryBtn}>{setMapping.isPending ? 'Saving…' : 'Link fingerprint'}</button>
       </form>
 
@@ -127,6 +128,154 @@ function Mappings() {
           ))}
         </ListCard>
       </div>
+    </section>
+  )
+}
+
+const STATUS_LABEL: Record<string, string> = { ACTIVE: 'on', INACTIVE: 'off', REVOKED: 'revoked' }
+const smallBtn = 'h-10 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50'
+
+/** The database sends plain sentences for the cases staff can fix (id taken, already in the queue). */
+function serverMessage(error: unknown, fallback: string) {
+  const message = (error as { message?: string } | null)?.message
+  return message && !/permission|violates|syntax|function/i.test(message) ? message : fallback
+}
+
+function DeviceActions({ id, name, status }: { id: string; name: string; status: string }) {
+  const setStatus = useSetDeviceStatus()
+  if (status === 'REVOKED') return <p className="mt-1 text-sm text-muted-foreground">Revoked for good. Register a new device to replace it.</p>
+  return (
+    <div className="mt-2 flex flex-wrap gap-2">
+      <button
+        type="button"
+        disabled={setStatus.isPending}
+        className={smallBtn}
+        onClick={() => setStatus.mutate({ deviceId: id, status: status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE' })}
+      >
+        {status === 'ACTIVE' ? 'Turn off' : 'Turn on'}
+      </button>
+      <button
+        type="button"
+        disabled={setStatus.isPending}
+        className={`${smallBtn} text-[var(--danger)]`}
+        onClick={() => {
+          if (window.confirm(`Revoke ${name}? Its secret stops working for good. This cannot be undone.`)) {
+            setStatus.mutate({ deviceId: id, status: 'REVOKED' })
+          }
+        }}
+      >
+        Revoke
+      </button>
+      {setStatus.isError && <p role="alert" className="w-full text-sm text-[var(--danger)]">{serverMessage(setStatus.error, "Couldn't change the device. Only the owner can do this.")}</p>}
+    </div>
+  )
+}
+
+function Enforcement() {
+  const settings = useDeviceSettings()
+  const set = useSetEnforcement()
+  if (settings.isPending) return <SkeletonCard className="h-24 rounded-[var(--radius-lg)]" />
+  if (settings.isError) return <p role="alert" className="text-sm">Couldn't load the door rule</p>
+  const { enforce_membership_expiry: on, linked_without_active_membership: without, linked_people: linked } = settings.data
+  return (
+    <section className={card} aria-labelledby="door-rule">
+      <label className="flex min-h-12 items-center justify-between gap-4">
+        <span className="text-sm">
+          <span id="door-rule" className="block text-lg font-bold">Block expired memberships at the door</span>
+          <span className="mt-1 block text-muted-foreground">
+            {on ? 'On: members with no active plan cannot check in. Leaving always works.' : 'Off: every linked member and trainer can check in.'}
+          </span>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          aria-checked={on}
+          checked={on}
+          disabled={set.isPending}
+          onChange={(e) => {
+            const next = e.target.checked
+            if (next && without > 0 && !window.confirm(`${without} of ${linked} linked people have no active plan today. They will not get in. Turn on?`)) return
+            set.mutate(next)
+          }}
+          className="size-6 shrink-0 accent-[var(--accent)]"
+        />
+      </label>
+      {without > 0 && (
+        <p className="mt-3 rounded-md bg-tile-sand p-3 text-sm text-tile-sand-fg">
+          {without} of {linked} linked people have no active plan today{on ? ' and are blocked.' : '. If you turn this on, they will be blocked.'}
+        </p>
+      )}
+      {set.isError && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">{serverMessage(set.error, "Couldn't save. Only the owner can change this.")}</p>}
+    </section>
+  )
+}
+
+const QUEUE_STATUS: Record<string, string> = { QUEUED: 'Waiting', CLAIMED: 'At the reader now', ENROLLED: 'Finger saved, account not made yet' }
+
+function Queue() {
+  const queue = useEnrollmentQueue()
+  const cancel = useCancelEnrollment()
+  const enqueue = useEnqueueMember()
+  const members = useMembers()
+  const staff = useStaff()
+  const directory = useDirectory()
+  const [person, setPerson] = useState('')
+
+  const queuedIds = new Set((queue.data ?? []).map((q) => q.member_user_id).filter(Boolean))
+  const people = [
+    ...(members.data ?? []).filter((m) => m.status === 'ACTIVE').map((m) => m.user_id),
+    ...(staff.data ?? []).filter((s) => s.role === 'TRAINER' && s.status === 'ACTIVE').map((s) => s.user_id),
+  ].filter((id, i, all) => all.indexOf(id) === i && !queuedIds.has(id))
+  const nameOf = (id: string) => directory.data?.get(id)?.full_name ?? directory.data?.get(id)?.email ?? 'Member'
+
+  return (
+    <section className={card} aria-labelledby="fp-queue">
+      <h3 id="fp-queue" className="text-lg font-bold">Waiting for a fingerprint</h3>
+      <p className="mt-1 text-sm text-muted-foreground">Approved members join this list. Press REGISTER on the reader to take the next one.</p>
+      <div className="mt-3">
+        {queue.isPending ? (
+          <SkeletonCard className="h-16 rounded-[var(--radius-lg)]" />
+        ) : queue.isError ? (
+          <p role="alert" className="text-sm">Couldn't load the list</p>
+        ) : (
+          <ListCard empty={queue.data.length === 0 ? 'Nobody is waiting' : undefined}>
+            {queue.data.map((q) => (
+              <ListRow key={q.id}>
+                <RowHead
+                  title={<>{q.queue_position ? <span className="font-dot">{q.queue_position}. </span> : null}{q.display_name}</>}
+                  aside={
+                    <button
+                      type="button"
+                      disabled={cancel.isPending}
+                      className={smallBtn}
+                      onClick={() => window.confirm(`Take ${q.display_name} off the list?`) && cancel.mutate(q.id)}
+                    >
+                      Cancel
+                    </button>
+                  }
+                  sub={`${QUEUE_STATUS[q.status] ?? q.status}${q.fingerprint_id ? ` · ID ${q.fingerprint_id}` : ' · ID given at the reader'}${q.status !== 'QUEUED' && q.device_name ? ` · ${q.device_name}` : ''}`}
+                />
+              </ListRow>
+            ))}
+          </ListCard>
+        )}
+        {cancel.isError && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">{serverMessage(cancel.error, "Couldn't cancel. Try again.")}</p>}
+      </div>
+
+      <form
+        className="mt-4 flex flex-col gap-3"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (person) enqueue.mutate(person, { onSuccess: () => setPerson('') })
+        }}
+      >
+        <SelectField label="Add existing member (new or lost fingerprint)" value={person} onChange={(e) => setPerson(e.target.value)}>
+          <option value="">Choose…</option>
+          {people.map((id) => <option key={id} value={id}>{nameOf(id)}</option>)}
+        </SelectField>
+        {enqueue.isError && <p role="alert" className="text-sm text-[var(--danger)]">{serverMessage(enqueue.error, "Couldn't add. Try again.")}</p>}
+        <button type="submit" disabled={!person || enqueue.isPending} className={primaryBtn}>{enqueue.isPending ? 'Adding…' : 'Add to list'}</button>
+      </form>
     </section>
   )
 }
@@ -149,15 +298,18 @@ export function DevicesPanel() {
               <ListRow key={d.id}>
                 <RowHead
                   title={d.device_name}
-                  aside={<span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{d.status.toLowerCase()}</span>}
+                  aside={<span className="rounded-full bg-secondary px-3 py-1 font-dot text-sm">{STATUS_LABEL[d.status] ?? d.status}</span>}
                   sub={`ID ${d.device_identifier} · ${d.last_heartbeat_at ? `last seen ${formatDateTime(d.last_heartbeat_at)}` : 'never connected'} · last event #${d.last_sequence_number}`}
                 />
+                <DeviceActions id={d.id} name={d.device_name} status={d.status} />
               </ListRow>
             ))}
           </ListCard>
         )}
       </section>
 
+      <Enforcement />
+      <Queue />
       <RegisterDevice />
       <Mappings />
     </div>
