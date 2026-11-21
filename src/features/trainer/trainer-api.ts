@@ -97,30 +97,39 @@ export function useAppointments() {
   })
 }
 
-export function useAddAppointment() {
-  const refresh = useRefreshTrainer()
-  return useMutation({
-    mutationFn: async ({ linkId, memberId, startsAt, minutes }: { linkId: string; memberId: string; startsAt: string; minutes: number }) => {
-      const { data: auth } = await supabase.auth.getUser()
-      const trainerId = auth.user?.id
-      if (!trainerId) throw new Error('Not signed in')
-      const start = new Date(startsAt)
-      const { error } = await supabase.from('training_appointments').insert({
-        trainer_client_id: linkId, trainer_user_id: trainerId, member_user_id: memberId,
-        starts_at: start.toISOString(), ends_at: new Date(start.getTime() + minutes * 60_000).toISOString(), created_by: trainerId,
-      })
-      if (error) throw error
-    },
-    onSuccess: refresh,
-  })
-}
-
 export function useSetAppointmentStatus() {
   const refresh = useRefreshTrainer()
   return useMutation({
     mutationFn: async ({ id, status }: { id: string; status: 'COMPLETED' | 'CANCELLED' | 'NO_SHOW' }) => {
       const { error } = await supabase.from('training_appointments').update({ status }).eq('id', id)
       if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+}
+
+/** Days the gym is closed (owner sets them), from a date onwards. */
+export function useGymClosures(from: string, to: string) {
+  return useQuery({
+    queryKey: ['trainer', 'closures', from, to],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('gym_closures').select('closed_on, reason').gte('closed_on', from).lte('closed_on', to)
+      if (error) throw error
+      return new Map(data.map((c) => [c.closed_on, c.reason]))
+    },
+  })
+}
+
+export type ScheduleResult = 'BOOKED' | 'PAST' | 'TOO_FAR' | 'ENDED' | 'CLOSED' | 'CLASH'
+
+/** Book one client at one time on many days. The database checks each day and books the ones that are free. */
+export function useScheduleSessions() {
+  const refresh = useRefreshTrainer()
+  return useMutation({
+    mutationFn: async (v: { linkId: string; days: string[]; start: string; minutes: number }) => {
+      const { data, error } = await supabase.rpc('trainer_schedule_sessions', { p_link_id: v.linkId, p_days: v.days, p_start: v.start, p_minutes: v.minutes })
+      if (error) throw error
+      return data as { day: string; result: ScheduleResult }[]
     },
     onSuccess: refresh,
   })

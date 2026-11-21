@@ -1,6 +1,7 @@
 import { QueryList } from '@/components/shared/QueryState'
 import type { Json } from '@/lib/supabase/database.types'
 import { useTrainers } from './api'
+import { TrainerResults } from './TrainerResults'
 
 // verified_qualifications is jsonb; render only what is clearly a title.
 function qualificationTitles(value: Json): string[] {
@@ -39,6 +40,7 @@ export default function TrainersPage() {
                     </ul>
                   )}
                   {quals.length > 0 && <p className="mt-3 text-xs text-muted-foreground">Verified: {quals.join(' · ')}</p>}
+                  {t.public_id && <TrainerResults publicId={t.public_id} />}
                 </li>
               )
             })}
