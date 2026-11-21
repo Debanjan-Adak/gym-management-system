@@ -273,7 +273,7 @@ export default function OwnerDashboardPage() {
 
           <TodayTile />
           <AvgVisitTile />
-          <StatTile to="/owner/attendance" label="Planning to come today" value={planned === undefined ? dash : String(planned)} loading={arrivals.isPending} />
+          <StatTile to="/owner/attendance" label="Coming today" value={planned === undefined ? dash : String(planned)} loading={arrivals.isPending} />
           <EndingTile />
           <MemberStatsTile />
           <BirthdaysTile />

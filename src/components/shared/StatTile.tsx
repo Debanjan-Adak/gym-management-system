@@ -12,7 +12,7 @@ export const TILE_LABEL = 'flex h-6 items-center text-sm font-extrabold leading-
 export const TILE_NOTE = 'text-xs text-[var(--text-faint)] lg:text-sm'
 
 export function TileFoot({ children }: { children?: ReactNode }) {
-  return <div className="mt-2 h-12 [&>p:first-child]:flex [&>p:first-child]:h-6 [&>p:first-child]:items-center [&>p:first-child]:leading-none">{children}</div>
+  return <div className="mt-2 h-12 [&>p:first-child]:flex [&>p:first-child]:min-h-6 [&>p:first-child]:items-center [&>p:first-child]:leading-snug">{children}</div>
 }
 
 export function StatTile({

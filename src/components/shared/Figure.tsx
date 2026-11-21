@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
  *  `fit`: pass the longest value of the row to every tile so they all get the same size. */
 /** A duration like "1 hr 05 min" in the dot font: digits big, unit words small in body type (see .dot-num .unit). */
 export function DotUnits({ text }: { text: string }) {
-  return <>{text.split(/(\d+)/).map((part, i) => (/\d/.test(part) ? part : <span key={i} className="unit">{part}</span>))}</>
+  return <>{text.split(/(\d+)/).map((part, i) => (/\d/.test(part) ? part : <span key={i} className="unit">{part.trim()}</span>))}</>
 }
 
 export function Figure({ value, suffix, fit, loading }: { value: string; suffix?: ReactNode; fit?: string; loading?: boolean }) {
@@ -34,7 +34,7 @@ export function Figure({ value, suffix, fit, loading }: { value: string; suffix?
         const digits = value.replace(/[^\d]/g, '').length
         const letters = value.replace(/[^a-z]/g, '').length
         const words = value.split(/\d+/).filter((w) => w.trim()).length
-        const room = el.clientWidth / (digits * 0.62 + letters * 0.25 + words * 0.45 + 0.2)
+        const room = el.clientWidth / (digits * 0.62 + letters * 0.34 + words * 0.5 + 0.2)
         setSize(Math.max(32, Math.min(96, Math.floor(room))))
         return
       }

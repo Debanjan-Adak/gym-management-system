@@ -4,7 +4,8 @@ import { RowLink } from '@/components/shared/RowLink'
 import { useAuth } from '@/features/auth/AuthProvider'
 
 const items = [
-  { to: '/owner/attendance', label: 'Attendance and devices', Icon: Fingerprint },
+  { to: '/owner/attendance', label: 'Attendance', Icon: Fingerprint },
+  { to: '/owner/devices', label: 'Fingerprint readers', Icon: Fingerprint },
   { to: '/owner/trainers', label: 'Trainers', Icon: PersonSimpleRun },
   { to: '/owner/team', label: 'Team', Icon: UsersThree },
   { to: '/owner/invitations', label: 'Invitations', Icon: QrCode },

@@ -32,6 +32,7 @@ const railItems: NavItem[] = [
 ]
 const railMore: NavItem[] = [
   { to: '/owner/notifications', label: 'Notifications', Icon: Bell },
+  { to: '/owner/devices', label: 'Fingerprint readers', Icon: Fingerprint },
   { to: '/owner/registrations', label: 'Registrations', Icon: ClipboardText },
   { to: '/owner/trainers', label: 'Trainers', Icon: PersonSimpleRun },
   { to: '/owner/team', label: 'Team', Icon: UsersThree },

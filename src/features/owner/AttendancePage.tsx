@@ -1,6 +1,6 @@
 import { CsvButton } from '@/components/shared/ListToolbar'
 import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { Fingerprint, MagnifyingGlass, SlidersHorizontal } from '@phosphor-icons/react'
 import { Avatar, ListCard, ListItem } from '@/components/shared/ListCard'
 import { FilterTabs } from '@/components/shared/FilterTabs'
@@ -13,7 +13,6 @@ import { useOccupancy, useTrainersPresent } from '../member/api'
 import { useDevices, useDirectory, useStaff } from './api'
 import { useEventLogRange, useSessionsRange } from './attendance-api'
 import { addDays, istParts, mondayOf, todayIst } from './ist'
-import { DevicesPanel } from './DevicesPanel'
 import { ForecastPanel } from './ForecastPanel'
 
 const REASON: Record<string, string> = {
@@ -27,12 +26,11 @@ const REASON: Record<string, string> = {
   membership_frozen: 'Membership frozen, door stayed shut',
 }
 
-type Tab = 'expected' | 'sessions' | 'log' | 'devices'
+type Tab = 'expected' | 'sessions' | 'log'
 const TABS: { id: Tab; label: string }[] = [
   { id: 'expected', label: 'Expected today' },
   { id: 'sessions', label: 'Visits' },
   { id: 'log', label: 'Fingerprint log' },
-  { id: 'devices', label: 'Devices' },
 ]
 
 type RangeKind = 'today' | 'yesterday' | 'week' | 'month' | '30d' | 'custom'
@@ -352,7 +350,10 @@ export default function OwnerAttendancePage() {
 
   return (
     <>
-      <h1 className="text-4xl font-black">Attendance</h1>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h1 className="text-4xl font-black">Attendance</h1>
+        <Link to="/owner/devices" className="inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10"><Fingerprint size={18} aria-hidden="true" />Fingerprint readers</Link>
+      </div>
       <div className="mt-4 grid grid-cols-2 gap-3 lg:max-w-xl">
         <StatTile label="Inside now" value={String(occupancy.data?.current_occupancy ?? '–')} />
         <StatTile label="Trainers here" value={String(trainers.data ?? '–')} />
@@ -366,7 +367,6 @@ export default function OwnerAttendancePage() {
         {tab === 'expected' && <ForecastPanel />}
         {tab === 'sessions' && <Sessions />}
         {tab === 'log' && <EventLog />}
-        {tab === 'devices' && <DevicesPanel />}
       </div>
     </>
   )
