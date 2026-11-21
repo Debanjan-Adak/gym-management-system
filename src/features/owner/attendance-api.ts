@@ -1,0 +1,47 @@
+import { useQuery } from '@tanstack/react-query'
+import { supabase } from '@/lib/supabase/client'
+import { useRealtimeInvalidate } from '@/lib/supabase/realtime'
+import { istStart } from './ist'
+
+// Attendance reads for a date range. `from` and `to` are Indian dates (to is inclusive); the database only sees the instants.
+const bounds = (from: string, to: string) => {
+  const end = new Date(`${to}T00:00:00Z`)
+  end.setUTCDate(end.getUTCDate() + 1)
+  return { start: istStart(from), end: istStart(end.toISOString().slice(0, 10)) }
+}
+
+export function useSessionsRange(from: string, to: string, limit: number) {
+  useRealtimeInvalidate({ table: 'attendance_sessions', queryKey: ['owner', 'sessions-range'] })
+  return useQuery({
+    queryKey: ['owner', 'sessions-range', from, to, limit],
+    refetchInterval: 15_000,
+    placeholderData: (prev) => prev,
+    queryFn: async () => {
+      const { start, end } = bounds(from, to)
+      const { data, error } = await supabase
+        .from('attendance_sessions')
+        .select('id, member_user_id, check_in, check_out, status')
+        .gte('check_in', start)
+        .lt('check_in', end)
+        .order('check_in', { ascending: false })
+        .limit(limit)
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+/** Fingerprint events in the range, newest first. Filtered in the database by the device's own timestamp. */
+export function useEventLogRange(from: string, to: string, limit: number) {
+  return useQuery({
+    queryKey: ['owner', 'event-log-range', from, to, limit],
+    refetchInterval: 15_000,
+    placeholderData: (prev) => prev,
+    queryFn: async () => {
+      const { start, end } = bounds(from, to)
+      const { data, error } = await supabase.rpc('attendance_event_log_range', { p_from: start, p_to: end, p_limit: limit, p_offset: 0 })
+      if (error) throw error
+      return data
+    },
+  })
+}

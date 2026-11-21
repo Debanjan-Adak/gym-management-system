@@ -2659,6 +2659,26 @@ export type Database = {
           rejection_reason: string
         }[]
       }
+      attendance_event_log_range: {
+        Args: {
+          p_from: string
+          p_limit?: number
+          p_offset?: number
+          p_to: string
+        }
+        Returns: {
+          device_member_identifier: string
+          device_name: string
+          device_timestamp: string
+          event_type: Database["public"]["Enums"]["attendance_event_type"]
+          id: string
+          member_email: string
+          member_name: string
+          processing_status: Database["public"]["Enums"]["attendance_processing_status"]
+          received_at: string
+          rejection_reason: string
+        }[]
+      }
       cancel_enrollment_entry: {
         Args: { p_entry_id: string }
         Returns: undefined
