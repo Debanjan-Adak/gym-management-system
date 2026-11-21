@@ -1,0 +1,50 @@
+import { DownloadSimple } from '@phosphor-icons/react'
+import { useState } from 'react'
+import { Field, primaryBtn } from '@/components/shared/Field'
+import { addDays, mondayOf, todayIst } from '@/features/owner/ist'
+import { downloadCsv } from '@/lib/csv'
+import { supabase } from '@/lib/supabase/client'
+import { formatDateTime } from '@/lib/format'
+
+/** Owner: download trainer-member chat messages as a CSV before the weekly clean-up removes them. */
+export default function ChatLogsExport() {
+  const lastMonday = addDays(mondayOf(todayIst()), -7)
+  const [from, setFrom] = useState(lastMonday)
+  const [to, setTo] = useState(todayIst())
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
+
+  const download = async () => {
+    setBusy(true)
+    setResult(null)
+    const { data, error } = await supabase.rpc('owner_export_chat_logs', { p_from: from, p_to: to })
+    setBusy(false)
+    if (error) return setResult({ ok: false, text: error.message })
+    if (data.length === 0) return setResult({ ok: true, text: 'No messages in these dates.' })
+    downloadCsv(`chat-records-${from}-to-${to}.csv`, [
+      ['Sent at', 'Chat', 'From', 'Role', 'To', 'Type', 'Message'],
+      ...data.map((r) => [formatDateTime(r.sent_at), r.conversation_id, r.sender_name, r.sender_role, r.recipient_name, r.message_type, r.body]),
+    ])
+    setResult({ ok: true, text: `Downloaded ${data.length} ${data.length === 1 ? 'message' : 'messages'}.` })
+  }
+
+  return (
+    <>
+      <h1 className="text-4xl font-black">Chat records</h1>
+      <p className="mb-4 mt-1 text-sm text-muted-foreground">
+        Chats between trainers and members are deleted every week. Messages from last week are kept one more week. Download them here.
+      </p>
+      <div className="flex max-w-md flex-col gap-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-6">
+        <Field label="From" type="date" name="from" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
+        <Field label="To" type="date" name="to" value={to} min={from} max={todayIst()} onChange={(e) => setTo(e.target.value)} />
+        <button type="button" onClick={download} disabled={busy || !from || !to} className={`${primaryBtn} inline-flex items-center justify-center gap-2`}>
+          <DownloadSimple size={20} aria-hidden="true" />
+          {busy ? 'Preparing…' : 'Download CSV'}
+        </button>
+        {result && (
+          <p role={result.ok ? 'status' : 'alert'} className={`text-sm ${result.ok ? '' : 'text-[var(--danger)]'}`}>{result.text}</p>
+        )}
+      </div>
+    </>
+  )
+}

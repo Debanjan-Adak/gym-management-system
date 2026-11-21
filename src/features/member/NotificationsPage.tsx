@@ -1,5 +1,6 @@
 import { Bell, Checks } from '@phosphor-icons/react'
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Avatar, IconAction, ListCard, ListItem } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
@@ -42,6 +43,9 @@ export default function NotificationsPage() {
             >
               {shown.map((n) => {
                 const unread = !n.read_at
+                // A notification may carry an in-app page to open (for example the owner's chat records page).
+                const data = n.data as { link?: unknown } | null
+                const link = typeof data?.link === 'string' && /^\/[a-z]/.test(data.link) ? data.link : null
                 return (
                   <ListItem
                     key={n.id}
@@ -52,6 +56,11 @@ export default function NotificationsPage() {
                     unread={unread}
                     content={n.body}
                   >
+                    {link && (
+                      <Link to={link} className="inline-flex h-9 w-fit items-center rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground">
+                        Open
+                      </Link>
+                    )}
                     {unread && (
                       <button
                         disabled={markRead.isPending}
