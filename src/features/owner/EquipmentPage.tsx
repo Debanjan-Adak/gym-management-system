@@ -3,9 +3,22 @@ import { Link } from 'react-router'
 import { ListCard, ListRow, RowHead } from '@/components/shared/ListCard'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { formatAgo } from '@/lib/format'
+import { equipmentImageUrl } from '@/features/public/api'
 import { useEquipmentAndIssues } from './api'
 
 export const EQUIPMENT_STATUS = { AVAILABLE: 'Available', MAINTENANCE: 'Maintenance', RETIRED: 'Retired' } as const
+
+// Under repair: a solid orange tile. Retired: no fill, border only. Available: the usual card.
+const TILE = {
+  AVAILABLE: 'border bg-card',
+  MAINTENANCE: 'bg-[var(--status-maintenance)] text-[var(--status-maintenance-fg)]',
+  RETIRED: 'border border-[var(--border-strong)]',
+} as const
+const CHIP = {
+  AVAILABLE: 'bg-[var(--success)] text-black',
+  MAINTENANCE: 'bg-[var(--status-maintenance-fg)] text-[var(--status-maintenance)]',
+  RETIRED: 'bg-secondary',
+} as const
 
 /** Equipment as tiles. A tile opens the details of that piece: what it is for, its issues and repair costs. */
 export default function EquipmentPage() {
@@ -34,15 +47,22 @@ export default function EquipmentPage() {
         <ul className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
           {query.data.equipment.map((e) => {
             const issues = openBy.get(e.id) ?? 0
+            const img = equipmentImageUrl(e.image_path)
             return (
               <li key={e.id}>
-                <Link to={e.id} className="tile relative flex h-full flex-col rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+                <Link to={e.id} className={`tile relative flex h-full flex-col rounded-[var(--radius-lg)] p-4 lg:p-5 ${TILE[e.status]}`}>
+                  {img && <img src={img} alt="" loading="lazy" className="mb-3 size-14 rounded-[var(--radius-md)] object-cover lg:size-16" />}
                   <p className="pr-7 text-base font-extrabold leading-snug">{e.name}</p>
-                  <p className="mt-1 text-xs text-[var(--text-faint)] lg:text-sm">{e.category ?? 'Uncategorised'}</p>
+                  <p className={`mt-1 text-xs lg:text-sm ${e.status === 'MAINTENANCE' ? 'opacity-75' : 'text-[var(--text-faint)]'}`}>{e.category ?? 'Uncategorised'}</p>
                   {issues > 0 && (
-                    <span className="absolute right-4 top-4 grid size-6 place-items-center rounded-full bg-accent font-dot text-sm text-black" aria-label={`${issues} open ${issues === 1 ? 'issue' : 'issues'}`}>{issues}</span>
+                    <span
+                      className={`absolute right-4 top-4 grid size-6 place-items-center rounded-full font-dot text-sm ${e.status === 'MAINTENANCE' ? 'bg-[var(--status-maintenance-fg)] text-[var(--status-maintenance)]' : 'bg-accent text-black'}`}
+                      aria-label={`${issues} open ${issues === 1 ? 'issue' : 'issues'}`}
+                    >
+                      {issues}
+                    </span>
                   )}
-                  <span className={`mt-auto w-fit rounded-full px-3 py-1 font-dot text-sm ${e.status === 'AVAILABLE' ? 'bg-[var(--success)] text-black' : 'bg-secondary'}`}>
+                  <span className={`mt-auto w-fit rounded-full px-3 py-1 font-dot text-sm ${CHIP[e.status]}`}>
                     {EQUIPMENT_STATUS[e.status]}
                   </span>
                 </Link>

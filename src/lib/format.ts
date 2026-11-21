@@ -12,14 +12,14 @@ const dateTimeFmt = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 's
 export const formatTime = (iso: string) => timeFmt.format(new Date(iso))
 export const formatDateTime = (iso: string) => dateTimeFmt.format(new Date(iso))
 
-/** e.g. 1h 05m, 12m, 40s */
+/** e.g. 1 hr 05 min, 12 min, 40 sec */
 export function formatDuration(fromIso: string, toIso: string) {
   const s = Math.max(0, Math.round((new Date(toIso).getTime() - new Date(fromIso).getTime()) / 1000))
   const h = Math.floor(s / 3600)
   const m = Math.floor((s % 3600) / 60)
-  if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`
-  if (m > 0) return `${m}m`
-  return `${s}s`
+  if (h > 0) return `${h} hr ${String(m).padStart(2, '0')} min`
+  if (m > 0) return `${m} min`
+  return `${s} sec`
 }
 
 const ago = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })

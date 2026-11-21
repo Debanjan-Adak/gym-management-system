@@ -1,4 +1,4 @@
-import { Barbell } from '@phosphor-icons/react'
+import { Barbell, WhatsappLogo } from '@phosphor-icons/react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Dropdown } from '@/components/shared/Dropdown'
@@ -6,11 +6,15 @@ import { Figure } from '@/components/shared/Figure'
 import { Avatar, ListCard, ListItem } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { StatGridSkeleton } from '@/components/shared/Skeleton'
+import { UnderConstruction } from '@/components/shared/UnderConstruction'
+import { useGymProfile } from '@/features/public/api'
 import { formatAgo, formatINR } from '@/lib/format'
 import { levelFill, LEVELS, occupancyLevel } from '@/lib/occupancy'
 import { CATEGORY_LABEL, STATUS_LABEL } from '../member/complaints/api'
 import { useExpectedArrivals } from '../member/api'
-import { useAllComplaints, useDirectory, useMovement, useOverview, useRevenueSeries, type Grain } from './api'
+import { useAllComplaints, useDirectory, useGymAvgVisit, useMovement, useOverview, useRevenueSeries, type Grain } from './api'
+import { useBirthdaysToday, useMemberCounts, useToday, whatsAppWishLink } from './dashboard-api'
+import { formatMinutes } from './ist'
 import { UtilizationChart } from './UtilizationChart'
 
 const dash = 'n/a'
@@ -78,11 +82,15 @@ function RevenueTile() {
   // Revenue after repair costs: what the gym kept in this period.
   const value = isPending || isError || !row ? dash : formatINR(Number(row.revenue) - repairs)
 
+  // The whole tile opens Payments; the period dropdown sits above that link (a sibling, not nested inside it).
   return (
-    <section className="tile flex flex-col rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+    <section className="tile relative flex flex-col rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+      <Link to="/owner/payments" aria-label={`Revenue ${PERIOD_NOTE[grain].toLowerCase()}: ${value}. Open payments`} className="absolute inset-0 rounded-[var(--radius-lg)]" />
       <div className="flex h-6 items-center justify-between gap-2">
         <p className={EYEBROW}>Revenue</p>
-        <Dropdown label="Revenue period" value={grain} options={[...PERIODS]} onChange={setGrain} align="right" compact />
+        <div className="relative z-10">
+          <Dropdown label="Revenue period" value={grain} options={[...PERIODS]} onChange={setGrain} align="right" compact />
+        </div>
       </div>
       <Figure value={value} />
       <Foot>
@@ -127,6 +135,128 @@ function EquipmentTile({ open }: { open: number | null }) {
   )
 }
 
+const CARD = 'rounded-[var(--radius-lg)] border bg-card'
+const BIG = 'font-dot text-4xl leading-none lg:text-5xl'
+
+/** Today: member visits (a count only) and money collected, each half opening its own page. */
+function TodayTile() {
+  const today = useToday()
+  const t = today.data
+  const half = 'flex flex-col p-4 hover:bg-foreground/5 lg:p-5'
+  return (
+    <section aria-label="Today" className={`tile col-span-2 grid grid-cols-2 divide-x overflow-hidden ${CARD}`}>
+      <Link to="/owner/attendance" className={half}>
+        <p className={EYEBROW}>Visits today</p>
+        <Figure value={t ? String(t.visits) : dash} />
+        <Foot><p className="text-xs text-[var(--text-faint)] lg:text-sm">{t ? `${t.members} ${t.members === 1 ? 'member' : 'members'}` : today.isError ? 'Could not load' : ''}</p></Foot>
+      </Link>
+      <Link to="/owner/payments" className={half}>
+        <p className={EYEBROW}>Collected today</p>
+        <Figure value={t ? formatINR(t.collected) : dash} />
+        <Foot><p className="text-xs text-[var(--text-faint)] lg:text-sm">{t ? `${t.payments} ${t.payments === 1 ? 'payment' : 'payments'}` : today.isError ? 'Could not load' : ''}</p></Foot>
+      </Link>
+    </section>
+  )
+}
+
+function AvgVisitTile() {
+  const avg = useGymAvgVisit(30)
+  const a = avg.data
+  return (
+    <Link to="/owner/members" className={`tile flex flex-col p-4 lg:p-5 ${CARD}`}>
+      <p className={EYEBROW}>Average visit</p>
+      <div className="mt-auto flex h-[4.5rem] items-end pt-4">
+        <p className="font-dot text-3xl leading-none lg:text-4xl">{a?.avg_minutes == null ? dash : formatMinutes(Number(a.avg_minutes))}</p>
+      </div>
+      <Foot><p className="text-xs text-[var(--text-faint)] lg:text-sm">Last 30 days{a?.visits_per_day != null ? ` · ${a.visits_per_day} visits a day` : ''}</p></Foot>
+    </Link>
+  )
+}
+
+/** A number with a label under it, as a link. Used inside the wide tiles that hold several. */
+function Part({ to, value, label, hot }: { to: string; value: number | null | undefined; label: string; hot?: boolean }) {
+  return (
+    <Link to={to} className="flex flex-col justify-end rounded-[var(--radius-md)] p-2 hover:bg-foreground/10">
+      <span className={`${BIG} ${hot && value ? 'text-accent' : ''}`}>{value ?? dash}</span>
+      <span className="mt-2 text-xs text-muted-foreground lg:text-sm">{label}</span>
+    </Link>
+  )
+}
+
+/** Active plans ending soon, by days left. Each count opens the list of those members. */
+function EndingTile() {
+  const c = useMemberCounts().data
+  return (
+    <section aria-labelledby="ending" className={`tile col-span-2 flex flex-col p-4 lg:p-5 ${CARD}`}>
+      <h2 id="ending" className={EYEBROW}>Plans ending</h2>
+      <div className="mt-auto grid grid-cols-3 gap-1 pt-4">
+        <Part to="/owner/members/list?show=ends-0-3" value={c?.ends_0_3} label="0–3 days" hot />
+        <Part to="/owner/members/list?show=ends-4-7" value={c?.ends_4_7} label="4–7 days" />
+        <Part to="/owner/members/list?show=ends-8-15" value={c?.ends_8_15} label="8–15 days" />
+      </div>
+    </section>
+  )
+}
+
+function MemberStatsTile() {
+  const c = useMemberCounts().data
+  return (
+    <section aria-labelledby="member-stats" className={`tile col-span-2 flex flex-col p-4 lg:p-5 ${CARD}`}>
+      <h2 id="member-stats" className={EYEBROW}>Members</h2>
+      <div className="mt-auto grid grid-cols-4 gap-1 pt-4">
+        <Part to="/owner/members/list?show=all" value={c?.total} label="Total" />
+        <Part to="/owner/members/list?show=active" value={c?.active} label="Active" />
+        <Part to="/owner/members/list?show=expired" value={c?.expired} label="Expired" />
+        <Part to="/owner/members/list?show=blocked" value={c?.blocked} label="Blocked" />
+      </div>
+      {!!c?.inactive && (
+        <Link to="/owner/members/list?show=inactive" className="mt-1 w-fit px-2 text-xs text-[var(--text-faint)] underline-offset-2 hover:underline lg:text-sm">
+          {c.inactive} never joined a plan
+        </Link>
+      )}
+    </section>
+  )
+}
+
+/** Members with a birthday today, each with a WhatsApp chat that has the wish already written. */
+function BirthdaysTile() {
+  const birthdays = useBirthdaysToday()
+  const gym = useGymProfile().data?.gym_name ?? 'the gym'
+  const rows = birthdays.data ?? []
+  return (
+    <section aria-labelledby="birthdays" className={`tile col-span-2 flex flex-col p-4 lg:p-5 ${CARD}`}>
+      <h2 id="birthdays" className={EYEBROW}>Birthdays today</h2>
+      {birthdays.isError ? (
+        <p className="mt-auto text-sm text-muted-foreground">Could not load</p>
+      ) : birthdays.isPending ? null : rows.length === 0 ? (
+        <p className="mt-auto text-sm text-[var(--text-faint)]">No birthdays today</p>
+      ) : (
+        <ul className="mt-3 flex flex-col divide-y divide-dashed">
+          {rows.map((b) => {
+            const wa = whatsAppWishLink(b.phone, b.full_name, gym)
+            return (
+              <li key={b.user_id} className="flex items-center justify-between gap-3 py-2">
+                <Link to={`/owner/members/${b.user_id}`} className="min-w-0 hover:underline">
+                  <span className="block truncate font-semibold">{b.full_name ?? 'Member'}</span>
+                  {b.turns > 0 && <span className="text-xs text-muted-foreground">Turns {b.turns}</span>}
+                </Link>
+                {wa ? (
+                  <a href={wa} target="_blank" rel="noopener noreferrer" className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-[var(--success)] px-4 text-sm font-semibold text-black">
+                    <WhatsappLogo size={20} weight="fill" aria-hidden="true" />
+                    Wish
+                  </a>
+                ) : (
+                  <span className="shrink-0 text-xs text-[var(--text-faint)]">No phone number</span>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </section>
+  )
+}
+
 export default function OwnerDashboardPage() {
   const overview = useOverview()
   const complaints = useAllComplaints()
@@ -159,7 +289,8 @@ export default function OwnerDashboardPage() {
             <ActiveMembersTile value={o?.activeSubs ?? null} />
           </div>
 
-          <section className="col-span-2 row-start-3 rounded-[var(--radius-lg)] border bg-card p-4 lg:col-span-3 lg:row-span-2 lg:row-start-2 lg:p-5">
+          <section className="relative col-span-2 row-start-3 rounded-[var(--radius-lg)] border bg-card p-4 lg:col-span-3 lg:row-span-2 lg:row-start-2 lg:p-5">
+            <Link to="/owner/attendance" aria-label="Busy hours. Open attendance" className="absolute inset-0 z-10 rounded-[var(--radius-lg)]" />
             <h2 className={EYEBROW}>Busy hours</h2>
             <p className="mb-3 text-xs text-[var(--text-faint)] lg:text-sm">Average people in the gym at each hour, last 30 days</p>
             <UtilizationChart capacity={o?.capacity ?? null} />
@@ -170,21 +301,24 @@ export default function OwnerDashboardPage() {
           </div>
           <Stat to="/owner/complaints" label="Open complaints" value={n(o?.openComplaints ?? null)} />
 
-          <div
-            role="group"
-            aria-label="Analyze with AI, not available yet"
-            className="col-span-2 row-start-5 flex min-h-24 flex-col justify-center rounded-[var(--radius-lg)] bg-accent p-4 text-accent-foreground opacity-80 lg:col-span-4 lg:row-start-4 lg:p-5"
-          >
-            <p className="text-base font-extrabold">Analyze with markr. Intelligence</p>
-            <p className="mt-1 text-sm">Not available yet</p>
-          </div>
-
+          <TodayTile />
+          <AvgVisitTile />
           <Stat to="/owner/attendance" label="Planning to come today" value={arrivals.isPending ? dash : planned === undefined ? dash : String(planned)} />
-          <Stat to="/owner/members" label="Members" value={n(o?.members ?? null)} note={o ? `${n(o.trainers)} trainers` : undefined} />
-          <Stat to="/owner/members" label="Memberships ending soon" value={n(o?.expiring ?? null)} note="In the next 7 days" />
+          <EndingTile />
+          <MemberStatsTile />
+          <BirthdaysTile />
           <Stat to="/owner/registrations" label="Registrations to review" value={n(o?.pendingRegs ?? null)} />
           <Stat to="/owner/payments" label="Revenue, last 30 days" value={o?.revenue == null ? dash : formatINR(o.revenue)} />
           <Stat to="/owner/plans" label="Active plans" value={n(o?.plans ?? null)} />
+
+          <div
+            role="group"
+            aria-label="Analyze with AI, under construction"
+            className="col-span-2 flex min-h-24 flex-col items-start justify-center gap-2 rounded-[var(--radius-lg)] bg-accent p-4 text-accent-foreground lg:col-span-3 lg:p-5"
+          >
+            <p className="text-base font-extrabold">Analyze with markr. Intelligence</p>
+            <UnderConstruction />
+          </div>
         </div>
       )}
 

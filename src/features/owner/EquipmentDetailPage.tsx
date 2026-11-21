@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import { ListCard, ListRow, RowHead } from '@/components/shared/ListCard'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { formatAgo, formatDate, formatINR } from '@/lib/format'
+import { equipmentImageUrl } from '@/features/public/api'
 import { useSetIssueStatus } from './api'
 import { EQUIPMENT_STATUS } from './EquipmentPage'
 import { COST_KINDS, useAddCost, useDeleteCost, useEquipmentDetail, useSetRepairCost, useUpdateCost, type CostInput, type CostKind } from './people-api'
@@ -162,12 +163,16 @@ export default function EquipmentDetailPage() {
   if (query.isError || !query.data.equipment) return <p role="alert">Couldn&apos;t load this equipment. <button onClick={() => query.refetch()} className="underline">Try again</button></p>
 
   const { equipment: e, issues, costs } = query.data
+  const img = equipmentImageUrl(e.image_path)
   const spent = issues.reduce((s, i) => s + Number(i.repair_cost ?? 0), 0) + costs.reduce((s, c) => s + Number(c.amount), 0)
 
   return (
     <>
       <div className="mb-1 flex items-start justify-between gap-3">
-        <h1 className="text-4xl font-black">{e.name}</h1>
+        <div className="flex items-center gap-3">
+          {img && <img src={img} alt="" className="size-16 shrink-0 rounded-[var(--radius-md)] object-cover lg:size-20" />}
+          <h1 className="text-4xl font-black">{e.name}</h1>
+        </div>
         <Link to="edit" className="mt-2 inline-flex h-10 shrink-0 items-center rounded-full border px-4 text-sm font-medium hover:bg-foreground/10">Edit</Link>
       </div>
       <p className="mb-4 text-sm text-muted-foreground">{[e.category, e.brand, e.model].filter(Boolean).join(' · ') || 'No category yet'}</p>
@@ -179,7 +184,7 @@ export default function EquipmentDetailPage() {
         </section>
         <div className="tile flex flex-col rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
           <p className="text-base font-extrabold">Status</p>
-          <span className={`mt-auto w-fit rounded-full px-3 py-1 font-dot text-lg ${e.status === 'AVAILABLE' ? 'bg-[var(--success)] text-black' : 'bg-secondary'}`}>{EQUIPMENT_STATUS[e.status]}</span>
+          <span className={`mt-auto w-fit rounded-full px-3 py-1 font-dot text-lg ${e.status === 'AVAILABLE' ? 'bg-[var(--success)] text-black' : e.status === 'MAINTENANCE' ? 'bg-[var(--status-maintenance)] text-[var(--status-maintenance-fg)]' : 'bg-secondary'}`}>{EQUIPMENT_STATUS[e.status]}</span>
           <p className="mt-2 text-xs text-[var(--text-faint)] lg:text-sm">{e.is_public ? 'Shown on the public site' : 'Hidden from the public site'}</p>
         </div>
         <div className="tile flex flex-col rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">

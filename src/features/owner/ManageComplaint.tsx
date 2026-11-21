@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { STATUS_LABEL, type Status } from '../member/complaints/api'
 import { useDeleteComplaint, useReviewShare, useSetComplaintStatus } from './api'
+import { OwnerActionTaken } from './ComplaintAction'
 import { Select } from '@/components/shared/Select'
 
 const statuses = Object.keys(STATUS_LABEL) as Status[]
@@ -78,6 +79,8 @@ export function ManageComplaint({ id, status, visibility }: { id: string; status
         </button>
         {setStatus.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't update the status. Try again.</p>}
       </div>
+
+      <OwnerActionTaken id={id} />
 
       {visibility === 'COMMUNITY_PENDING' && (
         <div className="mt-5 flex flex-col gap-2 border-t pt-4">

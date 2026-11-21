@@ -1,0 +1,26 @@
+import { ArrowLeft } from '@phosphor-icons/react'
+import { useLocation, useNavigate } from 'react-router'
+import type { Tab } from './BottomTabs'
+
+const canGoBack = () => (window.history.state?.idx ?? 0) > 0 // never leave the app
+
+/** Back, at the top left of phone/tablet screens that are not a tab's own page. Goes back in the app's history,
+ *  or (opened from a link) to the tab the page belongs to, else to More. PC uses the side rail instead. */
+export function BackButton({ tabs }: { tabs: Tab[] }) {
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  if (tabs.some((t) => t.to === pathname)) return null
+
+  const home = tabs.find((t) => pathname.startsWith(`${t.to}/`)) ?? tabs[tabs.length - 1]
+  return (
+    <button
+      type="button"
+      onClick={() => (canGoBack() ? navigate(-1) : navigate(home.to))}
+      aria-label="Back"
+      className="-ml-1 mb-2 flex h-11 items-center gap-1.5 rounded-full pl-1 pr-3 text-base font-semibold hover:bg-foreground/10 lg:hidden"
+    >
+      <ArrowLeft size={24} weight="bold" aria-hidden="true" />
+      Back
+    </button>
+  )
+}

@@ -33,6 +33,9 @@
   --warning: #ffd9a8;
   --danger: #ff4d2e;
   --info: #9db8ff;
+  /* Equipment under repair: solid orange tile with dark text, same in both themes */
+  --status-maintenance: #ff8a3d;
+  --status-maintenance-fg: #0a0a0a;
 
   /* Occupancy scale (always paired with a text label, never color alone) */
   --occ-low: #8bd5a6;
@@ -70,6 +73,13 @@
   /* Motion (transform/opacity only) */
   --dur: 160ms;
   --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Charts (validated for colour-blind separation against the surface) */
+  --chart-collected: #3987e5;
+  --chart-expenses: #d95926;
+  --chart-net: #199e70;
+  --chart-guide: #bdbdbd; /* average and target lines, always dashed and labelled */
+  --chart-grid: #4a4a4a;
 }
 
 /* Light: for bright front-desk use */
@@ -96,4 +106,9 @@
   --occ-mid: #8a5a00;
   --occ-high: #b45309;
   --occ-full: #c0143c;
+  --chart-collected: #2a78d6;
+  --chart-expenses: #eb6834;
+  --chart-net: #1baf7a;
+  --chart-guide: #3f3f3f;
+  --chart-grid: #c9c9c2;
 }

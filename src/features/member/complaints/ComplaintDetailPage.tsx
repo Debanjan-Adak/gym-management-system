@@ -7,6 +7,7 @@ import { primaryBtn } from '@/components/shared/Field'
 import { useUserId } from '../api'
 import { formatDate } from '@/lib/format'
 import { CATEGORY_LABEL, STATUS_LABEL, useAddComment, useComplaint, useComplaintComments } from './api'
+import { MemberActionTaken } from '@/features/owner/ComplaintAction'
 
 const schema = z.object({ comment: z.string().trim().min(1, 'Write a message').max(1000, 'Keep it under 1000 characters') })
 type Values = z.infer<typeof schema>
@@ -45,6 +46,7 @@ export default function ComplaintDetailPage() {
       </p>
       <p className="mt-4 whitespace-pre-wrap">{c.description}</p>
       <p className="mt-3 text-sm text-muted-foreground">{visibilityNote}</p>
+      <MemberActionTaken id={c.id} mine={mine} />
 
       <h2 className="mb-3 mt-8 text-xl font-bold">Messages</h2>
       {comments.isPending ? (

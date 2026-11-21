@@ -3,7 +3,9 @@ import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { Field, primaryBtn, TextAreaField } from '@/components/shared/Field'
+import { gymLogoUrl, useGymProfile } from '@/features/public/api'
 import { usePublicProfileEdit, useSavePublicProfile } from './api'
+import { useRemoveGymLogo, useUploadGymLogo } from './media-api'
 
 const optionalEmail = z.string().trim().refine((v) => v === '' || z.email().safeParse(v).success, 'Enter a valid email')
 const optionalUrl = z.string().trim().refine((v) => v === '' || /^https?:\/\/\S+\.\S+/.test(v), 'Start with http:// or https://')
@@ -58,6 +60,48 @@ function ProfileForm({ initial }: { initial: Values }) {
   )
 }
 
+/** The gym logo shown in the side menu. Picked from the phone or computer, shrunk before upload. */
+function LogoSection() {
+  const { data: gym } = useGymProfile()
+  const upload = useUploadGymLogo()
+  const remove = useRemoveGymLogo()
+  const url = gymLogoUrl(gym)
+  const busy = upload.isPending || remove.isPending
+
+  return (
+    <section className="mb-6 flex items-center gap-4 lg:max-w-xl">
+      <div className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-[var(--radius-md)] border bg-secondary">
+        {url ? <img src={url} alt="Gym logo" className="size-full object-cover" /> : <span className="font-heading text-3xl font-black">{gym?.gym_name.charAt(0) ?? 'G'}</span>}
+      </div>
+      <div className="flex flex-col gap-2">
+        <p className="font-semibold">Gym logo</p>
+        <div className="flex flex-wrap gap-2">
+          <label className={`flex h-11 cursor-pointer items-center rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 ${busy ? 'pointer-events-none opacity-60' : ''}`}>
+            {upload.isPending ? 'Uploading…' : url ? 'Change logo' : 'Add logo'}
+            <input
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              disabled={busy}
+              onChange={(e) => {
+                const f = e.target.files?.[0]
+                e.target.value = ''
+                if (f) upload.mutate(f)
+              }}
+            />
+          </label>
+          {url && (
+            <button type="button" disabled={busy} onClick={() => remove.mutate()} className="h-11 rounded-full px-4 text-sm font-medium text-muted-foreground hover:bg-foreground/10">
+              Remove
+            </button>
+          )}
+        </div>
+        {(upload.isError || remove.isError) && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save the logo. Try again.</p>}
+      </div>
+    </section>
+  )
+}
+
 export default function PublicProfilePage() {
   const profile = usePublicProfileEdit()
 
@@ -79,7 +123,8 @@ export default function PublicProfilePage() {
 
   return (
     <>
-      <h1 className="mb-1 text-4xl font-black">Public profile</h1>
+      <h1 className="mb-4 text-4xl font-black">Public profile</h1>
+      <LogoSection />
       <ProfileForm initial={initial} />
     </>
   )

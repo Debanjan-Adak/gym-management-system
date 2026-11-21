@@ -1,10 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { Camera, Sparkle } from '@phosphor-icons/react'
 import { SkeletonCard } from '@/components/shared/Skeleton'
+import { UnderConstruction } from '@/components/shared/UnderConstruction'
+import { equipmentImageUrl } from '@/features/public/api'
+import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useNavigate, useParams } from 'react-router'
 import { z } from 'zod'
 import { CheckField, Field, primaryBtn, SelectField, TextAreaField } from '@/components/shared/Field'
 import { useEquipmentItem, useSaveEquipment } from './api'
+import { uploadEquipmentImage } from './media-api'
 
 const STATUSES = { AVAILABLE: 'Available', MAINTENANCE: 'Under maintenance', RETIRED: 'Retired' } as const
 
@@ -20,32 +25,105 @@ const schema = z.object({
 type Values = z.infer<typeof schema>
 const nz = (s: string) => (s ? s : null)
 
-function EquipmentForm({ id, initial }: { id?: string; initial: Values }) {
+/** Photo of the item: on a phone this opens the back camera, on a computer a file picker. Shown as a preview until saved. */
+function PhotoPicker({ current, file, onPick, onClear }: { current: string | null; file: File | null; onPick: (f: File) => void; onClear: () => void }) {
+  const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file])
+  useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview])
+  const shown = preview ?? current
+
+  return (
+    <div className="flex items-center gap-4">
+      <div className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-[var(--radius-md)] border bg-secondary">
+        {shown ? <img src={shown} alt="Equipment photo" className="size-full object-cover" /> : <Camera size={32} className="text-muted-foreground" aria-hidden="true" />}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <label className="flex h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10">
+          <Camera size={20} aria-hidden="true" />
+          {shown ? 'Change photo' : 'Take photo'}
+          <input
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="sr-only"
+            onChange={(e) => {
+              const f = e.target.files?.[0]
+              e.target.value = ''
+              if (f) onPick(f)
+            }}
+          />
+        </label>
+        {shown && (
+          <button type="button" onClick={onClear} className="h-11 rounded-full px-4 text-sm font-medium text-muted-foreground hover:bg-foreground/10">
+            Remove
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function EquipmentForm({ id, initial, imagePath }: { id?: string; initial: Values; imagePath: string | null }) {
   const navigate = useNavigate()
   const save = useSaveEquipment(id)
   const { register, handleSubmit, formState } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: initial })
+  const [file, setFile] = useState<File | null>(null)
+  const [keepPath, setKeepPath] = useState(imagePath)
+  const [uploading, setUploading] = useState(false)
+  const [uploadFailed, setUploadFailed] = useState(false)
 
-  const onSubmit = (v: Values) =>
+  const onSubmit = async (v: Values) => {
+    let image_path = keepPath
+    if (file) {
+      setUploading(true)
+      setUploadFailed(false)
+      try {
+        image_path = await uploadEquipmentImage(file)
+      } catch {
+        setUploadFailed(true)
+        return
+      } finally {
+        setUploading(false)
+      }
+    }
     save.mutate(
-      { name: v.name, category: nz(v.category), brand: nz(v.brand), model: nz(v.model), public_description: nz(v.public_description), status: v.status, is_public: v.is_public },
+      { name: v.name, category: nz(v.category), brand: nz(v.brand), model: nz(v.model), public_description: nz(v.public_description), status: v.status, is_public: v.is_public, image_path },
       { onSuccess: () => navigate('/owner/equipment', { replace: true }) },
     )
+  }
+  const busy = uploading || save.isPending
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 lg:max-w-xl" noValidate>
+      <PhotoPicker
+        current={equipmentImageUrl(keepPath)}
+        file={file}
+        onPick={setFile}
+        onClear={() => {
+          setFile(null)
+          setKeepPath(null)
+        }}
+      />
       <Field label="Name" maxLength={100} error={formState.errors.name?.message} {...register('name')} />
       <Field label="Category (optional)" maxLength={60} error={formState.errors.category?.message} {...register('category')} />
       <Field label="Brand (optional)" maxLength={60} error={formState.errors.brand?.message} {...register('brand')} />
       <Field label="Model (optional)" maxLength={60} error={formState.errors.model?.message} {...register('model')} />
       <TextAreaField label="Description shown to the public (optional)" maxLength={500} error={formState.errors.public_description?.message} {...register('public_description')} />
+      <div className="-mt-2 flex flex-wrap items-center gap-3">
+        <button type="button" disabled className="flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium opacity-50">
+          <Sparkle size={20} aria-hidden="true" />
+          Write description with AI
+        </button>
+        <UnderConstruction />
+      </div>
       <SelectField label="Status" {...register('status')}>
         {Object.entries(STATUSES).map(([v, l]) => (
           <option key={v} value={v}>{l}</option>
         ))}
       </SelectField>
       <CheckField label="Show on the public equipment page" {...register('is_public')} />
+      {uploadFailed && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't upload the photo. Try again.</p>}
       {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save. Try again.</p>}
-      <button type="submit" disabled={save.isPending} className={primaryBtn}>{save.isPending ? 'Saving…' : id ? 'Save changes' : 'Add equipment'}</button>
+      <button type="submit" disabled={busy} className={primaryBtn}>{uploading ? 'Uploading photo…' : save.isPending ? 'Saving…' : id ? 'Save changes' : 'Add equipment'}</button>
     </form>
   )
 }
@@ -66,7 +144,7 @@ export default function EquipmentEditPage() {
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">{id ? 'Edit equipment' : 'Add equipment'}</h1>
-      <EquipmentForm id={id} initial={initial} />
+      <EquipmentForm id={id} initial={initial} imagePath={d?.image_path ?? null} />
     </>
   )
 }

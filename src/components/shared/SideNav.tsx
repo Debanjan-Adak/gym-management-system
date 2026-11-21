@@ -32,7 +32,9 @@ function RailLink({ to, label: text, Icon, badge }: NavItem) {
   )
 }
 
-export function SideNav({ brand, items, more, onSignOut }: { brand: string; items: NavItem[]; more: NavItem[]; onSignOut: () => void }) {
+export function SideNav({
+  brand, logoUrl, items, more, onSignOut,
+}: { brand: string; logoUrl?: string | null; items: NavItem[]; more: NavItem[]; onSignOut: () => void }) {
   // The menu belongs to the page it was opened on, so navigating away closes it with no effect needed.
   const { pathname } = useLocation()
   const [openOn, setOpenOn] = useState<string | null>(null)
@@ -60,15 +62,22 @@ export function SideNav({ brand, items, more, onSignOut }: { brand: string; item
       aria-label="Main"
       className="group fixed inset-y-0 left-0 z-40 hidden w-[72px] flex-col border-r bg-background px-3 pb-5 pt-6 transition-[width] duration-200 ease-[var(--ease)] hover:w-[244px] motion-reduce:transition-none lg:flex"
     >
-      {/* Wordmark: the first letter in the rail, the full name when it opens. */}
-      <div className="relative mb-6 h-12 overflow-hidden px-3" aria-label={brand} role="img">
-        <span className="absolute inset-y-0 left-3 flex items-center font-heading text-3xl font-black leading-none transition-opacity duration-150 group-hover:opacity-0">
-          {brand.charAt(0)}
-        </span>
-        <span className="absolute inset-y-0 left-3 flex items-center whitespace-nowrap font-heading text-2xl font-black leading-none opacity-0 transition-opacity duration-200 delay-75 group-hover:opacity-100">
-          {brand}
-        </span>
-      </div>
+      {/* The gym's logo (square) in the rail with the name beside it when it opens; without a logo, the first letter, then the full name. */}
+      {logoUrl ? (
+        <div className="mb-6 flex h-12 items-center gap-3 overflow-hidden" aria-label={brand} role="img">
+          <img src={logoUrl} alt="" className="size-12 shrink-0 rounded-[var(--radius-md)] object-cover" />
+          <span className={`${label} font-heading text-xl font-black leading-none`}>{brand}</span>
+        </div>
+      ) : (
+        <div className="relative mb-6 h-12 overflow-hidden px-3" aria-label={brand} role="img">
+          <span className="absolute inset-y-0 left-3 flex items-center font-heading text-3xl font-black leading-none transition-opacity duration-150 group-hover:opacity-0">
+            {brand.charAt(0)}
+          </span>
+          <span className="absolute inset-y-0 left-3 flex items-center whitespace-nowrap font-heading text-2xl font-black leading-none opacity-0 transition-opacity duration-200 delay-75 group-hover:opacity-100">
+            {brand}
+          </span>
+        </div>
+      )}
 
       <ul className="flex flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden">
         {items.map((i) => (

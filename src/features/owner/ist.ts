@@ -28,11 +28,11 @@ export const istStart = (date: string) => `${date}T00:00:00+05:30`
 export const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 export const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
-/** 400 -> "6h 40m", 45 -> "45m", 0 -> "0m". */
+/** 400 -> "6 hr 40 min", 45 -> "45 min", 0 -> "0 min". */
 export function formatMinutes(total: number) {
   const m = Math.max(0, Math.round(total))
   const h = Math.floor(m / 60)
-  return h > 0 ? `${h}h ${String(m % 60).padStart(2, '0')}m` : `${m}m`
+  return h > 0 ? `${h} hr ${String(m % 60).padStart(2, '0')} min` : `${m} min`
 }
 
 export const clock12 = (minutes: number) => {
