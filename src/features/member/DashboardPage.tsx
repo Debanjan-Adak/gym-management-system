@@ -17,15 +17,16 @@ export default function DashboardPage() {
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">{name ? `Hi ${name}` : 'Hi'}</h1>
-      <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-        <div className="col-span-2 empty:hidden lg:col-span-4">
+      {/* Phone: one card per row. PC: membership across the top, then two cards side by side, so every number gets the same size. */}
+      <div className="grid grid-cols-2 gap-[var(--tile-gap)]">
+        <div className="col-span-2 empty:hidden">
           <InGymBanner />
         </div>
         <div className="col-span-2">
           <MembershipCard />
         </div>
-        <OccupancyCard />
-        <ArrivalVoteCard />
+        <div className="col-span-2 lg:col-span-1 [&>*]:h-full"><OccupancyCard /></div>
+        <div className="col-span-2 lg:col-span-1 [&>section]:h-full"><ArrivalVoteCard /></div>
         <UpcomingSessions />
       </div>
     </>

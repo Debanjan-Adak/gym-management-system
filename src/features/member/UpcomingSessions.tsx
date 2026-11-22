@@ -32,7 +32,7 @@ export function UpcomingSessions() {
   const { data, isPending, isError } = useUpcomingSessions()
   if (isError) return null // a failed load should not push an error onto Home
   return (
-    <div className="col-span-2 lg:col-span-4">
+    <div className="col-span-2">
       <ListCard title="Upcoming sessions" empty={!isPending && data?.length === 0 ? 'No sessions booked' : undefined}>
         {(data ?? []).map((s) => (
           <CompactRow

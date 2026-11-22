@@ -11,7 +11,8 @@ export function DotUnits({ text }: { text: string }) {
 }
 
 /** `hero`: the one number a screen is about (a member's days left). Up to 160px instead of the tile cap of 96px. */
-export function Figure({ value, suffix, fit, loading, hero }: { value: string; suffix?: ReactNode; fit?: string; loading?: boolean; hero?: boolean }) {
+/** `reserve`: px kept free for a wide suffix ("days left"), so the number never pushes it off the tile. */
+export function Figure({ value, suffix, fit, loading, hero, reserve }: { value: string; suffix?: ReactNode; fit?: string; loading?: boolean; hero?: boolean; reserve?: number }) {
   const zone = useRef<HTMLDivElement>(null)
   const text = useRef<HTMLParagraphElement>(null)
   const previous = useRef(value)
@@ -39,10 +40,10 @@ export function Figure({ value, suffix, fit, loading, hero }: { value: string; s
         setSize(Math.max(32, Math.min(96, Math.floor(room))))
         return
       }
-      if (/^[\d–.-]+$/.test(value)) {
+      if (/^[\d–:.-]+$/.test(value)) {
         // A count: sized on its own digits (never on the row or the suffix), clamp(4rem, 18vw, 6rem), at least 64px.
         const cap = hero ? 160 : Math.min(96, Math.max(64, window.innerWidth * 0.18))
-        const room = (el.clientWidth - (suffix ? (hero ? 120 : 40) : 0)) / (value.length * 0.62 + 0.2)
+        const room = (el.clientWidth - (reserve ?? (suffix ? (hero ? 120 : 40) : 0))) / (Math.max(value.length, fit?.length ?? 0) * 0.62 + 0.2)
         setSize(Math.max(64, Math.min(cap, Math.floor(room))))
         return
       }
@@ -56,7 +57,7 @@ export function Figure({ value, suffix, fit, loading, hero }: { value: string; s
     const ro = new ResizeObserver(measure)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [value, suffix, fit, hero])
+  }, [value, suffix, fit, hero, reserve])
   return (
     <div ref={zone} className={`mt-auto flex items-end pt-4 ${hero ? 'min-h-[5.5rem]' : 'h-[5.5rem] lg:h-[7rem]'}`}>
       {loading ? <Block className="h-12 w-24 rounded-[var(--radius-md)] lg:h-16 lg:w-32" /> : (

@@ -58,7 +58,7 @@ export function MembershipCard() {
         </Link>
       </div>
       {counting ? (
-        <Figure value={String(daysLeft)} suffix={<span className="ml-2 text-sm font-bold opacity-70 whitespace-nowrap">{daysLeft === 1 ? 'day' : 'days'} left</span>} />
+        <Figure value={String(daysLeft)} reserve={170} suffix={<span className="ml-3 whitespace-nowrap text-[1.625rem] opacity-80 lg:text-[2.25rem]">{daysLeft === 1 ? 'day' : 'days'} left</span>} />
       ) : (
         <Figure value={headline} />
       )}
