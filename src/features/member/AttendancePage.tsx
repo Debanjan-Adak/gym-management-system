@@ -1,13 +1,15 @@
-import { DownloadSimple, SignIn } from '@phosphor-icons/react'
+import { SignIn } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { StatTile } from '@/components/shared/StatTile'
+import { DotUnits } from '@/components/shared/Figure'
 import { FilterTabs } from '@/components/shared/FilterTabs'
-import { Avatar, IconAction, ListCard, ListItem } from '@/components/shared/ListCard'
+import { Avatar, CompactRow, ListCard, RowTag, StatStrip } from '@/components/shared/ListCard'
+import { CsvIconAction } from '@/components/shared/ListToolbar'
+import { OpensHere } from '@/components/shared/OpensHere'
 import { ListSkeleton } from '@/components/shared/Skeleton'
 import { downloadCsv } from '@/lib/csv'
-import { formatAgo, formatDate, formatDateTime, formatDuration, formatTime } from '@/lib/format'
+import { formatDuration, formatTime } from '@/lib/format'
 import { useMyAttendanceRange } from './api'
-import { todayIST } from './dates'
+import { relDay, shortDate, timeRange, todayIST } from './dates'
 
 // Dates are IST 'YYYY-MM-DD' strings. A range includes both ends.
 type Preset = 'this' | 'last' | 'three' | 'custom'
@@ -28,7 +30,12 @@ function presetRange(p: Exclude<Preset, 'custom'>, today: string) {
 }
 
 const span = (ms: number) => formatDuration(new Date(0).toISOString(), new Date(ms).toISOString())
-const showDay = (d: string) => formatDate(`${d}T00:00:00+05:30`)
+const showDay = (d: string) => shortDate(`${d}T00:00:00+05:30`)
+/** A visit's title: "Today", "Yesterday", else "Fri, 22 Nov". */
+const visitDay = (iso: string) => {
+  const r = relDay(iso)
+  return r === 'today' ? 'Today' : r === 'yesterday' ? 'Yesterday' : `${new Date(iso).toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'Asia/Kolkata' })} ${shortDate(iso)}`
+}
 const dateInput = 'h-12 w-full rounded-md border border-[var(--border-strong)] bg-background px-3 text-base text-foreground hover:bg-foreground/5 focus:border-foreground'
 
 export default function AttendancePage() {
@@ -39,9 +46,8 @@ export default function AttendancePage() {
   const query = useMyAttendanceRange(range.from, valid ? range.to : range.from)
 
   const pick = (p: Preset) => {
-    if (p === 'custom') return
     setPreset(p)
-    setRange(presetRange(p, today))
+    if (p !== 'custom') setRange(presetRange(p, today))
   }
   const edit = (key: 'from' | 'to', value: string) => {
     if (!value) return
@@ -70,25 +76,27 @@ export default function AttendancePage() {
     <>
       <h1 className="mb-4 text-4xl font-black">Attendance</h1>
 
-      <section aria-label="Dates" className="mb-[var(--tile-gap)] flex flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
-        <div className="overflow-x-auto">
-          <FilterTabs
-            label="Pick dates"
-            value={preset}
-            onChange={pick}
-            tabs={[{ id: 'this', label: 'This month' }, { id: 'last', label: 'Last month' }, { id: 'three', label: 'Last 3 months' }]}
-          />
-        </div>
-        <div className="grid grid-cols-2 gap-3 lg:max-w-md">
-          <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
-            From
-            <input type="date" value={range.from} max={today} onChange={(e) => edit('from', e.target.value)} className={dateInput} />
-          </label>
-          <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
-            To
-            <input type="date" value={range.to} max={today} onChange={(e) => edit('to', e.target.value)} className={dateInput} />
-          </label>
-        </div>
+      <section aria-label="Dates" className="mb-4 flex flex-col gap-3">
+        <FilterTabs
+          label="Pick dates"
+          value={preset}
+          onChange={pick}
+          tabs={[{ id: 'this', label: 'This month' }, { id: 'last', label: 'Last month' }, { id: 'three', label: 'Last 3 months' }, { id: 'custom', label: 'Custom dates' }]}
+        />
+        {preset === 'custom' && (
+          <OpensHere>
+            <div className="grid max-w-md grid-cols-2 gap-3">
+              <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+                From
+                <input type="date" value={range.from} max={today} onChange={(e) => edit('from', e.target.value)} className={dateInput} />
+              </label>
+              <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+                To
+                <input type="date" value={range.to} max={today} onChange={(e) => edit('to', e.target.value)} className={dateInput} />
+              </label>
+            </div>
+          </OpensHere>
+        )}
         {!valid && <p role="alert" className="text-sm text-[var(--danger)]">The start date is after the end date.</p>}
       </section>
 
@@ -101,39 +109,29 @@ export default function AttendancePage() {
         </div>
       ) : (
         <>
-          <div className="mb-[var(--tile-gap)] grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-            <StatTile label="Visits" value={String(rows.length)} />
-            <StatTile label="Days" value={String(days)} />
-            <StatTile label="Total time" value={span(totalMs)} />
-            <StatTile label="Average visit" value={span(done.length ? totalMs / done.length : 0)} />
-          </div>
+          <StatStrip
+            items={[
+              { label: 'Visits', value: rows.length },
+              { label: 'Days', value: days },
+              { label: 'Total time', value: span(totalMs) },
+              { label: 'Average visit', value: span(done.length ? totalMs / done.length : 0) },
+            ]}
+          />
 
           <ListCard
-            title={`${showDay(range.from)} to ${showDay(range.to)}`}
-            actions={
-              rows.length > 0 && (
-                <IconAction label="Download CSV" onClick={exportCsv}>
-                  <DownloadSimple size={22} aria-hidden="true" />
-                </IconAction>
-              )
-            }
+            title="Visits"
+            subtitle={`${showDay(range.from)} – ${showDay(range.to)}`}
+            actions={rows.length > 0 && <CsvIconAction onClick={exportCsv} />}
             empty={rows.length === 0 ? 'No visits in these dates' : undefined}
           >
             {rows.map((s) => (
-              <ListItem
+              <CompactRow
                 key={s.id}
                 avatar={<Avatar><SignIn size={22} /></Avatar>}
-                who={formatDateTime(s.check_in)}
-                aside={
-                  s.check_out ? (
-                    <span className="font-dot text-xl leading-none">{formatDuration(s.check_in, s.check_out)}</span>
-                  ) : (
-                    <span className="rounded-full bg-[var(--success)] px-3 py-1 text-xs font-medium text-black">Inside now</span>
-                  )
-                }
-                date={`In ${formatTime(s.check_in)} · Out ${s.check_out ? formatTime(s.check_out) : 'not yet'}`}
-                ago={formatAgo(s.check_in)}
-                content={s.status === 'MANUALLY_CLOSED' ? 'Auto-closed after 12 hours' : undefined}
+                title={visitDay(s.check_in)}
+                tag={!s.check_out ? <RowTag tone="good">Inside</RowTag> : undefined}
+                meta={`${timeRange(s.check_in, s.check_out)}${s.status === 'MANUALLY_CLOSED' ? ' · auto-closed' : ''}`}
+                value={s.check_out ? <span className="dot-num text-lg"><DotUnits text={formatDuration(s.check_in, s.check_out)} /></span> : undefined}
               />
             ))}
           </ListCard>

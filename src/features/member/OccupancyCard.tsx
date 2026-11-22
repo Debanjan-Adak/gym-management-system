@@ -92,7 +92,7 @@ export function OccupancyTile({ count, capacity, footer, action }: { count: numb
       </div>
       <Figure value={String(count)} suffix={<span className="ml-2 text-sm font-bold opacity-70">/ {capacity}</span>} />
       <TileFoot>
-        <p className="font-dot text-2xl">{level.label}</p>
+        <p className="text-xl font-extrabold">{level.label}</p>
         <div className="mt-2 grid grid-cols-4 gap-1" role="img" aria-label={`Busy level ${level.step} of 4`}>
           {LEVELS.map((l) => (
             <span key={l.key} className={`h-1.5 rounded-full ${l.step <= level.step ? 'bg-black' : 'bg-black/20'}`} />

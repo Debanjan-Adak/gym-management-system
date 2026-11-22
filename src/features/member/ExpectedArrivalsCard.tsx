@@ -1,29 +1,30 @@
-import { useExpectedArrivals } from './api'
+import { Clock } from '@phosphor-icons/react'
+import { Avatar, CompactRow, ListCard } from '@/components/shared/ListCard'
 import { SkeletonCard } from '@/components/shared/Skeleton'
+import { useExpectedArrivals } from './api'
 
 const hourFmt = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', hour12: true, timeZone: 'Asia/Kolkata' })
 
+/** How many people plan to come in each hour today. A count per hour, never names. */
 export function ExpectedArrivalsCard() {
   const { data, isPending, isError } = useExpectedArrivals()
+  if (isPending) return <SkeletonCard className="col-span-2 h-40 rounded-[var(--radius-lg)] lg:col-span-4" />
   return (
-    <section className="col-span-2 rounded-[var(--radius-lg)] border bg-card p-4">
-      <h2 className="text-lg font-extrabold">Expected today</h2>
-      {isPending ? (
-        <SkeletonCard className="mt-3 h-12 rounded-md" />
-      ) : isError ? (
-        <p className="mt-2 text-sm text-muted-foreground">Couldn't load expected arrivals</p>
-      ) : data.length === 0 ? (
-        <p className="mt-2 text-sm text-muted-foreground">No one has planned a visit yet.</p>
-      ) : (
-        <ul className="mt-3 flex flex-col gap-2">
-          {data.map((r) => (
-            <li key={r.hour_start} className="flex items-center justify-between text-sm">
-              <span>{hourFmt.format(new Date(r.hour_start))}</span>
-              <span className="font-semibold">{r.planned_count} planned</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+    <div className="col-span-2 lg:col-span-4">
+      <ListCard
+        title="Expected today"
+        empty={isError ? "Couldn't load expected arrivals" : data.length === 0 ? 'No one has planned a visit yet' : undefined}
+      >
+        {(data ?? []).map((r) => (
+          <CompactRow
+            key={r.hour_start}
+            avatar={<Avatar><Clock size={22} /></Avatar>}
+            title={hourFmt.format(new Date(r.hour_start))}
+            meta="Planned arrivals"
+            value={<span className="text-sm font-semibold tabular-nums">{r.planned_count}</span>}
+          />
+        ))}
+      </ListCard>
+    </div>
   )
 }

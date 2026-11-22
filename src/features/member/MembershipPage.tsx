@@ -1,8 +1,12 @@
-import { ListCard, ListRow, RowHead } from '@/components/shared/ListCard'
+import { Money } from '@phosphor-icons/react'
+import { Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
-import { formatDate, formatINR } from '@/lib/format'
+import { formatINR } from '@/lib/format'
 import { useMyPayments } from './api'
+import { shortDate } from './dates'
 import { MembershipCard } from './MembershipCard'
+
+const METHOD: Record<string, string> = { UPI: 'UPI', CASH: 'Cash', CARD: 'Card', BANK_TRANSFER: 'Bank transfer' }
 
 export default function MembershipPage() {
   const payments = useMyPayments()
@@ -11,22 +15,24 @@ export default function MembershipPage() {
       <h1 className="mb-4 text-4xl font-black">Membership</h1>
       <MembershipCard />
 
-      <h2 className="mb-3 mt-8 text-xl font-bold">Payments</h2>
-      <QueryList query={payments} emptyTitle="No payments recorded yet">
-        {(rows) => (
-          <ListCard>
-            {rows.map((p) => (
-              <ListRow key={p.id}>
-                <RowHead
-                  title={<span className="font-dot text-xl leading-none">{formatINR(p.amount)}</span>}
-                  aside={<span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{p.status === 'SUCCESS' ? 'Paid' : p.status === 'PENDING' ? 'Pending' : 'Failed'}</span>}
-                  sub={`${p.payment_method.replace('_', ' ').toLowerCase()} · ${formatDate(p.paid_at ?? p.created_at)}`}
+      <div className="mt-6">
+        <QueryList query={payments} emptyTitle="No payments recorded yet">
+          {(rows) => (
+            <ListCard title="Payments">
+              {rows.map((p) => (
+                <CompactRow
+                  key={p.id}
+                  avatar={<Avatar><Money size={22} /></Avatar>}
+                  title={METHOD[p.payment_method] ?? p.payment_method.replace(/_/g, ' ').toLowerCase()}
+                  tag={p.status === 'SUCCESS' ? undefined : <RowTag tone="warn">{p.status === 'PENDING' ? 'Pending' : 'Failed'}</RowTag>}
+                  meta={shortDate(p.paid_at ?? p.created_at)}
+                  value={<span className="text-sm font-semibold tabular-nums">{formatINR(p.amount)}</span>}
                 />
-              </ListRow>
-            ))}
-          </ListCard>
-        )}
-      </QueryList>
+              ))}
+            </ListCard>
+          )}
+        </QueryList>
+      </div>
     </>
   )
 }

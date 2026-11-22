@@ -10,7 +10,8 @@ export function DotUnits({ text }: { text: string }) {
   return <>{text.split(/(\d+)/).map((part, i) => (/\d/.test(part) ? part : <span key={i} className="unit">{part.trim()}</span>))}</>
 }
 
-export function Figure({ value, suffix, fit, loading }: { value: string; suffix?: ReactNode; fit?: string; loading?: boolean }) {
+/** `hero`: the one number a screen is about (a member's days left). Up to 160px instead of the tile cap of 96px. */
+export function Figure({ value, suffix, fit, loading, hero }: { value: string; suffix?: ReactNode; fit?: string; loading?: boolean; hero?: boolean }) {
   const zone = useRef<HTMLDivElement>(null)
   const text = useRef<HTMLParagraphElement>(null)
   const previous = useRef(value)
@@ -40,8 +41,8 @@ export function Figure({ value, suffix, fit, loading }: { value: string; suffix?
       }
       if (/^[\d–.-]+$/.test(value)) {
         // A count: sized on its own digits (never on the row or the suffix), clamp(4rem, 18vw, 6rem), at least 64px.
-        const cap = Math.min(96, Math.max(64, window.innerWidth * 0.18))
-        const room = (el.clientWidth - (suffix ? 40 : 0)) / (value.length * 0.62 + 0.2)
+        const cap = hero ? 160 : Math.min(96, Math.max(64, window.innerWidth * 0.18))
+        const room = (el.clientWidth - (suffix ? (hero ? 120 : 40) : 0)) / (value.length * 0.62 + 0.2)
         setSize(Math.max(64, Math.min(cap, Math.floor(room))))
         return
       }
@@ -55,9 +56,9 @@ export function Figure({ value, suffix, fit, loading }: { value: string; suffix?
     const ro = new ResizeObserver(measure)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [value, suffix, fit])
+  }, [value, suffix, fit, hero])
   return (
-    <div ref={zone} className="mt-auto flex h-[5.5rem] items-end pt-4 lg:h-[7rem]">
+    <div ref={zone} className={`mt-auto flex items-end pt-4 ${hero ? 'min-h-[5.5rem]' : 'h-[5.5rem] lg:h-[7rem]'}`}>
       {loading ? <Block className="h-12 w-24 rounded-[var(--radius-md)] lg:h-16 lg:w-32" /> : (
       <p ref={text} className="dot-num whitespace-nowrap" style={{ fontSize: `${size / 16}rem` }}>
         {value === '–' ? <span className="missing">–</span> : value.startsWith('₹') ? <><span className="rupee">₹</span>{value.slice(1)}</> : /[a-z]/.test(value) ? <DotUnits text={value} /> : value}

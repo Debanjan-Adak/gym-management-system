@@ -1,10 +1,9 @@
 import { IdentificationCard } from '@phosphor-icons/react'
 import { Link } from 'react-router'
-import { formatDate } from '@/lib/format'
 import { Figure } from '@/components/shared/Figure'
 import { TILE_LABEL, TileFoot } from '@/components/shared/StatTile'
 import { SkeletonCard } from '@/components/shared/Skeleton'
-import { daysBetween, todayIST } from './dates'
+import { daysBetween, shortDate, todayIST } from './dates'
 import { pickCurrent, useMySubscriptions } from './api'
 
 const STATUS_TEXT: Record<string, string> = {
@@ -43,6 +42,7 @@ export function MembershipCard() {
   const today = todayIST()
   const daysLeft = daysBetween(today, sub.end_date) + 1 // end date is inclusive
   const running = sub.status === 'ACTIVE' || sub.status === 'FROZEN'
+  const counting = sub.status === 'ACTIVE' && daysLeft > 0
   const headline =
     sub.status === 'ACTIVE' ? (daysLeft > 0 ? `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left` : 'Ends today')
     : sub.status === 'FROZEN' ? 'Frozen'
@@ -57,11 +57,15 @@ export function MembershipCard() {
           My card
         </Link>
       </div>
-      <Figure value={headline} />
+      {counting ? (
+        <Figure hero value={String(daysLeft)} suffix={<span className="ml-2 whitespace-nowrap text-[1.75rem] tracking-[-0.02em] opacity-80 lg:text-[2.25rem]">{daysLeft === 1 ? 'day' : 'days'} left</span>} />
+      ) : (
+        <Figure value={headline} />
+      )}
       <TileFoot>
         <p className="text-xs opacity-80 lg:text-sm">
           {STATUS_TEXT[sub.status] ?? sub.status}
-          {running || sub.status === 'SCHEDULED' ? ` · ${sub.status === 'SCHEDULED' ? 'starts' : 'ends'} ${formatDate(`${sub.status === 'SCHEDULED' ? sub.start_date : sub.end_date}T00:00:00+05:30`)}` : ''}
+          {running || sub.status === 'SCHEDULED' ? ` · ${sub.status === 'SCHEDULED' ? 'starts' : 'ends'} ${shortDate(`${sub.status === 'SCHEDULED' ? sub.start_date : sub.end_date}T00:00:00+05:30`)}` : ''}
         </p>
       </TileFoot>
     </section>

@@ -1,9 +1,10 @@
 import { CalendarBlank } from '@phosphor-icons/react'
 import { useQuery } from '@tanstack/react-query'
-import { Avatar, ListCard, ListItem } from '@/components/shared/ListCard'
-import { formatAgo, formatDateTime, formatDuration } from '@/lib/format'
+import { Avatar, CompactRow, ListCard } from '@/components/shared/ListCard'
+import { formatDuration } from '@/lib/format'
 import { supabase } from '@/lib/supabase/client'
 import { useUserId } from './api'
+import { relDay, shortDate, timeRange } from './dates'
 
 // Training sessions your trainer has booked for you. Shown on Home so a new booking is easy to spot.
 
@@ -33,18 +34,15 @@ export function UpcomingSessions() {
   return (
     <div className="col-span-2 lg:col-span-4">
       <ListCard title="Upcoming sessions" empty={!isPending && data?.length === 0 ? 'No sessions booked' : undefined}>
-        {(data ?? []).map((s) => {
-          return (
-            <ListItem
-              key={s.id}
-              avatar={<Avatar><CalendarBlank size={22} /></Avatar>}
-              who="Training session"
-              aside={<span className="font-dot text-xl leading-none">{formatDuration(s.starts_at, s.ends_at)}</span>}
-              date={formatDateTime(s.starts_at)}
-              ago={formatAgo(s.starts_at)}
-            />
-          )
-        })}
+        {(data ?? []).map((s) => (
+          <CompactRow
+            key={s.id}
+            avatar={<Avatar><CalendarBlank size={22} /></Avatar>}
+            title="Training session"
+            meta={`${['today', 'tomorrow'].includes(relDay(s.starts_at)) ? relDay(s.starts_at).replace(/^./, (c) => c.toUpperCase()) : shortDate(s.starts_at)}, ${timeRange(s.starts_at, s.ends_at)}`}
+            value={<span className="text-sm font-semibold tabular-nums">{formatDuration(s.starts_at, s.ends_at)}</span>}
+          />
+        ))}
       </ListCard>
     </div>
   )

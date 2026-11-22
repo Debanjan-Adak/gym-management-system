@@ -1,12 +1,12 @@
-import { Barbell, BowlFood, ForkKnife, type Icon } from '@phosphor-icons/react'
+import { Barbell, BowlFood, CaretDown, ForkKnife, type Icon } from '@phosphor-icons/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Avatar, ListCard, ListItem } from '@/components/shared/ListCard'
+import { Avatar, ListCard, ListRow, RowTag } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { UnderConstruction } from '@/components/shared/UnderConstruction'
-import { formatAgo, formatDateTime } from '@/lib/format'
 import { supabase } from '@/lib/supabase/client'
 import { useUserId } from './api'
+import { shortDate } from './dates'
 
 // Workouts your trainer has sent. You confirm that you did the session, or dispute it with a comment.
 
@@ -99,6 +99,43 @@ function ComingLater() {
   )
 }
 
+type Workout = NonNullable<ReturnType<typeof useMyWorkouts>['data']>[number]
+
+/** One workout: name, date and exercise count on a line; tap to see the exercises, notes and the confirm buttons. */
+function WorkoutRow({ w }: { w: Workout }) {
+  const [open, setOpen] = useState(false)
+  const response = w.workout_confirmations[0]?.response
+  const n = w.workout_exercises.length
+  return (
+    <ListRow className="!py-3">
+      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="block w-full rounded-md text-left">
+        <div className="flex min-h-11 items-center gap-3">
+          <Avatar><Barbell size={22} /></Avatar>
+          <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 items-center gap-2">
+              <p className="min-w-0 truncate font-semibold leading-snug">{w.title ?? 'Workout'}</p>
+              <RowTag tone={response === 'CONFIRMED' ? 'good' : 'warn'}>{response === 'CONFIRMED' ? 'Done' : response === 'DISPUTED' ? 'Disputed' : 'To confirm'}</RowTag>
+            </div>
+            <p className="mt-0.5 truncate text-xs text-[var(--text-faint)]">{shortDate(w.session_date)} · {n} {n === 1 ? 'exercise' : 'exercises'}</p>
+          </div>
+          <CaretDown size={16} aria-hidden="true" className={`shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`} />
+        </div>
+      </button>
+      {open && (
+        <div className="mt-2 flex flex-col gap-3 pl-14">
+          <ul className="flex flex-col gap-0.5 text-sm">
+            {[...w.workout_exercises].sort((a, b) => a.exercise_order - b.exercise_order).map((e) => (
+              <li key={e.id}>{e.exercise_name}{e.sets ? ` · ${e.sets} x ${e.reps ?? '?'}` : ''}{e.weight_kg ? ` · ${e.weight_kg} kg` : ''}</li>
+            ))}
+          </ul>
+          {w.trainer_notes && <p className="text-sm text-muted-foreground">{w.trainer_notes}</p>}
+          {!response && <Respond id={w.id} />}
+        </div>
+      )}
+    </ListRow>
+  )
+}
+
 export default function WorkoutsPage() {
   const query = useMyWorkouts()
   return (
@@ -107,31 +144,7 @@ export default function WorkoutsPage() {
       <QueryList query={query} emptyTitle="No workouts yet" emptyHint="Workouts your trainer sends show up here.">
         {(rows) => (
           <ListCard>
-            {rows.map((w) => {
-              const response = w.workout_confirmations[0]?.response
-              return (
-                <ListItem
-                  key={w.id}
-                  avatar={<Avatar><Barbell size={22} /></Avatar>}
-                  who={w.title ?? 'Workout'}
-                  aside={response ? <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{response === 'CONFIRMED' ? 'Confirmed' : 'Disputed'}</span> : undefined}
-                  date={formatDateTime(w.session_date)}
-                  ago={formatAgo(w.session_date)}
-                  content={
-                    <>
-                      <ul className="flex flex-col gap-0.5">
-                        {[...w.workout_exercises].sort((a, b) => a.exercise_order - b.exercise_order).map((e) => (
-                          <li key={e.id}>{e.exercise_name}{e.sets ? ` · ${e.sets} x ${e.reps ?? '?'}` : ''}{e.weight_kg ? ` · ${e.weight_kg} kg` : ''}</li>
-                        ))}
-                      </ul>
-                      {w.trainer_notes && <p className="mt-2 text-muted-foreground">{w.trainer_notes}</p>}
-                    </>
-                  }
-                >
-                  {!response && <Respond id={w.id} />}
-                </ListItem>
-              )
-            })}
+            {rows.map((w) => <WorkoutRow key={w.id} w={w} />)}
           </ListCard>
         )}
       </QueryList>

@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router'
-import { Avatar, ListCard, ListItem } from '@/components/shared/ListCard'
+import { Avatar, CompactRow, ListCard } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
-import { formatAgo } from '@/lib/format'
+import { agoShort } from '@/features/member/dates'
 import { useMyChats, useOpenChat, type ChatRow } from './chat-api'
 
 function StartButton({ row, base }: { row: ChatRow; base: string }) {
@@ -13,7 +13,7 @@ function StartButton({ row, base }: { row: ChatRow; base: string }) {
       onClick={() => open.mutate(row.other_user_id, { onSuccess: (id) => navigate(`${base}/${id}`) })}
       className="h-10 w-fit rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground disabled:opacity-50"
     >
-      {open.isPending ? 'Opening…' : 'Send a message'}
+      {open.isPending ? 'Opening…' : 'Message'}
     </button>
   )
 }
@@ -29,23 +29,15 @@ function ChatList({ base, emptyTitle }: { base: string; emptyTitle: string }) {
         {(rows) => (
           <ListCard>
             {rows.map((c) => (
-              <ListItem
+              <CompactRow
                 key={c.other_user_id}
                 to={c.conversation_id ? `${base}/${c.conversation_id}` : undefined}
                 avatar={<Avatar name={c.other_name} />}
-                who={c.other_name}
-                date={c.last_body ? <span className="line-clamp-1">{c.last_body}</span> : c.conversation_id ? 'No messages yet' : undefined}
-                ago={c.last_at ? formatAgo(c.last_at) : undefined}
-                aside={
-                  c.unread_count > 0 ? (
-                    <span className="grid min-w-7 place-items-center rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground" aria-label={`${c.unread_count} unread`}>
-                      {c.unread_count}
-                    </span>
-                  ) : undefined
-                }
-              >
-                {!c.conversation_id && <StartButton row={c} base={base} />}
-              </ListItem>
+                title={c.other_name}
+                tag={c.unread_count > 0 ? <span className="grid min-w-5 place-items-center rounded-full bg-accent px-1.5 text-[11px] font-semibold leading-5 text-accent-foreground" aria-label={`${c.unread_count} unread`}>{c.unread_count}</span> : undefined}
+                meta={c.last_body ?? (c.conversation_id ? 'No messages yet' : 'No chat started')}
+                value={!c.conversation_id ? <StartButton row={c} base={base} /> : c.last_at ? <span className="text-xs text-[var(--text-faint)]">{agoShort(c.last_at)}</span> : undefined}
+              />
             ))}
           </ListCard>
         )}

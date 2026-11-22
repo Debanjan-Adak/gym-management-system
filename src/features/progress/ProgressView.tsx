@@ -1,5 +1,4 @@
 import { Tray } from '@phosphor-icons/react'
-import { Figure } from '@/components/shared/Figure'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { MeasurementChart } from './MeasurementChart'
@@ -30,12 +29,12 @@ function Transformation({ all }: { all: ReturnType<typeof series> }) {
         {moved.length === 0 ? 'Add a second reading to see your change.' : `Since ${shortDay(dates[0])} · ${weeks} ${weeks === 1 ? 'week' : 'weeks'}`}
       </p>
       {moved.length > 0 && (
-        <dl className="mt-3 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
+        <dl className="mt-3 flex flex-wrap gap-px overflow-hidden rounded-[var(--radius-md)] border bg-border">
           {moved.map((s) => (
-            <div key={s.key} className="flex flex-col rounded-[var(--radius-md)] bg-secondary p-3">
-              <dt className="text-sm font-bold">{s.label}</dt>
-              <dd><Figure value={signed(s.change!, s.unit)} /></dd>
-              <dd className="mt-1 text-xs text-[var(--text-faint)]">{s.first.value} → {s.last.value} {s.unit}</dd>
+            <div key={s.key} className="min-w-[calc(50%-1px)] flex-1 bg-secondary px-3 py-2.5 sm:min-w-0">
+              <dt className="text-xs text-muted-foreground">{s.label}</dt>
+              <dd className="mt-0.5 text-base font-semibold tabular-nums">{signed(s.change!, s.unit)}</dd>
+              <dd className="text-xs text-[var(--text-faint)] tabular-nums">{s.first.value} → {s.last.value}</dd>
             </div>
           ))}
         </dl>
@@ -74,7 +73,7 @@ export function ProgressView({ memberId, canAdd, self }: { memberId: string; can
         <section key={s.key} className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
           <div className="mb-2 flex items-baseline justify-between gap-3">
             <h2 className="text-lg font-extrabold leading-none">{s.label}</h2>
-            <p className="font-dot text-xl leading-none">{s.last.value} {s.unit}</p>
+            <p className="text-sm font-semibold tabular-nums">{s.last.value} {s.unit}</p>
           </div>
           <p className="mb-2 text-sm text-muted-foreground">{s.change == null ? 'One reading so far' : `${signed(s.change, s.unit)} since start`}</p>
           {s.points.length >= 2 && <MeasurementChart points={s.points} unit={s.unit} label={s.label} />}

@@ -1,3 +1,5 @@
+import { Figure } from '@/components/shared/Figure'
+import { TILE_LABEL } from '@/components/shared/StatTile'
 import { CaretDown } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
 import { SkeletonCard } from '@/components/shared/Skeleton'
@@ -111,14 +113,15 @@ export function ArrivalVoteCard() {
 
   return (
     <section className="tile-hero flex flex-col rounded-[var(--radius-lg)] bg-accent p-4 text-accent-foreground lg:p-5">
-      <p className="text-base font-extrabold">{planned ? "You're coming today" : 'Coming today?'}</p>
+      <p className={TILE_LABEL}>{planned ? "You're coming today" : 'Coming today?'}</p>
 
       {planned && !editing ? (
         <>
-          <p className="mt-3">
-            <BigTime value={hhmmFmt.format(new Date(vote.expected_at))} />
-            <span className="mt-3 block font-dot text-2xl leading-none">{display(hhmmFmt.format(new Date(vote.expected_at))).meridiem}</span>
-          </p>
+          {/* Same anatomy as every tile: the time sits in the shared number zone, "pm" small beside it in the dot font. */}
+          <Figure
+            value={display(hhmmFmt.format(new Date(vote.expected_at))).clock.replace(/^0/, '')}
+            suffix={<span className="ml-1.5 text-xl opacity-80 lg:text-2xl">{display(hhmmFmt.format(new Date(vote.expected_at))).meridiem.toLowerCase()}</span>}
+          />
           <div className="mt-auto flex flex-col gap-2 pt-4">
             <button onClick={() => setEditing(true)} className="h-12 rounded-full bg-black px-4 text-sm font-semibold text-white">Change</button>
             <button
