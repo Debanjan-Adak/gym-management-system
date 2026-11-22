@@ -2,7 +2,6 @@
 //
 // Authenticated like the tap endpoint: headers x-device-id and x-device-secret.
 //
-//   GET  /functions/v1/hardware-enrollment
 //   Every 200 reply also carries { multi: 1|0, changes:[{id,name,status:"a"|"b"|"f"|"e"}], removed:[ids] }:
 //   what changed for this reader since its last call, and the owner's "more than one visit a day" switch.
 //
@@ -17,7 +16,8 @@
 //   POST /functions/v1/hardware-enrollment      body: { "user_id": 23 }
 //        "I enrolled a finger as ID 23".
 //        -> 200 { ok:true, status: "ENROLLED" | "LINKED", linked: boolean }
-//           LINKED: the person can tap in now. ENROLLED: linked automatically when their account is created.
+//           The person's login is created here from their own registration form (if it does not exist yet), the finger
+//           is linked and they leave the queue: LINKED, they can tap in now. ENROLLED only if creating the login failed.
 //           404 not_reserved (that id was not handed out to this reader), 409 enrolled_on_other_device.
 //        Sending the same id again is safe.
 //
@@ -48,6 +48,50 @@ async function sync(deviceId: string, credential: string) {
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false },
 })
+
+/** Create the login for an approved registration (same steps as registration-provision): reuse an existing login for
+ *  the email, give the member/trainer role, send the set-password email (a failed email does not fail the account).
+ *  Marking the request COMPLETED fires the database trigger that links the finger and deletes the queue row. */
+async function provision(requestId: string): Promise<boolean> {
+  try {
+    const { data: rr } = await admin.from('registration_requests')
+      .select('id, status, registration_type, full_name, email, phone, provisioning_status, auth_user_id, reviewed_by')
+      .eq('id', requestId).maybeSingle()
+    if (!rr || rr.status !== 'APPROVED' || !rr.email) return false
+    if (rr.provisioning_status === 'COMPLETED') return true
+    await admin.from('registration_requests').update({ provisioning_status: 'IN_PROGRESS' })
+      .eq('id', requestId).in('provisioning_status', ['NOT_STARTED', 'FAILED'])
+    let uid: string | null = rr.auth_user_id
+    if (!uid) {
+      const { data: found } = await admin.rpc('service_auth_user_by_email', { p_email: rr.email })
+      uid = (found as string | null) ?? null
+    }
+    if (!uid) {
+      const { data: created, error } = await admin.auth.admin.createUser({
+        email: rr.email, email_confirm: true, user_metadata: { full_name: rr.full_name, phone: rr.phone },
+      })
+      if (error || !created.user) throw error ?? new Error('no user')
+      uid = created.user.id
+    }
+    await admin.from('registration_requests').update({ auth_user_id: uid }).eq('id', requestId)
+    const { data: role } = await admin.from('user_roles').select('id').eq('user_id', uid).eq('role', rr.registration_type).maybeSingle()
+    if (!role) {
+      const { error } = await admin.from('user_roles').insert({ user_id: uid, role: rr.registration_type, status: 'ACTIVE', assigned_by: rr.reviewed_by })
+      if (error) throw error
+    }
+    const redirectTo = Deno.env.get('PASSWORD_SETUP_REDIRECT_URL')
+    const { error: mailError } = await admin.auth.resetPasswordForEmail(rr.email, redirectTo ? { redirectTo } : undefined)
+    if (mailError) console.error('password email failed', mailError.status) // not fatal: they can use Forgot password
+    const { error: doneError } = await admin.from('registration_requests').update({ provisioning_status: 'COMPLETED' })
+      .eq('id', requestId).eq('auth_user_id', uid)
+    if (doneError) throw doneError
+    return true
+  } catch (e) {
+    console.error('provision at enrollment failed', (e as { code?: string })?.code ?? 'error')
+    await admin.from('registration_requests').update({ provisioning_status: 'FAILED' }).eq('id', requestId).eq('provisioning_status', 'IN_PROGRESS')
+    return false
+  }
+}
 
 const STATUS: Record<string, number> = {
   unauthorized: 401,
@@ -117,7 +161,13 @@ Deno.serve(async (req) => {
     console.error('confirm_fingerprint_enrollment failed', error.code)
     return json({ ok: false, error: 'server_error' }, 500)
   }
-  const r = data as { ok: boolean; code?: string; status?: string; linked?: boolean }
+  const r = data as { ok: boolean; code?: string; status?: string; linked?: boolean; registration_request_id?: string | null }
   if (!r.ok) return json({ ok: false, error: r.code }, STATUS[r.code ?? ''] ?? 400)
-  return json({ ok: true, status: r.status, linked: r.linked ?? false, ...(await sync(deviceId, credential)) })
+  // Finger saved but no account yet: create it now from the member's own form, which links the finger and removes
+  // them from the queue. A failure here leaves them ENROLLED; staff can still finish it from Registrations.
+  let status = r.status, linked = r.linked ?? false
+  if (!linked && r.registration_request_id) {
+    if (await provision(r.registration_request_id)) { status = 'LINKED'; linked = true }
+  }
+  return json({ ok: true, status, linked, ...(await sync(deviceId, credential)) })
 })

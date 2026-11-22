@@ -8,7 +8,7 @@ import {
 } from './api'
 
 const REVIEW: Record<string, string> = { PENDING_REVIEW: 'To review', APPROVED: 'Approved', REJECTED: 'Rejected' }
-const ACCOUNT: Record<string, string> = { NOT_STARTED: 'No account yet', IN_PROGRESS: 'Creating account', COMPLETED: 'Account created', FAILED: 'Account failed' }
+const ACCOUNT: Record<string, string> = { NOT_STARTED: 'Account is made when the fingerprint is saved', IN_PROGRESS: 'Creating account', COMPLETED: 'Account created', FAILED: 'Account failed' }
 const FINGER: Record<string, string> = { RESERVED: 'Waiting for finger', ENROLLED: 'Finger enrolled', LINKED: 'Linked' }
 const btn = 'h-12 rounded-full px-5 text-sm font-semibold disabled:opacity-50'
 
@@ -69,9 +69,11 @@ function RegistrationCard({ r, finger }: { r: Row; finger?: { fingerprint_id: nu
         </div></OpensHere>
       )}
 
-      {r.status === 'APPROVED' && (r.provisioning_status === 'NOT_STARTED' || r.provisioning_status === 'FAILED') && (
+      {/* The account is created automatically when the reader saves the fingerprint (from the member's own form).
+          Staff only step in when that automatic step failed. */}
+      {r.status === 'APPROVED' && r.provisioning_status === 'FAILED' && (
         <button type="button" disabled={createAccount.isPending} onClick={() => createAccount.mutate(r.id)} className={`${btn} mt-3 w-full bg-accent text-accent-foreground`}>
-          {createAccount.isPending ? 'Creating…' : r.provisioning_status === 'FAILED' ? 'Retry account' : 'Create account'}
+          {createAccount.isPending ? 'Creating…' : 'Retry account'}
         </button>
       )}
 
