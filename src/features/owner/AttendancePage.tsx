@@ -2,18 +2,29 @@ import { CsvButton } from '@/components/shared/ListToolbar'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Fingerprint, MagnifyingGlass, SlidersHorizontal } from '@phosphor-icons/react'
-import { Avatar, ListCard, ListItem } from '@/components/shared/ListCard'
+import { Avatar, CompactRow, ListCard, RowTag, StatStrip } from '@/components/shared/ListCard'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { QueryList } from '@/components/shared/QueryState'
-import { StatTile } from '@/components/shared/StatTile'
 import { Select } from '@/components/shared/Select'
 import { downloadCsv } from '@/lib/csv'
-import { formatAgo, formatDate, formatDateTime, formatDuration, formatTime } from '@/lib/format'
+import { formatDateTime, formatDuration } from '@/lib/format'
 import { useOccupancy, useTrainersPresent } from '../member/api'
 import { useDevices, useDirectory, useStaff } from './api'
 import { useEventLogRange, useSessionsRange } from './attendance-api'
 import { addDays, istParts, mondayOf, todayIst } from './ist'
 import { ForecastPanel } from './ForecastPanel'
+
+/** Row times are short: "8:15 pm" and "20 Nov" (IST); the full stamp is in the CSV. */
+const shortTime = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })
+/** "3:00 – 4:15 pm" (am/pm once when both match), or "3:00 pm – now". */
+const timeRange = (from: string, to: string | null) => {
+  const a = shortTime(from)
+  if (!to) return `${a} – now`
+  const b = shortTime(to)
+  const ma = a.slice(-2), mb = b.slice(-2)
+  return ma === mb ? `${a.slice(0, -3)} – ${b}` : `${a} – ${b}`
+}
+const shortDay = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
 
 const REASON: Record<string, string> = {
   unknown_member_identifier: 'Fingerprint not linked to a member',
@@ -28,9 +39,9 @@ const REASON: Record<string, string> = {
 
 type Tab = 'expected' | 'sessions' | 'log'
 const TABS: { id: Tab; label: string }[] = [
-  { id: 'expected', label: 'Expected today' },
+  { id: 'expected', label: 'Coming' },
   { id: 'sessions', label: 'Visits' },
-  { id: 'log', label: 'Fingerprint log' },
+  { id: 'log', label: 'Taps' },
 ]
 
 type RangeKind = 'today' | 'yesterday' | 'week' | 'month' | '30d' | 'custom'
@@ -207,10 +218,10 @@ function Sessions() {
     const busiest = [...perDay.entries()].sort((a, b) => b[1] - a[1] || b[0].localeCompare(a[0]))[0]
     const avgText = avg === null ? '–' : formatDuration('1970-01-01T00:00:00Z', new Date(avg).toISOString())
     return [
-      `${rows.length} ${rows.length === 1 ? 'visit' : 'visits'}`,
-      `${new Set(rows.map((s) => s.member_user_id)).size} people`,
-      `Average ${avgText}`,
-      `Busiest ${busiest ? `${formatDate(`${busiest[0]}T12:00:00+05:30`)} (${busiest[1]})` : '–'}`,
+      { label: 'Visits', value: rows.length },
+      { label: 'People', value: new Set(rows.map((s) => s.member_user_id)).size },
+      { label: 'Average visit', value: avgText },
+      { label: 'Busiest day', value: busiest ? `${shortDay(`${busiest[0]}T12:00:00+05:30`)} · ${busiest[1]}` : '–' },
     ]
   }, [rows])
 
@@ -231,28 +242,20 @@ function Sessions() {
         f={f} searchLabel="Search by name" extra={EXTRA} onExport={exportCsv} exportDisabled={rows.length === 0}
         secondary={<><Pick f={f} k="who" label="Who" opts={WHO} def="all" /><Pick f={f} k="status" label="Status" opts={STATUS} def="all" /><Pick f={f} k="sort" label="Sort" opts={SORT} def="newest" /></>}
       />
-      {query.data && <p className="mb-3 text-sm text-muted-foreground" aria-live="polite">{summary.join(' · ')}</p>}
+      {query.data && <StatStrip items={summary} />}
       <QueryList query={{ ...query, data: query.data ? rows : undefined } as typeof query} emptyTitle="No visits match" emptyHint="Try a wider date range or clear the filters.">
         {(list) => (
           <ListCard>
             {list.map((s) => {
               const name = nameOf(s.member_user_id)
               return (
-                <ListItem
+                <CompactRow
                   key={s.id}
                   avatar={<Avatar name={name} />}
-                  who={name}
-                  action={trainerIds.has(s.member_user_id) ? 'trainer, visited' : 'visited'}
-                  aside={
-                    s.check_out ? (
-                      <span className="whitespace-nowrap font-dot text-xl leading-none sm:text-2xl">{formatDuration(s.check_in, s.check_out)}</span>
-                    ) : (
-                      <span className="rounded-full bg-[var(--success)] px-3 py-1 text-xs font-medium text-black">Inside</span>
-                    )
-                  }
-                  date={`${formatDate(s.check_in)} · In ${formatTime(s.check_in)} · Out ${s.check_out ? formatTime(s.check_out) : 'not yet'}`}
-                  ago={formatAgo(s.check_in)}
-                  content={s.status === 'MANUALLY_CLOSED' ? 'Auto-closed after 12 hours' : undefined}
+                  title={name}
+                  tag={!s.check_out ? <RowTag tone="good">Inside</RowTag> : s.status === 'MANUALLY_CLOSED' ? <RowTag tone="warn">Auto-closed</RowTag> : trainerIds.has(s.member_user_id) ? <RowTag>Trainer</RowTag> : undefined}
+                  meta={`${timeRange(s.check_in, s.check_out)} · ${shortDay(s.check_in)}`}
+                  value={s.check_out ? <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{formatDuration(s.check_in, s.check_out)}</span> : undefined}
                 />
               )
             })}
@@ -316,19 +319,12 @@ function EventLog() {
             {list.map((e) => {
               const name = e.member_name ?? e.member_email ?? `Fingerprint ${e.device_member_identifier}`
               return (
-                <ListItem
+                <CompactRow
                   key={e.id}
                   avatar={e.member_name || e.member_email ? <Avatar name={name} /> : <Avatar><Fingerprint size={22} /></Avatar>}
-                  who={name}
-                  action={e.event_type === 'ENTRY' ? 'tapped in' : 'tapped out'}
-                  aside={
-                    <span className={`rounded-full px-3 py-1 text-xs font-medium ${e.processing_status === 'REJECTED' ? 'bg-tile-sand text-tile-sand-fg' : 'bg-secondary'}`}>
-                      {e.processing_status === 'PROCESSED' ? 'Recorded' : e.processing_status === 'REJECTED' ? 'Rejected' : 'Received'}
-                    </span>
-                  }
-                  date={`${formatDateTime(e.device_timestamp)} · ${e.device_name} · ID ${e.device_member_identifier}`}
-                  ago={formatAgo(e.device_timestamp)}
-                  content={e.rejection_reason ? (REASON[e.rejection_reason] ?? e.rejection_reason) : undefined}
+                  title={name}
+                  tag={e.processing_status === 'REJECTED' ? <RowTag tone="warn">Refused</RowTag> : undefined}
+                  meta={`${e.event_type === 'ENTRY' ? 'In' : 'Out'} ${shortTime(e.device_timestamp)}, ${shortDay(e.device_timestamp)} · ${e.rejection_reason ? (REASON[e.rejection_reason] ?? e.rejection_reason) : `${e.device_name} · ID ${e.device_member_identifier}`}`}
                 />
               )
             })}
@@ -354,9 +350,8 @@ export default function OwnerAttendancePage() {
         <h1 className="text-4xl font-black">Attendance</h1>
         <Link to="/owner/devices" className="inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10"><Fingerprint size={18} aria-hidden="true" />Fingerprint readers</Link>
       </div>
-      <div className="mt-4 grid grid-cols-2 gap-3 lg:max-w-xl">
-        <StatTile label="Inside now" value={String(occupancy.data?.current_occupancy ?? '–')} />
-        <StatTile label="Trainers here" value={String(trainers.data ?? '–')} />
+      <div className="mt-4 lg:max-w-md">
+        <StatStrip items={[{ label: 'Inside now', value: occupancy.data?.current_occupancy ?? '–' }, { label: 'Trainers here', value: trainers.data ?? '–' }]} />
       </div>
 
       <div className="mt-4">

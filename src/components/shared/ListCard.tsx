@@ -107,3 +107,47 @@ export function ListItem({ avatar, who, action, target, date, ago, aside, unread
   )
   return <ListRow>{to ? <Link to={to} className="block">{body}</Link> : body}</ListRow>
 }
+
+/**
+ * The data-list row, phone first: avatar, then the name (with an optional small tag) over ONE muted line that
+ * truncates, and ONE value on the right (the number the list is about, e.g. visit length or the sort metric).
+ * Never wraps into a paragraph; details live on the item's own page.
+ */
+export function CompactRow({ avatar, title, tag, meta, value, to }: {
+  avatar?: ReactNode; title: ReactNode; tag?: ReactNode; meta?: ReactNode; value?: ReactNode; to?: string
+}) {
+  const body = (
+    <div className="flex min-h-11 items-center gap-3">
+      {avatar}
+      <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 items-center gap-2">
+          <p className="truncate font-semibold leading-snug">{title}</p>
+          {tag}
+        </div>
+        {meta && <p className="mt-0.5 truncate text-xs text-[var(--text-faint)]">{meta}</p>}
+      </div>
+      {value != null && <div className="shrink-0 text-right">{value}</div>}
+    </div>
+  )
+  return <ListRow className="!py-3">{to ? <Link to={to} className="block rounded-md">{body}</Link> : body}</ListRow>
+}
+
+/** A small tag next to a row's name ("Inside", "Auto-closed", "Rejected"). One style everywhere. */
+export function RowTag({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'good' | 'warn' }) {
+  const t = tone === 'good' ? 'bg-[var(--success)] text-black' : tone === 'warn' ? 'bg-tile-sand text-tile-sand-fg' : 'bg-secondary text-muted-foreground'
+  return <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium leading-4 ${t}`}>{children}</span>
+}
+
+/** Summary of a list as label/value pairs: 2 columns on phones, one row on wide screens. Replaces run-on sentences. */
+export function StatStrip({ items }: { items: { label: string; value: ReactNode }[] }) {
+  return (
+    <dl className="mb-4 flex flex-wrap gap-px overflow-hidden rounded-[var(--radius-lg)] border bg-border">
+      {items.map((it) => (
+        <div key={it.label} className="min-w-[calc(50%-1px)] flex-1 bg-card px-4 py-3 sm:min-w-0">
+          <dt className="text-xs text-muted-foreground">{it.label}</dt>
+          <dd className="mt-1 truncate text-base font-semibold tabular-nums">{it.value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
