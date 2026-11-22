@@ -18,7 +18,7 @@ export function ListCard({ children, empty, title, subtitle, actions, tabs, clas
               {title && (
                 <div className="min-w-0">
                   <h2 className="text-lg font-extrabold leading-none">{title}</h2>
-                  {subtitle && <p className="mt-1.5 truncate text-sm text-muted-foreground tabular-nums">{subtitle}</p>}
+                  {subtitle && <p className="mt-2 truncate text-sm text-muted-foreground tabular-nums">{subtitle}</p>}
                 </div>
               )}
               {actions && <div className="ml-auto flex items-center gap-1">{actions}</div>}
@@ -101,7 +101,7 @@ export function ListItem({ avatar, who, action, target, date, ago, aside, unread
             </div>
           )}
         </div>
-        {content && <div className="rounded-lg bg-secondary p-2.5 text-sm">{content}</div>}
+        {content && <div className="rounded-lg bg-secondary p-3 text-sm">{content}</div>}
         {children}
       </div>
     </div>

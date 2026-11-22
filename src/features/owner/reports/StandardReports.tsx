@@ -23,7 +23,7 @@ export function DailyReport() {
   const r = q.data
   return (
     <>
-      <label className="mb-4 flex max-w-xs flex-col gap-1.5 text-sm text-muted-foreground">
+      <label className="mb-4 flex max-w-xs flex-col gap-2 text-sm text-muted-foreground">
         Day
         <input type="date" className={dateInput} value={date} max={todayIst()} onChange={(e) => e.target.value && setDate(e.target.value)} />
       </label>

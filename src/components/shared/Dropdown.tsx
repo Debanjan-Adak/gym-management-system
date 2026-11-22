@@ -31,13 +31,13 @@ export function Dropdown<T extends string>({
         aria-expanded={open}
         aria-label={`${label}: ${current?.label ?? ''}`}
         onClick={() => setOpen((o) => !o)}
-        className={`relative inline-flex items-center gap-1.5 rounded-full text-base font-extrabold ${compact ? "h-6 min-h-0 leading-none before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-['']" : 'h-9'}`}
+        className={`relative inline-flex items-center gap-2 rounded-full text-base font-extrabold ${compact ? "h-6 min-h-0 leading-none before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-['']" : 'h-9'}`}
       >
         {children ?? current?.label}
         <CaretDown size={16} weight="bold" aria-hidden="true" className={`transition-transform duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
-        <ul role="listbox" aria-label={label} className={`menu-in absolute top-full z-30 mt-1 min-w-36 rounded-2xl border border-white/10 bg-black p-1.5 shadow-[0_12px_32px_rgb(0_0_0/0.5)] ${align === 'right' ? 'right-0' : 'left-0'}`}>
+        <ul role="listbox" aria-label={label} className={`menu-in absolute top-full z-30 mt-1 min-w-36 rounded-2xl border border-white/10 bg-black p-2 shadow-[0_12px_32px_rgb(0_0_0/0.5)] ${align === 'right' ? 'right-0' : 'left-0'}`}>
           {options.map((o) => {
             const on = o.value === value
             return (

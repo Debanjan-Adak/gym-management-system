@@ -76,7 +76,7 @@ function LogoSection() {
       <div className="flex flex-col gap-2">
         <p className="font-semibold">Gym logo</p>
         <div className="flex flex-wrap gap-2">
-          <label className={`flex h-11 cursor-pointer items-center rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 ${busy ? 'pointer-events-none opacity-60' : ''}`}>
+          <label className={`flex h-12 cursor-pointer items-center rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 ${busy ? 'pointer-events-none opacity-60' : ''}`}>
             {upload.isPending ? 'Uploading…' : url ? 'Change logo' : 'Add logo'}
             <input
               type="file"
@@ -91,7 +91,7 @@ function LogoSection() {
             />
           </label>
           {url && (
-            <button type="button" disabled={busy} onClick={() => remove.mutate()} className="h-11 rounded-full px-4 text-sm font-medium text-muted-foreground hover:bg-foreground/10">
+            <button type="button" disabled={busy} onClick={() => remove.mutate()} className="h-12 rounded-full px-4 text-sm font-medium text-muted-foreground hover:bg-foreground/10">
               Remove
             </button>
           )}

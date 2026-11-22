@@ -68,7 +68,7 @@ export function OccupancyCard() {
           <p className={TILE_LABEL}>In the gym now</p>
           <ReloadButton />
         </div>
-        <Figure value={String(data.current_occupancy)} />
+        <Figure value={String(data.current_occupancy)} fit="0:00" unitBelow />
         <TileFoot><p className={TILE_NOTE}>{trainerLine}{updated}</p></TileFoot>
       </section>
     )
@@ -90,7 +90,7 @@ export function OccupancyTile({ count, capacity, footer, action }: { count: numb
         <p className={`${TILE_LABEL} opacity-90`}>In the gym now</p>
         {action && <div className="-my-2 -mr-2">{action}</div>}
       </div>
-      <Figure value={String(count)} suffix={<span className="ml-2 text-sm font-bold opacity-70">/ {capacity}</span>} />
+      <Figure value={String(count)} fit="0:00" unitBelow unit={`/ ${capacity}`} />
       <TileFoot>
         <p className="text-xl font-extrabold">{level.label}</p>
         <div className="mt-2 grid grid-cols-4 gap-1" role="img" aria-label={`Busy level ${level.step} of 4`}>

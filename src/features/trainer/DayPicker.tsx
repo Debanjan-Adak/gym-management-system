@@ -27,7 +27,7 @@ export function DayPicker({ today, selected, onChange, closures }: {
         <button type="button" className={chip} onClick={() => pick(days)}>Every day</button>
         {selected.size > 0 && <button type="button" className={chip} onClick={() => onChange(new Set())}>Clear</button>}
       </div>
-      <div className="grid grid-cols-7 gap-1.5" role="group" aria-label="Days">
+      <div className="grid grid-cols-7 gap-2" role="group" aria-label="Days">
         {DAY_LETTERS.map((l, i) => (
           <span key={i} aria-hidden="true" className="text-center text-xs font-bold text-[var(--text-faint)]">{l}</span>
         ))}
@@ -48,7 +48,7 @@ export function DayPicker({ today, selected, onChange, closures }: {
               } ${closed ? 'line-through' : ''} disabled:cursor-not-allowed disabled:opacity-40`}
             >
               <span className="text-lg font-bold leading-none tabular-nums">{Number(d.slice(8))}</span>
-              {d === today && <span className="mt-0.5 text-[10px] font-semibold leading-none no-underline">Today</span>}
+              {d === today && <span className="mt-0.5 text-xs font-semibold leading-none no-underline">Today</span>}
             </button>
           )
         })}

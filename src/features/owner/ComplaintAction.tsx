@@ -79,7 +79,7 @@ export function MemberActionTaken({ id, mine }: { id: string; mine: boolean }) {
 
   return (
     <section aria-labelledby="action" className="mt-5 rounded-[var(--radius-lg)] border bg-card p-4">
-      <h2 id="action" className="text-lg font-bold">What the gym did</h2>
+      <h2 id="action" className="text-lg font-extrabold">What the gym did</h2>
       {a.action_taken_at && <p className="text-xs text-muted-foreground">{formatDate(a.action_taken_at)}</p>}
       <p className="mt-2 whitespace-pre-wrap">{a.action_taken}</p>
 

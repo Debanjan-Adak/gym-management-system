@@ -34,7 +34,7 @@ function ChatList({ base, emptyTitle }: { base: string; emptyTitle: string }) {
                 to={c.conversation_id ? `${base}/${c.conversation_id}` : undefined}
                 avatar={<Avatar name={c.other_name} />}
                 title={c.other_name}
-                tag={c.unread_count > 0 ? <span className="grid min-w-5 place-items-center rounded-full bg-accent px-1.5 text-[11px] font-semibold leading-5 text-accent-foreground" aria-label={`${c.unread_count} unread`}>{c.unread_count}</span> : undefined}
+                tag={c.unread_count > 0 ? <span className="grid min-w-5 place-items-center rounded-full bg-accent px-2 text-xs font-semibold leading-5 text-accent-foreground" aria-label={`${c.unread_count} unread`}>{c.unread_count}</span> : undefined}
                 meta={c.last_body ?? (c.conversation_id ? 'No messages yet' : 'No chat started')}
                 value={!c.conversation_id ? <StartButton row={c} base={base} /> : c.last_at ? <span className="text-xs text-[var(--text-faint)]">{agoShort(c.last_at)}</span> : undefined}
               />

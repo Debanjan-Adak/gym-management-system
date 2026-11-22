@@ -34,9 +34,9 @@ function CostForm({ issue }: { issue: Issue }) {
         if (valid) save.mutate({ issueId: issue.id, cost: n })
       }}
     >
-      <input aria-label="Repair cost in rupees" placeholder="Cost (₹)" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className={`${field} h-11 min-w-0 flex-1 text-sm tabular-nums`} />
+      <input aria-label="Repair cost in rupees" placeholder="Cost (₹)" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className={`${field} h-12 min-w-0 flex-1 text-sm tabular-nums`} />
       {valid && changed && (
-        <button type="submit" disabled={save.isPending} className="h-11 shrink-0 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground disabled:opacity-50">
+        <button type="submit" disabled={save.isPending} className="h-12 shrink-0 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground disabled:opacity-50">
           {save.isPending ? 'Saving…' : 'Save'}
         </button>
       )}
@@ -209,7 +209,7 @@ export default function EquipmentDetailPage() {
                 value={i.status}
                 disabled={setStatus.isPending}
                 onChange={(ev) => setStatus.mutate({ id: i.id, status: ev.target.value as IssueStatus })}
-                className={`${field} h-11 min-w-0 flex-1 text-sm`}
+                className={`${field} h-12 min-w-0 flex-1 text-sm`}
               >
                 {Object.entries(ISSUE_STATUS).map(([v, l]) => (
                   <option key={v} value={v}>{l}</option>

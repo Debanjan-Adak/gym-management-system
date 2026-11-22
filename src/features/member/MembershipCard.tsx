@@ -52,13 +52,13 @@ export function MembershipCard() {
     <section className="tile flex flex-col rounded-[var(--radius-lg)] bg-tile-paper p-4 text-tile-paper-fg lg:p-5">
       <div className="flex h-6 items-center justify-between gap-3">
         <p className={`${TILE_LABEL} opacity-90`}>{sub.plan_name_snapshot}</p>
-        <Link to="/member/card" className="-my-2 -mr-2 inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold hover:bg-current/10">
+        <Link to="/member/card" className="-my-2 -mr-2 inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full px-3 text-sm font-semibold hover:bg-current/10">
           <IdentificationCard size={18} aria-hidden="true" />
           My card
         </Link>
       </div>
       {counting ? (
-        <Figure value={String(daysLeft)} reserve={170} suffix={<span className="ml-3 whitespace-nowrap text-[1.625rem] opacity-80 lg:text-[2.25rem]">{daysLeft === 1 ? 'day' : 'days'} left</span>} />
+        <Figure value={String(daysLeft)} unit={daysLeft === 1 ? 'day left' : 'days left'} />
       ) : (
         <Figure value={headline} />
       )}

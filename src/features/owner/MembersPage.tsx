@@ -79,7 +79,7 @@ export default function MembersPage() {
 
   return (
     <>
-      <div className="mb-4 flex items-center justify-between gap-3">
+      <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
         <h1 className="text-4xl font-black">Members</h1>
         <RowMenu label="More member pages">
           {(close) => (
@@ -119,7 +119,7 @@ export default function MembersPage() {
           />
         </div>
         <button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((o) => !o)} className="inline-flex h-12 shrink-0 items-center gap-2 rounded-full border border-[var(--border-strong)] px-4 text-sm font-medium lg:hidden">
-          <SlidersHorizontal size={18} aria-hidden="true" />Filters{extra > 0 && <span className="grid size-5 place-items-center rounded-full bg-accent text-[11px] font-bold text-accent-foreground">{extra}</span>}
+          <SlidersHorizontal size={18} aria-hidden="true" />Filters{extra > 0 && <span className="grid size-5 place-items-center rounded-full bg-accent text-xs font-bold text-accent-foreground">{extra}</span>}
         </button>
       </div>
       <div className={`${filtersOpen ? 'grid' : 'hidden'} mb-4 grid-cols-1 gap-y-2 rounded-[var(--radius-lg)] border bg-card p-4 sm:grid-cols-2 sm:gap-x-5 lg:flex lg:flex-wrap lg:border-0 lg:bg-transparent lg:p-0`}>

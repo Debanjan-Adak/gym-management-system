@@ -23,11 +23,11 @@ export function PeriodPicker({ period }: { period: ReturnType<typeof usePeriod> 
       </div>
       {kind === 'custom' && (
         <div className="grid max-w-md grid-cols-2 gap-2">
-          <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+          <label className="flex flex-col gap-2 text-sm text-muted-foreground">
             From
             <input type="date" className={dateInput} value={range.from} max={range.to} onChange={(e) => e.target.value && setCustom({ from: e.target.value })} />
           </label>
-          <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+          <label className="flex flex-col gap-2 text-sm text-muted-foreground">
             To
             <input type="date" className={dateInput} value={range.to} min={range.from} onChange={(e) => e.target.value && setCustom({ to: e.target.value })} />
           </label>

@@ -10,7 +10,7 @@ import { actionError, useActivePlans, type PaymentMethod } from './staff-api'
 
 const field = 'h-12 w-full rounded-md border border-[var(--border-strong)] bg-background px-4 text-base transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:bg-foreground/5 focus:border-foreground'
 const btn = 'h-12 rounded-full px-5 text-sm font-semibold disabled:opacity-50'
-const small = 'inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50'
+const small = 'inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50'
 
 const todayIst = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
 
@@ -158,11 +158,11 @@ export function InvoiceForm({ memberId, owner, onDone }: { memberId: string; own
       )}
 
       <div className="grid grid-cols-2 gap-2">
-        <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+        <label className="flex flex-col gap-2 text-sm text-muted-foreground">
           Pay by
           <input type="date" value={dueOn} min={todayIst()} onChange={(e) => setDueOn(e.target.value)} className={`${field} text-foreground`} />
         </label>
-        <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+        <label className="flex flex-col gap-2 text-sm text-muted-foreground">
           Note
           <input placeholder="Optional" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} className={`${field} text-foreground`} />
         </label>

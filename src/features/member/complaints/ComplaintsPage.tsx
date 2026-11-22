@@ -9,7 +9,7 @@ export default function ComplaintsPage() {
   const query = useMyComplaints()
   return (
     <>
-      <div className="mb-4 flex items-center justify-between gap-3">
+      <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
         <h1 className="text-4xl font-black">Complaints</h1>
         <Link
           to="new"

@@ -63,7 +63,7 @@ function Stat({ label, value, note }: { label: string; value: string; note?: str
 
 function Key({ color, label, dashed, line }: { color: string; label: string; dashed?: boolean; line?: boolean }) {
   return (
-    <li className="flex items-center gap-1.5">
+    <li className="flex items-center gap-2">
       {line ? (
         <span aria-hidden="true" className="w-4 border-t-2" style={{ borderColor: color, borderStyle: dashed ? 'dashed' : 'solid' }} />
       ) : (
@@ -88,7 +88,7 @@ function TargetForm({ month, current }: { month: string; current: number | null 
         if (valid) save.mutate({ month, amount: n }, { onError: failed })
       }}
     >
-      <label className="flex min-w-40 flex-1 flex-col gap-1.5 text-sm text-muted-foreground">
+      <label className="flex min-w-40 flex-1 flex-col gap-2 text-sm text-muted-foreground">
         Monthly target from {monthLong(month)} (₹)
         <input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className="h-12 rounded-md border border-[var(--border-strong)] bg-background px-3 font-dot text-xl text-foreground" />
       </label>
@@ -201,10 +201,10 @@ export function ProfitChart({ months = 12 }: { months?: number }) {
             <tbody className="tabular-nums">
               {[...rows].reverse().map((r) => (
                 <tr key={r.month} className="border-t border-dashed border-border">
-                  <td className="py-1.5 font-sans">{monthLong(r.month)}</td>
-                  <td className="py-1.5 text-right">{formatINR(r.collected)}</td>
-                  <td className="py-1.5 text-right">{formatINR(r.expenses)}</td>
-                  <td className="py-1.5 text-right">{formatINR(r.net)}</td>
+                  <td className="py-2 font-sans">{monthLong(r.month)}</td>
+                  <td className="py-2 text-right">{formatINR(r.collected)}</td>
+                  <td className="py-2 text-right">{formatINR(r.expenses)}</td>
+                  <td className="py-2 text-right">{formatINR(r.net)}</td>
                 </tr>
               ))}
             </tbody>

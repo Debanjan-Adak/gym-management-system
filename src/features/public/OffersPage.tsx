@@ -12,7 +12,7 @@ export default function OffersPage() {
           <ul className="flex flex-col gap-[var(--tile-gap)] pc-list">
             {offers.map((o) => (
               <li key={o.id} className="cv-auto rounded-[var(--radius-lg)] bg-tile-sand p-5 text-tile-sand-fg">
-                <h2 className="text-xl font-bold">{o.title}</h2>
+                <h2 className="text-lg font-extrabold">{o.title}</h2>
                 {o.body && <p className="mt-2 text-sm">{o.body}</p>}
                 {o.expires_at && <p className="mt-3 text-xs opacity-70">Valid until {formatDate(o.expires_at)}</p>}
               </li>

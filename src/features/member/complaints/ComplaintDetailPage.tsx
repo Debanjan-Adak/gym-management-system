@@ -48,7 +48,7 @@ export default function ComplaintDetailPage() {
       <p className="mt-3 text-sm text-muted-foreground">{visibilityNote}</p>
       <MemberActionTaken id={c.id} mine={mine} />
 
-      <h2 className="mb-3 mt-8 text-xl font-bold">Messages</h2>
+      <h2 className="mb-3 mt-8 text-lg font-extrabold">Messages</h2>
       {comments.isPending ? (
         <SkeletonCard className="h-16 rounded-[var(--radius-lg)]" />
       ) : comments.isError ? (

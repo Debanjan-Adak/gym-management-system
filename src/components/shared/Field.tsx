@@ -6,7 +6,7 @@ type Props = InputHTMLAttributes<HTMLInputElement> & { label: string; error?: st
 export function Field({ label, error, id, ...rest }: Props) {
   const fieldId = id ?? rest.name
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-2">
       <label htmlFor={fieldId} className="text-sm text-muted-foreground">{label}</label>
       <input
         id={fieldId}
@@ -28,7 +28,7 @@ const controlClass = 'rounded-md border border-[var(--border-strong)] bg-backgro
 export function TextAreaField({ label, error, id, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; error?: string }) {
   const fieldId = id ?? rest.name
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-2">
       <label htmlFor={fieldId} className="text-sm text-muted-foreground">{label}</label>
       <textarea id={fieldId} rows={4} aria-invalid={!!error} className={`py-3 ${controlClass}`} {...rest} />
       {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
@@ -39,7 +39,7 @@ export function TextAreaField({ label, error, id, ...rest }: TextareaHTMLAttribu
 export function SelectField({ label, error, id, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement> & { label: string; error?: string }) {
   const fieldId = id ?? rest.name
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-2">
       <label htmlFor={fieldId} className="text-sm text-muted-foreground">{label}</label>
       <Select id={fieldId} aria-invalid={!!error} className="h-12 w-full px-4 text-base text-foreground" {...rest}>{children}</Select>
       {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}

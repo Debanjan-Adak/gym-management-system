@@ -22,7 +22,7 @@ export function TrainerResults({ publicId }: { publicId: string }) {
       </p>
       <ul className="mt-2 divide-y divide-dashed divide-border text-sm">
         {data.map((r, i) => (
-          <li key={i} className="flex flex-wrap justify-between gap-x-3 py-1.5">
+          <li key={i} className="flex flex-wrap justify-between gap-x-3 py-2">
             <span className="font-semibold">{r.label} <span className="font-normal text-muted-foreground">· {r.weeks} wk</span></span>
             <span className="tabular-nums">
               {[

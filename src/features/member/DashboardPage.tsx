@@ -17,7 +17,7 @@ export default function DashboardPage() {
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">{name ? `Hi ${name}` : 'Hi'}</h1>
-      {/* Phone: one card per row. PC: membership across the top, then two cards side by side, so every number gets the same size. */}
+      {/* Membership across the top, then the gym and the arrival tiles side by side; those two size their numbers together (fit) so they match. */}
       <div className="grid grid-cols-2 gap-[var(--tile-gap)]">
         <div className="col-span-2 empty:hidden">
           <InGymBanner />
@@ -25,8 +25,8 @@ export default function DashboardPage() {
         <div className="col-span-2">
           <MembershipCard />
         </div>
-        <div className="col-span-2 lg:col-span-1 [&>*]:h-full"><OccupancyCard /></div>
-        <div className="col-span-2 lg:col-span-1 [&>section]:h-full"><ArrivalVoteCard /></div>
+        <div className="[&>*]:h-full"><OccupancyCard /></div>
+        <div className="[&>section]:h-full"><ArrivalVoteCard /></div>
         <UpcomingSessions />
       </div>
     </>

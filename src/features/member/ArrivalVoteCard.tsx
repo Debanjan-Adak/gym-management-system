@@ -54,12 +54,12 @@ export function TimeSelect({ value, onChange }: { value: string; onChange: (v: s
       >
         {/* Same number zone as every tile; the caret says it can be changed. */}
         <span className="min-w-0 flex-1">
-          <Figure value={shown.clock.replace(/^0/, '')} suffix={<span className="ml-2 text-sm font-bold opacity-70">{shown.meridiem.toLowerCase()}</span>} />
+          <Figure fit="0:00" unitBelow value={shown.clock.replace(/^0/, '')} unit={shown.meridiem.toLowerCase()} />
         </span>
         <CaretDown size={20} weight="bold" aria-hidden="true" className={`mb-1 shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
-        <ul role="listbox" aria-label="Arrival time" className="menu-in absolute inset-x-0 top-full z-20 mt-2 max-h-52 overflow-y-auto rounded-2xl border border-white/10 bg-black p-1.5 shadow-[0_12px_32px_rgb(0_0_0/0.5)]">
+        <ul role="listbox" aria-label="Arrival time" className="menu-in absolute inset-x-0 top-full z-20 mt-2 max-h-52 overflow-y-auto rounded-2xl border border-white/10 bg-black p-2 shadow-[0_12px_32px_rgb(0_0_0/0.5)]">
           {slots.map((t) => {
             const on = t === value
             const d = display(t)
@@ -107,8 +107,9 @@ export function ArrivalVoteCard() {
         <>
           {/* Same anatomy as every tile: the time sits in the shared number zone, "pm" small beside it in the dot font. */}
           <Figure
+            fit="0:00" unitBelow
             value={display(hhmmFmt.format(new Date(vote.expected_at))).clock.replace(/^0/, '')}
-            suffix={<span className="ml-2 text-sm font-bold opacity-70">{display(hhmmFmt.format(new Date(vote.expected_at))).meridiem.toLowerCase()}</span>}
+            unit={display(hhmmFmt.format(new Date(vote.expected_at))).meridiem.toLowerCase()}
           />
           <div className="mt-auto flex flex-col gap-2 pt-4">
             <button onClick={() => setEditing(true)} className="h-12 rounded-full bg-black px-4 text-sm font-semibold text-white">Change</button>

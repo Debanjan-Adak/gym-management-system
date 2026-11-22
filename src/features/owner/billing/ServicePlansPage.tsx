@@ -10,7 +10,7 @@ export default function ServicePlansPage() {
   const query = useServicePlans()
   return (
     <>
-      <div className="mb-4 flex items-center justify-between gap-3">
+      <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
         <h1 className="text-4xl font-black">PT plans & services</h1>
         <Link to="new" aria-label="New PT plan or service" className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
           <Plus size={24} weight="bold" aria-hidden="true" />

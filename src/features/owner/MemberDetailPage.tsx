@@ -68,7 +68,7 @@ export default function MemberDetailPage() {
       {id && <InvoicesPanel memberId={id} owner printBase="/owner/invoices" />}
       {id && <div className="mt-4"><PaymentsPanel memberId={id} canVerify /></div>}
 
-      <h2 className="mb-3 mt-8 text-xl font-bold">Visits</h2>
+      <h2 className="mb-3 mt-8 text-lg font-extrabold">Visits</h2>
       <StatStrip items={[
         { label: 'Days visited · 90 days', value: recent.isPending ? '–' : summary.days },
         { label: 'Visits · 90 days', value: recent.isPending ? '–' : summary.visits },
@@ -79,9 +79,9 @@ export default function MemberDetailPage() {
       <section className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5" aria-label="Which days they come">
         <h2 className="text-lg font-extrabold">Which days they come</h2>
         <p className="mb-3 text-xs text-[var(--text-faint)]">Visits per weekday, last 90 days</p>
-        <ul className="grid grid-cols-7 gap-1.5">
+        <ul className="grid grid-cols-7 gap-2">
           {summary.perDow.map((n, i) => (
-            <li key={DAY_NAMES[i]} className="flex flex-col items-center gap-1.5">
+            <li key={DAY_NAMES[i]} className="flex flex-col items-center gap-2">
               <div className="flex h-20 w-full items-end rounded-md bg-secondary lg:h-28">
                 <div className="w-full rounded-md bg-accent" style={{ height: `${(n / topDow) * 100}%` }} />
               </div>
@@ -100,7 +100,7 @@ export default function MemberDetailPage() {
         canNext={weekStart < thisWeek}
       />
 
-      <h2 className="mb-3 mt-8 text-xl font-bold">Visits this week</h2>
+      <h2 className="mb-3 mt-8 text-lg font-extrabold">Visits this week</h2>
       <QueryList query={week} emptyTitle="No visits this week">
         {(rows) => (
           <ListCard>

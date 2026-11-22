@@ -151,7 +151,7 @@ function TrainerCard({ t }: { t: Trainer }) {
   return (
     <section className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="min-w-0 truncate text-xl font-bold">{t.display_name}</h2>
+        <h2 className="min-w-0 truncate text-lg font-extrabold">{t.display_name}</h2>
         <RowTag>{t.margin_percent}% cut</RowTag>
       </div>
 

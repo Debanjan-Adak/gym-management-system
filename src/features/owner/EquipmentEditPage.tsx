@@ -37,7 +37,7 @@ function PhotoPicker({ current, file, onPick, onClear }: { current: string | nul
         {shown ? <img src={shown} alt="Equipment photo" className="size-full object-cover" /> : <Camera size={32} className="text-muted-foreground" aria-hidden="true" />}
       </div>
       <div className="flex flex-wrap gap-2">
-        <label className="flex h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10">
+        <label className="flex h-12 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10">
           <Camera size={20} aria-hidden="true" />
           {shown ? 'Change photo' : 'Take photo'}
           <input
@@ -53,7 +53,7 @@ function PhotoPicker({ current, file, onPick, onClear }: { current: string | nul
           />
         </label>
         {shown && (
-          <button type="button" onClick={onClear} className="h-11 rounded-full px-4 text-sm font-medium text-muted-foreground hover:bg-foreground/10">
+          <button type="button" onClick={onClear} className="h-12 rounded-full px-4 text-sm font-medium text-muted-foreground hover:bg-foreground/10">
             Remove
           </button>
         )}
@@ -109,7 +109,7 @@ function EquipmentForm({ id, initial, imagePath }: { id?: string; initial: Value
       <Field label="Model (optional)" maxLength={60} error={formState.errors.model?.message} {...register('model')} />
       <TextAreaField label="Description shown to the public (optional)" maxLength={500} error={formState.errors.public_description?.message} {...register('public_description')} />
       <div className="-mt-2 flex flex-wrap items-center gap-3">
-        <button type="button" disabled className="flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium opacity-50">
+        <button type="button" disabled className="flex h-12 items-center gap-2 rounded-full border px-4 text-sm font-medium opacity-50">
           <Sparkle size={20} aria-hidden="true" />
           Write description with AI
         </button>

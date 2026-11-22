@@ -113,7 +113,7 @@ type Opts = readonly (readonly [string, string])[]
 function Pick({ f, k, label, opts, def }: { f: Filters; k: string; label: string; opts: Opts; def: string }) {
   const v = f.get(k, opts.map((o) => o[0]), def)
   return (
-    <label className="flex min-w-0 flex-col gap-1.5 text-sm text-muted-foreground lg:w-44">
+    <label className="flex min-w-0 flex-col gap-2 text-sm text-muted-foreground lg:w-44">
       {label}
       <Select aria-label={label} value={v} onChange={(e) => f.set({ [k]: e.target.value === def ? null : e.target.value })} className="h-12 w-full px-3 text-base text-foreground">
         {opts.map(([id, l]) => <option key={id} value={id}>{l}</option>)}
@@ -146,10 +146,10 @@ function Toolbar({ f, searchLabel, extra, secondary, onExport, exportDisabled }:
       </div>
       {f.kind === 'custom' && (
         <div className="grid max-w-md grid-cols-2 gap-2">
-          <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">From
+          <label className="flex flex-col gap-2 text-sm text-muted-foreground">From
             <input type="date" className={field} value={f.from} max={f.to} onChange={(e) => e.target.value && f.set({ from: e.target.value })} />
           </label>
-          <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">To
+          <label className="flex flex-col gap-2 text-sm text-muted-foreground">To
             <input type="date" className={field} value={f.to} min={f.from} onChange={(e) => e.target.value && f.set({ to: e.target.value })} />
           </label>
         </div>
@@ -349,7 +349,7 @@ export default function OwnerAttendancePage() {
     <>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h1 className="text-4xl font-black">Attendance</h1>
-        <Link to="/owner/devices" className="inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10"><Fingerprint size={18} aria-hidden="true" />Fingerprint readers</Link>
+        <Link to="/owner/devices" className="inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10"><Fingerprint size={18} aria-hidden="true" />Fingerprint readers</Link>
       </div>
       <div className="mt-4 lg:max-w-md">
         <StatStrip items={[{ label: 'Inside now', value: occupancy.data?.current_occupancy ?? '–' }, { label: 'Trainers here', value: trainers.data ?? '–' }]} />

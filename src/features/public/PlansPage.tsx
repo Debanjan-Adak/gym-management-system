@@ -13,7 +13,7 @@ export default function PlansPage() {
             {plans.map((p) => (
               <li key={p.id} className="cv-auto rounded-[var(--radius-lg)] border bg-card p-5">
                 <div className="flex items-baseline justify-between gap-4">
-                  <h2 className="text-xl font-bold">{p.name}</h2>
+                  <h2 className="text-lg font-extrabold">{p.name}</h2>
                   <span className="text-xl font-extrabold tabular-nums">{formatINR(p.price)}</span>
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">{formatDays(p.duration_days)}</p>

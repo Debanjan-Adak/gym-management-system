@@ -50,22 +50,22 @@ function ExpenseForm({ initial, submitLabel, pending, onSubmit, onCancel }: {
         </div>
       </fieldset>
       {preset === 'Custom' && (
-        <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+        <label className="flex flex-col gap-2 text-sm text-muted-foreground">
           Name
           <input className={field} value={custom} maxLength={40} onChange={(e) => setCustom(e.target.value)} placeholder="For example: Water" />
         </label>
       )}
       <div className="grid grid-cols-2 gap-2">
-        <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+        <label className="flex flex-col gap-2 text-sm text-muted-foreground">
           Amount (₹)
           <input className={`${field} tabular-nums`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </label>
-        <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+        <label className="flex flex-col gap-2 text-sm text-muted-foreground">
           Date
           <input type="date" className={field} value={date} max={todayIst()} onChange={(e) => setDate(e.target.value)} />
         </label>
       </div>
-      <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+      <label className="flex flex-col gap-2 text-sm text-muted-foreground">
         Note (optional)
         <input className={field} value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
       </label>

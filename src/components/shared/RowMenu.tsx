@@ -37,7 +37,7 @@ export function RowMenu({ label, note, children }: { label: string; note?: strin
   }, [!!pos])
   return (
     <>
-      <button ref={button} type="button" aria-label={label} aria-haspopup="menu" aria-expanded={!!pos} onClick={toggle} className="grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground">
+      <button ref={button} type="button" aria-label={label} aria-haspopup="menu" aria-expanded={!!pos} onClick={toggle} className="grid size-12 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground">
         <DotsThree size={24} weight="bold" aria-hidden="true" />
       </button>
       {pos && createPortal(
@@ -54,7 +54,7 @@ export function RowMenu({ label, note, children }: { label: string; note?: strin
 
 export function MenuItem({ onClick, danger, disabled, children }: { onClick: () => void; danger?: boolean; disabled?: boolean; children: ReactNode }) {
   return (
-    <button type="button" role="menuitem" disabled={disabled} onClick={onClick} className={`flex h-11 w-full items-center rounded-md px-3 text-left text-sm font-medium hover:bg-foreground/10 disabled:opacity-50 ${danger ? 'text-[var(--danger)]' : ''}`}>
+    <button type="button" role="menuitem" disabled={disabled} onClick={onClick} className={`flex h-12 w-full items-center rounded-md px-3 text-left text-sm font-medium hover:bg-foreground/10 disabled:opacity-50 ${danger ? 'text-[var(--danger)]' : ''}`}>
       {children}
     </button>
   )

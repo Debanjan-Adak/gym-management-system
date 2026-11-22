@@ -90,7 +90,7 @@ function DoorStatus({ onWaiting }: { onWaiting: () => void }) {
         </div>
       )}
       {waiting > 0 && (
-        <button type="button" onClick={onWaiting} className="flex h-11 items-center self-start text-sm font-semibold underline underline-offset-2">
+        <button type="button" onClick={onWaiting} className="flex h-12 items-center self-start text-sm font-semibold underline underline-offset-2">
           {waiting} waiting to register →
         </button>
       )}

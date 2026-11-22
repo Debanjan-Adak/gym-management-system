@@ -3,7 +3,7 @@ import { smsHref, telHref, waHref } from '@/lib/contact'
 
 // Call, WhatsApp and SMS open the phone's own apps. Nothing is sent by the app itself.
 
-const btn = 'inline-flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10'
+const btn = 'inline-flex h-12 items-center gap-2 rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10'
 
 export function ContactButtons({ phone, text, sms = true }: { phone: string | null | undefined; text?: string; sms?: boolean }) {
   const tel = telHref(phone)

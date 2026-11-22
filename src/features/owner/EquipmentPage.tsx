@@ -30,7 +30,7 @@ export default function EquipmentPage() {
 
   return (
     <>
-      <div className="mb-4 flex items-center justify-between gap-3">
+      <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
         <h1 className="text-4xl font-black">Equipment</h1>
         <Link to="new" aria-label="Add equipment" className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
           <Plus size={24} weight="bold" aria-hidden="true" />
@@ -74,7 +74,7 @@ export default function EquipmentPage() {
 
       {query.data && (
         <>
-          <h2 className="mb-3 mt-8 text-xl font-bold">Open issues</h2>
+          <h2 className="mb-3 mt-8 text-lg font-extrabold">Open issues</h2>
           {open.length === 0 ? (
             <p className="text-sm text-muted-foreground">No open equipment issues.</p>
           ) : (

@@ -86,11 +86,11 @@ export default function AttendancePage() {
         {preset === 'custom' && (
           <OpensHere>
             <div className="grid max-w-md grid-cols-2 gap-3">
-              <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+              <label className="flex flex-col gap-2 text-sm text-muted-foreground">
                 From
                 <input type="date" value={range.from} max={today} onChange={(e) => edit('from', e.target.value)} className={dateInput} />
               </label>
-              <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+              <label className="flex flex-col gap-2 text-sm text-muted-foreground">
                 To
                 <input type="date" value={range.to} max={today} onChange={(e) => edit('to', e.target.value)} className={dateInput} />
               </label>

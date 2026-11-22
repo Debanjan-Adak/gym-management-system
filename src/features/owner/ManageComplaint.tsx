@@ -55,7 +55,7 @@ export function ManageComplaint({ id, status, visibility }: { id: string; status
 
   return (
     <section aria-labelledby="manage" className="mt-5 rounded-[var(--radius-lg)] border bg-card p-4">
-      <h2 id="manage" className="text-lg font-bold">Manage</h2>
+      <h2 id="manage" className="text-lg font-extrabold">Manage</h2>
 
       <div className="mt-3 flex flex-col gap-2">
         <label htmlFor="status" className="text-sm text-muted-foreground">Status</label>

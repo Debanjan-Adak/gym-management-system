@@ -51,7 +51,7 @@ export default function MemberLayout() {
     <GestureShell>
       <SideNav brand={gym?.gym_name ?? 'Gym'} logoUrl={gymLogoUrl(gym)} items={railItems} more={railMore} onSignOut={signOut} />
       <div className="lg:pl-[72px]">
-        <div className="relative mx-auto min-h-dvh max-lg:[&>:first-child]:pr-14 max-w-md px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 lg:max-w-6xl lg:px-12 lg:pb-16 lg:pt-10">
+        <div className="relative mx-auto min-h-dvh max-lg:[&>:first-child]:pr-14 max-lg:[&>*:has(>h1)]:pr-14 max-w-md px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 lg:max-w-6xl lg:px-12 lg:pb-16 lg:pt-10">
           <BackButton tabs={tabs} />
           <Outlet />
           <NotificationBell to="/member/notifications" unread={unread} />

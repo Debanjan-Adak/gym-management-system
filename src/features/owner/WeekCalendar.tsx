@@ -53,7 +53,7 @@ export function WeekCalendar({ weekStart, visits, onPrev, onNext, canNext }: {
 
         <div className="relative" style={{ height: hours.length * HOUR_H }} aria-hidden="true">
           {hours.map((h, i) => (
-            <span key={h} className="absolute right-1 -translate-y-1/2 text-[10px] leading-none text-muted-foreground tabular-nums" style={{ top: i * HOUR_H }}>{label(h)}</span>
+            <span key={h} className="absolute right-1 -translate-y-1/2 text-xs leading-none text-muted-foreground tabular-nums" style={{ top: i * HOUR_H }}>{label(h)}</span>
           ))}
         </div>
         {days.map((d) => (
@@ -68,7 +68,7 @@ export function WeekCalendar({ weekStart, visits, onPrev, onNext, canNext }: {
                 <div
                   key={b.id}
                   title={`${clock12(b.start)} to ${b.open ? 'now' : clock12(b.end)}`}
-                  className={`absolute inset-x-0.5 overflow-hidden rounded-md px-0.5 text-[10px] font-medium leading-tight text-black ${b.open ? 'bg-[var(--success)]' : 'bg-accent'}`}
+                  className={`absolute inset-x-0.5 overflow-hidden rounded-md px-0.5 text-xs font-medium leading-tight text-black ${b.open ? 'bg-[var(--success)]' : 'bg-accent'}`}
                   style={{ top, height }}
                 >
                   {height >= 16 ? clock12(b.start).replace(' ', '') : null}

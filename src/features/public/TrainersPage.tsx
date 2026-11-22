@@ -29,7 +29,7 @@ export default function TrainersPage() {
               const specs = t.specializations ?? []
               return (
                 <li key={t.public_id} className="cv-auto rounded-[var(--radius-lg)] border bg-card p-5">
-                  <h2 className="text-xl font-bold">{t.display_name}</h2>
+                  <h2 className="text-lg font-extrabold">{t.display_name}</h2>
                   {t.experience_years != null && <p className="text-sm text-muted-foreground">{t.experience_years} yrs experience</p>}
                   {t.bio && <p className="mt-3 text-sm">{t.bio}</p>}
                   {specs.length > 0 && (

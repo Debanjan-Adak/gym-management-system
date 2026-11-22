@@ -156,7 +156,7 @@ export default function MessagesPage() {
         <TextAreaField label={`Text (${body.length}/1000)`} name="m-body" rows={5} maxLength={1000} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Hi {name}, your plan ends on {end_date}. – {gym}" />
         <p className="text-xs text-[var(--text-faint)]">Filled in for each member: {'{name} {plan} {end_date} {days_left} {gym}'}</p>
         {reachable[0] && body.trim() && (
-          <div className="rounded-lg bg-secondary p-2.5 text-sm">
+          <div className="rounded-lg bg-secondary p-3 text-sm">
             <p className="mb-1 text-xs text-muted-foreground">Preview for {reachable[0].full_name ?? 'the first member'}</p>
             <p className="whitespace-pre-wrap">{textFor(reachable[0])}</p>
           </div>

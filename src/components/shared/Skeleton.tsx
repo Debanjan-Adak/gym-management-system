@@ -23,7 +23,7 @@ export function RowCardSkeleton({ i = 0 }: { i?: number }) {
   return (
     <li aria-hidden="true" className="flex gap-3 py-4">
       <Block className="size-11 shrink-0 rounded-full" i={i} />
-      <div className="flex min-w-0 flex-1 flex-col gap-2.5 pt-0.5">
+      <div className="flex min-w-0 flex-1 flex-col gap-3 pt-0.5">
         <div className="flex items-center justify-between gap-2">
           <Block className="h-4 w-40 max-w-[60%] rounded-md" i={i} />
           <Block className="h-6 w-16 shrink-0 rounded-full" i={i + 1} />

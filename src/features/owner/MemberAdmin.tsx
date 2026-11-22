@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router'
 import { actionError } from '../staff/staff-api'
 import { useArchiveMember, useGroupActions, useGroups, useRestoreMember, useSetBlocked, type DirectoryRow } from '../staff/members-api'
 
-const outline = 'inline-flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10 disabled:opacity-50'
+const outline = 'inline-flex h-12 items-center gap-2 rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10 disabled:opacity-50'
 
 /** Owner-only state for block, delete (two steps) and restore. The menu sits in the page header, the panel below it. */
 export function useMemberAdmin(member: DirectoryRow) {
@@ -58,7 +58,7 @@ export function MemberAdminPanel({ a }: { a: Admin }) {
                 <p className="mt-1 text-sm text-muted-foreground">They will not be able to log in. Their history stays, and you can restore them later from Deleted members.</p>
                 <input aria-label="Reason (optional)" placeholder="Reason (optional)" value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} className="mt-3 h-12 w-full rounded-md border border-[var(--border-strong)] bg-background px-4 text-base" />
                 <div className="mt-3 flex gap-2">
-                  <button type="button" onClick={() => setStep(2)} className="h-11 rounded-full bg-[var(--danger)] px-4 text-sm font-semibold text-black">Yes, continue</button>
+                  <button type="button" onClick={() => setStep(2)} className="h-12 rounded-full bg-[var(--danger)] px-4 text-sm font-semibold text-black">Yes, continue</button>
                   <button type="button" onClick={() => setStep(0)} className={outline}>Keep</button>
                 </div>
               </>
@@ -70,7 +70,7 @@ export function MemberAdminPanel({ a }: { a: Admin }) {
                     type="button"
                     disabled={archive.isPending}
                     onClick={() => archive.mutate({ id: member.user_id, reason }, { onSuccess: () => navigate('/owner/members') })}
-                    className="h-11 rounded-full bg-[var(--danger)] px-4 text-sm font-semibold text-black disabled:opacity-50"
+                    className="h-12 rounded-full bg-[var(--danger)] px-4 text-sm font-semibold text-black disabled:opacity-50"
                   >
                     {archive.isPending ? 'Deleting…' : 'Delete member'}
                   </button>

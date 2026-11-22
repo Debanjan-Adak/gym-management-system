@@ -13,11 +13,11 @@ import {
 } from './community-api'
 import { PostComposer } from './PostComposer'
 
-const smallBtn = 'h-11 w-fit rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50'
+const smallBtn = 'h-12 w-fit rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50'
 
 function Header({ open, onToggle, label }: { open: boolean; onToggle: () => void; label: string }) {
   return (
-    <div className="mb-4 flex items-center justify-between gap-3">
+    <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
       <h1 className="text-4xl font-black">Community</h1>
       <button
         type="button"

@@ -56,7 +56,7 @@ export function MeasurementForm({ memberId, self, rows }: { memberId: string; se
           const id = `m-${p.key}`
           const isBad = bad.includes(p.key)
           return (
-            <div key={p.key} className={`flex flex-col gap-1.5 ${p.key === 'weight_kg' ? 'col-span-2' : ''}`}>
+            <div key={p.key} className={`flex flex-col gap-2 ${p.key === 'weight_kg' ? 'col-span-2' : ''}`}>
               <label htmlFor={id} className="text-sm text-muted-foreground">{p.label} ({p.unit})</label>
               <input
                 id={id}

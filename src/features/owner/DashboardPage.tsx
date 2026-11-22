@@ -35,7 +35,7 @@ function OccupancyStat({ count, capacity, loading }: { count: number | null; cap
       style={{ backgroundColor: levelFill(level.key) }}
     >
       <p className={`${TILE_LABEL} opacity-90`}>In the gym now</p>
-      <Figure value={String(count)} suffix={<span className="ml-2 text-sm font-bold opacity-70">/ {capacity}</span>} />
+      <Figure value={String(count)} unit={`/ ${capacity}`} />
       <TileFoot>
         <p className="font-dot text-2xl">{level.label}</p>
         <div className="mt-2 grid grid-cols-4 gap-1" aria-hidden="true">
@@ -291,7 +291,7 @@ export default function OwnerDashboardPage() {
         </div>
       )}
 
-      <h2 className="mb-3 mt-8 text-xl font-bold">Latest complaints</h2>
+      <h2 className="mb-3 mt-8 text-lg font-extrabold">Latest complaints</h2>
       <QueryList query={complaints} emptyTitle="No complaints yet">
         {(rows) => (
           <ListCard>

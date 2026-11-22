@@ -31,7 +31,7 @@ export function ReportTable<T>({ title, columns, rows, filename, empty = 'Nothin
             {shown.map((r, i) => (
               <li key={i} className="py-3">
                 <p className="min-w-0 break-words font-semibold">{columns[0].show ? columns[0].show(r) : (columns[0].csv(r) ?? '')}</p>
-                <dl className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1.5">
+                <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2">
                   {columns.slice(1).map((c) => (
                     <div key={c.key} className="min-w-0">
                       <dt className="text-xs text-muted-foreground">{c.label}</dt>

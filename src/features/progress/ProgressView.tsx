@@ -31,7 +31,7 @@ function Transformation({ all }: { all: ReturnType<typeof series> }) {
       {moved.length > 0 && (
         <dl className="mt-3 flex flex-wrap gap-px overflow-hidden rounded-[var(--radius-md)] border bg-border">
           {moved.map((s) => (
-            <div key={s.key} className="min-w-[calc(50%-1px)] flex-1 bg-secondary px-3 py-2.5 sm:min-w-0">
+            <div key={s.key} className="min-w-[calc(50%-1px)] flex-1 bg-secondary px-3 py-3 sm:min-w-0">
               <dt className="text-xs text-muted-foreground">{s.label}</dt>
               <dd className="mt-0.5 text-base font-semibold tabular-nums">{signed(s.change!, s.unit)}</dd>
               <dd className="text-xs text-[var(--text-faint)] tabular-nums">{s.first.value} → {s.last.value}</dd>
@@ -81,7 +81,7 @@ export function ProgressView({ memberId, canAdd, self }: { memberId: string; can
             <summary className="cursor-pointer text-muted-foreground">See all readings</summary>
             <ul className="mt-2 divide-y divide-dashed divide-border">
               {[...s.points].reverse().map((p, i) => (
-                <li key={i} className="flex justify-between py-1.5"><span>{shortDay(p.date)}</span><span className="tabular-nums">{p.value} {s.unit}</span></li>
+                <li key={i} className="flex justify-between py-2"><span>{shortDay(p.date)}</span><span className="tabular-nums">{p.value} {s.unit}</span></li>
               ))}
             </ul>
           </details>

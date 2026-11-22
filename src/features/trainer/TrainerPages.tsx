@@ -124,7 +124,7 @@ function WorkoutRow({ w, client, onSend, sending }: { w: WorkoutRowData; client:
       />
       {open && (
         <li className="pb-3 text-sm">
-          <ul className="flex flex-col gap-0.5 rounded-lg bg-secondary p-2.5">
+          <ul className="flex flex-col gap-0.5 rounded-lg bg-secondary p-3">
             {exercises.map((e) => (
               <li key={e.id}>{e.exercise_name}{e.sets ? ` · ${e.sets} x ${e.reps ?? '–'}` : ''}{e.weight_kg ? ` · ${e.weight_kg} kg` : ''}</li>
             ))}
@@ -142,7 +142,7 @@ export function TrainerWorkouts() {
   const names = useNames()
   return (
     <>
-      <div className="mb-4 flex items-center justify-between gap-3">
+      <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
         <h1 className="text-4xl font-black">Workouts</h1>
         <Link to="new" aria-label="New workout" className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
           <Plus size={22} weight="bold" aria-hidden="true" />
@@ -226,7 +226,7 @@ export function TrainerSchedule() {
 
   return (
     <>
-      <div className="mb-4 flex items-center justify-between gap-3">
+      <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
         <h1 className="text-4xl font-black">Schedule</h1>
         {!adding && <AddAction label="Schedule a session" onClick={() => setAdding(true)} />}
       </div>

@@ -18,7 +18,7 @@ export function CsvButton({ onClick }: { onClick: () => void }) {
       onClick={onClick}
       aria-label="Download as CSV (opens in Excel)"
       title="Download as CSV (opens in Excel)"
-      className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors hover:bg-foreground/10"
+      className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-3 text-sm font-medium transition-colors hover:bg-foreground/10"
     >
       <DownloadSimple size={18} aria-hidden="true" />
       CSV
@@ -34,10 +34,10 @@ export function AddAction({ label, onClick, disabled, text = 'Add' }: { label: s
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className="ml-1 inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-accent pl-3 pr-4 text-sm font-semibold text-accent-foreground transition-colors hover:brightness-110 disabled:opacity-50"
+      className="ml-1 inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-2 rounded-full bg-accent pl-3 pr-4 max-[399px]:px-0 text-sm font-semibold text-accent-foreground transition-colors hover:brightness-110 disabled:opacity-50"
     >
       <Plus size={18} weight="bold" aria-hidden="true" />
-      {text}
+      <span className="max-[399px]:sr-only">{text}</span>
     </button>
   )
 }

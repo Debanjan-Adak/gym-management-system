@@ -24,7 +24,7 @@ export default function TemplatesPage() {
   const edit = (t: { id: string; name: string; kind: string; body: string }) => { save.reset(); setDraft({ id: t.id, name: t.name, kind: t.kind as TemplateKind, body: t.body }) }
   return (
     <>
-      <div className="mb-1 flex items-center justify-between gap-3">
+      <div className="mb-1 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
         <h1 className="text-4xl font-black">Templates</h1>
         {!draft && <AddAction label="New template" onClick={() => { save.reset(); setDraft(empty) }} />}
       </div>

@@ -144,7 +144,7 @@ export function Select({ children, value, defaultValue, onChange, className = ''
             ref={list}
             role="listbox"
             aria-label={rest['aria-label']}
-            className="menu-in fixed z-[80] overflow-y-auto rounded-2xl border border-white/10 bg-black p-1.5 shadow-[0_12px_32px_rgb(0_0_0/0.5)]"
+            className="menu-in fixed z-[80] overflow-y-auto rounded-2xl border border-white/10 bg-black p-2 shadow-[0_12px_32px_rgb(0_0_0/0.5)]"
             style={{ left: box.left, width: box.width, maxHeight: box.max, ...(box.above ? { bottom: window.innerHeight - box.top } : { top: box.top }) }}
           >
             {options.map((o, i) => {

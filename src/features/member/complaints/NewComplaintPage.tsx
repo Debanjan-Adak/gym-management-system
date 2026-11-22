@@ -33,7 +33,7 @@ export default function NewComplaintPage() {
     <>
       <h1 className="mb-4 text-4xl font-black">New complaint</h1>
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 lg:max-w-xl" noValidate>
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <label htmlFor="category" className="text-sm text-muted-foreground">What is it about?</label>
           <Select id="category" className={`h-12 ${inputClass}`} {...register('category')}>
             {categories.map((c) => (
@@ -42,7 +42,7 @@ export default function NewComplaintPage() {
           </Select>
         </div>
         <Field label="Title" maxLength={100} error={formState.errors.title?.message} {...register('title')} />
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <label htmlFor="description" className="text-sm text-muted-foreground">What happened?</label>
           <textarea
             id="description"
