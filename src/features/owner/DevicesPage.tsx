@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { CaretDown, DotsThree, MagnifyingGlass } from '@phosphor-icons/react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -107,31 +108,67 @@ function serverMessage(error: unknown, fallback: string) {
   return message && !/permission|violates|syntax|function/i.test(message) ? message : fallback
 }
 
-/** The "..." button at the end of a row. Its items are the rare or risky actions. */
+/** The "..." button at the end of a row. Its items are the rare or risky actions.
+ *  The menu is drawn in a portal with fixed position: list rows use content-visibility, which clips anything that
+ *  overflows them, so an absolutely positioned menu inside a row would open invisibly. It flips up near the bottom. */
 function RowMenu({ label, note, children }: { label: string; note?: string; children: (close: () => void) => ReactNode }) {
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
+  const [pos, setPos] = useState<{ top?: number; bottom?: number; right: number } | null>(null)
+  const button = useRef<HTMLButtonElement>(null)
+  const menu = useRef<HTMLDivElement>(null)
+  const close = () => setPos(null)
+  // Anchored to the button: below it, or above it when there is not enough room below.
+  const place = () => {
+    const r = button.current?.getBoundingClientRect()
+    if (!r) return null
+    const right = window.innerWidth - r.right
+    return window.innerHeight - r.bottom < 200 ? { bottom: window.innerHeight - r.top + 4, right } : { top: r.bottom + 4, right }
+  }
+  const toggle = () => (pos ? close() : setPos(place()))
   useEffect(() => {
-    if (!open) return
-    const away = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false) }
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    if (!pos) return
+    menu.current?.querySelector<HTMLElement>('[role=menuitem]:not([disabled])')?.focus({ preventScroll: true })
+    // Follow the button when the page scrolls, instead of closing (a phone may still be settling after a swipe).
+    const follow = () => setPos(place())
+    const away = (e: MouseEvent) => { if (!menu.current?.contains(e.target as Node) && !button.current?.contains(e.target as Node)) close() }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { close(); button.current?.focus() } }
     document.addEventListener('mousedown', away)
     document.addEventListener('keydown', esc)
-    return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc) }
-  }, [open])
+    window.addEventListener('scroll', follow, true)
+    window.addEventListener('resize', follow)
+    return () => {
+      document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc)
+      window.removeEventListener('scroll', follow, true); window.removeEventListener('resize', follow)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!pos])
   return (
-    <div ref={ref} className="relative shrink-0">
-      <button type="button" aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="grid size-11 place-items-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground">
+    <>
+      <button ref={button} type="button" aria-label={label} aria-haspopup="menu" aria-expanded={!!pos} onClick={toggle} className="grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground">
         <DotsThree size={24} weight="bold" aria-hidden="true" />
       </button>
-      {open && (
-        <div role="menu" className="absolute right-0 top-full z-20 mt-1 min-w-52 rounded-[var(--radius-lg)] border bg-card p-1 shadow-lg">
+      {pos && createPortal(
+        <div ref={menu} role="menu" aria-label={label} style={pos} className="fixed z-50 min-w-56 rounded-[var(--radius-lg)] border border-[var(--border-strong)] bg-card p-1 shadow-[0_8px_24px_rgb(0_0_0/0.5)]">
           {note && <p className="px-3 py-2 text-xs text-muted-foreground">{note}</p>}
-          {children(() => setOpen(false))}
-        </div>
+          {children(close)}
+        </div>,
+        document.body,
       )}
-    </div>
+    </>
   )
+}
+
+/** Wraps a form that opens on "+ Add": scrolls it into view and puts the cursor in its first field, so it is obvious it opened. */
+function OpensHere({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    el.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    // First field a person can see (custom selects keep a hidden native select for forms; skip it).
+    const fields = el.querySelectorAll<HTMLElement>('input, select, textarea, button[aria-haspopup]')
+    Array.from(fields).find((f) => f.getAttribute('aria-hidden') !== 'true' && f.tabIndex !== -1 && f.offsetParent !== null)?.focus({ preventScroll: true })
+  }, [])
+  return <div ref={ref} className="scroll-mt-24">{children}</div>
 }
 
 function MenuItem({ onClick, danger, disabled, children }: { onClick: () => void; danger?: boolean; disabled?: boolean; children: ReactNode }) {
@@ -274,6 +311,7 @@ function Readers() {
   const on = live.filter((d) => d.status === 'ACTIVE').length
   return (
     <div className="flex flex-col gap-4">
+      {adding && <OpensHere><RegisterForm onDone={() => setAdding(false)} /></OpensHere>}
       <ListCard
         title="Readers"
         subtitle={`${on} on · ${live.length - on} off`}
@@ -282,7 +320,6 @@ function Readers() {
       >
         {live.map((d) => <ReaderRow key={d.id} d={d} />)}
       </ListCard>
-      {adding && <RegisterForm onDone={() => setAdding(false)} />}
       {revoked.length > 0 && (
         <div className="rounded-[var(--radius-lg)] border bg-card px-4 lg:px-6">
           <button type="button" aria-expanded={showRevoked} onClick={() => setShowRevoked((s) => !s)} className="flex h-12 w-full items-center justify-between text-sm font-medium text-muted-foreground">
@@ -320,6 +357,27 @@ function Waiting() {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">Press REGISTER on the reader to take the next person.</p>
+      {adding && (
+        <OpensHere>
+        <form
+          className={`${formCard} flex flex-col gap-3`}
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (person) enqueue.mutate(person, { onSuccess: () => { setPerson(''); setAdding(false) } })
+          }}
+        >
+          <SelectField label="Member (new or lost fingerprint)" value={person} onChange={(e) => setPerson(e.target.value)}>
+            <option value="">Choose…</option>
+            {people.map((id) => <option key={id} value={id}>{nameOf(id)}</option>)}
+          </SelectField>
+          {enqueue.isError && <p role="alert" className="text-sm text-[var(--danger)]">{serverMessage(enqueue.error, "Couldn't add. Try again.")}</p>}
+          <div className="flex flex-wrap gap-2">
+            <button type="submit" disabled={!person || enqueue.isPending} className={primaryBtn}>{enqueue.isPending ? 'Adding…' : 'Add to list'}</button>
+            <button type="button" onClick={() => setAdding(false)} className="h-12 rounded-full px-4 text-sm font-medium text-muted-foreground">Cancel</button>
+          </div>
+        </form>
+        </OpensHere>
+      )}
       <ListCard
         title="Waiting for a fingerprint"
         subtitle={`${queue.data.length} waiting`}
@@ -349,25 +407,6 @@ function Waiting() {
         ))}
       </ListCard>
       {cancel.isError && <p role="alert" className="text-sm text-[var(--danger)]">{serverMessage(cancel.error, "Couldn't cancel. Try again.")}</p>}
-      {adding && (
-        <form
-          className={`${formCard} flex flex-col gap-3`}
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (person) enqueue.mutate(person, { onSuccess: () => { setPerson(''); setAdding(false) } })
-          }}
-        >
-          <SelectField label="Member (new or lost fingerprint)" value={person} onChange={(e) => setPerson(e.target.value)}>
-            <option value="">Choose…</option>
-            {people.map((id) => <option key={id} value={id}>{nameOf(id)}</option>)}
-          </SelectField>
-          {enqueue.isError && <p role="alert" className="text-sm text-[var(--danger)]">{serverMessage(enqueue.error, "Couldn't add. Try again.")}</p>}
-          <div className="flex flex-wrap gap-2">
-            <button type="submit" disabled={!person || enqueue.isPending} className={primaryBtn}>{enqueue.isPending ? 'Adding…' : 'Add to list'}</button>
-            <button type="button" onClick={() => setAdding(false)} className="h-12 rounded-full px-4 text-sm font-medium text-muted-foreground">Cancel</button>
-          </div>
-        </form>
-      )}
     </div>
   )
 }
@@ -434,6 +473,7 @@ function Linked() {
         <MagnifyingGlass size={18} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or ID" aria-label="Search name or ID" className="h-12 w-full rounded-md border border-[var(--border-strong)] bg-background pl-10 pr-3 text-base text-foreground" />
       </label>
+      {adding && <OpensHere><LinkForm onDone={() => setAdding(false)} /></OpensHere>}
       <ListCard
         title="Linked fingerprints"
         subtitle={`${active.length} linked`}
@@ -458,7 +498,7 @@ function Linked() {
                   <p className="truncate text-xs text-[var(--text-faint)]">{m.device_name}</p>
                 </div>
                 <RowMenu label={`More for ${name}`}>
-                  {(close) => <MenuItem danger disabled={revoke.isPending} onClick={() => { close(); revoke.mutate(m.id) }}>Unlink fingerprint</MenuItem>}
+                  {(close) => <MenuItem danger disabled={revoke.isPending} onClick={() => { close(); if (window.confirm(`Unlink fingerprint ${m.device_member_identifier} from ${name}? Their taps will stop working until it is linked again.`)) revoke.mutate(m.id) }}>Unlink fingerprint</MenuItem>}
                 </RowMenu>
               </div>
             </ListRow>
@@ -468,7 +508,6 @@ function Linked() {
       {shown.length > limit && (
         <button type="button" onClick={() => setLimit((l) => l + 100)} className="h-12 w-full rounded-full border border-[var(--border-strong)] text-sm font-medium">Load more</button>
       )}
-      {adding && <LinkForm onDone={() => setAdding(false)} />}
     </div>
   )
 }
