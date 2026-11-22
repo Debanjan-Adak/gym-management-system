@@ -16,9 +16,14 @@
 //   "event_type"       "ENTRY" or "EXIT" to force the direction instead of letting the server decide.
 //   "event_id"         your own UUID for the tap (re-sending the same id is safe).
 //   "sequence_number"  your own counter (whole number, 1 or more).
+//   "date" + "time"    the device clock in India time, e.g. "date":"2026-11-22","time":"18:05:09" (seconds optional).
+//                      Used when "timestamp" is not sent. The device's time is what gets recorded.
 // Aliases: "device_member_identifier" = "user_id", "device_timestamp" = "timestamp".
 //
-// Responses: 200 {ok:true, duplicate, status:"PROCESSED"|"REJECTED", reason, event_type, person}
+// Responses: 200 {ok:true, duplicate, status:"PROCESSED"|"REJECTED", reason, event_type, person,
+//                 multi: 1|0, changes:[{id,name,status:"a"|"b"|"f"|"e"}], removed:[ids]}
+//            "changes" lists ids whose name or status changed since this reader's last call; "multi" is the owner's
+//            "more than one visit a day" switch. Reasons include already_visited_today when multi is 0.
 //            400 invalid body, 401 bad credentials, 403 device disabled,
 //            409 sequence already used by another tap, 422 timestamp out of range, 500 server error.
 // A REJECTED tap (unknown fingerprint, tapped twice within 10 s, ...) is logged and answers 200: do not retry it.
@@ -27,6 +32,8 @@ import { createClient } from 'jsr:@supabase/supabase-js@2'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const ISO_WITH_ZONE = /[zZ]$|[+-]\d{2}:?\d{2}$/
+const DATE = /^\d{4}-\d{2}-\d{2}$/
+const TIME = /^\d{2}:\d{2}(:\d{2})?$/
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
@@ -71,13 +78,19 @@ Deno.serve(async (req) => {
 
   const idRaw = body.user_id ?? body.device_member_identifier
   const userId = typeof idRaw === 'number' && Number.isSafeInteger(idRaw) ? String(idRaw) : idRaw
-  const tsRaw = body.timestamp ?? body.device_timestamp
+  // Device clock as separate date and time (India time, no zone) -> one ISO string.
+  const dateTime =
+    typeof body.date === 'string' && DATE.test(body.date) && typeof body.time === 'string' && TIME.test(body.time)
+      ? `${body.date}T${body.time.length === 5 ? `${body.time}:00` : body.time}+05:30`
+      : undefined
+  const tsRaw = body.timestamp ?? body.device_timestamp ?? dateTime
   const ts = tsRaw === undefined || tsRaw === null ? null : parseTime(tsRaw)
   const { event_id, event_type, sequence_number } = body
 
   const problems: string[] = []
   if (typeof userId !== 'string' || userId.trim().length < 1 || userId.length > 100) problems.push('user_id')
   if (tsRaw !== undefined && tsRaw !== null && !ts) problems.push('timestamp')
+  if ((body.date !== undefined || body.time !== undefined) && !dateTime && body.timestamp === undefined) problems.push('date_time')
   if (event_id !== undefined && event_id !== null && (typeof event_id !== 'string' || !UUID.test(event_id))) problems.push('event_id')
   if (event_type !== undefined && event_type !== null && event_type !== 'ENTRY' && event_type !== 'EXIT') problems.push('event_type')
   if (sequence_number !== undefined && sequence_number !== null && (!Number.isSafeInteger(sequence_number) || (sequence_number as number) < 1)) {
@@ -108,8 +121,14 @@ Deno.serve(async (req) => {
     const map: Record<string, number> = { unauthorized: 401, device_inactive: 403, sequence_conflict: 409, bad_timestamp: 422 }
     return json({ ok: false, error: result.code }, map[result.code ?? ''] ?? 400)
   }
+  // Everything that changed for this reader since its last call (status letters, names) and the multi-entry switch.
+  const { data: sync } = await admin.rpc('device_changes', { p_device_identifier: deviceId, p_credential_hash: await sha256Hex(secret) })
+  const changes = (sync as { ok?: boolean; multi?: number; changes?: unknown[]; removed?: unknown[] } | null) ?? {}
   return json({
     ok: true,
+    multi: changes.multi ?? 1,
+    changes: changes.changes ?? [],
+    removed: changes.removed ?? [],
     duplicate: result.duplicate ?? false,
     status: result.status,
     reason: result.reason ?? null,

@@ -3,12 +3,16 @@
 // Authenticated like the tap endpoint: headers x-device-id and x-device-secret.
 //
 //   GET  /functions/v1/hardware-enrollment
-//        -> 200 { ok:true, id: 23, name: "Asha K", waiting: 2, recycled: false, next_id: 23 }
-//           The next approved person in the queue and the id to enroll their finger as (1 to 999). Asking again
+//   Every 200 reply also carries { multi: 1|0, changes:[{id,name,status:"a"|"b"|"f"|"e"}], removed:[ids] }:
+//   what changed for this reader since its last call, and the owner's "more than one visit a day" switch.
+//
+//   GET  /functions/v1/hardware-enrollment
+//        -> 200 { ok:true, id: 23, name: "Asha K", waiting: 2, recycled: false, next_id: 23, multi, changes, removed }
+//           The next approved person (member or trainer) and the id given to them at approval (0 to 999). Asking again
 //           before confirming returns the same person. id null means nobody is waiting. next_id = id (old firmware).
 //           recycled true means the id belonged to a long-inactive member: delete that template first (always
 //           delete the template at this id before enrolling).
-//        -> 409 no_free_id: all 999 ids are in use and nobody is inactive long enough to free one.
+//        -> 409 no_free_id: all ids are in use and nobody is inactive long enough to free one.
 //
 //   POST /functions/v1/hardware-enrollment      body: { "user_id": 23 }
 //        "I enrolled a finger as ID 23".
@@ -32,6 +36,13 @@ const json = (body: unknown, status = 200) =>
 async function sha256Hex(text: string): Promise<string> {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+/** What changed for this reader since its last call: { multi: 1|0, changes:[{id,name,status}], removed:[ids] }. */
+async function sync(deviceId: string, credential: string) {
+  const { data } = await admin.rpc('device_changes', { p_device_identifier: deviceId, p_credential_hash: credential })
+  const d = (data as { multi?: number; changes?: unknown[]; removed?: unknown[] } | null) ?? {}
+  return { multi: d.multi ?? 1, changes: d.changes ?? [], removed: d.removed ?? [] }
 }
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
@@ -64,7 +75,7 @@ Deno.serve(async (req) => {
     const r = data as { ok: boolean; code?: string; id?: number | null; name?: string | null; waiting?: number; recycled?: boolean }
     if (!r.ok) return json({ ok: false, error: r.code }, STATUS[r.code ?? ''] ?? 400)
     const id = r.id ?? null
-    return json({ ok: true, id, name: r.name ?? null, waiting: r.waiting ?? 0, recycled: r.recycled ?? false, next_id: id })
+    return json({ ok: true, id, name: r.name ?? null, waiting: r.waiting ?? 0, recycled: r.recycled ?? false, next_id: id, ...(await sync(deviceId, credential)) })
   }
 
   let idRaw: unknown
@@ -78,7 +89,7 @@ Deno.serve(async (req) => {
   }
   // "007" and 7 are the same id.
   const id = typeof idRaw === 'number' ? idRaw : typeof idRaw === 'string' && /^\d{1,15}$/.test(idRaw.trim()) ? Number(idRaw.trim()) : NaN
-  if (!Number.isSafeInteger(id) || id < 1) return json({ ok: false, error: 'invalid_fields', fields: ['user_id'] }, 400)
+  if (!Number.isSafeInteger(id) || id < 0) return json({ ok: false, error: 'invalid_fields', fields: ['user_id'] }, 400)
   if (action !== undefined && action !== null && action !== 'cancel') return json({ ok: false, error: 'invalid_fields', fields: ['action'] }, 400)
 
   if (action === 'cancel') {
@@ -94,7 +105,7 @@ Deno.serve(async (req) => {
     }
     const r = data as { ok: boolean; code?: string; status?: string }
     if (!r.ok) return json({ ok: false, error: r.code }, STATUS[r.code ?? ''] ?? 400)
-    return json({ ok: true, status: r.status })
+    return json({ ok: true, status: r.status, ...(await sync(deviceId, credential)) })
   }
 
   const { data, error } = await admin.rpc('confirm_fingerprint_enrollment', {
@@ -108,5 +119,5 @@ Deno.serve(async (req) => {
   }
   const r = data as { ok: boolean; code?: string; status?: string; linked?: boolean }
   if (!r.ok) return json({ ok: false, error: r.code }, STATUS[r.code ?? ''] ?? 400)
-  return json({ ok: true, status: r.status, linked: r.linked ?? false })
+  return json({ ok: true, status: r.status, linked: r.linked ?? false, ...(await sync(deviceId, credential)) })
 })

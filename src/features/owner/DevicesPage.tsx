@@ -1,5 +1,7 @@
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { supabase } from '@/lib/supabase/client'
 import { CaretDown, MagnifyingGlass } from '@phosphor-icons/react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
@@ -487,7 +489,49 @@ function Settings() {
         </p>
       )}
       {set.isError && <p role="alert" className="text-sm text-[var(--danger)]">{serverMessage(set.error, "Couldn't save. Only the owner can change this.")}</p>}
+      <MultipleEntries />
     </div>
+  )
+}
+
+// get_/set_multiple_entries come from migration 20261122100000; until database.types.ts is regenerated
+// (`supabase gen types`), call them through this narrow untyped wrapper.
+const rpc = (fn: string, args?: Record<string, unknown>) =>
+  (supabase.rpc as unknown as (f: string, a?: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>)(fn, args)
+
+/** Owner switch sent to every reader as "multi": 1 lets a person in again the same day, 0 allows one visit a day. */
+function MultipleEntries() {
+  const queryClient = useQueryClient()
+  const current = useQuery({
+    queryKey: ['owner', 'multiple-entries'],
+    queryFn: async () => {
+      const { data, error } = await rpc('get_multiple_entries')
+      if (error) throw error
+      return data !== false
+    },
+  })
+  const set = useMutation({
+    mutationFn: async (allowed: boolean) => {
+      const { error } = await rpc('set_multiple_entries', { p_allowed: allowed })
+      if (error) throw error
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['owner', 'multiple-entries'] }),
+  })
+  if (current.isPending) return <ListSkeleton rows={1} />
+  const on = current.data ?? true
+  return (
+    <>
+      <div className={`${formCard} flex items-center justify-between gap-4`}>
+        <div className="min-w-0">
+          <p className="text-lg font-extrabold leading-tight">More than one visit a day</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {on ? 'On: people can come back the same day.' : 'Off: one visit a day. A second entry the same day is refused.'}
+          </p>
+        </div>
+        <Switch on={on} label={`More than one visit a day is ${on ? 'on' : 'off'}`} disabled={set.isPending} onChange={(next) => set.mutate(next)} />
+      </div>
+      {set.isError && <p role="alert" className="text-sm text-[var(--danger)]">{serverMessage(set.error, "Couldn't save. Only the owner can change this.")}</p>}
+    </>
   )
 }
 

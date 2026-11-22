@@ -276,3 +276,21 @@ node scripts/esp32-mock.mjs
 Type a fingerprint number and press Enter. First time = IN, wait 11 seconds, second time = OUT. Other commands: `tap 7`, `demo 7 8`, `old-entry 7 --hours 13` (shows the 12-hour auto sign-out), `members`, `register`, `cancel 23` and `heartbeat`.
 
 Note: `register` really takes the next person off the queue and links their number. Use it only with a test member.
+
+## v2 (22 Nov 2026): status letters, change lists, one-visit-a-day switch
+
+Base: `https://lwefplxpreykiqqrttul.supabase.co/functions/v1`, headers `x-device-id`, `x-device-secret` on every call.
+
+**Status letters** (members): `a` active, `b` blocked, `f` frozen, `e` expired. A member who has just registered and has no plan yet is `a`. **Trainers** are `a`, or `e` once the owner removes them.
+
+**`multi`**: the owner's "more than one visit a day" switch, `1` allowed / `0` one visit a day. With `0` the server also refuses a second ENTRY on the same (device) date with reason `already_visited_today`.
+
+**Every endpoint returns what changed** for this reader since its last call:
+`"changes": [{ "id": 7, "name": "Asha K", "status": "e" }], "removed": [19], "multi": 1`.
+Apply `changes` to the local DB, delete templates for ids in `removed`.
+
+1. **Boot / full DB**: `GET /hardware-members` returns
+   `{ ok, multi, count, members: [{ id, name, status, in, tlli }], removed }`.
+   `in` is true when the person is inside now; `tlli` is the last login time `"YYYY-MM-DD HH:MM:SS"` (India time) or null. This resets the change list.
+2. **Login (tap)**: `POST /hardware-attendance-events` with `{ "user_id": "7", "date": "2026-11-22", "time": "18:05:09" }` (the device's own clock, India time; seconds optional; `timestamp` still works). Reply: `{ ok, status, reason, event_type, multi, changes, removed }`.
+3. **Registration**: `GET /hardware-enrollment` returns `{ ok, id, name, waiting, multi, changes, removed }`. The id (0 to 999) was given at approval; when all are used, the id of the member whose membership expired longest ago is reused (`recycled: true`, delete that template first). Then `POST /hardware-enrollment {"user_id": 23}` acknowledges; the person moves from the queue to the linked list and their status is `a`. `POST {"user_id": 23, "action": "cancel"}` puts them back in the queue. Members and trainers both register this way.
