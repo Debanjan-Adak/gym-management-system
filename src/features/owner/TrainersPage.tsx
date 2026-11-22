@@ -1,3 +1,5 @@
+import { Plus } from '@phosphor-icons/react'
+import { Link } from 'react-router'
 import { useState } from 'react'
 import { Dropdown } from '@/components/shared/Dropdown'
 import { CompactRow, ListCard, ListRow, RowTag, StatStrip } from '@/components/shared/ListCard'
@@ -183,11 +185,17 @@ export default function TrainersPage() {
   const query = useTrainerStats(Number(period))
   return (
     <>
-      <h1 className="mb-4 text-4xl font-black">Trainers</h1>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h1 className="text-4xl font-black">Trainers</h1>
+        <Link to="/owner/invitations?type=trainer&add=1" aria-label="Add a trainer" className="inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-accent pl-3 pr-4 text-sm font-semibold text-accent-foreground hover:brightness-110 max-[399px]:px-0">
+          <Plus size={18} weight="bold" aria-hidden="true" />
+          <span className="max-[399px]:sr-only">Add trainer</span>
+        </Link>
+      </div>
       <div className="mb-4">
         <Dropdown label="Period" value={period} options={[...PERIODS]} onChange={setPeriod} />
       </div>
-      <QueryList query={query} emptyTitle="No trainers yet" emptyHint="Trainer accounts show up here once they exist.">
+      <QueryList query={query} emptyTitle="No trainers yet" emptyHint="Tap Add trainer to send a trainer their registration link.">
         {(rows) => (
           <div className="flex flex-col gap-[var(--tile-gap)]">
             {rows.map((t) => (

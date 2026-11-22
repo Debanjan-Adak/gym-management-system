@@ -441,10 +441,10 @@ export function useInvitations() {
 export function useCreateInvitation() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (v: { name: string; email: string; phone: string; minutes: number }) => {
+    mutationFn: async (v: { name: string; email: string; phone: string; minutes: number; type?: 'MEMBER' | 'TRAINER' }) => {
       const r = await callFunction<Reply<{ token: string }>>('registration-invitations', {
         asUser: true,
-        body: { registration_type: 'MEMBER', intended_name: v.name, intended_email: v.email, intended_phone: normalizeIndianPhone(v.phone) ?? v.phone, expires_in_minutes: v.minutes },
+        body: { registration_type: v.type ?? 'MEMBER', intended_name: v.name, intended_email: v.email, intended_phone: normalizeIndianPhone(v.phone) ?? v.phone, expires_in_minutes: v.minutes },
       })
       if (!r.data.success || !r.data.data) throw new Error(r.data.error ?? 'failed')
       return r.data.data.token
