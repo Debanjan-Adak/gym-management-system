@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { normalizeIndianPhone } from '@/lib/contact'
 import { supabase } from '@/lib/supabase/client'
 import { callFunction } from '@/lib/supabase/functions'
 import { useRealtimeInvalidate } from '@/lib/supabase/realtime'
@@ -441,13 +440,12 @@ export function useInvitations() {
 export function useCreateInvitation() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (v: { name: string; email: string; phone: string; minutes: number; type?: 'MEMBER' | 'TRAINER' }) => {
-      const r = await callFunction<Reply<{ token: string }>>('registration-invitations', {
-        asUser: true,
-        body: { registration_type: v.type ?? 'MEMBER', intended_name: v.name, intended_email: v.email, intended_phone: normalizeIndianPhone(v.phone) ?? v.phone, expires_in_minutes: v.minutes },
-      })
-      if (!r.data.success || !r.data.data) throw new Error(r.data.error ?? 'failed')
-      return r.data.data.token
+    // No name or contact: the person types those on the link (create_open_invitation, migration 20261122130000).
+    mutationFn: async (v: { minutes: number; type?: 'MEMBER' | 'TRAINER' }) => {
+      const call = supabase.rpc as unknown as (fn: string, a: Record<string, unknown>) => Promise<{ data: { token?: string } | null; error: { message: string } | null }>
+      const { data, error } = await call('create_open_invitation', { p_type: v.type ?? 'MEMBER', p_minutes: v.minutes })
+      if (error || !data?.token) throw new Error(error?.message ?? 'failed')
+      return data.token
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['owner', 'invitations'] }),
   })

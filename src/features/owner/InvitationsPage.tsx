@@ -1,12 +1,9 @@
-import { zodResolver } from '@hookform/resolvers/zod'
 import { Copy } from '@phosphor-icons/react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useLocation, useSearchParams } from 'react-router'
 import { FilterTabs } from '@/components/shared/FilterTabs'
-import { useForm } from 'react-hook-form'
-import { z } from 'zod'
-import { Field, primaryBtn, SelectField } from '@/components/shared/Field'
+import { primaryBtn, SelectField } from '@/components/shared/Field'
 import { CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { AddAction, EmptyAdd } from '@/components/shared/ListToolbar'
 import { OpensHere } from '@/components/shared/OpensHere'
@@ -15,15 +12,6 @@ import { appUrl } from '@/lib/app-url'
 import { shortDate, shortTime } from '@/lib/short'
 import { useCreateInvitation, useInvitations } from './api'
 
-const schema = z
-  .object({
-    name: z.string().trim().min(2, 'Enter the name').max(100),
-    email: z.string().trim().refine((v) => v === '' || z.email().safeParse(v).success, 'Enter a valid email'),
-    phone: z.string().trim().max(20),
-    minutes: z.string(),
-  })
-  .refine((v) => v.email !== '' || v.phone !== '', { path: ['email'], message: 'Enter an email or a phone number' })
-type Values = z.infer<typeof schema>
 
 const EXPIRY = [
   { v: '60', l: '1 hour' },
@@ -38,19 +26,21 @@ export default function InvitationsPage() {
   const [link, setLink] = useState<{ url: string; name: string } | null>(null)
   const [copied, setCopied] = useState(false)
   const [params] = useSearchParams()
-  const [type, setType] = useState<'MEMBER' | 'TRAINER'>(params.get('type') === 'trainer' ? 'TRAINER' : 'MEMBER')
+  // Only the owner may invite a trainer; the front desk invites members.
+  const canInviteTrainer = !useLocation().pathname.startsWith('/reception')
+  const [type, setType] = useState<'MEMBER' | 'TRAINER'>(params.get('type') === 'trainer' && canInviteTrainer ? 'TRAINER' : 'MEMBER')
   const [adding, setAdding] = useState(params.get('add') === '1')
-  const { register, handleSubmit, reset, formState } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { minutes: '1440' } })
+  const [minutes, setMinutes] = useState('1440')
 
-  const onSubmit = (v: Values) =>
+  // The person enters their own name and contact on the link; staff only choose member/trainer and how long it lasts.
+  const onCreate = () =>
     create.mutate(
-      { name: v.name, email: v.email, phone: v.phone, minutes: Number(v.minutes), type },
+      { type, minutes: Number(minutes) },
       {
         onSuccess: (token) => {
-          setLink({ url: `${appUrl}/register/${token}`, name: v.name })
+          setLink({ url: `${appUrl}/register/${token}`, name: type === 'TRAINER' ? 'a trainer' : 'a member' })
           setCopied(false)
           setAdding(false)
-          reset({ name: '', email: '', phone: '', minutes: v.minutes })
         },
       },
     )
@@ -61,22 +51,21 @@ export default function InvitationsPage() {
 
       {adding && (
       <OpensHere>
-      <form onSubmit={handleSubmit(onSubmit)} className="mb-4 flex flex-col gap-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:max-w-xl" noValidate>
+      <form onSubmit={(e) => { e.preventDefault(); onCreate() }} className="mb-4 flex flex-col gap-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:max-w-xl" noValidate>
+        {canInviteTrainer && (
         <div className="flex flex-col gap-1.5">
           <span className="text-sm text-muted-foreground">Joining as</span>
           <FilterTabs label="Joining as" value={type} onChange={setType} tabs={[{ id: 'MEMBER', label: 'Member' }, { id: 'TRAINER', label: 'Trainer' }]} />
           {type === 'TRAINER' && <p className="text-xs text-muted-foreground">Only the owner can approve a trainer. Their fingerprint is added like a member's.</p>}
         </div>
-        <Field label={type === 'TRAINER' ? 'Trainer name' : 'Member name'} error={formState.errors.name?.message} {...register('name')} />
-        <Field label="Email" type="email" inputMode="email" error={formState.errors.email?.message} {...register('email')} />
-        <Field label="Phone (optional)" type="tel" inputMode="tel" {...register('phone')} />
-        <SelectField label="Link works for" {...register('minutes')}>
+        )}
+        <SelectField label="Link works for" value={minutes} onChange={(e) => setMinutes(e.target.value)}>
           {EXPIRY.map((e) => (
             <option key={e.v} value={e.v}>{e.l}</option>
           ))}
         </SelectField>
         {create.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't create the invitation. Try again.</p>}
-        <button type="submit" disabled={create.isPending} className={primaryBtn}>{create.isPending ? 'Creating…' : 'Create invitation'}</button>
+        <button type="submit" disabled={create.isPending} className={primaryBtn}>{create.isPending ? 'Creating…' : 'Create link'}</button>
         <button type="button" onClick={() => setAdding(false)} className="h-12 rounded-full border px-5 text-sm font-medium hover:bg-foreground/10">Cancel</button>
       </form>
       </OpensHere>
@@ -84,8 +73,8 @@ export default function InvitationsPage() {
 
       {link && (
         <section role="status" className="mb-4 rounded-[var(--radius-lg)] bg-tile-paper p-5 text-tile-paper-fg">
-          <p className="font-semibold">Invitation for {link.name}</p>
-          <p className="mt-1 text-sm">Shown once. Share the link or let them scan the code.</p>
+          <p className="font-semibold">Link for {link.name}</p>
+          <p className="mt-1 text-sm">Shown once. They scan the code or open the link and fill in their own details.</p>
           <div className="mt-3 flex justify-center rounded-md bg-white p-3">
             <QRCodeSVG value={link.url} size={176} />
           </div>
