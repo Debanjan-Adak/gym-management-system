@@ -89,15 +89,20 @@ export function SideNav({
 
       <div className="relative mt-2">
         {open && (
-          <div role="menu" aria-label="More" className="absolute bottom-full left-0 mb-2 w-[220px] rounded-2xl border bg-card p-2 shadow-[0_8px_32px_rgb(0_0_0/0.45)]">
+          // Long lists (the owner has ~18 pages) go into two columns and never grow past the window; they scroll if needed.
+          <div
+            role="menu"
+            aria-label="More"
+            className={`absolute bottom-full left-0 mb-2 max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain rounded-2xl border bg-card p-2 shadow-[0_8px_32px_rgb(0_0_0/0.45)] ${more.length > 8 ? 'grid w-[460px] grid-cols-2 gap-x-1' : 'w-[220px]'}`}
+          >
             {more.map(({ to, label: text, Icon }) => (
-              <NavLink key={to} to={to} role="menuitem" className="flex h-12 items-center gap-3 rounded-lg px-3 text-sm hover:bg-foreground/10">
-                <Icon size={22} aria-hidden="true" />
-                {text}
+              <NavLink key={to} to={to} role="menuitem" className={`flex items-center gap-3 rounded-lg px-3 text-sm hover:bg-foreground/10 ${more.length > 8 ? 'h-10' : 'h-12'}`}>
+                <Icon size={20} aria-hidden="true" className="shrink-0" />
+                <span className="truncate">{text}</span>
               </NavLink>
             ))}
-            <div className="my-1 border-t" />
-            <button type="button" role="menuitem" onClick={onSignOut} className="flex h-12 w-full items-center gap-3 rounded-lg px-3 text-left text-sm hover:bg-foreground/10">
+            <div className="col-span-2 my-1 border-t" />
+            <button type="button" role="menuitem" onClick={onSignOut} className="col-span-2 flex h-12 w-full items-center gap-3 rounded-lg px-3 text-left text-sm hover:bg-foreground/10">
               <SignOut size={22} aria-hidden="true" />
               Log out
             </button>
