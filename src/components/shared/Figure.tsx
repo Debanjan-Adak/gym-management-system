@@ -15,7 +15,10 @@ export function DotUnits({ text }: { text: string }) {
 /** `unit`: the word or fraction after a number ("days left", "pm", "/ 30"), one style everywhere: dot font at 0.4 of the
  *  number, counted into the width so the pair always fits. */
 /** `unitBelow`: on phones the unit goes under the number, so a half-width tile gives the digits its full width. */
-export function Figure({ value, suffix, unit, unitBelow, fit, loading, hero, reserve }: { value: string; suffix?: ReactNode; unit?: string; unitBelow?: boolean; fit?: string; loading?: boolean; hero?: boolean; reserve?: number }) {
+/** `fitEm`: the width (number + unit, in em) of the widest value in a row of tiles, so neighbours get one size. */
+/** `top`: the number zone sits right under the label instead of sinking to the footer, so tiles with different
+ *  footers (buttons vs. text) still put their numbers on one line. */
+export function Figure({ value, suffix, unit, unitBelow, fit, fitEm, loading, hero, reserve, top }: { value: string; suffix?: ReactNode; unit?: string; unitBelow?: boolean; fit?: string; fitEm?: number; loading?: boolean; hero?: boolean; reserve?: number; top?: boolean }) {
   const zone = useRef<HTMLDivElement>(null)
   const text = useRef<HTMLParagraphElement>(null)
   const previous = useRef(value)
@@ -50,10 +53,10 @@ export function Figure({ value, suffix, unit, unitBelow, fit, loading, hero, res
         // (a row holding a count and a clock time uses the time's width for both, so they match).
         const ems = (t: string) => [...t].reduce((w, c) => w + (c === ':' || c === '.' ? 0.3 : 0.62), 0.05)
         // A unit is 0.4em per size step: 0.12em gap plus 0.25em a character (in a fitted row, assume at least 4 characters).
-        const unitEms = unit && !(unitBelow && window.innerWidth < 1024) ? 0.12 + Math.max(unit.length, fit ? 4 : 0) * 0.25 : 0
-        const room = (el.clientWidth - (reserve ?? (suffix ? (hero ? 120 : 32) : 0))) / (Math.max(ems(value), fit ? ems(fit) : 0) + unitEms)
+        const unitEms = unit && !(unitBelow && window.innerWidth < 1024) ? 0.12 + unit.length * 0.25 : 0
+        const room = (el.clientWidth - (reserve ?? (suffix ? (hero ? 120 : 32) : 0))) / Math.max(ems(value) + unitEms, fit ? ems(fit) + unitEms : 0, fitEm ?? 0)
         // Counts never go below 64px on their own; a clock time, or a count sized with a row (`fit`), may go to 40px.
-        setSize(Math.max(value.includes(':') || fit ? 40 : 64, Math.min(cap, Math.floor(room))))
+        setSize(Math.max(value.includes(':') || fit || fitEm ? 32 : 64, Math.min(cap, Math.floor(room))))
         return
       }
       // Money: shrinks to fit its tile, never below 40px.
@@ -66,9 +69,9 @@ export function Figure({ value, suffix, unit, unitBelow, fit, loading, hero, res
     const ro = new ResizeObserver(measure)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [value, suffix, unit, unitBelow, fit, hero, reserve])
+  }, [value, suffix, unit, unitBelow, fit, fitEm, hero, reserve])
   return (
-    <div ref={zone} className={`mt-auto flex items-end pt-4 ${hero ? 'min-h-[5.5rem]' : 'h-[5.5rem] lg:h-[7rem]'}`}>
+    <div ref={zone} className={`${top ? '' : 'mt-auto'} flex items-end pt-4 ${hero ? 'min-h-[5.5rem]' : 'h-[5.5rem] lg:h-[7rem]'}`}>
       {loading ? <Block className="h-12 w-24 rounded-[var(--radius-md)] lg:h-16 lg:w-32" /> : (
       <p ref={text} className="dot-num whitespace-nowrap" style={{ fontSize: `${size / 16}rem` }}>
         {value === '–' ? <span className="missing">–</span> : value.startsWith('₹') ? <><span className="rupee">₹</span>{value.slice(1)}</> : /[a-z]/.test(value) ? <DotUnits text={value} /> : value}
@@ -79,3 +82,6 @@ export function Figure({ value, suffix, unit, unitBelow, fit, loading, hero, res
     </div>
   )
 }
+
+/** The gym count and the arrival time sit side by side: both are sized for "6:00 am" (2.21em + 0.62em unit). */
+export const ROW_EM = 2.85

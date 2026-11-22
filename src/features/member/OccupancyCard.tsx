@@ -2,7 +2,7 @@ import { ArrowClockwise } from '@phosphor-icons/react'
 import { useIsFetching, useQueryClient } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { LEVELS, levelFill, occupancyLevel } from '@/lib/occupancy'
-import { Figure } from '@/components/shared/Figure'
+import { Figure, ROW_EM } from '@/components/shared/Figure'
 import { TILE, TILE_LABEL, TILE_NOTE, TileFoot } from '@/components/shared/StatTile'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useGymCapacity, useOccupancy, useTrainersPresent } from './api'
@@ -32,7 +32,7 @@ function ReloadButton() {
 function Head({ className = '' }: { className?: string }) {
   return (
     <div className="flex items-start justify-between gap-2">
-      <p className={`text-base font-extrabold ${className}`}>In the gym now</p>
+      <p className={`text-base font-extrabold ${className}`}>In the gym</p>
       <ReloadButton />
     </div>
   )
@@ -65,10 +65,10 @@ export function OccupancyCard() {
     return (
       <section className={TILE} aria-live="polite">
         <div className="flex h-6 items-center justify-between gap-2">
-          <p className={TILE_LABEL}>In the gym now</p>
+          <p className={TILE_LABEL}>In the gym</p>
           <ReloadButton />
         </div>
-        <Figure value={String(data.current_occupancy)} fit="0:00" unitBelow />
+        <Figure value={String(data.current_occupancy)} fitEm={ROW_EM} top />
         <TileFoot><p className={TILE_NOTE}>{trainerLine}{updated}</p></TileFoot>
       </section>
     )
@@ -87,10 +87,10 @@ export function OccupancyTile({ count, capacity, footer, action }: { count: numb
       style={{ backgroundColor: levelFill(level.key) }}
     >
       <div className="flex h-6 items-center justify-between gap-2">
-        <p className={`${TILE_LABEL} opacity-90`}>In the gym now</p>
+        <p className={`${TILE_LABEL} opacity-90`}>In the gym</p>
         {action && <div className="-my-2 -mr-2">{action}</div>}
       </div>
-      <Figure value={String(count)} fit="0:00" unitBelow unit={`/ ${capacity}`} />
+      <Figure value={String(count)} fitEm={ROW_EM} top unit={`/ ${capacity}`} />
       <TileFoot>
         <p className="text-xl font-extrabold">{level.label}</p>
         <div className="mt-2 grid grid-cols-4 gap-1" role="img" aria-label={`Busy level ${level.step} of 4`}>

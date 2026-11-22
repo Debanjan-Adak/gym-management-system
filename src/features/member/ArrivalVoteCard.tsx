@@ -1,4 +1,4 @@
-import { Figure } from '@/components/shared/Figure'
+import { Figure, ROW_EM } from '@/components/shared/Figure'
 import { TILE_LABEL } from '@/components/shared/StatTile'
 import { CaretDown } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
@@ -50,13 +50,12 @@ export function TimeSelect({ value, onChange }: { value: string; onChange: (v: s
         aria-expanded={open}
         aria-label={`Expected arrival time, ${shown.clock} ${shown.meridiem}`}
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-end gap-2 text-left"
+        className="relative block w-full text-left"
       >
-        {/* Same number zone as every tile; the caret says it can be changed. */}
-        <span className="min-w-0 flex-1">
-          <Figure fit="0:00" unitBelow value={shown.clock.replace(/^0/, '')} unit={shown.meridiem.toLowerCase()} />
-        </span>
-        <CaretDown size={20} weight="bold" aria-hidden="true" className={`mb-1 shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+        {/* Same number zone as every tile, full width; the caret sits in the empty top-right corner of that zone
+            (where the gym tile has its refresh button), so it never takes width from the time. */}
+        <Figure fitEm={ROW_EM} top value={shown.clock.replace(/^0/, '')} unit={shown.meridiem.toLowerCase()} />
+        <CaretDown size={20} weight="bold" aria-hidden="true" className={`absolute right-0 top-1 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
         <ul role="listbox" aria-label="Arrival time" className="menu-in absolute inset-x-0 top-full z-20 mt-2 max-h-52 overflow-y-auto rounded-2xl border border-white/10 bg-black p-2 shadow-[0_12px_32px_rgb(0_0_0/0.5)]">
@@ -101,13 +100,13 @@ export function ArrivalVoteCard() {
 
   return (
     <section className="tile-hero flex flex-col rounded-[var(--radius-lg)] bg-accent p-4 text-accent-foreground lg:p-5">
-      <p className={TILE_LABEL}>{planned ? "You're coming today" : 'Coming today?'}</p>
+      <p className={TILE_LABEL}>{planned ? "You're coming" : 'Coming today?'}</p>
 
       {planned && !editing ? (
         <>
           {/* Same anatomy as every tile: the time sits in the shared number zone, "pm" small beside it in the dot font. */}
           <Figure
-            fit="0:00" unitBelow
+            fitEm={ROW_EM} top
             value={display(hhmmFmt.format(new Date(vote.expected_at))).clock.replace(/^0/, '')}
             unit={display(hhmmFmt.format(new Date(vote.expected_at))).meridiem.toLowerCase()}
           />
