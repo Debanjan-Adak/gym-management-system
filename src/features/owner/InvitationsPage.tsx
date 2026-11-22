@@ -106,7 +106,7 @@ export default function InvitationsPage() {
               {rows.map((i) => (
                 <CompactRow
                   key={i.id}
-                  title={i.intended_name}
+                  title={i.intended_name.trim() || (i.registration_type === 'TRAINER' ? 'Trainer invite' : 'Member invite')}
                   tag={<RowTag tone={i.status === 'REDEEMED' ? 'good' : i.status === 'REVOKED' ? 'warn' : 'neutral'}>{STATUS[i.status] ?? i.status}</RowTag>}
                   meta={`${i.registration_type === 'TRAINER' ? 'Trainer · ' : ''}${i.status === 'ACTIVE' ? 'Expires' : 'Expired'} ${shortDate(i.expires_at)}, ${shortTime(i.expires_at)}`}
                 />

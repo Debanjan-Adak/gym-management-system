@@ -442,7 +442,7 @@ export function useCreateInvitation() {
   return useMutation({
     // No name or contact: the person types those on the link (create_open_invitation, migration 20261122130000).
     mutationFn: async (v: { minutes: number; type?: 'MEMBER' | 'TRAINER' }) => {
-      const call = supabase.rpc as unknown as (fn: string, a: Record<string, unknown>) => Promise<{ data: { token?: string } | null; error: { message: string } | null }>
+      const call = supabase.rpc.bind(supabase) as unknown as (fn: string, a: Record<string, unknown>) => Promise<{ data: { token?: string } | null; error: { message: string } | null }>
       const { data, error } = await call('create_open_invitation', { p_type: v.type ?? 'MEMBER', p_minutes: v.minutes })
       if (error || !data?.token) throw new Error(error?.message ?? 'failed')
       return data.token

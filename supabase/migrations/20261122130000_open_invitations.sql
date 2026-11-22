@@ -31,3 +31,15 @@ end;
 $$;
 revoke all on function public.create_open_invitation(public.registration_type, integer) from public, anon;
 grant execute on function public.create_open_invitation(public.registration_type, integer) to authenticated;
+
+-- No placeholder name: the person's name comes only from what they type on the link.
+alter table public.registration_invitations drop constraint if exists invitation_name_not_empty;
+update public.registration_invitations set intended_name = '' where intended_name in ('Member invite', 'Trainer invite') and status = 'ACTIVE';
+do $do$
+declare d text;
+begin
+  d := pg_get_functiondef('public.create_open_invitation(public.registration_type,integer)'::regprocedure);
+  d := replace(d, $a$case when p_type = 'TRAINER' then 'Trainer invite' else 'Member invite' end$a$, $b$''$b$);
+  execute d;
+end
+$do$;

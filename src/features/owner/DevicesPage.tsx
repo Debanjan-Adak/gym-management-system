@@ -497,7 +497,7 @@ function Settings() {
 // get_/set_multiple_entries come from migration 20261122100000; until database.types.ts is regenerated
 // (`supabase gen types`), call them through this narrow untyped wrapper.
 const rpc = (fn: string, args?: Record<string, unknown>) =>
-  (supabase.rpc as unknown as (f: string, a?: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>)(fn, args)
+  (supabase.rpc.bind(supabase) as unknown as (f: string, a?: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>)(fn, args)
 
 /** Owner switch sent to every reader as "multi": 1 lets a person in again the same day, 0 allows one visit a day. */
 function MultipleEntries() {

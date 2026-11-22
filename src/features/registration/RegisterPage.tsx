@@ -17,24 +17,32 @@ const schema = z.object({
   email: z.email('Enter a valid email'),
   phone: z.string().trim().refine((v) => normalizeIndianPhone(v) !== null, 'Enter your 10-digit mobile number'),
   date_of_birth: z.string().refine((v) => v === '' || (/^\d{4}-\d{2}-\d{2}$/.test(v) && v > '1900-01-01' && v <= new Date().toISOString().slice(0, 10)), 'Enter a real date of birth'),
+  // Trainer links only (checked below for trainers).
+  experience_years: z.string(),
+  specializations: z.string().max(300),
+  qualifications: z.string().max(500),
+  bio: z.string().max(600),
 })
 type Values = z.infer<typeof schema>
 
-// The fingerprint ID is given by the reader after approval, so the form no longer asks for one.
+/** "Strength, Yoga , cardio" -> ["Strength", "Yoga", "cardio"] */
+const list = (s: string) => s.split(/[,\n]/).map((x) => x.trim()).filter(Boolean).slice(0, 20)
+
+// The fingerprint ID is given by the reader after approval, so the form never asks for one.
 function FingerprintTile() {
   return (
     <section className="rounded-[var(--radius-lg)] bg-tile-paper p-5 text-tile-paper-fg">
       <p className="text-sm opacity-70">Your fingerprint</p>
-      <p className="mt-1 text-base">Press REGISTER on the reader after the front desk approves you.</p>
+      <p className="mt-1 text-base">After the gym approves you, put your finger on the reader at the front desk. Your account is made then.</p>
     </section>
   )
 }
 
-/** Public registration form, opened from an invitation link or QR code. No account is created here: staff review it first. */
+/** Public sign-up, opened from an invitation link or QR code. A member link shows the member form, a trainer link the
+ *  trainer application. Nobody types these details for them: the person fills them in here. */
 export default function RegisterPage() {
   const { token = '' } = useParams()
 
-  // The form opens and validates the invitation.
   const setup = useQuery({
     queryKey: ['register', token],
     retry: false,
@@ -45,6 +53,7 @@ export default function RegisterPage() {
       return { invite: valid.data.data }
     },
   })
+  const trainer = setup.data?.invite.registration_type === 'TRAINER'
 
   const submit = useMutation({
     mutationFn: async (v: Values) => {
@@ -52,18 +61,40 @@ export default function RegisterPage() {
         body: {
           token, full_name: v.full_name, email: v.email, phone: normalizeIndianPhone(v.phone),
           form_data: v.date_of_birth ? { date_of_birth: v.date_of_birth } : {},
+          trainer_details: trainer
+            ? {
+                experience_years: v.experience_years.trim(),
+                specializations: list(v.specializations),
+                qualifications: list(v.qualifications),
+                bio: v.bio.trim(),
+              }
+            : null,
         },
       })
       if (!r.data.success) throw new Error(r.data.error ?? 'failed')
     },
   })
 
-  const { register, handleSubmit, formState } = useForm<Values>({
+  const { register, handleSubmit, formState, setError } = useForm<Values>({
     resolver: zodResolver(schema),
     values: setup.data
-      ? { full_name: setup.data.invite.intended_name, email: setup.data.invite.intended_email ?? '', phone: setup.data.invite.intended_phone?.replace(/^\+91/, '') ?? '', date_of_birth: '' }
+      ? {
+          // Only real names and contacts staff may have typed; never a placeholder label.
+          full_name: /^(member|trainer) invite$/i.test(setup.data.invite.intended_name.trim()) ? '' : setup.data.invite.intended_name,
+          email: setup.data.invite.intended_email ?? '',
+          phone: setup.data.invite.intended_phone?.replace(/^\+91/, '') ?? '',
+          date_of_birth: '', experience_years: '', specializations: '', qualifications: '', bio: '',
+        }
       : undefined,
   })
+
+  const onSubmit = (v: Values) => {
+    if (trainer) {
+      if (!/^\d{1,2}$/.test(v.experience_years.trim())) return setError('experience_years', { message: 'Enter your years of experience (0 to 99)' })
+      if (list(v.specializations).length === 0) return setError('specializations', { message: 'Write at least one, e.g. Strength, Weight loss' })
+    }
+    submit.mutate(v)
+  }
 
   if (setup.isPending) return <FullScreenSpinner />
   if (setup.isError) {
@@ -73,15 +104,15 @@ export default function RegisterPage() {
       </FullScreenMessage>
     )
   }
-  if (setup.data.invite.registration_type !== 'MEMBER') {
-    return <FullScreenMessage title="Not available here"><p className="text-muted-foreground">Trainer sign-up is handled by the gym owner.</p></FullScreenMessage>
-  }
 
   if (submit.isSuccess) {
     return (
       <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 px-4 py-8">
         <h1 className="text-4xl font-black">Submitted</h1>
-        <p className="text-muted-foreground">The gym will review your details. You will get an email to set your password once you are approved.</p>
+        <p className="text-muted-foreground">
+          {trainer ? 'The owner will review your application.' : 'The gym will review your details.'} Once approved, register your fingerprint at the front desk.
+          You will then get an email to set your password.
+        </p>
         <FingerprintTile />
       </main>
     )
@@ -89,15 +120,32 @@ export default function RegisterPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 py-8">
-      <h1 className="text-4xl font-black">Join the gym</h1>
+      <div>
+        <p className="text-sm font-semibold text-muted-foreground">{trainer ? 'Trainer application' : 'New member'}</p>
+        <h1 className="text-4xl font-black">{trainer ? 'Apply as a trainer' : 'Join the gym'}</h1>
+      </div>
       <FingerprintTile />
-      <form onSubmit={handleSubmit((v) => submit.mutate(v))} className="flex flex-col gap-4" noValidate>
+      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
         <Field label="Full name" autoComplete="name" error={formState.errors.full_name?.message} {...register('full_name')} />
         <Field label="Email" type="email" inputMode="email" autoComplete="email" error={formState.errors.email?.message} {...register('email')} />
         <Field label="Mobile number" type="tel" inputMode="tel" autoComplete="tel" placeholder="10 digits" error={formState.errors.phone?.message} {...register('phone')} />
         <Field label="Date of birth (optional)" type="date" error={formState.errors.date_of_birth?.message} {...register('date_of_birth')} />
+
+        {trainer && (
+          <>
+            <h2 className="mt-2 text-lg font-extrabold">About your training</h2>
+            <Field label="Years of experience" type="number" inputMode="numeric" min={0} max={99} error={formState.errors.experience_years?.message} {...register('experience_years')} />
+            <Field label="What you train" placeholder="e.g. Strength, Weight loss, Yoga" error={formState.errors.specializations?.message} {...register('specializations')} />
+            <Field label="Certificates and courses (optional)" placeholder="e.g. ACE Personal Trainer, First aid" error={formState.errors.qualifications?.message} {...register('qualifications')} />
+            <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+              About you (optional)
+              <textarea rows={4} maxLength={600} className="rounded-md border border-[var(--border-strong)] bg-background p-3 text-base text-foreground" {...register('bio')} />
+            </label>
+          </>
+        )}
+
         {submit.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't submit. Check your details and try again.</p>}
-        <button type="submit" disabled={submit.isPending} className={primaryBtn}>{submit.isPending ? 'Sending…' : 'Submit'}</button>
+        <button type="submit" disabled={submit.isPending} className={primaryBtn}>{submit.isPending ? 'Sending…' : trainer ? 'Send application' : 'Submit'}</button>
       </form>
     </main>
   )
