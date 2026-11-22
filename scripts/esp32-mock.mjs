@@ -14,7 +14,7 @@
 //   tap <id> [--time ISO] [--type ENTRY|EXIT]   send one tap
 //   demo <id> <id> ...              each person taps in, then out
 //   old-entry <id> [--hours 13]     tap IN as if it happened N hours ago (to see the 12-hour auto-exit)
-//   members                         download the full member list (ids, names, access)
+//   members                         download the full member list (id, status a/b/f/e, inside, last tap)
 //   register                        press REGISTER: take the next person from the queue, pretend to enroll, confirm.
 //                                   This really links the id. Use it only with a test member.
 //   next                            press REGISTER but stop before enrolling (the claim stays for 10 minutes)
@@ -66,7 +66,7 @@ function describe({ http, data }) {
   if (http === 0) return `no connection (${data.error}). A real device would keep the tap and retry.`
   if (data.ok && data.status === 'PROCESSED') {
     const dir = data.event_type === 'ENTRY' ? 'IN  ✓' : 'OUT ✓'
-    return `${dir}${data.person === 'TRAINER' ? ' (trainer)' : ''}${data.duplicate ? '  (already received)' : ''}`
+    return `${dir}${data.person === 'TRAINER' ? ' (trainer)' : ''}${data.duplicate ? '  (already received)' : ''}  changes=${JSON.stringify(data.changes ?? [])} multi=${data.multi}`
   }
   if (data.ok) return `REJECTED: ${data.reason}${data.duplicate ? ' (already received)' : ''}`
   return `ERROR ${http}: ${data.error}${data.fields ? ' ' + data.fields.join(',') : ''}`
@@ -75,6 +75,12 @@ function describe({ http, data }) {
 async function tap(userId, { time, type } = {}) {
   const body = { user_id: String(userId) }
   if (time) body.timestamp = time
+  else {
+    // Like the real reader: the device clock in India time.
+    const ist = new Date(Date.now() + 5.5 * 3_600_000).toISOString()
+    body.date = ist.slice(0, 10)
+    body.time = ist.slice(11, 19)
+  }
   if (type) body.event_type = type
   const r = await send('hardware-attendance-events', body)
   console.log(`[${clock()}] tap user=${userId} -> HTTP ${r.http}  ${describe(r)}`)
@@ -103,9 +109,9 @@ async function main() {
   } else if (cmd === 'members') {
     const r = await send('hardware-members', undefined, 'GET')
     if (!r.data.ok) return console.log(`[${clock()}] members -> HTTP ${r.http} ${JSON.stringify(r.data)}`)
-    console.log(`[${clock()}] members -> ${r.data.count} linked, enforcement ${r.data.enforce_membership_expiry ? 'ON' : 'off'}`)
-    for (const m of r.data.members) console.log(`  ${String(m.id).padStart(3)}  ${m.access ? 'open  ' : 'CLOSED'}  ${m.status.padEnd(8)} ${m.name}`)
-    if (r.data.remove.length) console.log(`  remove from reader: ${r.data.remove.join(', ')}`)
+    console.log(`[${clock()}] members -> ${r.data.count} linked, more than one visit a day: ${r.data.multi ? 'yes (1)' : 'no (0)'}`)
+    for (const m of r.data.members) console.log(`  ${String(m.id).padStart(3)}  ${m.status}  ${m.in ? 'IN ' : '   '} ${m.name.padEnd(24)} ${m.tlli ?? ''}`)
+    if (r.data.removed?.length) console.log(`  delete from reader: ${r.data.removed.join(', ')}`)
   } else if (cmd === 'register') {
     const claim = await send('hardware-enrollment', undefined, 'GET')
     console.log(`[${clock()}] REGISTER -> HTTP ${claim.http} ${JSON.stringify(claim.data)}`)

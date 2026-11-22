@@ -1,296 +1,652 @@
-# Fingerprint door: guide for the device developer
+# Fingerprint door: complete guide
 
-You are building the part that runs on the **ESP32** at the gym door.
-
-**Your job in one sentence:** when the fingerprint reader recognises a finger, send **one web request** to our server saying *"person 7 just tapped"*. That is all. Our server does the rest.
+Everything needed to build, set up and test the fingerprint reader at the gym door. It covers the hardware, the four server endpoints, Postman and PowerShell commands, the ESP32 code and a test checklist.
 
 ```
-Finger → Fingerprint reader → ESP32 → (Wi-Fi) → our server → the gym app
-                              you build this
+Finger -> fingerprint sensor -> ESP32 -> Wi-Fi (HTTPS) -> Supabase Edge Functions -> database -> gym app
+          stores templates       you build this               already built and deployed
 ```
 
-You do **not** need to decide IN or OUT, keep counters, make IDs, or store fingerprints. The first tap of a person is their IN, the next tap is their OUT. The server works that out.
+The reader is simple:
+
+- It keeps the fingerprints and a small local list: id, name and status.
+- On a match it sends the **id plus its own date and time**.
+- On REGISTER it asks the server which id to use, stores the finger there and confirms.
+- **The server decides** IN or OUT, who may enter, and which id a new person gets.
+
+Files in this folder:
+
+| File | What it is |
+|---|---|
+| `README.md` | This guide |
+| `esp32_example.ino` | ESP32 sketch covering the whole flow (Adafruit fingerprint library, offline queue, local DB). **Not yet run on a real board.** |
+| `gym-door.postman_collection.json` | Postman collection with all calls (import it, section 12) |
+| `../scripts/esp32-mock.mjs` | A pretend reader that runs on a computer with Node (section 14) |
 
 ---
 
-## 1. What you need from the gym owner
+## Contents
 
-Ask the owner for these three things (they register the device in the app: *More → Attendance and devices → Devices*):
+1. [Quick reference](#1-quick-reference)
+2. [What the owner gives you](#2-what-the-owner-gives-you)
+3. [Status letters, `multi`, `changes`, `removed`](#3-status-letters-multi-changes-removed)
+4. [Endpoint 1: member list (boot)](#4-endpoint-1-member-list-boot)
+5. [Endpoint 2: tap (finger matched)](#5-endpoint-2-tap-finger-matched)
+6. [Endpoint 3: REGISTER (enroll a new finger)](#6-endpoint-3-register-enroll-a-new-finger)
+7. [Endpoint 4: heartbeat](#7-endpoint-4-heartbeat)
+8. [The whole registration journey](#8-the-whole-registration-journey)
+9. [Hardware setup](#9-hardware-setup)
+10. [ESP32 software setup](#10-esp32-software-setup)
+11. [Offline, retries and the clock](#11-offline-retries-and-the-clock)
+12. [Postman](#12-postman)
+13. [PowerShell and curl](#13-powershell-and-curl)
+14. [Pretend device (no hardware)](#14-pretend-device-no-hardware)
+15. [Test checklist](#15-test-checklist)
+16. [Troubleshooting](#16-troubleshooting)
+17. [Security](#17-security)
+18. [Where things live (for developers)](#18-where-things-live-for-developers)
+
+---
+
+## 1. Quick reference
+
+Base URL: `https://lwefplxpreykiqqrttul.supabase.co/functions/v1`
+
+Every call sends two headers:
+
+```
+x-device-id:      door-1
+x-device-secret:  <secret shown once in the app>
+content-type:     application/json      (POST only)
+```
+
+| # | When | Method and path | Body | Main reply fields |
+|---|---|---|---|---|
+| 1 | Boot, then hourly | `GET /hardware-members` | none | `members[]`, `multi`, `changes`, `removed` |
+| 2 | Finger matched | `POST /hardware-attendance-events` | `{"user_id":"7","date":"2026-11-22","time":"18:05:09"}` | `status`, `event_type`, `reason`, `multi`, `changes`, `removed` |
+| 3a | REGISTER pressed | `GET /hardware-enrollment` | none | `id`, `name`, `waiting`, `recycled`, `multi`, `changes`, `removed` |
+| 3b | Finger stored (ACK) | `POST /hardware-enrollment` | `{"user_id":23}` | `status` (`LINKED`), `linked`, `multi`, `changes`, `removed` |
+| 3c | Enroll failed | `POST /hardware-enrollment` | `{"user_id":23,"action":"cancel"}` | `status` (`QUEUED`), `multi`, `changes`, `removed` |
+| 4 | Every 5 minutes | `POST /hardware-device-heartbeat` | `{}` or none | `multi`, `changes`, `removed` |
+
+**Every 200 reply carries `multi`, `changes` and `removed`. Apply them every time** (section 3).
+
+Common HTTP errors on every endpoint:
+
+| Code | `error` | Meaning |
+|---|---|---|
+| 401 | `unauthorized` | Wrong or missing device id or secret |
+| 403 | `device_inactive` | The owner turned this reader off, or revoked it |
+| 405 | `method_not_allowed` | GET and POST mixed up |
+| 500 | `server_error` | Server trouble: retry later |
+
+---
+
+## 2. What the owner gives you
+
+In the app the owner opens **Owner → More → Fingerprint readers → Readers → Add reader**, enters a name and a device ID (for example `door-1`), and gets:
 
 | What | Example | Notes |
 |---|---|---|
-| **Address** | `https://lwefplxpreykiqqrttul.supabase.co/functions/v1/hardware-attendance-events` | Same for every door |
-| **Device ID** | `door-1` | Chosen by the owner |
-| **Secret** | a long string of letters and numbers | Like a password for this one door. The app shows it **once**. Keep it out of git and out of screenshots. |
+| Base URL | `https://lwefplxpreykiqqrttul.supabase.co/functions/v1` | Same for every reader |
+| Device ID | `door-1` | One per reader |
+| Secret | 64 hex characters | **Shown once.** Like a password for this reader. Keep it out of git, screenshots and chat. |
+
+Other controls on the same page:
+
+| Where | What it does |
+|---|---|
+| Readers | Turn a reader **off** (it gets `403`; it can be turned on again), or **revoke** it (permanent; the secret stops working). |
+| Waiting | The fingerprint queue: approved people waiting to put a finger on the reader. The owner can cancel an entry or add an existing member. |
+| Linked fingerprints | Which id belongs to whom. Links an id by hand or unlinks one. |
+| Settings → **More than one visit a day** | Sent to readers as `multi` (1 on, 0 off). |
+| Settings → **Stop expired memberships at the door** | When on, taps by expired (`e`) or frozen (`f`) members are refused. When off, they are let in and logged. |
 
 ---
 
-## 2. The one request
+## 3. Status letters, `multi`, `changes`, `removed`
 
-Send an HTTPS **POST** with two headers and a tiny JSON body.
+**Status letters**
 
-```
-POST https://lwefplxpreykiqqrttul.supabase.co/functions/v1/hardware-attendance-events
-
-Headers:
-  x-device-id:      door-1
-  x-device-secret:  <the secret>
-  content-type:     application/json
-
-Body:
-  { "user_id": "7" }
-```
-
-`user_id` is **whatever number the fingerprint reader gives you for the finger that matched** (as text or as a number, both work). Numbers run from **1 to 999**. `"007"` and `7` are treated as the same person.
-
-### Try it from a computer first (PowerShell)
-```powershell
-Invoke-RestMethod -Method Post `
-  -Uri "https://lwefplxpreykiqqrttul.supabase.co/functions/v1/hardware-attendance-events" `
-  -Headers @{ "x-device-id" = "door-1"; "x-device-secret" = "<secret>" } `
-  -ContentType "application/json" `
-  -Body '{"user_id":"7"}'
-```
-A good answer: `ok: True`, `status: PROCESSED`, `event_type: ENTRY`. Run it again after 11 seconds and you get `EXIT`.
-
-### Or use the pretend device
-In the project, `scripts/esp32-mock.mjs` behaves like your ESP32. It is a good way to see what the server does before the hardware is ready (see the end of this file).
-
----
-
-## 3. What the server answers
-
-Always read the **HTTP number** the server sends back.
-
-| You get | Meaning | What your code should do |
+| Letter | Members | Trainers |
 |---|---|---|
-| **200** with `"status":"PROCESSED"` | Recorded. `event_type` is `ENTRY` (in) or `EXIT` (out). | Done. Maybe flash a green light. |
-| **200** with `"duplicate":true` | The server already had this tap. | Done. Treat as success. |
-| **200** with `"status":"REJECTED"` and a `reason` | The server saved the tap but could not use it. | **Do not retry.** Show a red light if you like. Reasons below. |
-| **400** | Something in your message is wrong. The answer names the field. | Fix the code. Don't retry the same message. |
-| **401** | Wrong Device ID or secret. | Check the settings. Don't retry. |
-| **403** | The owner switched this device off. | Tell the owner. Don't retry. |
-| **409** | `sequence_number` was already used (only if you send it). | Don't send `sequence_number`, or use a new one. |
-| **422** | The time you sent is more than 5 minutes in the future, or older than 7 days. | Fix the device's clock. |
-| **500**, or **no answer at all** | Server or network trouble. | **Keep the tap and try again later** (see section 5). |
+| `a` | Active: a plan covers today. Also a new member with no plan yet. | Active trainer |
+| `b` | Blocked: the account is suspended or archived | (not used) |
+| `f` | Frozen: the plan is paused | (not used) |
+| `e` | Expired: no plan covers today | Removed by the owner |
 
-**Reasons you may see inside a 200 "REJECTED":**
+**`multi`**: `1` means people may come in more than once a day. `0` means one visit a day: a second ENTRY on the same date is refused with `already_visited_today`. Leaving (EXIT) is never refused.
 
-| `reason` | Meaning |
+**`changes`**: every id whose **name or status** changed since this reader's last call, including people newly linked to it:
+
+```json
+"changes": [ { "id": 7, "name": "Asha K", "status": "e" }, { "id": 23, "name": "Ravi S", "status": "a" } ]
+```
+
+Update (or add) these rows in the local DB.
+
+**`removed`**: ids that no longer belong to anyone on this reader. Delete those templates from the sensor and the local DB.
+
+```json
+"removed": [ 19 ]
+```
+
+How the change list works:
+
+- The server keeps one snapshot per reader. Each call compares now against that snapshot, returns the difference, then saves the new snapshot.
+- So **each change is sent once**. If the reader loses a reply, run the full list again (endpoint 1); it brings everything back in step.
+- `changes` is usually `[]`.
+
+---
+
+## 4. Endpoint 1: member list (boot)
+
+Call it at boot, then every hour as a safety net. Changes arrive with every reply anyway.
+
+```
+GET {base}/hardware-members
+```
+
+Reply `200`:
+
+```json
+{
+  "ok": true,
+  "generated_at": "2026-11-22T12:35:10.123Z",
+  "multi": 1,
+  "count": 2,
+  "members": [
+    { "id": 7,  "name": "Asha K", "status": "a", "in": true,  "tlli": "2026-11-22 18:05:09" },
+    { "id": 23, "name": "Ravi S", "status": "e", "in": false, "tlli": null }
+  ],
+  "changes": [],
+  "removed": [ 19 ]
+}
+```
+
+| Field | Meaning |
 |---|---|
-| `unknown_member_identifier` | This fingerprint number is not linked to anyone yet. The owner links it in the app. |
-| `too_soon` | The same person tapped twice within 10 seconds. The second tap is ignored on purpose. |
-| `not_an_active_member_or_trainer` | The person is linked but their account is not active. |
-| `membership_expired` | The member has no active plan today. Only happens when the owner turned on *Block expired memberships at the door*. Show "Membership expired". |
-| `membership_frozen` | The member's plan is paused (frozen). Same switch as above. |
-| `already_inside`, `no_active_session`, `exit_before_entry` | Only appear if you force a direction (not recommended). |
+| `id` | Fingerprint slot, 0 to 999 |
+| `name` | At most 24 characters. No phone numbers or emails are ever sent. |
+| `status` | `a` / `b` / `f` / `e` (section 3) |
+| `in` | `true` while the person is inside now |
+| `tlli` | Time of the last login (entry), India time `YYYY-MM-DD HH:MM:SS`, or `null` |
+
+Rules:
+
+- **Replace the local DB** with `members`, then delete the templates listed in `removed`.
+- **Never delete a template just because its id is missing from `members`.** Delete only ids in `removed`.
+- **On any failure (no Wi-Fi, 500, bad JSON), keep the old local DB and delete nothing.**
+- This call also resets the change list (section 3).
 
 ---
 
-## 4. What the gym app does with it (so you know what to expect)
-
-- **First tap** of a person → IN. **Next tap** → OUT. The app shows the times and how long they stayed.
-- **Two taps within 10 seconds** by the same person → the second is ignored.
-- **Leaving (OUT) is never blocked**, even when the membership has expired.
-- **Members** who never tap out are signed out automatically **12 hours** after they came in.
-- **Trainers** are tracked too, but never auto-signed-out and not counted in the "people in the gym" number.
-- Every tap, including rejected ones, shows in the owner's *Fingerprint log* in the app. That is the first place to look when something seems wrong.
-
----
-
-## 5. Wi-Fi drops and retries (important)
-
-If the Wi-Fi is down or the server is slow, **keep the tap in memory and send it again later**. But there is one trap:
-
-> If the server received your tap but its answer got lost, and you send it again, the server could think it is a **new** tap and flip IN to OUT.
-
-To make a resend safe, give each tap **something unique that stays the same when you resend it**. Pick one:
-
-1. **Best: send the time of the tap** (works if the ESP32 knows the time from the internet, "NTP"):
-   ```json
-   { "user_id": "7", "timestamp": 1731575077 }
-   ```
-   `timestamp` is a **number**: Unix seconds (like `1731575077`) or milliseconds. Or text in ISO form **with a time zone**, like `"2026-11-14T18:30:00+05:30"`. A number written as text (`"1731575077"`) is **not** accepted. Sending the same `user_id` with the same `timestamp` again is recognised as the same tap and does nothing the second time.
-2. **If the ESP32 has no clock:** send a random ID of your own for each tap (a UUID) and reuse it when resending:
-   ```json
-   { "user_id": "7", "event_id": "3f2b8c1e-5d4a-4e6b-9a7c-1d2e3f4a5b6c" }
-   ```
-3. If you send neither, **do not resend automatically** after a lost answer (you can't tell if it arrived).
-
-Taps saved while offline can be up to **7 days** old and still be accepted. They are processed in the order they arrive.
-
-Other optional fields (usually leave them out): `event_type` (`"ENTRY"` or `"EXIT"` to force a direction), `sequence_number` (your own counter).
-
----
-
-## 6. Fingerprint numbers and people
-
-- The reader keeps the fingerprints. **Never send or store the fingerprint itself.** You only send the number the reader gives for the matched finger.
-- New members get their number from the server when staff press **REGISTER** on the reader (section 8b). You do not choose numbers yourself.
-- The owner can also link a number by hand: *More → Attendance and devices → Devices → Link fingerprints* (numbers 1 to 999 only). Until a number is linked, taps show as "Fingerprint not linked to a member".
-
----
-
-## 7. Security rules
-
-- Always use **HTTPS**. For quick tests you can skip certificate checking (`client.setInsecure()` in the example), but for the real door load the proper root certificate.
-- The **secret** goes in a header, never in the web address. Don't print it to logs.
-- One secret per door. If a secret leaks, tell the owner so they can register a new device.
-- Don't try to talk to the database directly. This one address is the only door in.
-
----
-
-## 8. Heartbeat (optional)
-
-To tell the owner the device is alive, send a POST with the same two headers (no body needed) every few minutes:
+## 5. Endpoint 2: tap (finger matched)
 
 ```
-POST https://lwefplxpreykiqqrttul.supabase.co/functions/v1/hardware-device-heartbeat
+POST {base}/hardware-attendance-events
+{ "user_id": "7", "date": "2026-11-22", "time": "18:05:09" }
 ```
-Answer `200 {"ok":true}`. The app shows the device's "last seen" time.
+
+| Field | Required | Notes |
+|---|---|---|
+| `user_id` | yes | The slot the sensor matched. Text or number, so `"007"` and `7` are the same. |
+| `date` + `time` | recommended | The **device's own clock in India time**: `YYYY-MM-DD` and `HH:MM:SS` (or `HH:MM`). The server records this time, not its own. |
+| `timestamp` | alternative | Instead of date and time: Unix seconds or milliseconds as a **number**, or ISO text with a zone, such as `"2026-11-22T18:05:09+05:30"`. |
+| `event_type` | no | `"ENTRY"` or `"EXIT"` to force the direction (only for a separate exit reader). |
+| `event_id` | no | Your own UUID per tap, if the device has no clock (section 11). |
+
+With no time at all, the server uses its own time.
+
+**First tap = IN, next tap = OUT.**
+
+Reply `200`, accepted:
+
+```json
+{ "ok": true, "status": "PROCESSED", "event_type": "ENTRY", "reason": null, "person": "MEMBER",
+  "duplicate": false, "multi": 1, "changes": [], "removed": [] }
+```
+
+Reply `200`, refused (logged; **do not retry**):
+
+```json
+{ "ok": true, "status": "REJECTED", "reason": "membership_expired", "event_type": "ENTRY", ... }
+```
+
+| `reason` | Meaning | Suggested screen |
+|---|---|---|
+| `unknown_member_identifier` | Nobody is linked to this id | Not registered |
+| `too_soon` | Same person again within 10 seconds (ignored on purpose) | nothing |
+| `not_an_active_member_or_trainer` | Account blocked (`b`) or trainer removed | Blocked, see front desk |
+| `membership_expired` | `e`, and *Stop expired memberships* is on | Membership expired |
+| `membership_frozen` | `f`, and *Stop expired memberships* is on | Membership frozen |
+| `already_visited_today` | `multi` is 0 and they already came in today | Already visited today |
+| `already_inside`, `no_active_session`, `exit_before_entry` | Only when you force `event_type` | |
+
+`person` is `MEMBER` or `TRAINER`. `duplicate: true` means the server already had this exact tap: treat it as success.
+
+Other replies:
+
+| Code | `error` | What to do |
+|---|---|---|
+| 400 | `invalid_json`, `invalid_fields` (`fields` lists which) | Fix the code. Don't retry. |
+| 409 | `sequence_conflict` | Only if you send `sequence_number`. Don't. |
+| 413 | `payload_too_large` | Body over 4 KB |
+| 422 | `bad_timestamp` | The time is more than 5 minutes ahead, or more than 7 days old. Fix the clock. |
+| 500 / no reply | | **Keep the tap and send it again later** (section 11). |
+
+What the app does with taps:
+
+- It shows IN, OUT and how long the person stayed.
+- Members still inside are signed out automatically 12 hours after entering.
+- Trainers are never auto-signed-out, and they are not counted in "people in the gym".
+- Every tap, including refused ones, appears in the owner's **Attendance → Fingerprint log**.
 
 ---
 
-## 8a. Full member list (download at boot and every 10 minutes)
+## 6. Endpoint 3: REGISTER (enroll a new finger)
 
-The reader can keep a copy of who is linked, so it can show a name and "Membership expired" without waiting for the server.
+New people are put in the queue by the server after approval (section 8). The id is chosen **at approval** and is already reserved for them. At the reader, staff press **REGISTER**.
+
+**3a. Ask who is next**
 
 ```
-GET https://lwefplxpreykiqqrttul.supabase.co/functions/v1/hardware-members
-Headers: x-device-id, x-device-secret
-Answer:
-{ "ok": true, "generated_at": "2026-11-21T10:00:00Z", "enforce_membership_expiry": false, "count": 2,
-  "members": [ { "id": 7, "name": "Asha K", "status": "ACTIVE", "access": true },
-               { "id": 8, "name": "Ravi S", "status": "EXPIRED", "access": true } ],
-  "remove":  [ 12 ] }
+GET {base}/hardware-enrollment
 ```
 
-- `name` is at most 24 characters. No phone numbers or emails are sent.
-- `status` is `ACTIVE`, `TRAINER`, `FROZEN`, `EXPIRED` or `BLOCKED`. `access` is what the door should do today. While the owner's switch is off, everyone except `BLOCKED` has `access: true`.
-- `remove` lists numbers that were unlinked on this reader and not given to anyone else. You may delete those fingerprints from the reader.
-- **Never delete a fingerprint just because its number is missing from `members`**, and **never delete anything when the download fails** (no Wi-Fi, 500, bad JSON). Keep the last good copy.
-- `401` wrong secret, `403` device switched off (show "Device disabled").
-- The tap request (section 2) is still the one that counts. The list is only for the screen.
-
----
-
-## 8b. Enrolling a new member's finger (REGISTER button)
-
-When the front desk approves a new member's form, that person joins a **queue** on the server. At the reader, staff press **REGISTER**:
-
-**Step 1: ask who is next.**
+```json
+{ "ok": true, "id": 23, "name": "Ravi S", "waiting": 2, "recycled": false, "next_id": 23,
+  "multi": 1, "changes": [], "removed": [] }
 ```
-GET https://lwefplxpreykiqqrttul.supabase.co/functions/v1/hardware-enrollment
-Headers: x-device-id, x-device-secret
-Answer:  { "ok": true, "id": 23, "name": "Asha K", "waiting": 2, "recycled": false, "next_id": 23 }
-```
-- `id` is the number to enroll (1 to 999). `id: null` means nobody is waiting: show "Nobody waiting".
-- Pressing REGISTER again before step 3 returns the **same person**. A claim nobody finishes in 10 minutes goes back to the queue.
-- When all 999 numbers are used, the server reuses the number of the **longest-inactive member** (no plan for over 30 days, not a trainer, not inside). Then `recycled` is `true`.
-- `409 no_free_id`: all 999 numbers are in use and nobody can be freed. Tell the owner.
+
+- `id` is the slot to use (0 to 999). `id: null` means nobody is waiting.
+- Asking again before 3b returns the **same person**. A claim nobody finishes in **10 minutes** goes back to the queue.
+- `waiting` counts the people behind this one.
+- `recycled: true` means the id used to belong to the member whose membership expired the longest ago, because all 1000 ids were taken.
 - `next_id` is the same as `id` (kept for older firmware).
+- `409 no_free_id` means all 1000 ids are in use and nobody can be freed. Tell the owner.
 
-**Step 2: on the reader, delete whatever is stored at that number, then enroll the finger as that number.** Always delete first: the number may have belonged to someone else before.
+**Then on the sensor: delete the template at `id` (always), and enroll the finger at `id`.**
 
-**Step 3a: enrolling worked. Report it.**
+**3b. Finger stored: ACK**
+
 ```
-POST https://lwefplxpreykiqqrttul.supabase.co/functions/v1/hardware-enrollment
-Body:    { "user_id": 23 }
+POST {base}/hardware-enrollment
+{ "user_id": 23 }
 ```
-| Answer | Meaning |
+
+```json
+{ "ok": true, "status": "LINKED", "linked": true, "multi": 1,
+  "changes": [ { "id": 23, "name": "Ravi S", "status": "a" } ], "removed": [] }
+```
+
+On ACK the server:
+
+1. Creates the person's login from the form they filled in. If a login already exists for that email, it is reused.
+2. Gives them the member or trainer role, and emails them a "set your password" link.
+3. Links the finger and **removes them from the queue**.
+
+They can tap in straight away. Their status is `a` and they appear in `changes`.
+
+| Reply | Meaning |
 |---|---|
-| `200` `{"ok":true,"status":"LINKED"}` | The member can tap in now. |
-| `200` `{"ok":true,"status":"ENROLLED"}` | Saved. It links by itself as soon as staff create the member's account. |
-| `404` `not_reserved` | That number was not handed to this reader (or the 10 minutes ran out). Press REGISTER again. |
-| `409` `enrolled_on_other_device` | Old flow only: the number was enrolled on a different reader. |
+| `200 status: "LINKED"` | Done |
+| `200 status: "ENROLLED"` | The finger is saved but creating the login failed. Staff press **Retry account** in the app; it links by itself then. |
+| `404 not_reserved` | That id was not handed to this reader, or the 10 minutes ran out. Press REGISTER again. |
+| `409 enrolled_on_other_device` | That id was enrolled on another reader |
 
-Reporting the same number twice is safe.
+Sending the same ACK twice is safe: the reply is still `LINKED`.
 
-**Step 3b: enrolling failed or staff cancelled. Give the person back.**
+**3c. Enroll failed or cancelled**
+
 ```
-POST https://lwefplxpreykiqqrttul.supabase.co/functions/v1/hardware-enrollment
-Body:    { "user_id": 23, "action": "cancel" }
-Answer:  { "ok": true, "status": "QUEUED" }      (404 not_claimed if nothing was waiting)
+POST {base}/hardware-enrollment
+{ "user_id": 23, "action": "cancel" }
 ```
-The person goes to the end of the queue and keeps their number. Delete the half-made fingerprint at that number.
 
-The owner sees the queue in *Devices → Waiting for a fingerprint*, can cancel an entry, and can add an existing member (lost or new finger). An existing member keeps their old number.
-
-**Try it with the pretend device:** `node scripts/esp32-mock.mjs register` (claims, pretends to enroll, confirms), `node scripts/esp32-mock.mjs cancel 23`, `node scripts/esp32-mock.mjs members`.
-
----
-
-## 9. Example ESP32 code
-
-`hardware/esp32_example.ino` is an example of the whole flow: taps, member list download, REGISTER. **It has not been run on a real ESP32 (UNTESTED)**; treat it as a starting point. It uses the ArduinoJson library. You must add the parts that talk to your fingerprint sensor.
-
-The heart of it:
-```cpp
-http.begin(client, "https://lwefplxpreykiqqrttul.supabase.co/functions/v1/hardware-attendance-events");
-http.addHeader("Content-Type", "application/json");
-http.addHeader("x-device-id", DEVICE_ID);
-http.addHeader("x-device-secret", DEVICE_SECRET);
-int code = http.POST("{\"user_id\":\"7\"}");   // add ,"timestamp":<unix seconds> when you have the time
+```json
+{ "ok": true, "status": "QUEUED", "multi": 1, "changes": [], "removed": [] }
 ```
-`code == 200` means the server has the tap. Anything else (or `-1` for no connection): keep it and retry later.
+
+The person goes to the end of the queue and **keeps the id**. Delete any half-made template at that slot. `404 not_claimed` means nothing was waiting at that id.
+
+**Queue states.** Table `public.fingerprint_enrollment_queue`, shown in the app under **Fingerprint readers → Waiting**:
+
+| State | Meaning |
+|---|---|
+| `QUEUED` | Approved, waiting for REGISTER |
+| `CLAIMED` | A reader called 3a and is enrolling (10-minute hold) |
+| `ENROLLED` | Finger saved, login not created yet (rare: only when 3b's account step failed) |
+| (row deleted) | Linked. The link lives in `public.member_device_mappings`. |
 
 ---
 
-## 10. Test checklist
+## 7. Endpoint 4: heartbeat
 
-Do these in order. Check each result in the owner's app (*Attendance → Visits* and *Fingerprint log*).
+```
+POST {base}/hardware-device-heartbeat
+```
 
-1. ☐ Owner registered the device and gave you the Device ID and secret.
-2. ☐ Owner linked a fingerprint number to a member.
-3. ☐ From a computer (PowerShell above), one request returns `PROCESSED` / `ENTRY`.
-4. ☐ Wait 11 seconds, send again: `EXIT`. The app shows the IN time, OUT time and duration.
-5. ☐ Send a number nobody is linked to: `200` with `REJECTED` / `unknown_member_identifier`.
-6. ☐ Use a wrong secret: `401`.
-7. ☐ Now repeat 3 and 4 with a **real finger** on the real door.
-8. ☐ Turn off Wi-Fi, tap, turn it back on: the tap arrives, once, with the right time (needs section 5).
-9. ☐ Tap twice quickly: the second is ignored (`too_soon`).
-10. ☐ Approve a test member in the app, press REGISTER: the reader shows their number and name. Enroll, then tap: `PROCESSED`.
-11. ☐ Press REGISTER, then cancel: the person is back at the end of *Waiting for a fingerprint*, same number.
-12. ☐ Reboot the reader with Wi-Fi off: it keeps its fingerprints and its last member list.
+Reply: `{ "ok": true, "multi": 1, "changes": [], "removed": [] }`.
+
+Send it every 5 minutes. The app shows the reader as "On" with its last-seen time. The heartbeat also delivers changes when nobody is tapping.
 
 ---
 
-## 11. Questions we need you to answer
+## 8. The whole registration journey
 
-1. **Can the reader store a finger at a number we choose (1 to 999), and delete a single number?** The REGISTER flow needs both.
-2. **Does the ESP32 know the real time** (NTP over Wi-Fi)? If yes, send `timestamp`.
-3. **How many doors / readers?** Each needs its own Device ID and secret.
-4. **Is there a separate "exit" reader**, or does the same reader do both IN and OUT? (Our server works with one reader using first-tap-in, next-tap-out. A separate exit reader can send `"event_type":"EXIT"` to force the direction.)
-5. If you would rather send different field names, tell us. The server can be changed.
+```
+ Owner/reception             New person                 Server                       Reader
+ ───────────────             ──────────                 ──────                       ──────
+ Invitations → New invitation
+ (Member or Trainer,
+  how long the link works)
+        │ QR code / link ──────► opens link, fills in
+                                 their OWN details
+                                 (name, email, phone…;
+                                  trainers add experience)
+                                        │ submit ─────► registration_requests
+                                                        PENDING_REVIEW
+ Registrations → Approve ─────────────────────────────► picks id 0-999 (lowest free,
+ (trainers: owner only)                                 else longest-expired member)
+                                                        → fingerprint_enrollment_queue
+                                                          QUEUED
+                                                                         REGISTER ◄── staff press
+                                                        QUEUED → CLAIMED ◄── GET 3a ─────┤
+                                                        reply id + name ──────────────►  delete slot,
+                                                                                         enroll finger
+                                                        creates login, role,  ◄── POST 3b ┤
+                                                        password email,
+                                                        links id, deletes queue row
+                                                        reply LINKED + changes ───────►  saves id as "a"
+                                 email: set password
+                                 → logs into the app                                     tap → IN
+```
+
+No one types the person's details for them, and no account exists until the finger is saved.
 
 ---
 
-## 12. Pretend device (no hardware needed)
+## 9. Hardware setup
 
-On a computer with Node installed, in the project folder:
+### 9.1 Parts
+
+| Part | Notes |
+|---|---|
+| ESP32 dev board (ESP32-WROOM-32, "ESP32 Dev Module") | Wi-Fi, two hardware UARTs |
+| UART optical fingerprint sensor: R307, R503, AS608 or another ZFM-family sensor | Must store templates **by slot number** and **delete one slot**. Capacity: see 9.4. |
+| 16x2 I2C LCD or a 0.96" OLED (optional) | For name and messages. The sketch prints to Serial; plug your display into `showText()`. |
+| REGISTER push button | Wired between a GPIO and GND |
+| Relay module or MOSFET plus an electric lock (optional) | `RELAY_PIN` in the sketch |
+| 5 V 2 A supply | The sensor draws up to about 120 mA, and the lock needs its own supply |
+
+### 9.2 Wiring (sketch defaults)
+
+| Sensor wire (R307 colours vary: check your datasheet) | ESP32 |
+|---|---|
+| VCC (3.3 V on R503/AS608; 5 V on most R307 boards) | 3V3 or 5V, per the sensor |
+| GND | GND |
+| TX | GPIO16 (RX2) |
+| RX | GPIO17 (TX2) |
+| R503 touch / wakeup (optional) | any input GPIO |
+
+| Other | ESP32 |
+|---|---|
+| REGISTER button | GPIO0 to GND (the BOOT button on most boards works for testing) |
+| Relay IN | GPIO23 |
+
+The sensor UART runs at 57600 baud (the factory default).
+
+### 9.3 Slot numbers
+
+- Ids run **0 to 999**. The server never hands out an id outside that range.
+- The Adafruit library stores at `storeModel(id)` and deletes with `deleteModel(id)`.
+- **On most sensors slot 0 is valid, but some firmware starts at 1.** If yours cannot use 0, tell the owner and the server will skip 0.
+
+### 9.4 Capacity (important)
+
+The sensor must hold every id the server can hand out. Many cheap sensors hold only **162, 200 or 300** templates. The sketch prints `sensor capacity: N` at boot.
+
+- If capacity is below 1000, tell us the number. The server's id range can be lowered to match, and the oldest expired ids are then recycled sooner.
+- Buy a 1000-template model if the gym expects more members than the capacity.
+
+---
+
+## 10. ESP32 software setup
+
+1. Install the **Arduino IDE 2.x**.
+2. **Boards Manager**: install **"esp32" by Espressif Systems**. Select the board **ESP32 Dev Module** and the right COM port.
+3. **Library Manager**: install **ArduinoJson** (v7, Benoit Blanchon) and **Adafruit Fingerprint Sensor Library**.
+4. Open `hardware/esp32_example.ino` and fill in the settings at the top:
+   ```cpp
+   const char* WIFI_SSID     = "your-wifi";
+   const char* WIFI_PASS     = "your-wifi-password";
+   const char* DEVICE_ID     = "door-1";
+   const char* DEVICE_SECRET = "<secret from the app>";
+   ```
+   Do not commit the real secret. Keep a local copy only, or move these lines into a `secrets.h` that is in `.gitignore`.
+5. Tools → Partition scheme: **Default 4MB with spiffs**. The sketch stores the local DB and offline taps in LittleFS.
+6. Upload, then open the Serial Monitor at **115200**. You should see the sensor capacity, then Wi-Fi, NTP and the member list.
+
+What the sketch does:
+
+| Part | Function |
+|---|---|
+| Boot: load the saved DB, connect Wi-Fi, set India time from NTP, download the full list, send the offline taps | `setup()` |
+| Finger matched → send id, date and time → show a message and open the door; offline: decide from the local DB and keep the tap | `onFinger()`, `sendTap()` |
+| Apply `multi`, `changes` and `removed` from every reply, and save to flash | `applySync()` |
+| REGISTER → 3a → delete slot → enroll (two scans) → 3b, or 3c on failure | `registerNext()`, `enrollFinger()` |
+| Heartbeat every 5 minutes, then flush offline taps | `loop()` |
+| Full list every hour | `fetchMembers()` |
+
+**HTTPS certificates.** `client.setInsecure()` is for testing only. For the real door:
+
+1. Export the root certificate from Chrome: padlock → Certificate → the top certificate in the chain → Export (Base-64 PEM).
+2. Paste it into the sketch as `const char* ROOT_CA = R"(-----BEGIN CERTIFICATE----- ... )";`.
+3. Call `client.setCACert(ROOT_CA)` in `request()`.
+
+---
+
+## 11. Offline, retries and the clock
+
+- **Clock.** Sync India time from NTP at boot: `configTzTime("IST-5:30", "pool.ntp.org")`. The server refuses times more than 5 minutes ahead (`422`). Taps up to **7 days old** are accepted.
+- **No Wi-Fi.** Decide at the door from the local DB:
+  - `a`: open
+  - `b`: refuse
+  - `e` / `f`: your choice; match the owner's *Stop expired memberships* switch
+- **Keep each offline tap** as id + date + time. Send them in order when Wi-Fi returns, and delete a tap only after a `200`.
+- **Re-sending is safe** when the date and time are the same. The server recognises the same person at the same second as the same tap (`duplicate: true`), so a lost reply never flips IN to OUT.
+- **No clock at all?** Send `"event_id": "<uuid>"` per tap and reuse it on retries. Without a time or `event_id`, never retry automatically after a lost reply.
+- **Do not retry** `200 REJECTED`, `400`, `401`, `403` or `422`. **Do retry** `500` and network errors.
+- **Lost ACK on REGISTER.** The finger is stored, so send the same `{"user_id":id}` again later; repeating is safe. If the 10 minutes pass first, the person returns to the queue: press REGISTER and enroll again.
+
+---
+
+## 12. Postman
+
+1. Postman → **Import** → choose `hardware/gym-door.postman_collection.json`.
+2. Open the collection → **Variables** and set:
+   | Variable | Value |
+   |---|---|
+   | `base_url` | `https://lwefplxpreykiqqrttul.supabase.co/functions/v1` (already filled) |
+   | `device_id` | your device ID, for example `door-1` |
+   | `device_secret` | the secret (put it in **Current value** only, so it is not synced) |
+   | `fp_id` | the id to tap; **3a** fills it in automatically |
+3. Save. Every request already has the two headers. The collection fills `{{ist_date}}` and `{{ist_time}}` with the current India time before each request.
+
+Requests:
+
+| Request | Method | URL | Body (raw, JSON) |
+|---|---|---|---|
+| 1. Members | GET | `{{base_url}}/hardware-members` | none |
+| 2. Tap | POST | `{{base_url}}/hardware-attendance-events` | `{ "user_id": "{{fp_id}}", "date": "{{ist_date}}", "time": "{{ist_time}}" }` |
+| 3a. REGISTER: who is next | GET | `{{base_url}}/hardware-enrollment` | none (sets `fp_id`) |
+| 3b. REGISTER: ACK | POST | `{{base_url}}/hardware-enrollment` | `{ "user_id": {{fp_id}} }` |
+| 3c. REGISTER: cancel | POST | `{{base_url}}/hardware-enrollment` | `{ "user_id": {{fp_id}}, "action": "cancel" }` |
+| 4. Heartbeat | POST | `{{base_url}}/hardware-device-heartbeat` | `{}` |
+
+Headers on each (already in the collection):
+
+```
+x-device-id:      {{device_id}}
+x-device-secret:  {{device_secret}}
+Content-Type:     application/json
+```
+
+Building it by hand instead: create the same requests with **Body → raw → JSON**.
+
+**Full run in Postman:**
+
+1. In the app, create a member invitation and fill in the form from the link. Then approve it under Registrations.
+2. **1. Members**: note the list.
+3. **3a**: you get the new person's `id` and `name`, and `fp_id` is set.
+4. **3b**: `LINKED`, and `changes` contains the person with status `a`. They have left **Waiting** in the app and received a set-password email.
+5. **2. Tap**: `PROCESSED` / `ENTRY`. Wait 11 seconds, then **2. Tap** again: `EXIT`.
+6. In the app: **Attendance** shows the visit, and the **Fingerprint log** shows both taps.
+
+---
+
+## 13. PowerShell and curl
+
+**PowerShell.** Set these once per window. The secret and the headers must be set in the **same** window.
+
+```powershell
+$B = "https://lwefplxpreykiqqrttul.supabase.co/functions/v1"
+$env:DEVICE_SECRET = "<secret>"
+$H = @{ "x-device-id" = "door-1"; "x-device-secret" = $env:DEVICE_SECRET }
+$now = (Get-Date).ToUniversalTime().AddHours(5.5)
+```
+
+```powershell
+# 1. Members
+Invoke-RestMethod "$B/hardware-members" -Headers $H | ConvertTo-Json -Depth 6
+
+# 2. Tap id 7 with the device date and time
+$body = @{ user_id = "7"; date = $now.ToString("yyyy-MM-dd"); time = $now.ToString("HH:mm:ss") } | ConvertTo-Json
+Invoke-RestMethod "$B/hardware-attendance-events" -Method Post -Headers $H -ContentType "application/json" -Body $body | ConvertTo-Json -Depth 6
+
+# 3a. REGISTER: who is next
+$next = Invoke-RestMethod "$B/hardware-enrollment" -Headers $H; $next | ConvertTo-Json -Depth 6
+
+# 3b. ACK
+Invoke-RestMethod "$B/hardware-enrollment" -Method Post -Headers $H -ContentType "application/json" -Body (@{ user_id = $next.id } | ConvertTo-Json) | ConvertTo-Json -Depth 6
+
+# 3c. Cancel
+Invoke-RestMethod "$B/hardware-enrollment" -Method Post -Headers $H -ContentType "application/json" -Body (@{ user_id = $next.id; action = "cancel" } | ConvertTo-Json) | ConvertTo-Json -Depth 6
+
+# 4. Heartbeat
+Invoke-RestMethod "$B/hardware-device-heartbeat" -Method Post -Headers $H -ContentType "application/json" -Body "{}" | ConvertTo-Json -Depth 6
+```
+
+PowerShell turns non-200 replies into errors. To see the code and body:
+
+```powershell
+try { Invoke-RestMethod "$B/hardware-members" -Headers @{ "x-device-id"="door-1"; "x-device-secret"="wrong" } }
+catch { $_.Exception.Response.StatusCode.value__; $_.ErrorDetails.Message }
+```
+
+**curl** (macOS, Linux, Git Bash):
+
+```bash
+B=https://lwefplxpreykiqqrttul.supabase.co/functions/v1
+H=(-H "x-device-id: door-1" -H "x-device-secret: $DEVICE_SECRET" -H "content-type: application/json")
+curl -s "${H[@]}" $B/hardware-members
+curl -s "${H[@]}" -X POST $B/hardware-attendance-events -d '{"user_id":"7","date":"2026-11-22","time":"18:05:09"}'
+curl -s "${H[@]}" $B/hardware-enrollment
+curl -s "${H[@]}" -X POST $B/hardware-enrollment -d '{"user_id":23}'
+curl -s "${H[@]}" -X POST $B/hardware-enrollment -d '{"user_id":23,"action":"cancel"}'
+curl -s "${H[@]}" -X POST $B/hardware-device-heartbeat -d '{}'
+```
+
+---
+
+## 14. Pretend device (no hardware)
+
+Needs Node 18+. Run it in the project folder:
+
 ```powershell
 $env:DEVICE_ID = "door-1"
-$env:DEVICE_SECRET = "<the secret>"
+$env:DEVICE_SECRET = "<secret>"
+$env:SUPABASE_URL = "https://lwefplxpreykiqqrttul.supabase.co"
 node scripts/esp32-mock.mjs
 ```
-Type a fingerprint number and press Enter. First time = IN, wait 11 seconds, second time = OUT. Other commands: `tap 7`, `demo 7 8`, `old-entry 7 --hours 13` (shows the 12-hour auto sign-out), `members`, `register`, `cancel 23` and `heartbeat`.
 
-Note: `register` really takes the next person off the queue and links their number. Use it only with a test member.
+| Command | Does |
+|---|---|
+| (none) | Interactive: type an id and press Enter to tap. A blank line quits. |
+| `tap 7` | One tap, with the current India date and time |
+| `demo 7 8` | Each id taps in, waits 11 seconds, then taps out |
+| `old-entry 7 --hours 13` | An entry 13 hours ago, to see the 12-hour auto sign-out |
+| `members` | The full list with status letters |
+| `register` | REGISTER → pretend enroll → ACK. **Really links the person and creates their login.** Use a test member only. |
+| `next` | REGISTER without enrolling. The claim holds for 10 minutes. |
+| `enroll 23` | ACK for id 23 |
+| `cancel 23` | Put id 23 back in the queue |
+| `heartbeat` | Heartbeat |
 
-## v2 (22 Nov 2026): status letters, change lists, one-visit-a-day switch
+---
 
-Base: `https://lwefplxpreykiqqrttul.supabase.co/functions/v1`, headers `x-device-id`, `x-device-secret` on every call.
+## 15. Test checklist
 
-**Status letters** (members): `a` active, `b` blocked, `f` frozen, `e` expired. A member who has just registered and has no plan yet is `a`. **Trainers** are `a`, or `e` once the owner removes them.
+Check each result in the app: **Attendance**, the **Fingerprint log**, and **Fingerprint readers → Waiting / Linked fingerprints**.
 
-**`multi`**: the owner's "more than one visit a day" switch, `1` allowed / `0` one visit a day. With `0` the server also refuses a second ENTRY on the same (device) date with reason `already_visited_today`.
+1. ☐ The owner added the reader, and you have the device ID and secret.
+2. ☐ Postman **1. Members** returns `200` with `ok: true`.
+3. ☐ A wrong secret returns `401`.
+4. ☐ Invite a test member, fill in the form from the link, approve it: the person appears in **Waiting** with an id.
+5. ☐ **3a** returns that id and name. **3b** returns `LINKED`, with the person in `changes` as `a`. They leave **Waiting** and get the set-password email.
+6. ☐ **2. Tap** returns `PROCESSED`/`ENTRY`. After 11 seconds it returns `EXIT`. Attendance shows the IN time, OUT time and duration.
+7. ☐ Two taps within 10 seconds: the second returns `too_soon`.
+8. ☐ Tap an id nobody has: `REJECTED` / `unknown_member_identifier`.
+9. ☐ Turn **More than one visit a day** off: the next call returns `multi: 0`, and a second entry today returns `already_visited_today`.
+10. ☐ Suspend the test member in the app: the next reply lists them in `changes` with `b`.
+11. ☐ **3a** then **3c**: the person is back in **Waiting** with the same id.
+12. ☐ Turn the reader off in the app: every call returns `403`. Turn it back on.
+13. ☐ **On the real board**: enroll with REGISTER, tap a real finger, see Welcome and the door open.
+14. ☐ Wi-Fi off, tap, Wi-Fi on: the tap arrives once, with the original time.
+15. ☐ Reboot with Wi-Fi off: the fingerprints and the local DB are still there.
 
-**Every endpoint returns what changed** for this reader since its last call:
-`"changes": [{ "id": 7, "name": "Asha K", "status": "e" }], "removed": [19], "multi": 1`.
-Apply `changes` to the local DB, delete templates for ids in `removed`.
+---
 
-1. **Boot / full DB**: `GET /hardware-members` returns
-   `{ ok, multi, count, members: [{ id, name, status, in, tlli }], removed }`.
-   `in` is true when the person is inside now; `tlli` is the last login time `"YYYY-MM-DD HH:MM:SS"` (India time) or null. This resets the change list.
-2. **Login (tap)**: `POST /hardware-attendance-events` with `{ "user_id": "7", "date": "2026-11-22", "time": "18:05:09" }` (the device's own clock, India time; seconds optional; `timestamp` still works). Reply: `{ ok, status, reason, event_type, multi, changes, removed }`.
-3. **Registration**: `GET /hardware-enrollment` returns `{ ok, id, name, waiting, multi, changes, removed }`. The id (0 to 999) was given at approval; when all are used, the id of the member whose membership expired longest ago is reused (`recycled: true`, delete that template first). Then `POST /hardware-enrollment {"user_id": 23}` acknowledges; the person moves from the queue to the linked list and their status is `a`. `POST {"user_id": 23, "action": "cancel"}` puts them back in the queue. Members and trainers both register this way.
+## 16. Troubleshooting
+
+| Symptom | Check |
+|---|---|
+| `401` | The device ID is spelled exactly as in the app, and the secret has no spaces. PowerShell: `$H` was built **after** setting `$env:DEVICE_SECRET` in the same window. |
+| `403` | The reader is off or revoked in **Fingerprint readers → Readers** |
+| `422 bad_timestamp` | The device clock: NTP not synced, or UTC sent as if it were India time |
+| `unknown_member_identifier` for a real person | The id is not linked: see **Linked fingerprints**. Or the finger was enrolled at a different slot than the server gave. |
+| 3a returns `id: null` but someone shows in Waiting | Their row is `CLAIMED` by another reader or an earlier call. It releases after 10 minutes, or the owner cancels it. |
+| 3b returns `404 not_reserved` | More than 10 minutes passed since 3a, or a different reader claimed it. Press REGISTER again. |
+| 3b returns `ENROLLED`, not `LINKED` | Creating the login failed (often a bad email). Staff press **Retry account** in Registrations. |
+| The person got no set-password email | Supabase Auth email limits, or the Redirect URLs in Supabase are not set to the app's address. They can use **Forgot password** on the login page. |
+| `Sensor not found` | Swap TX and RX, check power and the baud rate (57600) |
+| `storeModel` fails | The id is above the sensor's capacity (9.4) |
+
+---
+
+## 17. Security
+
+- HTTPS only. Use a pinned root certificate in production (section 10).
+- The secret goes only in the `x-device-secret` header. Never put it in a URL, in logs or in git. The server stores only its SHA-256 hash.
+- One secret per reader. If a secret leaks, **revoke** that reader in the app and add it again to get a new secret. **The `door-1` secret was shared in chat during testing: revoke it and create a new one before going live.**
+- The reader never sends fingerprint images or templates, only slot numbers.
+- The reader never talks to the database directly. These four endpoints are the only way in.
+
+---
+
+## 18. Where things live (for developers)
+
+| Piece | Location |
+|---|---|
+| Edge Functions | `supabase/functions/hardware-members`, `hardware-attendance-events`, `hardware-enrollment`, `hardware-device-heartbeat` (deployed with **Verify JWT off**; they check the device headers themselves) |
+| Tap logic | `public.process_attendance_event` |
+| Change lists | `public.device_changes`, `private.device_take_changes`, table `public.device_member_snapshot` |
+| Status letter | `private.device_status_letter` |
+| Member list | `public.device_member_list`, `private.device_rows` |
+| Queue | table `public.fingerprint_enrollment_queue`; `claim_next_enrollment`, `confirm_fingerprint_enrollment`, `release_enrollment_claim`, `private.link_enrollment_entry` |
+| Links | table `public.member_device_mappings` |
+| `multi` switch | `public.device_settings.allow_multiple_entries`; `get_multiple_entries` / `set_multiple_entries` |
+| Readers | table `public.devices` (secret stored as `credential_hash`) |
+| Login created at ACK | `provision()` in `supabase/functions/hardware-enrollment/index.ts` |
+| Migrations | `supabase/migrations/20261122100000_hardware_v2_changes_and_ids.sql` and the files after it |

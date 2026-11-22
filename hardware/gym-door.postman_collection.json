@@ -1,0 +1,116 @@
+{
+  "info": {
+    "name": "Gym fingerprint door",
+    "description": "The four endpoints the fingerprint reader calls. Set the collection variables device_id and device_secret first (Collection > Variables). See hardware/README.md.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "https://lwefplxpreykiqqrttul.supabase.co/functions/v1" },
+    { "key": "device_id", "value": "door-1" },
+    { "key": "device_secret", "value": "" },
+    { "key": "fp_id", "value": "7" }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Device clock in India time, like the real reader: {{ist_date}} and {{ist_time}}",
+          "const ist = new Date(Date.now() + 5.5 * 3600000).toISOString();",
+          "pm.collectionVariables.set('ist_date', ist.slice(0, 10));",
+          "pm.collectionVariables.set('ist_time', ist.slice(11, 19));"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Members (boot / full list)",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "x-device-id", "value": "{{device_id}}" },
+          { "key": "x-device-secret", "value": "{{device_secret}}" }
+        ],
+        "url": "{{base_url}}/hardware-members"
+      }
+    },
+    {
+      "name": "2. Tap (finger matched)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "x-device-id", "value": "{{device_id}}" },
+          { "key": "x-device-secret", "value": "{{device_secret}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{ \"user_id\": \"{{fp_id}}\", \"date\": \"{{ist_date}}\", \"time\": \"{{ist_time}}\" }" },
+        "url": "{{base_url}}/hardware-attendance-events"
+      }
+    },
+    {
+      "name": "3a. REGISTER: who is next",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const r = pm.response.json();",
+              "if (r.ok && r.id !== null && r.id !== undefined) { pm.collectionVariables.set('fp_id', String(r.id)); console.log('fp_id set to', r.id, r.name); }",
+              "else console.log('Nobody waiting');"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "x-device-id", "value": "{{device_id}}" },
+          { "key": "x-device-secret", "value": "{{device_secret}}" }
+        ],
+        "url": "{{base_url}}/hardware-enrollment"
+      }
+    },
+    {
+      "name": "3b. REGISTER: ACK (finger saved)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "x-device-id", "value": "{{device_id}}" },
+          { "key": "x-device-secret", "value": "{{device_secret}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{ \"user_id\": {{fp_id}} }" },
+        "url": "{{base_url}}/hardware-enrollment"
+      }
+    },
+    {
+      "name": "3c. REGISTER: cancel (enroll failed)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "x-device-id", "value": "{{device_id}}" },
+          { "key": "x-device-secret", "value": "{{device_secret}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{ \"user_id\": {{fp_id}}, \"action\": \"cancel\" }" },
+        "url": "{{base_url}}/hardware-enrollment"
+      }
+    },
+    {
+      "name": "4. Heartbeat",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "x-device-id", "value": "{{device_id}}" },
+          { "key": "x-device-secret", "value": "{{device_secret}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{}" },
+        "url": "{{base_url}}/hardware-device-heartbeat"
+      }
+    }
+  ]
+}
