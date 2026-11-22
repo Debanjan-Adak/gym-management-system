@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { StatTile, TILE, TILE_LABEL, TILE_NOTE, TileFoot } from '@/components/shared/StatTile'
-import { ListCard, ListRow, RowHead } from '@/components/shared/ListCard'
+import { CompactRow, ListCard, ListRow, RowTag, StatStrip } from '@/components/shared/ListCard'
+import { AddAction } from '@/components/shared/ListToolbar'
+import { OpensHere } from '@/components/shared/OpensHere'
+import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { SkeletonCard } from '@/components/shared/Skeleton'
-import { formatAgo, formatDate, formatINR } from '@/lib/format'
+import { formatINR } from '@/lib/format'
+import { shortAgo, shortDate } from '@/lib/short'
 import { equipmentImageUrl } from '@/features/public/api'
 import { useSetIssueStatus } from './api'
 import { EQUIPMENT_STATUS } from './EquipmentPage'
@@ -16,27 +19,27 @@ const field = 'h-12 rounded-md border border-[var(--border-strong)] bg-backgroun
 
 type Issue = NonNullable<ReturnType<typeof useEquipmentDetail>['data']>['issues'][number]
 
-/** The repair cost of one issue, editable at any time. It comes off revenue. */
+/** The repair cost of one issue, editable at any time. It comes off revenue. Save shows only once the value changed. */
 function CostForm({ issue }: { issue: Issue }) {
   const save = useSetRepairCost()
   const [value, setValue] = useState(issue.repair_cost === null ? '' : String(issue.repair_cost))
   const n = Number(value)
   const valid = value.trim() !== '' && Number.isFinite(n) && n >= 0
+  const changed = n !== Number(issue.repair_cost)
   return (
     <form
-      className="mt-3 flex items-end gap-2"
+      className="flex min-w-0 flex-1 gap-2"
       onSubmit={(e) => {
         e.preventDefault()
         if (valid) save.mutate({ issueId: issue.id, cost: n })
       }}
     >
-      <div className="flex-1">
-        <label htmlFor={`c-${issue.id}`} className="mb-1 block text-sm text-muted-foreground">Repair cost (INR)</label>
-        <input id={`c-${issue.id}`} inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className={`${field} w-full font-dot text-xl`} />
-      </div>
-      <button type="submit" disabled={!valid || save.isPending || n === Number(issue.repair_cost)} className="h-12 rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground disabled:opacity-50">
-        {save.isPending ? 'Saving…' : 'Save'}
-      </button>
+      <input aria-label="Repair cost in rupees" placeholder="Cost (₹)" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className={`${field} h-11 min-w-0 flex-1 text-sm tabular-nums`} />
+      {valid && changed && (
+        <button type="submit" disabled={save.isPending} className="h-11 shrink-0 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground disabled:opacity-50">
+          {save.isPending ? 'Saving…' : 'Save'}
+        </button>
+      )}
     </form>
   )
 }
@@ -68,7 +71,7 @@ function CostForm2({ initial, submitLabel, pending, onSubmit, onCancel }: {
             <option key={v} value={v}>{l}</option>
           ))}
         </Select>
-        <input aria-label="Amount in rupees" placeholder="Amount (INR)" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className={`${field} font-dot text-xl`} />
+        <input aria-label="Amount in rupees" placeholder="Amount (INR)" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className={`${field} tabular-nums`} />
       </div>
       <input aria-label="Date" type="date" value={date} max={todayStr()} onChange={(e) => setDate(e.target.value)} className={field} />
       <input aria-label="Note" placeholder="Note (optional)" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} className={field} />
@@ -86,37 +89,41 @@ function CostRow({ c }: { c: Cost }) {
   const update = useUpdateCost()
   const del = useDeleteCost()
   const [editing, setEditing] = useState(false)
-  const [confirming, setConfirming] = useState(false)
   if (editing) {
     return (
       <ListRow>
-        <CostForm2
-          initial={{ kind: c.kind as CostKind, amount: Number(c.amount), date: c.incurred_on, note: c.note ?? '' }}
-          submitLabel="Save changes"
-          pending={update.isPending}
-          onSubmit={(v) => update.mutate({ id: c.id, ...v }, { onSuccess: () => setEditing(false) })}
-          onCancel={() => setEditing(false)}
-        />
+        <OpensHere>
+          <CostForm2
+            initial={{ kind: c.kind as CostKind, amount: Number(c.amount), date: c.incurred_on, note: c.note ?? '' }}
+            submitLabel="Save changes"
+            pending={update.isPending}
+            onSubmit={(v) => update.mutate({ id: c.id, ...v }, { onSuccess: () => setEditing(false) })}
+            onCancel={() => setEditing(false)}
+          />
+        </OpensHere>
         {update.isError && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">Couldn&apos;t save. Try again.</p>}
       </ListRow>
     )
   }
+  const kind = COST_KINDS[c.kind as CostKind] ?? c.kind
   return (
-    <ListRow>
-      <RowHead
-        title={COST_KINDS[c.kind as CostKind] ?? c.kind}
-        aside={<span className="font-dot text-xl leading-none">{formatINR(Number(c.amount))}</span>}
-        sub={`${formatDate(`${c.incurred_on}T00:00:00+05:30`)}${c.note ? ` · ${c.note}` : ''}`}
-      />
-      <div className="mt-3 flex gap-2">
-        <button type="button" onClick={() => setEditing(true)} className="h-10 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10">Edit</button>
-        {confirming ? (
-          <button type="button" disabled={del.isPending} onClick={() => del.mutate(c.id)} className="h-10 rounded-full bg-[var(--danger)] px-4 text-sm font-semibold text-black">Delete for good?</button>
-        ) : (
-          <button type="button" onClick={() => setConfirming(true)} className="h-10 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10">Delete</button>
-        )}
-      </div>
-    </ListRow>
+    <CompactRow
+      title={kind}
+      meta={[shortDate(c.incurred_on), c.note].filter(Boolean).join(' · ')}
+      value={
+        <span className="flex items-center gap-1">
+          <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{formatINR(Number(c.amount))}</span>
+          <RowMenu label={`Actions for ${kind} cost`}>
+            {(close) => (
+              <>
+                <MenuItem onClick={() => { close(); setEditing(true) }}>Edit</MenuItem>
+                <MenuItem danger disabled={del.isPending} onClick={() => { close(); if (window.confirm(`Delete this ${kind.toLowerCase()} cost, ${formatINR(Number(c.amount))}? This cannot be undone.`)) del.mutate(c.id) }}>Delete</MenuItem>
+              </>
+            )}
+          </RowMenu>
+        </span>
+      }
+    />
   )
 }
 
@@ -124,34 +131,32 @@ function Costs({ equipmentId, costs }: { equipmentId: string; costs: Cost[] }) {
   const add = useAddCost(equipmentId)
   const [adding, setAdding] = useState(false)
   return (
-    <>
-      <div className="mb-3 mt-8 flex items-center justify-between gap-3">
-        <h2 className="text-xl font-bold">Costs</h2>
-        {!adding && <button type="button" onClick={() => setAdding(true)} className="h-10 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10">Add cost</button>}
-      </div>
-      <p className="mb-3 text-sm text-muted-foreground">Maintenance, servicing, parts and other spending on this equipment. Every cost comes off revenue.</p>
+    <div className="mt-6 flex flex-col gap-3">
       {adding && (
-        <div className="mb-3 rounded-[var(--radius-lg)] border bg-card p-4">
-          <CostForm2
-            initial={{ kind: 'MAINTENANCE', amount: 0, date: todayStr(), note: '' }}
-            submitLabel="Add cost"
-            pending={add.isPending}
-            onSubmit={(v) => add.mutate(v, { onSuccess: () => setAdding(false) })}
-            onCancel={() => setAdding(false)}
-          />
-          {add.isError && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">Couldn&apos;t add the cost. Try again.</p>}
-        </div>
+        <OpensHere>
+          <div className="rounded-[var(--radius-lg)] border bg-card p-4">
+            <CostForm2
+              initial={{ kind: 'MAINTENANCE', amount: 0, date: todayStr(), note: '' }}
+              submitLabel="Add cost"
+              pending={add.isPending}
+              onSubmit={(v) => add.mutate(v, { onSuccess: () => setAdding(false) })}
+              onCancel={() => setAdding(false)}
+            />
+            {add.isError && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">Couldn&apos;t add the cost. Try again.</p>}
+          </div>
+        </OpensHere>
       )}
-      {costs.length === 0 ? (
-        !adding && <p className="text-sm text-muted-foreground">No costs entered yet.</p>
-      ) : (
-        <ListCard>
-          {costs.map((c) => (
-            <CostRow key={c.id} c={c} />
-          ))}
-        </ListCard>
-      )}
-    </>
+      <ListCard
+        title="Costs"
+        subtitle="Every cost comes off revenue"
+        actions={!adding && <AddAction label="Add cost" onClick={() => setAdding(true)} />}
+        empty={costs.length === 0 ? 'No costs entered yet' : undefined}
+      >
+        {costs.map((c) => (
+          <CostRow key={c.id} c={c} />
+        ))}
+      </ListCard>
+    </div>
   )
 }
 
@@ -176,53 +181,45 @@ export default function EquipmentDetailPage() {
         </div>
         <Link to="edit" className="mt-2 inline-flex h-10 shrink-0 items-center rounded-full border px-4 text-sm font-medium hover:bg-foreground/10">Edit</Link>
       </div>
-      <p className="mb-4 text-sm text-muted-foreground">{[e.category, e.brand, e.model].filter(Boolean).join(' · ') || 'No category yet'}</p>
+      <p className="mb-4 text-sm text-muted-foreground">{[e.category, e.brand, e.model, EQUIPMENT_STATUS[e.status], e.is_public ? 'on public site' : 'hidden from public site'].filter(Boolean).join(' · ')}</p>
 
-      <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-        <section className="tile-hero col-span-2 flex flex-col rounded-[var(--radius-lg)] bg-tile-paper p-5 text-tile-paper-fg lg:p-7">
-          <h2 className="text-lg font-extrabold">What it is for</h2>
-          <p className="mt-3 text-base leading-relaxed lg:text-lg">{e.public_description ?? 'No description yet. Add one from Edit.'}</p>
-        </section>
-        <div className={TILE}>
-          <p className={TILE_LABEL}>Status</p>
-          <div className="mt-auto flex h-[5.5rem] items-end pt-4 lg:h-[7rem]">
-            <span className={`w-fit rounded-full px-3 py-1 text-xs font-medium ${e.status === 'AVAILABLE' ? 'bg-[var(--success)] text-black' : e.status === 'MAINTENANCE' ? 'bg-[var(--status-maintenance)] text-[var(--status-maintenance-fg)]' : 'bg-secondary'}`}>{EQUIPMENT_STATUS[e.status]}</span>
-          </div>
-          <TileFoot><p className={TILE_NOTE}>{e.is_public ? 'Shown on the public site' : 'Hidden from the public site'}</p></TileFoot>
-        </div>
-        <StatTile label="Spent" value={formatINR(spent)} note={`${costs.length + issues.filter((i) => i.repair_cost !== null).length} entries`} />
-      </div>
+      <StatStrip items={[
+        { label: 'Spent', value: formatINR(spent) },
+        { label: 'Open issues', value: issues.filter((i) => i.status === 'OPEN' || i.status === 'IN_PROGRESS').length },
+      ]} />
 
-      <h2 className="mb-3 text-xl font-bold">Issues</h2>
-      {issues.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No issues reported for this equipment.</p>
-      ) : (
-        <ListCard>
-          {issues.map((i) => {
-            return (
-              <ListRow key={i.id}>
-                <RowHead title={i.title} aside={<span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{i.priority.toLowerCase()}</span>} sub={`Reported ${formatAgo(i.created_at)}`} />
-                {i.description && <p className="mt-2 rounded-lg bg-secondary p-3 text-sm">{i.description}</p>}
-                <div className="mt-3">
-                  <label className="sr-only" htmlFor={`s-${i.id}`}>Issue status</label>
-                  <Select
-                    id={`s-${i.id}`}
-                    value={i.status}
-                    disabled={setStatus.isPending}
-                    onChange={(ev) => setStatus.mutate({ id: i.id, status: ev.target.value as IssueStatus })}
-                    className={`${field} h-11 text-sm`}
-                  >
-                    {Object.entries(ISSUE_STATUS).map(([v, l]) => (
-                      <option key={v} value={v}>{l}</option>
-                    ))}
-                  </Select>
-                </div>
-                <CostForm issue={i} />
-              </ListRow>
-            )
-          })}
-        </ListCard>
-      )}
+      <section className="tile-hero mb-6 flex flex-col rounded-[var(--radius-lg)] bg-tile-paper p-5 text-tile-paper-fg lg:p-7">
+        <h2 className="text-lg font-extrabold">What it is for</h2>
+        <p className="mt-3 text-base leading-relaxed lg:text-lg">{e.public_description ?? 'No description yet. Add one from Edit.'}</p>
+      </section>
+
+      <ListCard title="Issues" empty={issues.length === 0 ? 'No issues reported for this equipment' : undefined}>
+        {issues.map((i) => (
+          <ListRow key={i.id}>
+            <div className="flex min-w-0 items-center gap-2">
+              <p className="min-w-0 truncate font-semibold leading-snug">{i.title}</p>
+              <RowTag tone={i.priority === 'HIGH' || i.priority === 'CRITICAL' ? 'warn' : 'neutral'}>{i.priority.toLowerCase()}</RowTag>
+            </div>
+            <p className="mt-0.5 truncate text-xs text-[var(--text-faint)]">Reported {shortAgo(i.created_at)}</p>
+            {i.description && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{i.description}</p>}
+            <div className="mt-3 flex gap-2">
+              <label className="sr-only" htmlFor={`s-${i.id}`}>Issue status</label>
+              <Select
+                id={`s-${i.id}`}
+                value={i.status}
+                disabled={setStatus.isPending}
+                onChange={(ev) => setStatus.mutate({ id: i.id, status: ev.target.value as IssueStatus })}
+                className={`${field} h-11 min-w-0 flex-1 text-sm`}
+              >
+                {Object.entries(ISSUE_STATUS).map(([v, l]) => (
+                  <option key={v} value={v}>{l}</option>
+                ))}
+              </Select>
+              <CostForm issue={i} />
+            </div>
+          </ListRow>
+        ))}
+      </ListCard>
 
       <Costs equipmentId={e.id} costs={costs} />
     </>

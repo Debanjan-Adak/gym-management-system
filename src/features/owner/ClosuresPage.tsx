@@ -1,6 +1,9 @@
 import { CaretLeft, CaretRight } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { primaryBtn } from '@/components/shared/Field'
+import { CompactRow, ListCard } from '@/components/shared/ListCard'
+import { OpensHere } from '@/components/shared/OpensHere'
+import { shortDate } from '@/lib/short'
 import { actionError } from '../staff/staff-api'
 import { useClosureActions, useClosures } from './closures-api'
 import { DAY_NAMES, todayIst } from './ist'
@@ -63,7 +66,7 @@ export default function ClosuresPage() {
                 onClick={() => pick(d)}
                 aria-pressed={on}
                 aria-label={`${dayFmt.format(utc(d))}${isClosed ? ', closed' : ''}`}
-                className={`flex aspect-square min-h-11 flex-col items-center justify-center rounded-md font-dot text-xl leading-none transition-colors ${
+                className={`flex aspect-square min-h-11 flex-col items-center justify-center rounded-md text-base font-semibold tabular-nums leading-none transition-colors ${
                   isClosed ? 'bg-[var(--danger)] text-black' : 'bg-secondary hover:bg-foreground/10'
                 } ${on ? 'ring-2 ring-foreground' : ''} ${d === today ? 'underline underline-offset-4' : ''}`}
               >
@@ -76,7 +79,7 @@ export default function ClosuresPage() {
       </section>
 
       {picked && (
-        <section aria-label="Selected day" className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+        <OpensHere><section aria-label="Selected day" className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
           <h2 className="text-lg font-extrabold">{dayFmt.format(utc(picked))}</h2>
           <p className="mb-3 text-sm text-muted-foreground">{closed.has(picked) ? 'The gym is closed on this day.' : 'The gym is open on this day.'}</p>
           <input aria-label="Reason (optional)" placeholder="Reason, for example Diwali (optional)" maxLength={120} value={reason} onChange={(e) => setReason(e.target.value)} className="mb-3 h-12 w-full rounded-md border border-[var(--border-strong)] bg-background px-4 text-base" />
@@ -91,24 +94,16 @@ export default function ClosuresPage() {
             )}
           </div>
           {err && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">{actionError(err, "Couldn't save. Try again.")}</p>}
-        </section>
+        </section></OpensHere>
       )}
 
-      <section aria-label="Closed days this month" className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
-        <h2 className="mb-2 text-lg font-extrabold">Closed this month</h2>
-        {closed.size === 0 ? (
-          <p className="text-sm text-muted-foreground">No closed days</p>
-        ) : (
-          <ul className="divide-y divide-dashed divide-border">
-            {[...closed.entries()].map(([d, r]) => (
-              <li key={d} className="flex justify-between gap-3 py-2 text-sm">
-                <button type="button" onClick={() => pick(d)} className="font-semibold">{dayFmt.format(utc(d))}</button>
-                <span className="text-muted-foreground">{r ?? ''}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <ListCard title="Closed this month" empty={closed.size === 0 ? 'No closed days' : undefined}>
+        {[...closed.entries()].map(([d, r]) => (
+          <button key={d} type="button" onClick={() => pick(d)} className="block w-full text-left">
+            <CompactRow title={`${new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'UTC' })} ${shortDate(d)}`} meta={r ?? undefined} />
+          </button>
+        ))}
+      </ListCard>
     </>
   )
 }

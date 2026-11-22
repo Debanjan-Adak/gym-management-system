@@ -1,9 +1,12 @@
-import { PersonSimpleRun } from '@phosphor-icons/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Avatar, ListCard, ListItem } from '@/components/shared/ListCard'
+import { CompactRow, ListCard } from '@/components/shared/ListCard'
+import { AddAction } from '@/components/shared/ListToolbar'
+import { OpensHere } from '@/components/shared/OpensHere'
+import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { Select } from '@/components/shared/Select'
-import { formatDate } from '@/lib/format'
+import { formatINR } from '@/lib/format'
+import { shortDate } from '@/lib/short'
 import { supabase } from '@/lib/supabase/client'
 import { actionError } from './staff-api'
 
@@ -63,7 +66,7 @@ export function TrainerPanel({ memberId }: { memberId: string }) {
   })
   const [trainerId, setTrainerId] = useState('')
   const [fee, setFee] = useState('')
-  const [confirming, setConfirming] = useState<string | null>(null)
+  const [assigning, setAssigning] = useState(false)
 
   const names = new Map((trainers.data ?? []).map((t) => [t.user_id, t.display_name]))
   const taken = new Set((links.data ?? []).map((l) => l.trainer_user_id))
@@ -72,59 +75,68 @@ export function TrainerPanel({ memberId }: { memberId: string }) {
   const feeOk = Number.isFinite(feeN) && feeN >= 0
 
   return (
-    <>
-      <div className="mb-4">
-        <ListCard title="Trainer" empty={links.data && links.data.length === 0 ? 'No trainer assigned' : undefined}>
-          {(links.data ?? []).map((l) => (
-            <ListItem
-              key={l.id}
-              avatar={<Avatar name={names.get(l.trainer_user_id)}><PersonSimpleRun size={22} /></Avatar>}
-              who={names.get(l.trainer_user_id) ?? 'Trainer'}
-              action="since"
-              target={formatDate(`${l.started_on}T00:00:00+05:30`)}
-              date={Number(l.monthly_fee) > 0 ? `Fee ${Number(l.monthly_fee)} a month` : 'No personal-training fee set'}
-            >
-              {confirming === l.id ? (
+    <div className="mb-4 flex flex-col gap-3">
+      {assigning && (
+        <OpensHere>
+          <form
+            className="flex flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (trainerId && feeOk) assign.mutate({ trainerId, fee: feeN }, { onSuccess: () => { setTrainerId(''); setFee(''); setAssigning(false) } })
+            }}
+          >
+            {trainers.data && trainers.data.length === 0 ? (
+              <p className="text-sm text-muted-foreground">There are no trainer accounts yet.</p>
+            ) : (
+              <>
+                <Select aria-label="Trainer" value={trainerId} onChange={(e) => setTrainerId(e.target.value)} className={field}>
+                  <option value="">{free.length === 0 ? 'Every trainer is already assigned' : 'Choose a trainer'}</option>
+                  {free.map((t) => (
+                    <option key={t.user_id} value={t.user_id}>{t.display_name} · {t.active_clients} {t.active_clients === 1 ? 'client' : 'clients'}</option>
+                  ))}
+                </Select>
+                <input aria-label="Monthly personal-training fee in rupees" placeholder="Monthly fee (INR, optional)" inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} className={field} />
+                {!feeOk && <p role="alert" className="text-sm text-[var(--danger)]">Enter a fee of zero or more.</p>}
+                {assign.isError && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(assign.error, "Couldn't assign the trainer. Try again.")}</p>}
                 <div className="flex gap-2">
-                  <button type="button" disabled={end.isPending} onClick={() => end.mutate(l.id, { onSuccess: () => setConfirming(null) })} className="h-10 rounded-full bg-[var(--danger)] px-4 text-sm font-semibold text-black disabled:opacity-50">Remove trainer</button>
-                  <button type="button" onClick={() => setConfirming(null)} className="h-10 rounded-full border px-4 text-sm font-medium">Keep</button>
+                  <button type="submit" disabled={!trainerId || !feeOk || assign.isPending} className="h-12 flex-1 rounded-full bg-accent px-6 text-base font-semibold text-accent-foreground disabled:opacity-50">
+                    {assign.isPending ? 'Assigning…' : 'Assign trainer'}
+                  </button>
+                  <button type="button" onClick={() => setAssigning(false)} className="h-12 rounded-full border px-6 text-base font-medium hover:bg-foreground/10">Cancel</button>
                 </div>
-              ) : (
-                <button type="button" onClick={() => setConfirming(l.id)} className="h-10 w-fit rounded-full border px-4 text-sm font-medium hover:bg-foreground/10">End</button>
-              )}
-              {end.isError && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(end.error, "That didn't work. Try again.")}</p>}
-            </ListItem>
-          ))}
-        </ListCard>
-      </div>
-
-      <form
-        className="mb-4 flex flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (trainerId && feeOk) assign.mutate({ trainerId, fee: feeN }, { onSuccess: () => { setTrainerId(''); setFee('') } })
-        }}
+              </>
+            )}
+          </form>
+        </OpensHere>
+      )}
+      <ListCard
+        title="Trainer"
+        actions={!assigning && <AddAction label="Assign a trainer" text="Assign" onClick={() => setAssigning(true)} />}
+        empty={links.data && links.data.length === 0 ? 'No trainer assigned' : undefined}
       >
-        <h2 className="text-lg font-extrabold leading-none">Assign a trainer</h2>
-        {trainers.data && trainers.data.length === 0 ? (
-          <p className="text-sm text-muted-foreground">There are no trainer accounts yet.</p>
-        ) : (
-          <>
-            <Select aria-label="Trainer" value={trainerId} onChange={(e) => setTrainerId(e.target.value)} className={field}>
-              <option value="">{free.length === 0 ? 'Every trainer is already assigned' : 'Choose a trainer'}</option>
-              {free.map((t) => (
-                <option key={t.user_id} value={t.user_id}>{t.display_name} · {t.active_clients} {t.active_clients === 1 ? 'client' : 'clients'}</option>
-              ))}
-            </Select>
-            <input aria-label="Monthly personal-training fee in rupees" placeholder="Monthly fee (INR, optional)" inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} className={field} />
-            {!feeOk && <p role="alert" className="text-sm text-[var(--danger)]">Enter a fee of zero or more.</p>}
-            {assign.isError && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(assign.error, "Couldn't assign the trainer. Try again.")}</p>}
-            <button type="submit" disabled={!trainerId || !feeOk || assign.isPending} className="h-12 rounded-full bg-accent px-6 text-base font-semibold text-accent-foreground disabled:opacity-50">
-              {assign.isPending ? 'Assigning…' : 'Assign trainer'}
-            </button>
-          </>
-        )}
-      </form>
-    </>
+        {(links.data ?? []).map((l) => {
+          const nm = names.get(l.trainer_user_id) ?? 'Trainer'
+          const hasFee = Number(l.monthly_fee) > 0
+          return (
+            <CompactRow
+              key={l.id}
+              title={nm}
+              meta={`Since ${shortDate(l.started_on)}${hasFee ? '' : ' · no training fee'}`}
+              value={
+                <span className="flex items-center gap-1">
+                  {hasFee && <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{formatINR(Number(l.monthly_fee))}/mo</span>}
+                  <RowMenu label={`Actions for ${nm}`}>
+                    {(close) => (
+                      <MenuItem danger disabled={end.isPending} onClick={() => { close(); if (window.confirm(`Remove ${nm} as this member's trainer?`)) end.mutate(l.id) }}>Remove trainer</MenuItem>
+                    )}
+                  </RowMenu>
+                </span>
+              }
+              below={end.isError ? <p role="alert" className="text-sm text-[var(--danger)]">{actionError(end.error, "That didn't work. Try again.")}</p> : undefined}
+            />
+          )
+        })}
+      </ListCard>
+    </div>
   )
 }

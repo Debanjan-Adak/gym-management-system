@@ -27,7 +27,7 @@ export function CsvButton({ onClick }: { onClick: () => void }) {
 }
 
 /** The list's one main action, compact, in the card header next to the title. */
-export function AddAction({ label, onClick, disabled }: { label: string; onClick: () => void; disabled?: boolean }) {
+export function AddAction({ label, onClick, disabled, text = 'Add' }: { label: string; onClick: () => void; disabled?: boolean; text?: string }) {
   return (
     <button
       type="button"
@@ -37,7 +37,7 @@ export function AddAction({ label, onClick, disabled }: { label: string; onClick
       className="ml-1 inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-accent pl-3 pr-4 text-sm font-semibold text-accent-foreground transition-colors hover:brightness-110 disabled:opacity-50"
     >
       <Plus size={18} weight="bold" aria-hidden="true" />
-      Add
+      {text}
     </button>
   )
 }

@@ -82,7 +82,7 @@ export function InvoiceForm({ memberId, owner, onDone }: { memberId: string; own
 
   return (
     <form
-      className="mb-4 flex flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5"
+      className="flex flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5"
       onSubmit={(e) => {
         e.preventDefault()
         if (!allReady || !payValid) return

@@ -146,15 +146,20 @@ export function RowTag({ children, tone = 'neutral' }: { children: ReactNode; to
 }
 
 /** Summary of a list as label/value pairs (big dot numbers): 2 columns on phones, one row on wide screens. Replaces run-on sentences. */
-export function StatStrip({ items }: { items: { label: string; value: ReactNode }[] }) {
+export function StatStrip({ items: raw }: { items: { label: string; value: ReactNode }[] }) {
+  // Summaries round durations to whole hours ("2 hr 43 min" -> "3 hr"), so they fit at full size next to counts.
+  const items = raw.map((it) => ({ ...it, value: roundHours(it.value) }))
+  // One size for the whole strip: the longest value decides, so short and long numbers match.
+  const longest = items.map((it) => it.value).reduce<ReactNode>((a, b) => (String(b ?? '').length > String(a ?? '').length ? b : a), '')
+  const stripSize = fitSize(longest)
   return (
     <dl className="mb-4 flex flex-wrap gap-px overflow-hidden rounded-[var(--radius-lg)] border bg-border">
       {items.map((it) => (
-        <div key={it.label} className="@container min-w-[calc(50%-1px)] flex-1 bg-card px-4 py-3 sm:min-w-0">
-          <dt className="text-xs text-muted-foreground">{it.label}</dt>
+        <div key={it.label} className="@container flex min-h-32 min-w-[calc(50%-1px)] flex-1 flex-col bg-card p-4 sm:min-w-0 lg:min-h-40 lg:p-5">
+          <dt className="text-sm font-extrabold leading-tight lg:text-base">{it.label}</dt>
           {/* Big dot-font numbers (the app's signature). Each value is sized to fit its own box (container query),
               so "14" stays big and "1 hr 15 min" shrinks instead of overflowing; durations get small unit words. */}
-          <dd className="dot-num mt-3 whitespace-nowrap" style={{ fontSize: fitSize(it.value) }}>
+          <dd className="dot-num mt-auto whitespace-nowrap pt-4" style={{ fontSize: stripSize }}>
             {it.value === '–' ? <span className="missing">–</span> : typeof it.value === 'string' && /\d/.test(it.value) && /[a-z]/.test(it.value) ? <DotUnits text={it.value} /> : it.value}
           </dd>
         </div>
@@ -167,9 +172,18 @@ export function StatStrip({ items }: { items: { label: string; value: ReactNode 
  *  the box: at most 2rem (2.5rem on wide boxes), smaller only when the value is long. */
 function fitSize(v: ReactNode) {
   const t = typeof v === 'number' ? String(v) : typeof v === 'string' ? v : '00'
+  // Dot font: a digit is 0.62em wide; unit words are set at 0.55em (0.33em a letter) with ~0.41em of margin each.
   const digits = t.replace(/[^0-9.,:·–-]/g, '').length
   const letters = t.replace(/[^a-zA-Z]/g, '').length
-  const gaps = (t.match(/ +/g) ?? []).length
-  const em = digits * 0.64 + letters * 0.36 + gaps * 0.4 + 0.1
-  return `min(${t.length <= 3 ? 2.5 : 2}rem, ${Math.floor(96 / em)}cqi)`
+  const units = (t.match(/[a-zA-Z]+/g) ?? []).length
+  const em = digits * 0.62 + letters * 0.33 + units * 0.41 + 0.05
+  // Same scale as the stat tiles: up to 4rem on phones, 6rem on wide boxes; long values shrink to fit.
+  return `min(6rem, ${Math.floor(98 / em)}cqi)`
+}
+
+/** "2 hr 43 min" -> "3 hr", "1 hr" stays, "45 min" stays. Anything that is not a duration passes through. */
+function roundHours(v: ReactNode): ReactNode {
+  if (typeof v !== 'string') return v
+  const m = /^(\d+) hr(?: (\d+) min)?$/.exec(v.trim())
+  return m ? `${Math.max(1, Math.round(Number(m[1]) + Number(m[2] ?? 0) / 60))} hr` : v
 }

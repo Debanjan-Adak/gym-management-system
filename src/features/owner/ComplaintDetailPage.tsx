@@ -4,7 +4,8 @@ import { useForm } from 'react-hook-form'
 import { useParams } from 'react-router'
 import { z } from 'zod'
 import { primaryBtn } from '@/components/shared/Field'
-import { formatDate } from '@/lib/format'
+import { RowTag } from '@/components/shared/ListCard'
+import { shortDate } from '@/lib/short'
 import { useUserId } from '../member/api'
 import { CATEGORY_LABEL, STATUS_LABEL, useAddComment, useComplaint, useComplaintComments } from '../member/complaints/api'
 import { useDirectory } from './api'
@@ -41,10 +42,10 @@ export default function OwnerComplaintDetailPage() {
     <>
       <div className="flex items-start justify-between gap-3">
         <h1 className="min-w-0 break-words text-4xl font-black">{c.title}</h1>
-        <span className="mt-2 shrink-0 rounded-full bg-secondary px-3 py-1 text-xs font-medium">{STATUS_LABEL[c.status]}</span>
+        <span className="mt-3 shrink-0"><RowTag>{STATUS_LABEL[c.status]}</RowTag></span>
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
-        {CATEGORY_LABEL[c.category]} · {from?.full_name ?? from?.email ?? 'Member'} · {formatDate(c.created_at)}
+        {CATEGORY_LABEL[c.category]} · {from?.full_name ?? from?.email ?? 'Member'} · {shortDate(c.created_at)}
       </p>
       <p className="mt-4 whitespace-pre-wrap">{c.description}</p>
       <p className="mt-3 text-sm text-muted-foreground">{VISIBILITY[c.visibility]}</p>
@@ -61,7 +62,7 @@ export default function OwnerComplaintDetailPage() {
         <ul className="flex flex-col gap-[var(--tile-gap)]">
           {comments.data.map((m) => (
             <li key={m.id} className={`rounded-[var(--radius-lg)] p-4 ${m.created_by === userId ? 'bg-secondary' : 'border bg-card'}`}>
-              <p className="text-xs text-muted-foreground">{nameOf(m.created_by)} · {formatDate(m.created_at)}</p>
+              <p className="text-xs text-muted-foreground">{nameOf(m.created_by)} · {shortDate(m.created_at)}</p>
               <p className="mt-1 whitespace-pre-wrap text-sm">{m.comment}</p>
             </li>
           ))}

@@ -15,11 +15,18 @@ export const formatDateTime = (iso: string) => dateTimeFmt.format(new Date(iso))
 /** e.g. 1 hr 05 min, 12 min, 40 sec */
 export function formatDuration(fromIso: string, toIso: string) {
   const s = Math.max(0, Math.round((new Date(toIso).getTime() - new Date(fromIso).getTime()) / 1000))
-  const h = Math.floor(s / 3600)
-  const m = Math.floor((s % 3600) / 60)
-  if (h > 0) return `${h} hr ${String(m).padStart(2, '0')} min`
-  if (m > 0) return `${m} min`
-  return `${s} sec`
+  if (s < 60) return `${s} sec`
+  return compactMinutes(s / 60)
+}
+
+/** Short durations: "45 min", "1 hr 15 min", "4 hr" (no "00 min"), and whole hours from 10 hr up ("24 hr"). */
+export function compactMinutes(total: number) {
+  const m = Math.max(0, Math.round(total))
+  if (m < 60) return `${m} min`
+  if (m >= 600) return `${Math.round(m / 60)} hr`
+  const h = Math.floor(m / 60)
+  const r = m % 60
+  return r === 0 ? `${h} hr` : `${h} hr ${r} min`
 }
 
 const ago = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })

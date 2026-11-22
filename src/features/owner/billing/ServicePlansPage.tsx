@@ -1,6 +1,6 @@
 import { Plus } from '@phosphor-icons/react'
 import { Link } from 'react-router'
-import { ListCard, ListRow, RowHead } from '@/components/shared/ListCard'
+import { CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { formatDays, formatINR } from '@/lib/format'
 import { useServicePlans } from '@/features/staff/billing-api'
@@ -20,15 +20,14 @@ export default function ServicePlansPage() {
         {(rows) => (
           <ListCard>
             {rows.map((p) => (
-              <ListRow key={p.id}>
-                <Link to={p.id} className="block">
-                  <RowHead
-                    title={p.name}
-                    aside={<span className="font-dot text-xl leading-none">{formatINR(Number(p.price))}</span>}
-                    sub={`${p.kind === 'PERSONAL_TRAINING' ? 'Personal training' : 'Service'} · ${p.duration_days ? formatDays(p.duration_days) : 'one time'}${p.is_active ? '' : ' · inactive'}`}
-                  />
-                </Link>
-              </ListRow>
+              <CompactRow
+                key={p.id}
+                to={p.id}
+                title={p.name}
+                tag={p.is_active ? undefined : <RowTag>Inactive</RowTag>}
+                meta={`${p.kind === 'PERSONAL_TRAINING' ? 'Personal training' : 'Service'} · ${p.duration_days ? formatDays(p.duration_days) : 'one time'}`}
+                value={<span className="whitespace-nowrap text-sm font-semibold tabular-nums">{formatINR(Number(p.price))}</span>}
+              />
             ))}
           </ListCard>
         )}

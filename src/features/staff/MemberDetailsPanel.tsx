@@ -1,6 +1,7 @@
 import { Camera, User } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Field, primaryBtn } from '@/components/shared/Field'
+import { OpensHere } from '@/components/shared/OpensHere'
 import { normalizeIndianPhone } from '@/lib/contact'
 import { formatDate } from '@/lib/format'
 import { todayIst } from '../owner/ist'
@@ -63,15 +64,15 @@ export function MemberDetailsPanel({ memberId, details }: { memberId: string; de
         <MemberPhoto path={details.avatarPath} />
         <dl className="grid min-w-0 flex-1 grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
           <dt className="text-muted-foreground">Phone</dt>
-          <dd className="font-semibold">{details.phone ?? 'Not saved'}</dd>
+          <dd className="font-semibold">{details.phone ?? '–'}</dd>
           <dt className="text-muted-foreground">Birthday</dt>
-          <dd className="font-semibold">{details.dob ? formatDate(`${details.dob}T00:00:00+05:30`) : 'Not saved'}</dd>
+          <dd className="font-semibold">{details.dob ? formatDate(`${details.dob}T00:00:00+05:30`) : '–'}</dd>
         </dl>
       </div>
       {!editing ? (
         <button type="button" onClick={start} className="mt-4 h-10 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10">Edit details</button>
       ) : (
-        <form className="mt-4 flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void submit() }} noValidate>
+        <OpensHere><form className="mt-4 flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void submit() }} noValidate>
           <Field label="Full name" name="m-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
           <Field label="Mobile number (10 digits)" name="m-phone" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
           <Field label="Date of birth (optional)" name="m-dob" type="date" max={todayIst()} value={dob} onChange={(e) => setDob(e.target.value)} />
@@ -85,7 +86,7 @@ export function MemberDetailsPanel({ memberId, details }: { memberId: string; de
             <button type="submit" disabled={busy} className={primaryBtn}>{busy ? 'Saving…' : 'Save'}</button>
             <button type="button" onClick={() => setEditing(false)} className="h-12 rounded-full border px-6 text-base font-medium">Cancel</button>
           </div>
-        </form>
+        </form></OpensHere>
       )}
     </section>
   )

@@ -1,8 +1,8 @@
 import { StatGridSkeleton } from '@/components/shared/Skeleton'
 import { Plus } from '@phosphor-icons/react'
 import { Link } from 'react-router'
-import { ListCard, ListRow, RowHead } from '@/components/shared/ListCard'
-import { formatAgo } from '@/lib/format'
+import { CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
+import { shortAgo } from '@/lib/short'
 import { equipmentImageUrl } from '@/features/public/api'
 import { useEquipmentAndIssues } from './api'
 
@@ -80,15 +80,13 @@ export default function EquipmentPage() {
           ) : (
             <ListCard>
               {open.map((i) => (
-                <ListRow key={i.id}>
-                  <Link to={i.equipment_id ?? ''} className="block">
-                    <RowHead
-                      title={i.title}
-                      aside={<span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{i.priority.toLowerCase()}</span>}
-                      sub={`${nameOf.get(i.equipment_id ?? '') ?? 'Equipment'} · ${formatAgo(i.created_at)}`}
-                    />
-                  </Link>
-                </ListRow>
+                <CompactRow
+                  key={i.id}
+                  to={i.equipment_id ?? ''}
+                  title={i.title}
+                  tag={<RowTag tone={i.priority === 'HIGH' || i.priority === 'CRITICAL' ? 'warn' : 'neutral'}>{i.priority.toLowerCase()}</RowTag>}
+                  meta={`${nameOf.get(i.equipment_id ?? '') ?? 'Equipment'} · ${shortAgo(i.created_at)}`}
+                />
               ))}
             </ListCard>
           )}

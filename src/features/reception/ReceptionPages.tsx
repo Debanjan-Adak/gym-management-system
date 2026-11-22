@@ -1,17 +1,19 @@
 import { StatGridSkeleton } from '@/components/shared/Skeleton'
-import { ChatText, Notepad, MagnifyingGlass, Megaphone, Plus, SignOut } from '@phosphor-icons/react'
+import { ChatText, Notepad, MagnifyingGlass, Megaphone, Plus, SignOut, SlidersHorizontal } from '@phosphor-icons/react'
 import { useDeferredValue, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Dropdown } from '@/components/shared/Dropdown'
 import { primaryBtn } from '@/components/shared/Field'
+import { DotUnits } from '@/components/shared/Figure'
 import { StatTile } from '@/components/shared/StatTile'
-import { Avatar, ListCard, ListItem } from '@/components/shared/ListCard'
+import { Avatar, CompactRow, ListCard, RowTag, StatStrip } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { RowLink } from '@/components/shared/RowLink'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm'
-import { formatAgo, formatDate, formatDateTime, formatINR } from '@/lib/format'
+import { formatDuration, formatINR } from '@/lib/format'
+import { shortDate, shortTime } from '@/lib/short'
 import { MembershipPanel } from '../staff/MembershipPanel'
 import { PaymentsPanel } from '../staff/PaymentsPanel'
 import { InvoicesPanel } from '../staff/InvoicesPanel'
@@ -23,11 +25,14 @@ import { addDays } from '../owner/ist'
 import { useDesk, useFinancialSummary, useMemberSearch, useRecentPayments, todayIst } from './reception-api'
 
 const SUB: Record<string, string> = { ACTIVE: 'Active', FROZEN: 'Frozen', SCHEDULED: 'Starts soon', EXPIRED: 'Expired' }
-const dateOf = (d: string) => formatDate(`${d}T00:00:00+05:30`)
+const methodLabel = (m: string) => { const t = m.replace('_', ' '); return t.length <= 4 ? t : t.toLowerCase().replace(/^./, (c) => c.toUpperCase()) }
+const daysTo = (day: string, today: string) => Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000)
+const val = 'whitespace-nowrap text-sm font-semibold tabular-nums'
 
 /** The front desk home: who is inside, memberships ending soon, requests waiting. */
 export function DeskPage() {
   const desk = useDesk()
+  const [today] = useState(todayIst)
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Desk</h1>
@@ -37,38 +42,39 @@ export function DeskPage() {
         <p role="alert" className="text-sm">Couldn&apos;t load the desk. <button onClick={() => desk.refetch()} className="underline">Try again</button></p>
       ) : (
         <>
-          <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
+          <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
             <StatTile label="In the gym now" value={desk.data.occupancy === null ? '–' : String(desk.data.occupancy)} note="Live count" />
-            <StatTile to="/reception/members" label="Ending soon" value={String(desk.data.ending.length)} note="Memberships ending in 7 days" />
-            <StatTile to="/reception/registrations" label="To review" value={desk.data.pendingRegs === null ? '–' : String(desk.data.pendingRegs)} note="New member requests" />
+            <StatTile to="/reception/members" label="Ending soon" value={String(desk.data.ending.length)} note="Plans ending in 7 days" />
+            <StatTile to="/reception/registrations" label="To review" value={desk.data.pendingRegs === null ? '–' : String(desk.data.pendingRegs)} note="New member requests" className="col-span-2 lg:col-span-1" />
           </div>
           <div className="mb-4">
             <ListCard title="Inside now" empty={desk.data.inside.length === 0 ? 'Nobody is inside' : undefined}>
               {desk.data.inside.map((s) => (
-                <ListItem
+                <CompactRow
                   key={s.id}
                   to={`/reception/members/${s.member_user_id}`}
                   avatar={<Avatar name={s.name} />}
-                  who={s.name}
-                  action="checked in"
-                  date={formatDateTime(s.check_in)}
-                  ago={formatAgo(s.check_in)}
+                  title={s.name}
+                  meta={`In since ${shortTime(s.check_in)}`}
+                  value={<span className="dot-num whitespace-nowrap text-lg"><DotUnits text={formatDuration(s.check_in, new Date().toISOString())} /></span>}
                 />
               ))}
             </ListCard>
           </div>
           <ListCard title="Ending in the next 7 days" empty={desk.data.ending.length === 0 ? 'No memberships ending soon' : undefined}>
-            {desk.data.ending.map((s) => (
-              <ListItem
-                key={s.id}
-                to={`/reception/members/${s.member_user_id}`}
-                avatar={<Avatar name={s.name} />}
-                who={s.name}
-                action="ends"
-                target={dateOf(s.end_date)}
-                date={s.plan_name_snapshot}
-              />
-            ))}
+            {desk.data.ending.map((s) => {
+              const n = daysTo(s.end_date, today)
+              return (
+                <CompactRow
+                  key={s.id}
+                  to={`/reception/members/${s.member_user_id}`}
+                  avatar={<Avatar name={s.name} />}
+                  title={s.name}
+                  meta={`${s.plan_name_snapshot} · ends ${shortDate(s.end_date)}`}
+                  value={<span className={val}>{n <= 0 ? 'today' : n === 1 ? '1 day' : `${n} days`}</span>}
+                />
+              )
+            })}
           </ListCard>
         </>
       )}
@@ -90,6 +96,7 @@ export function ReceptionMembersPage() {
   const [text, setText] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [sort, setSort] = useState<Sort>('name')
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [today] = useState(todayIst)
   const query = useDeferredValue(text.trim())
   const search = useMemberSearch(query)
@@ -103,41 +110,47 @@ export function ReceptionMembersPage() {
     : m.inside
   const all = search.data ?? []
   const count = (f: Filter) => all.filter((m) => matches(m, f)).length
+  const extra = sort !== 'name' ? 1 : 0
 
   return (
     <>
       <div className="mb-4 flex items-center justify-between gap-3">
         <h1 className="text-4xl font-black">Members</h1>
-        <Link to="/reception/invitations" aria-label="New member" className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
-          <Plus size={24} weight="bold" aria-hidden="true" />
+        <Link to="/reception/invitations" aria-label="New member" className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
+          <Plus size={22} weight="bold" aria-hidden="true" />
         </Link>
       </div>
       <div className="relative mb-3">
         <MagnifyingGlass size={20} aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
         <input
           aria-label="Search members"
-          placeholder="Search by name, email or phone"
+          placeholder="Search name, email or phone"
           value={text}
           onChange={(e) => setText(e.target.value)}
           className="h-12 w-full rounded-md border border-[var(--border-strong)] bg-background pl-11 pr-4 text-base transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:bg-foreground/5 focus:border-foreground"
         />
       </div>
-      <div className="mb-3">
-        <Dropdown label="Sort by" value={sort} options={[...SORTS]} onChange={setSort} />
+      <div className="mb-3 flex items-stretch gap-2">
+        <div className="min-w-0 flex-1">
+          <FilterTabs
+            label="Filter members"
+            value={filter}
+            onChange={setFilter}
+            tabs={[
+              { id: 'all', label: 'All', count: all.length },
+              { id: 'ending', label: 'Ending soon', count: count('ending') },
+              { id: 'expired', label: 'Expired', count: count('expired') },
+              { id: 'noplan', label: 'No plan', count: count('noplan') },
+              { id: 'inside', label: 'Inside', count: count('inside') },
+            ]}
+          />
+        </div>
+        <button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((o) => !o)} className="inline-flex h-12 shrink-0 items-center gap-2 rounded-full border border-[var(--border-strong)] px-4 text-sm font-medium lg:hidden">
+          <SlidersHorizontal size={18} aria-hidden="true" />Filters{extra > 0 && <span className="grid size-5 place-items-center rounded-full bg-accent text-[11px] font-bold text-accent-foreground">{extra}</span>}
+        </button>
       </div>
-      <div className="mb-4 overflow-x-auto">
-        <FilterTabs
-          label="Filter members"
-          value={filter}
-          onChange={setFilter}
-          tabs={[
-            { id: 'all', label: 'All', count: all.length },
-            { id: 'ending', label: 'Ending soon', count: count('ending') },
-            { id: 'expired', label: 'Expired', count: count('expired') },
-            { id: 'noplan', label: 'No plan', count: count('noplan') },
-            { id: 'inside', label: 'Inside', count: count('inside') },
-          ]}
-        />
+      <div className={`${filtersOpen ? 'grid' : 'hidden'} mb-4 grid-cols-1 gap-y-2 rounded-[var(--radius-lg)] border bg-card p-4 sm:grid-cols-2 sm:gap-x-5 lg:flex lg:flex-wrap lg:border-0 lg:bg-transparent lg:p-0`}>
+        <Dropdown label="Sort by" value={sort} options={[...SORTS]} onChange={setSort} />
       </div>
       <QueryList query={search} emptyTitle={query ? 'No member found' : 'No members yet'}>
         {(rows) => {
@@ -148,14 +161,17 @@ export function ReceptionMembersPage() {
           return (
             <ListCard empty={shown.length === 0 ? 'No members match this filter' : undefined}>
               {shown.map((m) => (
-                <ListItem
+                <CompactRow
                   key={m.user_id}
                   to={m.user_id}
                   avatar={<Avatar name={m.full_name ?? m.email} />}
-                  who={m.full_name ?? m.email ?? 'Member'}
-                  action={m.inside ? 'is in the gym' : undefined}
-                  aside={<span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{m.sub_status ? (SUB[m.sub_status] ?? m.sub_status) : 'No plan'}</span>}
-                  date={m.sub_plan && m.sub_end ? `${m.sub_plan} · ends ${dateOf(m.sub_end)}` : (m.phone ?? m.email)}
+                  title={m.full_name ?? m.email ?? 'Member'}
+                  tag={m.inside ? <RowTag tone="good">In gym</RowTag>
+                    : !m.sub_status ? <RowTag>No plan</RowTag>
+                    : m.sub_status === 'ACTIVE' ? undefined
+                    : <RowTag tone={m.sub_status === 'EXPIRED' ? 'warn' : 'neutral'}>{SUB[m.sub_status] ?? m.sub_status}</RowTag>}
+                  meta={m.sub_plan && m.sub_end ? `${m.sub_plan} · ends ${shortDate(m.sub_end)}` : (m.phone ?? m.email ?? '–')}
+                  value={sort === 'ending' && m.sub_end ? <span className={val}>{shortDate(m.sub_end)}</span> : undefined}
                 />
               ))}
             </ListCard>
@@ -175,7 +191,7 @@ export function ReceptionMemberPage() {
     <>
       <h1 className="text-4xl font-black">{me?.full_name ?? me?.email ?? 'Member'}</h1>
       <p className="mb-4 mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-        {me && <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-foreground">{classLabel(me)}</span>}
+        {me && <RowTag>{classLabel(me)}</RowTag>}
         {me?.email}
       </p>
       {me && <div className="mb-4"><ContactButtons phone={me.phone} /></div>}
@@ -202,26 +218,29 @@ export function ReceptionPaymentsPage() {
   const from = range === 'today' ? today : addDays(today, range === 'week' ? -6 : -29)
   const q = useFinancialSummary(from, today)
   const total = (q.data ?? []).reduce((s, r) => s + Number(r.net), 0)
+  const refunded = (q.data ?? []).reduce((s, r) => s + Number(r.refunded), 0)
+  const payments = (q.data ?? []).reduce((s, r) => s + Number(r.payments), 0)
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Payments</h1>
-      <div className="mb-4">
+      <div className="mb-3">
         <Dropdown label="Period" value={range} options={[...RANGES]} onChange={setRange} />
       </div>
-      <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-        <StatTile label="Collected" value={q.data ? formatINR(total) : '–'} note="After refunds" />
-      </div>
+      <StatStrip items={[
+        { label: 'Collected, after refunds', value: q.data ? formatINR(total) : '–' },
+        { label: 'Payments', value: q.data ? String(payments) : '–' },
+        ...(refunded > 0 ? [{ label: 'Refunded', value: formatINR(refunded) }] : []),
+      ]} />
       <QueryList query={q} emptyTitle="No payments in this period">
         {(rows) => (
           <ListCard title="By payment method">
             {rows.map((r) => (
-              <ListItem
+              <CompactRow
                 key={r.payment_method}
                 avatar={<Avatar name={r.payment_method.replace('_', ' ')} />}
-                who={r.payment_method.replace('_', ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase())}
-                action={`${r.payments} ${r.payments === 1 ? 'payment' : 'payments'}`}
-                aside={<span className="font-dot text-xl leading-none">{formatINR(Number(r.net))}</span>}
-                date={`Collected ${formatINR(Number(r.collected))}${Number(r.refunded) > 0 ? ` · refunded ${formatINR(Number(r.refunded))}` : ''}`}
+                title={methodLabel(r.payment_method)}
+                meta={`${r.payments} ${r.payments === 1 ? 'payment' : 'payments'}${Number(r.refunded) > 0 ? ` · ${formatINR(Number(r.refunded))} refunded` : ''}`}
+                value={<span className={val}>{formatINR(Number(r.net))}</span>}
               />
             ))}
           </ListCard>
@@ -230,16 +249,14 @@ export function ReceptionPaymentsPage() {
       <div className="mt-4">
         <ListCard title="Latest payments" empty={recent.data && recent.data.length === 0 ? 'No payments yet' : undefined}>
           {(recent.data ?? []).map((p) => (
-            <ListItem
+            <CompactRow
               key={p.id}
               to={`/reception/members/${p.member_user_id}`}
               avatar={<Avatar name={p.name} />}
-              who={p.name}
-              action="paid"
-              target={<span className="font-dot text-xl leading-none">{formatINR(Number(p.amount))}</span>}
-              aside={<span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{p.status === 'SUCCESS' ? 'Paid' : p.status === 'PENDING' ? 'Pending' : 'Failed'}</span>}
-              date={`${formatDate(p.paid_at ?? p.created_at)} · ${p.payment_method.replace('_', ' ').toLowerCase()}`}
-              ago={formatAgo(p.paid_at ?? p.created_at)}
+              title={p.name}
+              tag={p.status === 'SUCCESS' ? undefined : <RowTag tone={p.status === 'PENDING' ? 'neutral' : 'warn'}>{p.status === 'PENDING' ? 'Pending' : 'Failed'}</RowTag>}
+              meta={`${shortDate(p.paid_at ?? p.created_at)} · ${methodLabel(p.payment_method)}`}
+              value={<span className={val}>{formatINR(Number(p.amount))}</span>}
             />
           ))}
         </ListCard>

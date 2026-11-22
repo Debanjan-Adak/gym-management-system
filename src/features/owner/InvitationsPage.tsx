@@ -5,10 +5,12 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { Field, primaryBtn, SelectField } from '@/components/shared/Field'
-import { ListCard, ListRow, RowHead } from '@/components/shared/ListCard'
+import { CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
+import { AddAction, EmptyAdd } from '@/components/shared/ListToolbar'
+import { OpensHere } from '@/components/shared/OpensHere'
 import { QueryList } from '@/components/shared/QueryState'
 import { appUrl } from '@/lib/app-url'
-import { formatDateTime } from '@/lib/format'
+import { shortDate, shortTime } from '@/lib/short'
 import { useCreateInvitation, useInvitations } from './api'
 
 const schema = z
@@ -33,6 +35,7 @@ export default function InvitationsPage() {
   const list = useInvitations()
   const [link, setLink] = useState<{ url: string; name: string } | null>(null)
   const [copied, setCopied] = useState(false)
+  const [adding, setAdding] = useState(false)
   const { register, handleSubmit, reset, formState } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { minutes: '1440' } })
 
   const onSubmit = (v: Values) =>
@@ -42,6 +45,7 @@ export default function InvitationsPage() {
         onSuccess: (token) => {
           setLink({ url: `${appUrl}/register/${token}`, name: v.name })
           setCopied(false)
+          setAdding(false)
           reset({ name: '', email: '', phone: '', minutes: v.minutes })
         },
       },
@@ -51,7 +55,9 @@ export default function InvitationsPage() {
     <>
       <h1 className="mb-4 text-4xl font-black">Invitations</h1>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 lg:max-w-xl" noValidate>
+      {adding && (
+      <OpensHere>
+      <form onSubmit={handleSubmit(onSubmit)} className="mb-4 flex flex-col gap-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:max-w-xl" noValidate>
         <Field label="Member name" error={formState.errors.name?.message} {...register('name')} />
         <Field label="Email" type="email" inputMode="email" error={formState.errors.email?.message} {...register('email')} />
         <Field label="Phone (optional)" type="tel" inputMode="tel" {...register('phone')} />
@@ -62,10 +68,13 @@ export default function InvitationsPage() {
         </SelectField>
         {create.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't create the invitation. Try again.</p>}
         <button type="submit" disabled={create.isPending} className={primaryBtn}>{create.isPending ? 'Creating…' : 'Create invitation'}</button>
+        <button type="button" onClick={() => setAdding(false)} className="h-12 rounded-full border px-5 text-sm font-medium hover:bg-foreground/10">Cancel</button>
       </form>
+      </OpensHere>
+      )}
 
       {link && (
-        <section role="status" className="mt-6 rounded-[var(--radius-lg)] bg-tile-paper p-5 text-tile-paper-fg">
+        <section role="status" className="mb-4 rounded-[var(--radius-lg)] bg-tile-paper p-5 text-tile-paper-fg">
           <p className="font-semibold">Invitation for {link.name}</p>
           <p className="mt-1 text-sm">Shown once. Share the link or let them scan the code.</p>
           <div className="mt-3 flex justify-center rounded-md bg-white p-3">
@@ -90,22 +99,24 @@ export default function InvitationsPage() {
         </section>
       )}
 
-      <h2 className="mb-3 mt-8 text-xl font-bold">Recent invitations</h2>
-      <QueryList query={list} emptyTitle="No invitations yet">
-        {(rows) => (
-          <ListCard>
-            {rows.map((i) => (
-              <ListRow key={i.id}>
-                <RowHead
+      {list.data?.length === 0 && !adding ? (
+        <EmptyAdd label="New invitation" hint="No invitations yet." onClick={() => setAdding(true)} />
+      ) : (
+        <QueryList query={list} emptyTitle="No invitations yet">
+          {(rows) => (
+            <ListCard title="Recent" actions={!adding && <AddAction label="New invitation" onClick={() => setAdding(true)} />}>
+              {rows.map((i) => (
+                <CompactRow
+                  key={i.id}
                   title={i.intended_name}
-                  aside={<span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{STATUS[i.status] ?? i.status}</span>}
-                  sub={`Expires ${formatDateTime(i.expires_at)}`}
+                  tag={<RowTag tone={i.status === 'REDEEMED' ? 'good' : i.status === 'REVOKED' ? 'warn' : 'neutral'}>{STATUS[i.status] ?? i.status}</RowTag>}
+                  meta={`${i.status === 'ACTIVE' ? 'Expires' : 'Expired'} ${shortDate(i.expires_at)}, ${shortTime(i.expires_at)}`}
                 />
-              </ListRow>
-            ))}
-          </ListCard>
-        )}
-      </QueryList>
+              ))}
+            </ListCard>
+          )}
+        </QueryList>
+      )}
     </>
   )
 }

@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { SelectField, TextAreaField } from '@/components/shared/Field'
 import { FilterTabs } from '@/components/shared/FilterTabs'
-import { Avatar, ListCard, ListItem } from '@/components/shared/ListCard'
+import { Avatar, CompactRow, ListCard, StatStrip } from '@/components/shared/ListCard'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useGymProfile } from '@/features/public/api'
 import { fillTemplate, normalizeIndianPhone, smsHref, telHref, waHref } from '@/lib/contact'
@@ -130,14 +130,9 @@ export default function MessagesPage() {
             {BUCKETS.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}
           </SelectField>
         )}
-        <p className="text-sm">
-          {directory.isPending ? 'Loading members…' : directory.isError ? "Couldn't load members." : (
-            <>
-              <span className="font-medium tabular-nums text-foreground">{reachable.length}</span> {reachable.length === 1 ? 'member' : 'members'} with a phone number
-              {noPhone > 0 && <span className="text-muted-foreground"> · {noPhone} without a number left out</span>}
-            </>
-          )}
-        </p>
+        {directory.isPending ? <p className="text-sm text-muted-foreground">Loading members…</p> : directory.isError ? <p className="text-sm text-muted-foreground">Couldn&apos;t load members.</p> : (
+          <StatStrip items={[{ label: 'With a phone number', value: reachable.length }, ...(noPhone > 0 ? [{ label: 'Left out, no number', value: noPhone }] : [])]} />
+        )}
       </section>
 
       <section aria-label="Message" className="mb-4 flex flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
@@ -197,11 +192,12 @@ export default function MessagesPage() {
                 <button type="button" onClick={() => { setSent((n) => n + 1); setPos((p) => p + 1) }} className={`${big} flex-1 border`}>Sent</button>
                 <button type="button" onClick={() => { setSkipped((n) => n + 1); setPos((p) => p + 1) }} className={`${big} flex-1 border`}>Skip</button>
               </div>
-              <p className="text-xs text-[var(--text-faint)]">Sent {sent} · skipped {skipped}</p>
+              <StatStrip items={[{ label: 'Sent', value: sent }, { label: 'Skipped', value: skipped }, { label: 'Left', value: reachable.length - pos }]} />
             </div>
           ) : (
             <div className="flex flex-col gap-2">
-              <p className="font-semibold">All done. Sent {sent}, skipped {skipped}.</p>
+              <p className="font-semibold">All done</p>
+              <StatStrip items={[{ label: 'Sent', value: sent }, { label: 'Skipped', value: skipped }]} />
               <button type="button" onClick={restart} className="h-10 w-fit rounded-full border px-4 text-sm font-medium">Start again</button>
             </div>
           )
@@ -233,12 +229,12 @@ export default function MessagesPage() {
         ) : (
           <ListCard>
             {reachable.map((m) => (
-              <ListItem
+              <CompactRow
                 key={m.user_id}
                 avatar={<Avatar name={m.full_name} />}
-                who={m.full_name ?? 'Member'}
-                date={`${classLabel(m)} · ${m.phone}`}
-                aside={
+                title={m.full_name ?? 'Member'}
+                meta={`${classLabel(m)} · ${m.phone}`}
+                value={
                   <a href={telHref(m.phone) ?? undefined} aria-label={`Call ${m.full_name ?? 'member'}`} className="grid size-11 place-items-center rounded-full border hover:bg-foreground/10">
                     <Phone size={20} weight="bold" aria-hidden="true" />
                   </a>

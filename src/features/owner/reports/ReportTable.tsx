@@ -31,11 +31,11 @@ export function ReportTable<T>({ title, columns, rows, filename, empty = 'Nothin
             {shown.map((r, i) => (
               <li key={i} className="py-3">
                 <p className="min-w-0 break-words font-semibold">{columns[0].show ? columns[0].show(r) : (columns[0].csv(r) ?? '')}</p>
-                <dl className="mt-1 grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] gap-x-4 gap-y-0.5 text-sm">
+                <dl className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1.5">
                   {columns.slice(1).map((c) => (
-                    <div key={c.key} className="col-span-2 grid grid-cols-subgrid">
-                      <dt className="text-muted-foreground">{c.label}</dt>
-                      <dd className={`min-w-0 break-words text-right ${c.num ? 'tabular-nums' : ''}`}>{c.show ? c.show(r) : (c.csv(r) ?? '')}</dd>
+                    <div key={c.key} className="min-w-0">
+                      <dt className="text-xs text-muted-foreground">{c.label}</dt>
+                      <dd className={`break-words text-sm ${c.num ? 'tabular-nums' : ''}`}>{c.show ? c.show(r) : (c.csv(r) ?? '–')}</dd>
                     </div>
                   ))}
                 </dl>

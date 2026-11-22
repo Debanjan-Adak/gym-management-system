@@ -1,6 +1,6 @@
 import { Plus } from '@phosphor-icons/react'
 import { Link } from 'react-router'
-import { ListCard, ListRow, RowHead } from '@/components/shared/ListCard'
+import { Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { QueryList } from '@/components/shared/QueryState'
 import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm'
@@ -8,7 +8,6 @@ import { formatDays, formatINR } from '@/lib/format'
 import { CapacityForm } from './CapacityForm'
 import { useAllPlans, useDirectory, useGymSettings, useStaff } from './api'
 
-const chip = 'shrink-0 rounded-full bg-secondary px-3 py-1 text-xs font-medium'
 const card = 'rounded-[var(--radius-lg)] border bg-card p-4'
 
 export function TeamPage() {
@@ -23,13 +22,13 @@ export function TeamPage() {
             {rows.map((r) => {
               const p = directory.data?.get(r.user_id)
               return (
-                <ListRow key={`${r.user_id}-${r.role}`}>
-                  <RowHead
-                    title={p?.full_name ?? p?.email ?? 'Staff'}
-                    aside={<span className={chip}>{r.role.charAt(0) + r.role.slice(1).toLowerCase()}{r.status === 'SUSPENDED' ? ' · suspended' : ''}</span>}
-                    sub={p?.full_name ? p.email : undefined}
-                  />
-                </ListRow>
+                <CompactRow
+                  key={`${r.user_id}-${r.role}`}
+                  avatar={<Avatar name={p?.full_name ?? p?.email} />}
+                  title={p?.full_name ?? p?.email ?? 'Staff'}
+                  tag={<RowTag tone={r.status === 'SUSPENDED' ? 'warn' : 'neutral'}>{r.role.charAt(0) + r.role.slice(1).toLowerCase()}{r.status === 'SUSPENDED' ? ' · suspended' : ''}</RowTag>}
+                  meta={p?.full_name ? p.email : undefined}
+                />
               )
             })}
           </ListCard>
@@ -53,15 +52,14 @@ export function PlansPage() {
         {(rows) => (
           <ListCard>
             {rows.map((p) => (
-              <ListRow key={p.id}>
-                <Link to={p.id} className="block">
-                  <RowHead
-                    title={p.name}
-                    aside={<span className="font-dot text-xl leading-none">{formatINR(p.price)}</span>}
-                    sub={`${formatDays(p.duration_days)}${p.is_active ? '' : ' · inactive'}`}
-                  />
-                </Link>
-              </ListRow>
+              <CompactRow
+                key={p.id}
+                to={p.id}
+                title={p.name}
+                tag={p.is_active ? undefined : <RowTag>Inactive</RowTag>}
+                meta={formatDays(p.duration_days)}
+                value={<span className="whitespace-nowrap text-sm font-semibold tabular-nums">{formatINR(p.price)}</span>}
+              />
             ))}
           </ListCard>
         )}

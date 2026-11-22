@@ -1,7 +1,10 @@
-import { StatTile } from '@/components/shared/StatTile'
 import { useState } from 'react'
 import { Dropdown } from '@/components/shared/Dropdown'
-import { ListCard, ListRow, RowHead } from '@/components/shared/ListCard'
+import { CompactRow, ListCard, ListRow, RowTag, StatStrip } from '@/components/shared/ListCard'
+import { AddAction } from '@/components/shared/ListToolbar'
+import { OpensHere } from '@/components/shared/OpensHere'
+import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
+import { shortDate } from '@/lib/short'
 import { QueryList } from '@/components/shared/QueryState'
 import { formatINR } from '@/lib/format'
 import { useDirectory, useMembers, useTrainerStats } from './api'
@@ -40,7 +43,7 @@ function MarginForm({ trainer }: { trainer: Trainer }) {
   )
 }
 
-function FeeEditor({ linkId, fee }: { linkId: string; fee: number }) {
+function FeeEditor({ linkId, fee, onDone }: { linkId: string; fee: number; onDone: () => void }) {
   const save = useSetClientFee()
   const [value, setValue] = useState(String(fee))
   const n = Number(value)
@@ -50,12 +53,13 @@ function FeeEditor({ linkId, fee }: { linkId: string; fee: number }) {
       className="flex items-center gap-2"
       onSubmit={(e) => {
         e.preventDefault()
-        if (valid) save.mutate({ linkId, fee: n })
+        if (valid) save.mutate({ linkId, fee: n }, { onSuccess: onDone })
       }}
     >
       <label className="sr-only" htmlFor={`f-${linkId}`}>Monthly fee in rupees</label>
-      <input id={`f-${linkId}`} inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className="h-10 w-24 rounded-md border border-[var(--border-strong)] bg-background px-2 font-dot text-xl" />
+      <input id={`f-${linkId}`} inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className="h-10 w-24 rounded-md border border-[var(--border-strong)] bg-background px-2 text-base tabular-nums" />
       <button type="submit" disabled={!valid || n === fee || save.isPending} className="h-10 rounded-full border px-4 text-sm font-medium disabled:opacity-40">Save</button>
+      <button type="button" onClick={onDone} className="h-10 rounded-full px-3 text-sm font-medium text-muted-foreground hover:bg-foreground/10">Cancel</button>
     </form>
   )
 }
@@ -68,6 +72,8 @@ function Clients({ trainerId }: { trainerId: string }) {
   const end = useEndClient()
   const [memberId, setMemberId] = useState('')
   const [fee, setFee] = useState('')
+  const [adding, setAdding] = useState(false)
+  const [editing, setEditing] = useState<string | null>(null)
 
   const name = (id: string) => directory.data?.get(id)?.full_name ?? directory.data?.get(id)?.email ?? 'Member'
   const mine = (links.data ?? []).filter((l) => l.trainer_user_id === trainerId)
@@ -77,42 +83,66 @@ function Clients({ trainerId }: { trainerId: string }) {
   const canAdd = !!memberId && fee.trim() !== '' && Number.isFinite(feeN) && feeN >= 0
 
   return (
-    <div className="mt-5">
-      <h3 className="mb-2 text-base font-extrabold">Clients</h3>
-      {mine.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No clients yet</p>
-      ) : (
-        <ListCard className="bg-transparent">
-          {mine.map((l) => (
-            <ListRow key={l.id}>
-              <RowHead title={name(l.member_user_id)} sub={`Since ${l.started_on}`} />
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                <FeeEditor linkId={l.id} fee={Number(l.monthly_fee)} />
-                <button type="button" disabled={end.isPending} onClick={() => end.mutate(l.id)} className="h-10 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10">End</button>
-              </div>
-            </ListRow>
-          ))}
-        </ListCard>
+    <div className="mt-5 flex flex-col gap-3">
+      {adding && (
+        <OpensHere>
+          <form
+            className="flex flex-col gap-2 rounded-[var(--radius-lg)] border bg-card p-4"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (canAdd) assign.mutate({ trainerId, memberId, fee: feeN }, { onSuccess: () => { setMemberId(''); setFee(''); setAdding(false) } })
+            }}
+          >
+            <label htmlFor={`a-${trainerId}`} className="text-sm text-muted-foreground">Add a client</label>
+            <Select id={`a-${trainerId}`} value={memberId} onChange={(e) => setMemberId(e.target.value)} className={input}>
+              <option value="">Choose a member</option>
+              {options.map((m) => (
+                <option key={m.user_id} value={m.user_id}>{name(m.user_id)}</option>
+              ))}
+            </Select>
+            <input aria-label="Monthly personal-training fee in rupees" placeholder="Monthly fee (INR)" inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} className={input} />
+            {assign.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't add the client. Try again.</p>}
+            <div className="flex gap-2">
+              <button type="submit" disabled={!canAdd || assign.isPending} className={`${btn} flex-1 bg-accent text-accent-foreground`}>{assign.isPending ? 'Adding…' : 'Add client'}</button>
+              <button type="button" onClick={() => setAdding(false)} className={`${btn} border`}>Cancel</button>
+            </div>
+          </form>
+        </OpensHere>
       )}
-
-      <form
-        className="mt-4 flex flex-col gap-2"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (canAdd) assign.mutate({ trainerId, memberId, fee: feeN }, { onSuccess: () => { setMemberId(''); setFee('') } })
-        }}
+      <ListCard
+        title="Clients"
+        className="bg-transparent"
+        actions={!adding && <AddAction label="Add a client" onClick={() => setAdding(true)} />}
+        empty={mine.length === 0 ? 'No clients yet' : undefined}
       >
-        <label htmlFor={`a-${trainerId}`} className="text-sm text-muted-foreground">Add a client</label>
-        <Select id={`a-${trainerId}`} value={memberId} onChange={(e) => setMemberId(e.target.value)} className={input}>
-          <option value="">Choose a member</option>
-          {options.map((m) => (
-            <option key={m.user_id} value={m.user_id}>{name(m.user_id)}</option>
-          ))}
-        </Select>
-        <input aria-label="Monthly personal-training fee in rupees" placeholder="Monthly fee (INR)" inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} className={input} />
-        {assign.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't add the client. Try again.</p>}
-        <button type="submit" disabled={!canAdd || assign.isPending} className={`${btn} border`}>{assign.isPending ? 'Adding…' : 'Add client'}</button>
-      </form>
+        {mine.map((l) =>
+          editing === l.id ? (
+            <ListRow key={l.id}>
+              <p className="mb-2 truncate font-semibold">{name(l.member_user_id)}</p>
+              <OpensHere><FeeEditor linkId={l.id} fee={Number(l.monthly_fee)} onDone={() => setEditing(null)} /></OpensHere>
+            </ListRow>
+          ) : (
+            <CompactRow
+              key={l.id}
+              title={name(l.member_user_id)}
+              meta={`Since ${shortDate(l.started_on)}`}
+              value={
+                <span className="flex items-center gap-1">
+                  <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{formatINR(Number(l.monthly_fee))}/mo</span>
+                  <RowMenu label={`Actions for ${name(l.member_user_id)}`}>
+                    {(close) => (
+                      <>
+                        <MenuItem onClick={() => { close(); setEditing(l.id) }}>Change fee</MenuItem>
+                        <MenuItem danger disabled={end.isPending} onClick={() => { close(); if (window.confirm(`End ${name(l.member_user_id)} as a client?`)) end.mutate(l.id) }}>End as client</MenuItem>
+                      </>
+                    )}
+                  </RowMenu>
+                </span>
+              }
+            />
+          ),
+        )}
+      </ListCard>
     </div>
   )
 }
@@ -120,25 +150,26 @@ function Clients({ trainerId }: { trainerId: string }) {
 function TrainerCard({ t }: { t: Trainer }) {
   return (
     <section className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
-      <div className="flex items-start justify-between gap-3">
-        <h2 className="text-xl font-bold">{t.display_name}</h2>
-        <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{t.margin_percent}% cut</span>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="min-w-0 truncate text-xl font-bold">{t.display_name}</h2>
+        <RowTag>{t.margin_percent}% cut</RowTag>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
-        <StatTile label="Clients" value={String(t.active_clients)} />
-        <StatTile label="With a plan" value={String(t.clients_with_plan)} />
-        <StatTile label="Renewed" value={String(t.clients_renewed)} />
-        <StatTile label="Lapsed" value={String(t.clients_lapsed)} />
-        <StatTile label="Visits" value={String(t.client_visits)} />
-        <StatTile label="Per client" value={String(t.avg_visits_per_client)} />
-      </div>
-
-      <div className="mt-[var(--tile-gap)] grid grid-cols-1 gap-[var(--tile-gap)] sm:grid-cols-2 lg:grid-cols-4">
-        <StatTile label="Membership revenue" value={formatINR(Number(t.membership_revenue))} />
-        <StatTile label="Training fees a month" value={formatINR(Number(t.pt_fee_monthly))} />
-        <StatTile label="Your share" value={formatINR(Number(t.owner_cut))} />
-        <StatTile label="Trainer share" value={formatINR(Number(t.trainer_pay))} />
+      <div className="mt-4">
+        <StatStrip items={[
+          { label: 'Clients', value: t.active_clients },
+          { label: 'With a plan', value: t.clients_with_plan },
+          { label: 'Renewed', value: t.clients_renewed },
+          { label: 'Lapsed', value: t.clients_lapsed },
+          { label: 'Visits', value: t.client_visits },
+          { label: 'Per client', value: t.avg_visits_per_client },
+        ]} />
+        <StatStrip items={[
+          { label: 'Membership revenue', value: formatINR(Number(t.membership_revenue)) },
+          { label: 'Training fees a month', value: formatINR(Number(t.pt_fee_monthly)) },
+          { label: 'Your share', value: formatINR(Number(t.owner_cut)) },
+          { label: 'Trainer share', value: formatINR(Number(t.trainer_pay)) },
+        ]} />
       </div>
 
       <MarginForm key={t.margin_percent} trainer={t} />

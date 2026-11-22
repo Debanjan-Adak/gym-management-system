@@ -1,3 +1,4 @@
+import { compactMinutes } from '@/lib/format'
 // Date helpers in Indian time (Asia/Kolkata, UTC+5:30, no daylight saving). Dates are 'YYYY-MM-DD' strings.
 
 const IST_MS = 19_800_000
@@ -30,9 +31,7 @@ export const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 /** 400 -> "6 hr 40 min", 45 -> "45 min", 0 -> "0 min". */
 export function formatMinutes(total: number) {
-  const m = Math.max(0, Math.round(total))
-  const h = Math.floor(m / 60)
-  return h > 0 ? `${h} hr ${String(m % 60).padStart(2, '0')} min` : `${m} min`
+  return compactMinutes(total)
 }
 
 export const clock12 = (minutes: number) => {

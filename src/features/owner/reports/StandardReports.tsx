@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { StatTile } from '@/components/shared/StatTile'
+import { StatStrip } from '@/components/shared/ListCard'
+import { CsvButton } from '@/components/shared/ListToolbar'
+import { downloadCsv } from '@/lib/csv'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { formatDate, formatINR } from '@/lib/format'
 import { useDirectory } from '../api'
@@ -31,32 +33,20 @@ export function DailyReport() {
             <p className="text-sm text-muted-foreground">Nothing for this day.</p>
           ) : (
             <>
-              <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-                <StatTile label="Visits" value={String(r.visits)} />
-                <StatTile label="Members who came" value={String(r.members_visited)} />
-                <StatTile label="Collected" value={formatINR(r.collected)} />
-                <StatTile label="Payments" value={String(r.payments)} />
-                <StatTile label="Refunds" value={formatINR(r.refunds)} />
-                <StatTile label="New memberships" value={String(r.new_memberships)} />
-                <StatTile label="Expenses" value={formatINR(r.expenses)} />
-              </div>
-              <ReportTable
-                columns={[
-                  { key: 'k', label: 'Item', csv: (x: [string, string | number]) => x[0] },
-                  { key: 'v', label: 'Value', csv: (x: [string, string | number]) => x[1], num: true },
-                ]}
-                rows={[
-                  ['Date', r.day],
-                  ['Visits', r.visits],
-                  ['Members who came', r.members_visited],
-                  ['Collected (INR)', r.collected],
-                  ['Payments', r.payments],
-                  ['Refunds (INR)', r.refunds],
-                  ['New memberships', r.new_memberships],
-                  ['Expenses (INR)', r.expenses],
-                ]}
-                filename={`daily-${r.day}.csv`}
-              />
+              <StatStrip items={[
+                { label: 'Visits', value: r.visits },
+                { label: 'Members who came', value: r.members_visited },
+                { label: 'Collected', value: formatINR(r.collected) },
+                { label: 'Payments', value: r.payments },
+                { label: 'Refunds', value: formatINR(r.refunds) },
+                { label: 'New memberships', value: r.new_memberships },
+                { label: 'Expenses', value: formatINR(r.expenses) },
+              ]} />
+              <CsvButton onClick={() => downloadCsv(`daily-${r.day}.csv`, [
+                ['Item', 'Value'],
+                ['Date', r.day], ['Visits', r.visits], ['Members who came', r.members_visited], ['Collected (INR)', r.collected],
+                ['Payments', r.payments], ['Refunds (INR)', r.refunds], ['New memberships', r.new_memberships], ['Expenses (INR)', r.expenses],
+              ])} />
             </>
           )
         }

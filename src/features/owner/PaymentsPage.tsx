@@ -1,10 +1,11 @@
 import { CsvIconAction } from '@/components/shared/ListToolbar'
 import { FilterTabs } from '@/components/shared/FilterTabs'
-import { Avatar, ListCard, ListItem, ListRow, RowHead } from '@/components/shared/ListCard'
+import { Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { StatTile } from '@/components/shared/StatTile'
 import { downloadCsv } from '@/lib/csv'
-import { formatAgo, formatDate, formatINR } from '@/lib/format'
+import { formatINR } from '@/lib/format'
+import { shortAgo, shortDate } from '@/lib/short'
 import { useDirectory, useMovement, useRevenueSeries } from './api'
 import { useFinanceSummary, usePaymentsInRange, type Range } from './finance-api'
 import { ExpensesList } from './finance/ExpensesList'
@@ -83,18 +84,19 @@ function Payments({ range, label }: { range: Range; label: string }) {
                 ])
             } />}
           >
-            {rows.map((p) => (
-              <ListItem
-                key={p.id}
-                avatar={<Avatar name={name(p.member_user_id)} />}
-                who={name(p.member_user_id)}
-                action="paid"
-                target={<span className="font-dot text-xl leading-none">{formatINR(p.amount)}</span>}
-                aside={<span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{STATUS[p.status] ?? p.status}</span>}
-                date={`${formatDate(p.paid_at ?? p.created_at)} · ${p.payment_method.replace('_', ' ').toLowerCase()}`}
-                ago={formatAgo(p.paid_at ?? p.created_at)}
-              />
-            ))}
+            {rows.map((p) => {
+              const when = p.paid_at ?? p.created_at
+              return (
+                <CompactRow
+                  key={p.id}
+                  avatar={<Avatar name={name(p.member_user_id)} />}
+                  title={name(p.member_user_id)}
+                  tag={p.status === 'SUCCESS' ? undefined : <RowTag tone={p.status === 'FAILED' ? 'warn' : 'neutral'}>{STATUS[p.status] ?? p.status}</RowTag>}
+                  meta={`${shortDate(when)} · ${p.payment_method.replace('_', ' ').toLowerCase()} · ${shortAgo(when)}`}
+                  value={<span className="whitespace-nowrap text-sm font-semibold tabular-nums">{formatINR(p.amount)}</span>}
+                />
+              )
+            })}
           </ListCard>
         </>
       )}
@@ -118,26 +120,12 @@ function Movement({ grain }: { grain: Grain }) {
         {(rows) => (
           <ListCard title="By period" actions={<CsvIconAction onClick={csv} />}>
             {[...rows].reverse().map((m) => (
-              <ListRow key={m.bucket}>
-                <RowHead
-                  title={bucketLabel(m.bucket, grain)}
-                  aside={<span className="font-dot text-xl leading-none">{m.churn_rate === null ? '–' : `${m.churn_rate}%`}</span>}
-                  sub="Churn: memberships that ended and were not renewed"
-                />
-                <dl className="mt-3 grid grid-cols-4 gap-2 text-center">
-                  {([
-                    ['New', m.new_members],
-                    ['Renewed', m.renewals],
-                    ['Ended', m.ended],
-                    ['Not renewed', m.churned],
-                  ] as const).map(([k, v]) => (
-                    <div key={k} className="rounded-lg bg-secondary px-1 py-2">
-                      <dd className="font-dot text-2xl leading-none">{v}</dd>
-                      <dt className="mt-1 text-[11px] text-muted-foreground">{k}</dt>
-                    </div>
-                  ))}
-                </dl>
-              </ListRow>
+              <CompactRow
+                key={m.bucket}
+                title={bucketLabel(m.bucket, grain)}
+                meta={`${m.new_members} new · ${m.renewals} renewed · ${m.ended} ended · ${m.churned} not renewed`}
+                value={<span className="whitespace-nowrap text-sm font-semibold tabular-nums">{m.churn_rate === null ? '–' : `${m.churn_rate}% churn`}</span>}
+              />
             ))}
           </ListCard>
         )}

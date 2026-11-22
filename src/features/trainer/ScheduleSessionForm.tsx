@@ -31,7 +31,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 }
 
 /** Schedule a Session: pick a client, a time and a length, then tap the days. One button books them all. */
-export function ScheduleSessionForm() {
+export function ScheduleSessionForm({ onClose }: { onClose?: () => void }) {
   const clients = useMyClients()
   const schedule = useScheduleSessions()
   const [today] = useState(todayIst)
@@ -61,6 +61,7 @@ export function ScheduleSessionForm() {
           ))}
         </ul>
         <button type="button" onClick={reset} className={primaryBtn}>Schedule more</button>
+        {onClose && <button type="button" onClick={onClose} className="h-12 rounded-full border px-6 text-base font-medium">Close</button>}
       </div>
     )
   }
@@ -77,7 +78,10 @@ export function ScheduleSessionForm() {
         if (ready) schedule.mutate({ linkId: chosen, days: [...days].sort(), start: time, minutes })
       }}
     >
-      <h2 className="text-lg font-extrabold leading-none">Schedule a Session</h2>
+      <div className="flex min-h-10 items-center justify-between gap-3">
+        <h2 className="text-lg font-extrabold leading-none">Schedule a Session</h2>
+        {onClose && <button type="button" onClick={onClose} className="h-10 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10">Cancel</button>}
+      </div>
 
       <Step n={1} title="Who?">
         <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">

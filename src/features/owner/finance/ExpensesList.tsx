@@ -1,10 +1,13 @@
 import { AddAction, CsvIconAction, EmptyAdd } from '@/components/shared/ListToolbar'
-import { PencilSimple, Trash, Wrench } from '@phosphor-icons/react'
+import { Wrench } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { Avatar, IconAction, ListCard, ListItem } from '@/components/shared/ListCard'
+import { Avatar, CompactRow, ListCard } from '@/components/shared/ListCard'
+import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
+import { OpensHere } from '@/components/shared/OpensHere'
 import { QueryList } from '@/components/shared/QueryState'
 import { downloadCsv } from '@/lib/csv'
-import { formatDate, formatINR } from '@/lib/format'
+import { formatINR } from '@/lib/format'
+import { shortDate } from '@/lib/short'
 import { toast } from '@/lib/toast'
 import { todayIst } from '../ist'
 import { useAddExpense, useDeleteExpense, useExpenseList, useUpdateExpense, type ExpenseInput, type ExpenseRow, type Range } from '../finance-api'
@@ -55,7 +58,7 @@ function ExpenseForm({ initial, submitLabel, pending, onSubmit, onCancel }: {
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
           Amount (₹)
-          <input className={`${field} font-dot text-xl`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <input className={`${field} tabular-nums`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </label>
         <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
           Date
@@ -98,33 +101,31 @@ function Row({ e }: { e: ExpenseRow }) {
     )
   }
   const isEquipment = e.source !== 'EXPENSE'
+  const name = isEquipment ? (e.equipment_name ?? 'Equipment') : e.category
+  const meta = [shortDate(e.incurred_on), isEquipment ? e.category.toLowerCase() : null, e.note].filter(Boolean).join(' · ')
+  const menu = !isEquipment && (
+    <RowMenu label={`Actions for ${e.category}`}>
+      {(close) => (
+        <>
+          <MenuItem onClick={() => { close(); setEditing(true) }}>Edit</MenuItem>
+          <MenuItem danger disabled={remove.isPending} onClick={() => { close(); if (window.confirm(`Delete ${e.category}, ${formatINR(e.amount)}?`)) remove.mutate(e.id, { onError: failed }) }}>Delete</MenuItem>
+        </>
+      )}
+    </RowMenu>
+  )
   return (
-    <ListItem
+    <CompactRow
       to={isEquipment && e.equipment_id ? `/owner/equipment/${e.equipment_id}` : undefined}
       avatar={<Avatar name={isEquipment ? null : e.category}>{isEquipment ? <Wrench size={20} aria-hidden="true" /> : undefined}</Avatar>}
-      who={isEquipment ? (e.equipment_name ?? 'Equipment') : e.category}
-      action={isEquipment ? `· ${e.category.toLowerCase()}` : undefined}
-      aside={<span className="font-dot text-xl leading-none">{formatINR(e.amount)}</span>}
-      date={`${formatDate(e.incurred_on)} · ${SOURCE_LABEL[e.source]}`}
-      content={e.note || undefined}
-    >
-      {!isEquipment && (
-        <div className="flex gap-1">
-          <IconAction label="Edit expense" onClick={() => setEditing(true)}>
-            <PencilSimple size={20} aria-hidden="true" />
-          </IconAction>
-          <IconAction
-            label="Delete expense"
-            disabled={remove.isPending}
-            onClick={() => {
-              if (window.confirm(`Delete ${e.category}, ${formatINR(e.amount)}?`)) remove.mutate(e.id, { onError: failed })
-            }}
-          >
-            <Trash size={20} aria-hidden="true" />
-          </IconAction>
-        </div>
-      )}
-    </ListItem>
+      title={name}
+      meta={meta}
+      value={
+        <span className="flex items-center gap-1">
+          <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{formatINR(e.amount)}</span>
+          {menu}
+        </span>
+      }
+    />
   )
 }
 
@@ -142,7 +143,7 @@ export function ExpensesList({ range, label }: { range: Range; label: string }) 
   return (
     <>
       {adding && (
-        <div className="mb-3 rounded-[var(--radius-lg)] border bg-card px-4 lg:px-6">
+        <OpensHere><div className="mb-3 rounded-[var(--radius-lg)] border bg-card px-4 lg:px-6">
           <ExpenseForm
             initial={{ category: '', amount: 0, date: range.to < today ? range.to : today, note: '' }}
             submitLabel="Add"
@@ -150,7 +151,7 @@ export function ExpensesList({ range, label }: { range: Range; label: string }) 
             onCancel={() => setAdding(false)}
             onSubmit={(v) => add.mutate(v, { onSuccess: () => setAdding(false), onError: failed })}
           />
-        </div>
+        </div></OpensHere>
       )}
       {query.data?.length === 0 && !adding ? (
         <EmptyAdd label="Add expense" hint={`Nothing spent in ${label} yet. Equipment and repair costs show here too.`} onClick={() => setAdding(true)} />

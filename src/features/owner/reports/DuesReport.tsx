@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { FilterTabs } from '@/components/shared/FilterTabs'
+import { StatStrip } from '@/components/shared/ListCard'
 import { formatDate, formatINR } from '@/lib/format'
 import { KIND_LABEL, useDues, useRenewalsDue, type DueKind } from '@/features/staff/billing-api'
 import { Loading, ReportTable, type Column } from './ReportTable'
@@ -68,7 +69,7 @@ export function DuesReport() {
         <Loading q={dues}>
           {() => (
             <>
-              {owed > 0 && <p className="text-sm text-muted-foreground">Left to collect <span className="ml-1 font-semibold text-foreground">{formatINR(owed)}</span></p>}
+              {owed > 0 && <StatStrip items={[{ label: 'Left to collect', value: formatINR(owed) }]} />}
               <ReportTable
                 title={tab === 'PLAN' ? 'Unpaid membership bills' : 'Unpaid personal training bills'}
                 columns={dueColumns}

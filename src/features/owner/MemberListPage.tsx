@@ -1,8 +1,9 @@
 import { useSearchParams } from 'react-router'
 import { FilterTabs } from '@/components/shared/FilterTabs'
-import { Avatar, ListCard, ListItem } from '@/components/shared/ListCard'
+import { Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
-import { formatDate, formatDays } from '@/lib/format'
+import { formatDays } from '@/lib/format'
+import { shortDate } from '@/lib/short'
 import { useMemberClasses } from './dashboard-api'
 
 // Members by state, opened from the dashboard tiles: /owner/members/list?show=active | expired | inactive | blocked | ends-0-3 | ends-4-7 | ends-8-15
@@ -53,13 +54,13 @@ export default function MemberListPage() {
           return (
             <ListCard empty={list.length === 0 ? 'No members here' : undefined}>
               {list.map((r) => (
-                <ListItem
+                <CompactRow
                   key={r.user_id}
                   to={`/owner/members/${r.user_id}`}
                   avatar={<Avatar name={r.full_name} />}
-                  who={r.full_name ?? 'Member'}
-                  aside={<span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{CLASS_LABEL[r.member_class] ?? r.member_class}</span>}
-                  date={r.member_class === 'expired' && r.end_date ? `${r.plan_name} · ended ${formatDate(`${r.end_date}T00:00:00+05:30`)}` : endsText(r)}
+                  title={r.full_name ?? 'Member'}
+                  tag={<RowTag tone={r.member_class === 'expired' || r.member_class === 'blocked' ? 'warn' : r.member_class === 'active' ? 'good' : 'neutral'}>{CLASS_LABEL[r.member_class] ?? r.member_class}</RowTag>}
+                  meta={r.member_class === 'expired' && r.end_date ? `${r.plan_name} · ended ${shortDate(r.end_date)}` : endsText(r)}
                 />
               ))}
             </ListCard>

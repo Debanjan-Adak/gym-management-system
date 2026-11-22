@@ -1,8 +1,8 @@
-import { Fingerprint } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { ListCard } from '@/components/shared/ListCard'
+import { ListCard, RowTag } from '@/components/shared/ListCard'
+import { OpensHere } from '@/components/shared/OpensHere'
 import { QueryList } from '@/components/shared/QueryState'
-import { formatDate } from '@/lib/format'
+import { shortDate } from '@/lib/short'
 import {
   useCreateAccount, useDecideRegistration, useLinkFingerprintNow, useRegistrations, useReservations,
 } from './api'
@@ -10,7 +10,6 @@ import {
 const REVIEW: Record<string, string> = { PENDING_REVIEW: 'To review', APPROVED: 'Approved', REJECTED: 'Rejected' }
 const ACCOUNT: Record<string, string> = { NOT_STARTED: 'No account yet', IN_PROGRESS: 'Creating account', COMPLETED: 'Account created', FAILED: 'Account failed' }
 const FINGER: Record<string, string> = { RESERVED: 'Waiting for finger', ENROLLED: 'Finger enrolled', LINKED: 'Linked' }
-const chip = 'rounded-full bg-secondary px-3 py-1 text-xs font-medium'
 const btn = 'h-12 rounded-full px-5 text-sm font-semibold disabled:opacity-50'
 
 type Row = NonNullable<ReturnType<typeof useRegistrations>['data']>[number]
@@ -21,28 +20,21 @@ function RegistrationCard({ r, finger }: { r: Row; finger?: { fingerprint_id: nu
   const link = useLinkFingerprintNow()
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
+  const status = [
+    finger && `Fingerprint ID ${finger.fingerprint_id}: ${(FINGER[finger.status] ?? finger.status).toLowerCase()}`,
+    r.status === 'APPROVED' && (ACCOUNT[r.provisioning_status] ?? r.provisioning_status),
+    r.status === 'REJECTED' && r.rejection_reason,
+  ].filter(Boolean).join(' · ')
   const error = decide.isError || createAccount.isError || link.isError
 
   return (
     <li className="cv-auto py-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate font-semibold">{r.full_name}</p>
-          <p className="truncate text-xs text-muted-foreground">{r.email ?? 'No email'} · {formatDate(r.submitted_at)}</p>
-        </div>
-        <span className={`${chip} shrink-0`}>{REVIEW[r.status] ?? r.status}</span>
+      <div className="flex min-w-0 items-center gap-2">
+        <p className="min-w-0 truncate font-semibold leading-snug">{r.full_name}</p>
+        <RowTag tone={r.status === 'PENDING_REVIEW' ? 'warn' : r.status === 'APPROVED' ? 'good' : 'neutral'}>{REVIEW[r.status] ?? r.status}</RowTag>
       </div>
-
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        {finger && (
-          <span className={`${chip} inline-flex items-center gap-1`}>
-            <Fingerprint size={14} aria-hidden="true" />
-            ID {finger.fingerprint_id} · {FINGER[finger.status] ?? finger.status}
-          </span>
-        )}
-        {r.status === 'APPROVED' && <span className={chip}>{ACCOUNT[r.provisioning_status] ?? r.provisioning_status}</span>}
-        {r.status === 'REJECTED' && r.rejection_reason && <span className={chip}>{r.rejection_reason}</span>}
-      </div>
+      <p className="mt-0.5 truncate text-xs text-[var(--text-faint)]">{r.email ?? 'No email'} · {shortDate(r.submitted_at)}</p>
+      {status && <p className="mt-0.5 text-xs text-muted-foreground">{status}</p>}
 
       {r.status === 'PENDING_REVIEW' && !rejecting && (
         <div className="mt-3 flex gap-2">
@@ -54,7 +46,7 @@ function RegistrationCard({ r, finger }: { r: Row; finger?: { fingerprint_id: nu
       )}
 
       {rejecting && (
-        <div className="mt-3 flex flex-col gap-2">
+        <OpensHere><div className="mt-3 flex flex-col gap-2">
           <label htmlFor={`why-${r.id}`} className="text-sm text-muted-foreground">Reason (the applicant is not told)</label>
           <input
             id={`why-${r.id}`}
@@ -74,7 +66,7 @@ function RegistrationCard({ r, finger }: { r: Row; finger?: { fingerprint_id: nu
             </button>
             <button type="button" onClick={() => setRejecting(false)} className={`${btn} flex-1 border`}>Cancel</button>
           </div>
-        </div>
+        </div></OpensHere>
       )}
 
       {r.status === 'APPROVED' && (r.provisioning_status === 'NOT_STARTED' || r.provisioning_status === 'FAILED') && (

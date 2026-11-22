@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { ProgressView } from '@/features/progress/ProgressView'
 import { formatAgo } from '@/lib/format'
+import { ContactButtons } from '../staff/comms/ContactButtons'
 import { useMyClients } from './trainer-api'
 
 /** One client: who they are, then their progress with an "Add measurements" form. */
@@ -26,6 +27,7 @@ export default function ClientDetailPage() {
             {client.phone ? `${client.phone} · ` : ''}
             {client.last_visit ? `Last visited ${formatAgo(client.last_visit)}` : 'Has not visited yet'}
           </p>
+          <div className="mb-4"><ContactButtons phone={client.phone} sms={false} /></div>
           <ProgressView memberId={client.member_user_id} canAdd self={false} />
         </>
       )}

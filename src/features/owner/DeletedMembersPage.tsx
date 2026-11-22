@@ -1,6 +1,7 @@
-import { Avatar, ListCard, ListItem } from '@/components/shared/ListCard'
+import { Avatar, CompactRow, ListCard } from '@/components/shared/ListCard'
+import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { QueryList } from '@/components/shared/QueryState'
-import { formatDate } from '@/lib/format'
+import { shortDate } from '@/lib/short'
 import { actionError } from '../staff/staff-api'
 import { useMemberDirectory, useRestoreMember } from '../staff/members-api'
 
@@ -20,23 +21,17 @@ export default function DeletedMembersPage() {
           return (
           <ListCard empty={rows.length === 0 ? 'No deleted members' : undefined}>
             {rows.map((m) => (
-              <ListItem
+              <CompactRow
                 key={m.user_id}
                 avatar={<Avatar name={m.full_name ?? m.email} />}
-                who={m.full_name ?? m.email ?? 'Member'}
-                action="deleted on"
-                target={m.deleted_at ? formatDate(m.deleted_at) : ''}
-                date={m.phone ?? m.email}
-              >
-                <button
-                  type="button"
-                  disabled={restore.isPending}
-                  onClick={() => restore.mutate(m.user_id)}
-                  className="h-10 w-fit rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50"
-                >
-                  Restore
-                </button>
-              </ListItem>
+                title={m.full_name ?? m.email ?? 'Member'}
+                meta={[m.deleted_at ? `Deleted ${shortDate(m.deleted_at)}` : null, m.phone ?? m.email].filter(Boolean).join(' · ')}
+                value={
+                  <RowMenu label={`Actions for ${m.full_name ?? 'member'}`}>
+                    {(close) => <MenuItem disabled={restore.isPending} onClick={() => { close(); restore.mutate(m.user_id) }}>Restore member</MenuItem>}
+                  </RowMenu>
+                }
+              />
             ))}
           </ListCard>
           )

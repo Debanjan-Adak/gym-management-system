@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
  *  `fit`: pass the longest value of the row to every tile so they all get the same size. */
 /** A duration like "1 hr 05 min" in the dot font: digits big, unit words small in body type (see .dot-num .unit). */
 export function DotUnits({ text }: { text: string }) {
-  return <>{text.split(/(\d+)/).map((part, i) => (/\d/.test(part) ? part : <span key={i} className="unit">{part.trim()}</span>))}</>
+  return <>{text.split(/(\d+)/).filter((part) => part.trim() !== '').map((part, i) => (/\d/.test(part) ? part : <span key={i} className="unit">{part.trim()}</span>))}</>
 }
 
 /** `hero`: the one number a screen is about (a member's days left). Up to 160px instead of the tile cap of 96px. */
