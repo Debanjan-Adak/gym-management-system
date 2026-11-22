@@ -120,13 +120,14 @@ export function CompactRow({ avatar, title, tag, meta, value, to }: {
     <div className="flex min-h-11 items-center gap-3">
       {avatar}
       <div className="min-w-0 flex-1">
+        {/* Line 1: name + tag, value at the end. Line 2 (meta) gets the full width under both. */}
         <div className="flex min-w-0 items-center gap-2">
-          <p className="truncate font-semibold leading-snug">{title}</p>
+          <p className="min-w-0 truncate font-semibold leading-snug">{title}</p>
           {tag}
+          {value != null && <div className="ml-auto shrink-0 pl-2 text-right">{value}</div>}
         </div>
         {meta && <p className="mt-0.5 truncate text-xs text-[var(--text-faint)]">{meta}</p>}
       </div>
-      {value != null && <div className="shrink-0 text-right">{value}</div>}
     </div>
   )
   return <ListRow className="!py-3">{to ? <Link to={to} className="block rounded-md">{body}</Link> : body}</ListRow>

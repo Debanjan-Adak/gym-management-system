@@ -1,12 +1,11 @@
-import { StatTile } from '@/components/shared/StatTile'
-import { ChatText, Trash, UsersFour } from '@phosphor-icons/react'
+import { MagnifyingGlass, SlidersHorizontal } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { useNavigate } from 'react-router'
 import { Dropdown } from '@/components/shared/Dropdown'
 import { FilterTabs } from '@/components/shared/FilterTabs'
-import { Avatar, ListCard, ListItem } from '@/components/shared/ListCard'
+import { Avatar, CompactRow, ListCard, RowTag, StatStrip } from '@/components/shared/ListCard'
+import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { QueryList } from '@/components/shared/QueryState'
-import { formatAgo, formatDate } from '@/lib/format'
 import { classLabel, useGroups, useMemberDirectory, type DirectoryRow } from '../staff/members-api'
 import { useGymAvgVisit, useSessions, useVisitStats } from './api'
 import { formatMinutes } from './ist'
@@ -36,13 +35,15 @@ const inTab = (m: DirectoryRow, t: Tab) =>
   : t === 'frozen' ? m.member_class === 'ACTIVE' && m.sub_status === 'FROZEN'
   : m.member_class === t.toUpperCase()
 
-const chip = 'inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10'
 
 export default function MembersPage() {
   const [sort, setSort] = useState<Sort>('time')
   const [tab, setTab] = useState<Tab>('all')
   const [visits, setVisits] = useState<Visits>('any')
   const [group, setGroup] = useState('all')
+  const [q, setQ] = useState('')
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const navigate = useNavigate()
   const [period, setPeriod] = useState<(typeof PERIODS)[number]['value']>('30')
   const days = Number(period)
 
@@ -63,54 +64,73 @@ export default function MembersPage() {
   const count = (t: Tab) => base.filter((m) => inTab(m, t)).length
   const groupOptions = [{ value: 'all', label: 'All groups' }, ...(groups.data ?? []).map((g) => ({ value: g.id, label: g.name }))]
 
+  const needle = q.trim().toLowerCase()
+  const matches = (m: DirectoryRow) => !needle || `${m.full_name ?? ''} ${m.email ?? ''} ${m.phone ?? ''}`.toLowerCase().includes(needle)
+  const extra = (period !== '30' ? 1 : 0) + (sort !== 'time' ? 1 : 0) + (group !== 'all' ? 1 : 0) + (visits !== 'any' ? 1 : 0)
+  // The number on the right of each row is whatever the list is sorted by.
+  const sortValue = (m: DirectoryRow) => {
+    const st = statsById.get(m.user_id)
+    if (sort === 'visits') return st ? `${st.visits} ${st.visits === 1 ? 'visit' : 'visits'}` : '0 visits'
+    if (sort === 'recent') return st?.last_visit ? shortAgo(st.last_visit) : 'Never'
+    if (sort === 'time') return st ? formatMinutes(st.total_minutes) : '0 min'
+    return undefined
+  }
+
   return (
     <>
-      <h1 className="mb-4 text-4xl font-black">Members</h1>
-
-      <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-        <StatTile
-          to="/owner/attendance" label="Average visit"
-          value={avg.data?.avg_minutes == null ? '–' : formatMinutes(Number(avg.data.avg_minutes))} loading={avg.isPending}
-          note={`Whole gym, ${period} days`}
-        />
-        <StatTile
-          to="/owner/attendance" label="Visits per day"
-          value={avg.data?.visits_per_day == null ? '–' : String(avg.data.visits_per_day)} loading={avg.isPending}
-          note={`${avg.data?.sessions ?? 0} finished visits`}
-        />
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h1 className="text-4xl font-black">Members</h1>
+        <RowMenu label="More member pages">
+          {(close) => (
+            <>
+              <MenuItem onClick={() => { close(); navigate('/owner/groups') }}>Groups</MenuItem>
+              <MenuItem onClick={() => { close(); navigate('/owner/messages') }}>Send messages</MenuItem>
+              <MenuItem onClick={() => { close(); navigate('/owner/members/deleted') }}>Deleted members</MenuItem>
+            </>
+          )}
+        </RowMenu>
       </div>
 
-      <div className="mb-4 flex flex-wrap gap-2">
-        <Link to="/owner/groups" className={chip}><UsersFour size={18} aria-hidden="true" />Groups</Link>
-        <Link to="/owner/messages" className={chip}><ChatText size={18} aria-hidden="true" />Send messages</Link>
-        <Link to="/owner/members/deleted" className={chip}><Trash size={18} aria-hidden="true" />Deleted</Link>
-      </div>
+      <StatStrip items={[
+        { label: `Average visit · ${period} days`, value: avg.data?.avg_minutes == null ? '–' : formatMinutes(Number(avg.data.avg_minutes)) },
+        { label: 'Visits per day', value: avg.data?.visits_per_day ?? '–' },
+      ]} />
 
-      <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-1">
+      <label className="relative mb-3 block">
+        <MagnifyingGlass size={18} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or phone" aria-label="Search name or phone" className="h-12 w-full rounded-md border border-[var(--border-strong)] bg-background pl-10 pr-3 text-base text-foreground" />
+      </label>
+
+      <div className="mb-3 flex items-stretch gap-2">
+        <div className="min-w-0 flex-1">
+          <FilterTabs
+            label="Filter members"
+            value={tab}
+            onChange={setTab}
+            tabs={[
+              { id: 'all', label: 'All', count: count('all') },
+              { id: 'active', label: 'Active', count: count('active') },
+              { id: 'inactive', label: 'Inactive', count: count('inactive') },
+              { id: 'expired', label: 'Expired', count: count('expired') },
+              { id: 'blocked', label: 'Blocked', count: count('blocked') },
+              { id: 'frozen', label: 'Frozen', count: count('frozen') },
+            ]}
+          />
+        </div>
+        <button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((o) => !o)} className="inline-flex h-12 shrink-0 items-center gap-2 rounded-full border border-[var(--border-strong)] px-4 text-sm font-medium lg:hidden">
+          <SlidersHorizontal size={18} aria-hidden="true" />Filters{extra > 0 && <span className="grid size-5 place-items-center rounded-full bg-accent text-[11px] font-bold text-accent-foreground">{extra}</span>}
+        </button>
+      </div>
+      <div className={`${filtersOpen ? 'grid' : 'hidden'} mb-4 grid-cols-1 gap-y-2 rounded-[var(--radius-lg)] border bg-card p-4 sm:grid-cols-2 sm:gap-x-5 lg:flex lg:flex-wrap lg:border-0 lg:bg-transparent lg:p-0`}>
         <Dropdown label="Period" value={period} options={[...PERIODS]} onChange={setPeriod} />
         <Dropdown label="Sort by" value={sort} options={[...SORTS]} onChange={setSort} />
         <Dropdown label="Group" value={group} options={groupOptions} onChange={setGroup} />
         <Dropdown label="Visits" value={visits} options={[...VISITS]} onChange={setVisits}>{visits === 'any' ? 'Any visits' : undefined}</Dropdown>
       </div>
-      <div className="mb-4 overflow-x-auto">
-        <FilterTabs
-          label="Filter members"
-          value={tab}
-          onChange={setTab}
-          tabs={[
-            { id: 'all', label: 'All', count: count('all') },
-            { id: 'active', label: 'Active', count: count('active') },
-            { id: 'inactive', label: 'Inactive', count: count('inactive') },
-            { id: 'expired', label: 'Expired', count: count('expired') },
-            { id: 'blocked', label: 'Blocked', count: count('blocked') },
-            { id: 'frozen', label: 'Frozen', count: count('frozen') },
-          ]}
-        />
-      </div>
 
       <QueryList query={directory} emptyTitle="No members yet">
         {() => {
-          const shown = base.filter((m) => inTab(m, tab))
+          const shown = base.filter((m) => inTab(m, tab) && matches(m))
           const s = (id: string) => statsById.get(id)
           const sorted = [...shown].sort((a, b) =>
             sort === 'time' ? (s(b.user_id)?.total_minutes ?? 0) - (s(a.user_id)?.total_minutes ?? 0)
@@ -119,31 +139,21 @@ export default function MembersPage() {
             : (a.full_name ?? a.email ?? '').localeCompare(b.full_name ?? b.email ?? ''),
           )
           return (
-            <ListCard empty={sorted.length === 0 ? 'No members match this filter' : undefined}>
+            <ListCard empty={sorted.length === 0 ? (needle ? 'No one matches that search' : 'No members match this filter') : undefined}>
               {sorted.map((m) => {
                 const st = s(m.user_id)
                 const name = m.full_name ?? m.email ?? 'Member'
+                const cls = classLabel(m)
+                const v = sortValue(m)
                 return (
-                  <ListItem
+                  <CompactRow
                     key={m.user_id}
                     to={m.user_id}
                     avatar={<Avatar name={name} />}
-                    who={name}
-                    action={st?.last_visit ? `last visited ${formatAgo(st.last_visit)}` : 'has not visited yet'}
-                    aside={
-                      inside.has(m.user_id) ? (
-                        <span className="rounded-full bg-[var(--success)] px-3 py-1 text-xs font-medium text-black">In the gym</span>
-                      ) : (
-                        <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{classLabel(m)}</span>
-                      )
-                    }
-                    date={m.sub_plan && m.sub_end ? `${m.sub_plan} · ends ${formatDate(`${m.sub_end}T00:00:00+05:30`)}` : 'No membership'}
-                    content={st ? (
-                      <>
-                        <span className="font-medium tabular-nums text-foreground">{formatMinutes(st.total_minutes)}</span> trained · <span className="font-medium tabular-nums text-foreground">{st.visits}</span> {st.visits === 1 ? 'visit' : 'visits'} on <span className="font-medium tabular-nums text-foreground">{st.days_visited}</span> {st.days_visited === 1 ? 'day' : 'days'}
-                        {st.multi_visit_days > 0 && <> · <span className="font-medium tabular-nums text-foreground">{st.multi_visit_days}</span> {st.multi_visit_days === 1 ? 'day' : 'days'} with several visits</>}
-                      </>
-                    ) : undefined}
+                    title={name}
+                    tag={inside.has(m.user_id) ? <RowTag tone="good">In gym</RowTag> : cls === 'Active' ? undefined : <RowTag tone={cls === 'Expired' || cls === 'Blocked' ? 'warn' : 'neutral'}>{cls}</RowTag>}
+                    meta={[m.sub_end ? `Ends ${shortDate(m.sub_end)}` : 'No plan', st?.last_visit ? `seen ${shortAgo(st.last_visit)}` : 'not seen yet'].join(' · ')}
+                    value={v && <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{v}</span>}
                   />
                 )
               })}
@@ -153,4 +163,14 @@ export default function MembersPage() {
       </QueryList>
     </>
   )
+}
+
+/** "7 Dec" for a plan end date (IST); the year only matters on the member's own page. */
+const shortDate = (day: string) => new Date(`${day}T12:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
+
+/** "today", "yesterday", "3 days ago", "2 wk ago" (IST calendar days), short enough for one row line. */
+const shortAgo = (iso: string) => {
+  const day = (d: Date) => Math.floor((d.getTime() + 5.5 * 3600_000) / 86_400_000)
+  const n = day(new Date()) - day(new Date(iso))
+  return n <= 0 ? 'today' : n === 1 ? 'yesterday' : n < 14 ? `${n} days ago` : `${Math.round(n / 7)} wk ago`
 }
