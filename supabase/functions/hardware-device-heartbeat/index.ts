@@ -1,7 +1,7 @@
 // Device heartbeat: tells the system the device is alive. POST with the same two headers as the events
 // function and an empty or any JSON body.
 //   POST /functions/v1/hardware-device-heartbeat   x-device-id / x-device-secret
-//   200 {ok:true} | 401 bad credentials | 403 device disabled | 500 server error
+//   200 {ok:true, multi, changes:[{id,name,status}], removed:[ids]} | 401 bad credentials | 403 device disabled | 500 server error
 
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
@@ -33,5 +33,8 @@ Deno.serve(async (req) => {
   }
   const result = data as { ok: boolean; code?: string }
   if (!result.ok) return json({ ok: false, error: result.code }, result.code === 'device_inactive' ? 403 : 401)
-  return json({ ok: true })
+  // Like every reader reply: ids whose status (a/b/f/e) or name changed since this reader's last call.
+  const { data: sync } = await admin.rpc('device_changes', { p_device_identifier: deviceId, p_credential_hash: await sha256Hex(secret) })
+  const d = (sync as { multi?: number; changes?: unknown[]; removed?: unknown[] } | null) ?? {}
+  return json({ ok: true, multi: d.multi ?? 1, changes: d.changes ?? [], removed: d.removed ?? [] })
 })
