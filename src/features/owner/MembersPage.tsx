@@ -1,3 +1,4 @@
+import { DotUnits } from '@/components/shared/Figure'
 import { MagnifyingGlass, SlidersHorizontal } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -153,7 +154,7 @@ export default function MembersPage() {
                     title={name}
                     tag={inside.has(m.user_id) ? <RowTag tone="good">In gym</RowTag> : cls === 'Active' ? undefined : <RowTag tone={cls === 'Expired' || cls === 'Blocked' ? 'warn' : 'neutral'}>{cls}</RowTag>}
                     meta={[m.sub_end ? `Ends ${shortDate(m.sub_end)}` : 'No plan', st?.last_visit ? `seen ${shortAgo(st.last_visit)}` : 'not seen yet'].join(' · ')}
-                    value={v && <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{v}</span>}
+                    value={v && (sort === 'time' ? <span className="dot-num whitespace-nowrap text-lg"><DotUnits text={v} /></span> : <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{v}</span>)}
                   />
                 )
               })}

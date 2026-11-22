@@ -1,3 +1,4 @@
+import { DotUnits } from './Figure'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
@@ -113,8 +114,8 @@ export function ListItem({ avatar, who, action, target, date, ago, aside, unread
  * truncates, and ONE value on the right (the number the list is about, e.g. visit length or the sort metric).
  * Never wraps into a paragraph; details live on the item's own page.
  */
-export function CompactRow({ avatar, title, tag, meta, value, to }: {
-  avatar?: ReactNode; title: ReactNode; tag?: ReactNode; meta?: ReactNode; value?: ReactNode; to?: string
+export function CompactRow({ avatar, title, tag, meta, value, to, below }: {
+  avatar?: ReactNode; title: ReactNode; tag?: ReactNode; meta?: ReactNode; value?: ReactNode; to?: string; below?: ReactNode
 }) {
   const body = (
     <div className="flex min-h-11 items-center gap-3">
@@ -130,7 +131,12 @@ export function CompactRow({ avatar, title, tag, meta, value, to }: {
       </div>
     </div>
   )
-  return <ListRow className="!py-3">{to ? <Link to={to} className="block rounded-md">{body}</Link> : body}</ListRow>
+  return (
+    <ListRow className="!py-3">
+      {to ? <Link to={to} className="block rounded-md">{body}</Link> : body}
+      {below && <div className="mt-2 flex flex-col gap-2">{below}</div>}
+    </ListRow>
+  )
 }
 
 /** A small tag next to a row's name ("Inside", "Auto-closed", "Rejected"). One style everywhere. */
@@ -139,16 +145,31 @@ export function RowTag({ children, tone = 'neutral' }: { children: ReactNode; to
   return <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium leading-4 ${t}`}>{children}</span>
 }
 
-/** Summary of a list as label/value pairs: 2 columns on phones, one row on wide screens. Replaces run-on sentences. */
+/** Summary of a list as label/value pairs (big dot numbers): 2 columns on phones, one row on wide screens. Replaces run-on sentences. */
 export function StatStrip({ items }: { items: { label: string; value: ReactNode }[] }) {
   return (
     <dl className="mb-4 flex flex-wrap gap-px overflow-hidden rounded-[var(--radius-lg)] border bg-border">
       {items.map((it) => (
-        <div key={it.label} className="min-w-[calc(50%-1px)] flex-1 bg-card px-4 py-3 sm:min-w-0">
+        <div key={it.label} className="@container min-w-[calc(50%-1px)] flex-1 bg-card px-4 py-3 sm:min-w-0">
           <dt className="text-xs text-muted-foreground">{it.label}</dt>
-          <dd className="mt-1 truncate text-base font-semibold tabular-nums">{it.value}</dd>
+          {/* Big dot-font numbers (the app's signature). Each value is sized to fit its own box (container query),
+              so "14" stays big and "1 hr 15 min" shrinks instead of overflowing; durations get small unit words. */}
+          <dd className="dot-num mt-3 whitespace-nowrap" style={{ fontSize: fitSize(it.value) }}>
+            {it.value === '–' ? <span className="missing">–</span> : typeof it.value === 'string' && /\d/.test(it.value) && /[a-z]/.test(it.value) ? <DotUnits text={it.value} /> : it.value}
+          </dd>
         </div>
       ))}
     </dl>
   )
+}
+
+/** Width of a value in em at the dot font (digits 0.62em, unit words 0.34em a letter), turned into a size that fits
+ *  the box: at most 2rem (2.5rem on wide boxes), smaller only when the value is long. */
+function fitSize(v: ReactNode) {
+  const t = typeof v === 'number' ? String(v) : typeof v === 'string' ? v : '00'
+  const digits = t.replace(/[^0-9.,:·–-]/g, '').length
+  const letters = t.replace(/[^a-zA-Z]/g, '').length
+  const gaps = (t.match(/ +/g) ?? []).length
+  const em = digits * 0.64 + letters * 0.36 + gaps * 0.4 + 0.1
+  return `min(${t.length <= 3 ? 2.5 : 2}rem, ${Math.floor(96 / em)}cqi)`
 }

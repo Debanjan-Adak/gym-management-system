@@ -222,7 +222,7 @@ function Sessions() {
       { label: 'Visits', value: rows.length },
       { label: 'People', value: new Set(rows.map((s) => s.member_user_id)).size },
       { label: 'Average visit', value: avgText },
-      { label: 'Busiest day', value: busiest ? `${shortDay(`${busiest[0]}T12:00:00+05:30`)} · ${busiest[1]}` : '–' },
+      { label: busiest ? `Busiest day · ${busiest[1]} visits` : 'Busiest day', value: busiest ? shortDay(`${busiest[0]}T12:00:00+05:30`) : '–' },
     ]
   }, [rows])
 
