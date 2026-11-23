@@ -71,7 +71,7 @@ export function OccupancyTile({ count, capacity }: { count: number; capacity: nu
       style={{ backgroundColor: levelFill(level.key) }}
     >
       <p className={`${TILE_LABEL} opacity-90`}>In the gym now</p>
-      <Figure value={String(count)} top unit={`/${capacity}`} />
+      <Figure value={String(count)} fit={String(count)} top unit={`/${capacity}`} />
       <TileFoot>
         <p className="font-dot text-xl leading-none lg:text-2xl">{level.label}</p>
         <div className="mt-2 grid grid-cols-4 gap-1" aria-hidden="true">

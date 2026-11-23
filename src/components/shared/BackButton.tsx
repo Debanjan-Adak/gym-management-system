@@ -17,7 +17,7 @@ export function BackButton({ tabs }: { tabs: Tab[] }) {
       type="button"
       onClick={() => (canGoBack() ? navigate(-1) : navigate(home.to))}
       aria-label="Back"
-      className="-ml-1 mb-2 flex h-12 items-center gap-2 rounded-full pl-1 pr-3 text-base font-semibold hover:bg-foreground/10 lg:hidden"
+      className="-ml-3 mb-2 flex h-12 w-fit items-center gap-2 rounded-full px-3 text-base font-semibold transition-colors duration-200 hover:bg-foreground/10 lg:hidden"
     >
       <ArrowLeft size={24} weight="bold" aria-hidden="true" />
       Back
