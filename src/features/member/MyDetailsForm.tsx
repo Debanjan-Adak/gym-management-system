@@ -10,8 +10,9 @@ import { uploadMemberPhoto } from '../staff/members-api'
 import { actionError } from '../staff/staff-api'
 import { useUserId } from './api'
 
-/** The member's own birthday and photo. Saved through set_my_details (profiles has no direct update). */
-export function MyDetailsForm() {
+/** The member's identity card: photo, name and email, then phone and birthday. Birthday and photo are saved through
+ *  set_my_details (profiles has no direct update); name, email and phone are changed at the front desk. */
+export function MyDetailsForm({ name, email, phone }: { name: string | null; email: string | null; phone: string | null }) {
   const userId = useUserId()
   const qc = useQueryClient()
   const mine = useQuery({
@@ -38,18 +39,31 @@ export function MyDetailsForm() {
 
   if (!mine.data && !mine.isError) return null
   return (
-    <section aria-label="Birthday and photo" className="mt-4 rounded-[var(--radius-lg)] border bg-card p-5">
+    <section aria-label="Your details" className="rounded-[var(--radius-lg)] border bg-card p-5 lg:p-6">
       <div className="flex items-center gap-4">
         <MemberPhoto path={mine.data?.avatar_path} />
-        <div>
-          <p className="text-xs text-muted-foreground">Birthday</p>
-          <p className="font-semibold">{mine.data?.date_of_birth ? formatDate(`${mine.data.date_of_birth}T00:00:00+05:30`) : 'Not set'}</p>
+        <div className="min-w-0">
+          <h2 className="break-words font-heading text-2xl font-black leading-tight">{name ?? 'Your name'}</h2>
+          <p className="break-all text-sm text-muted-foreground">{email ?? 'No email'}</p>
         </div>
       </div>
+      <dl className="mt-5 grid grid-cols-2 gap-x-4 border-t border-dashed pt-4">
+        <div>
+          <dt className="text-xs text-muted-foreground">Phone</dt>
+          <dd className="mt-1 whitespace-nowrap font-semibold tabular-nums">{phone ?? 'Not set'}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted-foreground">Birthday</dt>
+          <dd className="mt-1 font-semibold">{mine.data?.date_of_birth ? formatDate(`${mine.data.date_of_birth}T00:00:00+05:30`) : 'Not set'}</dd>
+        </div>
+      </dl>
       {!editing ? (
-        <button type="button" onClick={() => { setDob(mine.data?.date_of_birth ?? ''); setFile(null); save.reset(); setEditing(true) }} className="mt-4 h-10 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10">
-          Change birthday or photo
-        </button>
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <button type="button" onClick={() => { setDob(mine.data?.date_of_birth ?? ''); setFile(null); save.reset(); setEditing(true) }} className="h-10 rounded-full border px-4 text-sm font-medium transition-colors duration-200 hover:bg-foreground/10">
+            Change photo or birthday
+          </button>
+          <p className="text-xs text-[var(--text-faint)]">Name, email and phone are changed at the front desk.</p>
+        </div>
       ) : (
         <form
           className="mt-4 flex flex-col gap-3"

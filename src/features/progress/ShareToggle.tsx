@@ -6,7 +6,7 @@ export function ShareToggle() {
   const set = useSetShareTransformation()
   const on = query.data ?? false
   return (
-    <div className="mt-8 rounded-[var(--radius-lg)] border bg-card p-5">
+    <div className="rounded-[var(--radius-lg)] border bg-card p-5">
       <label className="flex min-h-12 items-center justify-between gap-4">
         <span className="text-sm">
           <span className="block font-semibold">Show my progress to new members choosing a trainer</span>
@@ -19,7 +19,7 @@ export function ShareToggle() {
           checked={on}
           disabled={query.isPending || set.isPending}
           onChange={(e) => set.mutate(e.target.checked)}
-          className="size-6 shrink-0 accent-[var(--accent)]"
+          className="relative h-7 w-12 shrink-0 cursor-pointer appearance-none rounded-full bg-[var(--border-strong)] transition-colors duration-200 checked:bg-accent disabled:opacity-50 before:absolute before:left-1 before:top-1 before:size-5 before:rounded-full before:bg-foreground before:transition-transform before:duration-200 checked:before:translate-x-5 motion-reduce:before:transition-none"
         />
       </label>
       {set.isError && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">Couldn't save. Try again.</p>}
