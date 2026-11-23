@@ -155,7 +155,7 @@ export function ProfitChart({ months = 12 }: { months?: number }) {
                 />
                 <Bar dataKey="collected" name="Collected" fill="var(--chart-collected)" radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
                 <Bar dataKey="expenses" name="Expenses" fill="var(--chart-expenses)" radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
-                <Line dataKey="net" name="Net" stroke="var(--chart-net)" strokeWidth={2} dot={{ r: 3, fill: 'var(--chart-net)', stroke: 'var(--surface)', strokeWidth: 2 }} activeDot={{ r: 5 }} isAnimationActive={false} />
+                <Line dataKey="net" name="Net" stroke="var(--chart-net)" strokeWidth={2} dot={{ r: 4, fill: 'var(--chart-net)', stroke: 'var(--surface)', strokeWidth: 2 }} activeDot={{ r: 6, stroke: 'var(--surface)', strokeWidth: 2 }} isAnimationActive={false} />
                 {hasTarget && <Line dataKey="target" name="Target" type="stepAfter" stroke="var(--accent)" strokeWidth={2} strokeDasharray="6 4" dot={false} connectNulls={false} isAnimationActive={false} />}
               </ComposedChart>
             </ResponsiveContainer>
@@ -174,7 +174,7 @@ export function ProfitChart({ months = 12 }: { months?: number }) {
           note={
             !s.trend
               ? 'Needs two full months'
-              : `${s.trend.pct === null ? '' : 'Last 3 months vs 3 before · '}${s.trend.perMonth >= 0 ? '+' : '−'}${formatINR(Math.abs(Math.round(s.trend.perMonth)))} a month`
+              : `${s.trend.perMonth >= 0 ? '+' : '−'}${formatINR(Math.abs(Math.round(s.trend.perMonth)))} a month${s.trend.pct === null ? '' : ', last 3 months against the 3 before'}`
           }
         />
         <Stat

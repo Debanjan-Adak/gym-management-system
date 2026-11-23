@@ -1,8 +1,9 @@
-import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Area, AreaChart, CartesianGrid, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { chartGrid, chartTick, chartTooltip } from '@/components/shared/chartStyle'
 import { useUtilization } from './api'
 
-const hourLabel = (h: number) => `${h % 12 || 12}${h < 12 ? 'AM' : 'PM'}`
+const hourLabel = (h: number) => `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`
+const hourNow = () => Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Asia/Kolkata' }).format(new Date()))
 
 /** Average members inside at each hour of the day. Draws the capacity as a dashed line when it is set. */
 export function UtilizationChart({ capacity, days = 30 }: { capacity: number | null; days?: number }) {
@@ -21,6 +22,9 @@ export function UtilizationChart({ capacity, days = 30 }: { capacity: number | n
   const rows = data
     .filter((d) => d.hour >= from && d.hour <= to)
     .map((d) => ({ hour: d.hour, people: Number(d.avg_people), peak: d.peak_people }))
+  // One direct label: the busiest hour on average. And where today is, so the owner reads "busy soon" at a glance.
+  const top = rows.reduce((a, r) => (r.people > a.people ? r : a), rows[0])
+  const now = hourNow()
 
   return (
     <div className="h-52 lg:h-72" role="img" aria-label={`Average people in the gym by hour of day over the last ${days} days`}>
@@ -34,8 +38,7 @@ export function UtilizationChart({ capacity, days = 30 }: { capacity: number | n
             tick={chartTick}
             axisLine={false}
             tickLine={false}
-            interval="preserveStartEnd"
-            minTickGap={16}
+            interval={0}
           />
           <YAxis allowDecimals={false} tick={chartTick} axisLine={false} tickLine={false} width={28} domain={[0, (max: number) => Math.max(Math.ceil(max), capacity ?? 0)]} />
           {capacity ? (
@@ -46,7 +49,19 @@ export function UtilizationChart({ capacity, days = 30 }: { capacity: number | n
             labelFormatter={(h) => hourLabel(Number(h))}
             formatter={(v, _n, item) => [`${Number(v).toFixed(1)} on average, busiest day ${(item.payload as { peak: number }).peak}`, 'People']}
           />
+          {now >= from && now <= to && (
+            <ReferenceLine x={now} stroke="var(--chart-guide)" strokeDasharray="2 4" label={{ value: 'Now', position: 'insideTopLeft', fill: 'var(--text-muted)', fontSize: 11 }} />
+          )}
           <Area type="monotone" dataKey="people" stroke="var(--accent)" strokeWidth={2} fill="var(--accent)" fillOpacity={0.12} dot={false} activeDot={{ r: 5, fill: 'var(--accent)', stroke: 'var(--surface)', strokeWidth: 2 }} isAnimationActive={false} />
+          <ReferenceDot
+            x={top.hour}
+            y={top.people}
+            r={5}
+            fill="var(--accent)"
+            stroke="var(--surface)"
+            strokeWidth={2}
+            label={{ value: `Busiest, ${hourLabel(top.hour)}`, position: 'top', fill: 'var(--text)', fontSize: 11, fontWeight: 600 }}
+          />
         </AreaChart>
       </ResponsiveContainer>
     </div>

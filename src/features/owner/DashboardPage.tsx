@@ -35,9 +35,9 @@ function OccupancyStat({ count, capacity, loading }: { count: number | null; cap
       style={{ backgroundColor: levelFill(level.key) }}
     >
       <p className={`${TILE_LABEL} opacity-90`}>In the gym now</p>
-      <Figure value={String(count)} unit={`/ ${capacity}`} />
+      <Figure value={String(count)} unit={`/${capacity}`} />
       <TileFoot>
-        <p className="font-dot text-2xl">{level.label}</p>
+        <p className="font-dot text-xl leading-none lg:text-2xl">{level.label}</p>
         <div className="mt-2 grid grid-cols-4 gap-1" aria-hidden="true">
           {LEVELS.map((l) => (
             <span key={l.key} className={`h-1.5 rounded-full ${l.step <= level.step ? 'bg-black' : 'bg-black/20'}`} />
@@ -66,7 +66,7 @@ function RevenueTile() {
   const value = isPending || isError || !row ? dash : formatINR(Number(row.revenue) - repairs)
 
   // The whole tile opens Payments; the period dropdown sits above that link (a sibling, not nested inside it).
-  const note = `${PERIOD_NOTE[grain]}${repairs > 0 ? ` · ${formatINR(Number(row?.revenue ?? 0))} collected, ${formatINR(repairs)} expenses` : ''}`
+  const note = `${PERIOD_NOTE[grain]}${repairs > 0 ? `, ${formatINR(Number(row?.revenue ?? 0))} collected, ${formatINR(repairs)} expenses` : ''}`
   return (
     <section className="relative [&>.tile]:h-full">
       <Link to="/owner/payments" aria-label={`Revenue ${PERIOD_NOTE[grain].toLowerCase()}: ${value}. Open payments`} className="absolute inset-0 rounded-[var(--radius-lg)]" />
@@ -138,7 +138,7 @@ function AvgVisitTile() {
     <StatTile
       to="/owner/members" label="Average visit"
       value={a?.avg_minutes == null ? dash : formatMinutes(Number(a.avg_minutes))} loading={avg.isPending}
-      note={`Last 30 days${a?.visits_per_day != null ? ` · ${a.visits_per_day} visits a day` : ''}`}
+      note={`Last 30 days${a?.visits_per_day != null ? `, ${a.visits_per_day} visits a day` : ''}`}
     />
   )
 }
