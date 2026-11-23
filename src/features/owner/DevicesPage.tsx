@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase/client'
 import { CaretDown, MagnifyingGlass } from '@phosphor-icons/react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useSearchParams, useLocation } from 'react-router'
 import { z } from 'zod'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Field, primaryBtn, SelectField } from '@/components/shared/Field'
@@ -539,28 +539,32 @@ type Section = 'readers' | 'waiting' | 'linked' | 'settings'
 
 export default function OwnerDevicesPage() {
   const [params, setParams] = useSearchParams()
+  const desk = useLocation().pathname.startsWith('/reception')
   const devices = useDevices()
   const queue = useEnrollmentQueue()
   const mappings = useDeviceMappings()
   const tabs: { id: Section; label: string; count?: number }[] = [
     { id: 'waiting', label: 'Waiting', count: queue.data?.length },
     { id: 'linked', label: 'Linked fingerprints', count: mappings.data?.filter((m) => m.is_active).length },
-    { id: 'readers', label: 'Readers' },
-    { id: 'settings', label: 'Settings' },
+    ...(desk ? [] : [{ id: 'readers' as const, label: 'Readers' }, { id: 'settings' as const, label: 'Settings' }]),
   ]
-  const section = (tabs.some((t) => t.id === params.get('section')) ? params.get('section') : 'readers') as Section
+  const fallback: Section = desk ? 'waiting' : 'readers'
+  const section = (tabs.some((t) => t.id === params.get('section')) ? params.get('section') : fallback) as Section
+  // A fragment, not a wrapper: the layout pads only the title row to clear the bell; a wrapper would pad the whole page.
   return (
-    <div>
+    <>
       <h1 className="text-4xl font-black">Fingerprint readers</h1>
       <div className="mt-4">
-        {devices.data?.filter((d) => d.status !== 'REVOKED').length === 0 ? (
-          <EmptyAdd label="Add your first reader" hint="Readers let members tap in with a fingerprint" onClick={() => setParams({ section: 'readers', add: '1' }, { replace: true })} />
+        {devices.data?.filter((d) => d.status !== 'REVOKED').length === 0 ? (desk ? (
+          <p className="text-sm text-muted-foreground">No fingerprint reader is set up yet. The owner adds readers.</p>
         ) : (
+          <EmptyAdd label="Add your first reader" hint="Readers let members tap in with a fingerprint" onClick={() => setParams({ section: 'readers', add: '1' }, { replace: true })} />
+        )) : (
           <DoorStatus onWaiting={() => setParams({ section: 'waiting' }, { replace: true })} />
         )}
       </div>
       <div className="mt-4">
-        <FilterTabs label="Sections" value={section} onChange={(s) => setParams(s === 'readers' ? {} : { section: s }, { replace: true })} tabs={tabs} />
+        <FilterTabs label="Sections" value={section} onChange={(s) => setParams(s === fallback ? {} : { section: s }, { replace: true })} tabs={tabs} />
       </div>
       <div className="mt-4">
         {section === 'readers' && <Readers />}
@@ -568,6 +572,6 @@ export default function OwnerDevicesPage() {
         {section === 'linked' && <Linked />}
         {section === 'settings' && <Settings />}
       </div>
-    </div>
+    </>
   )
 }

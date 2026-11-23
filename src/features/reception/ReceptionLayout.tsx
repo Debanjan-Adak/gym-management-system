@@ -1,4 +1,4 @@
-import { ChatText, ClipboardText, CurrencyInr, DotsThreeCircle, House, Lock, Megaphone, Notepad, UsersThree } from '@phosphor-icons/react'
+import { ChatText, ClipboardText, ClockCountdown, CurrencyInr, DotsThreeCircle, Fingerprint, House, QrCode, Lock, Megaphone, Notepad, UsersThree } from '@phosphor-icons/react'
 import { Outlet } from 'react-router'
 import { BackButton } from '@/components/shared/BackButton'
 import { BottomTabs, type Tab } from '@/components/shared/BottomTabs'
@@ -14,10 +14,15 @@ const tabs: Tab[] = [
   { to: '/reception/desk', label: 'Desk', Icon: House },
   { to: '/reception/members', label: 'Members', Icon: UsersThree },
   { to: '/reception/registrations', label: 'Registrations', Icon: ClipboardText },
-  { to: '/reception/payments', label: 'Payments', Icon: CurrencyInr },
+  { to: '/reception/fingerprints', label: 'Fingerprints', Icon: Fingerprint },
   { to: '/reception/more', label: 'More', Icon: DotsThreeCircle },
 ]
-const railItems: NavItem[] = tabs.slice(0, 4)
+const railItems: NavItem[] = [
+  ...tabs.slice(0, 4),
+  { to: '/reception/invitations', label: 'Invite links', Icon: QrCode },
+  { to: '/reception/payments', label: 'Payments', Icon: CurrencyInr },
+  { to: '/reception/dues', label: 'Dues', Icon: ClockCountdown },
+]
 const railMore: NavItem[] = [
   { to: '/reception/messages', label: 'Send messages', Icon: ChatText },
   { to: '/reception/community', label: 'Community', Icon: Megaphone },

@@ -1,5 +1,5 @@
 import { StatGridSkeleton } from '@/components/shared/Skeleton'
-import { ChatText, Notepad, MagnifyingGlass, Megaphone, Plus, SignOut, SlidersHorizontal } from '@phosphor-icons/react'
+import { ChatText, ClockCountdown, CurrencyInr, Notepad, QrCode, MagnifyingGlass, Megaphone, Plus, SignOut, SlidersHorizontal } from '@phosphor-icons/react'
 import { useDeferredValue, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { FilterTabs } from '@/components/shared/FilterTabs'
@@ -276,6 +276,16 @@ export function ReceptionMorePage() {
     <>
       <h1 className="text-4xl font-black">More</h1>
       <p className="mb-4 mt-1 text-sm text-muted-foreground">Signed in as {session?.user.email}</p>
+      <h2 className="mb-2 text-lg font-extrabold">People and entry</h2>
+      <ul className="mb-6 flex flex-col gap-[var(--tile-gap)]">
+        <li><RowLink to="/reception/invitations" label="Invite links" Icon={QrCode} tone="--group-people" /></li>
+      </ul>
+      <h2 className="mb-2 text-lg font-extrabold">Money</h2>
+      <ul className="mb-6 flex flex-col gap-[var(--tile-gap)]">
+        <li><RowLink to="/reception/payments" label="Payments" Icon={CurrencyInr} tone="--group-money" /></li>
+        <li><RowLink to="/reception/dues" label="Dues" Icon={ClockCountdown} tone="--group-money" /></li>
+      </ul>
+      <h2 className="mb-2 text-lg font-extrabold">Messages</h2>
       <ul className="mb-6 flex flex-col gap-[var(--tile-gap)]">
         <li><RowLink to="/reception/messages" label="Send messages" Icon={ChatText} tone="--group-messages" /></li>
         <li><RowLink to="/reception/templates" label="Message templates" Icon={Notepad} tone="--group-messages" /></li>

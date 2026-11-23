@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { StatStrip } from '@/components/shared/ListCard'
 import { formatDate, formatINR } from '@/lib/format'
@@ -13,7 +13,12 @@ const dateOf = (d: string) => formatDate(`${d}T00:00:00+05:30`)
 type Due = NonNullable<ReturnType<typeof useDues>['data']>[number]
 type Renewal = NonNullable<ReturnType<typeof useRenewalsDue>['data']>[number]
 
-const memberLink = (id: string, name: string | null) => <Link to={`/owner/members/${id}`} className="font-semibold underline-offset-2 hover:underline">{name || 'Member'}</Link>
+/** Links to the member page of whichever area shows this report (owner or reception). */
+function MemberLink({ id, name }: { id: string; name: string | null }) {
+  const area = useLocation().pathname.startsWith('/reception') ? 'reception' : 'owner'
+  return <Link to={`/${area}/members/${id}`} className="font-semibold underline-offset-2 hover:underline">{name || 'Member'}</Link>
+}
+const memberLink = (id: string, name: string | null) => <MemberLink id={id} name={name} />
 
 const dueColumns: Column<Due>[] = [
   { key: 'member', label: 'Member', csv: (r) => r.member_name, show: (r) => memberLink(r.member_user_id, r.member_name) },
