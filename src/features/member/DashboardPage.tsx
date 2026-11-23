@@ -19,7 +19,7 @@ export default function DashboardPage() {
       <h1 className="mb-4 text-4xl font-black">{name ? `Hi ${name}` : 'Hi'}</h1>
       {/* Phones: membership across the top, then the gym and arrival tiles side by side (numbers sized together so they match).
           PC: all three on one row of four columns, sessions underneath. */}
-      <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
+      <div className="grid grid-flow-dense grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
         <div className="col-span-2 empty:hidden lg:col-span-4">
           <InGymBanner />
         </div>

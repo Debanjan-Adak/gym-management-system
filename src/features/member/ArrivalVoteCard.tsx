@@ -145,7 +145,7 @@ export function ArrivalVoteCard() {
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-label={shown ? `You're coming at ${shown.clock} ${shown.meridiem}. Change` : 'Coming today? Pick a time'}
-        className="tile-hero flex w-full flex-col rounded-[var(--radius-lg)] bg-accent p-4 text-left text-accent-foreground transition-transform duration-200 active:scale-[0.98] lg:p-5"
+        className="tile-hero flex w-full flex-col rounded-[var(--radius-lg)] bg-accent p-4 text-left text-accent-foreground transition-[transform,filter] duration-200 ease-out hover:brightness-110 active:scale-[0.98] lg:p-5"
       >
         <span className={TILE_LABEL}>{shown ? "You're coming" : 'Coming today?'}</span>
         {shown ? (
