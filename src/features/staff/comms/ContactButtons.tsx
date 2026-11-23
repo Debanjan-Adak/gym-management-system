@@ -3,24 +3,24 @@ import { smsHref, telHref, waHref } from '@/lib/contact'
 
 // Call, WhatsApp and SMS open the phone's own apps. Nothing is sent by the app itself.
 
-const btn = 'inline-flex h-12 items-center gap-2 rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10'
+const btn = 'inline-flex h-12 min-w-0 items-center justify-center gap-1.5 rounded-full border px-2 text-sm font-semibold transition-[background-color,transform] duration-200 hover:bg-foreground/10 active:scale-[0.97] motion-reduce:active:scale-100 sm:gap-2 sm:px-4'
 
 export function ContactButtons({ phone, text, sms = true }: { phone: string | null | undefined; text?: string; sms?: boolean }) {
   const tel = telHref(phone)
   if (!tel) return <p className="text-sm text-muted-foreground">No phone number saved</p>
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="grid auto-cols-fr grid-flow-col gap-2 sm:flex sm:flex-wrap">
       <a href={tel} className={btn}>
-        <Phone size={18} weight="bold" aria-hidden="true" />
+        <Phone size={18} weight="bold" aria-hidden="true" className="shrink-0" />
         Call
       </a>
       <a href={waHref(phone, text) ?? undefined} target="_blank" rel="noreferrer" className={btn}>
-        <WhatsappLogo size={18} weight="bold" aria-hidden="true" />
+        <WhatsappLogo size={18} weight="bold" aria-hidden="true" className="shrink-0" />
         WhatsApp
       </a>
       {sms && (
         <a href={smsHref([phone], text) ?? undefined} className={btn}>
-          <ChatText size={18} weight="bold" aria-hidden="true" />
+          <ChatText size={18} weight="bold" aria-hidden="true" className="shrink-0" />
           SMS
         </a>
       )}

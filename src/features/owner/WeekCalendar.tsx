@@ -32,13 +32,14 @@ export function WeekCalendar({ weekStart, visits, onPrev, onNext, canNext }: {
 
   return (
     <section aria-label="Weekly visits" className="rounded-[var(--radius-lg)] border bg-card p-3 lg:p-5">
-      <div className="mb-3 flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2 lg:mb-3">
         <button type="button" onClick={onPrev} aria-label="Previous week" className="h-10 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10">Earlier</button>
         <p className="tabular-nums">{range}</p>
         <button type="button" onClick={onNext} disabled={!canNext} aria-label="Next week" className="h-10 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-40">Later</button>
       </div>
 
-      <div className="grid grid-cols-[1.75rem_repeat(7,minmax(0,1fr))] gap-x-px">
+      {/* The hour grid needs PC width; on phones the visit list under it carries the week. */}
+      <div className="hidden grid-cols-[1.75rem_repeat(7,minmax(0,1fr))] gap-x-px lg:grid">
         <div />
         {days.map((d, i) => {
           const n = byDay.get(d)?.length ?? 0
