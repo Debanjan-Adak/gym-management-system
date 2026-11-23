@@ -1,5 +1,5 @@
-import { Figure, ROW_EM } from '@/components/shared/Figure'
-import { TILE_LABEL, TileFoot } from '@/components/shared/StatTile'
+import { TILE_LABEL } from '@/components/shared/StatTile'
+import WheelPicker, { type WheelColumn } from '@/components/ui/wheel-picker'
 import { X } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
 import { SkeletonCard } from '@/components/shared/Skeleton'
@@ -7,20 +7,33 @@ import { useSetVote, useTodayVote } from './api'
 
 const hhmmFmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' })
 
-/** Every half hour of the day, as HH:MM. */
-const SLOTS = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`)
-
-/** The half hours still ahead today (IST), plus `keep` (the saved time) so it stays visible even once it has passed. */
-function slotsLeft(keep?: string) {
-  const now = hhmmFmt.format(new Date())
-  const left = SLOTS.filter((t) => t > now)
-  return keep && !left.includes(keep) ? [keep, ...left] : left
-}
-
-/** 18:05 becomes { clock: '6:05', meridiem: 'pm' }. */
+/** 18:05 becomes { hh: '06', mm: '05', clock: '6:05', meridiem: 'pm' }. */
 function display(hhmm: string) {
   const [h, m] = hhmm.split(':').map(Number)
-  return { clock: `${h % 12 || 12}:${String(m).padStart(2, '0')}`, meridiem: h >= 12 ? 'pm' : 'am' }
+  const mm = String(m).padStart(2, '0')
+  return { hh: String(h % 12 || 12).padStart(2, '0'), mm, clock: `${h % 12 || 12}:${mm}`, meridiem: h >= 12 ? 'pm' : 'am' }
+}
+
+/** Hour, minute (5-minute steps) and am/pm drums. Values are plain strings so they map straight to HH:MM. */
+const COLUMNS: WheelColumn[] = [
+  { id: 'hour', label: 'Hour', loop: true, className: 'w-20', options: Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) })) },
+  { id: 'minute', label: 'Minutes', loop: true, className: 'w-20', options: Array.from({ length: 12 }, (_, i) => ({ value: String(i * 5).padStart(2, '0'), label: String(i * 5).padStart(2, '0') })) },
+  { id: 'period', label: 'am or pm', className: 'w-20', options: [{ value: 'am', label: 'am' }, { value: 'pm', label: 'pm' }] },
+]
+
+function toWheel(hhmm: string): Record<string, string> {
+  const [h, m] = hhmm.split(':').map(Number)
+  return { hour: String(h % 12 || 12), minute: String((Math.round(m / 5) * 5) % 60).padStart(2, '0'), period: h >= 12 ? 'pm' : 'am' }
+}
+
+function fromWheel(v: Record<string, string>): string {
+  const h = (Number(v.hour) % 12) + (v.period === 'pm' ? 12 : 0)
+  return `${String(h).padStart(2, '0')}:${v.minute}`
+}
+
+/** The next whole hour in IST, the suggested time for a new plan. */
+function nextHour(): string {
+  return `${hhmmFmt.format(new Date(Date.now() + 3_600_000)).slice(0, 2)}:00`
 }
 
 /**
@@ -30,14 +43,13 @@ function display(hhmm: string) {
 function ArrivalSheet({ open, onClose, saved, voteId }: { open: boolean; onClose: () => void; saved?: string; voteId?: string }) {
   const ref = useRef<HTMLDialogElement>(null)
   const setVote = useSetVote()
-  const slots = slotsLeft(saved)
-  const [time, setTime] = useState(saved ?? slots[0])
+  const [time, setTime] = useState(saved ?? nextHour())
 
   useEffect(() => {
     const d = ref.current
     if (!d) return
     if (open && !d.open) {
-      setTime(saved ?? slotsLeft(saved)[0])
+      setTime(saved ?? nextHour())
       setVote.reset()
       d.showModal()
     }
@@ -47,8 +59,12 @@ function ArrivalSheet({ open, onClose, saved, voteId }: { open: boolean; onClose
   const save = (status: 'PLANNED' | 'CANCELLED', t: string) =>
     setVote.mutate({ existingId: voteId, status, time: t }, { onSuccess: onClose })
 
-  const shown = time ? display(time) : null
+  const shown = display(time)
   const unchanged = saved != null && time === saved
+  // Today only: a time that has already gone cannot be planned (the saved one can still be kept or cancelled).
+  const now = hhmmFmt.format(new Date())
+  const past = !unchanged && time <= now
+  const dayOver = now >= '23:55'
 
   return (
     <dialog
@@ -67,38 +83,27 @@ function ArrivalSheet({ open, onClose, saved, voteId }: { open: boolean; onClose
           </button>
         </div>
 
-        {slots.length === 0 ? (
+        {dayOver && !saved ? (
           <p className="py-8 text-sm text-muted-foreground">No times left today. Plan tomorrow’s visit tomorrow.</p>
         ) : (
           <>
-            <p className="mt-3 text-sm text-muted-foreground">Others see only how many are coming each hour, never who.</p>
-            <div role="radiogroup" aria-label="Arrival time" className="-mx-1 mt-4 grid min-h-0 grid-cols-3 gap-2 overflow-y-auto px-1 pb-1">
-              {slots.map((t) => {
-                const on = t === time
-                const d = display(t)
-                return (
-                  <button
-                    key={t}
-                    type="button"
-                    role="radio"
-                    aria-checked={on}
-                    ref={(el) => { if (on && el && open) el.scrollIntoView({ block: 'nearest' }) }}
-                    onClick={() => setTime(t)}
-                    className={`h-12 rounded-full border font-dot text-lg transition-colors duration-200 ${on ? 'border-accent bg-accent text-accent-foreground' : 'hover:bg-foreground/10'}`}
-                  >
-                    {d.clock}<span className="ml-1 text-xs">{d.meridiem}</span>
-                  </button>
-                )
-              })}
-            </div>
-            <div className="mt-4 flex flex-col gap-2">
+            <p className="mt-1 text-sm text-muted-foreground">Others see only how many are coming each hour, never who.</p>
+            <WheelPicker
+              label="Arrival time"
+              columns={COLUMNS}
+              value={toWheel(time)}
+              onValueChange={(v) => setTime(fromWheel(v))}
+              className="mt-4 border-0 bg-transparent"
+            />
+            <p className="mt-2 min-h-5 text-sm text-[var(--danger)]" aria-live="polite">{past ? 'That time has passed. Pick a later one.' : ''}</p>
+            <div className="mt-2 flex flex-col gap-2">
               <button
                 type="button"
-                disabled={setVote.isPending || !time || unchanged}
+                disabled={setVote.isPending || unchanged || past}
                 onClick={() => save('PLANNED', time)}
                 className="h-12 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground transition-opacity duration-200 disabled:opacity-50"
               >
-                {setVote.isPending ? 'Saving…' : unchanged ? 'Pick a new time' : shown ? `I’m coming at ${shown.clock} ${shown.meridiem}` : 'I’m coming'}
+                {setVote.isPending ? 'Saving…' : unchanged ? 'Turn the wheel to change' : `I’m coming at ${shown.clock} ${shown.meridiem}`}
               </button>
               {saved && (
                 <button
@@ -144,18 +149,26 @@ export function ArrivalVoteCard() {
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        aria-label={shown ? `You're coming at ${shown.clock} ${shown.meridiem}. Change` : 'Coming today? Pick a time'}
+        aria-label={shown ? `You’re coming at ${shown.clock} ${shown.meridiem}. Change` : 'Are you coming today? Pick a time'}
         className="tile-hero flex w-full flex-col rounded-[var(--radius-lg)] bg-accent p-4 text-left text-accent-foreground transition-[transform,filter] duration-200 ease-out hover:brightness-110 active:scale-[0.98] lg:p-5"
       >
-        <span className={TILE_LABEL}>{shown ? 'You’re coming' : 'Coming today?'}</span>
         {shown ? (
-          <Figure fitEm={ROW_EM} top value={shown.clock} unit={shown.meridiem} />
+          <>
+            <span className={TILE_LABEL}>You’re coming</span>
+            {/* Hours over minutes, the meridiem beside the hours: the time at the size of the gym count. */}
+            <span className="mt-3 flex items-start gap-2">
+              <span className="dot-num block text-[3.5rem] leading-[1.05] lg:text-[5rem]">
+                <span className="block">{shown.hh}</span>
+                <span className="block">{shown.mm}</span>
+              </span>
+              <span className="fig-unit mt-1 ml-0 text-[1.5rem] lg:text-[2rem]">{shown.meridiem}</span>
+            </span>
+          </>
         ) : (
-          <Figure fitEm={ROW_EM} top value="–" />
+          /* No plan yet: the question is the tile. */
+          <span className="dot-num mt-1 block text-[2rem] leading-[1.1] lg:text-[2.75rem]">Are you coming today?</span>
         )}
-        <TileFoot>
-          <p className="text-sm font-semibold underline decoration-2 underline-offset-4">{shown ? 'Change' : 'Pick a time'}</p>
-        </TileFoot>
+        <span className="mt-auto pt-3 text-sm font-semibold underline decoration-2 underline-offset-4">{shown ? 'Change' : 'Pick a time'}</span>
       </button>
       <ArrivalSheet open={open} onClose={() => setOpen(false)} saved={saved} voteId={vote?.id} />
     </>
