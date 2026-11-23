@@ -22,7 +22,7 @@ export function MembershipCard() {
   if (isError) {
     return (
       <div role="alert" className="rounded-[var(--radius-lg)] border p-5">
-        <p className="font-semibold">Couldn't load your membership</p>
+        <p className="font-semibold">Couldn’t load your membership</p>
         <button onClick={() => refetch()} className="mt-3 rounded-full border px-5 text-sm">Try again</button>
       </div>
     )
@@ -65,7 +65,7 @@ export function MembershipCard() {
       <TileFoot>
         <p className="text-xs opacity-80 lg:text-sm">
           {STATUS_TEXT[sub.status] ?? sub.status}
-          {running || sub.status === 'SCHEDULED' ? ` · ${sub.status === 'SCHEDULED' ? 'starts' : 'ends'} ${shortDate(`${sub.status === 'SCHEDULED' ? sub.start_date : sub.end_date}T00:00:00+05:30`)}` : ''}
+          {running || sub.status === 'SCHEDULED' ? `, ${sub.status === 'SCHEDULED' ? 'starts' : 'ends'} ${shortDate(`${sub.status === 'SCHEDULED' ? sub.start_date : sub.end_date}T00:00:00+05:30`)}` : ''}
         </p>
       </TileFoot>
     </section>

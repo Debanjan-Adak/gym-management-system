@@ -23,7 +23,7 @@ function ReloadButton() {
       onClick={() => OCC_KEYS.forEach((k) => qc.invalidateQueries({ queryKey: [k] }))}
       className="grid size-12 shrink-0 place-items-center rounded-full border transition-colors duration-200 hover:bg-foreground/10 disabled:cursor-default"
     >
-      <ArrowClockwise size={20} weight="bold" aria-hidden="true" className={fetching ? 'animate-spin' : ''} />
+      <ArrowClockwise size={20} weight="bold" aria-hidden="true" className={fetching ? 'animate-spin motion-reduce:animate-none' : ''} />
     </button>
   )
 }
@@ -76,7 +76,7 @@ export function OccupancyTile({ count, capacity }: { count: number; capacity: nu
         <p className="font-dot text-2xl">{level.label}</p>
         <div className="mt-2 grid grid-cols-4 gap-1" aria-hidden="true">
           {LEVELS.map((l) => (
-            <span key={l.key} className={`h-1.5 rounded-full ${l.step <= level.step ? 'bg-black' : 'bg-black/20'}`} />
+            <span key={l.key} className={`h-1.5 rounded-full ${l.step <= level.step ? 'bg-[var(--occ-fg)]' : 'bg-[color-mix(in_srgb,var(--occ-fg)_20%,transparent)]'}`} />
           ))}
         </div>
       </TileFoot>
@@ -89,13 +89,13 @@ export function OccupancyStatus() {
   const { data } = useOccupancy()
   const trainers = useTrainersPresent()
   if (!data) return null
-  const parts = [
-    trainers.data != null && trainers.data > 0 ? `${trainers.data} ${trainers.data === 1 ? 'trainer' : 'trainers'} here` : null,
-    `Updated ${timeFmt.format(new Date(data.updated_at))}`,
-  ].filter(Boolean)
+  const n = trainers.data ?? 0
   return (
     <div className="col-span-2 flex items-center justify-between gap-3 self-start pl-1">
-      <p className="text-sm text-muted-foreground">{parts.join(' · ')}</p>
+      <p className="flex flex-wrap gap-x-4 text-sm text-muted-foreground">
+        {n > 0 && <span>{n} {n === 1 ? 'trainer' : 'trainers'} here</span>}
+        <span>Updated {timeFmt.format(new Date(data.updated_at))}</span>
+      </p>
       <ReloadButton />
     </div>
   )

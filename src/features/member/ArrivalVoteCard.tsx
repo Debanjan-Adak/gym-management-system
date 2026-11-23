@@ -68,7 +68,7 @@ function ArrivalSheet({ open, onClose, saved, voteId }: { open: boolean; onClose
         </div>
 
         {slots.length === 0 ? (
-          <p className="py-8 text-sm text-muted-foreground">No times left today. Plan tomorrow's visit tomorrow.</p>
+          <p className="py-8 text-sm text-muted-foreground">No times left today. Plan tomorrow’s visit tomorrow.</p>
         ) : (
           <>
             <p className="mt-3 text-sm text-muted-foreground">Others see only how many are coming each hour, never who.</p>
@@ -98,7 +98,7 @@ function ArrivalSheet({ open, onClose, saved, voteId }: { open: boolean; onClose
                 onClick={() => save('PLANNED', time)}
                 className="h-12 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground transition-opacity duration-200 disabled:opacity-50"
               >
-                {setVote.isPending ? 'Saving…' : unchanged ? 'Pick a new time' : shown ? `I'm coming at ${shown.clock} ${shown.meridiem}` : "I'm coming"}
+                {setVote.isPending ? 'Saving…' : unchanged ? 'Pick a new time' : shown ? `I’m coming at ${shown.clock} ${shown.meridiem}` : 'I’m coming'}
               </button>
               {saved && (
                 <button
@@ -107,13 +107,13 @@ function ArrivalSheet({ open, onClose, saved, voteId }: { open: boolean; onClose
                   onClick={() => save('CANCELLED', saved)}
                   className="h-12 rounded-full border px-4 text-sm font-semibold transition-colors duration-200 hover:bg-foreground/10"
                 >
-                  I'm not coming
+                  I’m not coming
                 </button>
               )}
             </div>
           </>
         )}
-        {setVote.isError && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">Couldn't save. Check your connection and try again.</p>}
+        {setVote.isError && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">Couldn’t save. Check your connection and try again.</p>}
       </div>
     </dialog>
   )
@@ -129,7 +129,7 @@ export function ArrivalVoteCard() {
     return (
       <section className="tile-hero rounded-[var(--radius-lg)] border p-4">
         <p className={TILE_LABEL}>Coming today?</p>
-        <p className="mt-2 text-sm">Couldn't load today's plan.</p>
+        <p className="mt-2 text-sm">Couldn’t load today’s plan.</p>
       </section>
     )
   }
@@ -147,7 +147,7 @@ export function ArrivalVoteCard() {
         aria-label={shown ? `You're coming at ${shown.clock} ${shown.meridiem}. Change` : 'Coming today? Pick a time'}
         className="tile-hero flex w-full flex-col rounded-[var(--radius-lg)] bg-accent p-4 text-left text-accent-foreground transition-[transform,filter] duration-200 ease-out hover:brightness-110 active:scale-[0.98] lg:p-5"
       >
-        <span className={TILE_LABEL}>{shown ? "You're coming" : 'Coming today?'}</span>
+        <span className={TILE_LABEL}>{shown ? 'You’re coming' : 'Coming today?'}</span>
         {shown ? (
           <Figure fitEm={ROW_EM} top value={shown.clock} unit={shown.meridiem} />
         ) : (
