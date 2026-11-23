@@ -49,7 +49,7 @@ export function DeskPage() {
             <StatTile to="/reception/registrations" label="To review" value={desk.data.pendingRegs === null ? '–' : String(desk.data.pendingRegs)} note="New member requests" className={`col-span-2 lg:col-span-1 ${desk.data.pendingRegs ? 'border-transparent bg-[var(--occ-high-bg)]! text-[var(--occ-fg)] [&_p]:text-current' : ''}`} />
           </div>
           {/* PC: who is inside and who is ending side by side. */}
-          <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
           <div>
             <ListCard title="Inside now" empty={desk.data.inside.length === 0 ? 'Nobody is inside' : undefined}>
               {desk.data.inside.map((s) => (

@@ -50,7 +50,7 @@ export function SelectField({ label, error, id, children, ...rest }: SelectHTMLA
 export function CheckField({ label, ...rest }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
   return (
     <label className="flex min-h-12 items-center gap-3 text-sm">
-      <input type="checkbox" className="size-6 accent-[var(--accent)]" {...rest} />
+      <input type="checkbox" className="size-6 shrink-0 accent-[var(--accent)]" {...rest} />
       <span>{label}</span>
     </label>
   )

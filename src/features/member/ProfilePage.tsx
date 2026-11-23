@@ -15,7 +15,7 @@ export default function ProfilePage() {
     <>
       <h1 className="mb-4 text-4xl font-black">Profile</h1>
       {/* Phones: one column. PC: identity on the left, settings on the right. */}
-      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
         {isPending ? (
           <SkeletonCard className="h-56 rounded-[var(--radius-lg)]" />
         ) : isError ? (

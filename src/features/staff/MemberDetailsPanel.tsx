@@ -60,9 +60,9 @@ export function MemberDetailsPanel({ memberId, details }: { memberId: string; de
 
   return (
     <section aria-label="Member details" className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-4">
         <MemberPhoto path={details.avatarPath} />
-        <dl className="grid min-w-0 flex-1 grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+        <dl className="grid min-w-0 flex-1 basis-44 grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm [&_dd]:[overflow-wrap:anywhere]">
           <dt className="text-muted-foreground">Phone</dt>
           <dd className="font-semibold">{details.phone ?? '–'}</dd>
           <dt className="text-muted-foreground">Birthday</dt>

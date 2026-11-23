@@ -64,7 +64,7 @@ function DoorTile({ d, lastTap, refused }: { d: Device; lastTap: string | null; 
       <p className="mt-2 font-dot text-5xl leading-none">{word}</p>
       <div className="mt-3 text-sm">
         <p>{line}</p>
-        <Link to="/owner/attendance?tab=log&range=today&result=rejected" className="mt-0.5 inline-flex min-h-6 items-center font-semibold underline underline-offset-2">
+        <Link to="/owner/attendance?tab=log&range=today&result=rejected" className="relative mt-0.5 inline-flex min-h-6 items-center font-semibold underline underline-offset-2 before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-['']">
           Refused today: {refusedText}
         </Link>
       </div>

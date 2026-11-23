@@ -199,3 +199,7 @@
 .dot-num .missing { font-family: var(--font-body); font-weight: 400; color: var(--text-faint); }
 /* The unit after a big number ("days left", "pm", "/ 30"): same dot font, 0.4 of the number, one gap. Figure counts its width. */
 .fig-unit { font-size: 0.4em; margin-left: 0.3em; opacity: 0.75; white-space: nowrap; }
+
+/* Page titles: full 36px from a 360px screen up; on narrower phones (a 280px fold cover) they shrink with the width
+   so the title, its action button and the bell fit on one line. */
+h1.text-4xl { font-size: clamp(1.75rem, 10vw, 2.25rem); }

@@ -55,7 +55,7 @@ export default function NewComplaintPage() {
           {formState.errors.description && <p role="alert" className="text-sm text-[var(--danger)]">{formState.errors.description.message}</p>}
         </div>
         <label className="flex min-h-12 items-center gap-3 text-sm">
-          <input type="checkbox" className="size-6 accent-[var(--accent)]" {...register('shareWithMembers')} />
+          <input type="checkbox" className="size-6 shrink-0 accent-[var(--accent)]" {...register('shareWithMembers')} />
           <span>Ask the owner to share this with members</span>
         </label>
         {create.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't send your complaint. Try again.</p>}

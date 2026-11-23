@@ -197,7 +197,7 @@ export default function WorkoutsPage() {
     <>
       <h1 className="mb-4 text-4xl font-black">Workouts</h1>
       {/* Phones: the week on top, the trainer's workouts under it. PC: side by side. */}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start">
         <WeeklySummary workouts={query.data ?? []} />
         <QueryList query={query} emptyTitle="No workouts yet" emptyHint="Workouts your trainer sends show up here.">
           {(rows) => (
