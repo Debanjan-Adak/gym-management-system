@@ -14,113 +14,134 @@ function display(hhmm: string) {
   return { hh: String(h % 12 || 12).padStart(2, '0'), mm, clock: `${h % 12 || 12}:${mm}`, meridiem: h >= 12 ? 'pm' : 'am' }
 }
 
-/** Hour, minute (5-minute steps) and am/pm drums. Values are plain strings so they map straight to HH:MM. */
-const COLUMNS: WheelColumn[] = [
-  { id: 'hour', label: 'Hour', loop: true, className: 'w-20', options: Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) })) },
-  { id: 'minute', label: 'Minutes', loop: true, className: 'w-20', options: Array.from({ length: 12 }, (_, i) => ({ value: String(i * 5).padStart(2, '0'), label: String(i * 5).padStart(2, '0') })) },
-  { id: 'period', label: 'am or pm', className: 'w-20', options: [{ value: 'am', label: 'am' }, { value: 'pm', label: 'pm' }] },
-]
+const pad = (n: number) => String(n).padStart(2, '0')
+const toMin = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5))
+const fromMin = (m: number) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`
 
-function toWheel(hhmm: string): Record<string, string> {
-  const [h, m] = hhmm.split(':').map(Number)
-  return { hour: String(h % 12 || 12), minute: String((Math.round(m / 5) * 5) % 60).padStart(2, '0'), period: h >= 12 ? 'pm' : 'am' }
-}
-
-function fromWheel(v: Record<string, string>): string {
-  const h = (Number(v.hour) % 12) + (v.period === 'pm' ? 12 : 0)
-  return `${String(h).padStart(2, '0')}:${v.minute}`
-}
-
-/** The next whole hour in IST, the suggested time for a new plan. */
-function nextHour(): string {
-  return `${hhmmFmt.format(new Date(Date.now() + 3_600_000)).slice(0, 2)}:00`
+/** Minutes since midnight IST of the first 5-minute slot after now, or null when the day has none left. */
+function firstSlot(): number | null {
+  const now = toMin(hhmmFmt.format(new Date()))
+  const next = Math.floor(now / 5) * 5 + 5
+  return next < 24 * 60 ? next : null
 }
 
 /**
- * The arrival time picker, over the page (not a new page): a sheet from the bottom on phones, a centered panel on PC.
- * Native <dialog> gives the top layer, focus trap and Escape for free.
+ * Two drums that only hold times still ahead today: hours from the first open slot to 11 pm, and the minutes of the
+ * chosen hour (only the ones after now when it is the current hour). Past times are never on the wheel.
+ */
+function columnsFrom(first: number, hour: number): WheelColumn[] {
+  const firstHour = Math.floor(first / 60)
+  const hours = Array.from({ length: 24 - firstHour }, (_, i) => firstHour + i)
+  const fromMinute = hour === firstHour ? first % 60 : 0
+  const minutes = Array.from({ length: (60 - fromMinute) / 5 }, (_, i) => fromMinute + i * 5)
+  return [
+    { id: 'hour', label: 'Hour', className: 'w-20', options: hours.map((h) => ({ value: String(h), label: String(h % 12 || 12) })) },
+    // am/pm rides beside the minutes, as on the tile.
+    { id: 'minute', label: 'Minutes', className: 'w-36', options: minutes.map((m) => ({ value: pad(m), label: `${pad(m)} ${hour >= 12 ? 'pm' : 'am'}` })) },
+  ]
+}
+
+/** The next whole hour, or the first open slot when that is later (or the next hour is tomorrow). */
+function suggested(first: number): number {
+  const nextHour = (Math.floor(first / 60) + (first % 60 ? 1 : 0)) * 60
+  return nextHour < 24 * 60 ? Math.max(nextHour, first) : first
+}
+
+/**
+ * The arrival time picker, over the page (not a new page): a sheet that sits on top of the bottom tab bar on phones
+ * (the tabs stay visible and usable), a centered panel on PC. Non-modal on purpose, so the tab bar is not made inert.
  */
 function ArrivalSheet({ open, onClose, saved, voteId }: { open: boolean; onClose: () => void; saved?: string; voteId?: string }) {
-  const ref = useRef<HTMLDialogElement>(null)
   const setVote = useSetVote()
-  const [time, setTime] = useState(saved ?? nextHour())
+  const closeBtn = useRef<HTMLButtonElement>(null)
+  const [first, setFirst] = useState<number | null>(firstSlot)
+  const [time, setTime] = useState(0)
 
   useEffect(() => {
-    const d = ref.current
-    if (!d) return
-    if (open && !d.open) {
-      setTime(saved ?? nextHour())
-      setVote.reset()
-      d.showModal()
-    }
-    if (!open && d.open) d.close()
+    if (!open) return
+    const f = firstSlot()
+    setFirst(f)
+    // The saved time is kept when it is still ahead; a passed one starts the wheel at the first open slot.
+    if (f != null) setTime(saved && toMin(saved) >= f ? toMin(saved) : suggested(f))
+    setVote.reset()
+    closeBtn.current?.focus()
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    document.addEventListener('keydown', esc)
+    return () => document.removeEventListener('keydown', esc)
   }, [open])
+
+  if (!open) return null
 
   const save = (status: 'PLANNED' | 'CANCELLED', t: string) =>
     setVote.mutate({ existingId: voteId, status, time: t }, { onSuccess: onClose })
 
-  const shown = display(time)
-  const unchanged = saved != null && time === saved
-  // Today only: a time that has already gone cannot be planned (the saved one can still be kept or cancelled).
-  const now = hhmmFmt.format(new Date())
-  const past = !unchanged && time <= now
-  const dayOver = now >= '23:55'
+  const hhmm = fromMin(time)
+  const shown = display(hhmm)
+  const unchanged = saved != null && hhmm === saved
+
+  const onWheel = (v: Record<string, string>) => {
+    if (first == null) return
+    const h = Number(v.hour)
+    // Moving to the current hour can leave a minute that has passed: snap it to the first open one.
+    setTime(Math.max(h * 60 + Number(v.minute), first))
+  }
 
   return (
-    <dialog
-      ref={ref}
-      aria-labelledby="arrival-title"
-      onClose={onClose}
-      onClick={(e) => e.target === ref.current && onClose()}
-      className="sheet fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85dvh] w-full overflow-hidden max-w-none rounded-t-[var(--radius-lg)] border bg-background p-0 text-foreground lg:inset-0 lg:m-auto lg:max-w-md lg:rounded-[var(--radius-lg)]"
-    >
-      <div className="flex max-h-[85dvh] flex-col px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 lg:p-6">
-        <span aria-hidden="true" className="mx-auto mb-2 h-1 w-10 rounded-full bg-foreground/25 lg:hidden" />
-        <div className="flex items-center justify-between gap-3">
-          <h2 id="arrival-title" className="font-heading text-2xl font-black">{saved ? 'Change your time' : 'When are you coming?'}</h2>
-          <button type="button" aria-label="Close" onClick={onClose} className="-mr-2 grid size-12 shrink-0 place-items-center rounded-full hover:bg-foreground/10">
-            <X size={22} weight="bold" aria-hidden="true" />
-          </button>
-        </div>
+    <>
+      <div aria-hidden="true" onClick={onClose} className="sheet-scrim fixed inset-0 z-30 bg-black/60" />
+      <div
+        role="dialog"
+        aria-modal="false"
+        aria-labelledby="arrival-title"
+        className="sheet fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-50 max-h-[calc(85dvh-4.25rem)] overflow-hidden rounded-t-[var(--radius-lg)] border border-b-0 bg-background text-foreground lg:inset-x-auto lg:bottom-auto lg:left-1/2 lg:top-1/2 lg:w-full lg:max-w-md lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-[var(--radius-lg)] lg:border-b"
+      >
+        <div className="flex flex-col px-4 pb-4 pt-2 lg:p-6">
+          <span aria-hidden="true" className="mx-auto mb-2 h-1 w-10 rounded-full bg-foreground/25 lg:hidden" />
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="arrival-title" className="font-heading text-2xl font-black">{saved ? 'Change your time' : 'When are you coming?'}</h2>
+            <button ref={closeBtn} type="button" aria-label="Close" onClick={onClose} className="-mr-2 grid size-12 shrink-0 place-items-center rounded-full hover:bg-foreground/10">
+              <X size={22} weight="bold" aria-hidden="true" />
+            </button>
+          </div>
 
-        {dayOver && !saved ? (
-          <p className="py-8 text-sm text-muted-foreground">No times left today. Plan tomorrow’s visit tomorrow.</p>
-        ) : (
-          <>
-            <p className="mt-1 text-sm text-muted-foreground">Others see only how many are coming each hour, never who.</p>
-            <WheelPicker
-              label="Arrival time"
-              columns={COLUMNS}
-              value={toWheel(time)}
-              onValueChange={(v) => setTime(fromWheel(v))}
-              className="mt-4 border-0 bg-transparent"
-            />
-            <p className="mt-2 min-h-5 text-sm text-[var(--danger)]" aria-live="polite">{past ? 'That time has passed. Pick a later one.' : ''}</p>
-            <div className="mt-2 flex flex-col gap-2">
-              <button
-                type="button"
-                disabled={setVote.isPending || unchanged || past}
-                onClick={() => save('PLANNED', time)}
-                className="h-12 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground transition-opacity duration-200 disabled:opacity-50"
-              >
-                {setVote.isPending ? 'Saving…' : unchanged ? 'Turn the wheel to change' : `I’m coming at ${shown.clock} ${shown.meridiem}`}
-              </button>
-              {saved && (
+          {first == null ? (
+            <p className="py-8 text-sm text-muted-foreground">No times left today. Plan tomorrow’s visit tomorrow.</p>
+          ) : (
+            <>
+              <p className="mt-1 text-sm text-muted-foreground">Others see only how many are coming each hour, never who.</p>
+              <WheelPicker
+                label="Arrival time"
+                columns={columnsFrom(first, Math.floor(time / 60))}
+                value={{ hour: String(Math.floor(time / 60)), minute: pad(time % 60) }}
+                onValueChange={onWheel}
+                className="mt-4 border-0 bg-transparent"
+              />
+              <div className="mt-4 flex flex-col gap-2">
                 <button
                   type="button"
-                  disabled={setVote.isPending}
-                  onClick={() => save('CANCELLED', saved)}
-                  className="h-12 rounded-full border px-4 text-sm font-semibold transition-colors duration-200 hover:bg-foreground/10"
+                  disabled={setVote.isPending || unchanged}
+                  onClick={() => save('PLANNED', hhmm)}
+                  className="h-12 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground transition-opacity duration-200 disabled:opacity-50"
                 >
-                  I’m not coming
+                  {setVote.isPending ? 'Saving…' : unchanged ? 'Turn the wheel to change' : `I’m coming at ${shown.clock} ${shown.meridiem}`}
                 </button>
-              )}
-            </div>
-          </>
-        )}
-        {setVote.isError && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">Couldn’t save. Check your connection and try again.</p>}
+                {saved && (
+                  <button
+                    type="button"
+                    disabled={setVote.isPending}
+                    onClick={() => save('CANCELLED', saved)}
+                    className="h-12 rounded-full border px-4 text-sm font-semibold transition-colors duration-200 hover:bg-foreground/10"
+                  >
+                    I’m not coming
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+          {setVote.isError && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">Couldn’t save. Check your connection and try again.</p>}
+        </div>
       </div>
-    </dialog>
+    </>
   )
 }
 
@@ -155,13 +176,13 @@ export function ArrivalVoteCard() {
         {shown ? (
           <>
             <span className={TILE_LABEL}>You’re coming</span>
-            {/* Hours over minutes, the meridiem beside the hours: the time at the size of the gym count. */}
-            <span className="mt-3 flex items-start gap-2">
+            {/* Hours over minutes, the meridiem beside the minutes: the time at the size of the gym count. */}
+            <span className="mt-3 flex items-end gap-2">
               <span className="dot-num block text-[3.5rem] leading-[1.05] lg:text-[5rem]">
                 <span className="block">{shown.hh}</span>
                 <span className="block">{shown.mm}</span>
               </span>
-              <span className="fig-unit mt-1 ml-0 text-[1.5rem] lg:text-[2rem]">{shown.meridiem}</span>
+              <span className="mb-1 whitespace-nowrap font-dot text-[1.6rem] leading-none opacity-75 lg:text-[2rem]">{shown.meridiem}</span>
             </span>
           </>
         ) : (

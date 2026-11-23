@@ -83,5 +83,3 @@ export function Figure({ value, suffix, unit, unitBelow, fit, fitEm, loading, he
   )
 }
 
-/** The gym count and the arrival time sit side by side: both are sized for "6:00 am" (2.21em + 0.62em unit). */
-export const ROW_EM = 2.85

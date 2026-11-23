@@ -1,7 +1,7 @@
 import { ArrowClockwise } from '@phosphor-icons/react'
 import { useIsFetching, useQueryClient } from '@tanstack/react-query'
 import { LEVELS, levelFill, occupancyLevel } from '@/lib/occupancy'
-import { Figure, ROW_EM } from '@/components/shared/Figure'
+import { Figure } from '@/components/shared/Figure'
 import { TILE, TILE_LABEL, TILE_NOTE, TileFoot } from '@/components/shared/StatTile'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useGymCapacity, useOccupancy, useTrainersPresent } from './api'
@@ -51,7 +51,7 @@ export function OccupancyCard() {
     return (
       <section className={`${TILE} tile-hero`} aria-live="polite">
         <p className={TILE_LABEL}>In the gym now</p>
-        <Figure value={String(data.current_occupancy)} fitEm={ROW_EM} top />
+        <Figure value={String(data.current_occupancy)} top />
         <TileFoot><p className={TILE_NOTE}>People in the gym</p></TileFoot>
       </section>
     )
@@ -71,9 +71,9 @@ export function OccupancyTile({ count, capacity }: { count: number; capacity: nu
       style={{ backgroundColor: levelFill(level.key) }}
     >
       <p className={`${TILE_LABEL} opacity-90`}>In the gym now</p>
-      <Figure value={String(count)} fitEm={ROW_EM} top unit={`/ ${capacity}`} />
+      <Figure value={String(count)} top unit={`/${capacity}`} />
       <TileFoot>
-        <p className="font-dot text-2xl">{level.label}</p>
+        <p className="font-dot text-xl leading-none lg:text-2xl">{level.label}</p>
         <div className="mt-2 grid grid-cols-4 gap-1" aria-hidden="true">
           {LEVELS.map((l) => (
             <span key={l.key} className={`h-1.5 rounded-full ${l.step <= level.step ? 'bg-[var(--occ-fg)]' : 'bg-[color-mix(in_srgb,var(--occ-fg)_20%,transparent)]'}`} />

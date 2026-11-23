@@ -166,17 +166,17 @@
   .menu-in { animation: none; }
 }
 
-/* Bottom sheet (native <dialog>): slides up on phones, fades in as a centered panel on PC. */
-.sheet[open] { animation: sheet-up 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* Bottom sheet: slides up above the tab bar on phones, fades in as a centered panel on PC. */
+.sheet { animation: sheet-up 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .sheet * { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
-.sheet::backdrop { background: rgb(0 0 0 / 0.6); animation: sheet-fade 200ms ease-out both; }
+.sheet-scrim { animation: sheet-fade 200ms ease-out both; }
 @keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes sheet-fade { from { opacity: 0; } to { opacity: 1; } }
 @media (min-width: 1024px) {
-  .sheet[open] { animation: menu-in 200ms cubic-bezier(0.4, 0, 0.2, 1) both; }
+  .sheet { animation: sheet-fade 200ms cubic-bezier(0.4, 0, 0.2, 1) both; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sheet[open], .sheet::backdrop { animation: none; }
+  .sheet, .sheet-scrim { animation: none; }
 }
 
 /* Phones: form controls at 16px or more so iOS does not zoom on focus. */
