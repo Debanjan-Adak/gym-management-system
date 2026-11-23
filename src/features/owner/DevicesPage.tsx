@@ -550,7 +550,7 @@ export default function OwnerDevicesPage() {
   ]
   const section = (tabs.some((t) => t.id === params.get('section')) ? params.get('section') : 'readers') as Section
   return (
-    <div className="max-w-3xl">
+    <div>
       <h1 className="text-4xl font-black">Fingerprint readers</h1>
       <div className="mt-4">
         {devices.data?.filter((d) => d.status !== 'REVOKED').length === 0 ? (

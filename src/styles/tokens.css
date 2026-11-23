@@ -48,6 +48,11 @@
   --occ-high-bg: #ff8a3d;
   --occ-full-bg: #ff3b5c;
   --occ-fg: #0a0a0a;
+  /* More menu group colours (icon chips, black icon on top): the solid level fills, same in both themes. */
+  --group-people: var(--occ-low-bg);
+  --group-money: var(--occ-mid-bg);
+  --group-messages: #9ec5ff; /* light blue: the one group colour not already a level fill */
+  --group-gym: var(--occ-high-bg);
 
   /* Type */
   --font-display: 'Archivo Variable', 'Arial Narrow', sans-serif;

@@ -1,5 +1,5 @@
 import {
-  CalendarX, ChatText, Notepad, PersonSimpleRun, Barbell, Bell, ChartBar, ChatCircleText, ClockCountdown, Receipt, ChatsCircle, ClipboardText, CurrencyInr, DotsThreeCircle, Fingerprint, Gear, House, Lock, Megaphone, QrCode, Storefront, Ticket, UsersThree, Wrench,
+  CalendarX, ChatText, Notepad, PersonSimpleRun, Barbell, ChartBar, ChatCircleText, ClockCountdown, Receipt, ChatsCircle, ClipboardText, CurrencyInr, DotsThreeCircle, Fingerprint, Gear, House, Lock, Megaphone, QrCode, Storefront, Ticket, UsersFour, UsersThree, Wrench,
 } from '@phosphor-icons/react'
 import { Outlet } from 'react-router'
 import { BackButton } from '@/components/shared/BackButton'
@@ -30,22 +30,23 @@ const railItems: NavItem[] = [
   { to: '/owner/plans', label: 'Plans', Icon: Ticket },
   { to: '/owner/invitations', label: 'Invitations', Icon: QrCode },
 ]
+// Same groups and order as the phone More page; notifications live on the bell, not here.
 const railMore: NavItem[] = [
-  { to: '/owner/notifications', label: 'Notifications', Icon: Bell },
   { to: '/owner/devices', label: 'Fingerprint readers', Icon: Fingerprint },
   { to: '/owner/registrations', label: 'Registrations', Icon: ClipboardText },
+  { to: '/owner/groups', label: 'Member groups', Icon: UsersFour },
   { to: '/owner/trainers', label: 'Trainers', Icon: PersonSimpleRun },
   { to: '/owner/team', label: 'Team', Icon: UsersThree },
-  { to: '/owner/equipment', label: 'Equipment', Icon: Wrench },
-  { to: '/owner/community', label: 'Community', Icon: Megaphone },
-  { to: '/owner/chat-logs', label: 'Chat records', Icon: ChatsCircle },
+  { to: '/owner/services', label: 'PT plans & services', Icon: Barbell },
+  { to: '/owner/billing', label: 'Billing', Icon: Receipt },
   { to: '/owner/dues', label: 'Dues', Icon: ClockCountdown },
   { to: '/owner/reports', label: 'Reports', Icon: ChartBar },
-  { to: '/owner/billing', label: 'Billing', Icon: Receipt },
-  { to: '/owner/services', label: 'PT plans & services', Icon: Barbell },
   { to: '/owner/messages', label: 'Send messages', Icon: ChatText },
   { to: '/owner/templates', label: 'Message templates', Icon: Notepad },
-  { to: '/owner/closures', label: 'Holidays / closed days', Icon: CalendarX },
+  { to: '/owner/community', label: 'Community', Icon: Megaphone },
+  { to: '/owner/chat-logs', label: 'Chat records', Icon: ChatsCircle },
+  { to: '/owner/equipment', label: 'Equipment', Icon: Wrench },
+  { to: '/owner/closures', label: 'Holidays and closed days', Icon: CalendarX },
   { to: '/owner/settings', label: 'Gym settings', Icon: Gear },
   { to: '/owner/public-profile', label: 'Public profile', Icon: Storefront },
   { to: '/owner/account', label: 'Account', Icon: Lock },
