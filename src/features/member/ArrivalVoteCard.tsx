@@ -1,144 +1,163 @@
 import { Figure, ROW_EM } from '@/components/shared/Figure'
-import { TILE_LABEL } from '@/components/shared/StatTile'
-import { CaretDown } from '@phosphor-icons/react'
+import { TILE_LABEL, TileFoot } from '@/components/shared/StatTile'
+import { X } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useSetVote, useTodayVote } from './api'
 
 const hhmmFmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' })
 
-function nextHour(): string {
-  const next = new Date(Date.now() + 3_600_000)
-  return `${hhmmFmt.format(next).slice(0, 2)}:00`
-}
-
 /** Every half hour of the day, as HH:MM. */
 const SLOTS = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`)
 
-/** 18:05 becomes { clock: '06:05', meridiem: 'PM' }. */
-function display(hhmm: string) {
-  const [h, m] = hhmm.split(':').map(Number)
-  const hh = String(h % 12 || 12).padStart(2, '0')
-  const mm = String(m).padStart(2, '0')
-  return { hh, mm, clock: `${hh}:${mm}`, meridiem: h >= 12 ? 'PM' : 'AM' }
+/** The half hours still ahead today (IST), plus `keep` (the saved time) so it stays visible even once it has passed. */
+function slotsLeft(keep?: string) {
+  const now = hhmmFmt.format(new Date())
+  const left = SLOTS.filter((t) => t > now)
+  return keep && !left.includes(keep) ? [keep, ...left] : left
 }
 
-/** A styled dropdown for the arrival time. The list opens under the button and scrolls to the chosen time. */
-export function TimeSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const [open, setOpen] = useState(false)
-  const box = useRef<HTMLDivElement>(null)
-  const slots = SLOTS.includes(value) ? SLOTS : [...SLOTS, value].sort()
-  const shown = display(value)
+/** 18:05 becomes { clock: '6:05', meridiem: 'pm' }. */
+function display(hhmm: string) {
+  const [h, m] = hhmm.split(':').map(Number)
+  return { clock: `${h % 12 || 12}:${String(m).padStart(2, '0')}`, meridiem: h >= 12 ? 'pm' : 'am' }
+}
+
+/**
+ * The arrival time picker, over the page (not a new page): a sheet from the bottom on phones, a centered panel on PC.
+ * Native <dialog> gives the top layer, focus trap and Escape for free.
+ */
+function ArrivalSheet({ open, onClose, saved, voteId }: { open: boolean; onClose: () => void; saved?: string; voteId?: string }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const setVote = useSetVote()
+  const slots = slotsLeft(saved)
+  const [time, setTime] = useState(saved ?? slots[0])
 
   useEffect(() => {
-    if (!open) return
-    const away = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false)
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
-    document.addEventListener('mousedown', away)
-    document.addEventListener('keydown', esc)
-    return () => {
-      document.removeEventListener('mousedown', away)
-      document.removeEventListener('keydown', esc)
+    const d = ref.current
+    if (!d) return
+    if (open && !d.open) {
+      setTime(saved ?? slotsLeft(saved)[0])
+      setVote.reset()
+      d.showModal()
     }
+    if (!open && d.open) d.close()
   }, [open])
 
+  const save = (status: 'PLANNED' | 'CANCELLED', t: string) =>
+    setVote.mutate({ existingId: voteId, status, time: t }, { onSuccess: onClose })
+
+  const shown = time ? display(time) : null
+  const unchanged = saved != null && time === saved
+
   return (
-    <div ref={box} className="relative flex flex-1 flex-col">
-      <button
-        type="button"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-label={`Expected arrival time, ${shown.clock} ${shown.meridiem}`}
-        onClick={() => setOpen((o) => !o)}
-        className="relative block w-full text-left"
-      >
-        {/* Same number zone as every tile, full width; the caret sits in the empty top-right corner of that zone
-            (where the gym tile has its refresh button), so it never takes width from the time. */}
-        <Figure fitEm={ROW_EM} top value={shown.clock.replace(/^0/, '')} unit={shown.meridiem.toLowerCase()} />
-        <CaretDown size={20} weight="bold" aria-hidden="true" className={`absolute right-0 top-1 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
-      </button>
-      {open && (
-        <ul role="listbox" aria-label="Arrival time" className="menu-in absolute inset-x-0 top-full z-20 mt-2 max-h-52 overflow-y-auto rounded-2xl border border-white/10 bg-black p-2 shadow-[0_12px_32px_rgb(0_0_0/0.5)]">
-          {slots.map((t) => {
-            const on = t === value
-            const d = display(t)
-            return (
-              <li
-                key={t}
-                role="option"
-                aria-selected={on}
-                ref={(el) => { if (on && el) el.scrollIntoView({ block: 'center' }) }}
-                onClick={() => { onChange(t); setOpen(false) }}
-                className={`flex h-12 cursor-pointer items-center whitespace-nowrap rounded-xl px-3 font-dot text-xl transition-colors duration-200 ${on ? 'bg-accent text-black' : 'text-white hover:bg-white/15'}`}
+    <dialog
+      ref={ref}
+      aria-labelledby="arrival-title"
+      onClose={onClose}
+      onClick={(e) => e.target === ref.current && onClose()}
+      className="sheet fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85dvh] w-full overflow-hidden max-w-none rounded-t-[var(--radius-lg)] border bg-background p-0 text-foreground lg:inset-0 lg:m-auto lg:max-w-md lg:rounded-[var(--radius-lg)]"
+    >
+      <div className="flex max-h-[85dvh] flex-col px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 lg:p-6">
+        <span aria-hidden="true" className="mx-auto mb-2 h-1 w-10 rounded-full bg-foreground/25 lg:hidden" />
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="arrival-title" className="font-heading text-2xl font-black">{saved ? 'Change your time' : 'When are you coming?'}</h2>
+          <button type="button" aria-label="Close" onClick={onClose} className="-mr-2 grid size-12 shrink-0 place-items-center rounded-full hover:bg-foreground/10">
+            <X size={22} weight="bold" aria-hidden="true" />
+          </button>
+        </div>
+
+        {slots.length === 0 ? (
+          <p className="py-8 text-sm text-muted-foreground">No times left today. Plan tomorrow's visit tomorrow.</p>
+        ) : (
+          <>
+            <p className="mt-3 text-sm text-muted-foreground">Others see only how many are coming each hour, never who.</p>
+            <div role="radiogroup" aria-label="Arrival time" className="-mx-1 mt-4 grid min-h-0 grid-cols-3 gap-2 overflow-y-auto px-1 pb-1">
+              {slots.map((t) => {
+                const on = t === time
+                const d = display(t)
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    ref={(el) => { if (on && el && open) el.scrollIntoView({ block: 'nearest' }) }}
+                    onClick={() => setTime(t)}
+                    className={`h-12 rounded-full border font-dot text-lg transition-colors duration-200 ${on ? 'border-accent bg-accent text-accent-foreground' : 'hover:bg-foreground/10'}`}
+                  >
+                    {d.clock}<span className="ml-1 text-xs">{d.meridiem}</span>
+                  </button>
+                )
+              })}
+            </div>
+            <div className="mt-4 flex flex-col gap-2">
+              <button
+                type="button"
+                disabled={setVote.isPending || !time || unchanged}
+                onClick={() => save('PLANNED', time)}
+                className="h-12 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground transition-opacity duration-200 disabled:opacity-50"
               >
-                {d.clock} {d.meridiem}
-              </li>
-            )
-          })}
-        </ul>
-      )}
-    </div>
+                {setVote.isPending ? 'Saving…' : unchanged ? 'Pick a new time' : shown ? `I'm coming at ${shown.clock} ${shown.meridiem}` : "I'm coming"}
+              </button>
+              {saved && (
+                <button
+                  type="button"
+                  disabled={setVote.isPending}
+                  onClick={() => save('CANCELLED', saved)}
+                  className="h-12 rounded-full border px-4 text-sm font-semibold transition-colors duration-200 hover:bg-foreground/10"
+                >
+                  I'm not coming
+                </button>
+              )}
+            </div>
+          </>
+        )}
+        {setVote.isError && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">Couldn't save. Check your connection and try again.</p>}
+      </div>
+    </dialog>
   )
 }
 
+/** Today's plan as a tile. The whole tile is the button: tap it to pick, change or cancel the time in a sheet. */
 export function ArrivalVoteCard() {
   const { data: vote, isPending, isError } = useTodayVote()
-  const setVote = useSetVote()
-  const [time, setTime] = useState(nextHour)
-  const [editing, setEditing] = useState(false)
+  const [open, setOpen] = useState(false)
 
   if (isPending) return <SkeletonCard className="tile-hero rounded-[var(--radius-lg)]" />
   if (isError) {
     return (
       <section className="tile-hero rounded-[var(--radius-lg)] border p-4">
-        <p className="text-sm">Couldn't load today's plan.</p>
+        <p className={TILE_LABEL}>Coming today?</p>
+        <p className="mt-2 text-sm">Couldn't load today's plan.</p>
       </section>
     )
   }
 
   const planned = vote?.status === 'PLANNED'
+  const saved = planned ? hhmmFmt.format(new Date(vote.expected_at)) : undefined
+  const shown = saved ? display(saved) : null
 
   return (
-    <section className="tile-hero flex flex-col rounded-[var(--radius-lg)] bg-accent p-4 text-accent-foreground lg:p-5">
-      <p className={TILE_LABEL}>{planned ? "You're coming" : 'Coming today?'}</p>
-
-      {planned && !editing ? (
-        <>
-          {/* Same anatomy as every tile: the time sits in the shared number zone, "pm" small beside it in the dot font. */}
-          <Figure
-            fitEm={ROW_EM} top
-            value={display(hhmmFmt.format(new Date(vote.expected_at))).clock.replace(/^0/, '')}
-            unit={display(hhmmFmt.format(new Date(vote.expected_at))).meridiem.toLowerCase()}
-          />
-          <div className="mt-auto flex flex-col gap-2 pt-4">
-            <button onClick={() => setEditing(true)} className="h-12 rounded-full bg-black px-4 text-sm font-semibold text-white">Change</button>
-            <button
-              disabled={setVote.isPending}
-              onClick={() => setVote.mutate({ existingId: vote.id, status: 'CANCELLED', time: hhmmFmt.format(new Date(vote.expected_at)) })}
-              className="h-12 rounded-full border-2 border-black px-4 text-sm font-semibold"
-            >
-              Cancel
-            </button>
-          </div>
-        </>
-      ) : (
-        <form
-          className="flex flex-1 flex-col"
-          onSubmit={(e) => {
-            e.preventDefault()
-            setVote.mutate({ existingId: vote?.id, status: 'PLANNED', time }, { onSuccess: () => setEditing(false) })
-          }}
-        >
-          <TimeSelect value={time} onChange={setTime} />
-          <div className="mt-auto pt-4">
-          <button type="submit" disabled={setVote.isPending} className="h-12 w-full rounded-full bg-black px-4 text-sm font-semibold text-white disabled:opacity-50">
-            {setVote.isPending ? 'Saving…' : "I'm coming"}
-          </button>
-          </div>
-        </form>
-      )}
-
-      {setVote.isError && <p role="alert" className="mt-2 text-xs">Couldn't save. Try again.</p>}
-    </section>
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-haspopup="dialog"
+        aria-label={shown ? `You're coming at ${shown.clock} ${shown.meridiem}. Change` : 'Coming today? Pick a time'}
+        className="tile-hero flex w-full flex-col rounded-[var(--radius-lg)] bg-accent p-4 text-left text-accent-foreground transition-transform duration-200 active:scale-[0.98] lg:p-5"
+      >
+        <span className={TILE_LABEL}>{shown ? "You're coming" : 'Coming today?'}</span>
+        {shown ? (
+          <Figure fitEm={ROW_EM} top value={shown.clock} unit={shown.meridiem} />
+        ) : (
+          <Figure fitEm={ROW_EM} top value="–" />
+        )}
+        <TileFoot>
+          <p className="text-sm font-semibold underline decoration-2 underline-offset-4">{shown ? 'Change' : 'Pick a time'}</p>
+        </TileFoot>
+      </button>
+      <ArrivalSheet open={open} onClose={() => setOpen(false)} saved={saved} voteId={vote?.id} />
+    </>
   )
 }

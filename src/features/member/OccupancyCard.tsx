@@ -1,6 +1,5 @@
 import { ArrowClockwise } from '@phosphor-icons/react'
 import { useIsFetching, useQueryClient } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
 import { LEVELS, levelFill, occupancyLevel } from '@/lib/occupancy'
 import { Figure, ROW_EM } from '@/components/shared/Figure'
 import { TILE, TILE_LABEL, TILE_NOTE, TileFoot } from '@/components/shared/StatTile'
@@ -22,84 +21,82 @@ function ReloadButton() {
       title="Reload"
       disabled={fetching}
       onClick={() => OCC_KEYS.forEach((k) => qc.invalidateQueries({ queryKey: [k] }))}
-      className="-m-2 grid size-10 shrink-0 place-items-center rounded-full hover:bg-current/10 disabled:cursor-default"
+      className="grid size-12 shrink-0 place-items-center rounded-full border transition-colors duration-200 hover:bg-foreground/10 disabled:cursor-default"
     >
       <ArrowClockwise size={20} weight="bold" aria-hidden="true" className={fetching ? 'animate-spin' : ''} />
     </button>
   )
 }
 
-function Head({ className = '' }: { className?: string }) {
-  return (
-    <div className="flex items-start justify-between gap-2">
-      <p className={`text-base font-extrabold ${className}`}>In the gym</p>
-      <ReloadButton />
-    </div>
-  )
-}
-
 /**
- * The live "how busy is it" tile, same size as before. The tile takes the level's color, and the level is also
- * written out and drawn as a 4-step meter, so it never depends on color alone.
+ * The live "how busy is it" tile. Same anatomy as the owner's tile: label, count over capacity, the level in the dot
+ * font and a 4-step meter, so the level never depends on color alone. Home and Busy show the same tile at the same size.
  */
 export function OccupancyCard() {
   const { data, isPending, isError } = useOccupancy()
   const { data: capacity } = useGymCapacity()
-  const trainers = useTrainersPresent()
 
   if (isPending) return <SkeletonCard className="tile-hero rounded-[var(--radius-lg)]" />
   if (isError || !data) {
     return (
-      <section className="tile-hero rounded-[var(--radius-lg)] border p-4">
-        <Head className="text-muted-foreground" />
-        <p className="mt-2 text-sm">Live count unavailable right now</p>
+      <section className={`${TILE} tile-hero`}>
+        <p className={TILE_LABEL}>In the gym now</p>
+        <p className="mt-auto text-sm text-muted-foreground">Live count unavailable right now</p>
       </section>
     )
   }
-
-  const updated = `Updated ${timeFmt.format(new Date(data.updated_at))}`
-  const trainerLine = trainers.data != null && trainers.data > 0 ? `${trainers.data} ${trainers.data === 1 ? 'trainer' : 'trainers'} here · ` : ''
 
   // Without a capacity there is no level to show: just the count.
   if (!capacity || capacity <= 0) {
     return (
-      <section className={TILE} aria-live="polite">
-        <div className="flex h-6 items-center justify-between gap-2">
-          <p className={TILE_LABEL}>In the gym</p>
-          <ReloadButton />
-        </div>
+      <section className={`${TILE} tile-hero`} aria-live="polite">
+        <p className={TILE_LABEL}>In the gym now</p>
         <Figure value={String(data.current_occupancy)} fitEm={ROW_EM} top />
-        <TileFoot><p className={TILE_NOTE}>{trainerLine}{updated}</p></TileFoot>
+        <TileFoot><p className={TILE_NOTE}>People in the gym</p></TileFoot>
       </section>
     )
   }
 
-  return <OccupancyTile count={data.current_occupancy} capacity={capacity} footer={`${trainerLine}${updated}`} action={<ReloadButton />} />
+  return <OccupancyTile count={data.current_occupancy} capacity={capacity} />
 }
 
 /** The colored level tile. Pure (no data loading), so it can be shown for any count. */
-export function OccupancyTile({ count, capacity, footer, action }: { count: number; capacity: number; footer: string; action?: ReactNode }) {
+export function OccupancyTile({ count, capacity }: { count: number; capacity: number }) {
   const level = occupancyLevel(count, capacity)
   return (
     <section
-      aria-label={`Gym is ${level.label.toLowerCase()}`}
-      className="tile flex flex-col rounded-[var(--radius-lg)] p-4 text-[var(--occ-fg)] transition-[background-color] duration-300 lg:p-5"
+      aria-label={`In the gym now: ${count} of ${capacity}, ${level.label}`}
+      aria-live="polite"
+      className="tile-hero flex flex-col rounded-[var(--radius-lg)] p-4 text-[var(--occ-fg)] transition-[background-color] duration-300 lg:p-5"
       style={{ backgroundColor: levelFill(level.key) }}
     >
-      <div className="flex h-6 items-center justify-between gap-2">
-        <p className={`${TILE_LABEL} opacity-90`}>In the gym</p>
-        {action && <div className="-my-2 -mr-2">{action}</div>}
-      </div>
+      <p className={`${TILE_LABEL} opacity-90`}>In the gym now</p>
       <Figure value={String(count)} fitEm={ROW_EM} top unit={`/ ${capacity}`} />
       <TileFoot>
-        <p className="text-xl font-extrabold">{level.label}</p>
-        <div className="mt-2 grid grid-cols-4 gap-1" role="img" aria-label={`Busy level ${level.step} of 4`}>
+        <p className="font-dot text-2xl">{level.label}</p>
+        <div className="mt-2 grid grid-cols-4 gap-1" aria-hidden="true">
           {LEVELS.map((l) => (
             <span key={l.key} className={`h-1.5 rounded-full ${l.step <= level.step ? 'bg-black' : 'bg-black/20'}`} />
           ))}
         </div>
       </TileFoot>
-      <p className="mt-1 text-xs leading-tight opacity-80">{footer}</p>
     </section>
+  )
+}
+
+/** Busy page only: who is on the floor and how fresh the count is, with a manual reload. Sits under the tiles so they keep Home's size. */
+export function OccupancyStatus() {
+  const { data } = useOccupancy()
+  const trainers = useTrainersPresent()
+  if (!data) return null
+  const parts = [
+    trainers.data != null && trainers.data > 0 ? `${trainers.data} ${trainers.data === 1 ? 'trainer' : 'trainers'} here` : null,
+    `Updated ${timeFmt.format(new Date(data.updated_at))}`,
+  ].filter(Boolean)
+  return (
+    <div className="col-span-2 flex items-center justify-between gap-3 self-start pl-1">
+      <p className="text-sm text-muted-foreground">{parts.join(' · ')}</p>
+      <ReloadButton />
+    </div>
   )
 }

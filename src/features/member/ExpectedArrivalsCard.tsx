@@ -8,9 +8,9 @@ const hourFmt = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', hour12: true
 /** How many people plan to come in each hour today. A count per hour, never names. */
 export function ExpectedArrivalsCard() {
   const { data, isPending, isError } = useExpectedArrivals()
-  if (isPending) return <SkeletonCard className="col-span-2 h-40 rounded-[var(--radius-lg)] lg:col-span-4" />
+  if (isPending) return <SkeletonCard className="col-span-2 h-40 rounded-[var(--radius-lg)] lg:col-start-3 lg:row-span-2 lg:row-start-1" />
   return (
-    <div className="col-span-2 lg:col-span-4">
+    <div className="col-span-2 lg:col-start-3 lg:row-span-2 lg:row-start-1">
       <ListCard
         title="Expected today"
         empty={isError ? "Couldn't load expected arrivals" : data.length === 0 ? 'No one has planned a visit yet' : undefined}

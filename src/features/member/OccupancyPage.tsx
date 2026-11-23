@@ -1,15 +1,16 @@
 import { ArrivalVoteCard } from './ArrivalVoteCard'
 import { ExpectedArrivalsCard } from './ExpectedArrivalsCard'
-import { OccupancyCard } from './OccupancyCard'
+import { OccupancyCard, OccupancyStatus } from './OccupancyCard'
 
 export default function OccupancyPage() {
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Busy</h1>
-      {/* Same as Home: the two tiles side by side, numbers sized together. */}
-      <div className="grid grid-cols-2 gap-[var(--tile-gap)]">
+      {/* The same two tiles as Home, at the same size; trainers here, last update and reload sit underneath. */}
+      <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
         <div className="[&>*]:h-full"><OccupancyCard /></div>
-        <div className="[&>section]:h-full"><ArrivalVoteCard /></div>
+        <div className="[&>*]:h-full"><ArrivalVoteCard /></div>
+        <OccupancyStatus />
         <ExpectedArrivalsCard />
       </div>
     </>
