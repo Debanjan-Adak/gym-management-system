@@ -44,10 +44,13 @@ export function DeskPage() {
         <>
           <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
             <StatTile label="In the gym now" value={desk.data.occupancy === null ? '–' : String(desk.data.occupancy)} note="Live count" />
-            <StatTile to="/reception/members" label="Ending soon" value={String(desk.data.ending.length)} note="Plans ending in 7 days" />
-            <StatTile to="/reception/registrations" label="To review" value={desk.data.pendingRegs === null ? '–' : String(desk.data.pendingRegs)} note="New member requests" className="col-span-2 lg:col-span-1" />
+            {/* Colour only when there is something to act on: sand for plans ending, the level orange for requests waiting. */}
+            <StatTile to="/reception/members" label="Ending soon" value={String(desk.data.ending.length)} note="Plans ending in 7 days" className={desk.data.ending.length > 0 ? 'border-transparent bg-tile-sand! text-tile-sand-fg [&_p]:text-current' : ''} />
+            <StatTile to="/reception/registrations" label="To review" value={desk.data.pendingRegs === null ? '–' : String(desk.data.pendingRegs)} note="New member requests" className={`col-span-2 lg:col-span-1 ${desk.data.pendingRegs ? 'border-transparent bg-[var(--occ-high-bg)]! text-[var(--occ-fg)] [&_p]:text-current' : ''}`} />
           </div>
-          <div className="mb-4">
+          {/* PC: who is inside and who is ending side by side. */}
+          <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+          <div>
             <ListCard title="Inside now" empty={desk.data.inside.length === 0 ? 'Nobody is inside' : undefined}>
               {desk.data.inside.map((s) => (
                 <CompactRow
@@ -70,12 +73,14 @@ export function DeskPage() {
                   to={`/reception/members/${s.member_user_id}`}
                   avatar={<Avatar name={s.name} />}
                   title={s.name}
-                  meta={`${s.plan_name_snapshot} · ends ${shortDate(s.end_date)}`}
-                  value={<span className={val}>{n <= 0 ? 'today' : n === 1 ? '1 day' : `${n} days`}</span>}
+                  meta={`${s.plan_name_snapshot}, ends ${shortDate(s.end_date)}`}
+                  // Ends today or tomorrow: the warm tag; later in the week: plain.
+                  value={n <= 1 ? <RowTag tone="warn">{n <= 0 ? 'Today' : '1 day'}</RowTag> : <span className={val}>{n} days</span>}
                 />
               )
             })}
           </ListCard>
+          </div>
         </>
       )}
     </>
@@ -272,9 +277,9 @@ export function ReceptionMorePage() {
       <h1 className="text-4xl font-black">More</h1>
       <p className="mb-4 mt-1 text-sm text-muted-foreground">Signed in as {session?.user.email}</p>
       <ul className="mb-6 flex flex-col gap-[var(--tile-gap)]">
-        <li><RowLink to="/reception/messages" label="Send messages" Icon={ChatText} /></li>
-        <li><RowLink to="/reception/templates" label="Message templates" Icon={Notepad} /></li>
-        <li><RowLink to="/reception/community" label="Community posts" Icon={Megaphone} /></li>
+        <li><RowLink to="/reception/messages" label="Send messages" Icon={ChatText} tone="--group-messages" /></li>
+        <li><RowLink to="/reception/templates" label="Message templates" Icon={Notepad} tone="--group-messages" /></li>
+        <li><RowLink to="/reception/community" label="Community posts" Icon={Megaphone} tone="--group-messages" /></li>
       </ul>
       <ChangePasswordForm />
       <button onClick={signOut} className={`${primaryBtn} mt-6 inline-flex w-full items-center justify-center gap-2`}>

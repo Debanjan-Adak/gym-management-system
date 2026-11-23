@@ -1,4 +1,4 @@
-import { ChatText, Bell, ClipboardText, CurrencyInr, DotsThreeCircle, House, Lock, Megaphone, UsersThree } from '@phosphor-icons/react'
+import { ChatText, ClipboardText, CurrencyInr, DotsThreeCircle, House, Lock, Megaphone, Notepad, UsersThree } from '@phosphor-icons/react'
 import { Outlet } from 'react-router'
 import { BackButton } from '@/components/shared/BackButton'
 import { BottomTabs, type Tab } from '@/components/shared/BottomTabs'
@@ -21,7 +21,7 @@ const railItems: NavItem[] = tabs.slice(0, 4)
 const railMore: NavItem[] = [
   { to: '/reception/messages', label: 'Send messages', Icon: ChatText },
   { to: '/reception/community', label: 'Community', Icon: Megaphone },
-  { to: '/reception/notifications', label: 'Notifications', Icon: Bell },
+  { to: '/reception/templates', label: 'Message templates', Icon: Notepad },
   { to: '/reception/more', label: 'Account', Icon: Lock },
 ]
 
