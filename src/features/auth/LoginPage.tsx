@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { z } from 'zod'
 import { Field, primaryBtn } from '@/components/shared/Field'
 import { supabase } from '@/lib/supabase/client'
+import { RESET_EMAILS_ON } from './password'
 
 const schema = z.object({
   email: z.email('Enter a valid email'),
@@ -34,7 +35,7 @@ export default function LoginPage() {
           {formState.isSubmitting ? 'Logging in…' : 'Log in'}
         </button>
       </form>
-      <Link to="/forgot-password" className="inline-flex min-h-12 items-center text-sm text-muted-foreground underline">Forgot password?</Link>
+      {RESET_EMAILS_ON && <Link to="/forgot-password" className="inline-flex min-h-12 items-center text-sm text-muted-foreground underline">Forgot password?</Link>}
     </main>
   )
 }

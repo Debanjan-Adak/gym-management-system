@@ -8,6 +8,7 @@ import { FullScreenSpinner } from '@/components/shared/Spinner'
 import { Field, primaryBtn } from '@/components/shared/Field'
 import { supabase } from '@/lib/supabase/client'
 import { useAuth } from './AuthProvider'
+import { RESET_EMAILS_ON } from './password'
 
 // Min 12 matches the Supabase Auth setting; the server also enforces strength rules.
 const schema = z
@@ -26,7 +27,7 @@ export default function ResetPasswordPage() {
     return (
       <FullScreenMessage title="Link expired">
         <p className="text-muted-foreground">This link is invalid or has expired. Request a new one.</p>
-        <Link to="/forgot-password" className="inline-flex min-h-12 items-center underline">Request a new link</Link>
+        {RESET_EMAILS_ON && <Link to="/forgot-password" className="inline-flex min-h-12 items-center underline">Request a new link</Link>}
       </FullScreenMessage>
     )
   }

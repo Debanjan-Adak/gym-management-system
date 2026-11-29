@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { Field, primaryBtn } from '@/components/shared/Field'
 import { supabase } from '@/lib/supabase/client'
 import { useAuth } from './AuthProvider'
-import { RESET_MESSAGES, requestPasswordReset, type ResetResult } from './password'
+import { RESET_EMAILS_ON, RESET_MESSAGES, requestPasswordReset, type ResetResult } from './password'
 
 // The project requires the current password to change a password (Supabase Auth setting).
 const schema = z
@@ -51,7 +51,7 @@ export function ChangePasswordForm() {
         </button>
       </form>
 
-      {email && (
+      {email && RESET_EMAILS_ON && (
         <div className="mt-4">
           {reset === 'sent' ? (
             <p role="status" className="text-sm">A reset link is on its way to your email.</p>

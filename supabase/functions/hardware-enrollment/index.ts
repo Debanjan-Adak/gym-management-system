@@ -97,9 +97,12 @@ async function provision(requestId: string): Promise<string | null> {
       const { error } = await admin.from('user_roles').insert({ user_id: uid, role: rr.registration_type, status: 'ACTIVE', assigned_by: rr.reviewed_by })
       if (error) throw error
     }
-    const redirectTo = Deno.env.get('PASSWORD_SETUP_REDIRECT_URL')
-    const { error: mailError } = await admin.auth.resetPasswordForEmail(rr.email, redirectTo ? { redirectTo } : undefined)
-    if (mailError) console.error('password email failed', mailError.status) // not fatal: they can use Forgot password
+    // All backend email is off unless the Edge Function secret SEND_PASSWORD_EMAIL is "true".
+    if (Deno.env.get('SEND_PASSWORD_EMAIL') === 'true') {
+      const redirectTo = Deno.env.get('PASSWORD_SETUP_REDIRECT_URL')
+      const { error: mailError } = await admin.auth.resetPasswordForEmail(rr.email, redirectTo ? { redirectTo } : undefined)
+      if (mailError) console.error('password email failed', mailError.status) // not fatal: they can use Forgot password
+    }
     const { data: done, error: doneError } = await admin.from('registration_requests').update({ provisioning_status: 'COMPLETED' })
       .eq('id', requestId).eq('auth_user_id', uid).select('id')
     if (doneError) throw doneError

@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form'
 import { Link } from 'react-router'
 import { z } from 'zod'
 import { Field, primaryBtn } from '@/components/shared/Field'
-import { RESET_MESSAGES, requestPasswordReset, type ResetResult } from './password'
+import { RESET_EMAILS_ON, RESET_MESSAGES, requestPasswordReset, type ResetResult } from './password'
 
 const schema = z.object({ email: z.email('Enter a valid email') })
 type Values = z.infer<typeof schema>
@@ -21,7 +21,9 @@ export default function ForgotPasswordPage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-4">
       <h1 className="text-4xl font-black">Reset password</h1>
-      {result === 'sent' ? (
+      {!RESET_EMAILS_ON ? (
+        <p role="status">{RESET_MESSAGES.disabled}</p>
+      ) : result === 'sent' ? (
         <p role="status">If that email has an account, a reset link is on the way.</p>
       ) : (
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
