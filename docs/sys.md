@@ -224,7 +224,7 @@ One row per badge. A person can have several.
  ┌───────────────────┬──────────────────┬─────────────────────┬──────────────┐
  │ full_name         │ email            │ provisioning_status │ auth_user_id │
  ├───────────────────┼──────────────────┼─────────────────────┼──────────────┤
- │ Dhritiman Roy     │ shared@mail.com │ COMPLETED           │ 17dc…   ◄────┼── this login is taken
+ │ Dhritiman Roy     │ shared@mail.com  │ COMPLETED           │ 17dc…   ◄────┼── this login is taken
  │ TestMember1_ID41  │ shared@mail.com  │ IN_PROGRESS         │ (empty) ─────┼── wants 17dc… too: NOT ALLOWED
  └───────────────────┴──────────────────┴─────────────────────┴──────────────┘
 ```
