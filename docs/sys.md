@@ -848,7 +848,7 @@ These messages update the door's **last seen** time (`devices.last_heartbeat_at`
         │ no: make a new login
  6.5 write the login on the form  ──► birthday and phone copied to the profile
  6.6 give the Member or Trainer badge (if missing)
- 6.7 send the "set your password" email (if sending fails, carry on)
+ 6.7 password email: OFF (sent only if the secret SEND_PASSWORD_EMAIL=true)
  6.8 mark COMPLETED ──► database writes the key board row, deletes the line row
  any step breaks ──► mark FAILED ─────────────────────────────► reason: account_failed
 ```
@@ -1094,7 +1094,7 @@ No server reply involved.
 
 | Case | Result |
 |---|---|
-| Login made, badge given, email sent | "Account created and password setup email sent". Key board row written if the finger is saved. |
+| Login made, badge given | "Account created (password emails are turned off)". (With emails on: "Account created and password setup email sent".) Key board row written if the finger is saved. |
 | Already done | "Account has already been provisioned" |
 | Email already has a login | **Fails**: "Account provisioning failed. An authorized staff member can retry." Retrying will not help: use a new invite. |
 | Password email fails | **Fails** the same way (here, unlike the door ACK, a failed email fails it) |
@@ -1146,7 +1146,7 @@ Database triggers (run on a change, not on a clock):
  Mon 10:10  Desk approves ────────────────────────► requests: APPROVED · line: "Priya, 42, QUEUED"
  Mon 10:12  REGISTER ► "42, Priya Shah" ──────────► line: CLAIMED (door-1)
  Mon 10:13  Finger saved ► door says so ──────────► line: ENROLLED
-                                                     login made · MEMBER badge · email sent
+                                                     login made · MEMBER badge (no email: emails off)
                                                      key board "42 = Priya" · line row deleted
             Door gets LINKED ──────────────────────► door list: 42, Priya Shah, a
  Mon 10:15  Pays ₹1,500 UPI ───────────────────────► subscriptions: Monthly ACTIVE · payments: SUCCESS
@@ -1244,7 +1244,7 @@ Found on 2026-11-29 while checking this guide against the live system. **None of
 | 3 | Archived member with an active badge: letter `b`, but taps accepted | Door says "blocked", server lets them in | tap check does not look at `member_archive` |
 | 4 | No duplicate-email check at the form or at Approve | Problem shows only at the door ACK | `submit_registration`, `registration-decision` |
 | 5 | Comment at the top of `hardware-members/index.ts` describes old reply fields (`access`, `remove`, every 10 minutes) | Misleading for developers | `supabase/functions/hardware-members/index.ts` |
-| 6 | Retry account fails when the password email fails; the door ACK does not | Different behaviour for the same step | `registration-provision` vs `hardware-enrollment` |
+| 6 | Retry account fails when the password email fails; the door ACK does not (only matters if emails are switched back on; all emails are off since 2026-11-29) | Different behaviour for the same step | `registration-provision` vs `hardware-enrollment` |
 
 ---
 
