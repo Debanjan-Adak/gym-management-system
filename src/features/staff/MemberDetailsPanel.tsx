@@ -5,7 +5,7 @@ import { OpensHere } from '@/components/shared/OpensHere'
 import { normalizeIndianPhone } from '@/lib/contact'
 import { formatDate } from '@/lib/format'
 import { todayIst } from '../owner/ist'
-import { uploadMemberPhoto, usePhotoUrl, useSetMemberDetails } from './members-api'
+import { uploadMemberPhoto, useFingerprintIds, usePhotoUrl, useSetMemberDetails } from './members-api'
 import { actionError } from './staff-api'
 
 type Details = { fullName: string | null; phone: string | null; dob: string | null; avatarPath: string | null }
@@ -23,6 +23,7 @@ export function MemberPhoto({ path, size = 'size-20' }: { path: string | null | 
 /** Name, phone, date of birth and photo of one member. Owner and front desk can edit. */
 export function MemberDetailsPanel({ memberId, details }: { memberId: string; details: Details }) {
   const save = useSetMemberDetails()
+  const ids = useFingerprintIds().data?.get(memberId)
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
@@ -67,6 +68,8 @@ export function MemberDetailsPanel({ memberId, details }: { memberId: string; de
           <dd className="font-semibold">{details.phone ?? '–'}</dd>
           <dt className="text-muted-foreground">Birthday</dt>
           <dd className="font-semibold">{details.dob ? formatDate(`${details.dob}T00:00:00+05:30`) : '–'}</dd>
+          <dt className="text-muted-foreground">Fingerprint ID</dt>
+          <dd className="font-semibold tabular-nums">{ids?.length ? ids.join(', ') : 'Not linked'}</dd>
         </dl>
       </div>
       {!editing ? (

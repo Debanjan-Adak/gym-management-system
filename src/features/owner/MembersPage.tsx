@@ -7,7 +7,7 @@ import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Avatar, CompactRow, ListCard, RowTag, StatStrip } from '@/components/shared/ListCard'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { QueryList } from '@/components/shared/QueryState'
-import { classLabel, useGroups, useMemberDirectory, type DirectoryRow } from '../staff/members-api'
+import { classLabel, idLabel, useFingerprintIds, useGroups, useMemberDirectory, type DirectoryRow } from '../staff/members-api'
 import { useGymAvgVisit, useSessions, useVisitStats } from './api'
 import { formatMinutes } from './ist'
 
@@ -53,6 +53,7 @@ export default function MembersPage() {
   const directory = useMemberDirectory()
   const groups = useGroups()
   const sessions = useSessions()
+  const fingerIds = useFingerprintIds()
 
   const statsById = useMemo(() => new Map((stats.data ?? []).map((s) => [s.member_user_id, s])), [stats.data])
   const inside = useMemo(() => new Set((sessions.data ?? []).filter((x) => x.status === 'ACTIVE').map((x) => x.member_user_id)), [sessions.data])
@@ -153,7 +154,7 @@ export default function MembersPage() {
                     avatar={<Avatar name={name} />}
                     title={name}
                     tag={inside.has(m.user_id) ? <RowTag tone="good">In gym</RowTag> : cls === 'Active' ? undefined : <RowTag tone={cls === 'Expired' || cls === 'Blocked' ? 'warn' : 'neutral'}>{cls}</RowTag>}
-                    meta={[m.sub_end ? `Ends ${shortDate(m.sub_end)}` : 'No plan', st?.last_visit ? `seen ${shortAgo(st.last_visit)}` : 'not seen yet'].join(' · ')}
+                    meta={[idLabel(fingerIds.data?.get(m.user_id)), m.sub_end ? `Ends ${shortDate(m.sub_end)}` : 'No plan', st?.last_visit ? `seen ${shortAgo(st.last_visit)}` : 'not seen yet'].filter(Boolean).join(' · ')}
                     value={v && (sort === 'time' ? <span className="dot-num whitespace-nowrap text-lg"><DotUnits text={v} /></span> : <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{v}</span>)}
                   />
                 )

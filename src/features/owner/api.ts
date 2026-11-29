@@ -463,6 +463,24 @@ export function useReservations() {
   })
 }
 
+/** Fingerprint number per registration: from the waiting line, or from the key board once linked
+ *  (list_registration_fingerprints, migration 20261129100000; not in the generated types yet). */
+export function useRegistrationFingerprints() {
+  return useQuery({
+    queryKey: ['owner', 'registration-fingerprints'],
+    refetchInterval: 10_000,
+    queryFn: async () => {
+      const call = supabase.rpc.bind(supabase) as unknown as (fn: string) => Promise<{
+        data: { registration_request_id: string; fingerprint_id: number | null; state: string }[] | null
+        error: { message: string } | null
+      }>
+      const { data, error } = await call('list_registration_fingerprints')
+      if (error) throw error
+      return data ?? []
+    },
+  })
+}
+
 function useRegistrationAction<V>(run: (v: V) => Promise<Reply>) {
   const queryClient = useQueryClient()
   return useMutation({

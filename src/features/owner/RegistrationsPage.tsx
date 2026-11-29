@@ -4,24 +4,29 @@ import { OpensHere } from '@/components/shared/OpensHere'
 import { QueryList } from '@/components/shared/QueryState'
 import { shortDate } from '@/lib/short'
 import {
-  useCreateAccount, useDecideRegistration, useLinkFingerprintNow, useRegistrations, useReservations,
+  useCreateAccount, useDecideRegistration, useLinkFingerprintNow, useRegistrationFingerprints, useRegistrations, useReservations,
 } from './api'
 
 const REVIEW: Record<string, string> = { PENDING_REVIEW: 'To review', APPROVED: 'Approved', REJECTED: 'Rejected' }
 const ACCOUNT: Record<string, string> = { NOT_STARTED: 'Account is made when the fingerprint is saved', IN_PROGRESS: 'Creating account', COMPLETED: 'Account created', FAILED: 'Account failed' }
-const FINGER: Record<string, string> = { RESERVED: 'Waiting for finger', ENROLLED: 'Finger enrolled', LINKED: 'Linked' }
+const FINGER: Record<string, string> = {
+  RESERVED: 'Waiting for finger', QUEUED: 'Waiting at the reader', CLAIMED: 'At the reader now',
+  ENROLLED: 'Finger saved, not linked', LINKED: 'Linked',
+}
 const btn = 'h-12 rounded-full px-5 text-sm font-semibold disabled:opacity-50'
 
 type Row = NonNullable<ReturnType<typeof useRegistrations>['data']>[number]
 
-function RegistrationCard({ r, finger }: { r: Row; finger?: { fingerprint_id: number; status: string } }) {
+type Finger = { fingerprint_id: number | null; status: string; old?: boolean }
+
+function RegistrationCard({ r, finger }: { r: Row; finger?: Finger }) {
   const decide = useDecideRegistration()
   const createAccount = useCreateAccount()
   const link = useLinkFingerprintNow()
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
   const status = [
-    finger && `Fingerprint ID ${finger.fingerprint_id}: ${(FINGER[finger.status] ?? finger.status).toLowerCase()}`,
+    finger && (FINGER[finger.status] ?? finger.status),
     r.status === 'APPROVED' && (ACCOUNT[r.provisioning_status] ?? r.provisioning_status),
     r.status === 'REJECTED' && r.rejection_reason,
   ].filter(Boolean).join(' · ')
@@ -32,6 +37,7 @@ function RegistrationCard({ r, finger }: { r: Row; finger?: { fingerprint_id: nu
       <div className="flex min-w-0 items-center gap-2">
         <p className="min-w-0 truncate font-semibold leading-snug">{r.full_name}</p>
         <RowTag tone={r.status === 'PENDING_REVIEW' ? 'warn' : r.status === 'APPROVED' ? 'good' : 'neutral'}>{REVIEW[r.status] ?? r.status}</RowTag>
+        {finger?.fingerprint_id != null && <span className="ml-auto shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums">ID {finger.fingerprint_id}</span>}
       </div>
       <p className="mt-0.5 truncate text-xs text-[var(--text-faint)]">{r.email ?? 'No email'} · {shortDate(r.submitted_at)}</p>
       {status && <p className="mt-0.5 text-xs text-muted-foreground">{status}</p>}
@@ -77,7 +83,7 @@ function RegistrationCard({ r, finger }: { r: Row; finger?: { fingerprint_id: nu
         </button>
       )}
 
-      {r.status === 'APPROVED' && r.provisioning_status === 'COMPLETED' && finger?.status === 'ENROLLED' && (
+      {r.status === 'APPROVED' && r.provisioning_status === 'COMPLETED' && finger?.old && finger.status === 'ENROLLED' && (
         <button type="button" disabled={link.isPending} onClick={() => link.mutate(r.invitation_id)} className={`${btn} mt-3 w-full border`}>
           {link.isPending ? 'Linking…' : 'Link fingerprint now'}
         </button>
@@ -91,7 +97,10 @@ function RegistrationCard({ r, finger }: { r: Row; finger?: { fingerprint_id: nu
 export default function RegistrationsPage() {
   const query = useRegistrations()
   const reservations = useReservations()
-  const byInvitation = new Map((reservations.data ?? []).map((x) => [x.invitation_id, x]))
+  const fingers = useRegistrationFingerprints()
+  // Waiting-line flow first (numbers given at approval); the old reservation table only for older sign-ups.
+  const byRequest = new Map((fingers.data ?? []).map((x): [string, Finger] => [x.registration_request_id, { fingerprint_id: x.fingerprint_id, status: x.state }]))
+  const byInvitation = new Map((reservations.data ?? []).map((x): [string, Finger] => [x.invitation_id, { fingerprint_id: Number(x.fingerprint_id), status: x.status, old: true }]))
 
   return (
     <>
@@ -100,7 +109,7 @@ export default function RegistrationsPage() {
         {(rows) => (
           <ListCard>
             {rows.map((r) => (
-              <RegistrationCard key={r.id} r={r} finger={byInvitation.get(r.invitation_id)} />
+              <RegistrationCard key={r.id} r={r} finger={byRequest.get(r.id) ?? byInvitation.get(r.invitation_id)} />
             ))}
           </ListCard>
         )}

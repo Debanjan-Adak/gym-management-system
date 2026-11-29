@@ -20,7 +20,7 @@ import { InvoicesPanel } from '../staff/InvoicesPanel'
 import { TrainerPanel } from '../staff/TrainerPanel'
 import { ContactButtons } from '../staff/comms/ContactButtons'
 import { MemberDetailsPanel } from '../staff/MemberDetailsPanel'
-import { classLabel, useMemberDirectory } from '../staff/members-api'
+import { classLabel, idLabel, useFingerprintIds, useMemberDirectory } from '../staff/members-api'
 import { addDays } from '../owner/ist'
 import { useDesk, useFinancialSummary, useMemberSearch, useRecentPayments, todayIst } from './reception-api'
 
@@ -105,6 +105,7 @@ export function ReceptionMembersPage() {
   const [today] = useState(todayIst)
   const query = useDeferredValue(text.trim())
   const search = useMemberSearch(query)
+  const fingerIds = useFingerprintIds()
 
   const week = addDays(today, 7)
   const matches = (m: NonNullable<typeof search.data>[number], f: Filter) =>
@@ -175,7 +176,7 @@ export function ReceptionMembersPage() {
                     : !m.sub_status ? <RowTag>No plan</RowTag>
                     : m.sub_status === 'ACTIVE' ? undefined
                     : <RowTag tone={m.sub_status === 'EXPIRED' ? 'warn' : 'neutral'}>{SUB[m.sub_status] ?? m.sub_status}</RowTag>}
-                  meta={m.sub_plan && m.sub_end ? `${m.sub_plan} · ends ${shortDate(m.sub_end)}` : (m.phone ?? m.email ?? '–')}
+                  meta={[idLabel(fingerIds.data?.get(m.user_id)), m.sub_plan && m.sub_end ? `${m.sub_plan} · ends ${shortDate(m.sub_end)}` : (m.phone ?? m.email ?? '–')].filter(Boolean).join(' · ')}
                   value={sort === 'ending' && m.sub_end ? <span className={val}>{shortDate(m.sub_end)}</span> : undefined}
                 />
               ))}

@@ -27,6 +27,29 @@ export function useMemberDirectory(includeDeleted = false) {
   })
 }
 
+/** Active fingerprint numbers per person, from the key board (owner and front desk only; anyone else gets none). */
+export function useFingerprintIds() {
+  return useQuery({
+    queryKey: ['owner', 'device-mappings', 'by-person'],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('list_device_mappings')
+      if (error) throw error
+      const byPerson = new Map<string, number[]>()
+      for (const m of data ?? []) {
+        const n = Number(m.device_member_identifier)
+        if (!m.is_active || !m.member_user_id || !Number.isInteger(n)) continue
+        const list = byPerson.get(m.member_user_id) ?? []
+        if (!list.includes(n)) list.push(n)
+        byPerson.set(m.member_user_id, list.sort((a, b) => a - b))
+      }
+      return byPerson
+    },
+  })
+}
+
+/** "ID 27" or "ID 21, 25"; undefined when the person has no fingerprint number. */
+export const idLabel = (ids: number[] | undefined) => (ids?.length ? `ID ${ids.join(', ')}` : undefined)
+
 function useRefresh() {
   const qc = useQueryClient()
   return () => Promise.all([qc.invalidateQueries({ queryKey: ['staff'] }), qc.invalidateQueries({ queryKey: ['owner'] })])
