@@ -12,3 +12,4 @@ design/
 *.tsbuildinfo
 !FEATURES.md
 !hardware/README.md
+!docs/sys.md
