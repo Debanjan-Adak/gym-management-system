@@ -15,9 +15,11 @@
 //
 //   POST /functions/v1/hardware-enrollment      body: { "user_id": 23 }
 //        "I enrolled a finger as ID 23".
-//        -> 200 { ok:true, status: "ENROLLED" | "LINKED", linked: boolean }
+//        -> 200 { ok:true, status: "ENROLLED" | "LINKED", linked: boolean, reason: string | null }
 //           The person's login is created here from their own registration form (if it does not exist yet), the finger
-//           is linked and they leave the queue: LINKED, they can tap in now. ENROLLED only if creating the login failed.
+//           is linked and they leave the queue: LINKED, they can tap in now. LINKED is sent only after the link row is
+//           read back. Otherwise ENROLLED with a reason: "email_in_use" (that email's login belongs to another
+//           registration), "account_failed" (creating the login failed), "not_linked", "not_ready".
 //           404 not_reserved (that id was not handed out to this reader), 409 enrolled_on_other_device.
 //        Sending the same id again is safe.
 //
@@ -51,20 +53,34 @@ const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE
 
 /** Create the login for an approved registration (same steps as registration-provision): reuse an existing login for
  *  the email, give the member/trainer role, send the set-password email (a failed email does not fail the account).
- *  Marking the request COMPLETED fires the database trigger that links the finger and deletes the queue row. */
-async function provision(requestId: string): Promise<boolean> {
+ *  Marking the request COMPLETED fires the database trigger that links the finger and deletes the queue row.
+ *  Returns null on success, or why it failed. An email whose login already belongs to another registration fails
+ *  with 'email_in_use' (each login can belong to one registration only). */
+async function provision(requestId: string): Promise<string | null> {
   try {
-    const { data: rr } = await admin.from('registration_requests')
+    const { data: rr, error: readError } = await admin.from('registration_requests')
       .select('id, status, registration_type, full_name, email, phone, provisioning_status, auth_user_id, reviewed_by')
       .eq('id', requestId).maybeSingle()
-    if (!rr || rr.status !== 'APPROVED' || !rr.email) return false
-    if (rr.provisioning_status === 'COMPLETED') return true
-    await admin.from('registration_requests').update({ provisioning_status: 'IN_PROGRESS' })
+    if (readError) throw readError
+    if (!rr || rr.status !== 'APPROVED' || !rr.email) return 'not_ready'
+    if (rr.provisioning_status === 'COMPLETED') return null
+    const { error: claimError } = await admin.from('registration_requests').update({ provisioning_status: 'IN_PROGRESS' })
       .eq('id', requestId).in('provisioning_status', ['NOT_STARTED', 'FAILED'])
+    if (claimError) throw claimError
     let uid: string | null = rr.auth_user_id
     if (!uid) {
-      const { data: found } = await admin.rpc('service_auth_user_by_email', { p_email: rr.email })
+      const { data: found, error: findError } = await admin.rpc('service_auth_user_by_email', { p_email: rr.email })
+      if (findError) throw findError
       uid = (found as string | null) ?? null
+      if (uid) {
+        const { data: other, error: otherError } = await admin.from('registration_requests').select('id')
+          .eq('auth_user_id', uid).neq('id', requestId).limit(1)
+        if (otherError) throw otherError
+        if (other.length) {
+          await admin.from('registration_requests').update({ provisioning_status: 'FAILED' }).eq('id', requestId).eq('provisioning_status', 'IN_PROGRESS')
+          return 'email_in_use'
+        }
+      }
     }
     if (!uid) {
       const { data: created, error } = await admin.auth.admin.createUser({
@@ -73,8 +89,10 @@ async function provision(requestId: string): Promise<boolean> {
       if (error || !created.user) throw error ?? new Error('no user')
       uid = created.user.id
     }
-    await admin.from('registration_requests').update({ auth_user_id: uid }).eq('id', requestId)
-    const { data: role } = await admin.from('user_roles').select('id').eq('user_id', uid).eq('role', rr.registration_type).maybeSingle()
+    const { error: saveUserError } = await admin.from('registration_requests').update({ auth_user_id: uid }).eq('id', requestId)
+    if (saveUserError) throw saveUserError
+    const { data: role, error: roleReadError } = await admin.from('user_roles').select('id').eq('user_id', uid).eq('role', rr.registration_type).maybeSingle()
+    if (roleReadError) throw roleReadError
     if (!role) {
       const { error } = await admin.from('user_roles').insert({ user_id: uid, role: rr.registration_type, status: 'ACTIVE', assigned_by: rr.reviewed_by })
       if (error) throw error
@@ -82,15 +100,25 @@ async function provision(requestId: string): Promise<boolean> {
     const redirectTo = Deno.env.get('PASSWORD_SETUP_REDIRECT_URL')
     const { error: mailError } = await admin.auth.resetPasswordForEmail(rr.email, redirectTo ? { redirectTo } : undefined)
     if (mailError) console.error('password email failed', mailError.status) // not fatal: they can use Forgot password
-    const { error: doneError } = await admin.from('registration_requests').update({ provisioning_status: 'COMPLETED' })
-      .eq('id', requestId).eq('auth_user_id', uid)
+    const { data: done, error: doneError } = await admin.from('registration_requests').update({ provisioning_status: 'COMPLETED' })
+      .eq('id', requestId).eq('auth_user_id', uid).select('id')
     if (doneError) throw doneError
-    return true
+    if (!done.length) throw new Error('request not marked completed')
+    return null
   } catch (e) {
     console.error('provision at enrollment failed', (e as { code?: string })?.code ?? 'error')
     await admin.from('registration_requests').update({ provisioning_status: 'FAILED' }).eq('id', requestId).eq('provisioning_status', 'IN_PROGRESS')
-    return false
+    return 'account_failed'
   }
+}
+
+/** True only when this reader really has an active link for the id: the reply never says LINKED without it. */
+async function isLinked(deviceId: string, id: number): Promise<boolean> {
+  const { data: dev } = await admin.from('devices').select('id').eq('device_identifier', deviceId).maybeSingle()
+  if (!dev) return false
+  const { data } = await admin.from('member_device_mappings').select('id')
+    .eq('device_id', dev.id).eq('device_member_identifier', String(id)).eq('is_active', true).limit(1)
+  return (data?.length ?? 0) > 0
 }
 
 const STATUS: Record<string, number> = {
@@ -165,9 +193,14 @@ Deno.serve(async (req) => {
   if (!r.ok) return json({ ok: false, error: r.code }, STATUS[r.code ?? ''] ?? 400)
   // Finger saved but no account yet: create it now from the member's own form, which links the finger and removes
   // them from the queue. A failure here leaves them ENROLLED; staff can still finish it from Registrations.
-  let status = r.status, linked = r.linked ?? false
+  let status = r.status, linked = r.linked ?? false, reason: string | null = null
   if (!linked && r.registration_request_id) {
-    if (await provision(r.registration_request_id)) { status = 'LINKED'; linked = true }
+    reason = await provision(r.registration_request_id)
+    if (!reason) {
+      linked = await isLinked(deviceId, id)
+      if (linked) status = 'LINKED'
+      else reason = 'not_linked'
+    }
   }
-  return json({ ok: true, status, linked, ...(await sync(deviceId, credential)) })
+  return json({ ok: true, status, linked, reason, ...(await sync(deviceId, credential)) })
 })

@@ -291,7 +291,7 @@ They can tap in straight away. Their status is `a` and they appear in `changes`.
 | Reply | Meaning |
 |---|---|
 | `200 status: "LINKED"` | Done |
-| `200 status: "ENROLLED"` | The finger is saved but creating the login failed. Staff press **Retry account** in the app; it links by itself then. |
+| `200 status: "ENROLLED"` | The finger is saved but the person is **not linked yet**: taps will be refused. `reason` says why: `email_in_use` (that email already belongs to another registration: register them with their own email), `account_failed` (creating the login failed: staff press **Retry account**), `not_linked`, `not_ready`. Show "Not linked, see desk". |
 | `404 not_reserved` | That id was not handed to this reader, or the 10 minutes ran out. Press REGISTER again. |
 | `409 enrolled_on_other_device` | That id was enrolled on another reader |
 
