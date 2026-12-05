@@ -106,13 +106,20 @@ export default function RegistrationsPage() {
     <>
       <h1 className="mb-4 text-4xl font-black">Registrations</h1>
       <QueryList query={query} emptyTitle="No registration requests">
-        {(rows) => (
-          <ListCard>
-            {rows.map((r) => (
-              <RegistrationCard key={r.id} r={r} finger={byRequest.get(r.id) ?? byInvitation.get(r.invitation_id)} />
-            ))}
-          </ListCard>
-        )}
+        {(rows) => {
+          // Waiting requests first, in their own card with Approve on each; everything already decided below it.
+          const waiting = rows.filter((r) => r.status === 'PENDING_REVIEW')
+          const done = rows.filter((r) => r.status !== 'PENDING_REVIEW')
+          const card = (r: (typeof rows)[number]) => <RegistrationCard key={r.id} r={r} finger={byRequest.get(r.id) ?? byInvitation.get(r.invitation_id)} />
+          return (
+            <div className="flex flex-col gap-4">
+              <ListCard title={`To review · ${waiting.length}`} empty={waiting.length === 0 ? 'Nothing waiting' : undefined}>
+                {waiting.map(card)}
+              </ListCard>
+              {done.length > 0 && <ListCard title="Done">{done.map(card)}</ListCard>}
+            </div>
+          )
+        }}
       </QueryList>
     </>
   )

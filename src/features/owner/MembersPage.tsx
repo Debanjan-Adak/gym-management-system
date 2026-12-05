@@ -1,7 +1,8 @@
 import { DotUnits } from '@/components/shared/Figure'
-import { MagnifyingGlass, Plus, SlidersHorizontal } from '@phosphor-icons/react'
+import { MagnifyingGlass, SlidersHorizontal } from '@phosphor-icons/react'
+import { AddMemberButton } from '@/components/shared/AddMemberButton'
 import { useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { Dropdown } from '@/components/shared/Dropdown'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Avatar, CompactRow, ListCard, RowTag, StatStrip } from '@/components/shared/ListCard'
@@ -92,9 +93,7 @@ export default function MembersPage() {
             </>
           )}
         </RowMenu>
-        <Link to="/owner/invitations?add=1" aria-label="Invite a member or trainer" title="Invite a member or trainer" className="grid size-12 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
-          <Plus size={24} weight="bold" aria-hidden="true" />
-        </Link>
+        <AddMemberButton to="/owner/invitations?add=1" label="Add a member or trainer" />
         </div>
       </div>
 

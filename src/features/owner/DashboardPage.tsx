@@ -1,4 +1,5 @@
-import { ArrowDown, ArrowUp, Barbell, Plus, WhatsappLogo } from '@phosphor-icons/react'
+import { ArrowDown, ArrowUp, Barbell, WhatsappLogo } from '@phosphor-icons/react'
+import { AddMemberButton } from '@/components/shared/AddMemberButton'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Dropdown } from '@/components/shared/Dropdown'
@@ -303,9 +304,7 @@ export default function OwnerDashboardPage() {
     <>
       <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
         <h1 className="text-4xl font-black">Overview</h1>
-        <Link to="/owner/invitations?add=1" aria-label="Add a member or trainer" title="Add a member or trainer" className="grid size-12 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
-          <Plus size={24} weight="bold" aria-hidden="true" />
-        </Link>
+        <AddMemberButton to="/owner/invitations?add=1" label="Add a member or trainer" />
       </div>
 
       {overview.isError && (

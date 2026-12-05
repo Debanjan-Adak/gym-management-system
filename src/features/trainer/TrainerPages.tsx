@@ -50,8 +50,10 @@ export function TrainerHome() {
   const drafts = (workouts.data ?? []).filter((w) => w.status === 'DRAFT').length
   return (
     <>
-      <h1 className="mb-4 text-4xl font-black">Home</h1>
-      <AddMemberButton to="/trainer/invitations?add=1" />
+      <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
+        <h1 className="text-4xl font-black">Home</h1>
+        <AddMemberButton to="/trainer/invitations?add=1" />
+      </div>
       <div className="tile-grid mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
         <StatTile to="/trainer/clients" label="Clients" value={clients.data ? String(clients.data.length) : '–'} note="Active" className={TONE.paper} />
         <StatTile to="/trainer/schedule" label="Today" value={appts.data ? String(today.length) : '–'} note="Sessions booked" className={TONE.success} />
