@@ -54,7 +54,8 @@
   --group-messages: #9ec5ff; /* light blue: the one group colour not already a level fill */
   --group-gym: var(--occ-high-bg);
   /* Headline tiles: the fill says what the tile is about. Existing palette shades only (no new colours), black text.
-     green = people, yellow = money, orange = equipment, red = complaints waiting, sand = requests waiting, blue = schedule. */
+     green = coming today and clients, blue = active members and schedule (never green: In the gym uses the level greens),
+     yellow = money, orange = equipment, red = complaints waiting, sand = requests waiting. */
   --tile-green: var(--occ-low-bg);
   --tile-yellow: var(--occ-mid-bg);
   --tile-blue: var(--group-messages);

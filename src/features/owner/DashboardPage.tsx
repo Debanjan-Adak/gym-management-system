@@ -13,9 +13,8 @@ import { formatAgo, formatINR } from '@/lib/format'
 import { levelFill, LEVELS, occupancyLevel } from '@/lib/occupancy'
 import { CATEGORY_LABEL, STATUS_LABEL } from '../member/complaints/api'
 import { useExpectedArrivals } from '../member/api'
-import { useAllComplaints, useDirectory, useGymAvgVisit, useMovement, useOverview, useRevenueSeries, type Grain } from './api'
+import { useAllComplaints, useDirectory, useMovement, useOverview, useRevenueSeries, type Grain } from './api'
 import { useBirthdaysToday, useMemberCounts, useToday, whatsAppWishLink } from './dashboard-api'
-import { formatMinutes } from './ist'
 import { UtilizationChart } from './UtilizationChart'
 
 const dash = '–'
@@ -83,24 +82,27 @@ function ActiveMembersTile({ value, loading }: { value: number | null; loading?:
   const added = movement.data?.[0]?.new_members ?? 0
   return (
     <StatTile
-      to="/owner/members" label="Active members" value={value === null ? dash : String(value)} loading={loading} className={TONE.green}
+      to="/owner/members" label="Active members" value={value === null ? dash : String(value)} loading={loading} className={TONE.blue}
       note={loading ? '' : <span className="inline-flex items-center gap-1 font-semibold">{added > 0 ? <><ArrowUp size={14} weight="bold" aria-hidden="true" />{added} new this month</> : 'None new this month'}</span>}
     />
   )
 }
 
 function EquipmentTile({ open, loading }: { open: number | null; loading?: boolean }) {
+  // A dark tile, so it never sits orange-on-red beside Open complaints. The equipment orange lives in the barbell and
+  // the badge, and only when something is broken.
+  const broken = open !== null && open > 0
   return (
-    <Link to="/owner/equipment" aria-busy={loading} className={`${TILE} ${TONE.orange} ${loading ? TILE_LOADING : ''} relative`}>
+    <Link to="/owner/equipment" aria-busy={loading} className={`${TILE} ${loading ? TILE_LOADING : ''} relative`}>
       <p className={TILE_LABEL}>Equipment</p>
-      {open !== null && open > 0 && (
-        <span className="absolute right-4 top-4 grid size-6 place-items-center rounded-full bg-black text-sm font-bold text-white" aria-label={`${open} open issues`}>!</span>
+      {broken && (
+        <span className="absolute right-4 top-4 grid size-6 place-items-center rounded-full bg-[var(--tile-orange)] text-sm font-bold text-[var(--occ-fg)]" aria-label={`${open} open issues`}>!</span>
       )}
-      <div className="mt-auto flex h-[5.5rem] items-end pt-4 lg:h-[7rem]">
-        <Barbell size={64} weight="regular" aria-hidden="true" />
+      <div className={`mt-auto flex h-[5.5rem] items-end pt-4 lg:h-[7rem] ${broken ? 'text-[var(--occ-high)]' : ''}`}>
+        <Barbell size={64} weight={broken ? 'fill' : 'regular'} aria-hidden="true" />
       </div>
       <TileFoot>
-        <p className={TILE_NOTE}>{loading ? '' : open === null ? 'Could not load' : open === 0 ? 'No open issues' : `${open} open ${open === 1 ? 'issue' : 'issues'}`}</p>
+        <p className={`${TILE_NOTE} ${broken ? 'font-semibold text-[var(--occ-high)]!' : ''}`}>{loading ? '' : open === null ? 'Could not load' : open === 0 ? 'No open issues' : `${open} open ${open === 1 ? 'issue' : 'issues'}`}</p>
       </TileFoot>
     </Link>
   )
@@ -131,18 +133,6 @@ function TodayTile() {
   )
 }
 
-function AvgVisitTile() {
-  const avg = useGymAvgVisit(30)
-  const a = avg.data
-  return (
-    <StatTile
-      to="/owner/members" label="Average visit"
-      value={a?.avg_minutes == null ? dash : formatMinutes(Number(a.avg_minutes))} loading={avg.isPending}
-      note={`Last 30 days${a?.visits_per_day != null ? `, ${a.visits_per_day} visits a day` : ''}`}
-    />
-  )
-}
-
 /** A number with a label under it, as a link. Used inside the wide tiles that hold several. */
 function Part({ to, value, label, hot, loading }: { to: string; value: number | null | undefined; label: string; hot?: boolean; loading?: boolean }) {
   return (
@@ -165,26 +155,6 @@ function EndingTile() {
         <Part to="/owner/members/list?show=ends-4-7" value={c?.ends_4_7} label="4–7 days" loading={counts.isPending} />
         <Part to="/owner/members/list?show=ends-8-15" value={c?.ends_8_15} label="8–15 days" loading={counts.isPending} />
       </div>
-    </section>
-  )
-}
-
-function MemberStatsTile() {
-  const counts = useMemberCounts()
-  const c = counts.data
-  return (
-    <section aria-labelledby="member-stats" aria-busy={counts.isPending} className={`tile col-span-2 flex flex-col p-4 lg:p-5 ${CARD} ${counts.isPending ? TILE_LOADING : ''}`}>
-      <h2 id="member-stats" className={TILE_LABEL}>Members</h2>
-      <div className="mt-auto grid grid-cols-3 gap-1 pt-4">
-        <Part to="/owner/members/list?show=all" value={c?.total} label="Total" loading={counts.isPending} />
-        <Part to="/owner/members/list?show=expired" value={c?.expired} label="Expired" loading={counts.isPending} />
-        <Part to="/owner/members/list?show=blocked" value={c?.blocked} label="Blocked" loading={counts.isPending} />
-      </div>
-      {!!c?.inactive && (
-        <Link to="/owner/members/list?show=inactive" className="mt-1 w-fit px-2 text-xs text-[var(--text-faint)] underline-offset-2 hover:underline lg:text-sm">
-          {c.inactive} never joined a plan
-        </Link>
-      )}
     </section>
   )
 }
@@ -271,13 +241,11 @@ export default function OwnerDashboardPage() {
           <StatTile to="/owner/complaints" label="Open complaints" value={n(o?.openComplaints ?? null)} loading={overview.isPending} className={o?.openComplaints ? TONE.red : ''} />
 
           <TodayTile />
-          <AvgVisitTile />
           <StatTile to="/owner/attendance" label="Coming today" value={planned === undefined ? dash : String(planned)} loading={arrivals.isPending} className={TONE.green} />
-          <EndingTile />
-          <MemberStatsTile />
-          <BirthdaysTile />
+          {/* Half tiles pair up: Registrations sits beside Coming today now that Average visit moved to Members. */}
           <StatTile to="/owner/registrations" label="Registrations to review" value={n(o?.pendingRegs ?? null)} loading={overview.isPending} className={o?.pendingRegs ? TONE.sand : ''} />
-          <StatTile to="/owner/plans" label="Active plans" value={n(o?.plans ?? null)} loading={overview.isPending} />
+          <EndingTile />
+          <BirthdaysTile />
 
           <div
             role="group"

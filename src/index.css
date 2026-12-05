@@ -267,6 +267,9 @@ li:has(> .row-link:active) { background-color: color-mix(in srgb, var(--text) 8%
 .dot-num .rupee { font-family: var(--font-body); font-size: 0.62em; font-weight: 500; margin-right: 0.11em; opacity: 0.8; }
 /* Unit words inside a dot-matrix duration ("1 hr 05 min"): the same dot font at 0.4 of the size, so the digits carry it and it fits a phone tile. */
 .dot-num .unit { font-size: 0.55em; margin: 0 0.45em 0 0.3em; }
+/* At list-row size (text-lg, 18px) the digits stay dotted, but anything smaller than that, like the unit words, is
+   too fine for older eyes as dots: it switches to the body font. */
+.dot-num.text-lg .unit, .dot-num.text-base .unit, .dot-num.text-sm .unit { font-family: var(--font-body); font-weight: 600; font-size: 0.7em; }
 /* A missing value ("–") in a dot-number slot: plain muted type, because the dot font draws a dash as a row of dots that looks like a loader. */
 .dot-num .missing { font-family: var(--font-body); font-weight: 400; color: var(--text-faint); }
 /* The unit after a big number ("days left", "pm", "/ 30"): same dot font, 0.4 of the number, one gap. Figure counts its width. */
