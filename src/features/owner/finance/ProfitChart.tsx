@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { Bar, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { chartGrid, chartTick, chartTooltip } from '@/components/shared/chartStyle'
+import { RevenueLens } from './MoneyCharts'
 import { formatINR } from '@/lib/format'
 import { toast } from '@/lib/toast'
 import { todayIst } from '../ist'
@@ -8,16 +7,7 @@ import { useFinanceMonthly, useSetFinanceTarget } from '../finance-api'
 
 type Month = NonNullable<ReturnType<typeof useFinanceMonthly>['data']>[number]
 
-const monthShort = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', timeZone: 'UTC' })
 const monthLong = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' })
-// Axis labels: one decimal below 10k and below 10L, so 1,500 reads ₹1.5k (not a rounded-up ₹2k); trailing .0 dropped.
-const trim = (n: number) => n.toFixed(1).replace(/\.0$/, '')
-const compact = (v: number) => {
-  const a = Math.abs(v)
-  if (a >= 100_000) return `₹${a >= 1_000_000 ? Math.round(v / 100_000) : trim(v / 100_000)}L`
-  if (a >= 1000) return `₹${a >= 10_000 ? Math.round(v / 1000) : trim(v / 1000)}k`
-  return `₹${Math.round(v)}`
-}
 const mean = (xs: number[]) => xs.reduce((s, x) => s + x, 0) / xs.length
 
 /** Least-squares slope of the values against their index: rupees per month. */
@@ -66,19 +56,6 @@ function Stat({ label, value, note }: { label: string; value: string; note?: str
       <p className="mt-2 font-dot text-2xl leading-none">{value}</p>
       {note && <p className="mt-2 truncate text-[0.8125rem] text-[var(--text-muted)]">{note}</p>}
     </div>
-  )
-}
-
-function Key({ color, label, dashed, line }: { color: string; label: string; dashed?: boolean; line?: boolean }) {
-  return (
-    <li className="flex items-center gap-2">
-      {line ? (
-        <span aria-hidden="true" className="w-4 border-t-2" style={{ borderColor: color, borderStyle: dashed ? 'dashed' : 'solid' }} />
-      ) : (
-        <span aria-hidden="true" className="size-3 rounded-[3px]" style={{ background: color }} />
-      )}
-      {label}
-    </li>
   )
 }
 
@@ -136,10 +113,7 @@ export function ProfitChart({ months = 12 }: { months?: number }) {
   const rows = query.data
   const s = stats(rows, thisMonth)
   // The chart starts at the first month with money in or out, so a new gym does not show a row of empty months.
-  const first = rows.findIndex((r) => r.collected > 0 || r.expenses > 0)
-  const shown = first < 0 ? [] : rows.slice(first)
   const hasData = rows.some((r) => r.collected > 0 || r.expenses > 0)
-  const hasTarget = rows.some((r) => r.target !== null)
   const trendText = !s.trend
     ? '–'
     : s.trend.pct === null
@@ -148,38 +122,8 @@ export function ProfitChart({ months = 12 }: { months?: number }) {
 
   return (
     <div>
-      {hasData ? (
-        <>
-          <ul className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-            <Key color="var(--chart-collected)" label="Collected" />
-            <Key color="var(--chart-expenses)" label="Expenses" />
-            {hasTarget && <Key color="var(--accent)" label="Target" line dashed />}
-          </ul>
-          <div className="h-60 lg:h-80" role="img" aria-label={`Collected, expenses and net for the last ${months} months`}>
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={shown} margin={{ top: 8, right: 4, bottom: 0, left: 0 }} barGap={3} barCategoryGap="28%">
-                <CartesianGrid {...chartGrid} />
-                <XAxis dataKey="month" tickFormatter={monthShort} tick={chartTick} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={12} />
-                <YAxis tickFormatter={compact} tick={chartTick} axisLine={false} tickLine={false} width={44} tickCount={4} />
-                <ReferenceLine y={0} stroke="var(--chart-grid)" />
-                <Tooltip
-                  {...chartTooltip}
-                  cursor={{ fill: 'var(--text)', fillOpacity: 0.06 }}
-                  labelFormatter={(m) => monthLong(String(m))}
-                  formatter={(v, name) => [formatINR(Number(v)), String(name)]}
-                />
-                {/* Net is in the tooltip and the boxes below; drawn as a line it spiked from zero and crowded the bars. */}
-                <Line dataKey="net" name="Net" stroke="none" dot={false} activeDot={false} legendType="none" isAnimationActive={false} />
-                <Bar dataKey="collected" name="Collected" fill="var(--chart-collected)" radius={[6, 6, 2, 2]} maxBarSize={36} isAnimationActive={false} />
-                <Bar dataKey="expenses" name="Expenses" fill="var(--chart-expenses)" radius={[6, 6, 2, 2]} maxBarSize={36} isAnimationActive={false} />
-                {hasTarget && <Line dataKey="target" name="Target" type="stepAfter" stroke="var(--accent)" strokeWidth={2} strokeDasharray="6 4" dot={false} connectNulls={false} isAnimationActive={false} />}
-              </ComposedChart>
-            </ResponsiveContainer>
-          </div>
-        </>
-      ) : (
-        <p className="py-10 text-center text-sm text-muted-foreground">No money in or out in the last {months} months</p>
-      )}
+      {/* The Corbel revenue chart: striped bars, a lens on the month in focus with its numbers above it, the average. */}
+      <RevenueLens rows={rows} />
 
       {/* Only the figures that exist yet: no boxes of dashes waiting for more months of data. */}
       {(s.avgCollected !== null || s.trend || s.attainment !== null) && (

@@ -7,11 +7,13 @@ import { downloadCsv } from '@/lib/csv'
 import { formatINR } from '@/lib/format'
 import { shortAgo, shortDate } from '@/lib/short'
 import { useDirectory, useMovement, useRevenueSeries } from './api'
-import { useFinanceSummary, usePaymentsInRange, type Range } from './finance-api'
+import { useFinanceMonthly, useFinanceSummary, usePaymentsInRange, type Range } from './finance-api'
 import { ExpensesList } from './finance/ExpensesList'
 import { PeriodPicker } from './finance/PeriodPicker'
 import { usePeriod } from './finance/period'
 import { ProfitChart } from './finance/ProfitChart'
+import { MethodDonut, PayHeatmap, TargetGauge } from './finance/MoneyCharts'
+import { todayIst } from './ist'
 
 const STATUS: Record<string, string> = { SUCCESS: 'Paid', PENDING: 'Pending', FAILED: 'Failed' }
 
@@ -162,10 +164,43 @@ export default function PaymentsPage() {
       {tab === 'expenses' && <ExpensesList range={period.range} label={period.label} />}
       {tab === 'members' && <Movement grain={period.kind === 'week' ? 'week' : 'month'} />}
 
-      <section className="mt-8 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
-        <h2 className="mb-3 text-lg font-extrabold">Profit by month</h2>
-        <ProfitChart />
-      </section>
+      {/* Money at a glance, Corbel-style: the revenue chart and the target gauge, then when and how people pay. */}
+      <div className="mt-8 grid gap-[var(--tile-gap)] lg:grid-cols-3 [&>*]:min-w-0">
+        <section className="rounded-[var(--radius-lg)] border bg-card p-4 lg:col-span-2 lg:p-5">
+          <h2 className="mb-1 text-lg font-extrabold">Profit by month</h2>
+          <ProfitChart />
+        </section>
+        <section className="flex flex-col rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+          <h2 className="mb-4 text-lg font-extrabold">Target this month</h2>
+          <div className="my-auto"><TargetCard /></div>
+        </section>
+        <section className="rounded-[var(--radius-lg)] border bg-card p-4 lg:col-span-2 lg:p-5">
+          <h2 className="mb-4 text-lg font-extrabold">When people pay · {period.label}</h2>
+          <PeriodPayments range={period.range} view="heatmap" />
+        </section>
+        <section className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+          <h2 className="mb-4 text-lg font-extrabold">How people paid</h2>
+          <PeriodPayments range={period.range} view="donut" />
+        </section>
+      </div>
     </>
   )
+}
+
+/** The target gauge for this month; without a target, where to set one. */
+function TargetCard() {
+  const months = useFinanceMonthly(12).data
+  const thisMonth = `${todayIst().slice(0, 7)}-01`
+  const cur = months?.find((m) => m.month === thisMonth)
+  if (!months) return <div aria-busy="true" className="skeleton h-40 rounded-[var(--radius-md)]" />
+  if (!cur?.target) return <p className="py-8 text-center text-sm text-muted-foreground">No target set. Set one under Profit by month.</p>
+  return <TargetGauge collected={cur.collected} target={cur.target} />
+}
+
+/** The chosen period's payments as the heatmap (when) or the donut (how). One query, shared by both cards. */
+function PeriodPayments({ range, view }: { range: Range; view: 'heatmap' | 'donut' }) {
+  const q = usePaymentsInRange(range)
+  if (q.isPending) return <div aria-busy="true" className="skeleton h-40 rounded-[var(--radius-md)]" />
+  if (q.isError) return <p role="alert" className="text-sm text-muted-foreground">Couldn't load payments.</p>
+  return view === 'heatmap' ? <PayHeatmap payments={q.data} /> : <MethodDonut payments={q.data} />
 }
