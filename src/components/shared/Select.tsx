@@ -1,4 +1,4 @@
-import { CaretDown } from '@phosphor-icons/react'
+import { CaretDown, Check } from '@phosphor-icons/react'
 import {
   Children, isValidElement, useCallback, useEffect, useRef, useState,
   type KeyboardEvent, type ReactNode, type Ref, type SelectHTMLAttributes,
@@ -159,9 +159,10 @@ export function Select({ children, value, defaultValue, onChange, className = ''
                   data-active={i === active}
                   onMouseEnter={() => setActive(i)}
                   onClick={() => commit(o.value)}
-                  className={`flex min-h-12 cursor-pointer items-center rounded-xl px-4 py-2 text-sm font-semibold transition-colors duration-200 ${on ? 'bg-accent text-black' : i === active ? 'bg-white/15 text-white' : 'text-white'}`}
+                  className={`menu-opt flex min-h-12 cursor-pointer items-center gap-3 rounded-xl px-4 py-2 text-sm font-semibold ${on ? 'bg-accent text-black' : i === active ? 'bg-white/15 text-white' : 'text-white'}`}
                 >
-                  {o.label}
+                  <span className="flex-1">{o.label}</span>
+                  {on && <Check size={16} weight="bold" aria-hidden="true" className="shrink-0" />}
                 </li>
               )
             })}

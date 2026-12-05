@@ -9,11 +9,11 @@ import { Figure } from './Figure'
  */
 export const TILE = 'tile flex flex-col rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5'
 export const TILE_LABEL = 'flex h-6 items-center text-sm font-extrabold leading-none lg:text-base'
-export const TILE_NOTE = 'text-xs text-[var(--text-faint)] lg:text-sm'
+export const TILE_NOTE = 'text-sm text-[var(--text-muted)]'
 /** Add to any tile while its data loads: the whole tile becomes one placeholder. */
 export const TILE_LOADING = 'skeleton tile-loading'
 /** Solid colour tiles (owner overview). Black text throughout: notes and their inner spans drop the faint grey. */
-const FILLED = 'border-transparent text-[var(--occ-fg)] [&_p]:text-current [&_p_span]:text-current hover:brightness-105'
+const FILLED = 'border-transparent text-[var(--occ-fg)] [&_p]:text-current [&_p_span]:text-current hover:brightness-105 [--skeleton-glint:rgb(255_255_255/0.4)]'
 export const TONE = {
   green: `${FILLED} bg-[var(--tile-green)]!`,
   yellow: `${FILLED} bg-[var(--tile-yellow)]!`,
@@ -40,7 +40,7 @@ export function StatTile({
       <TileFoot>{note != null && note !== '' && <p className={TILE_NOTE}>{note}</p>}</TileFoot>
     </>
   )
-  if (loading) return <div role="status" aria-busy="true" aria-label={`Loading ${label}`} className={`${TILE} ${TILE_LOADING}`}>{body}</div>
+  if (loading) return <div role="status" aria-busy="true" aria-label={`Loading ${label}`} className={`${TILE} ${TILE_LOADING} ${className}`}>{body}</div>
   const cls = `${TILE} ${to ? 'transition-colors hover:bg-foreground/5' : ''} ${className}`
   if (onOpen) {
     return <button type="button" onClick={onOpen} aria-pressed={open} className={`${cls} text-left hover:bg-foreground/5 ${open ? 'border-foreground' : ''}`}>{body}</button>

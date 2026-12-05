@@ -29,7 +29,7 @@ export function BottomTabs({ tabs, label, className = 'max-w-3xl' }: { tabs: Tab
             if (canGoBack()) navigate(-1)
             else navigate(tabs[0].to)
           }}
-          className={({ isActive }) => `flex min-h-16 items-center justify-center ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}
+          className={({ isActive }) => `tab-link flex min-h-16 items-center justify-center ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}
         >
           {({ isActive }) => <Icon size={28} weight={isActive ? 'fill' : 'regular'} aria-hidden="true" />}
         </NavLink>

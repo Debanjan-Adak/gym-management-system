@@ -1,24 +1,18 @@
 import { CaretLeft, CaretRight } from '@phosphor-icons/react'
 import { DotUnits } from './Figure'
-import { Children, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { Children, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
 // The one list style for every list in the app, modelled on the notifications card: a single bordered card with an optional
 // header (title, small icon actions, tabs), then rows split by dashed dividers. A row is an avatar, a line of
 // "name action target", the date on the left and the time ago on the right, and an optional shaded message block.
 
-/** Rows per page in every list: 10 on phones, 20 on wider screens. */
-export const PAGE_SIZE = 20
-const PHONE = '(max-width: 767px)'
-const onPhoneChange = (cb: () => void) => { const m = matchMedia(PHONE); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb) }
-export function usePageSize() {
-  return useSyncExternalStore(onPhoneChange, () => (matchMedia(PHONE).matches ? 10 : PAGE_SIZE), () => PAGE_SIZE)
-}
+/** Rows per page in every list, on every screen size. */
+export const PAGE_SIZE = 10
 
 /** Splits a list into pages of `size` and keeps the page in range when the list changes (a filter or search). */
 export function usePaged<T>(items: T[], fixed?: number) {
-  const auto = usePageSize()
-  const size = fixed ?? auto
+  const size = fixed ?? PAGE_SIZE
   const [page, setPage] = useState(0)
   // A new filter, search or tab changes the count: start again from page 1.
   const [seen, setSeen] = useState(items.length)
@@ -41,7 +35,7 @@ export function Pager({ page, pages, total, size, onPage }: { page: number; page
       </button>
       <p className="text-center text-sm tabular-nums text-muted-foreground" aria-live="polite">
         <span className="font-semibold text-foreground">{from}–{to}</span> of {total}
-        <span className="block text-xs">Page {page + 1} of {pages}</span>
+        <span className="block text-sm">Page {page + 1} of {pages}</span>
       </p>
       <button type="button" onClick={() => onPage(page + 1)} disabled={page >= pages - 1} className={btn}>
         Next<CaretRight size={16} weight="bold" aria-hidden="true" />
@@ -52,7 +46,7 @@ export function Pager({ page, pages, total, size, onPage }: { page: number; page
 
 export function ListCard({ children, empty, title, subtitle, actions, tabs, className = '', pageSize }: {
   children: ReactNode; empty?: string; title?: string; subtitle?: ReactNode; actions?: ReactNode; tabs?: ReactNode; className?: string
-  /** Rows per page (default 10 on phones, 20 wider); 0 shows every row. */
+  /** Rows per page (default 10); 0 shows every row. */
   pageSize?: number
 }) {
   const all = Children.toArray(children)
@@ -183,7 +177,7 @@ export function CompactRow({ avatar, title, tag, meta, value, to, below }: {
           {tag}
           {value != null && <div className="ml-auto shrink-0 pl-2 text-right">{value}</div>}
         </div>
-        {meta && <p className="mt-0.5 truncate text-xs text-[var(--text-faint)]">{meta}</p>}
+        {meta && <p className="mt-0.5 truncate text-sm text-[var(--text-muted)]">{meta}</p>}
       </div>
     </div>
   )

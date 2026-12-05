@@ -1,4 +1,4 @@
-import { Barbell, WhatsappLogo } from '@phosphor-icons/react'
+import { ArrowUp, Barbell, WhatsappLogo } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Dropdown } from '@/components/shared/Dropdown'
@@ -84,14 +84,14 @@ function ActiveMembersTile({ value, loading }: { value: number | null; loading?:
   return (
     <StatTile
       to="/owner/members" label="Active members" value={value === null ? dash : String(value)} loading={loading} className={TONE.green}
-      note={loading ? '' : <span className={`font-semibold ${added > 0 ? 'text-[var(--success)]' : ''}`}>{added > 0 ? `▲ ${added} new this month` : 'None new this month'}</span>}
+      note={loading ? '' : <span className="inline-flex items-center gap-1 font-semibold">{added > 0 ? <><ArrowUp size={14} weight="bold" aria-hidden="true" />{added} new this month</> : 'None new this month'}</span>}
     />
   )
 }
 
 function EquipmentTile({ open, loading }: { open: number | null; loading?: boolean }) {
   return (
-    <Link to="/owner/equipment" aria-busy={loading} className={`${TILE} ${loading ? TILE_LOADING : TONE.orange} relative`}>
+    <Link to="/owner/equipment" aria-busy={loading} className={`${TILE} ${TONE.orange} ${loading ? TILE_LOADING : ''} relative`}>
       <p className={TILE_LABEL}>Equipment</p>
       {open !== null && open > 0 && (
         <span className="absolute right-4 top-4 grid size-6 place-items-center rounded-full bg-black text-sm font-bold text-white" aria-label={`${open} open issues`}>!</span>
@@ -261,9 +261,8 @@ export default function OwnerDashboardPage() {
 
           <section className="relative col-span-2 row-start-3 rounded-[var(--radius-lg)] border bg-card p-4 lg:col-span-3 lg:row-span-2 lg:row-start-2 lg:p-5">
             <Link to="/owner/attendance" aria-label="Busy hours. Open attendance" className="absolute inset-0 z-10 rounded-[var(--radius-lg)]" />
-            <h2 className={TILE_LABEL}>Busy hours</h2>
-            <p className="mb-3 text-xs text-[var(--text-faint)] lg:text-sm">Average people in the gym at each hour, last 30 days</p>
-            <UtilizationChart capacity={o?.capacity ?? null} />
+            <h2 className={`${TILE_LABEL} mb-3`}>Busy hours</h2>
+            <UtilizationChart />
           </section>
 
           <div className="row-start-4 lg:col-start-4 lg:row-start-2 [&>a]:h-full">

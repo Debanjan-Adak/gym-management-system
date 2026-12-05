@@ -110,9 +110,20 @@ li:has(> .row-link) { margin-inline: -0.5rem; padding-inline: 0.5rem; border-rad
   .row-link:hover .avatar { border-color: var(--accent); }
 }
 a.tile:active, button.tile:active, .row-link:active { transform: scale(0.985); }
+/* Phones have no hover, so pressing is the feedback: a pressed row shades like a hovered one. */
+li:has(> .row-link:active) { background-color: color-mix(in srgb, var(--text) 8%, transparent); }
+/* Menu options ease their shade as the pointer or arrow keys move, and dip when tapped. */
+.menu-opt { transition: background-color 120ms var(--ease), transform 120ms var(--ease); }
+.menu-opt:active { transform: scale(0.98); }
+/* Bottom tabs: the icon dips under the thumb and the newly chosen one settles in with a small pop. */
+.tab-link svg { transition: transform var(--dur) var(--ease), color var(--dur) var(--ease); }
+.tab-link:active svg { transform: scale(0.86); }
+.tab-link[aria-current='page'] svg { animation: tab-pop 260ms cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes tab-pop { 0% { transform: scale(0.86); } 100% { transform: scale(1); } }
 /* A loading tile is one placeholder the size and shape of the whole tile (with the sweep from .skeleton), not a
-   tile with a grey number in it. Its own fill and border step aside; its content keeps the size but is not drawn. */
-.tile-loading { background-color: var(--surface-2) !important; border-color: transparent !important; pointer-events: none; }
+   tile with a grey number in it. It keeps its own fill (a yellow tile loads yellow); its content keeps the size but is
+   not drawn. */
+.tile-loading { pointer-events: none; }
 .tile-loading > * { visibility: hidden; }
 /* A new page of a list fades in. */
 .page-in { animation: page-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both; }
@@ -120,6 +131,8 @@ a.tile:active, button.tile:active, .row-link:active { transform: scale(0.985); }
 @media (prefers-reduced-motion: reduce) {
   a.tile:active, button.tile:active, .row-link:active { transform: none; }
   .page-in { animation-name: page-fade; }
+  .menu-opt:active, .tab-link:active svg { transform: none; }
+  .tab-link[aria-current='page'] svg { animation: none; }
   @keyframes page-fade { from { opacity: 0; } to { opacity: 1; } }
 }
 }
