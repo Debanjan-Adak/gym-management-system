@@ -1,7 +1,7 @@
 import { CaretRight, UserPlus } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 
-/** The bright "Add a member" bar at the top of the owner, trainer and front-desk home pages. Opens the invitation form:
+/** The bright "Add a member" bar at the top of the trainer and front-desk home pages. Opens the invitation form:
  *  staff only make the link; the person fills in their own details on it. */
 export function AddMemberButton({ to, label = 'Add a member' }: { to: string; label?: string }) {
   return (
