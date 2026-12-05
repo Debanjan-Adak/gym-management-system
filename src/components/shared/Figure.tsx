@@ -62,7 +62,7 @@ export function Figure({ value, suffix, unit, unitBelow, fit, fitEm, loading, he
       // Money: shrinks to fit its tile, never below 40px.
       const cap = window.innerWidth >= 1024 ? 96 : 72
       const chars = Math.max(value.length, fit?.length ?? 0)
-      const room = el.clientWidth / (chars * 0.72 + (suffix ? 0.9 : 0.2))
+      const room = (el.clientWidth - (reserve ?? 0)) / (chars * 0.72 + (suffix ? 0.9 : 0.2))
       setSize(Math.max(40, Math.min(cap, Math.floor(room))))
     }
     measure()

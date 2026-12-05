@@ -7,7 +7,8 @@ import { downloadCsv } from '@/lib/csv'
 import { formatINR } from '@/lib/format'
 import { shortAgo, shortDate } from '@/lib/short'
 import { useDirectory, useMovement, useRevenueSeries } from './api'
-import { useFinanceSummary, usePaymentsInRange, type Range } from './finance-api'
+import { useFinanceMonthly, useFinanceSummary, usePaymentsInRange, type Range } from './finance-api'
+import { MiniBars } from '@/components/shared/TileCharts'
 import { ExpensesList } from './finance/ExpensesList'
 import { PeriodPicker } from './finance/PeriodPicker'
 import { usePeriod } from './finance/period'
@@ -29,6 +30,8 @@ const dateStamp = () => new Date().toISOString().slice(0, 10)
 /** Money in and out for the chosen range. Revenue and Expenses open their lists below. */
 function Accounts({ range, tab, open }: { range: Range; tab: Tab; open: (t: Tab) => void }) {
   const { data, isError } = useFinanceSummary(range)
+  // The last 6 months, as small bars inside the Revenue and Expenses tiles (current month solid).
+  const months = useFinanceMonthly(6).data
   const v = (n: number | undefined) => (data === undefined || n === undefined ? '–' : formatINR(n))
   const revenue = v(data?.collected)
   const expenses = v(data ? data.equipment + data.other : undefined)
@@ -40,6 +43,7 @@ function Accounts({ range, tab, open }: { range: Range; tab: Tab; open: (t: Tab)
       <div className="tile-grid mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
         <StatTile
           className={TONE.success}
+          chart={months && months.length > 1 ? <MiniBars values={months.map((m) => m.collected)} /> : undefined}
           label="Revenue"
           value={revenue}
           fit={fit}
@@ -49,6 +53,7 @@ function Accounts({ range, tab, open }: { range: Range; tab: Tab; open: (t: Tab)
         />
         <StatTile
           className={TONE.accent}
+          chart={months && months.length > 1 ? <MiniBars values={months.map((m) => m.expenses)} /> : undefined}
           label="Expenses"
           value={expenses}
           fit={fit}

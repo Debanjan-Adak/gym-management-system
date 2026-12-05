@@ -154,6 +154,18 @@ li:has(> .row-link:active) { background-color: color-mix(in srgb, var(--text) 8%
 @media (prefers-reduced-motion: reduce) { .tile-panel { transform: none; } }
 /* Phones and touch screens never widen tiles, so the extra line and visuals never show there. */
 @media not ((hover: hover) and (pointer: fine)) { .tile-more, .tile-panel { display: none; } }
+/* Tile charts (TileCharts.tsx) draw in once: the line traces, its fill and dot fade in, bars grow up. */
+.chart-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: chart-draw 1100ms cubic-bezier(0.65, 0, 0.35, 1) 150ms forwards; }
+.chart-fade { opacity: 0; animation: chart-fade 500ms var(--ease) 900ms forwards; }
+.chart-grow { transform-origin: bottom; transform: scaleY(0); animation: chart-grow 700ms cubic-bezier(0.16, 1, 0.3, 1) 150ms forwards; }
+@keyframes chart-draw { to { stroke-dashoffset: 0; } }
+@keyframes chart-fade { to { opacity: 1; } }
+@keyframes chart-grow { to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .chart-draw { stroke-dashoffset: 0; animation: none; }
+  .chart-fade { opacity: 1; animation: none; }
+  .chart-grow { transform: none; animation: none; }
+}
 /* A new page of a list fades in. */
 .page-in { animation: page-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 @keyframes page-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }

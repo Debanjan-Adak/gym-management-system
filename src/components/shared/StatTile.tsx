@@ -38,11 +38,14 @@ export function TileFoot({ children }: { children?: ReactNode }) {
 }
 
 export function StatTile({
-  label, value, note, to, aside, fit, onOpen, open, loading, extra, className = '',
+  label, value, note, to, aside, fit, onOpen, open, loading, extra, chart, chartOnPhone, className = '',
 }: {
   loading?: boolean; label: string; value: string; note?: ReactNode; to?: string; aside?: ReactNode; fit?: string; onOpen?: () => void; open?: boolean; className?: string
   /** A small visual shown only while the tile is widened under the pointer (a .tile-panel, see lib/hover-grid.ts). */
   extra?: ReactNode
+  /** A small chart beside the figure, always on (TileCharts). 96px wide; on phones only when `chartOnPhone`. */
+  chart?: ReactNode
+  chartOnPhone?: boolean
 }) {
   const body = (
     <>
@@ -50,7 +53,13 @@ export function StatTile({
         <p className={TILE_LABEL}>{label}</p>
         {aside}
       </div>
-      <Figure value={value} fit={fit} loading={loading} />
+      {chart ? (
+        // The figure gets the room the chart leaves (reserve), so a long number shrinks instead of running under it.
+        <div className="relative mt-auto">
+          <Figure value={value} fit={fit} loading={loading} reserve={chartOnPhone || (typeof window !== 'undefined' && window.innerWidth >= 640) ? 108 : 0} />
+          <div className={`absolute bottom-0 right-0 ${chartOnPhone ? '' : 'max-sm:hidden'}`}>{chart}</div>
+        </div>
+      ) : <Figure value={value} fit={fit} loading={loading} />}
       <TileFoot>{note != null && note !== '' && <p className={TILE_NOTE}>{note}</p>}</TileFoot>
       {extra}
     </>
