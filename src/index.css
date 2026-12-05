@@ -171,6 +171,9 @@ li:has(> .row-link:active) { background-color: color-mix(in srgb, var(--text) 8%
 }
 /* Revenue chart bars (MoneyCharts RevenueLens): soft diagonal stripes of the collected colour. */
 .money-hatch { background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--chart-collected) 45%, transparent) 0 2px, transparent 2px 7px), color-mix(in srgb, var(--chart-collected) 10%, transparent); }
+/* Payments table rows shade under the pointer and when pressed. */
+.pay-row { transition: background-color var(--dur) var(--ease); }
+.pay-row:hover, .pay-row:focus-visible { background-color: color-mix(in srgb, var(--text) 6%, transparent); }
 /* A new page of a list fades in. */
 .page-in { animation: page-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 @keyframes page-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
@@ -310,6 +313,8 @@ li:has(> .row-link:active) { background-color: color-mix(in srgb, var(--text) 8%
 .dot-num { font-family: var(--font-dot); font-weight: 900; font-variation-settings: 'ROND' 100; letter-spacing: 0.02em; line-height: 1; font-variant-numeric: tabular-nums; margin-block: -0.15em; }
 /* The dot font has no rupee sign; the fallback glyph is solid and heavier, so it is set smaller and lighter with a
    gap equal to the space between two digits (0.11em). */
+/* The dot font's % is hard to read: set in the body font, like the rupee sign. */
+.dot-num .pct { font-family: var(--font-body); font-weight: 800; font-size: 0.6em; margin-left: 0.08em; }
 .dot-num .rupee { font-family: var(--font-body); font-size: 0.62em; font-weight: 500; margin-right: 0.11em; opacity: 0.8; }
 /* Unit words inside a dot-matrix duration ("1 hr 05 min"): the same dot font at 0.4 of the size, so the digits carry it and it fits a phone tile. */
 .dot-num .unit { font-size: 0.55em; margin: 0 0.45em 0 0.3em; }

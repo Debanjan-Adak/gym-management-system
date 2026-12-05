@@ -1,6 +1,12 @@
+import { useState } from 'react'
+import { Link } from 'react-router'
+import { MagnifyingGlass } from '@phosphor-icons/react'
+import { Sheet } from '@/components/shared/Sheet'
+import { ListSkeleton } from '@/components/shared/Skeleton'
+import { Pager, usePaged } from '@/components/shared/ListCard'
 import { CsvIconAction } from '@/components/shared/ListToolbar'
 import { FilterTabs } from '@/components/shared/FilterTabs'
-import { Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
+import { Avatar, CompactRow, ListCard } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { StatTile, TONE } from '@/components/shared/StatTile'
 import { downloadCsv } from '@/lib/csv'
@@ -11,8 +17,9 @@ import { useFinanceMonthly, useFinanceSummary, usePaymentsInRange, type Range } 
 import { ExpensesList } from './finance/ExpensesList'
 import { PeriodPicker } from './finance/PeriodPicker'
 import { usePeriod } from './finance/period'
-import { ProfitChart } from './finance/ProfitChart'
+import { ProfitChart, TargetForm } from './finance/ProfitChart'
 import { MethodDonut, PayHeatmap, TargetGauge } from './finance/MoneyCharts'
+import { MiniBars, Spark, TileTrend } from '@/components/shared/TileCharts'
 import { todayIst } from './ist'
 
 const STATUS: Record<string, string> = { SUCCESS: 'Paid', PENDING: 'Pending', FAILED: 'Failed' }
@@ -28,18 +35,25 @@ const bucketLabel = (iso: string, grain: Grain) =>
 
 const dateStamp = () => new Date().toISOString().slice(0, 10)
 
-/** Money in and out for the chosen range. Revenue and Expenses open their lists below. */
+/** Money in and out for the chosen range, as four tiles with a small chart each (the last 6 months, this one solid).
+ *  Revenue and Expenses open their lists below. */
 function Accounts({ range, tab, open }: { range: Range; tab: Tab; open: (t: Tab) => void }) {
   const { data, isError } = useFinanceSummary(range)
+  const months = useFinanceMonthly(6).data
   const v = (n: number | undefined) => (data === undefined || n === undefined ? '–' : formatINR(n))
   const revenue = v(data?.collected)
   const expenses = v(data ? data.equipment + data.other : undefined)
   const net = v(data?.net)
   const fit = [revenue, expenses, net].reduce((a, b) => (b.length > a.length ? b : a), '')
+  const series = (k: 'collected' | 'expenses' | 'net') => (months && months.length > 1 ? months.map((m) => m[k]) : null)
+  const col = series('collected'), exp = series('expenses'), nets = series('net')
+  // Each tile chart is the last 6 months of that figure, named under it (first and current month).
+  const mon = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', timeZone: 'UTC' })
+  const trend = (node: React.ReactNode) => (months && months.length > 1 ? <TileTrend from={mon(months[0].month)} to={mon(months[months.length - 1].month)}>{node}</TileTrend> : undefined)
   return (
     <>
       {isError && <p role="alert" className="mb-2 text-sm text-muted-foreground">Couldn't load the totals.</p>}
-      <div className="tile-grid mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
+      <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
         <StatTile
           className={TONE.success}
           label="Revenue"
@@ -48,6 +62,7 @@ function Accounts({ range, tab, open }: { range: Range; tab: Tab; open: (t: Tab)
           open={tab === 'payments'}
           onOpen={() => open('payments')}
           note={data ? `${data.payments} ${data.payments === 1 ? 'payment' : 'payments'}` : undefined}
+          chart={col ? trend(<Spark values={col} />) : undefined}
         />
         <StatTile
           className={TONE.accent}
@@ -56,55 +71,162 @@ function Accounts({ range, tab, open }: { range: Range; tab: Tab; open: (t: Tab)
           fit={fit}
           open={tab === 'expenses'}
           onOpen={() => open('expenses')}
-          note={data ? (data.equipment + data.other === 0 ? 'None yet' : data.equipment >= data.other ? `Mostly equipment` : `Mostly other`) : undefined}
+          note={data ? (data.equipment + data.other === 0 ? 'None yet' : data.equipment >= data.other ? 'Mostly equipment' : 'Mostly other') : undefined}
+          chart={exp ? trend(<MiniBars values={exp} className="h-10 w-[84px]" />) : undefined}
         />
         <StatTile
           label="Net"
           value={net}
           fit={fit}
-          className={`col-span-2 lg:col-span-1 ${TONE.paper}`}
-          note={data ? (data.refunds > 0 ? `Revenue minus ${formatINR(data.refunds)} refunds and expenses` : 'Revenue minus expenses') : undefined}
+          className={TONE.paper}
+          note={data ? (data.refunds > 0 ? `After ${formatINR(data.refunds)} refunds` : 'Revenue minus expenses') : undefined}
+          chart={nets ? trend(<Spark values={nets} />) : undefined}
+        />
+        <StatTile
+          label="Average payment"
+          value={data && data.payments > 0 ? formatINR(Math.round(data.collected / data.payments)) : '–'}
+          fit={fit}
+          className={TONE.paper}
+          note={data ? `${data.payments} in this period` : undefined}
         />
       </div>
     </>
   )
 }
 
+const METHOD: Record<string, string> = { UPI: 'UPI', CASH: 'Cash', CARD: 'Card', BANK_TRANSFER: 'Bank transfer', ONLINE_GATEWAY: 'Online', OTHER: 'Other' }
+const DOT: Record<string, string> = { SUCCESS: 'var(--success)', PENDING: 'var(--warning)', FAILED: 'var(--danger)' }
+type PayRow = NonNullable<ReturnType<typeof usePaymentsInRange>['data']>[number]
+
+function StatusDot({ s }: { s: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[0.875rem] font-medium">
+      <span aria-hidden="true" className="size-2 rounded-full" style={{ background: DOT[s] ?? 'var(--text-muted)' }} />
+      {STATUS[s] ?? s}
+    </span>
+  )
+}
+
+/** The payments in the chosen period, like the Corbel orders queue: a status switch with counts, method chips and a
+ *  search, then a table on PC (rows on phones). Tapping a payment opens its details. */
 function Payments({ range, label }: { range: Range; label: string }) {
   const query = usePaymentsInRange(range)
   const directory = useDirectory()
-  const name = (id: string) => directory.data?.get(id)?.full_name ?? directory.data?.get(id)?.email ?? 'Member'
+  const name = (id: string) => { const p = directory.data?.get(id); return p?.full_name ?? p?.email ?? 'Member' }
+  const [status, setStatus] = useState<'all' | 'SUCCESS' | 'PENDING' | 'FAILED'>('all')
+  const [method, setMethod] = useState('all')
+  const [q, setQ] = useState('')
+  const [open, setOpen] = useState<PayRow | null>(null)
+  const rows = query.data ?? []
+  const count = (st: string) => rows.filter((p) => st === 'all' || p.status === st).length
+  const methods = [...new Set(rows.map((p) => p.payment_method))]
+  const needle = q.trim().toLowerCase()
+  const shown = rows.filter((p) =>
+    (status === 'all' || p.status === status) && (method === 'all' || p.payment_method === method) &&
+    (!needle || `${name(p.member_user_id)} ${p.provider_reference ?? ''}`.toLowerCase().includes(needle)))
+  const paged = usePaged(shown)
+  const csv = () => downloadCsv(`payments-${range.from}-to-${range.to}.csv`, [
+    ['Date', 'Member', 'Amount (INR)', 'Method', 'Status', 'Reference'],
+    ...shown.map((p) => [(p.paid_at ?? p.created_at).slice(0, 10), name(p.member_user_id), p.amount, p.payment_method, p.status, p.provider_reference]),
+  ])
+
+  if (query.isPending) return <ListSkeleton rows={5} label="Loading payments" />
+  if (query.isError) return <p role="alert" className="text-sm">Couldn't load payments. <button onClick={() => query.refetch()} className="underline">Try again</button></p>
+
   return (
-    <QueryList query={query} emptyTitle={`No payments for ${label}`}>
-      {(rows) => (
-        <>
-          <ListCard
-            title="Payments"
-            subtitle={`${formatINR(rows.reduce((sum, p) => sum + Number(p.amount), 0))} · ${rows.length} ${rows.length === 1 ? 'payment' : 'payments'}`}
-            actions={<CsvIconAction onClick={() =>
-                downloadCsv(`payments-${range.from}-to-${range.to}.csv`, [
-                  ['Date', 'Member', 'Amount (INR)', 'Method', 'Status', 'Reference'],
-                  ...rows.map((p) => [(p.paid_at ?? p.created_at).slice(0, 10), name(p.member_user_id), p.amount, p.payment_method, p.status, p.provider_reference]),
-                ])
-            } />}
-          >
-            {rows.map((p) => {
-              const when = p.paid_at ?? p.created_at
-              return (
-                <CompactRow
-                  key={p.id}
-                  avatar={<Avatar name={name(p.member_user_id)} />}
-                  title={name(p.member_user_id)}
-                  tag={p.status === 'SUCCESS' ? undefined : <RowTag tone={p.status === 'FAILED' ? 'warn' : 'neutral'}>{STATUS[p.status] ?? p.status}</RowTag>}
-                  meta={`${shortDate(when)} · ${p.payment_method.replace('_', ' ').toLowerCase()} · ${shortAgo(when)}`}
-                  value={<span className="whitespace-nowrap text-sm font-semibold tabular-nums">{formatINR(p.amount)}</span>}
-                />
-              )
-            })}
-          </ListCard>
-        </>
+    <>
+      <div className="mb-3 grid gap-3">
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <FilterTabs label="Payment status" value={status} onChange={setStatus} tabs={[
+              { id: 'all', label: 'All', count: count('all') },
+              { id: 'SUCCESS', label: 'Paid', count: count('SUCCESS') },
+              { id: 'PENDING', label: 'Pending', count: count('PENDING') },
+              { id: 'FAILED', label: 'Failed', count: count('FAILED') },
+            ]} />
+          </div>
+          {shown.length > 0 && <CsvIconAction onClick={csv} />}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="group" aria-label="Method" className="flex flex-wrap gap-1.5">
+            {['all', ...methods].map((m) => (
+              <button key={m} type="button" aria-pressed={method === m} onClick={() => setMethod(m)}
+                className={`h-10 rounded-full px-4 text-sm font-semibold ${method === m ? 'bg-foreground text-background' : 'border'}`}>
+                {m === 'all' ? 'All methods' : METHOD[m] ?? m}
+              </button>
+            ))}
+          </div>
+          <label className="relative min-w-0 flex-[1_1_14rem] lg:ml-auto lg:max-w-xs">
+            <MagnifyingGlass size={18} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Member or reference" aria-label="Search payments" className="h-12 w-full rounded-full border border-[var(--border-strong)] bg-background pl-10 pr-4 text-base" />
+          </label>
+        </div>
+      </div>
+
+      {shown.length === 0 ? (
+        <p className="rounded-[var(--radius-lg)] border bg-card py-10 text-center text-sm text-muted-foreground">{rows.length === 0 ? `No payments for ${label}` : 'No payments match. Try another status, method or search.'}</p>
+      ) : (
+        <div className="overflow-hidden rounded-[var(--radius-lg)] border bg-card">
+          {/* PC: a table. */}
+          <table className="hidden w-full text-left text-[0.9375rem] lg:table">
+            <thead className="bg-secondary text-[0.8125rem] text-muted-foreground">
+              <tr>
+                <th scope="col" className="py-3 pl-6 pr-3 font-semibold">Member</th>
+                <th scope="col" className="px-3 py-3 font-semibold">Date</th>
+                <th scope="col" className="px-3 py-3 font-semibold">Method</th>
+                <th scope="col" className="px-3 py-3 text-right font-semibold">Amount</th>
+                <th scope="col" className="py-3 pl-3 pr-6 font-semibold">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {paged.rows.map((p) => (
+                <tr key={p.id} tabIndex={0} onClick={() => setOpen(p)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(p) } }}
+                  className="pay-row cursor-pointer border-t border-dashed">
+                  <td className="py-2.5 pl-6 pr-3"><span className="flex items-center gap-3"><Avatar name={name(p.member_user_id)} /><b className="font-semibold">{name(p.member_user_id)}</b></span></td>
+                  <td className="px-3 py-2.5 text-muted-foreground">{shortDate(p.paid_at ?? p.created_at)} · {shortAgo(p.paid_at ?? p.created_at)}</td>
+                  <td className="px-3 py-2.5">{METHOD[p.payment_method] ?? p.payment_method}</td>
+                  <td className="px-3 py-2.5 text-right font-semibold tabular-nums">{formatINR(p.amount)}</td>
+                  <td className="py-2.5 pl-3 pr-6"><StatusDot s={p.status} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {/* Phones: rows. */}
+          <ul className="divide-y divide-dashed px-4 lg:hidden">
+            {paged.rows.map((p) => (
+              <li key={p.id}>
+                <button type="button" onClick={() => setOpen(p)} className="flex w-full items-center gap-3 bg-transparent! py-3 text-left filter-none!">
+                  <Avatar name={name(p.member_user_id)} />
+                  <span className="min-w-0 flex-1">
+                    <b className="block truncate font-semibold">{name(p.member_user_id)}</b>
+                    <span className="block truncate text-sm text-[var(--text-muted)]">{shortDate(p.paid_at ?? p.created_at)} · {METHOD[p.payment_method] ?? p.payment_method}</span>
+                  </span>
+                  <span className="text-right">
+                    <b className="block font-semibold tabular-nums">{formatINR(p.amount)}</b>
+                    <StatusDot s={p.status} />
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="px-4 lg:px-6"><Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} /></div>
+        </div>
       )}
-    </QueryList>
+
+      <Sheet open={!!open} onClose={() => setOpen(null)} title={open ? formatINR(open.amount) : 'Payment'}>
+        {open && (
+          <dl className="grid gap-4">
+            <div className="flex items-center gap-3"><Avatar name={name(open.member_user_id)} /><div><dt className="sr-only">Member</dt><dd className="font-bold">{name(open.member_user_id)}</dd><dd className="text-sm text-muted-foreground">{shortDate(open.paid_at ?? open.created_at)} · {shortAgo(open.paid_at ?? open.created_at)}</dd></div></div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-[var(--radius-md)] bg-secondary p-3"><dt className="text-[0.8125rem] text-muted-foreground">Method</dt><dd className="mt-1 font-semibold">{METHOD[open.payment_method] ?? open.payment_method}</dd></div>
+              <div className="rounded-[var(--radius-md)] bg-secondary p-3"><dt className="text-[0.8125rem] text-muted-foreground">Status</dt><dd className="mt-1"><StatusDot s={open.status} /></dd></div>
+            </div>
+            <div className="rounded-[var(--radius-md)] bg-secondary p-3"><dt className="text-[0.8125rem] text-muted-foreground">Reference</dt><dd className="mt-1 break-all font-semibold">{open.provider_reference ?? 'None given'}</dd></div>
+            <Link to={`/owner/members/${open.member_user_id}?tab=money`} className="inline-flex h-12 items-center justify-center rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground">Open member's money</Link>
+          </dl>
+        )}
+      </Sheet>
+    </>
   )
 }
 
@@ -148,6 +270,27 @@ export default function PaymentsPage() {
       <h1 className="mb-4 text-4xl font-black">Payments</h1>
       <PeriodPicker period={period} />
       <Accounts range={period.range} tab={tab} open={setTab} />
+
+      {/* Charts first: the revenue chart and the target, then when and how people pay. Lists below. */}
+      <div className="mb-8 grid gap-[var(--tile-gap)] lg:grid-cols-3 [&>*]:min-w-0">
+        <section className="rounded-[var(--radius-lg)] border bg-card p-4 lg:col-span-2 lg:p-5">
+          <h2 className="mb-1 text-lg font-extrabold">Profit by month</h2>
+          <ProfitChart />
+        </section>
+        <section className="flex flex-col rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+          <h2 className="mb-4 text-lg font-extrabold">Target this month</h2>
+          <TargetCard />
+        </section>
+        <section className="rounded-[var(--radius-lg)] border bg-card p-4 lg:col-span-2 lg:p-5">
+          <h2 className="mb-4 text-lg font-extrabold">When people pay · {period.label}</h2>
+          <PeriodPayments range={period.range} view="heatmap" />
+        </section>
+        <section className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+          <h2 className="mb-4 text-lg font-extrabold">How people paid</h2>
+          <PeriodPayments range={period.range} view="donut" />
+        </section>
+      </div>
+
       <div className="mb-4 overflow-x-auto">
         <FilterTabs
           label="Payments view"
@@ -163,38 +306,24 @@ export default function PaymentsPage() {
       {tab === 'payments' && <Payments range={period.range} label={period.label} />}
       {tab === 'expenses' && <ExpensesList range={period.range} label={period.label} />}
       {tab === 'members' && <Movement grain={period.kind === 'week' ? 'week' : 'month'} />}
-
-      {/* Money at a glance, Corbel-style: the revenue chart and the target gauge, then when and how people pay. */}
-      <div className="mt-8 grid gap-[var(--tile-gap)] lg:grid-cols-3 [&>*]:min-w-0">
-        <section className="rounded-[var(--radius-lg)] border bg-card p-4 lg:col-span-2 lg:p-5">
-          <h2 className="mb-1 text-lg font-extrabold">Profit by month</h2>
-          <ProfitChart />
-        </section>
-        <section className="flex flex-col rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
-          <h2 className="mb-4 text-lg font-extrabold">Target this month</h2>
-          <div className="my-auto"><TargetCard /></div>
-        </section>
-        <section className="rounded-[var(--radius-lg)] border bg-card p-4 lg:col-span-2 lg:p-5">
-          <h2 className="mb-4 text-lg font-extrabold">When people pay · {period.label}</h2>
-          <PeriodPayments range={period.range} view="heatmap" />
-        </section>
-        <section className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
-          <h2 className="mb-4 text-lg font-extrabold">How people paid</h2>
-          <PeriodPayments range={period.range} view="donut" />
-        </section>
-      </div>
     </>
   )
 }
 
-/** The target gauge for this month; without a target, where to set one. */
+/** The target for this month: the gauge when one is set, and the form to set, change or remove it, in one place. */
 function TargetCard() {
   const months = useFinanceMonthly(12).data
   const thisMonth = `${todayIst().slice(0, 7)}-01`
   const cur = months?.find((m) => m.month === thisMonth)
   if (!months) return <div aria-busy="true" className="skeleton h-40 rounded-[var(--radius-md)]" />
-  if (!cur?.target) return <p className="py-8 text-center text-sm text-muted-foreground">No target set. Set one under Profit by month.</p>
-  return <TargetGauge collected={cur.collected} target={cur.target} />
+  return (
+    <>
+      <div className="my-auto">
+        {cur?.target ? <TargetGauge collected={cur.collected} target={cur.target} /> : <p className="py-6 text-center text-sm text-muted-foreground">No target yet. Set one below and the gauge shows how close this month is.</p>}
+      </div>
+      <TargetForm key={String(cur?.target ?? '')} month={thisMonth} current={cur?.target ?? null} />
+    </>
+  )
 }
 
 /** The chosen period's payments as the heatmap (when) or the donut (how). One query, shared by both cards. */

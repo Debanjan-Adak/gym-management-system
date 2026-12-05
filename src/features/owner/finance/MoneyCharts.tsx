@@ -19,7 +19,8 @@ const niceMax = (v: number) => {
 const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)'
 
 /** Money collected by month as soft striped bars; the month you point at (or tap, or reach with the arrow keys) is a
- *  solid bar with its numbers in a card above it. A dashed line marks the average month. */
+ *  solid bar with its numbers in a card above it. A dashed line marks the average month. All movement is transform
+ *  (the lens and card slide, the fill rises), so nothing re-lays out while it moves. */
 export function RevenueLens({ rows }: { rows: Month[] }) {
   const first = rows.findIndex((r) => r.collected > 0 || r.expenses > 0)
   const data = first < 0 ? [] : rows.slice(first)
@@ -37,7 +38,7 @@ export function RevenueLens({ rows }: { rows: Month[] }) {
   const cur = data[at]
   const prev = at > 0 ? data[at - 1] : null
   const change = prev && prev.collected > 0 ? Math.round(((cur.collected - prev.collected) / prev.collected) * 100) : null
-  const pct = (v: number) => `${Math.min(100, (v / max) * 100)}%`
+  const empty = (v: number) => `${100 - Math.min(100, (v / max) * 100)}%` // how far down the fill starts
   const nearest = (x: number) => {
     const box = cols.current?.getBoundingClientRect()
     if (!box?.width) return at
@@ -51,7 +52,8 @@ export function RevenueLens({ rows }: { rows: Month[] }) {
     btns.current[n]?.focus()
   }
   const w = `calc(100% / ${data.length})`
-  const move = { transition: `transform 550ms ${EASE}, left 550ms ${EASE}` }
+  const slide = { transform: `translateX(${at * 100}%)`, transition: `transform 550ms ${EASE}` }
+  const rise = (v: number) => ({ transform: `translateY(${empty(v)})`, transition: `transform 600ms ${EASE}` })
 
   return (
     <div>
@@ -67,8 +69,10 @@ export function RevenueLens({ rows }: { rows: Month[] }) {
             ))}
           </div>
           {avg !== null && (
-            <div aria-hidden="true" className="pointer-events-none absolute left-12 right-0 z-[2] h-0 border-t-[1.5px] border-dashed border-[var(--text-muted)]" style={{ top: `${100 - (avg / max) * 100}%`, transition: `top 700ms ${EASE}` }}>
-              <span className="absolute -top-6 right-0 rounded-md bg-secondary px-2 py-0.5 text-[0.75rem] font-semibold">avg {compact(avg)}</span>
+            <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-12 right-0 z-[2]" style={rise(avg)}>
+              <div className="border-t-[1.5px] border-dashed border-[var(--text-muted)]">
+                <span className="absolute -top-6 right-0 rounded-md bg-secondary px-2 py-0.5 text-[0.75rem] font-semibold">avg {compact(avg)}</span>
+              </div>
             </div>
           )}
           <div
@@ -81,9 +85,9 @@ export function RevenueLens({ rows }: { rows: Month[] }) {
             onClick={(e) => { const i = nearest(e.clientX); setPinned(i); setShown(i) }}
           >
             {/* The lens: one solid bar that glides to the month in focus. */}
-            <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 z-[1] flex justify-center" style={{ width: w, left: `calc(${at} * 100% / ${data.length})`, ...move }}>
+            <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 z-[1] flex justify-center" style={{ width: w, ...slide }}>
               <span className="relative h-full w-[min(32px,66%)] overflow-hidden rounded-full">
-                <span className="absolute inset-x-0 bottom-0 rounded-full bg-[var(--chart-collected)]" style={{ height: pct(cur.collected), transition: `height 600ms ${EASE}` }}>
+                <span className="absolute inset-0 rounded-full bg-[var(--chart-collected)]" style={rise(cur.collected)}>
                   <span className="absolute left-1/2 top-1.5 -ml-1 size-2 rounded-full bg-white" />
                 </span>
               </span>
@@ -101,21 +105,27 @@ export function RevenueLens({ rows }: { rows: Month[] }) {
                 className="relative flex h-full min-h-0 flex-1 justify-center rounded-[10px] bg-transparent! filter-none! focus-visible:outline-offset-[-2px]"
               >
                 <span className="relative h-full w-[min(32px,66%)] overflow-hidden rounded-full">
-                  <span className="money-hatch absolute inset-x-0 bottom-0 rounded-full" style={{ height: pct(d.collected) }} />
+                  <span className="money-hatch absolute inset-0 rounded-full" style={{ transform: `translateY(${empty(d.collected)})` }} />
                 </span>
                 <span className={`absolute -bottom-6 text-[0.75rem] ${i === at ? 'font-bold text-foreground' : 'text-[var(--text-muted)]'}`}>{monthShort(d.month)}</span>
               </button>
             ))}
-            {/* The card rides with the lens. */}
-            <div aria-hidden="true" className="pointer-events-none absolute z-[3]" style={{ width: w, left: `calc(${at} * 100% / ${data.length})`, bottom: `calc(${pct(cur.collected)} + 12px)`, transition: `left 550ms ${EASE}, bottom 600ms ${EASE}` }}>
-              <div className="absolute bottom-0 left-1/2 w-44 rounded-[var(--radius-md)] bg-foreground p-3 text-[0.8125rem] text-background shadow-[0_12px_32px_rgb(0_0_0/0.35)]" style={{ transform: `translateX(-${10 + (data.length > 1 ? (at / last) * 80 : 40)}%)`, transition: `transform 550ms ${EASE}` }}>
-                <p className="mb-1.5 font-bold">{monthLong(cur.month)}</p>
-                <dl className="grid gap-0.5">
-                  <div className="flex justify-between gap-3"><dt className="opacity-70">Collected</dt><dd className="font-semibold tabular-nums">{formatINR(cur.collected)}</dd></div>
-                  <div className="flex justify-between gap-3"><dt className="opacity-70">Expenses</dt><dd className="font-semibold tabular-nums">{formatINR(cur.expenses)}</dd></div>
-                  <div className="flex justify-between gap-3"><dt className="opacity-70">Net</dt><dd className="font-semibold tabular-nums">{formatINR(cur.net)}</dd></div>
-                  <div className="flex justify-between gap-3"><dt className="opacity-70">vs month before</dt><dd className="font-semibold tabular-nums">{change === null ? '–' : `${change >= 0 ? '+' : '−'}${Math.abs(change)}%`}</dd></div>
-                </dl>
+            {/* The card rides with the lens: a full-height column slides across, and inside it the card rises to sit
+                just above the bar's top. */}
+            <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 z-[3]" style={{ width: w, ...slide }}>
+              <div className="absolute inset-0" style={rise(cur.collected)}>
+                <div
+                  className="absolute bottom-[calc(100%+12px)] left-1/2 w-44 rounded-[var(--radius-md)] bg-foreground p-3 text-[0.8125rem] text-background shadow-[0_12px_32px_rgb(0_0_0/0.35)]"
+                  style={{ transform: `translateX(-${10 + (data.length > 1 ? (at / last) * 80 : 40)}%)`, transition: `transform 550ms ${EASE}` }}
+                >
+                  <p className="mb-1.5 font-bold">{monthLong(cur.month)}</p>
+                  <dl className="grid gap-0.5">
+                    <div className="flex justify-between gap-3"><dt className="opacity-70">Collected</dt><dd className="font-semibold tabular-nums">{formatINR(cur.collected)}</dd></div>
+                    <div className="flex justify-between gap-3"><dt className="opacity-70">Expenses</dt><dd className="font-semibold tabular-nums">{formatINR(cur.expenses)}</dd></div>
+                    <div className="flex justify-between gap-3"><dt className="opacity-70">Net</dt><dd className="font-semibold tabular-nums">{formatINR(cur.net)}</dd></div>
+                    <div className="flex justify-between gap-3"><dt className="opacity-70">vs month before</dt><dd className="font-semibold tabular-nums">{change === null ? '–' : `${change >= 0 ? '+' : '−'}${Math.abs(change)}%`}</dd></div>
+                  </dl>
+                </div>
               </div>
             </div>
           </div>
@@ -188,7 +198,7 @@ export function MethodDonut({ payments }: { payments: { amount: number | string;
           })}
         </svg>
         <div className="pointer-events-none absolute inset-0 grid place-content-center text-center">
-          <b className="dot-num text-3xl">{Math.round((parts[k].value / total) * 100)}%</b>
+          <b className="font-display text-3xl font-black tabular-nums">{Math.round((parts[k].value / total) * 100)}%</b>
           <small className="mt-1 text-[0.8125rem] text-muted-foreground">{parts[k].label}</small>
         </div>
       </div>
@@ -220,7 +230,7 @@ export function TargetGauge({ collected, target }: { collected: number; target: 
         <circle r={10} cx={120 + 90 * Math.cos(a)} cy={125 - 90 * Math.sin(a)} fill="var(--surface)" stroke="var(--accent)" strokeWidth={3} />
       </svg>
       <div className="absolute inset-x-0 bottom-0 grid justify-items-center">
-        <b className="dot-num text-4xl">{Math.round(share * 100)}%</b>
+        <b className="font-display text-4xl font-black tabular-nums">{Math.round(share * 100)}%</b>
         <small className="mt-1 text-[0.8125rem] text-muted-foreground">{formatINR(collected)} of {formatINR(target)}</small>
       </div>
     </div>

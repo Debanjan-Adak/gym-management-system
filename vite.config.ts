@@ -6,6 +6,9 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
   resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
+  // Packages only some lazy pages use are bundled at startup, so the dev server never re-bundles them mid-session
+  // (that left Invitations failing with "504 Outdated Optimize Dep" for qrcode.react).
+  optimizeDeps: { include: ['qrcode.react'] },
   plugins: [
     react(),
     tailwindcss(),

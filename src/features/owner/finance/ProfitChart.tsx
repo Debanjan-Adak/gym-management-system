@@ -53,13 +53,13 @@ function Stat({ label, value, note }: { label: string; value: string; note?: str
   return (
     <div className="min-w-0 rounded-[var(--radius-md)] bg-secondary p-3">
       <p className="truncate text-[0.8125rem] text-muted-foreground">{label}</p>
-      <p className="mt-2 font-dot text-2xl leading-none">{value}</p>
+      <p className="mt-2 font-display text-2xl font-black leading-none tabular-nums">{value}</p>
       {note && <p className="mt-2 truncate text-[0.8125rem] text-[var(--text-muted)]">{note}</p>}
     </div>
   )
 }
 
-function TargetForm({ month, current }: { month: string; current: number | null }) {
+export function TargetForm({ month, current }: { month: string; current: number | null }) {
   const save = useSetFinanceTarget()
   const [value, setValue] = useState(current === null ? '' : String(current))
   const n = Number(value)
@@ -126,16 +126,14 @@ export function ProfitChart({ months = 12 }: { months?: number }) {
       <RevenueLens rows={rows} />
 
       {/* Only the figures that exist yet: no boxes of dashes waiting for more months of data. */}
-      {(s.avgCollected !== null || s.trend || s.attainment !== null) && (
-        <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
+      {(s.avgCollected !== null || s.trend) && (
+        <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-3">
           {s.avgCollected !== null && <Stat label="Avg collected" value={formatINR(Math.round(s.avgCollected))} note="a month" />}
           {s.avgNet !== null && <Stat label="Avg net" value={formatINR(Math.round(s.avgNet))} note="a month" />}
           {s.trend && <Stat label="Trend" value={trendText} note={`${s.trend.perMonth >= 0 ? '+' : '−'}${formatINR(Math.abs(Math.round(s.trend.perMonth)))} a month`} />}
-          {s.attainment !== null && <Stat label="Target" value={`${Math.round(s.attainment)}%`} note={`${formatINR(s.current?.collected ?? 0)} of ${formatINR(s.current?.target ?? 0)}`} />}
         </div>
       )}
 
-      <TargetForm key={String(s.current?.target ?? '')} month={thisMonth} current={s.current?.target ?? null} />
 
       {hasData && (
         <details className="mt-4 text-sm">

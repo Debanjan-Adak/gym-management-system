@@ -1,0 +1,39 @@
+import { X } from '@phosphor-icons/react'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+
+/** A details panel: slides up from the bottom on phones, a centred card on PC (the .sheet styles in index.css).
+ *  Escape, the scrim and the close button close it; focus goes to the close button and back to where it came from. */
+export function Sheet({ open, onClose, title, children, footer }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode }) {
+  const close = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const back = document.activeElement as HTMLElement | null
+    close.current?.focus()
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('keydown', esc); back?.focus?.() }
+  }, [open, onClose])
+  if (!open) return null
+  return createPortal(
+    <>
+      <div aria-hidden="true" onClick={onClose} className="sheet-scrim fixed inset-0 z-[60] bg-black/60" />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="sheet fixed inset-x-0 bottom-0 z-[61] flex max-h-[88dvh] flex-col overflow-hidden rounded-t-[var(--radius-lg)] border border-b-0 bg-background lg:inset-x-auto lg:bottom-auto lg:left-1/2 lg:top-1/2 lg:w-full lg:max-w-md lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-[var(--radius-lg)] lg:border-b"
+      >
+        <div className="flex items-center gap-3 border-b px-5 py-3">
+          <h2 className="min-w-0 flex-1 truncate text-xl font-black">{title}</h2>
+          <button ref={close} type="button" onClick={onClose} aria-label="Close" className="grid size-12 shrink-0 place-items-center rounded-full">
+            <X size={20} weight="bold" aria-hidden="true" />
+          </button>
+        </div>
+        <div className="flex-1 overflow-y-auto p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">{children}</div>
+        {footer && <div className="flex justify-end gap-2 border-t px-5 py-3">{footer}</div>}
+      </div>
+    </>,
+    document.body,
+  )
+}

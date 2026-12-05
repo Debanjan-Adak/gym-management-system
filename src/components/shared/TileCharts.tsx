@@ -59,3 +59,16 @@ export function DeltaChip({ pct, vs }: { pct: number; vs: string }) {
     </span>
   )
 }
+
+/** A tile chart with its range named underneath ("Jul" … "Dec", the latest bold), so a glance says what it covers. */
+export function TileTrend({ from, to, children }: { from: string; to: string; children: React.ReactNode }) {
+  return (
+    <span className="flex flex-col items-stretch">
+      {children}
+      <span className="mt-1 flex justify-between text-[0.75rem] leading-none">
+        <span className="opacity-70">{from}</span>
+        <span className="font-extrabold">{to}</span>
+      </span>
+    </span>
+  )
+}
