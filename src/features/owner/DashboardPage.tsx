@@ -1,4 +1,4 @@
-import { ArrowUp, Barbell, WhatsappLogo } from '@phosphor-icons/react'
+import { ArrowDown, ArrowUp, Barbell, WhatsappLogo } from '@phosphor-icons/react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Dropdown } from '@/components/shared/Dropdown'
@@ -64,13 +64,18 @@ const PERIODS = [
   { value: 'year', label: 'Yearly' },
 ] as const
 const PERIOD_NOTE: Record<Grain, string> = { day: 'Today', week: 'This week', month: 'This month', year: 'This year' }
+const PREV_NOTE: Record<Grain, string> = { day: 'yesterday', week: 'last week', month: 'last month', year: 'last year' }
 
 /** Revenue for the current day / week / month / year, chosen from the dropdown. */
 function RevenueTile() {
   const [grain, setGrain] = useState<Grain>('month')
-  const { data, isPending, isError } = useRevenueSeries(grain, 1)
+  // Two periods: this one for the figure, the one before for the comparison shown when the tile is widened.
+  const { data, isPending, isError } = useRevenueSeries(grain, 2)
   const row = data?.[data.length - 1]
+  const prev = data && data.length > 1 ? data[data.length - 2] : undefined
   const repairs = row ? Number(row.repair_cost) : 0
+  const netOf = (r: { revenue: number | string; repair_cost: number | string }) => Number(r.revenue) - Number(r.repair_cost)
+  const change = row && prev && netOf(prev) !== 0 ? Math.round(((netOf(row) - netOf(prev)) / Math.abs(netOf(prev))) * 100) : null
   // Revenue after repair costs: what the gym kept in this period.
   const value = isPending || isError || !row ? dash : formatINR(Number(row.revenue) - repairs)
 
@@ -81,7 +86,19 @@ function RevenueTile() {
       <Link to="/owner/payments" aria-label={`Revenue ${PERIOD_NOTE[grain].toLowerCase()}: ${value}. Open payments`} className="absolute inset-0 rounded-[var(--radius-lg)]" />
       <StatTile
         label="Net revenue" value={value} note={isPending ? '' : note} loading={isPending} className={TONE.accent}
-        aside={<div className="relative z-10"><Dropdown label="Revenue period" value={grain} options={[...PERIODS]} onChange={setGrain} align="right" compact /></div>}
+        aside={
+          <div className="relative z-10 flex items-center">
+            {change !== null && (
+              <More>
+                <span className="mr-4 inline-flex items-center gap-1">
+                  {change >= 0 ? <ArrowUp size={14} weight="bold" aria-hidden="true" /> : <ArrowDown size={14} weight="bold" aria-hidden="true" />}
+                  {Math.abs(change)}% vs {PREV_NOTE[grain]}
+                </span>
+              </More>
+            )}
+            <Dropdown label="Revenue period" value={grain} options={[...PERIODS]} onChange={setGrain} align="right" compact />
+          </div>
+        }
       />
     </section>
   )
@@ -239,7 +256,7 @@ export default function OwnerDashboardPage() {
             <ActiveMembersTile value={o?.activeSubs ?? null} loading={overview.isPending} />
           </div>
 
-          <section data-still className="relative col-span-2 row-start-3 rounded-[var(--radius-lg)] border bg-card p-4 lg:col-span-3 lg:row-span-2 lg:row-start-2 lg:p-5">
+          <section className="relative col-span-2 row-start-3 rounded-[var(--radius-lg)] border bg-card p-4 lg:col-span-3 lg:row-span-2 lg:row-start-2 lg:p-5">
             <Link to="/owner/attendance" aria-label="Busy hours. Open attendance" className="absolute inset-0 z-10 rounded-[var(--radius-lg)]" />
             <h2 className={`${TILE_LABEL} mb-3`}>Busy hours</h2>
             <UtilizationChart />

@@ -1,12 +1,13 @@
 // Tile grids that make room for the tile under the pointer: its column(s) widen and the other columns narrow by the
 // same amount, so the grid keeps its overall width and every tile keeps its shape (no scaling, no overlap).
-// Opt in with the class `tile-grid` on a CSS grid of tiles; a tile marked `data-still` (the Busy hours chart) never grows.
+// Opt in with the class `tile-grid` on a CSS grid of tiles. Only a tile with something more to say grows: it must hold
+// a `.tile-more` line (extra detail revealed when widened). Every other tile, the chart included, stays put.
 // Pointer devices only; nothing moves under reduced motion.
 // The transition itself is CSS (.tile-grid in index.css): grid-template-columns interpolates between two lists of
 // `minmax(0, Nfr)` tracks.
 
 const GROW = 1.3 // the hovered column's share, against 1 for a resting column
-const FLOOR = 0.75 // a column that gives way never drops below three quarters of its resting width
+const FLOOR = 0.9 // a column that gives way keeps nine tenths of its resting width, so its text never gets squeezed
 
 function tracksOf(grid: HTMLElement) {
   // Computed columns come back in px ("170px 170px"); only the count and each track's left/right edge matter here.
@@ -36,7 +37,7 @@ function rest(grid: HTMLElement) {
 }
 
 function grow(grid: HTMLElement, tile: HTMLElement) {
-  if (tile.hasAttribute('data-still') || tile.querySelector(':scope > [data-still]')) { rest(grid); return }
+  if (!tile.querySelector('.tile-more')) { rest(grid); return }
   const tracks = tracksOf(grid)
   const r = tile.getBoundingClientRect()
   const mine = tracks.map((t) => r.left < t.to - 1 && r.right > t.from + 1)
