@@ -1,6 +1,6 @@
-import { ArrowUp, Barbell, WhatsappLogo } from '@phosphor-icons/react'
+import { ArrowDown, ArrowUp, Barbell, WhatsappLogo } from '@phosphor-icons/react'
 import { AddMemberButton } from '@/components/shared/AddMemberButton'
-import { DeltaChip, MiniBars, Spark } from '@/components/shared/TileCharts'
+import { Spark } from '@/components/shared/TileCharts'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Dropdown } from '@/components/shared/Dropdown'
@@ -25,6 +25,30 @@ const n = (v: number | null) => (v === null ? dash : String(v))
 /** The extra line a tile shows while it is widened under the pointer (see lib/hover-grid.ts and .tile-more). */
 function More({ children }: { children: ReactNode }) {
   return <span className="tile-more whitespace-nowrap text-[0.875rem] font-semibold"><span>{children}</span></span>
+}
+
+const LABEL: Record<Grain, (d: Date) => string> = {
+  day: (d) => String(d.getUTCDate()),
+  week: (d) => String(d.getUTCDate()),
+  month: (d) => d.toLocaleDateString('en-IN', { month: 'short', timeZone: 'UTC' }),
+  year: (d) => `'${String(d.getUTCFullYear()).slice(2)}`,
+}
+
+/** Net per period as a small line, oldest on the left, each period named underneath and the current one marked.
+ *  Shown in the widened Net revenue tile. */
+function MiniLine({ points, grain }: { points: { bucket: string; net: number }[]; grain: Grain }) {
+  const vals = points.map((p) => p.net)
+  const last = points.length - 1
+  return (
+    <div aria-hidden="true" className="tile-panel bottom-[4.75rem] right-4 w-[126px] lg:right-5">
+      <Spark values={vals} className="h-[60px] w-[126px]" />
+      {/* First and latest period only: six names do not fit 126px. */}
+      <div className="mt-1 flex justify-between text-xs leading-none">
+        <span className="opacity-70">{LABEL[grain](new Date(`${points[0].bucket.slice(0, 10)}T00:00:00Z`))}</span>
+        <span className="font-extrabold">{LABEL[grain](new Date(`${points[last].bucket.slice(0, 10)}T00:00:00Z`))}</span>
+      </div>
+    </div>
+  )
 }
 
 /** Members split into active / expired / no plan / blocked: one bar, then the counts. Shown in the widened Active members tile. */
@@ -109,31 +133,42 @@ function RevenueTile() {
     <section className="relative [&>.tile]:h-full">
       <Link to="/owner/payments" aria-label={`Revenue ${PERIOD_NOTE[grain].toLowerCase()}: ${value}. Open payments`} className="absolute inset-0 rounded-[var(--radius-lg)]" />
       <StatTile
-        label="Net revenue" value={value} note={isPending ? '' : <span className="flex items-center gap-2">{change !== null && <DeltaChip pct={change} vs={PREV_NOTE[grain]} />}<span className="truncate">{note}</span></span>} loading={isPending} className={TONE.accent}
-        chart={data && data.length > 1 ? <Spark values={data.map(netOf)} className="h-14 w-24" /> : undefined}
-        aside={<div className="relative z-10"><Dropdown label="Revenue period" value={grain} options={[...PERIODS]} onChange={setGrain} align="right" compact /></div>}
+        label="Net revenue" value={value} note={isPending ? '' : note} loading={isPending} className={TONE.accent}
+        extra={data && data.length > 1 ? <MiniLine grain={grain} points={data.map((r) => ({ bucket: String(r.bucket), net: netOf(r) }))} /> : undefined}
+        aside={
+          <div className="relative z-10 flex items-center">
+            {change !== null && (
+              <More>
+                <span className="mr-4 inline-flex items-center gap-1">
+                  {change >= 0 ? <ArrowUp size={14} weight="bold" aria-hidden="true" /> : <ArrowDown size={14} weight="bold" aria-hidden="true" />}
+                  {Math.abs(change)}% vs {PREV_NOTE[grain]}
+                </span>
+              </More>
+            )}
+            <Dropdown label="Revenue period" value={grain} options={[...PERIODS]} onChange={setGrain} align="right" compact />
+          </div>
+        }
       />
     </section>
   )
 }
 
 function ActiveMembersTile({ value, loading }: { value: number | null; loading?: boolean }) {
-  const movement = useMovement('month', 6)
-  const added = movement.data?.[movement.data.length - 1]?.new_members ?? 0
+  const movement = useMovement('month', 1)
+  const added = movement.data?.[0]?.new_members ?? 0
   const counts = useMemberCounts().data
   const total = counts?.total
   return (
     <StatTile
       to="/owner/members" label="Active members" value={value === null ? dash : String(value)} loading={loading} className={TONE.paper}
       aside={total === undefined ? undefined : <More>{total} in all</More>}
-      chart={movement.data && movement.data.length > 1 ? <MiniBars values={movement.data.map((m) => Number(m.new_members))} /> : undefined}
       extra={counts ? <Breakdown parts={[
         { label: 'Active', n: counts.active, tone: 'bg-current' },
         { label: 'Expired', n: counts.expired, tone: 'bg-current/55' },
         { label: 'No plan', n: counts.inactive, tone: 'bg-current/30' },
         { label: 'Blocked', n: counts.blocked, tone: 'bg-current/15' },
       ]} /> : undefined}
-      note={loading ? '' : <span className="inline-flex items-center gap-1 font-semibold">{added > 0 ? <><ArrowUp size={14} weight="bold" aria-hidden="true" />{added} this month</> : 'None new this month'}</span>}
+      note={loading ? '' : <span className="inline-flex items-center gap-1 font-semibold">{added > 0 ? <><ArrowUp size={14} weight="bold" aria-hidden="true" />{added} new this month</> : 'None new this month'}</span>}
     />
   )
 }
@@ -292,8 +327,7 @@ export default function OwnerDashboardPage() {
           <StatTile to="/owner/complaints" label="Open complaints" value={n(o?.openComplaints ?? null)} loading={overview.isPending} className={o?.openComplaints ? TONE.red : ''} />
 
           <TodayTile />
-          <StatTile to="/owner/attendance" label="Coming today" value={planned === undefined ? dash : String(planned)} loading={arrivals.isPending} className={TONE.success}
-            chart={arrivals.data && arrivals.data.length > 1 ? <MiniBars values={arrivals.data.map((a) => a.planned_count)} /> : undefined} />
+          <StatTile to="/owner/attendance" label="Coming today" value={planned === undefined ? dash : String(planned)} loading={arrivals.isPending} className={TONE.success} />
           {/* Half tiles pair up: Registrations sits beside Coming today now that Average visit moved to Members. */}
           <StatTile to="/owner/registrations" label="Registrations to review" value={n(o?.pendingRegs ?? null)} loading={overview.isPending} className={TONE.accent} />
           <EndingTile />
