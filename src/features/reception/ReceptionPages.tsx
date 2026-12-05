@@ -7,7 +7,7 @@ import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Dropdown } from '@/components/shared/Dropdown'
 import { primaryBtn } from '@/components/shared/Field'
 import { DotUnits } from '@/components/shared/Figure'
-import { StatTile } from '@/components/shared/StatTile'
+import { StatTile, TONE } from '@/components/shared/StatTile'
 import { Avatar, CompactRow, ListCard, RowTag, StatStrip } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { RowLink } from '@/components/shared/RowLink'
@@ -45,10 +45,10 @@ export function DeskPage() {
       ) : (
         <>
           <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
-            <StatTile label="In the gym now" value={desk.data.occupancy === null ? '–' : String(desk.data.occupancy)} note="Live count" />
+            <StatTile label="In the gym now" value={desk.data.occupancy === null ? '–' : String(desk.data.occupancy)} note="Live count" className={TONE.success} />
             {/* Colour only when there is something to act on: sand for plans ending, the level orange for requests waiting. */}
-            <StatTile to="/reception/members" label="Ending soon" value={String(desk.data.ending.length)} note="Plans ending in 7 days" className={desk.data.ending.length > 0 ? 'border-transparent bg-tile-sand! text-tile-sand-fg [&_p]:text-current' : ''} />
-            <StatTile to="/reception/registrations" label="To review" value={desk.data.pendingRegs === null ? '–' : String(desk.data.pendingRegs)} note="New member requests" className={`col-span-2 lg:col-span-1 ${desk.data.pendingRegs ? 'border-transparent bg-[var(--occ-high-bg)]! text-[var(--occ-fg)] [&_p]:text-current' : ''}`} />
+            <StatTile to="/reception/members" label="Ending soon" value={String(desk.data.ending.length)} note="Plans ending in 7 days" className={desk.data.ending.length > 0 ? TONE.sand : ''} />
+            <StatTile to="/reception/registrations" label="To review" value={desk.data.pendingRegs === null ? '–' : String(desk.data.pendingRegs)} note="New member requests" className={`col-span-2 lg:col-span-1 ${desk.data.pendingRegs ? TONE.accent : ''}`} />
           </div>
           {/* PC: who is inside and who is ending side by side. */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">

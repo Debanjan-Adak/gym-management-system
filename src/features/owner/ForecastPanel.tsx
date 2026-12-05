@@ -1,5 +1,5 @@
 import { useExpectedArrivals, useOccupancy } from '../member/api'
-import { StatTile } from '@/components/shared/StatTile'
+import { StatTile, TONE } from '@/components/shared/StatTile'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useGymSettings } from './api'
 
@@ -23,7 +23,7 @@ export function ForecastPanel() {
   return (
     <div className="flex flex-col gap-4">
       <StatTile
-        label="Planning to come today" value={String(total)}
+        label="Planning to come today" value={String(total)} className={TONE.success}
         note={`Inside now: ${occupancy.data?.current_occupancy ?? '–'}${capacity ? ` · Capacity ${capacity}` : ' · Capacity not set'}`}
       />
       <p className="text-sm">

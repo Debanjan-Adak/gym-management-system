@@ -70,7 +70,7 @@ function RevenueTile() {
     <section className="relative [&>.tile]:h-full">
       <Link to="/owner/payments" aria-label={`Revenue ${PERIOD_NOTE[grain].toLowerCase()}: ${value}. Open payments`} className="absolute inset-0 rounded-[var(--radius-lg)]" />
       <StatTile
-        label="Net revenue" value={value} note={isPending ? '' : note} loading={isPending} className={TONE.orange}
+        label="Net revenue" value={value} note={isPending ? '' : note} loading={isPending} className={TONE.accent}
         aside={<div className="relative z-10"><Dropdown label="Revenue period" value={grain} options={[...PERIODS]} onChange={setGrain} align="right" compact /></div>}
       />
     </section>
@@ -82,7 +82,7 @@ function ActiveMembersTile({ value, loading }: { value: number | null; loading?:
   const added = movement.data?.[0]?.new_members ?? 0
   return (
     <StatTile
-      to="/owner/members" label="Active members" value={value === null ? dash : String(value)} loading={loading} className={TONE.yellow}
+      to="/owner/members" label="Active members" value={value === null ? dash : String(value)} loading={loading} className={TONE.paper}
       note={loading ? '' : <span className="inline-flex items-center gap-1 font-semibold">{added > 0 ? <><ArrowUp size={14} weight="bold" aria-hidden="true" />{added} new this month</> : 'None new this month'}</span>}
     />
   )
@@ -96,7 +96,7 @@ function EquipmentTile({ open, loading }: { open: number | null; loading?: boole
     <Link to="/owner/equipment" aria-busy={loading} className={`${TILE} ${loading ? TILE_LOADING : ''} relative`}>
       <p className={TILE_LABEL}>Equipment</p>
       {broken && (
-        <span className="absolute right-4 top-4 grid size-6 place-items-center rounded-full bg-[var(--tile-orange)] text-sm font-bold text-[var(--occ-fg)]" aria-label={`${open} open issues`}>!</span>
+        <span className="absolute right-4 top-4 grid size-6 place-items-center rounded-full bg-[var(--occ-high-bg)] text-sm font-bold text-[var(--occ-fg)]" aria-label={`${open} open issues`}>!</span>
       )}
       <div className={`mt-auto flex h-[5.5rem] items-end pt-4 lg:h-[7rem] ${broken ? 'text-[var(--occ-high)]' : ''}`}>
         <Barbell size={64} weight={broken ? 'fill' : 'regular'} aria-hidden="true" />
@@ -241,9 +241,9 @@ export default function OwnerDashboardPage() {
           <StatTile to="/owner/complaints" label="Open complaints" value={n(o?.openComplaints ?? null)} loading={overview.isPending} className={o?.openComplaints ? TONE.red : ''} />
 
           <TodayTile />
-          <StatTile to="/owner/attendance" label="Coming today" value={planned === undefined ? dash : String(planned)} loading={arrivals.isPending} className={TONE.green} />
+          <StatTile to="/owner/attendance" label="Coming today" value={planned === undefined ? dash : String(planned)} loading={arrivals.isPending} className={TONE.success} />
           {/* Half tiles pair up: Registrations sits beside Coming today now that Average visit moved to Members. */}
-          <StatTile to="/owner/registrations" label="Registrations to review" value={n(o?.pendingRegs ?? null)} loading={overview.isPending} className={o?.pendingRegs ? TONE.sand : ''} />
+          <StatTile to="/owner/registrations" label="Registrations to review" value={n(o?.pendingRegs ?? null)} loading={overview.isPending} className={o?.pendingRegs ? TONE.accent : ''} />
           <EndingTile />
           <BirthdaysTile />
 

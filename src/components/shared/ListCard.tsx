@@ -203,9 +203,10 @@ export function StatStrip({ items: raw }: { items: { label: string; value: React
   const longest = items.map((it) => it.value).reduce<ReactNode>((a, b) => (String(b ?? '').length > String(a ?? '').length ? b : a), '')
   const stripSize = fitSize(longest)
   return (
-    <dl className="mb-4 flex flex-wrap gap-px overflow-hidden rounded-[var(--radius-lg)] border bg-border">
+    // Summary strips are paper tiles (the "people and counts" shade from the member home), one per number.
+    <dl className="mb-4 flex flex-wrap gap-[var(--tile-gap)]">
       {items.map((it) => (
-        <div key={it.label} className="@container flex min-h-32 min-w-[calc(50%-1px)] flex-1 flex-col bg-card p-4 sm:min-w-0 lg:min-h-40 lg:p-5">
+        <div key={it.label} className="@container flex min-h-32 min-w-[calc(50%-var(--tile-gap))] flex-1 flex-col rounded-[var(--radius-lg)] bg-tile-paper p-4 text-tile-paper-fg sm:min-w-0 lg:min-h-40 lg:p-5">
           <dt className="text-sm font-extrabold leading-tight lg:text-base">{it.label}</dt>
           {/* Big dot-font numbers (the app's signature). Each value is sized to fit its own box (container query),
               so "14" stays big and "1 hr 15 min" shrinks instead of overflowing; durations get small unit words. */}

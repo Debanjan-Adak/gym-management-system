@@ -83,9 +83,6 @@ export default function MembersPage() {
       <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
         <h1 className="text-4xl font-black">Members</h1>
         <div className="flex items-center gap-1">
-        <Link to="/owner/invitations?add=1" aria-label="Invite a member or trainer" title="Invite a member or trainer" className="grid size-12 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
-          <Plus size={24} weight="bold" aria-hidden="true" />
-        </Link>
         <RowMenu label="More member pages">
           {(close) => (
             <>
@@ -95,6 +92,9 @@ export default function MembersPage() {
             </>
           )}
         </RowMenu>
+        <Link to="/owner/invitations?add=1" aria-label="Invite a member or trainer" title="Invite a member or trainer" className="grid size-12 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
+          <Plus size={24} weight="bold" aria-hidden="true" />
+        </Link>
         </div>
       </div>
 

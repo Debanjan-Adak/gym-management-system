@@ -2,7 +2,7 @@ import { CsvIconAction } from '@/components/shared/ListToolbar'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
-import { StatTile } from '@/components/shared/StatTile'
+import { StatTile, TONE } from '@/components/shared/StatTile'
 import { downloadCsv } from '@/lib/csv'
 import { formatINR } from '@/lib/format'
 import { shortAgo, shortDate } from '@/lib/short'
@@ -39,6 +39,7 @@ function Accounts({ range, tab, open }: { range: Range; tab: Tab; open: (t: Tab)
       {isError && <p role="alert" className="mb-2 text-sm text-muted-foreground">Couldn't load the totals.</p>}
       <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
         <StatTile
+          className={TONE.accent}
           label="Revenue"
           value={revenue}
           fit={fit}
@@ -58,7 +59,7 @@ function Accounts({ range, tab, open }: { range: Range; tab: Tab; open: (t: Tab)
           label="Net"
           value={net}
           fit={fit}
-          className="col-span-2 lg:col-span-1"
+          className={`col-span-2 lg:col-span-1 ${TONE.paper}`}
           note={data ? (data.refunds > 0 ? `Revenue minus ${formatINR(data.refunds)} refunds and expenses` : 'Revenue minus expenses') : undefined}
         />
       </div>
@@ -161,8 +162,7 @@ export default function PaymentsPage() {
       {tab === 'members' && <Movement grain={period.kind === 'week' ? 'week' : 'month'} />}
 
       <section className="mt-8 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
-        <h2 className="text-lg font-extrabold">Profit by month</h2>
-        <p className="mb-3 text-xs text-[var(--text-faint)] lg:text-sm">Last 12 months. Net is collected minus refunds and expenses.</p>
+        <h2 className="mb-3 text-lg font-extrabold">Profit by month</h2>
         <ProfitChart />
       </section>
     </>
