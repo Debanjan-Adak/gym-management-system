@@ -10,7 +10,14 @@ type Month = NonNullable<ReturnType<typeof useFinanceMonthly>['data']>[number]
 
 const monthShort = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', timeZone: 'UTC' })
 const monthLong = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' })
-const compact = (v: number) => (Math.abs(v) >= 100_000 ? `₹${(v / 100_000).toFixed(1)}L` : Math.abs(v) >= 1000 ? `₹${Math.round(v / 1000)}k` : `₹${v}`)
+// Axis labels: one decimal below 10k and below 10L, so 1,500 reads ₹1.5k (not a rounded-up ₹2k); trailing .0 dropped.
+const trim = (n: number) => n.toFixed(1).replace(/\.0$/, '')
+const compact = (v: number) => {
+  const a = Math.abs(v)
+  if (a >= 100_000) return `₹${a >= 1_000_000 ? Math.round(v / 100_000) : trim(v / 100_000)}L`
+  if (a >= 1000) return `₹${a >= 10_000 ? Math.round(v / 1000) : trim(v / 1000)}k`
+  return `₹${Math.round(v)}`
+}
 const mean = (xs: number[]) => xs.reduce((s, x) => s + x, 0) / xs.length
 
 /** Least-squares slope of the values against their index: rupees per month. */
@@ -51,12 +58,13 @@ function stats(rows: Month[], thisMonth: string) {
   }
 }
 
+/** One figure under the chart: label, number, one short line. Fixed sizes, one line each, so boxes never reflow. */
 function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="rounded-[var(--radius-md)] bg-secondary p-3">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 font-dot text-2xl leading-none">{value}</p>
-      {note && <p className="mt-1 text-xs text-[var(--text-faint)]">{note}</p>}
+    <div className="min-w-0 rounded-[var(--radius-md)] bg-secondary p-3">
+      <p className="truncate text-[0.8125rem] text-muted-foreground">{label}</p>
+      <p className="mt-2 font-dot text-2xl leading-none">{value}</p>
+      {note && <p className="mt-2 truncate text-[0.8125rem] text-[var(--text-muted)]">{note}</p>}
     </div>
   )
 }
@@ -82,24 +90,30 @@ function TargetForm({ month, current }: { month: string; current: number | null 
   const failed = () => toast({ tone: 'info', title: "Couldn't save the target", body: 'Please try again.' })
   return (
     <form
-      className="mt-4 flex flex-wrap items-end gap-2"
+      className="mt-4 flex flex-col gap-2"
       onSubmit={(e) => {
         e.preventDefault()
         if (valid) save.mutate({ month, amount: n }, { onError: failed })
       }}
     >
-      <label className="flex min-w-40 flex-1 flex-col gap-2 text-sm text-muted-foreground">
-        Monthly target from {monthLong(month)} (₹)
-        <input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className="h-12 rounded-md border border-[var(--border-strong)] bg-background px-3 font-dot text-xl text-foreground" />
-      </label>
-      <button type="submit" disabled={!valid || save.isPending || n === current} className="h-12 rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground disabled:opacity-50">
-        {save.isPending ? 'Saving…' : 'Save target'}
-      </button>
-      {current !== null && (
-        <button type="button" disabled={save.isPending} onClick={() => save.mutate({ month, amount: null }, { onSuccess: () => setValue(''), onError: failed })} className="h-12 rounded-full border px-5 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50">
-          Remove
-        </button>
-      )}
+      <label htmlFor="target" className="text-[0.8125rem] text-muted-foreground">Monthly target, from {monthLong(month)}</label>
+      <div className="flex gap-2">
+        <div className="relative min-w-0 flex-1">
+          <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">₹</span>
+          <input id="target" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} placeholder="e.g. 200000" className="h-12 w-full rounded-md border border-[var(--border-strong)] bg-background pl-7 pr-3 text-base tabular-nums text-foreground placeholder:text-[var(--text-faint)]" />
+        </div>
+        {/* Save shows only once there is something new to save; no dimmed button sitting there. */}
+        {valid && n !== current && (
+          <button type="submit" disabled={save.isPending} className="h-12 shrink-0 rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground">
+            {save.isPending ? 'Saving…' : 'Save'}
+          </button>
+        )}
+        {current !== null && n === current && (
+          <button type="button" disabled={save.isPending} onClick={() => save.mutate({ month, amount: null }, { onSuccess: () => setValue(''), onError: failed })} className="h-12 shrink-0 rounded-full border px-5 text-sm font-medium">
+            Remove
+          </button>
+        )}
+      </div>
     </form>
   )
 }
@@ -130,7 +144,7 @@ export function ProfitChart({ months = 12 }: { months?: number }) {
     ? '–'
     : s.trend.pct === null
       ? `${s.trend.perMonth >= 0 ? '+' : '−'}${formatINR(Math.abs(Math.round(s.trend.perMonth)))}`
-      : `${s.trend.pct >= 0 ? '▲' : '▼'} ${Math.abs(s.trend.pct).toFixed(0)}%`
+      : `${s.trend.pct >= 0 ? '+' : '−'}${Math.abs(s.trend.pct).toFixed(0)}%`
 
   return (
     <div>
@@ -167,24 +181,15 @@ export function ProfitChart({ months = 12 }: { months?: number }) {
         <p className="py-10 text-center text-sm text-muted-foreground">No money in or out in the last {months} months</p>
       )}
 
-      <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
-        <Stat label="Average collected" value={s.avgCollected === null ? '–' : formatINR(Math.round(s.avgCollected))} note={s.months ? `Per month, ${s.months} full ${s.months === 1 ? 'month' : 'months'}` : 'Needs one full month'} />
-        <Stat label="Average net" value={s.avgNet === null ? '–' : formatINR(Math.round(s.avgNet))} note="Per month, after expenses" />
-        <Stat
-          label="Trend"
-          value={trendText}
-          note={
-            !s.trend
-              ? 'Needs two full months'
-              : `${s.trend.perMonth >= 0 ? '+' : '−'}${formatINR(Math.abs(Math.round(s.trend.perMonth)))} a month${s.trend.pct === null ? '' : ', last 3 months against the 3 before'}`
-          }
-        />
-        <Stat
-          label="Target this month"
-          value={s.attainment === null ? '–' : `${Math.round(s.attainment)}%`}
-          note={s.current?.target ? `${formatINR(s.current.collected)} of ${formatINR(s.current.target)}` : 'No target set'}
-        />
-      </div>
+      {/* Only the figures that exist yet: no boxes of dashes waiting for more months of data. */}
+      {(s.avgCollected !== null || s.trend || s.attainment !== null) && (
+        <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
+          {s.avgCollected !== null && <Stat label="Avg collected" value={formatINR(Math.round(s.avgCollected))} note="a month" />}
+          {s.avgNet !== null && <Stat label="Avg net" value={formatINR(Math.round(s.avgNet))} note="a month" />}
+          {s.trend && <Stat label="Trend" value={trendText} note={`${s.trend.perMonth >= 0 ? '+' : '−'}${formatINR(Math.abs(Math.round(s.trend.perMonth)))} a month`} />}
+          {s.attainment !== null && <Stat label="Target" value={`${Math.round(s.attainment)}%`} note={`${formatINR(s.current?.collected ?? 0)} of ${formatINR(s.current?.target ?? 0)}`} />}
+        </div>
+      )}
 
       <TargetForm key={String(s.current?.target ?? '')} month={thisMonth} current={s.current?.target ?? null} />
 

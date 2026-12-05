@@ -7,6 +7,11 @@
 
 /* Map tokens to shadcn/Tailwind names so components follow the tokens. */
 @theme inline {
+  /* Small text one step up for an older owner on a phone: 13px and 15px instead of Tailwind's 12px and 14px. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.375rem;
   --font-sans: var(--font-body);
   --font-heading: var(--font-display);
   --color-background: var(--bg);
@@ -138,7 +143,7 @@ li:has(> .row-link:active) { background-color: color-mix(in srgb, var(--text) 8%
   .tile-grid > :is(.tile, .tile-hero, :has(> .tile)):not(:has(.tile-more, .tile-panel)):not([data-still]):hover:active, .strip-tile:hover:active { transform: scale(1.005); }
 }
 /* Extra detail in a widened tile: hidden at rest (and on phones, which never widen), fades in once there is room. */
-.tile-more { display: inline-grid; grid-template-columns: 0fr; opacity: 0; vertical-align: middle; transition: grid-template-columns 450ms cubic-bezier(0.16, 1, 0.3, 1), opacity 220ms var(--ease); }
+.tile-more { display: inline-grid; overflow: hidden; grid-template-columns: 0fr; opacity: 0; vertical-align: middle; transition: grid-template-columns 450ms cubic-bezier(0.16, 1, 0.3, 1), opacity 220ms var(--ease); }
 .tile-more > * { min-width: 0; overflow: hidden; }
 /* At rest its one column is 0fr, so it takes no room and never crowds the label. It opens (to 1fr) as the column widens. */
 [data-grown] .tile-more { grid-template-columns: 1fr; opacity: 1; transition: grid-template-columns 450ms cubic-bezier(0.16, 1, 0.3, 1), opacity 220ms var(--ease) 150ms; }
@@ -294,6 +299,9 @@ li:has(> .row-link:active) { background-color: color-mix(in srgb, var(--text) 8%
 /* At list-row size (text-lg, 18px) the digits stay dotted, but anything smaller than that, like the unit words, is
    too fine for older eyes as dots: it switches to the body font. */
 .dot-num.text-lg .unit, .dot-num.text-base .unit, .dot-num.text-sm .unit { font-family: var(--font-body); font-weight: 600; font-size: 0.7em; }
+/* Same for the unit after a small dot number in a list row ("1 day"): 0.4em of 24px is 10px of dots, unreadable.
+   Body font at 0.6em (about 14px) instead. */
+.dot-num:is(.text-lg, .text-xl, .text-2xl, .text-3xl) .fig-unit { font-family: var(--font-body); font-weight: 600; font-size: 0.6em; opacity: 0.85; }
 /* A missing value ("–") in a dot-number slot: plain muted type, because the dot font draws a dash as a row of dots that looks like a loader. */
 .dot-num .missing { font-family: var(--font-body); font-weight: 400; color: var(--text-faint); }
 /* The unit after a big number ("days left", "pm", "/ 30"): same dot font, 0.4 of the number, one gap. Figure counts its width. */

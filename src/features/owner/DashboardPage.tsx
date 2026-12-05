@@ -22,7 +22,7 @@ const n = (v: number | null) => (v === null ? dash : String(v))
 
 /** The extra line a tile shows while it is widened under the pointer (see lib/hover-grid.ts and .tile-more). */
 function More({ children }: { children: ReactNode }) {
-  return <span className="tile-more whitespace-nowrap text-sm font-semibold"><span>{children}</span></span>
+  return <span className="tile-more whitespace-nowrap text-[0.875rem] font-semibold"><span>{children}</span></span>
 }
 
 const LABEL: Record<Grain, (d: Date) => string> = {
@@ -52,7 +52,7 @@ function MiniLine({ points, grain }: { points: { bucket: string; net: number }[]
         <polyline points={line} fill="none" stroke="currentColor" strokeOpacity={0.45} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
         <circle cx={x(last)} cy={y(points[last].net)} r={3.5} fill="currentColor" vectorEffect="non-scaling-stroke" />
       </svg>
-      <div className="mt-1.5 grid text-center text-[11px] leading-none" style={{ gridTemplateColumns: `repeat(${points.length}, minmax(0, 1fr))` }}>
+      <div className="mt-1.5 grid text-center text-xs leading-none" style={{ gridTemplateColumns: `repeat(${points.length}, minmax(0, 1fr))` }}>
         {points.map((p, i) => (
           <span key={p.bucket} className={`truncate ${i === last ? 'font-extrabold' : 'opacity-70'}`}>{LABEL[grain](new Date(`${p.bucket.slice(0, 10)}T00:00:00Z`))}</span>
         ))}
@@ -137,7 +137,8 @@ function RevenueTile() {
   const value = isPending || isError || !row ? dash : formatINR(Number(row.revenue) - repairs)
 
   // The whole tile opens Payments; the period dropdown sits above that link (a sibling, not nested inside it).
-  const note = `${PERIOD_NOTE[grain]}${repairs > 0 ? `, ${formatINR(Number(row?.revenue ?? 0))} collected, ${formatINR(repairs)} expenses` : ''}`
+  // Short enough for one line on a phone: the period, and expenses when there were any.
+  const note = `${PERIOD_NOTE[grain]}${repairs > 0 ? ` · ${formatINR(repairs)} expenses` : ''}`
   return (
     <section className="relative [&>.tile]:h-full">
       <Link to="/owner/payments" aria-label={`Revenue ${PERIOD_NOTE[grain].toLowerCase()}: ${value}. Open payments`} className="absolute inset-0 rounded-[var(--radius-lg)]" />

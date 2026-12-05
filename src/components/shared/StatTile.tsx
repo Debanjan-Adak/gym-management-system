@@ -8,8 +8,10 @@ import { Figure } from './Figure'
  * first line sits on one 24px row. Same padding, radius and border everywhere, so tiles line up across pages.
  */
 export const TILE = 'tile flex flex-col rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5'
-export const TILE_LABEL = 'flex h-6 items-center text-sm font-extrabold leading-none lg:text-base'
-export const TILE_NOTE = 'text-sm text-[var(--text-muted)]'
+// Text inside tiles has fixed sizes (not the app-wide text-sm/text-xs, which were raised): a tile never reflows.
+export const TILE_LABEL = 'flex h-6 min-w-0 items-center truncate text-[0.875rem] font-extrabold leading-none lg:text-[1rem]'
+// One line, cut short if it has to be: secondary info gives way before the tile changes shape.
+export const TILE_NOTE = 'truncate text-[0.875rem] text-[var(--text-muted)]'
 /** Add to any tile while its data loads: the whole tile becomes one placeholder. */
 export const TILE_LOADING = 'skeleton tile-loading'
 /** Tile colours: the member home's shades only, each with one job, used the same way on every page.
@@ -32,7 +34,7 @@ export const TONE = {
 } as const
 
 export function TileFoot({ children }: { children?: ReactNode }) {
-  return <div className="mt-2 h-12 [&>p:first-child]:flex [&>p:first-child]:min-h-6 [&>p:first-child]:items-center [&>p:first-child]:leading-snug">{children}</div>
+  return <div className="mt-2 h-12 [&>p:first-child]:leading-6">{children}</div>
 }
 
 export function StatTile({

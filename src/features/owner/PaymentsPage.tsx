@@ -45,7 +45,7 @@ function Accounts({ range, tab, open }: { range: Range; tab: Tab; open: (t: Tab)
           fit={fit}
           open={tab === 'payments'}
           onOpen={() => open('payments')}
-          note={data ? `${data.payments} ${data.payments === 1 ? 'payment' : 'payments'} · tap to see` : undefined}
+          note={data ? `${data.payments} ${data.payments === 1 ? 'payment' : 'payments'}` : undefined}
         />
         <StatTile
           className={TONE.accent}
@@ -54,7 +54,7 @@ function Accounts({ range, tab, open }: { range: Range; tab: Tab; open: (t: Tab)
           fit={fit}
           open={tab === 'expenses'}
           onOpen={() => open('expenses')}
-          note={data ? `Equipment ${formatINR(data.equipment)} · Other ${formatINR(data.other)}` : undefined}
+          note={data ? (data.equipment + data.other === 0 ? 'None yet' : data.equipment >= data.other ? `Mostly equipment` : `Mostly other`) : undefined}
         />
         <StatTile
           label="Net"

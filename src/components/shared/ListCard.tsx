@@ -192,7 +192,7 @@ export function CompactRow({ avatar, title, tag, meta, value, to, below }: {
 /** A small tag next to a row's name ("Inside", "Auto-closed", "Rejected"). One style everywhere. */
 export function RowTag({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'good' | 'warn' }) {
   const t = tone === 'good' ? 'bg-[var(--success)] text-black' : tone === 'warn' ? 'bg-tile-sand text-tile-sand-fg' : 'bg-secondary text-muted-foreground'
-  return <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium leading-4 ${t}`}>{children}</span>
+  return <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold leading-4 ${t}`}>{children}</span>
 }
 
 /** Summary of a list as label/value pairs (big dot numbers): 2 columns on phones, one row on wide screens. Replaces run-on sentences. */

@@ -21,7 +21,7 @@ export function FilterTabs<T extends string>({
             role="tab"
             aria-selected={on}
             onClick={() => onChange(t.id)}
-            className={`flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-3 text-sm font-medium transition-colors sm:flex-none sm:px-4 ${on ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground'}`}
+            className={`flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-2 text-sm font-medium transition-colors sm:flex-none sm:gap-2 sm:px-4 ${on ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground'}`}
           >
             <span className="truncate">{t.label}</span>
             {t.count !== undefined && <span className="tabular-nums leading-none">{t.count}</span>}

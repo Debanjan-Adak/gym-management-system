@@ -34,7 +34,7 @@ function reminder(r: Row) {
 
 /** Days left as the row's figure: the dot font, warm when it is today or tomorrow. */
 function DaysLeft({ n }: { n: number }) {
-  if (n === 0) return <span className="rounded-full bg-[var(--occ-full-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--occ-fg)]">Today</span>
+  if (n === 0) return <span className="rounded-full bg-[var(--occ-full-bg)] px-3 py-1 text-sm font-semibold text-[var(--occ-fg)]">Today</span>
   return (
     <span className={`dot-num whitespace-nowrap text-2xl ${n <= 1 ? 'text-[var(--occ-high-bg)]' : ''}`}>
       {n}<span className="fig-unit">{n === 1 ? 'day' : 'days'}</span>
