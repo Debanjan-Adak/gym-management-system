@@ -52,7 +52,7 @@ export function TrainerHome() {
     <>
       <h1 className="mb-4 text-4xl font-black">Home</h1>
       <AddMemberButton to="/trainer/invitations?add=1" />
-      <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
+      <div className="tile-grid mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
         <StatTile to="/trainer/clients" label="Clients" value={clients.data ? String(clients.data.length) : '–'} note="Active" className={TONE.paper} />
         <StatTile to="/trainer/schedule" label="Today" value={appts.data ? String(today.length) : '–'} note="Sessions booked" className={TONE.success} />
         <StatTile to="/trainer/workouts" label="Drafts" value={workouts.data ? String(drafts) : '–'} note="Workouts not sent yet" className={`col-span-2 lg:col-span-1 ${drafts > 0 ? TONE.accent : ''}`} />

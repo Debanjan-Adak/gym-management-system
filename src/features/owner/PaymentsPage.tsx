@@ -37,7 +37,7 @@ function Accounts({ range, tab, open }: { range: Range; tab: Tab; open: (t: Tab)
   return (
     <>
       {isError && <p role="alert" className="mb-2 text-sm text-muted-foreground">Couldn't load the totals.</p>}
-      <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
+      <div className="tile-grid mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
         <StatTile
           className={TONE.success}
           label="Revenue"

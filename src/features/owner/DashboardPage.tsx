@@ -1,5 +1,5 @@
 import { ArrowUp, Barbell, WhatsappLogo } from '@phosphor-icons/react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Dropdown } from '@/components/shared/Dropdown'
 import { Block } from '@/components/shared/Skeleton'
@@ -20,10 +20,17 @@ import { UtilizationChart } from './UtilizationChart'
 const dash = '–'
 const n = (v: number | null) => (v === null ? dash : String(v))
 
-/** The live count as a level-colored tile (like the member app); plain when no capacity is set. */
-function OccupancyStat({ count, capacity, loading }: { count: number | null; capacity: number | null; loading?: boolean }) {
+/** The extra line a tile shows while it is widened under the pointer (see lib/hover-grid.ts and .tile-more). */
+function More({ children }: { children: ReactNode }) {
+  return <span className="tile-more whitespace-nowrap text-sm font-semibold">{children}</span>
+}
+
+/** The live count as a level-colored tile (like the member app); plain when no capacity is set.
+ *  Widened under the pointer, it also says how many said they are coming today. */
+function OccupancyStat({ count, capacity, loading, planned }: { count: number | null; capacity: number | null; loading?: boolean; planned?: number }) {
+  const coming = planned === undefined ? null : <More>{planned} coming today</More>
   if (loading || count === null || !capacity) {
-    return <StatTile to="/owner/attendance" label="In the gym now" value={count === null ? dash : String(count)} note={loading ? '' : capacity ? `Capacity ${capacity}` : 'Capacity not set'} loading={loading} />
+    return <StatTile to="/owner/attendance" label="In the gym now" value={count === null ? dash : String(count)} note={loading ? '' : capacity ? `Capacity ${capacity}` : 'Capacity not set'} loading={loading} aside={coming} />
   }
   const level = occupancyLevel(count, capacity)
   return (
@@ -33,7 +40,10 @@ function OccupancyStat({ count, capacity, loading }: { count: number | null; cap
       className="tile flex flex-col rounded-[var(--radius-lg)] p-4 text-[var(--occ-fg)] lg:p-5"
       style={{ backgroundColor: levelFill(level.key) }}
     >
-      <p className={`${TILE_LABEL} opacity-90`}>In the gym now</p>
+      <div className="flex h-6 items-center justify-between gap-2">
+        <p className={`${TILE_LABEL} opacity-90`}>In the gym now</p>
+        {coming}
+      </div>
       <Figure value={String(count)} unit={`/${capacity}`} />
       <TileFoot>
         <p className="font-dot text-xl leading-none lg:text-2xl">{level.label}</p>
@@ -80,9 +90,11 @@ function RevenueTile() {
 function ActiveMembersTile({ value, loading }: { value: number | null; loading?: boolean }) {
   const movement = useMovement('month', 1)
   const added = movement.data?.[0]?.new_members ?? 0
+  const total = useMemberCounts().data?.total
   return (
     <StatTile
       to="/owner/members" label="Active members" value={value === null ? dash : String(value)} loading={loading} className={TONE.paper}
+      aside={total === undefined ? undefined : <More>{total} in all</More>}
       note={loading ? '' : <span className="inline-flex items-center gap-1 font-semibold">{added > 0 ? <><ArrowUp size={14} weight="bold" aria-hidden="true" />{added} new this month</> : 'None new this month'}</span>}
     />
   )
@@ -216,9 +228,9 @@ export default function OwnerDashboardPage() {
 
       {/* The real grid renders at once; each tile shows its own skeleton until its data arrives, so nothing jumps. */}
       {(
-        <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4" aria-busy={overview.isPending}>
+        <div className="tile-grid grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4" aria-busy={overview.isPending}>
           <div className="row-start-1 [&>a]:h-full [&>div]:h-full">
-            <OccupancyStat count={o?.occupancy ?? null} capacity={o?.capacity ?? null} loading={overview.isPending} />
+            <OccupancyStat count={o?.occupancy ?? null} capacity={o?.capacity ?? null} loading={overview.isPending} planned={planned} />
           </div>
           <div className="col-span-2 row-start-2 lg:col-span-2 lg:col-start-2 lg:row-start-1 [&>section]:h-full">
             <RevenueTile />
@@ -227,7 +239,7 @@ export default function OwnerDashboardPage() {
             <ActiveMembersTile value={o?.activeSubs ?? null} loading={overview.isPending} />
           </div>
 
-          <section className="relative col-span-2 row-start-3 rounded-[var(--radius-lg)] border bg-card p-4 lg:col-span-3 lg:row-span-2 lg:row-start-2 lg:p-5">
+          <section data-still className="relative col-span-2 row-start-3 rounded-[var(--radius-lg)] border bg-card p-4 lg:col-span-3 lg:row-span-2 lg:row-start-2 lg:p-5">
             <Link to="/owner/attendance" aria-label="Busy hours. Open attendance" className="absolute inset-0 z-10 rounded-[var(--radius-lg)]" />
             <h2 className={`${TILE_LABEL} mb-3`}>Busy hours</h2>
             <UtilizationChart />

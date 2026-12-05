@@ -4,6 +4,9 @@ import { createRoot } from 'react-dom/client'
 import App from './App.tsx'
 import './index.css'
 import { queryClient } from './lib/query-client'
+import { installHoverGrid } from './lib/hover-grid'
+
+installHoverGrid()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

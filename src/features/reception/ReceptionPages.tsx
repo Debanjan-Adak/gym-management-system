@@ -44,7 +44,7 @@ export function DeskPage() {
         <p role="alert" className="text-sm">Couldn&apos;t load the desk. <button onClick={() => desk.refetch()} className="underline">Try again</button></p>
       ) : (
         <>
-          <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
+          <div className="tile-grid mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
             <StatTile label="In the gym now" value={desk.data.occupancy === null ? '–' : String(desk.data.occupancy)} note="Live count" className={TONE.success} />
             {/* Colour only when there is something to act on: sand for plans ending, the level orange for requests waiting. */}
             <StatTile to="/reception/members" label="Ending soon" value={String(desk.data.ending.length)} note="Plans ending in 7 days" className={desk.data.ending.length > 0 ? TONE.sand : ''} />
