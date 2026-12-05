@@ -39,7 +39,7 @@ function Accounts({ range, tab, open }: { range: Range; tab: Tab; open: (t: Tab)
       {isError && <p role="alert" className="mb-2 text-sm text-muted-foreground">Couldn't load the totals.</p>}
       <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
         <StatTile
-          className={TONE.accent}
+          className={TONE.success}
           label="Revenue"
           value={revenue}
           fit={fit}
@@ -48,6 +48,7 @@ function Accounts({ range, tab, open }: { range: Range; tab: Tab; open: (t: Tab)
           note={data ? `${data.payments} ${data.payments === 1 ? 'payment' : 'payments'} · tap to see` : undefined}
         />
         <StatTile
+          className={TONE.accent}
           label="Expenses"
           value={expenses}
           fit={fit}

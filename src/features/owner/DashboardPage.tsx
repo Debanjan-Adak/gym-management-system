@@ -89,20 +89,18 @@ function ActiveMembersTile({ value, loading }: { value: number | null; loading?:
 }
 
 function EquipmentTile({ open, loading }: { open: number | null; loading?: boolean }) {
-  // A dark tile, so it never sits orange-on-red beside Open complaints. The equipment orange lives in the barbell and
-  // the badge, and only when something is broken.
   const broken = open !== null && open > 0
   return (
-    <Link to="/owner/equipment" aria-busy={loading} className={`${TILE} ${loading ? TILE_LOADING : ''} relative`}>
+    <Link to="/owner/equipment" aria-busy={loading} className={`${TILE} ${TONE.yellow} ${loading ? TILE_LOADING : ''} relative`}>
       <p className={TILE_LABEL}>Equipment</p>
       {broken && (
-        <span className="absolute right-4 top-4 grid size-6 place-items-center rounded-full bg-[var(--occ-high-bg)] text-sm font-bold text-[var(--occ-fg)]" aria-label={`${open} open issues`}>!</span>
+        <span className="absolute right-4 top-4 grid size-6 place-items-center rounded-full bg-black text-sm font-bold text-white" aria-label={`${open} open issues`}>!</span>
       )}
-      <div className={`mt-auto flex h-[5.5rem] items-end pt-4 lg:h-[7rem] ${broken ? 'text-[var(--occ-high)]' : ''}`}>
+      <div className="mt-auto flex h-[5.5rem] items-end pt-4 lg:h-[7rem]">
         <Barbell size={64} weight={broken ? 'fill' : 'regular'} aria-hidden="true" />
       </div>
       <TileFoot>
-        <p className={`${TILE_NOTE} ${broken ? 'font-semibold text-[var(--occ-high)]!' : ''}`}>{loading ? '' : open === null ? 'Could not load' : open === 0 ? 'No open issues' : `${open} open ${open === 1 ? 'issue' : 'issues'}`}</p>
+        <p className={`${TILE_NOTE} ${broken ? 'font-semibold' : ''}`}>{loading ? '' : open === null ? 'Could not load' : open === 0 ? 'No open issues' : `${open} open ${open === 1 ? 'issue' : 'issues'}`}</p>
       </TileFoot>
     </Link>
   )

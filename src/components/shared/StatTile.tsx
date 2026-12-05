@@ -14,10 +14,11 @@ export const TILE_NOTE = 'text-sm text-[var(--text-muted)]'
 export const TILE_LOADING = 'skeleton tile-loading'
 /** Tile colours: the member home's shades only, each with one job, used the same way on every page.
  *  paper   = people (active members, clients, summary strips)
- *  accent  = revenue (the member home's orange, owner pick), and anything that needs you now (complaints,
- *            requests to review, drafts) only while there is something to do
+ *  success = Payments revenue (owner pick), live or coming (coming today, sessions today)
+ *  accent  = Overview net revenue and Payments expenses (owner picks), and anything that needs you now
+ *            (requests to review, drafts) only while there is something to do
+ *  yellow  = equipment (the louder yellow, owner pick)
  *  sand    = renewals (plans ending)
- *  success = live or coming (coming today, sessions today)
  *  red     = open complaints (the busy tile's "full" red), only when there are any
  *  The busy level keeps its own fills. Everything else is a dark tile. Text on a fill uses that fill's own pair. */
 const FILLED = 'border-transparent [&_p]:text-current [&_p_span]:text-current hover:brightness-105 [--skeleton-glint:rgb(255_255_255/0.4)]'
@@ -27,6 +28,7 @@ export const TONE = {
   success: `${FILLED} bg-[var(--occ-low-bg)]! text-[var(--occ-fg)]`,
   accent: `${FILLED} bg-accent! text-accent-foreground`,
   red: `${FILLED} bg-[var(--occ-full-bg)]! text-[var(--occ-fg)]`,
+  yellow: `${FILLED} bg-[var(--occ-mid-bg)]! text-[var(--occ-fg)]`,
 } as const
 
 export function TileFoot({ children }: { children?: ReactNode }) {
