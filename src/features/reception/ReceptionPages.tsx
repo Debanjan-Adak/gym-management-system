@@ -1,4 +1,5 @@
 import { StatGridSkeleton } from '@/components/shared/Skeleton'
+import { ProfileFacts } from '@/features/staff/ProfileFacts'
 import { AddMemberButton } from '@/components/shared/AddMemberButton'
 import { ChatText, ClockCountdown, CurrencyInr, Notepad, QrCode, MagnifyingGlass, Megaphone, Plus, SignOut, SlidersHorizontal } from '@phosphor-icons/react'
 import { useDeferredValue, useState } from 'react'
@@ -48,9 +49,9 @@ export function DeskPage() {
         <>
           <div className="tile-grid mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
             <StatTile label="In the gym now" value={desk.data.occupancy === null ? '–' : String(desk.data.occupancy)} note="Live count" className={TONE.success} />
-            {/* Colour only when there is something to act on: sand for plans ending, the level orange for requests waiting. */}
-            <StatTile to="/reception/members" label="Ending soon" value={String(desk.data.ending.length)} note="Next 7 days" className={TONE.paper} />
-            <StatTile to="/reception/registrations" label="To review" value={desk.data.pendingRegs === null ? '–' : String(desk.data.pendingRegs)} note="New members" className={`col-span-2 lg:col-span-1 ${desk.data.pendingRegs ? TONE.accent : ''}`} />
+            {/* Green: live. Orange: requests to review. White: plans ending (owner rule). */}
+            <StatTile to="/reception/registrations" label="To review" value={desk.data.pendingRegs === null ? '–' : String(desk.data.pendingRegs)} note="New members" className={TONE.accent} />
+            <StatTile to="/reception/members" label="Ending soon" value={String(desk.data.ending.length)} note="Next 7 days" className={`col-span-2 lg:col-span-1 ${TONE.paper}`} />
           </div>
           {/* PC: who is inside and who is ending side by side. */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
@@ -197,6 +198,7 @@ export function ReceptionMemberPage() {
   const { id } = useParams()
   const directory = useMemberDirectory()
   const me = directory.data?.find((m) => m.user_id === id)
+  const [tab, setTab] = useState<'profile' | 'money'>('profile')
   return (
     <>
       <h1 className="text-4xl font-black">{me?.full_name ?? me?.email ?? 'Member'}</h1>
@@ -205,11 +207,21 @@ export function ReceptionMemberPage() {
         {me?.email}
       </p>
       {me && <div className="mb-4"><ContactButtons phone={me.phone} /></div>}
-      {me && <MemberDetailsPanel memberId={me.user_id} details={{ fullName: me.full_name, phone: me.phone, dob: me.date_of_birth, avatarPath: me.avatar_path }} />}
-      {id && <MembershipPanel memberId={id} />}
-      {id && <TrainerPanel memberId={id} />}
-      {id && <InvoicesPanel memberId={id} printBase="/reception/invoices" />}
-      {id && <div className="mt-4"><PaymentsPanel memberId={id} canVerify={false} /></div>}
+      {/* The member at a glance (same tiles as the owner's page), then one topic at a time. */}
+      {me && <ProfileFacts member={me} onOpen={(t) => setTab(t === 'money' ? 'money' : 'profile')} />}
+      <div className="mb-4"><FilterTabs label="Member sections" value={tab} onChange={setTab} tabs={[{ id: 'profile', label: 'Profile' }, { id: 'money', label: 'Money' }]} /></div>
+      {tab === 'profile' && (
+        <div className="grid gap-4 lg:grid-cols-2 lg:items-start [&>*]:min-w-0">
+          <div>{me && <MemberDetailsPanel memberId={me.user_id} details={{ fullName: me.full_name, phone: me.phone, dob: me.date_of_birth, avatarPath: me.avatar_path }} />}</div>
+          <div>{id && <MembershipPanel memberId={id} />}{id && <TrainerPanel memberId={id} />}</div>
+        </div>
+      )}
+      {tab === 'money' && id && (
+        <div className="grid gap-4 lg:grid-cols-2 lg:items-start [&>*]:min-w-0">
+          <div><InvoicesPanel memberId={id} printBase="/reception/invoices" /></div>
+          <div><PaymentsPanel memberId={id} canVerify={false} /></div>
+        </div>
+      )}
     </>
   )
 }

@@ -12,7 +12,7 @@ import { actionError } from './staff-api'
 
 // Which trainer a member trains with. The front desk and the owner assign and end trainers here.
 
-function useStaffTrainers() {
+export function useStaffTrainers() {
   return useQuery({
     queryKey: ['staff', 'trainers'],
     queryFn: async () => {
@@ -23,7 +23,7 @@ function useStaffTrainers() {
   })
 }
 
-function useMemberTrainers(memberId: string) {
+export function useMemberTrainers(memberId: string) {
   return useQuery({
     queryKey: ['staff', 'member-trainers', memberId],
     queryFn: async () => {

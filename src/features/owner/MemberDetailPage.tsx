@@ -12,6 +12,7 @@ import { InvoicesPanel } from '../staff/InvoicesPanel'
 import { TrainerPanel } from '../staff/TrainerPanel'
 import { ContactButtons } from '../staff/comms/ContactButtons'
 import { MemberDetailsPanel } from '../staff/MemberDetailsPanel'
+import { ProfileFacts } from '../staff/ProfileFacts'
 import { classLabel, useMemberDirectory } from '../staff/members-api'
 import { MemberAdminMenu, MemberAdminPanel, MemberGroupChips, useMemberAdmin } from './MemberAdmin'
 import { useMemberRecent, useMemberSessions } from './people-api'
@@ -69,6 +70,7 @@ export default function MemberDetailPage() {
 
       {person && <div className="mb-4"><ContactButtons phone={person.phone} /></div>}
       {person && <MemberAdminPanel a={admin} />}
+      {person && <ProfileFacts member={person} onOpen={setTab} />}
 
       <div className="sticky top-0 z-10 -mx-4 mb-4 bg-background px-4 py-2 lg:static lg:mx-0 lg:px-0">
         <FilterTabs label="Member sections" tabs={[...TABS]} value={tab} onChange={setTab} />

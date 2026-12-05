@@ -75,6 +75,13 @@ export default function InvitationsPage() {
         <section role="status" className="mb-4 rounded-[var(--radius-lg)] bg-tile-paper p-5 text-tile-paper-fg">
           <p className="font-semibold">Link for {link.name}</p>
           <p className="mt-1 text-sm">Shown once. They scan the code or open the link and fill in their own details.</p>
+          {/* Running on this computer only (no VITE_APP_URL): a phone cannot open a localhost link. Say so instead of
+              handing out a QR code that fails. */}
+          {/^https?:\/\/(localhost|127\.0\.0\.1)/.test(appUrl) && (
+            <p role="alert" className="mt-2 rounded-md bg-black/10 p-2 text-sm font-semibold">
+              This link only opens on this computer. Set VITE_APP_URL to the app's real address so phones can open it.
+            </p>
+          )}
           <div className="mt-3 flex justify-center rounded-md bg-white p-3">
             <QRCodeSVG value={link.url} size={176} />
           </div>
