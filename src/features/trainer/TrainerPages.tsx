@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { primaryBtn } from '@/components/shared/Field'
 import { DotUnits } from '@/components/shared/Figure'
-import { StatTile } from '@/components/shared/StatTile'
+import { StatTile, TONE } from '@/components/shared/StatTile'
+import { AddMemberButton } from '@/components/shared/AddMemberButton'
 import { Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { AddAction } from '@/components/shared/ListToolbar'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
@@ -50,9 +51,10 @@ export function TrainerHome() {
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Home</h1>
+      <AddMemberButton to="/trainer/invitations?add=1" />
       <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
-        <StatTile to="/trainer/clients" label="Clients" value={clients.data ? String(clients.data.length) : '–'} note="Active" />
-        <StatTile to="/trainer/schedule" label="Today" value={appts.data ? String(today.length) : '–'} note="Sessions booked" />
+        <StatTile to="/trainer/clients" label="Clients" value={clients.data ? String(clients.data.length) : '–'} note="Active" className={TONE.green} />
+        <StatTile to="/trainer/schedule" label="Today" value={appts.data ? String(today.length) : '–'} note="Sessions booked" className={TONE.blue} />
         <StatTile to="/trainer/workouts" label="Drafts" value={workouts.data ? String(drafts) : '–'} note="Workouts not sent yet" className="col-span-2 lg:col-span-1" />
       </div>
       <ListCard title="Today's sessions" empty={today.length === 0 ? 'Nothing booked today' : undefined}>

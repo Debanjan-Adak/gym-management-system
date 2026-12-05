@@ -1,5 +1,6 @@
 import { CsvButton } from '@/components/shared/ListToolbar'
 import type { ReactNode } from 'react'
+import { Pager, usePaged } from '@/components/shared/ListCard'
 import { downloadCsv } from '@/lib/csv'
 
 export type Column<T> = { key: string; label: string; csv: (r: T) => string | number | null | undefined; show?: (r: T) => ReactNode; num?: boolean }
@@ -14,7 +15,9 @@ export function ExportButton({ onClick, disabled }: { onClick: () => void; disab
 export function ReportTable<T>({ title, columns, rows, filename, empty = 'Nothing in this range', limit }: {
   title?: string; columns: Column<T>[]; rows: T[]; filename: string; empty?: string; limit?: number
 }) {
-  const shown = limit ? rows.slice(0, limit) : rows
+  // A fixed "top N" keeps its slice; a full report is split into pages (the CSV still has every row).
+  const paged = usePaged(rows)
+  const shown = limit ? rows.slice(0, limit) : paged.rows
   return (
     <div className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -62,6 +65,7 @@ export function ReportTable<T>({ title, columns, rows, filename, empty = 'Nothin
             </tbody>
           </table>
           </div>
+          {!limit && <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />}
           {limit && rows.length > limit && <p className="mt-2 text-xs text-[var(--text-faint)]">Showing {limit} of {rows.length}. The CSV has all of them.</p>}
         </>
       )}

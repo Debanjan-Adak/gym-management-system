@@ -66,6 +66,65 @@
   button, [role='button'] {
     min-height: var(--tap);
   }
+  /* Anything that can be clicked shows the hand cursor; a disabled button shows it can't be. */
+  button, a[href], [role='button'], [role='tab'], [role='option'], [role='menuitem'], [role='switch'], [role='combobox'],
+  summary, select, label[for], label:has(> input[type='checkbox']), label:has(> input[type='radio']), input[type='checkbox'], input[type='radio'] {
+    cursor: pointer;
+  }
+  button:disabled, [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+  /* Buttons read as buttons: outlines use the strong border (a colour utility still wins), every button eases its colour,
+     brightens under the pointer and dips when pressed. Utilities that set their own background, border or transition win. */
+  button {
+    border-color: var(--border-strong);
+    transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease), filter var(--dur) var(--ease), transform var(--dur) var(--ease);
+  }
+  @media (hover: hover) {
+    button:not(:disabled):hover {
+      background-color: color-mix(in srgb, var(--text) 8%, transparent);
+      filter: brightness(1.12);
+    }
+  }
+  button:not(:disabled):active {
+    transform: scale(0.97);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    button:not(:disabled):active { transform: none; }
+  }
+}
+
+/* Hover feedback, one language everywhere: the thing you can open answers the pointer.
+   Tiles: the thin border lights up (colour tiles brighten instead). List rows: a soft shade and the avatar ring turns
+   accent. Both dip slightly when pressed. Colour changes stay under reduced motion; the dip goes.
+   In the components layer, so a utility on the element (a colour tile's own border or fill) still wins. */
+@layer components {
+a.tile, button.tile, li:has(> .row-link), .row-link, .row-link .avatar {
+  transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease), filter var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+/* The shade sits on the row's <li>: rows use content-visibility, which would clip a shade that overhangs the link. */
+li:has(> .row-link) { margin-inline: -0.5rem; padding-inline: 0.5rem; border-radius: var(--radius-md); }
+@media (hover: hover) {
+  a.tile:hover, button.tile:hover { border-color: var(--text-muted); }
+  li:has(> .row-link:hover) { background-color: color-mix(in srgb, var(--text) 6%, transparent); }
+  .row-link:hover .avatar { border-color: var(--accent); }
+}
+a.tile:active, button.tile:active, .row-link:active { transform: scale(0.985); }
+/* A loading tile is one placeholder the size and shape of the whole tile (with the sweep from .skeleton), not a
+   tile with a grey number in it. Its own fill and border step aside; its content keeps the size but is not drawn. */
+.tile-loading { background-color: var(--surface-2) !important; border-color: transparent !important; pointer-events: none; }
+.tile-loading > * { visibility: hidden; }
+/* A new page of a list fades in. */
+.page-in { animation: page-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes page-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  a.tile:active, button.tile:active, .row-link:active { transform: none; }
+  .page-in { animation-name: page-fade; }
+  @keyframes page-fade { from { opacity: 0; } to { opacity: 1; } }
+}
+}
+
+@layer base {
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: 0.01ms !important;

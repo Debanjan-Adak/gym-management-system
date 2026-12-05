@@ -405,7 +405,6 @@ function Linked() {
   const revoke = useRevokeMapping()
   const [adding, setAdding] = useState(false)
   const [q, setQ] = useState('')
-  const [limit, setLimit] = useState(100)
   const active = useMemo(() => (mappings.data ?? []).filter((m) => m.is_active), [mappings.data])
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase()
@@ -433,7 +432,7 @@ function Linked() {
         }
         empty={active.length === 0 ? 'No fingerprints linked yet' : shown.length === 0 ? 'No match' : undefined}
       >
-        {shown.slice(0, limit).map((m) => {
+        {shown.map((m) => {
           const name = m.member_name ?? m.member_email ?? 'Member'
           return (
             <ListRow key={m.id} className="!py-2">
@@ -451,9 +450,6 @@ function Linked() {
           )
         })}
       </ListCard>
-      {shown.length > limit && (
-        <button type="button" onClick={() => setLimit((l) => l + 100)} className="h-12 w-full rounded-full border border-[var(--border-strong)] text-sm font-medium">Load more</button>
-      )}
     </div>
   )
 }

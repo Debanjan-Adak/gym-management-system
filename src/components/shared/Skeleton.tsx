@@ -56,15 +56,10 @@ export function ListSkeleton({ rows = 4, label = 'Loading', header = false }: { 
   )
 }
 
-/** One stat tile in outline, built on the real tile: 24px label row, number zone at the bottom, 48px footer. */
+/** One stat tile while loading: a single block the size of the tile. */
 export function StatTileSkeleton({ i = 0, className = '' }: { i?: number; className?: string }) {
-  return (
-    <div aria-hidden="true" className={`tile flex flex-col rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5 ${className}`}>
-      <div className="flex h-6 items-center"><Block className="h-4 w-28 rounded-md" i={i} /></div>
-      <div className="mt-auto flex h-[5.5rem] items-end pt-4 lg:h-[7rem]"><Block className="h-12 w-24 rounded-[var(--radius-md)] lg:h-16 lg:w-32" i={i + 1} /></div>
-      <div className="mt-2 flex h-12 items-start"><div className="flex h-6 items-center"><Block className="h-3 w-24 rounded-md" i={i + 2} /></div></div>
-    </div>
-  )
+  // The whole tile is the placeholder (owner request): same box and minimum height as a real tile, one sweep across it.
+  return <div aria-hidden="true" className={`tile skeleton rounded-[var(--radius-lg)] ${className}`} style={{ animationDelay: `${i * 90}ms` }} />
 }
 
 /** A grid of stat tiles in outline. Same 2-column grid and tile anatomy as the real tiles. */

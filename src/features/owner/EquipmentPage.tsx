@@ -1,7 +1,8 @@
 import { StatGridSkeleton } from '@/components/shared/Skeleton'
 import { Plus } from '@phosphor-icons/react'
 import { Link } from 'react-router'
-import { CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
+import type { ReactNode } from 'react'
+import { CompactRow, ListCard, Pager, RowTag, usePaged } from '@/components/shared/ListCard'
 import { shortAgo } from '@/lib/short'
 import { equipmentImageUrl } from '@/features/public/api'
 import { useEquipmentAndIssues } from './api'
@@ -44,8 +45,7 @@ export default function EquipmentPage() {
       ) : query.data.equipment.length === 0 ? (
         <p className="text-sm text-muted-foreground">No equipment added yet.</p>
       ) : (
-        <ul className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-          {query.data.equipment.map((e) => {
+        <EquipmentGrid items={query.data.equipment}>{(e) => {
             const issues = openBy.get(e.id) ?? 0
             const img = equipmentImageUrl(e.image_path)
             return (
@@ -68,8 +68,7 @@ export default function EquipmentPage() {
                 </Link>
               </li>
             )
-          })}
-        </ul>
+        }}</EquipmentGrid>
       )}
 
       {query.data && (
@@ -92,6 +91,17 @@ export default function EquipmentPage() {
           )}
         </>
       )}
+    </>
+  )
+}
+
+/** The equipment tiles, 20 to a page. */
+function EquipmentGrid<T>({ items, children }: { items: T[]; children: (e: T) => ReactNode }) {
+  const paged = usePaged(items)
+  return (
+    <>
+      <ul className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">{paged.rows.map(children)}</ul>
+      <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
     </>
   )
 }

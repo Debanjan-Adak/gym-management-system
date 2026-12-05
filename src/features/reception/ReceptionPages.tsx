@@ -1,4 +1,5 @@
 import { StatGridSkeleton } from '@/components/shared/Skeleton'
+import { AddMemberButton } from '@/components/shared/AddMemberButton'
 import { ChatText, ClockCountdown, CurrencyInr, Notepad, QrCode, MagnifyingGlass, Megaphone, Plus, SignOut, SlidersHorizontal } from '@phosphor-icons/react'
 import { useDeferredValue, useState } from 'react'
 import { Link, useParams } from 'react-router'
@@ -36,6 +37,7 @@ export function DeskPage() {
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Desk</h1>
+      <AddMemberButton to="/reception/invitations?add=1" />
       {desk.isPending ? (
         <StatGridSkeleton tiles={4} label="Loading the desk" />
       ) : desk.isError ? (

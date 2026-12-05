@@ -1,7 +1,7 @@
 import {
   CalendarX, ChatText, Notepad, PersonSimpleRun, Barbell, ChartBar, ChatCircleText, ClockCountdown, Receipt, ChatsCircle, ClipboardText, CurrencyInr, DotsThreeCircle, Fingerprint, Gear, House, Lock, Megaphone, QrCode, Storefront, Ticket, UsersFour, UsersThree, Wrench,
 } from '@phosphor-icons/react'
-import { Outlet } from 'react-router'
+import { Outlet, useLocation } from 'react-router'
 import { BackButton } from '@/components/shared/BackButton'
 import { BottomTabs, type Tab } from '@/components/shared/BottomTabs'
 import { GestureShell } from '@/components/shared/GestureShell'
@@ -56,15 +56,17 @@ export default function OwnerLayout() {
   const { signOut } = useAuth()
   const { data: gym } = useGymProfile()
   const unread = useNotifications().data?.filter((n) => !n.read_at).length ?? 0
+  // Members has its own two header buttons (+ and ...), so the bell steps aside there and frees the title row.
+  const bell = useLocation().pathname !== '/owner/members'
 
   return (
     <GestureShell>
       <SideNav brand={gym?.gym_name ?? 'Gym'} logoUrl={gymLogoUrl(gym)} items={railItems} more={railMore} onSignOut={signOut} />
       <div className="lg:pl-[72px]">
-        <div className="relative mx-auto min-h-dvh max-lg:[&>:first-child]:pr-14 max-lg:[&>*:has(>h1)]:pr-14 max-w-3xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 lg:max-w-7xl lg:px-12 lg:pb-16 lg:pt-10">
+        <div className={`relative mx-auto min-h-dvh ${bell ? 'max-lg:[&>:first-child]:pr-14 max-lg:[&>*:has(>h1)]:pr-14' : ''} max-w-3xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 lg:max-w-7xl lg:px-12 lg:pb-16 lg:pt-10`}>
           <BackButton tabs={tabs} />
           <Outlet />
-          <NotificationBell to="/owner/notifications" unread={unread} />
+          {bell && <NotificationBell to="/owner/notifications" unread={unread} />}
         </div>
       </div>
       <BottomTabs tabs={tabs} label="Owner" />

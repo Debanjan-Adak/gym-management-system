@@ -10,6 +10,18 @@ import { Figure } from './Figure'
 export const TILE = 'tile flex flex-col rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5'
 export const TILE_LABEL = 'flex h-6 items-center text-sm font-extrabold leading-none lg:text-base'
 export const TILE_NOTE = 'text-xs text-[var(--text-faint)] lg:text-sm'
+/** Add to any tile while its data loads: the whole tile becomes one placeholder. */
+export const TILE_LOADING = 'skeleton tile-loading'
+/** Solid colour tiles (owner overview). Black text throughout: notes and their inner spans drop the faint grey. */
+const FILLED = 'border-transparent text-[var(--occ-fg)] [&_p]:text-current [&_p_span]:text-current hover:brightness-105'
+export const TONE = {
+  green: `${FILLED} bg-[var(--tile-green)]!`,
+  yellow: `${FILLED} bg-[var(--tile-yellow)]!`,
+  blue: `${FILLED} bg-[var(--tile-blue)]!`,
+  orange: `${FILLED} bg-[var(--tile-orange)]!`,
+  sand: `${FILLED} bg-tile-sand!`,
+  red: `${FILLED} bg-[var(--tile-red)]!`,
+} as const
 
 export function TileFoot({ children }: { children?: ReactNode }) {
   return <div className="mt-2 h-12 [&>p:first-child]:flex [&>p:first-child]:min-h-6 [&>p:first-child]:items-center [&>p:first-child]:leading-snug">{children}</div>
@@ -28,6 +40,7 @@ export function StatTile({
       <TileFoot>{note != null && note !== '' && <p className={TILE_NOTE}>{note}</p>}</TileFoot>
     </>
   )
+  if (loading) return <div role="status" aria-busy="true" aria-label={`Loading ${label}`} className={`${TILE} ${TILE_LOADING}`}>{body}</div>
   const cls = `${TILE} ${to ? 'transition-colors hover:bg-foreground/5' : ''} ${className}`
   if (onOpen) {
     return <button type="button" onClick={onOpen} aria-pressed={open} className={`${cls} text-left hover:bg-foreground/5 ${open ? 'border-foreground' : ''}`}>{body}</button>

@@ -26,8 +26,8 @@ export default function InvitationsPage() {
   const [link, setLink] = useState<{ url: string; name: string } | null>(null)
   const [copied, setCopied] = useState(false)
   const [params] = useSearchParams()
-  // Only the owner may invite a trainer; the front desk invites members.
-  const canInviteTrainer = !useLocation().pathname.startsWith('/reception')
+  // Only the owner may invite a trainer; the front desk and trainers invite members.
+  const canInviteTrainer = useLocation().pathname.startsWith('/owner')
   const [type, setType] = useState<'MEMBER' | 'TRAINER'>(params.get('type') === 'trainer' && canInviteTrainer ? 'TRAINER' : 'MEMBER')
   const [adding, setAdding] = useState(params.get('add') === '1')
   const [minutes, setMinutes] = useState('1440')

@@ -1,16 +1,70 @@
+import { CaretLeft, CaretRight } from '@phosphor-icons/react'
 import { DotUnits } from './Figure'
-import type { ReactNode } from 'react'
+import { Children, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
 // The one list style for every list in the app, modelled on the notifications card: a single bordered card with an optional
 // header (title, small icon actions, tabs), then rows split by dashed dividers. A row is an avatar, a line of
 // "name action target", the date on the left and the time ago on the right, and an optional shaded message block.
 
-export function ListCard({ children, empty, title, subtitle, actions, tabs, className = '' }: {
-  children: ReactNode; empty?: string; title?: string; subtitle?: ReactNode; actions?: ReactNode; tabs?: ReactNode; className?: string
-}) {
+/** Rows per page in every list: 10 on phones, 20 on wider screens. */
+export const PAGE_SIZE = 20
+const PHONE = '(max-width: 767px)'
+const onPhoneChange = (cb: () => void) => { const m = matchMedia(PHONE); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb) }
+export function usePageSize() {
+  return useSyncExternalStore(onPhoneChange, () => (matchMedia(PHONE).matches ? 10 : PAGE_SIZE), () => PAGE_SIZE)
+}
+
+/** Splits a list into pages of `size` and keeps the page in range when the list changes (a filter or search). */
+export function usePaged<T>(items: T[], fixed?: number) {
+  const auto = usePageSize()
+  const size = fixed ?? auto
+  const [page, setPage] = useState(0)
+  // A new filter, search or tab changes the count: start again from page 1.
+  const [seen, setSeen] = useState(items.length)
+  if (seen !== items.length) { setSeen(items.length); setPage(0) }
+  const pages = Math.max(1, Math.ceil(items.length / size))
+  const at = Math.min(page, pages - 1)
+  return { rows: items.slice(at * size, at * size + size), page: at, pages, total: items.length, size, setPage }
+}
+
+/** "Prev · Page 2 of 7 · Next" under a list. Hidden when everything fits on one page. */
+export function Pager({ page, pages, total, size, onPage }: { page: number; pages: number; total: number; size: number; onPage: (p: number) => void }) {
+  if (pages <= 1) return null
+  const from = page * size + 1
+  const to = Math.min(total, from + size - 1)
+  const btn = 'inline-flex h-12 items-center gap-1 rounded-full border px-4 text-sm font-semibold disabled:opacity-40'
   return (
-    <div className={`rounded-[var(--radius-lg)] border bg-card px-4 lg:px-6 ${className}`}>
+    <nav aria-label="Pages" className="flex items-center justify-between gap-2 border-t border-dashed border-border py-3">
+      <button type="button" onClick={() => onPage(page - 1)} disabled={page === 0} className={btn}>
+        <CaretLeft size={16} weight="bold" aria-hidden="true" />Prev
+      </button>
+      <p className="text-center text-sm tabular-nums text-muted-foreground" aria-live="polite">
+        <span className="font-semibold text-foreground">{from}–{to}</span> of {total}
+        <span className="block text-xs">Page {page + 1} of {pages}</span>
+      </p>
+      <button type="button" onClick={() => onPage(page + 1)} disabled={page >= pages - 1} className={btn}>
+        Next<CaretRight size={16} weight="bold" aria-hidden="true" />
+      </button>
+    </nav>
+  )
+}
+
+export function ListCard({ children, empty, title, subtitle, actions, tabs, className = '', pageSize }: {
+  children: ReactNode; empty?: string; title?: string; subtitle?: ReactNode; actions?: ReactNode; tabs?: ReactNode; className?: string
+  /** Rows per page (default 10 on phones, 20 wider); 0 shows every row. */
+  pageSize?: number
+}) {
+  const all = Children.toArray(children)
+  const paged = usePaged(all, pageSize === 0 ? Math.max(1, all.length) : pageSize)
+  const top = useRef<HTMLDivElement>(null)
+  const go = (p: number) => {
+    paged.setPage(p)
+    // Back to the top of the list, so the new page starts where the eye is.
+    if (top.current && top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }
+  return (
+    <div ref={top} className={`scroll-mt-4 rounded-[var(--radius-lg)] border bg-card px-4 lg:px-6 ${className}`}>
       {(title || actions || tabs) && (
         <div className="flex flex-col gap-3 border-b border-dashed border-border pb-4 pt-4 lg:pt-5">
           {(title || actions) && (
@@ -28,7 +82,9 @@ export function ListCard({ children, empty, title, subtitle, actions, tabs, clas
         </div>
       )}
       {empty && <p className="py-8 text-center text-sm text-muted-foreground">{empty}</p>}
-      <ul className="divide-y divide-dashed divide-border">{children}</ul>
+      {/* Keyed by page, so a new page fades in and reads as new rows, not a flicker. */}
+      <ul key={paged.page} className={`divide-y divide-dashed divide-border ${paged.page > 0 ? 'page-in' : ''}`}>{paged.rows}</ul>
+      {pageSize !== 0 && <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={go} />}
     </div>
   )
 }
@@ -52,7 +108,7 @@ export function Avatar({ name, children }: { name?: string | null; children?: Re
     .map((w) => w[0].toUpperCase())
     .join('')
   return (
-    <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full border border-border bg-secondary">
+    <span aria-hidden="true" className="avatar grid size-11 shrink-0 place-items-center rounded-full border border-border bg-secondary">
       {children ?? <span className="font-dot text-xl leading-none">{initials || '?'}</span>}
     </span>
   )
@@ -106,7 +162,7 @@ export function ListItem({ avatar, who, action, target, date, ago, aside, unread
       </div>
     </div>
   )
-  return <ListRow>{to ? <Link to={to} className="block">{body}</Link> : body}</ListRow>
+  return <ListRow>{to ? <Link to={to} className="row-link block">{body}</Link> : body}</ListRow>
 }
 
 /**
@@ -133,7 +189,7 @@ export function CompactRow({ avatar, title, tag, meta, value, to, below }: {
   )
   return (
     <ListRow className="!py-3">
-      {to ? <Link to={to} className="block rounded-md">{body}</Link> : body}
+      {to ? <Link to={to} className="row-link block rounded-md">{body}</Link> : body}
       {below && <div className="mt-2 flex flex-col gap-2">{below}</div>}
     </ListRow>
   )

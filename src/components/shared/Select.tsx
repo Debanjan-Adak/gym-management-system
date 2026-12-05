@@ -86,13 +86,15 @@ export function Select({ children, value, defaultValue, onChange, className = ''
       if (!trigger.current?.contains(t) && !list.current?.contains(t)) setOpen(false)
     }
     const close = () => setOpen(false)
+    // The page scrolling moves the trigger away from the menu, so close. The menu scrolling its own options must not.
+    const scrolled = (e: Event) => { if (!list.current?.contains(e.target as Node)) setOpen(false) }
     document.addEventListener('mousedown', away)
     window.addEventListener('resize', close)
-    window.addEventListener('scroll', close, true)
+    window.addEventListener('scroll', scrolled, true)
     return () => {
       document.removeEventListener('mousedown', away)
       window.removeEventListener('resize', close)
-      window.removeEventListener('scroll', close, true)
+      window.removeEventListener('scroll', scrolled, true)
     }
   }, [open])
 

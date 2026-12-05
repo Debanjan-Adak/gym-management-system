@@ -87,6 +87,7 @@ export const router = createBrowserRouter([
               { path: 'chat/:id', lazy: async () => ({ Component: (await import('@/features/chat/ChatThread')).TrainerChatThread }) },
               { path: 'community', lazy: async () => ({ Component: (await import('@/features/community/CommunityFeed')).MemberCommunityPage }) },
               { path: 'more', lazy: async () => ({ Component: (await import('@/features/trainer/TrainerPages')).TrainerMore }) },
+              { path: 'invitations', lazy: async () => ({ Component: (await import('@/features/owner/InvitationsPage')).default }) },
               { path: '*', element: <Navigate to="/trainer/home" replace /> },
             ],
           },
