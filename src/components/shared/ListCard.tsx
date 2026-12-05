@@ -196,6 +196,12 @@ export function RowTag({ children, tone = 'neutral' }: { children: ReactNode; to
 }
 
 /** Summary of a list as label/value pairs (big dot numbers): 2 columns on phones, one row on wide screens. Replaces run-on sentences. */
+const STRIP_TONE = [
+  'bg-[var(--occ-low-bg)] text-[var(--occ-fg)]',
+  'bg-accent text-accent-foreground',
+  'bg-tile-paper text-tile-paper-fg',
+]
+
 export function StatStrip({ items: raw }: { items: { label: string; value: ReactNode }[] }) {
   // Summaries round durations to whole hours ("2 hr 43 min" -> "3 hr"), so they fit at full size next to counts.
   const items = raw.map((it) => ({ ...it, value: roundHours(it.value) }))
@@ -203,10 +209,11 @@ export function StatStrip({ items: raw }: { items: { label: string; value: React
   const longest = items.map((it) => it.value).reduce<ReactNode>((a, b) => (String(b ?? '').length > String(a ?? '').length ? b : a), '')
   const stripSize = fitSize(longest)
   return (
-    // Summary strips are paper tiles (the "people and counts" shade from the member home), one per number.
+    // Summary strips, one tile per number. The first two are the main figures (green, then orange); the rest are
+    // white sub tiles. Owner rule: green, orange and white only.
     <dl className="mb-4 flex flex-wrap gap-[var(--tile-gap)]">
-      {items.map((it) => (
-        <div key={it.label} className="@container flex min-h-32 min-w-[calc(50%-var(--tile-gap))] flex-1 flex-col rounded-[var(--radius-lg)] bg-tile-paper p-4 text-tile-paper-fg sm:min-w-0 lg:min-h-40 lg:p-5">
+      {items.map((it, i) => (
+        <div key={it.label} className={`strip-tile @container flex min-h-32 min-w-[calc(50%-var(--tile-gap))] flex-1 flex-col rounded-[var(--radius-lg)] p-4 sm:min-w-0 lg:min-h-40 lg:p-5 ${STRIP_TONE[Math.min(i, 2)]}`}>
           <dt className="text-sm font-extrabold leading-tight lg:text-base">{it.label}</dt>
           {/* Big dot-font numbers (the app's signature). Each value is sized to fit its own box (container query),
               so "14" stays big and "1 hr 15 min" shrinks instead of overflowing; durations get small unit words. */}

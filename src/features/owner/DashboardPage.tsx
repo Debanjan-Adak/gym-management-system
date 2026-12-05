@@ -22,7 +22,64 @@ const n = (v: number | null) => (v === null ? dash : String(v))
 
 /** The extra line a tile shows while it is widened under the pointer (see lib/hover-grid.ts and .tile-more). */
 function More({ children }: { children: ReactNode }) {
-  return <span className="tile-more whitespace-nowrap text-sm font-semibold">{children}</span>
+  return <span className="tile-more whitespace-nowrap text-sm font-semibold"><span>{children}</span></span>
+}
+
+const LABEL: Record<Grain, (d: Date) => string> = {
+  day: (d) => String(d.getUTCDate()),
+  week: (d) => String(d.getUTCDate()),
+  month: (d) => d.toLocaleDateString('en-IN', { month: 'short', timeZone: 'UTC' }),
+  year: (d) => `'${String(d.getUTCFullYear()).slice(2)}`,
+}
+
+/** Net per period as a small line, oldest on the left, each period named underneath and the current one marked.
+ *  Shown in the widened Net revenue tile. */
+function MiniLine({ points, grain }: { points: { bucket: string; net: number }[]; grain: Grain }) {
+  const vals = points.map((p) => p.net)
+  // Scaled to the data's own range (not from zero), so a 5% month-to-month change is visible in a small line.
+  const min = Math.min(...vals)
+  const max = Math.max(...vals)
+  const pad = (max - min) * 0.15 || Math.abs(max) * 0.1 || 1
+  const lo = min - pad
+  const hi = max + pad
+  const x = (i: number) => (points.length === 1 ? 50 : (i / (points.length - 1)) * 100)
+  const y = (v: number) => 38 - ((v - lo) / (hi - lo)) * 36
+  const line = points.map((p, i) => `${x(i)},${y(p.net)}`).join(' ')
+  const last = points.length - 1
+  return (
+    <div aria-hidden="true" className="tile-panel right-4 top-11 w-60 lg:right-5 lg:top-12">
+      <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="h-7 w-full overflow-visible">
+        <polyline points={line} fill="none" stroke="currentColor" strokeOpacity={0.45} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+        <circle cx={x(last)} cy={y(points[last].net)} r={3.5} fill="currentColor" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <div className="mt-1.5 grid text-center text-[11px] leading-none" style={{ gridTemplateColumns: `repeat(${points.length}, minmax(0, 1fr))` }}>
+        {points.map((p, i) => (
+          <span key={p.bucket} className={`truncate ${i === last ? 'font-extrabold' : 'opacity-70'}`}>{LABEL[grain](new Date(`${p.bucket.slice(0, 10)}T00:00:00Z`))}</span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** Members split into active / expired / no plan / blocked: one bar, then the counts. Shown in the widened Active members tile. */
+function Breakdown({ parts }: { parts: { label: string; n: number; tone: string }[] }) {
+  const sum = Math.max(1, parts.reduce((a, p) => a + p.n, 0))
+  return (
+    <div aria-hidden="true" className="tile-panel bottom-[4.75rem] right-4 w-28 lg:right-5">
+      <div className="flex h-2.5 overflow-hidden rounded-full">
+        {parts.map((p) => <span key={p.label} className={p.tone} style={{ width: `${(p.n / sum) * 100}%` }} />)}
+      </div>
+      <ul className="mt-2 space-y-0.5 text-xs font-semibold">
+        {parts.slice(1).map((p) => (
+          <li key={p.label} className="flex items-center gap-1.5">
+            <span className={`size-2 rounded-full ${p.tone}`} />
+            <span className="tabular-nums">{p.n}</span>
+            <span className="opacity-70">{p.label.toLowerCase()}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
 }
 
 /** The live count as a level-colored tile (like the member app); plain when no capacity is set.
@@ -70,7 +127,7 @@ const PREV_NOTE: Record<Grain, string> = { day: 'yesterday', week: 'last week', 
 function RevenueTile() {
   const [grain, setGrain] = useState<Grain>('month')
   // Two periods: this one for the figure, the one before for the comparison shown when the tile is widened.
-  const { data, isPending, isError } = useRevenueSeries(grain, 2)
+  const { data, isPending, isError } = useRevenueSeries(grain, 6)
   const row = data?.[data.length - 1]
   const prev = data && data.length > 1 ? data[data.length - 2] : undefined
   const repairs = row ? Number(row.repair_cost) : 0
@@ -86,6 +143,7 @@ function RevenueTile() {
       <Link to="/owner/payments" aria-label={`Revenue ${PERIOD_NOTE[grain].toLowerCase()}: ${value}. Open payments`} className="absolute inset-0 rounded-[var(--radius-lg)]" />
       <StatTile
         label="Net revenue" value={value} note={isPending ? '' : note} loading={isPending} className={TONE.accent}
+        extra={data && data.length > 1 ? <MiniLine grain={grain} points={data.map((r) => ({ bucket: String(r.bucket), net: netOf(r) }))} /> : undefined}
         aside={
           <div className="relative z-10 flex items-center">
             {change !== null && (
@@ -107,11 +165,18 @@ function RevenueTile() {
 function ActiveMembersTile({ value, loading }: { value: number | null; loading?: boolean }) {
   const movement = useMovement('month', 1)
   const added = movement.data?.[0]?.new_members ?? 0
-  const total = useMemberCounts().data?.total
+  const counts = useMemberCounts().data
+  const total = counts?.total
   return (
     <StatTile
       to="/owner/members" label="Active members" value={value === null ? dash : String(value)} loading={loading} className={TONE.paper}
       aside={total === undefined ? undefined : <More>{total} in all</More>}
+      extra={counts ? <Breakdown parts={[
+        { label: 'Active', n: counts.active, tone: 'bg-current' },
+        { label: 'Expired', n: counts.expired, tone: 'bg-current/55' },
+        { label: 'No plan', n: counts.inactive, tone: 'bg-current/30' },
+        { label: 'Blocked', n: counts.blocked, tone: 'bg-current/15' },
+      ]} /> : undefined}
       note={loading ? '' : <span className="inline-flex items-center gap-1 font-semibold">{added > 0 ? <><ArrowUp size={14} weight="bold" aria-hidden="true" />{added} new this month</> : 'None new this month'}</span>}
     />
   )
@@ -256,7 +321,7 @@ export default function OwnerDashboardPage() {
             <ActiveMembersTile value={o?.activeSubs ?? null} loading={overview.isPending} />
           </div>
 
-          <section className="relative col-span-2 row-start-3 rounded-[var(--radius-lg)] border bg-card p-4 lg:col-span-3 lg:row-span-2 lg:row-start-2 lg:p-5">
+          <section data-still className="relative col-span-2 row-start-3 rounded-[var(--radius-lg)] border bg-card p-4 lg:col-span-3 lg:row-span-2 lg:row-start-2 lg:p-5">
             <Link to="/owner/attendance" aria-label="Busy hours. Open attendance" className="absolute inset-0 z-10 rounded-[var(--radius-lg)]" />
             <h2 className={`${TILE_LABEL} mb-3`}>Busy hours</h2>
             <UtilizationChart />

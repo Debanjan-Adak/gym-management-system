@@ -1,7 +1,7 @@
 // Tile grids that make room for the tile under the pointer: its column(s) widen and the other columns narrow by the
 // same amount, so the grid keeps its overall width and every tile keeps its shape (no scaling, no overlap).
 // Opt in with the class `tile-grid` on a CSS grid of tiles. Only a tile with something more to say grows: it must hold
-// a `.tile-more` line (extra detail revealed when widened). Every other tile, the chart included, stays put.
+// a `.tile-more` line or a `.tile-panel` visual (extra detail revealed when widened). Every other tile, the chart included, stays put.
 // Pointer devices only; nothing moves under reduced motion.
 // The transition itself is CSS (.tile-grid in index.css): grid-template-columns interpolates between two lists of
 // `minmax(0, Nfr)` tracks.
@@ -37,7 +37,7 @@ function rest(grid: HTMLElement) {
 }
 
 function grow(grid: HTMLElement, tile: HTMLElement) {
-  if (!tile.querySelector('.tile-more')) { rest(grid); return }
+  if (!tile.querySelector('.tile-more, .tile-panel')) { rest(grid); return }
   const tracks = tracksOf(grid)
   const r = tile.getBoundingClientRect()
   const mine = tracks.map((t) => r.left < t.to - 1 && r.right > t.from + 1)
