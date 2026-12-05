@@ -66,10 +66,11 @@ export default function NotificationsPage() {
 
   return (
     <>
-      <div className="mb-4 flex items-center justify-between gap-3">
+      {/* Phones: the title takes the row, "Mark all read" sits under it on the left. Wider: side by side. */}
+      <div className="mb-4 flex flex-col items-start sm:flex-row sm:items-center sm:justify-between sm:gap-3">
         <h1 className="text-4xl font-black">Notifications</h1>
         {unread > 0 && (
-          <button type="button" onClick={() => markAll.mutate()} disabled={markAll.isPending} className="h-12 shrink-0 rounded-full px-3 text-sm font-semibold text-accent disabled:opacity-50">
+          <button type="button" onClick={() => markAll.mutate()} disabled={markAll.isPending} className="-ml-3 h-12 shrink-0 rounded-full px-3 text-sm font-semibold text-accent disabled:opacity-50 sm:ml-0">
             Mark all read
           </button>
         )}

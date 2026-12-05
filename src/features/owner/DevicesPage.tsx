@@ -79,7 +79,7 @@ function DoorStatus({ onWaiting }: { onWaiting: () => void }) {
   const log = useEventLogRange(today, today, 500)
   const live = (devices.data ?? []).filter((d) => d.status !== 'REVOKED')
   const waiting = queue.data?.length ?? 0
-  if (devices.isPending) return <div className="h-40 animate-pulse rounded-[var(--radius-lg)] bg-secondary" aria-label="Loading" />
+  if (devices.isPending) return <div className="skeleton h-40 rounded-[var(--radius-lg)]" aria-busy="true" aria-label="Loading" />
   return (
     <div className="flex flex-col gap-3">
       {live.length > 0 && (

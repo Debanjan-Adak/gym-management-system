@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Barbell, WhatsappLogo } from '@phosphor-icons/react'
+import { ArrowDown, ArrowUp, Barbell, Warning, WhatsappLogo } from '@phosphor-icons/react'
 import { AddMemberButton } from '@/components/shared/AddMemberButton'
 import { Spark } from '@/components/shared/TileCharts'
 import { useState, type ReactNode } from 'react'
@@ -179,7 +179,7 @@ function EquipmentTile({ open, loading }: { open: number | null; loading?: boole
     <Link to="/owner/equipment" aria-busy={loading} className={`${TILE} ${TONE.yellow} ${loading ? TILE_LOADING : ''} relative`}>
       <p className={TILE_LABEL}>Equipment</p>
       {broken && (
-        <span className="absolute right-4 top-4 grid size-6 place-items-center rounded-full bg-black text-sm font-bold text-white" aria-label={`${open} open issues`}>!</span>
+        <span className="absolute right-4 top-4 grid size-6 place-items-center rounded-full bg-black text-white" aria-label={`${open} open issues`}><Warning size={14} weight="bold" aria-hidden="true" /></span>
       )}
       <div className="mt-auto flex h-[5.5rem] items-end pt-4 lg:h-[7rem]">
         <Barbell size={64} weight={broken ? 'fill' : 'regular'} aria-hidden="true" />

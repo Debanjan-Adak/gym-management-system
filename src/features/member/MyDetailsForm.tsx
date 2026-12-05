@@ -51,7 +51,7 @@ export function MyDetailsForm({ name, email, phone }: { name: string | null; ema
       <div className="flex items-center gap-4">
         <label className="group relative shrink-0 cursor-pointer rounded-full focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--accent)]" aria-label="Change photo">
           <MemberPhoto path={mine.data?.avatar_path} />
-          <span className="absolute -bottom-0.5 -right-0.5 grid size-8 place-items-center rounded-full border-2 border-[var(--surface)] bg-foreground text-background transition-transform duration-200 group-hover:scale-110 motion-reduce:transition-none" aria-hidden="true">
+          <span className="absolute -bottom-0.5 -right-0.5 grid size-8 place-items-center rounded-full border-2 border-[var(--surface)] bg-foreground text-background transition-colors duration-200 group-hover:bg-accent group-hover:text-accent-foreground" aria-hidden="true">
             <Camera size={16} weight="bold" />
           </span>
           <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={save.isPending} onChange={(e) => pickPhoto(e.target.files?.[0])} />

@@ -73,7 +73,7 @@ function ChatThread({ base }: { base: string }) {
                     mine ? 'rounded-br-sm bg-accent text-accent-foreground' : 'rounded-bl-sm bg-secondary'
                   }`}
                 >
-                  {m.deleted_at ? <span className="italic opacity-70">Message removed</span> : m.body}
+                  {m.deleted_at ? <span className="text-[var(--text-muted)]">Message removed</span> : m.body}
                 </p>
                 <span className="mt-0.5 px-1 text-xs text-[var(--text-faint)]">{formatDateTime(m.created_at)}</span>
               </li>
