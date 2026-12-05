@@ -1,9 +1,9 @@
 import { CaretRight, UserPlus } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 
-/** The bright "Add a member" bar at the top of the trainer and front-desk home pages. Opens the invitation form:
+/** The bright "Add a member" bar at the top of the owner, trainer and front-desk home pages. Opens the invitation form:
  *  staff only make the link; the person fills in their own details on it. */
-export function AddMemberButton({ to }: { to: string }) {
+export function AddMemberButton({ to, label = 'Add a member' }: { to: string; label?: string }) {
   return (
     <Link
       to={to}
@@ -13,7 +13,7 @@ export function AddMemberButton({ to }: { to: string }) {
         <UserPlus size={22} weight="bold" aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-lg font-black leading-tight">Add a member</span>
+        <span className="block text-lg font-black leading-tight">{label}</span>
         <span className="block text-sm font-medium opacity-80">Make an invite link. They fill in their own details.</span>
       </span>
       <CaretRight size={20} weight="bold" aria-hidden="true" className="shrink-0" />

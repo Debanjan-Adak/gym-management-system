@@ -72,7 +72,8 @@ export function installHoverGrid() {
     // The tile is the grid's direct child that holds the pointer (some tiles are wrapped in a div or section).
     let tile = target as HTMLElement | null
     while (tile && tile.parentElement !== grid) tile = tile.parentElement
-    if (tile) grow(grid, tile)
+    // Only tiles: a fixed pop-up (a sheet drawn inside the grid) is not part of the layout and must not move it.
+    if (tile && getComputedStyle(tile).position !== 'fixed') grow(grid, tile)
   })
   document.addEventListener('pointerout', (e) => {
     const grid = (e.target as Element | null)?.closest<HTMLElement>('.tile-grid')

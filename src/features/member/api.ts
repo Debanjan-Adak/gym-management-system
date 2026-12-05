@@ -125,7 +125,7 @@ export function useNotifications() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('notifications')
-        .select('id, title, body, data, read_at, created_at')
+        .select('id, notification_type, title, body, data, read_at, created_at')
         .eq('user_id', userId)
         .order('created_at', { ascending: false })
         .limit(50)

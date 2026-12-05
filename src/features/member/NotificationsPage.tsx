@@ -1,3 +1,4 @@
+import { ArrowsClockwise, Barbell, Bell, CalendarBlank, ChatCircle, Megaphone, Receipt, WarningCircle, type Icon } from '@phosphor-icons/react'
 import { useNavigate } from 'react-router'
 import { ListCard, ListRow } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
@@ -6,7 +7,19 @@ import { agoShort } from './dates'
 
 type Note = NonNullable<ReturnType<typeof useNotifications>['data']>[number]
 
-/** One notification, all of it on show: title, time, the whole message. Unread is bold with a dot.
+/** One icon per kind of notification (notification_type, set by the server), so a row says what it is before it is read. */
+const KIND: [RegExp, Icon][] = [
+  [/^complaint/, WarningCircle],
+  [/^chat/, ChatCircle],
+  [/^appointment/, CalendarBlank],
+  [/^trainer/, Barbell],
+  [/^invoice/, Receipt],
+  [/^(membership|renewal)/, ArrowsClockwise],
+  [/^post/, Megaphone],
+]
+const iconFor = (type: string | null) => KIND.find(([re]) => re.test(type ?? ''))?.[1] ?? Bell
+
+/** One notification, all of it on show: an icon for its kind, title, time, the whole message. Unread: orange icon, bold.
  *  Tapping it marks it read and, when it points at a page in the app, opens that page. */
 function NoteRow({ n }: { n: Note }) {
   const markRead = useMarkRead()
@@ -20,15 +33,22 @@ function NoteRow({ n }: { n: Note }) {
     if (unread) markRead.mutate(n.id)
     if (link) navigate(link)
   }
+  const Kind = iconFor(n.notification_type)
   const body = (
-    <>
-      <div className="flex items-baseline gap-3">
-        {unread && <span className="size-2.5 shrink-0 self-center rounded-full bg-accent" aria-label="Unread" />}
-        <p className={`min-w-0 flex-1 text-base leading-snug ${unread ? 'font-bold' : 'font-medium text-muted-foreground'}`}>{n.title}</p>
-        <span className="shrink-0 text-sm text-[var(--text-muted)] tabular-nums">{agoShort(n.created_at)}</span>
+    <div className="flex gap-3">
+      <span aria-hidden="true" className={`relative grid size-10 shrink-0 place-items-center rounded-full ${unread ? 'bg-accent text-accent-foreground' : 'bg-secondary text-muted-foreground'}`}>
+        <Kind size={20} weight={unread ? 'fill' : 'regular'} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline gap-3">
+          <p className={`min-w-0 flex-1 text-base leading-snug ${unread ? 'font-bold' : 'font-medium text-muted-foreground'}`}>
+            {unread && <span className="sr-only">Unread: </span>}{n.title}
+          </p>
+          <span className="shrink-0 text-sm text-[var(--text-muted)] tabular-nums">{agoShort(n.created_at)}</span>
+        </div>
+        {n.body && <p className={`mt-1 whitespace-pre-wrap text-sm leading-relaxed ${unread ? 'text-foreground' : 'text-muted-foreground'}`}>{n.body}</p>}
       </div>
-      {n.body && <p className={`mt-1 whitespace-pre-wrap text-sm leading-relaxed ${unread ? 'text-foreground' : 'text-muted-foreground'} ${unread ? 'pl-[1.375rem]' : ''}`}>{n.body}</p>}
-    </>
+    </div>
   )
   return (
     <ListRow className="!py-4">
