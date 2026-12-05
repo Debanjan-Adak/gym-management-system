@@ -70,7 +70,7 @@ function RevenueTile() {
     <section className="relative [&>.tile]:h-full">
       <Link to="/owner/payments" aria-label={`Revenue ${PERIOD_NOTE[grain].toLowerCase()}: ${value}. Open payments`} className="absolute inset-0 rounded-[var(--radius-lg)]" />
       <StatTile
-        label="Net revenue" value={value} note={isPending ? '' : note} loading={isPending} className={TONE.yellow}
+        label="Net revenue" value={value} note={isPending ? '' : note} loading={isPending} className={TONE.orange}
         aside={<div className="relative z-10"><Dropdown label="Revenue period" value={grain} options={[...PERIODS]} onChange={setGrain} align="right" compact /></div>}
       />
     </section>
@@ -82,7 +82,7 @@ function ActiveMembersTile({ value, loading }: { value: number | null; loading?:
   const added = movement.data?.[0]?.new_members ?? 0
   return (
     <StatTile
-      to="/owner/members" label="Active members" value={value === null ? dash : String(value)} loading={loading} className={TONE.blue}
+      to="/owner/members" label="Active members" value={value === null ? dash : String(value)} loading={loading} className={TONE.yellow}
       note={loading ? '' : <span className="inline-flex items-center gap-1 font-semibold">{added > 0 ? <><ArrowUp size={14} weight="bold" aria-hidden="true" />{added} new this month</> : 'None new this month'}</span>}
     />
   )
