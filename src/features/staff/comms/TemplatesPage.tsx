@@ -1,5 +1,8 @@
-import { Notepad } from '@phosphor-icons/react'
+import { Confetti, Notepad } from '@phosphor-icons/react'
 import { useState } from 'react'
+import { useNavigate } from 'react-router'
+import { useAuth } from '@/features/auth/AuthProvider'
+import { FESTIVE_TEMPLATES } from './festive'
 import { primaryBtn, SelectField, TextAreaField, Field } from '@/components/shared/Field'
 import { Avatar, CompactRow, ListCard } from '@/components/shared/ListCard'
 import { AddAction } from '@/components/shared/ListToolbar'
@@ -18,17 +21,18 @@ const empty: Draft = { name: '', kind: 'GENERAL', body: '' }
 export default function TemplatesPage() {
   const templates = useTemplates()
   const { save, remove } = useTemplateActions()
+  const isOwner = useAuth().roles.includes('OWNER')
+  const navigate = useNavigate()
   const [draft, setDraft] = useState<Draft | null>(null)
   const ok = !!draft && draft.name.trim().length > 0 && draft.body.trim().length > 0 && draft.body.length <= 1000
 
   const edit = (t: { id: string; name: string; kind: string; body: string }) => { save.reset(); setDraft({ id: t.id, name: t.name, kind: t.kind as TemplateKind, body: t.body }) }
   return (
     <>
-      <div className="mb-1 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
+      <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
         <h1 className="text-4xl font-black">Templates</h1>
         {!draft && <AddAction label="New template" onClick={() => { save.reset(); setDraft(empty) }} />}
       </div>
-      <p className="mb-4 text-sm text-muted-foreground">Words in curly brackets are filled in for each member: {PLACEHOLDERS}</p>
 
       {draft && (
         <OpensHere>
@@ -45,6 +49,7 @@ export default function TemplatesPage() {
               <option value="EXPIRY_REMINDER">Plan ending reminder</option>
             </SelectField>
             <TextAreaField label={`Message (${draft.body.length}/1000)`} name="t-body" maxLength={1000} rows={6} value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} placeholder="Hi {name}, your {plan} plan ends on {end_date}. – {gym}" />
+            <p className="-mt-1 text-xs text-[var(--text-faint)]">Filled in for each member: {PLACEHOLDERS}</p>
             {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(save.error, "Couldn't save. The name may already be used.")}</p>}
             <div className="flex gap-2">
               <button type="submit" disabled={!ok || save.isPending} className={primaryBtn}>{save.isPending ? 'Saving…' : 'Save'}</button>
@@ -79,6 +84,30 @@ export default function TemplatesPage() {
           </ListCard>
         )}
       </QueryList>
+
+      {isOwner && (
+        // Ready-made, plain-text wishes (no AI, no images). Use one as it is, or copy it into your own list to edit.
+        <ListCard title="Festive wishes" className="mt-4">
+          {FESTIVE_TEMPLATES.map((t) => (
+            <CompactRow
+              key={t.id}
+              avatar={<Avatar><Confetti size={22} /></Avatar>}
+              title={t.name}
+              meta={t.body}
+              value={
+                <RowMenu label={`Actions for ${t.name}`}>
+                  {(close) => (
+                    <>
+                      <MenuItem onClick={() => { close(); navigate(`/owner/messages?template=${t.id}`) }}>Send to members</MenuItem>
+                      <MenuItem onClick={() => { close(); save.reset(); setDraft({ name: t.name, kind: 'GENERAL', body: t.body }); window.scrollTo({ top: 0 }) }}>Copy to my templates</MenuItem>
+                    </>
+                  )}
+                </RowMenu>
+              }
+            />
+          ))}
+        </ListCard>
+      )}
     </>
   )
 }

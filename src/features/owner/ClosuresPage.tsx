@@ -43,8 +43,7 @@ export default function ClosuresPage() {
 
   return (
     <>
-      <h1 className="mb-1 text-4xl font-black">Holidays / closed days</h1>
-      <p className="mb-4 text-sm text-muted-foreground">Tap a day to mark the gym closed. Trainers cannot plan sessions on closed days.</p>
+      <h1 className="mb-4 text-4xl font-black">Holidays / closed days</h1>
 
       <section aria-label="Calendar" className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
         <div className="mb-3 flex items-center justify-between">

@@ -51,9 +51,10 @@ function stats(rows: Month[], thisMonth: string) {
 /** One figure under the chart: label, number, one short line. Fixed sizes, one line each, so boxes never reflow. */
 function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="min-w-0 rounded-[var(--radius-md)] bg-secondary p-3">
+    <div className="@container min-w-0 rounded-[var(--radius-md)] bg-secondary p-3">
       <p className="truncate text-[0.8125rem] text-muted-foreground">{label}</p>
-      <p className="mt-2 font-display text-2xl font-black leading-none tabular-nums">{value}</p>
+      {/* Shrinks with its box so a long amount ("₹1,58,867") never runs into the next one. */}
+      <p className="mt-2 whitespace-nowrap font-display text-[min(1.5rem,17cqi)] font-black leading-none tabular-nums">{value}</p>
       {note && <p className="mt-2 truncate text-[0.8125rem] text-[var(--text-muted)]">{note}</p>}
     </div>
   )

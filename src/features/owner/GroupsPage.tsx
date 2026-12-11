@@ -25,8 +25,7 @@ export default function GroupsPage() {
 
   return (
     <>
-      <h1 className="mb-1 text-4xl font-black">Groups</h1>
-      <p className="mb-4 text-sm text-muted-foreground">Group members to message them together. Add a member from their page.</p>
+      <h1 className="mb-4 text-4xl font-black">Groups</h1>
 
       {adding && (
         <OpensHere>

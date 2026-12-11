@@ -315,7 +315,7 @@ li:has(> .row-link:active) { background-color: color-mix(in srgb, var(--text) 8%
    gap equal to the space between two digits (0.11em). */
 /* The dot font's % is hard to read: set in the body font, like the rupee sign. */
 .dot-num .pct { font-family: var(--font-body); font-weight: 800; font-size: 0.6em; margin-left: 0.08em; }
-.dot-num .rupee { font-family: var(--font-body); font-size: 0.62em; font-weight: 500; margin-right: 0.11em; opacity: 0.8; }
+.dot-num .rupee { font-family: var(--font-body); font-size: 0.62em; font-weight: 500; margin-right: 0.11em; opacity: 0.8; line-height: 0; } /* line-height 0: the body-font sign never makes a money tile taller than a count tile */
 /* Unit words inside a dot-matrix duration ("1 hr 05 min"): the same dot font at 0.4 of the size, so the digits carry it and it fits a phone tile. */
 .dot-num .unit { font-size: 0.55em; margin: 0 0.45em 0 0.3em; }
 /* At list-row size (text-lg, 18px) the digits stay dotted, but anything smaller than that, like the unit words, is

@@ -1,6 +1,6 @@
 import { ChatText, Phone, WhatsappLogo } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { SelectField, TextAreaField } from '@/components/shared/Field'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Avatar, CompactRow, ListCard, StatStrip } from '@/components/shared/ListCard'
@@ -53,8 +53,11 @@ export default function MessagesPage() {
   const [cls, setCls] = useState('ACTIVE')
   const [group, setGroup] = useState('')
   const [bucket, setBucket] = useState('0-3')
-  const [templateId, setTemplateId] = useState('')
-  const [body, setBody] = useState('')
+  // Opened from a festive wish on the Templates page (?template=festive-diwali): start with that text.
+  const [params] = useSearchParams()
+  const preset = roles.includes('OWNER') ? FESTIVE_TEMPLATES.find((t) => t.id === params.get('template')) : undefined
+  const [templateId, setTemplateId] = useState(preset?.id ?? '')
+  const [body, setBody] = useState<string>(preset?.body ?? '')
   const [channel, setChannel] = useState<Channel>('whatsapp')
   const [pos, setPos] = useState(0)
   const [sent, setSent] = useState(0)
@@ -95,8 +98,7 @@ export default function MessagesPage() {
 
   return (
     <>
-      <h1 className="mb-1 text-4xl font-black">Send messages</h1>
-      <p className="mb-4 text-sm text-muted-foreground">Free. The app opens WhatsApp or SMS with the text ready. You press send.</p>
+      <h1 className="mb-4 text-4xl font-black">Send messages</h1>
 
       <section aria-label="Who" className="mb-4 flex flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
         <h2 className="text-lg font-extrabold leading-none">1. Who</h2>

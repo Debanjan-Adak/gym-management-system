@@ -1,6 +1,7 @@
 import { CaretLeft, CaretRight } from '@phosphor-icons/react'
 import { DotText } from './Figure'
-import { Children, useRef, useState, type ReactNode } from 'react'
+import { TILE_LABEL } from './StatTile'
+import { Children, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
 // The one list style for every list in the app, modelled on the notifications card: a single bordered card with an optional
@@ -205,20 +206,25 @@ const STRIP_TONE = [
 export function StatStrip({ items: raw }: { items: { label: string; value: ReactNode }[] }) {
   // Summaries round durations to whole hours ("2 hr 43 min" -> "3 hr"), so they fit at full size next to counts.
   const items = raw.map((it) => ({ ...it, value: roundHours(it.value) }))
-  // One size for the whole strip: the widest value in the dot font decides (not the most characters: "28.1" is
-  // wider than "1 hr"), so short and long numbers match and none runs off its tile.
-  const widest = items.map((it) => it.value).reduce<ReactNode>((a, b) => (dotEm(b) > dotEm(a) ? b : a), '')
-  const stripSize = fitSize(widest)
+  const narrow = items.flatMap((it, i) => (dotEm(it.value) > 3 ? [] : [i]))
+  const lastOddNarrow = narrow.length % 2 ? narrow[narrow.length - 1] : -1
   return (
     // Summary strips, one tile per number. The first two are the main figures (green, then orange); the rest are
     // white sub tiles. Owner rule: green, orange and white only.
-    <dl className="mb-4 flex flex-wrap gap-[var(--tile-gap)]">
+    // A bento grid, not a wrapping row: every tile the same width and height (2 across on phones, up to 4 on PC),
+    // so an odd tile out keeps its size instead of stretching across the row.
+    <dl className="mb-4 grid grid-flow-dense grid-cols-2 gap-[var(--tile-gap)] [--strip-cap:3.5rem] lg:[--strip-cap:4.5rem] lg:grid-cols-[repeat(var(--strip-cols),minmax(0,1fr))]" style={{ '--strip-cols': Math.min(items.length, 4) } as CSSProperties}>
       {items.map((it, i) => (
-        <div key={it.label} className={`strip-tile @container flex min-h-32 min-w-[calc(50%-var(--tile-gap))] flex-1 flex-col rounded-[var(--radius-lg)] p-4 sm:min-w-0 lg:min-h-40 lg:p-5 ${STRIP_TONE[Math.min(i, 2)]}`}>
-          <dt className="text-sm font-extrabold leading-tight lg:text-base">{it.label}</dt>
+        // A wide value (an amount like "₹12,500") gets a double-width tile on phones, so it stays the size of the counts.
+        // An odd narrow tile left over takes the whole row too, so no row has a hole.
+        <div key={it.label} className={`strip-tile @container flex h-32 min-w-0 flex-col rounded-[var(--radius-lg)] p-4 lg:h-40 lg:p-5 ${dotEm(it.value) > 3 || i === lastOddNarrow ? 'col-span-2 lg:col-span-1' : ''} ${STRIP_TONE[Math.min(i, 2)]}`}>
+          <dt className={TILE_LABEL}>{it.label}</dt>
           {/* Big dot-font numbers (the app's signature). Each value is sized to fit its own box (container query),
               so "14" stays big and "1 hr 15 min" shrinks instead of overflowing; durations get small unit words. */}
-          <dd className="dot-num mt-auto whitespace-nowrap pt-4" style={{ fontSize: stripSize }}>
+          {/* Each value fits its own tile under one shared cap, so counts match each other and a long amount
+              ("₹12,500") shrinks alone instead of shrinking the whole strip. marginTop inline: .dot-num's own
+              margins are unlayered CSS and would beat a utility class. */}
+          <dd className="dot-num whitespace-nowrap" style={{ fontSize: fitSize(it.value), marginTop: 'auto' }}>
             {typeof it.value === 'string' ? <DotText value={it.value} /> : it.value}
           </dd>
         </div>
@@ -232,14 +238,14 @@ export function StatStrip({ items: raw }: { items: { label: string; value: React
 function dotEm(v: ReactNode) {
   const t = typeof v === 'number' ? String(v) : typeof v === 'string' ? v : '00'
   // Dot font: a digit is 0.62em wide; unit words are set at 0.55em (0.33em a letter) with ~0.41em of margin each.
-  const digits = t.replace(/[^0-9.,:·–-]/g, '').length
+  const digits = t.replace(/[^0-9.,:·–-]/g, '').length + (t.includes('₹') ? 0.8 : 0)
   const letters = t.replace(/[^a-zA-Z]/g, '').length
   const units = (t.match(/[a-zA-Z]+/g) ?? []).length
   return digits * 0.62 + letters * 0.33 + units * 0.41 + 0.05
 }
 function fitSize(v: ReactNode) {
-  // Same scale as the stat tiles: up to 4rem on phones, 6rem on wide boxes; long values shrink to fit.
-  return `min(6rem, ${Math.floor(98 / dotEm(v))}cqi)`
+  // Up to the strip cap (3.5rem on phones, 4.5rem on PC: what fits under the label in a 128/160px tile); long values shrink to fit.
+  return `min(var(--strip-cap), ${Math.floor(98 / dotEm(v))}cqi)`
 }
 
 /** "2 hr 43 min" -> "3 hr", "1 hr" stays, "45 min" stays. Anything that is not a duration passes through. */

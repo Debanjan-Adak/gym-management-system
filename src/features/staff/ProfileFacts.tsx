@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { DotText } from '@/components/shared/Figure'
 import { useMemberRecent } from '@/features/owner/people-api'
 import { formatINR } from '@/lib/format'
 import { shortAgo } from '@/lib/short'
@@ -19,7 +20,13 @@ export function FactTile({ label, value, sub, tone = 'white', onClick }: { label
   const body = (
     <>
       <span className="block truncate text-[0.875rem] font-extrabold">{label}</span>
-      <span className="mt-auto block truncate pt-2 font-dot text-[1.75rem] leading-none">{value}</span>
+      {/* Numbers in the dot font; words and names ("Ended", "Not yet", a trainer) in regular bold type, which reads
+          and fits better. Same rule as the member's membership tile. */}
+      {typeof value === 'string' && !/\d/.test(value) && value !== '–' ? (
+        <span className="mt-auto block truncate pt-2 text-2xl font-black leading-none">{value}</span>
+      ) : (
+        <span className="dot-num block truncate pt-2 text-[1.75rem] leading-none" style={{ marginTop: 'auto' }}>{typeof value === 'string' ? <DotText value={value} /> : value}</span>
+      )}
       {sub && <span className="mt-1.5 block truncate text-[0.875rem] opacity-80">{sub}</span>}
     </>
   )

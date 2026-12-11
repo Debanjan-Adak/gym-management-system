@@ -12,8 +12,7 @@ export default function DeletedMembersPage() {
 
   return (
     <>
-      <h1 className="mb-1 text-4xl font-black">Deleted members</h1>
-      <p className="mb-4 text-sm text-muted-foreground">Their history is kept. Restore to let them log in again.</p>
+      <h1 className="mb-4 text-4xl font-black">Deleted members</h1>
       {restore.isError && <p role="alert" className="mb-3 text-sm text-[var(--danger)]">{actionError(restore.error, "Couldn't restore. Try again.")}</p>}
       <QueryList query={directory} emptyTitle="No deleted members">
         {(all) => {
