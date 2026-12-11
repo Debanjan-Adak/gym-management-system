@@ -1,7 +1,7 @@
 import { Fire } from '@phosphor-icons/react'
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { SkeletonCard } from '@/components/shared/Skeleton'
-import { StatTile } from '@/components/shared/StatTile'
+import { FILLED, StatTile } from '@/components/shared/StatTile'
 import { formatDuration } from '@/lib/format'
 import { useMyVisitTimes } from './api'
 import { timeRange, todayIST } from './dates'
@@ -42,10 +42,11 @@ export function StreakCard() {
       label="Day streak"
       value={query.isError ? '–' : String(current)}
       loading={query.isPending}
-      aside={<Fire size={20} weight={current > 0 ? 'fill' : 'regular'} className={current > 0 ? 'text-[var(--visit)]' : 'text-muted-foreground'} aria-hidden="true" />}
+      aside={<Fire size={20} weight={current > 0 ? 'fill' : 'regular'} className={current > 0 ? '' : 'text-muted-foreground'} aria-hidden="true" />}
       note={query.isError ? 'Couldn’t load' : `Max ${max} ${max === 1 ? 'day' : 'days'}`}
       to="/member/attendance"
-      className="tile-hero h-full"
+      // No streak: a plain tile. Then light orange for 1-2 days, deeper at 3-6, full orange from a week.
+      className={`tile-hero h-full ${current > 0 ? `${FILLED} text-[var(--occ-fg)] ${current >= 7 ? 'bg-[var(--streak-3)]!' : current >= 3 ? 'bg-[var(--streak-2)]!' : 'bg-[var(--streak-1)]!'}` : ''}`}
     />
   )
 }
@@ -74,7 +75,6 @@ export function ActivityCalendar() {
   }
   const days = new Set(byDay.keys())
   const { current, max } = streaks(days, today)
-  const inYear = [...days].filter((d) => d >= start).length
 
   // On a narrow phone the year is wider than the card: open on the latest weeks, older ones are a swipe to the left.
   useLayoutEffect(() => {
@@ -127,8 +127,7 @@ export function ActivityCalendar() {
             ))}
           </dl>
 
-          <p className="mt-5 text-sm tabular-nums">{plural(inYear, 'day')} in the gym in the last year</p>
-          <div className="mt-2 rounded-[var(--radius-md)] border px-3 pb-3 pt-2">
+          <div className="mt-4 rounded-[var(--radius-md)] border px-3 pb-3 pt-2">
             <div ref={scroller} className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <div
                 ref={grid}

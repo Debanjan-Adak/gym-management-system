@@ -32,8 +32,7 @@ export function MembershipCard() {
   if (!sub) {
     return (
       <section className="tile-hero rounded-[var(--radius-lg)] bg-tile-sand p-5 text-tile-sand-fg lg:p-7">
-        <p className="text-sm opacity-70">Membership</p>
-        <h2 className="mt-1 text-2xl font-black">No membership yet</h2>
+        <h2 className="text-2xl font-black">No membership yet</h2>
         <p className="mt-2 text-sm">Ask at the front desk to start one</p>
       </section>
     )
@@ -71,7 +70,7 @@ export function MembershipCard() {
       ) : (
         // A word, not a number: regular display type in the zone the number would use, so the tile keeps its shape.
         <div className="mt-auto flex h-[5.5rem] items-end pt-4 lg:h-[7rem]">
-          <p className="text-4xl font-black leading-none lg:text-5xl">{headline}</p>
+          <p className="text-4xl font-black leading-none lg:text-5xl" style={{ marginBottom: '-0.15em' }}>{headline}</p>
         </div>
       )}
       <TileFoot>

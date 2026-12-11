@@ -173,23 +173,28 @@ export function ArrivalVoteCard() {
         aria-label={shown ? `You’re coming at ${shown.clock} ${shown.meridiem}. Change` : 'Are you coming today? Pick a time'}
         className="tile-hero flex w-full flex-col rounded-[var(--radius-lg)] bg-accent p-4 text-left text-accent-foreground transition-[transform,filter] duration-200 ease-out hover:brightness-110 active:scale-[0.98] lg:p-5"
       >
+        {/* One anatomy: label, then hours over minutes at the size of the gym count, then the footer.
+            No time picked yet: three dots in the middle of the tile instead. */}
+        <span className={TILE_LABEL}>{shown ? 'You’re coming' : 'Coming today?'}</span>
         {shown ? (
-          <>
-            <span className={TILE_LABEL}>You’re coming</span>
-            {/* Hours over minutes, the meridiem beside the minutes: the time at the size of the gym count. */}
-            <span className="mt-3 flex items-end gap-2">
-              <span className="dot-num block text-[3.5rem] leading-[1.05] lg:text-[5rem]">
-                <span className="block">{shown.hh}</span>
-                <span className="block">{shown.mm}</span>
-              </span>
-              <span className="mb-1 whitespace-nowrap font-dot text-[1.6rem] leading-none opacity-75 lg:text-[2rem]">{shown.meridiem}</span>
+          <span className="mt-3 flex items-end gap-2">
+            <span className="dot-num block text-[3.5rem] leading-[1.05] lg:text-[5rem]">
+              <span className="block">{shown.hh}</span>
+              <span className="block">{shown.mm}</span>
             </span>
-          </>
+            <span className="mb-1 whitespace-nowrap font-dot text-[1.6rem] leading-none opacity-75 lg:text-[2rem]">{shown.meridiem}</span>
+          </span>
         ) : (
-          /* No plan yet: the question is the tile. */
-          <span className="dot-num mt-4 block text-[2rem] leading-[1.1] lg:text-[2.75rem]">Are you coming today?</span>
+          <span aria-hidden="true" className="flex flex-1 items-center justify-center gap-2 opacity-40">
+            <span className="size-2.5 rounded-full bg-current" />
+            <span className="size-2.5 rounded-full bg-current" />
+            <span className="size-2.5 rounded-full bg-current" />
+          </span>
         )}
-        <span className="mt-auto pt-3 text-sm font-semibold underline decoration-2 underline-offset-4">{shown ? 'Change' : 'Pick a time'}</span>
+        {/* On the footer row of every tile: at least 8px below the content, then 48px with the first line on a 24px row. */}
+        <span className="mt-auto block h-14 pt-2">
+          <span className="block text-sm font-semibold leading-6 underline decoration-2 underline-offset-4">{shown ? 'Change' : 'Pick a time'}</span>
+        </span>
       </button>
       <ArrivalSheet open={open} onClose={() => setOpen(false)} saved={saved} voteId={vote?.id} />
     </>

@@ -1,5 +1,6 @@
 import { useMyProfile } from './api'
 import { StreakCard } from './ActivityCalendar'
+import { WorkoutsCard } from './WorkoutsPage'
 import { ArrivalVoteCard } from './ArrivalVoteCard'
 import { InGymBanner } from './InGymBanner'
 import { MembershipCard } from './MembershipCard'
@@ -30,6 +31,7 @@ export default function DashboardPage() {
         <div className="[&>*]:h-full"><OccupancyCard /></div>
         <div className="[&>*]:h-full"><ArrivalVoteCard /></div>
         <StreakCard />
+        <WorkoutsCard />
         <UpcomingSessions />
       </div>
     </>

@@ -205,9 +205,10 @@ const STRIP_TONE = [
 export function StatStrip({ items: raw }: { items: { label: string; value: ReactNode }[] }) {
   // Summaries round durations to whole hours ("2 hr 43 min" -> "3 hr"), so they fit at full size next to counts.
   const items = raw.map((it) => ({ ...it, value: roundHours(it.value) }))
-  // One size for the whole strip: the longest value decides, so short and long numbers match.
-  const longest = items.map((it) => it.value).reduce<ReactNode>((a, b) => (String(b ?? '').length > String(a ?? '').length ? b : a), '')
-  const stripSize = fitSize(longest)
+  // One size for the whole strip: the widest value in the dot font decides (not the most characters: "28.1" is
+  // wider than "1 hr"), so short and long numbers match and none runs off its tile.
+  const widest = items.map((it) => it.value).reduce<ReactNode>((a, b) => (dotEm(b) > dotEm(a) ? b : a), '')
+  const stripSize = fitSize(widest)
   return (
     // Summary strips, one tile per number. The first two are the main figures (green, then orange); the rest are
     // white sub tiles. Owner rule: green, orange and white only.
@@ -228,15 +229,17 @@ export function StatStrip({ items: raw }: { items: { label: string; value: React
 
 /** Width of a value in em at the dot font (digits 0.62em, unit words 0.34em a letter), turned into a size that fits
  *  the box: at most 2rem (2.5rem on wide boxes), smaller only when the value is long. */
-function fitSize(v: ReactNode) {
+function dotEm(v: ReactNode) {
   const t = typeof v === 'number' ? String(v) : typeof v === 'string' ? v : '00'
   // Dot font: a digit is 0.62em wide; unit words are set at 0.55em (0.33em a letter) with ~0.41em of margin each.
   const digits = t.replace(/[^0-9.,:·–-]/g, '').length
   const letters = t.replace(/[^a-zA-Z]/g, '').length
   const units = (t.match(/[a-zA-Z]+/g) ?? []).length
-  const em = digits * 0.62 + letters * 0.33 + units * 0.41 + 0.05
+  return digits * 0.62 + letters * 0.33 + units * 0.41 + 0.05
+}
+function fitSize(v: ReactNode) {
   // Same scale as the stat tiles: up to 4rem on phones, 6rem on wide boxes; long values shrink to fit.
-  return `min(6rem, ${Math.floor(98 / em)}cqi)`
+  return `min(6rem, ${Math.floor(98 / dotEm(v))}cqi)`
 }
 
 /** "2 hr 43 min" -> "3 hr", "1 hr" stays, "45 min" stays. Anything that is not a duration passes through. */

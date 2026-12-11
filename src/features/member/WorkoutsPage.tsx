@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Avatar, ListCard, ListRow, RowTag } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
+import { StatTile } from '@/components/shared/StatTile'
 import { UnderConstruction } from '@/components/shared/UnderConstruction'
 import { supabase } from '@/lib/supabase/client'
 import { useMyAttendanceRange, useUserId } from './api'
@@ -79,7 +80,7 @@ function Respond({ id }: { id: string }) {
 // AI features are not built yet (owner decision): each shows the Under construction sticker and what it will do. No sample content.
 function Soon({ Icon, title, line }: { Icon: Icon; title: string; line: string }) {
   return (
-    <div className="flex flex-col gap-3 rounded-[var(--radius-lg)] border border-dashed bg-card p-4 lg:p-5">
+    <div className="flex flex-col items-start gap-3 rounded-[var(--radius-lg)] border border-dashed bg-card p-4 lg:p-5">
       <UnderConstruction />
       <div className="flex items-start gap-3">
         <Icon size={22} className="mt-0.5 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -95,8 +96,8 @@ function Soon({ Icon, title, line }: { Icon: Icon; title: string; line: string }
 function ComingLater() {
   return (
     <section aria-label="Coming later" className="mt-6 grid gap-[var(--tile-gap)] lg:grid-cols-3">
-      <Soon Icon={Barbell} title="Monthly AI workout plan" line="1 diet chart + 1 workout plan each month" />
-      <Soon Icon={BowlFood} title="Monthly AI diet chart" line="1 diet chart + 1 workout plan each month" />
+      <Soon Icon={Barbell} title="Monthly AI workout plan" line="A new workout plan each month" />
+      <Soon Icon={BowlFood} title="Monthly AI diet chart" line="A new diet chart each month" />
       <Soon Icon={ForkKnife} title="Meal log & nutrition check" line="Log 4 meals a day for a nutrition check" />
     </section>
   )
@@ -158,7 +159,6 @@ function WeeklySummary({ workouts }: { workouts: { session_date: string; workout
   return (
     <ActivityCard
       title="This week"
-      subtitle="Monday to Sunday"
       metrics={[
         { label: 'Days in the gym', value: days.size, max: 7, unit: '/7', tone: '--occ-low-bg' },
         { label: 'Workouts done', value: confirmed, max: Math.max(sent.length, 1), unit: sent.length ? `/${sent.length}` : undefined, tone: '--accent', note: sent.length ? undefined : 'None sent yet' },
@@ -187,6 +187,26 @@ function WeeklySummary({ workouts }: { workouts: { session_date: string; workout
           </ol>
         </div>
       }
+    />
+  )
+}
+
+/** Home tile: workouts confirmed this week; the footer says how many are waiting for you. Opens Workouts. */
+export function WorkoutsCard() {
+  const query = useMyWorkouts()
+  const monday = mondayOf(todayIst())
+  const sunday = addDays(monday, 6)
+  const rows = query.data ?? []
+  const done = rows.filter((w) => w.session_date >= monday && w.session_date <= sunday && w.workout_confirmations[0]?.response === 'CONFIRMED').length
+  const waiting = rows.filter((w) => !w.workout_confirmations[0]).length
+  return (
+    <StatTile
+      label="Workouts done"
+      value={query.isError ? '–' : String(done)}
+      loading={query.isPending}
+      note={query.isError ? 'Couldn’t load' : waiting ? `${waiting} to confirm` : 'This week'}
+      to="/member/workouts"
+      className="tile-hero h-full"
     />
   )
 }

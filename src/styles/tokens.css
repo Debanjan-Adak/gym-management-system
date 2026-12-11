@@ -86,6 +86,10 @@
   --chart-guide: #bdbdbd; /* average and target lines, always dashed and labelled */
   --chart-grid: #4a4a4a;
   --visit: #ff7a1a; /* a day in the gym on the activity calendar, and the streak fire */
+  /* Day streak tile, light to deep orange as the streak grows (1-2, 3-6, 7+ days); text is --occ-fg */
+  --streak-1: #ffd9a8;
+  --streak-2: #ffa95e;
+  --streak-3: #ff7a1a;
 }
 
 /* Light: for bright front-desk use */

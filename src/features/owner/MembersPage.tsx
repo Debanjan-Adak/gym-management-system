@@ -98,7 +98,7 @@ export default function MembersPage() {
       </div>
 
       <StatStrip items={[
-        { label: `Average visit · ${period} days`, value: avg.data?.avg_minutes == null ? '–' : formatMinutes(Number(avg.data.avg_minutes)) },
+        { label: 'Average visit', value: avg.data?.avg_minutes == null ? '–' : formatMinutes(Number(avg.data.avg_minutes)) },
         { label: 'Visits per day', value: avg.data?.visits_per_day ?? '–' },
       ]} />
 

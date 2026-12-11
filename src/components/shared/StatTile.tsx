@@ -23,7 +23,7 @@ export const TILE_LOADING = 'skeleton tile-loading'
  *  sand    = renewals (plans ending)
  *  red     = open complaints (the busy tile's "full" red), only when there are any
  *  The busy level keeps its own fills. Everything else is a dark tile. Text on a fill uses that fill's own pair. */
-const FILLED = 'border-transparent [&_p]:text-current [&_p_span]:text-current hover:brightness-105 [--skeleton-glint:rgb(255_255_255/0.4)]'
+export const FILLED = 'border-transparent [&_p]:text-current [&_p_span]:text-current hover:brightness-105 [--skeleton-glint:rgb(255_255_255/0.4)]'
 export const TONE = {
   paper: `${FILLED} bg-tile-paper! text-tile-paper-fg`,
   sand: `${FILLED} bg-tile-sand! text-tile-sand-fg`,
