@@ -8,6 +8,7 @@ import { OpensHere } from '@/components/shared/OpensHere'
 import { ListSkeleton } from '@/components/shared/Skeleton'
 import { downloadCsv } from '@/lib/csv'
 import { formatDuration, formatTime } from '@/lib/format'
+import { ActivityCalendar } from './ActivityCalendar'
 import { useMyAttendanceRange } from './api'
 import { relDay, shortDate, timeRange, todayIST } from './dates'
 
@@ -75,6 +76,7 @@ export default function AttendancePage() {
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Attendance</h1>
+      <ActivityCalendar />
 
       <section aria-label="Dates" className="mb-4 flex flex-col gap-3">
         <FilterTabs

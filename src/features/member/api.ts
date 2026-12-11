@@ -255,6 +255,25 @@ export function useMyAttendanceRange(from: string, to: string) {
   })
 }
 
+// ---- Every visit, newest first, for the activity calendar and streaks ----
+export function useMyVisitTimes() {
+  const userId = useUserId()
+  return useQuery({
+    // Under the 'attendance' key, so the Realtime invalidation in useMyAttendance refreshes this too.
+    queryKey: ['member', userId, 'attendance', 'all-times'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('attendance_sessions')
+        .select('check_in, check_out, status')
+        .eq('member_user_id', userId)
+        .order('check_in', { ascending: false })
+        .limit(1000)
+      if (error) throw error
+      return data
+    },
+  })
+}
+
 // ---- Digital membership card (migration my_member_card): own row only ----
 export function useMyMemberCard() {
   const userId = useUserId()
