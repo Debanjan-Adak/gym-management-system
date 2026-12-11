@@ -69,7 +69,10 @@ export function MembershipCard() {
       {counting ? (
         <Figure value={String(daysLeft)} unit={daysLeft === 1 ? 'day left' : 'days left'} />
       ) : (
-        <Figure value={headline} />
+        // A word, not a number: regular display type in the zone the number would use, so the tile keeps its shape.
+        <div className="mt-auto flex h-[5.5rem] items-end pt-4 lg:h-[7rem]">
+          <p className="text-4xl font-black leading-none lg:text-5xl">{headline}</p>
+        </div>
       )}
       <TileFoot>
         <p className="text-xs opacity-80 lg:text-sm">{foot}</p>
