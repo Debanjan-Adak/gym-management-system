@@ -16,7 +16,7 @@ import { useCheckInToasts } from './useCheckInToasts'
 const tabs: Tab[] = [
   { to: '/member/dashboard', label: 'Home', Icon: House },
   { to: '/member/membership', label: 'Plan', Icon: IdentificationCard },
-  { to: '/member/occupancy', label: 'Busy', Icon: Gauge },
+  { to: '/member/attendance', label: 'Attendance', Icon: CalendarCheck },
   { to: '/member/workouts', label: 'Train', Icon: Barbell },
   { to: '/member/more', label: 'More', Icon: DotsThreeCircle },
 ]
@@ -41,9 +41,9 @@ export default function MemberLayout() {
   const railItems: NavItem[] = [
     { to: '/member/dashboard', label: 'Home', Icon: House },
     { to: '/member/membership', label: 'Plan', Icon: IdentificationCard },
-    { to: '/member/occupancy', label: 'Busy', Icon: Gauge },
-    { to: '/member/workouts', label: 'Workouts', Icon: Barbell },
     { to: '/member/attendance', label: 'Attendance', Icon: CalendarCheck },
+    { to: '/member/workouts', label: 'Workouts', Icon: Barbell },
+    { to: '/member/occupancy', label: 'Busy', Icon: Gauge },
     { to: '/member/notifications', label: 'Notifications', Icon: Bell, badge: hasUnread },
   ]
 

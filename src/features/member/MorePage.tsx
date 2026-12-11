@@ -1,4 +1,4 @@
-import { Bell, ChartLineUp, CalendarCheck, ChatCircle, ChatCircleText, IdentificationCard, PersonSimpleRun, SignOut, UserCircle, UsersThree } from '@phosphor-icons/react'
+import { Bell, ChartLineUp, ChatCircle, ChatCircleText, Gauge, IdentificationCard, PersonSimpleRun, SignOut, UserCircle, UsersThree } from '@phosphor-icons/react'
 import { primaryBtn } from '@/components/shared/Field'
 import { RowLink } from '@/components/shared/RowLink'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -6,7 +6,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 const items = [
   { to: '/member/notifications', label: 'Notifications', Icon: Bell },
   { to: '/member/card', label: 'Member card', Icon: IdentificationCard },
-  { to: '/member/attendance', label: 'Attendance', Icon: CalendarCheck },
+  { to: '/member/occupancy', label: 'How busy', Icon: Gauge },
   { to: '/member/trainer', label: 'My trainer', Icon: PersonSimpleRun },
   { to: '/member/progress', label: 'My progress', Icon: ChartLineUp },
   { to: '/member/chat', label: 'Chat', Icon: ChatCircle },
