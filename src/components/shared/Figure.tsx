@@ -10,6 +10,17 @@ export function DotUnits({ text }: { text: string }) {
   return <>{text.split(/(\d+)/).filter((part) => part.trim() !== '').map((part, i) => (/\d/.test(part) ? part : <span key={i} className="unit">{part.trim()}</span>))}</>
 }
 
+/** A value inside dot type, one treatment everywhere: the rupee sign (also after a minus) and % in the body font,
+ *  duration units small, a missing value as a dash. */
+export function DotText({ value }: { value: string }) {
+  if (value === '–') return <span className="missing">–</span>
+  const r = value.indexOf('₹')
+  if (r >= 0) return <>{value.slice(0, r)}<span className="rupee">₹</span>{value.slice(r + 1)}</>
+  if (/\d/.test(value) && /[a-z]/.test(value)) return <DotUnits text={value} />
+  if (value.endsWith('%')) return <>{value.slice(0, -1)}<span className="pct">%</span></>
+  return <>{value}</>
+}
+
 /** `hero`: the one number a screen is about (a member's days left). Up to 160px instead of the tile cap of 96px. */
 /** `reserve`: px kept free for a wide suffix ("days left"), so the number never pushes it off the tile. */
 /** `unit`: the word or fraction after a number ("days left", "pm", "/ 30"), one style everywhere: dot font at 0.4 of the
@@ -37,6 +48,12 @@ export function Figure({ value, suffix, unit, unitBelow, fit, fitEm, loading, he
     const el = zone.current
     if (!el) return
     const measure = () => {
+      if (/^[A-Za-z ]+$/.test(value)) {
+        // A status word ("Expired"): the tile's number in letters, so the same cap as a count; a dot letter is about 0.62em.
+        const cap = hero ? 160 : Math.min(96, Math.max(64, window.innerWidth * 0.18))
+        setSize(Math.max(32, Math.min(cap, Math.floor(el.clientWidth / (value.length * 0.62 + 0.2)))))
+        return
+      }
       if (/[a-z]/.test(value)) {
         // A duration ("1 hr 05 min"): digits at 0.62em each, unit words (dot font at 0.4em) at 0.25em a letter plus their gaps.
         const digits = value.replace(/[^\d]/g, '').length
@@ -70,11 +87,12 @@ export function Figure({ value, suffix, unit, unitBelow, fit, fitEm, loading, he
     ro.observe(el)
     return () => ro.disconnect()
   }, [value, suffix, unit, unitBelow, fit, fitEm, hero, reserve])
+  // A status word with a descender (the p in "Expired") keeps it inside the number zone instead of on the footer.
   return (
     <div ref={zone} data-fig className={`${top ? '' : 'mt-auto'} flex items-end pt-4 ${hero ? 'min-h-[5.5rem]' : 'h-[5.5rem] lg:h-[7rem]'}`}>
       {loading ? <Block className="h-12 w-24 rounded-[var(--radius-md)] lg:h-16 lg:w-32" /> : (
-      <p ref={text} className="dot-num whitespace-nowrap" style={{ fontSize: `${size / 16}rem` }}>
-        {value === '–' ? <span className="missing">–</span> : value.startsWith('₹') ? <><span className="rupee">₹</span>{value.slice(1)}</> : /[a-z]/.test(value) ? <DotUnits text={value} /> : value.endsWith('%') ? <>{value.slice(0, -1)}<span className="pct">%</span></> : value}
+      <p ref={text} className="dot-num whitespace-nowrap" style={{ fontSize: `${size / 16}rem`, ...(/^[A-Za-z ]*[gjpqy][A-Za-z ]*$/.test(value) && { marginBottom: "0.12em" }) }}>
+        <DotText value={value} />
         {unit && <span className={`fig-unit ${unitBelow ? 'max-lg:mt-2 max-lg:ml-0 max-lg:block' : ''}`}>{unit}</span>}
         {suffix}
       </p>

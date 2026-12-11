@@ -34,19 +34,28 @@ export function MembershipCard() {
       <section className="tile-hero rounded-[var(--radius-lg)] bg-tile-sand p-5 text-tile-sand-fg lg:p-7">
         <p className="text-sm opacity-70">Membership</p>
         <h2 className="mt-1 text-2xl font-black">No membership yet</h2>
-        <p className="mt-2 text-sm">Ask at the front desk to start one.</p>
+        <p className="mt-2 text-sm">Ask at the front desk to start one</p>
       </section>
     )
   }
 
   const today = todayIST()
   const daysLeft = daysBetween(today, sub.end_date) + 1 // end date is inclusive
-  const running = sub.status === 'ACTIVE' || sub.status === 'FROZEN'
   const counting = sub.status === 'ACTIVE' && daysLeft > 0
   const headline =
-    sub.status === 'ACTIVE' ? (daysLeft > 0 ? `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left` : 'Ends today')
+    sub.status === 'ACTIVE' ? (daysLeft > 0 ? `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left` : 'Ended')
     : sub.status === 'FROZEN' ? 'Frozen'
     : STATUS_TEXT[sub.status] ?? sub.status
+  const day = (d: string) => shortDate(`${d}T00:00:00+05:30`)
+  // The footer adds the date and what to do next; it never repeats the headline.
+  const foot =
+    counting ? `Active, ends ${day(sub.end_date)}`
+    : sub.status === 'ACTIVE' ? 'Renew at the front desk'
+    : sub.status === 'FROZEN' ? `Ends ${day(sub.end_date)}`
+    : sub.status === 'SCHEDULED' ? `Starts ${day(sub.start_date)}`
+    : sub.status === 'EXPIRED' ? `Ended ${day(sub.end_date)}, renew at the front desk`
+    : sub.status === 'PENDING_PAYMENT' ? 'Pay at the front desk to start'
+    : `Ended ${day(sub.end_date)}`
 
   return (
     <section className="tile flex flex-col rounded-[var(--radius-lg)] bg-tile-paper p-4 text-tile-paper-fg lg:p-5">
@@ -63,10 +72,7 @@ export function MembershipCard() {
         <Figure value={headline} />
       )}
       <TileFoot>
-        <p className="text-xs opacity-80 lg:text-sm">
-          {STATUS_TEXT[sub.status] ?? sub.status}
-          {running || sub.status === 'SCHEDULED' ? `, ${sub.status === 'SCHEDULED' ? 'starts' : 'ends'} ${shortDate(`${sub.status === 'SCHEDULED' ? sub.start_date : sub.end_date}T00:00:00+05:30`)}` : ''}
-        </p>
+        <p className="text-xs opacity-80 lg:text-sm">{foot}</p>
       </TileFoot>
     </section>
   )

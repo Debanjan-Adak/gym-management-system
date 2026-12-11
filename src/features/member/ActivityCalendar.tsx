@@ -1,6 +1,7 @@
 import { Fire } from '@phosphor-icons/react'
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { SkeletonCard } from '@/components/shared/Skeleton'
+import { StatTile } from '@/components/shared/StatTile'
 import { compactMinutes, formatDuration } from '@/lib/format'
 import { useMyVisitTimes } from './api'
 import { timeRange, todayIST } from './dates'
@@ -29,6 +30,24 @@ export function streaks(days: Set<string>, today: string) {
     prev = d
   }
   return { current, max }
+}
+
+/** Home tile: the current streak, opening Attendance where the calendar is. */
+export function StreakCard() {
+  const query = useMyVisitTimes()
+  const days = new Set((query.data ?? []).map((s) => istDay.format(new Date(s.check_in))))
+  const { current, max } = streaks(days, todayIST())
+  return (
+    <StatTile
+      label="Day streak"
+      value={query.isError ? '–' : String(current)}
+      loading={query.isPending}
+      aside={<Fire size={20} weight={current > 0 ? 'fill' : 'regular'} className={current > 0 ? 'text-[var(--heat-3)]' : 'text-muted-foreground'} aria-hidden="true" />}
+      note={query.isError ? 'Couldn’t load' : `Max ${max} ${max === 1 ? 'day' : 'days'}`}
+      to="/member/attendance"
+      className="tile-hero h-full"
+    />
+  )
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
@@ -103,7 +122,7 @@ export function ActivityCalendar() {
               <div key={s.label} className="rounded-[var(--radius-md)] bg-[var(--surface-2)] p-3">
                 <dt className="text-sm text-muted-foreground">{s.label}</dt>
                 <dd className="mt-1 flex items-center gap-1.5">
-                  <Fire size={22} weight={s.value > 0 ? 'fill' : 'regular'} className={s.value > 0 ? 'text-[var(--heat-3)]' : 'text-muted-foreground'} aria-hidden="true" />
+                  <Fire size={22} weight={s.value > 0 ? 'fill' : 'regular'} className={`shrink-0 ${s.value > 0 ? 'text-[var(--heat-3)]' : 'text-muted-foreground'}`} aria-hidden="true" />
                   <span className="dot-num text-2xl">{s.value}</span>
                   <span className="text-sm text-muted-foreground">{s.value === 1 ? 'day' : 'days'}</span>
                 </dd>
@@ -125,7 +144,7 @@ export function ActivityCalendar() {
                   <span key={m.c} aria-hidden="true" className="min-w-0 overflow-hidden whitespace-nowrap leading-none" style={{ gridColumn: `${Math.min(m.c, WEEKS - 3) + 2} / span 3`, gridRow: 1 }}>{m.label}</span>
                 ))}
                 {/* Weekday labels stay put while the weeks swipe under them on a phone. */}
-                <span aria-hidden="true" className="sticky left-0 z-10 grid grid-rows-7 gap-[3px] bg-card pr-1" style={{ gridColumn: 1, gridRow: '2 / 9' }}>
+                <span aria-hidden="true" className="sticky left-0 z-10 grid grid-rows-7 gap-[3px] bg-card pr-1 shadow-[3px_0_0_var(--surface)]" style={{ gridColumn: 1, gridRow: '2 / 9' }}>
                   {['', 'Mon', '', 'Wed', '', 'Fri', ''].map((w, i) => <span key={i} className="self-center leading-none">{w}</span>)}
                 </span>
                 {cells.map((d, i) => {

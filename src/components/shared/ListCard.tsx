@@ -1,5 +1,5 @@
 import { CaretLeft, CaretRight } from '@phosphor-icons/react'
-import { DotUnits } from './Figure'
+import { DotText } from './Figure'
 import { Children, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
@@ -218,7 +218,7 @@ export function StatStrip({ items: raw }: { items: { label: string; value: React
           {/* Big dot-font numbers (the app's signature). Each value is sized to fit its own box (container query),
               so "14" stays big and "1 hr 15 min" shrinks instead of overflowing; durations get small unit words. */}
           <dd className="dot-num mt-auto whitespace-nowrap pt-4" style={{ fontSize: stripSize }}>
-            {it.value === '–' ? <span className="missing">–</span> : typeof it.value === 'string' && /\d/.test(it.value) && /[a-z]/.test(it.value) ? <DotUnits text={it.value} /> : it.value}
+            {typeof it.value === 'string' ? <DotText value={it.value} /> : it.value}
           </dd>
         </div>
       ))}
