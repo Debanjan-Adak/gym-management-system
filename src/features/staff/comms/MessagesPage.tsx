@@ -9,6 +9,7 @@ import { useGymProfile } from '@/features/public/api'
 import { fillTemplate, normalizeIndianPhone, smsHref, telHref, waHref } from '@/lib/contact'
 import { formatDate } from '@/lib/format'
 import { todayIst } from '../../owner/ist'
+import { FESTIVE_TEMPLATES } from './festive'
 import { classLabel, useGroups, useMemberDirectory, useTemplates, type DirectoryRow } from '../members-api'
 
 // Free, manual messaging. The app only opens WhatsApp, the SMS app or the dialer with the text ready;
@@ -39,6 +40,7 @@ const big = 'inline-flex h-12 items-center justify-center gap-2 rounded-full px-
 export default function MessagesPage() {
   const { roles } = useAuth()
   const isStaff = roles.includes('OWNER') || roles.includes('RECEPTIONIST')
+  const isOwner = roles.includes('OWNER')
   const base = roles.includes('OWNER') ? '/owner' : roles.includes('RECEPTIONIST') ? '/reception' : '/trainer'
   const [today] = useState(todayIst)
 
@@ -146,12 +148,25 @@ export default function MessagesPage() {
           value={templateId}
           onChange={(e) => {
             setTemplateId(e.target.value)
-            const t = templates.data?.find((x) => x.id === e.target.value)
+            const t = templates.data?.find((x) => x.id === e.target.value) ?? (isOwner ? FESTIVE_TEMPLATES.find((x) => x.id === e.target.value) : undefined)
             if (t) setBody(t.body)
           }}
         >
-          <option value="">{templates.data && templates.data.length === 0 ? 'No templates yet, write below' : 'Write my own'}</option>
-          {(templates.data ?? []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+          <option value="">{templates.data && templates.data.length === 0 && !isOwner ? 'No templates yet, write below' : 'Write my own'}</option>
+          {isOwner ? (
+            <>
+              {(templates.data ?? []).length > 0 && (
+                <optgroup label="My templates">
+                  {(templates.data ?? []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                </optgroup>
+              )}
+              <optgroup label="Festive wishes">
+                {FESTIVE_TEMPLATES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              </optgroup>
+            </>
+          ) : (
+            (templates.data ?? []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)
+          )}
         </SelectField>
         <TextAreaField label={`Text (${body.length}/1000)`} name="m-body" rows={5} maxLength={1000} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Hi {name}, your plan ends on {end_date}. – {gym}" />
         <p className="text-xs text-[var(--text-faint)]">Filled in for each member: {'{name} {plan} {end_date} {days_left} {gym}'}</p>
