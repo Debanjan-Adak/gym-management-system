@@ -2,12 +2,12 @@ import { Fire } from '@phosphor-icons/react'
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { StatTile } from '@/components/shared/StatTile'
-import { compactMinutes, formatDuration } from '@/lib/format'
+import { formatDuration } from '@/lib/format'
 import { useMyVisitTimes } from './api'
 import { timeRange, todayIST } from './dates'
 
-// A year of gym visits laid out like GitHub's contribution graph: one column per week (Sunday on top), each day
-// shaded orange by time spent. Tapping a day shows its visits underneath.
+// A year of gym visits laid out like GitHub's contribution graph: one column per week (Sunday on top), a day in
+// the gym is solid orange (one visit a day is allowed). Tapping a day shows its visit underneath.
 // Days are IST calendar days. A streak is consecutive days with a visit; today does not break it until the day is over.
 
 const WEEKS = 53
@@ -42,7 +42,7 @@ export function StreakCard() {
       label="Day streak"
       value={query.isError ? '–' : String(current)}
       loading={query.isPending}
-      aside={<Fire size={20} weight={current > 0 ? 'fill' : 'regular'} className={current > 0 ? 'text-[var(--heat-3)]' : 'text-muted-foreground'} aria-hidden="true" />}
+      aside={<Fire size={20} weight={current > 0 ? 'fill' : 'regular'} className={current > 0 ? 'text-[var(--visit)]' : 'text-muted-foreground'} aria-hidden="true" />}
       note={query.isError ? 'Couldn’t load' : `Max ${max} ${max === 1 ? 'day' : 'days'}`}
       to="/member/attendance"
       className="tile-hero h-full"
@@ -51,9 +51,6 @@ export function StreakCard() {
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
-/** Shade 1–4 by minutes in the gym that day: under 45, under 75, under 105, then longer. 0 is no visit. */
-const heat = (min: number | undefined) => (min === undefined ? 0 : min < 45 ? 1 : min < 75 ? 2 : min < 105 ? 3 : 4)
-const shade = (level: number) => (level ? `var(--heat-${level})` : 'var(--surface-2)')
 
 type Visit = { check_in: string; check_out: string | null; status: string }
 
@@ -122,7 +119,7 @@ export function ActivityCalendar() {
               <div key={s.label} className="rounded-[var(--radius-md)] bg-[var(--surface-2)] p-3">
                 <dt className="text-sm text-muted-foreground">{s.label}</dt>
                 <dd className="mt-1 flex items-center gap-1.5">
-                  <Fire size={22} weight={s.value > 0 ? 'fill' : 'regular'} className={`shrink-0 ${s.value > 0 ? 'text-[var(--heat-3)]' : 'text-muted-foreground'}`} aria-hidden="true" />
+                  <Fire size={22} weight={s.value > 0 ? 'fill' : 'regular'} className={`shrink-0 ${s.value > 0 ? 'text-[var(--visit)]' : 'text-muted-foreground'}`} aria-hidden="true" />
                   <span className="dot-num text-2xl">{s.value}</span>
                   <span className="text-sm text-muted-foreground">{s.value === 1 ? 'day' : 'days'}</span>
                 </dd>
@@ -148,7 +145,6 @@ export function ActivityCalendar() {
                   {['', 'Mon', '', 'Wed', '', 'Fri', ''].map((w, i) => <span key={i} className="self-center leading-none">{w}</span>)}
                 </span>
                 {cells.map((d, i) => {
-                  const level = heat(minutes.get(d))
                   const min = minutes.get(d)
                   return (
                     <button
@@ -161,31 +157,23 @@ export function ActivityCalendar() {
                       onClick={() => setPicked(d === picked ? null : d)}
                       onKeyDown={(e) => onKey(e, d)}
                       className={`aspect-square min-h-0 min-w-0 rounded-[2px] outline-offset-1 focus-visible:outline-2 focus-visible:outline-foreground ${d === picked ? 'outline outline-2 outline-foreground' : 'shadow-[inset_0_0_0_1px_rgb(0_0_0/0.06)]'}`}
-                      style={{ gridColumn: Math.floor(i / 7) + 2, gridRow: (i % 7) + 2, background: shade(level) }}
+                      style={{ gridColumn: Math.floor(i / 7) + 2, gridRow: (i % 7) + 2, background: min === undefined ? 'var(--surface-2)' : 'var(--visit)' }}
                     />
                   )
                 })}
               </div>
             </div>
-            <div className="mt-2 flex items-center justify-end gap-[3px] text-xs text-muted-foreground" aria-hidden="true">
-              <span className="mr-1">Less</span>
-              {[0, 1, 2, 3, 4].map((l) => <span key={l} className="size-[10px] rounded-[2px]" style={{ background: shade(l) }} />)}
-              <span className="ml-1">More</span>
-            </div>
           </div>
 
-          <div aria-live="polite" className="mt-3">
-            {picked ? (
-              <div className="rounded-[var(--radius-md)] bg-[var(--surface-2)] p-3">
+          <div aria-live="polite">
+            {picked && (
+              <div className="mt-3 rounded-[var(--radius-md)] bg-[var(--surface-2)] p-3">
                 <p className="font-semibold">{longDay(picked)}</p>
                 {visits.length === 0 ? (
                   <p className="mt-1 text-sm text-muted-foreground">No visit</p>
                 ) : (
                   <>
-                    <p className="mt-1 text-sm text-muted-foreground tabular-nums">
-                      {plural(visits.length, 'visit')}{minutes.get(picked)! >= 1 ? ` · ${compactMinutes(minutes.get(picked)!)} in the gym` : ''}
-                    </p>
-                    <ul className="mt-2 divide-y divide-dashed divide-border text-sm tabular-nums">
+                    <ul className="mt-1 divide-y divide-dashed divide-border text-sm tabular-nums">
                       {visits.map((v) => (
                         <li key={v.check_in} className="flex justify-between gap-3 py-2">
                           <span>{timeRange(v.check_in, v.check_out)}</span>
@@ -198,8 +186,6 @@ export function ActivityCalendar() {
                   </>
                 )}
               </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">Tap a day to see its visits</p>
             )}
           </div>
         </>

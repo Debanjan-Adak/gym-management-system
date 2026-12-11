@@ -187,7 +187,7 @@ export function ArrivalVoteCard() {
           </>
         ) : (
           /* No plan yet: the question is the tile. */
-          <span className="dot-num mt-1 block text-[2rem] leading-[1.1] lg:text-[2.75rem]">Are you coming today?</span>
+          <span className="dot-num mt-4 block text-[2rem] leading-[1.1] lg:text-[2.75rem]">Are you coming today?</span>
         )}
         <span className="mt-auto pt-3 text-sm font-semibold underline decoration-2 underline-offset-4">{shown ? 'Change' : 'Pick a time'}</span>
       </button>

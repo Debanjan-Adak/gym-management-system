@@ -85,11 +85,7 @@
   --chart-net: #199e70;
   --chart-guide: #bdbdbd; /* average and target lines, always dashed and labelled */
   --chart-grid: #4a4a4a;
-  /* Activity calendar: time in the gym that day, least to most */
-  --heat-1: #5c2c0c;
-  --heat-2: #9a4a12;
-  --heat-3: #e0691c;
-  --heat-4: #ffa04a;
+  --visit: #ff7a1a; /* a day in the gym on the activity calendar, and the streak fire */
 }
 
 /* Light: for bright front-desk use */
@@ -121,8 +117,5 @@
   --chart-net: #1baf7a;
   --chart-guide: #3f3f3f;
   --chart-grid: #c9c9c2;
-  --heat-1: #ffdcb8;
-  --heat-2: #ffb36b;
-  --heat-3: #f0842a;
-  --heat-4: #c2560c;
+  --visit: #e8620c;
 }
