@@ -164,6 +164,10 @@ li:has(> .row-link:active) { background-color: color-mix(in srgb, var(--text) 8%
 /* A widened tile's visual sits at the bottom right, beside the figure: the figure gives up that room (it re-fits its
    size to the narrower zone), so the two never overlap. */
 .tile-grid > [data-grown]:has(.tile-panel) [data-fig] { margin-right: 8.75rem; }
+/* The figure gives up and takes back that room, and re-fits its size after a reflow, by gliding, not jumping. */
+.tile-grid [data-fig] { transition: margin-right 600ms cubic-bezier(0.22, 1, 0.36, 1); }
+.tile-grid [data-fig] > .dot-num { transition: font-size 400ms cubic-bezier(0.22, 1, 0.36, 1); }
+@media (prefers-reduced-motion: reduce) { .tile-grid [data-fig], .tile-grid [data-fig] > .dot-num { transition: none; } }
 /* Phones and touch screens never widen tiles, so the extra line and visuals never show there. */
 @media not ((hover: hover) and (pointer: fine)) { .tile-more, .tile-panel { display: none; } }
 /* Tile charts (TileCharts.tsx) draw in once: the line traces, its fill and dot fade in, bars grow up. */

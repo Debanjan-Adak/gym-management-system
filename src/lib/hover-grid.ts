@@ -22,7 +22,26 @@ function tracksOf(grid: HTMLElement) {
   })
 }
 
+/** While the columns tween, the figures in the tiles hold their size (re-fitting every frame makes the numbers
+ *  jitter in whole-pixel steps); they re-fit once, smoothly, when the grid settles. */
+const settleTimers = new WeakMap<HTMLElement, number>()
+function reflowing(grid: HTMLElement) {
+  grid.setAttribute('data-reflowing', '')
+  const done = () => {
+    grid.removeEventListener('transitionend', onEnd)
+    if (!grid.hasAttribute('data-reflowing')) return
+    grid.removeAttribute('data-reflowing')
+    grid.dispatchEvent(new CustomEvent('tilegrid:settled'))
+  }
+  const onEnd = (e: TransitionEvent) => { if (e.target === grid && e.propertyName === 'grid-template-columns') done() }
+  grid.addEventListener('transitionend', onEnd)
+  // No transition runs when the columns did not change (or one was cut short): settle anyway after the duration.
+  clearTimeout(settleTimers.get(grid))
+  settleTimers.set(grid, window.setTimeout(done, 650))
+}
+
 function columns(grid: HTMLElement, list: number[]) {
+  reflowing(grid)
   grid.style.gridTemplateColumns = list.map((fr) => `minmax(0, ${fr.toFixed(4)}fr)`).join(' ')
 }
 
