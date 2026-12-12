@@ -248,7 +248,7 @@ export function ReceptionPaymentsPage() {
       <div className="mb-3">
         <Dropdown label="Period" value={range} options={[...RANGES]} onChange={setRange} />
       </div>
-      <StatStrip items={[
+      <StatStrip loading={q.isPending} items={[
         { label: 'Collected, after refunds', value: q.data ? formatINR(total) : '–' },
         { label: 'Payments', value: q.data ? String(payments) : '–' },
         ...(refunded > 0 ? [{ label: 'Refunded', value: formatINR(refunded) }] : []),

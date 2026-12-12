@@ -1,6 +1,6 @@
 import { CaretLeft, CaretRight } from '@phosphor-icons/react'
 import { DotText } from './Figure'
-import { TILE_LABEL } from './StatTile'
+import { TILE_LABEL, TILE_LOADING } from './StatTile'
 import { Children, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
@@ -203,7 +203,7 @@ const STRIP_TONE = [
   'bg-tile-paper text-tile-paper-fg',
 ]
 
-export function StatStrip({ items: raw }: { items: { label: string; value: ReactNode }[] }) {
+export function StatStrip({ items: raw, loading = false }: { items: { label: string; value: ReactNode; loading?: boolean }[]; loading?: boolean }) {
   // Summaries round durations to whole hours ("2 hr 43 min" -> "3 hr"), so they fit at full size next to counts.
   const items = raw.map((it) => ({ ...it, value: roundHours(it.value) }))
   const narrow = items.flatMap((it, i) => (dotEm(it.value) > 3 ? [] : [i]))
@@ -217,7 +217,8 @@ export function StatStrip({ items: raw }: { items: { label: string; value: React
       {items.map((it, i) => (
         // A wide value (an amount like "₹12,500") gets a double-width tile on phones, so it stays the size of the counts.
         // An odd narrow tile left over takes the whole row too, so no row has a hole.
-        <div key={it.label} className={`strip-tile @container flex h-32 min-w-0 flex-col rounded-[var(--radius-lg)] p-4 lg:h-40 lg:p-5 ${dotEm(it.value) > 3 || i === lastOddNarrow ? 'col-span-2 lg:col-span-1' : ''} ${STRIP_TONE[Math.min(i, 2)]}`}>
+        // Loading (the whole strip or one tile): the Overview's tile skeleton, the tile in its colour with one sweep, never a dash.
+        <div key={it.label} aria-busy={loading || it.loading || undefined} className={`${loading || it.loading ? TILE_LOADING : ''} strip-tile @container flex h-32 min-w-0 flex-col rounded-[var(--radius-lg)] p-4 lg:h-40 lg:p-5 ${dotEm(it.value) > 3 || i === lastOddNarrow ? 'col-span-2 lg:col-span-1' : ''} ${STRIP_TONE[Math.min(i, 2)]}`}>
           <dt className={TILE_LABEL}>{it.label}</dt>
           {/* Big dot-font numbers (the app's signature). Each value is sized to fit its own box (container query),
               so "14" stays big and "1 hr 15 min" shrinks instead of overflowing; durations get small unit words. */}

@@ -97,7 +97,7 @@ export default function MembersPage() {
         </div>
       </div>
 
-      <StatStrip items={[
+      <StatStrip loading={avg.isPending} items={[
         { label: 'Average visit', value: avg.data?.avg_minutes == null ? '–' : formatMinutes(Number(avg.data.avg_minutes)) },
         { label: 'Visits per day', value: avg.data?.visits_per_day ?? '–' },
       ]} />

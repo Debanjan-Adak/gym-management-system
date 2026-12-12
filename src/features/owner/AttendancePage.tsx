@@ -352,7 +352,7 @@ export default function OwnerAttendancePage() {
         <Link to="/owner/devices" className="inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10"><Fingerprint size={18} aria-hidden="true" />Fingerprint readers</Link>
       </div>
       <div className="mt-4 lg:max-w-md">
-        <StatStrip items={[{ label: 'Inside now', value: occupancy.data?.current_occupancy ?? '–' }, { label: 'Trainers here', value: trainers.data ?? '–' }]} />
+        <StatStrip items={[{ label: 'Inside now', value: occupancy.data?.current_occupancy ?? '–', loading: occupancy.isPending }, { label: 'Trainers here', value: trainers.data ?? '–', loading: trainers.isPending }]} />
       </div>
 
       <div className="mt-4">

@@ -86,10 +86,10 @@ export default function MemberDetailPage() {
         <>
           <p className="mb-2 text-sm text-muted-foreground">Days visited and visits count the last 90 days.</p>
           <StatStrip items={[
-            { label: 'Days visited', value: recent.isPending ? '–' : summary.days },
-            { label: 'Visits', value: recent.isPending ? '–' : summary.visits },
-            { label: 'This week', value: week.data?.length ?? 0 },
-            { label: 'Trained this week', value: formatMinutes(weekMinutes) },
+            { label: 'Days visited', value: summary.days, loading: recent.isPending },
+            { label: 'Visits', value: summary.visits, loading: recent.isPending },
+            { label: 'This week', value: week.data?.length ?? 0, loading: week.isPending },
+            { label: 'Trained this week', value: formatMinutes(weekMinutes), loading: week.isPending },
           ]} />
 
           <section className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5" aria-label="Which days they come">
