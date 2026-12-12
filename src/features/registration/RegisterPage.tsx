@@ -229,7 +229,6 @@ export default function RegisterPage() {
         </ol>
       </div>
       {step === 0 && <FingerprintTile />}
-      {step === 1 && <p className="text-sm text-muted-foreground">Only you, the owner and your trainer can see these answers.</p>}
 
       <form onSubmit={(e) => { e.preventDefault(); next() }} className="flex flex-col gap-5" noValidate>
         {step === 0 && baseFields}
@@ -242,7 +241,6 @@ export default function RegisterPage() {
         />
         {last && (
           <>
-            <p className="text-sm text-muted-foreground">The gym measures the rest (muscle mass, body water, tape measurements) at your assessment.</p>
             <Declaration checked={consent} onChange={(v) => { setConsent(v); if (v) setConsentErr(false) }} error={consentErr} />
           </>
         )}

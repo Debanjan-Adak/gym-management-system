@@ -95,10 +95,9 @@ export function TeamPage() {
           { label: 'Salaries', value: formatINR(sum((p) => Number(p.monthly_salary))) },
           { label: 'Cut for lateness', value: formatINR(sum((p) => Number(p.total_cut))) },
           { label: 'To pay', value: formatINR(sum((p) => Number(p.net_pay))) },
-          { label: 'Trainers brought in', value: formatINR(brought), loading: trainerStats.isPending },
+          { label: 'Trainers, 30 days', value: formatINR(brought), loading: trainerStats.isPending },
         ]}
       />
-      <p className="mb-3 text-sm text-muted-foreground">Pay is worked out from each person’s shift and fingerprint scans. “Brought in” is the last 30 days of memberships and personal training from their clients.</p>
       <QueryList query={staff} emptyTitle="No staff accounts">
         {() => (
           <ListCard>
@@ -261,7 +260,6 @@ function DaysTab({ userId, month }: { userId: string; month: string }) {
   if (days.isSuccess && days.data.length === 0) {
     return (
       <>
-        <p className="mb-3 text-sm text-muted-foreground">Days are judged once their pay rules are saved (Pay tab). Their scans so far:</p>
         <ScansList userIds={[userId]} month={month} />
       </>
     )
@@ -357,7 +355,7 @@ function ShiftTab({ userId }: { userId: string }) {
         </button>
       </div>
       <p className="text-sm text-muted-foreground">
-        {working.length ? `${hoursText(weekMinutes)} hours a week over ${working.length} ${working.length === 1 ? 'day' : 'days'}.` : 'No working days yet.'} Hours start as the time between entry and exit; lower them to allow a break.
+        {working.length ? `${hoursText(weekMinutes)} hours a week, ${working.length} ${working.length === 1 ? 'day' : 'days'}` : 'No working days'}
       </p>
       <ul className="mt-2 divide-y">
         {week.map((d, i) => (
@@ -408,9 +406,9 @@ function SaveBar({ dirty, pending, ok, failed, disabled, onSave, label }: { dirt
 }
 
 const RULES = [
-  { value: 'DAY_PCT', label: '% of that day’s pay', help: 'Each bad day cuts this % of one day’s pay (salary ÷ shift days in the month).' },
-  { value: 'MONTH_PCT', label: '% of the monthly salary', help: 'Each bad day cuts this % of the whole month’s salary.' },
-  { value: 'FLAT_AFTER_N', label: 'Flat cut after N bad days', help: 'If bad days in the month go over N, this % of the monthly salary is cut once.' },
+  { value: 'DAY_PCT', label: '% of that day’s pay' },
+  { value: 'MONTH_PCT', label: '% of the monthly salary' },
+  { value: 'FLAT_AFTER_N', label: 'Flat cut after N bad days' },
 ] as const
 
 function PayTab({ userId }: { userId: string }) {
@@ -501,7 +499,6 @@ function PayTab({ userId }: { userId: string }) {
             <button key={r.value} type="button" role="radio" aria-checked={f.mode === r.value} onClick={() => set('mode', r.value)} className={chip}>{r.label}</button>
           ))}
         </div>
-        <p className="text-sm text-[var(--text-faint)]">{RULES.find((r) => r.value === f.mode)?.help}</p>
       </div>
       <div className="mt-4 grid gap-5 sm:grid-cols-2">
         <Field label="Cut (%)" inputMode="decimal" value={String(f.pct)} onChange={(e) => set('pct', e.target.value)} error={err.pct || undefined} />
@@ -587,8 +584,7 @@ export function StaffDetailPage() {
       />
       {t && (
         <section aria-labelledby="brought-in" className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
-          <h2 id="brought-in" className="text-lg font-extrabold">What they bring in</h2>
-          <p className="text-xs text-[var(--text-faint)]">Their clients, last 30 days</p>
+          <h2 id="brought-in" className="text-lg font-extrabold">Brought in, last 30 days</h2>
           <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-4">
             {[
               ['Memberships', formatINR(Number(t.membership_revenue))],

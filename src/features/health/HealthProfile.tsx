@@ -4,7 +4,6 @@ import { primaryBtn } from '@/components/shared/Field'
 import { Sheet } from '@/components/shared/Sheet'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { TILE_LABEL } from '@/components/shared/StatTile'
-import { formatAgo } from '@/lib/format'
 import { HealthFields } from './HealthFields'
 import { useHealthProfile, useSaveHealth } from './health-api'
 import {
@@ -223,9 +222,6 @@ export function HealthProfile({ memberId, self, canEditTests }: { memberId: stri
         })}
       </div>
 
-      <p className="text-xs text-[var(--text-faint)]">
-        Declaration accepted {formatAgo(row.consent_at)} · Updated {formatAgo(row.updated_at)} · Only {self ? 'you, the owner and your trainer' : 'the member, the owner and their trainer'} can see this
-      </p>
 
       {editing && <EditSheet memberId={memberId} mode={mode} row={row} sectionId={editing} onClose={() => setEditing(null)} />}
     </div>

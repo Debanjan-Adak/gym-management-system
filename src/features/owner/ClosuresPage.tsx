@@ -30,8 +30,7 @@ function WeeklyClosed() {
   }
   return (
     <section aria-labelledby="weekly-closed" className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
-      <h2 id="weekly-closed" className="text-lg font-extrabold">Closed every week</h2>
-      <p className="mb-3 text-sm text-muted-foreground">Staff are not due in on these days and members’ streaks skip them.</p>
+      <h2 id="weekly-closed" className="mb-3 text-lg font-extrabold">Closed every week</h2>
       <div className="flex flex-wrap gap-2">
         {WEEK.map((name, i) => (
           <button
