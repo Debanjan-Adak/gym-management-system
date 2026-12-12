@@ -1,7 +1,7 @@
 import { TILE_LABEL } from '@/components/shared/StatTile'
 import WheelPicker, { type WheelColumn } from '@/components/ui/wheel-picker'
 import { X } from '@phosphor-icons/react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useSetVote, useTodayVote } from './api'
 
@@ -54,6 +54,8 @@ function suggested(first: number): number {
 function ArrivalSheet({ open, onClose, saved, voteId }: { open: boolean; onClose: () => void; saved?: string; voteId?: string }) {
   const setVote = useSetVote()
   const closeBtn = useRef<HTMLButtonElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ y: number; dy: number } | null>(null)
   const [first, setFirst] = useState<number | null>(firstSlot)
   const [time, setTime] = useState(0)
 
@@ -75,6 +77,33 @@ function ArrivalSheet({ open, onClose, saved, voteId }: { open: boolean; onClose
   const save = (status: 'PLANNED' | 'CANCELLED', t: string) =>
     setVote.mutate({ existingId: voteId, status, time: t }, { onSuccess: onClose })
 
+  // Phones: pull the sheet down by its handle or title to close it, like a native sheet. Short pulls spring back.
+  const style = (dy: number, animate: boolean) => {
+    const el = panel.current
+    if (!el) return
+    el.style.transition = animate ? 'transform 200ms cubic-bezier(0.16, 1, 0.3, 1)' : 'none'
+    el.style.transform = dy ? `translateY(${dy}px)` : ''
+  }
+  const dragStart = (e: PointerEvent) => {
+    if (window.matchMedia('(min-width: 1024px)').matches) return
+    drag.current = { y: e.clientY, dy: 0 }
+    // The open animation holds its end transform, which would win over the drag offset.
+    if (panel.current) panel.current.style.animation = 'none'
+  }
+  const dragMove = (e: PointerEvent) => {
+    if (!drag.current) return
+    drag.current.dy = Math.max(0, e.clientY - drag.current.y)
+    if (drag.current.dy > 4) (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+    style(drag.current.dy, false)
+  }
+  const dragEnd = () => {
+    const d = drag.current
+    drag.current = null
+    if (!d) return
+    if (d.dy > 80) onClose()
+    else style(0, true)
+  }
+
   const hhmm = fromMin(time)
   const shown = display(hhmm)
   const unchanged = saved != null && hhmm === saved
@@ -90,18 +119,21 @@ function ArrivalSheet({ open, onClose, saved, voteId }: { open: boolean; onClose
     <>
       <div aria-hidden="true" onClick={onClose} className="sheet-scrim fixed inset-0 z-30 bg-black/60" />
       <div
+        ref={panel}
         role="dialog"
         aria-modal="false"
         aria-labelledby="arrival-title"
         className="sheet fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-50 max-h-[calc(85dvh-4.25rem)] overflow-hidden rounded-t-[var(--radius-lg)] border border-b-0 bg-background text-foreground lg:inset-x-auto lg:bottom-auto lg:left-1/2 lg:top-1/2 lg:w-full lg:max-w-md lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-[var(--radius-lg)] lg:border-b"
       >
         <div className="flex flex-col px-4 pb-4 pt-2 lg:p-6">
-          <span aria-hidden="true" className="mx-auto mb-2 h-1 w-10 rounded-full bg-foreground/25 lg:hidden" />
+          <div onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd} className="touch-none lg:touch-auto">
+          <span aria-hidden="true" className="mx-auto mb-2 block h-1 w-10 rounded-full bg-foreground/25 lg:hidden" />
           <div className="flex items-center justify-between gap-3">
             <h2 id="arrival-title" className="font-heading text-2xl font-black">{saved ? 'Change your time' : 'When are you coming?'}</h2>
             <button ref={closeBtn} type="button" aria-label="Close" onClick={onClose} className="-mr-2 grid size-12 shrink-0 place-items-center rounded-full hover:bg-foreground/10">
               <X size={22} weight="bold" aria-hidden="true" />
             </button>
+          </div>
           </div>
 
           {first == null ? (

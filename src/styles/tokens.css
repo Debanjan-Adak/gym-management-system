@@ -31,7 +31,7 @@
   /* Status */
   --success: #8bd5a6;
   --warning: #ffd9a8;
-  --danger: #ff4d2e;
+  --danger: #ff6b6b; /* a true red, kept apart from the orange-red accent so an error never reads as a primary action */
   --info: #9db8ff;
   /* Equipment under repair: solid orange tile with dark text, same in both themes */
   --status-maintenance: #ff8a3d;
@@ -110,7 +110,7 @@
   --tile-paper-fg: #ffffff;
   --success: #1f7a43;
   --warning: #8a5a00;
-  --danger: #d9381c;
+  --danger: #dc2626;
   --info: #2748b8;
   --occ-low: #1f7a43;
   --occ-mid: #8a5a00;
