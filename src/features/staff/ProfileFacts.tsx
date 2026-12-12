@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { DotText } from '@/components/shared/Figure'
 import { fitSize } from '@/components/shared/ListCard'
-import { TILE_LABEL } from '@/components/shared/StatTile'
+import { TILE_LABEL, TILE_LOADING } from '@/components/shared/StatTile'
 import { addDays, DAY_LETTERS, DAY_NAMES, istParts, todayIst } from '@/features/owner/ist'
 import { useMemberRecent } from '@/features/owner/people-api'
 import { formatINR } from '@/lib/format'
@@ -27,8 +27,8 @@ const TONE = {
   red: 'bg-[var(--occ-full-bg)] text-[var(--occ-fg)]',
 } as const
 
-function VizTile({ label, figure, caption, tone = 'paper', className = '', onClick, children }: {
-  label: string; figure?: string; caption?: ReactNode; tone?: keyof typeof TONE; className?: string; onClick?: () => void; children: ReactNode
+function VizTile({ label, figure, caption, tone = 'paper', className = '', onClick, loading, children }: {
+  loading?: boolean; label: string; figure?: string; caption?: ReactNode; tone?: keyof typeof TONE; className?: string; onClick?: () => void; children: ReactNode
 }) {
   const body = (
     <>
@@ -41,6 +41,8 @@ function VizTile({ label, figure, caption, tone = 'paper', className = '', onCli
     </>
   )
   const cls = `@container flex min-h-44 min-w-0 flex-col rounded-[var(--radius-lg)] p-4 text-left [--strip-cap:3.5rem] lg:min-h-52 lg:p-5 lg:[--strip-cap:4.5rem] ${TONE[tone]} ${className}`
+  // Loading: the Overview's tile skeleton, the whole tile in its colour with one sweep, content hidden.
+  if (loading) return <div role="status" aria-busy="true" aria-label={`Loading ${label}`} className={`${cls} ${TILE_LOADING}`}>{body}</div>
   return onClick
     ? <button type="button" onClick={onClick} className={`${cls} min-h-0 transition-[filter,transform] duration-200 hover:brightness-105 active:scale-[0.99]`}>{body}</button>
     : <div className={cls}>{body}</div>
@@ -89,6 +91,7 @@ export function ProfileFacts({ member, onOpen }: { member: DirectoryRow; onOpen?
     <div className="mb-6 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
       <VizTile
         label="Membership"
+        loading={subs.isPending}
         tone={ending ? 'red' : 'green'}
         className="col-span-2"
         figure={wait(subs) ? '–' : !sub ? undefined : sub.status === 'SCHEDULED' ? `${dayNum(sub.start_date) - dayNum(today)} d` : `${left} d`}
@@ -113,6 +116,7 @@ export function ProfileFacts({ member, onOpen }: { member: DirectoryRow; onOpen?
 
       <VizTile
         label="Dues"
+        loading={bills.isPending}
         tone="orange"
         className="col-span-2 sm:col-span-1"
         figure={wait(bills) ? '–' : formatINR(due)}
@@ -133,6 +137,7 @@ export function ProfileFacts({ member, onOpen }: { member: DirectoryRow; onOpen?
 
       <VizTile
         label="Visits, last 30 days"
+        loading={recent.isPending}
         className="col-span-2"
         figure={wait(recent) ? '–' : String(days.size)}
         caption={wait(recent) ? undefined : last ? `last seen ${shortAgo(last)}` : 'not seen yet'}
@@ -152,6 +157,7 @@ export function ProfileFacts({ member, onOpen }: { member: DirectoryRow; onOpen?
 
       <VizTile
         label="Usual days"
+        loading={recent.isPending}
         tone="yellow"
         className="col-span-2 sm:col-span-1"
         figure={wait(recent) ? '–' : String(top)}

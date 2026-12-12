@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { RowTag } from '@/components/shared/ListCard'
 import { Field, primaryBtn } from '@/components/shared/Field'
 import { OpensHere } from '@/components/shared/OpensHere'
+import { Sheet } from '@/components/shared/Sheet'
 import { normalizeIndianPhone } from '@/lib/contact'
 import { formatDate } from '@/lib/format'
 import { todayIst } from '../owner/ist'
@@ -23,7 +24,7 @@ export function MemberPhoto({ path, size = 'size-20' }: { path: string | null | 
 }
 
 /** The edit form for name, phone, date of birth and photo. Owner and front desk. */
-function DetailsForm({ memberId, details, onDone }: { memberId: string; details: Details; onDone: () => void }) {
+function DetailsForm({ memberId, details, onDone, inSheet = false }: { memberId: string; details: Details; onDone: () => void; inSheet?: boolean }) {
   const save = useSetMemberDetails()
   const [name, setName] = useState(details.fullName ?? '')
   const [phone, setPhone] = useState(details.phone?.replace(/^\+91/, '') ?? '')
@@ -50,8 +51,8 @@ function DetailsForm({ memberId, details, onDone }: { memberId: string; details:
     }
   }
 
-  return (
-    <OpensHere><form className="mt-4 flex max-w-md flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void submit() }} noValidate>
+  const form = (
+    <form className={`flex flex-col gap-3 ${inSheet ? '' : 'mt-4 max-w-md'}`} onSubmit={(e) => { e.preventDefault(); void submit() }} noValidate>
       <Field label="Full name" name="m-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
       <Field label="Mobile number (10 digits)" name="m-phone" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
       <Field label="Date of birth (optional)" name="m-dob" type="date" max={todayIst()} value={dob} onChange={(e) => setDob(e.target.value)} />
@@ -65,8 +66,9 @@ function DetailsForm({ memberId, details, onDone }: { memberId: string; details:
         <button type="submit" disabled={busy} className={primaryBtn}>{busy ? 'Saving…' : 'Save'}</button>
         <button type="button" onClick={onDone} className="h-12 rounded-full border px-6 text-base font-medium">Cancel</button>
       </div>
-    </form></OpensHere>
+    </form>
   )
+  return inSheet ? form : <OpensHere>{form}</OpensHere>
 }
 
 const detailsOf = (m: DirectoryRow): Details => ({ fullName: m.full_name, phone: m.phone, dob: m.date_of_birth, avatarPath: m.avatar_path })
@@ -143,14 +145,15 @@ export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: Re
       <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         {/* No number: the Phone fact above already says so, so no second notice here. */}
         {member.phone && <ContactButtons phone={member.phone} />}
-        {!editing && (
-          <button type="button" onClick={() => setEditing(true)} className="inline-flex h-12 items-center justify-center gap-2 rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10">
-            <PencilSimple size={18} weight="bold" aria-hidden="true" />
-            Edit details
-          </button>
-        )}
+        <button type="button" onClick={() => setEditing(true)} aria-haspopup="dialog" className="inline-flex h-12 items-center justify-center gap-2 rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10">
+          <PencilSimple size={18} weight="bold" aria-hidden="true" />
+          Edit details
+        </button>
       </div>
-      {editing && <DetailsForm memberId={member.user_id} details={d} onDone={() => setEditing(false)} />}
+      {/* Editing opens over the page in a sheet (bottom on phones, centred on PC), so the page does not jump. */}
+      <Sheet open={editing} onClose={() => setEditing(false)} title="Edit details">
+        <DetailsForm memberId={member.user_id} details={d} onDone={() => setEditing(false)} inSheet />
+      </Sheet>
     </header>
   )
 }
