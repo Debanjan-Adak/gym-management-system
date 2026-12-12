@@ -1,6 +1,7 @@
 import { ArrowLeft } from '@phosphor-icons/react'
 import { Link, useParams } from 'react-router'
 import { SkeletonCard } from '@/components/shared/Skeleton'
+import { HealthProfile } from '@/features/health/HealthProfile'
 import { ProgressView } from '@/features/progress/ProgressView'
 import { formatAgo } from '@/lib/format'
 import { ContactButtons } from '../staff/comms/ContactButtons'
@@ -29,6 +30,8 @@ export default function ClientDetailPage() {
           </p>
           <div className="mb-4"><ContactButtons phone={client.phone} sms={false} /></div>
           <ProgressView memberId={client.member_user_id} canAdd self={false} />
+          <h2 className="mb-3 mt-8 text-2xl font-black">Health profile</h2>
+          <HealthProfile memberId={client.member_user_id} self={false} canEditTests />
         </>
       )}
     </>

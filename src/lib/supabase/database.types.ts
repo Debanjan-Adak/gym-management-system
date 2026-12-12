@@ -28,6 +28,7 @@ export type Database = {
           requested_by: string | null
           status: Database["public"]["Enums"]["ai_job_status"]
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           created_at?: string
@@ -63,16 +64,17 @@ export type Database = {
           id: string
           period_end: string | null
           period_start: string | null
-          report_data: Json
+          report_data: NonNullable<Json>
           report_type: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           generated_by?: string | null
           id?: string
           period_end?: string | null
           period_start?: string | null
-          report_data: Json
+          report_data: NonNullable<Json>
           report_type: string
         }
         Update: {
@@ -81,7 +83,7 @@ export type Database = {
           id?: string
           period_end?: string | null
           period_start?: string | null
-          report_data?: Json
+          report_data?: NonNullable<Json>
           report_type?: string
         }
         Relationships: []
@@ -96,6 +98,7 @@ export type Database = {
           status: Database["public"]["Enums"]["arrival_vote_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           arrival_date: string
           created_at?: string
@@ -131,6 +134,7 @@ export type Database = {
           rejection_reason: string | null
           sequence_number: number
         }
+        ComputedFields: never
         Insert: {
           device_id: string
           device_member_identifier: string
@@ -181,6 +185,7 @@ export type Database = {
           member_user_id: string
           status: Database["public"]["Enums"]["attendance_session_status"]
         }
+        ComputedFields: never
         Insert: {
           check_in: string
           check_out?: string | null
@@ -228,8 +233,9 @@ export type Database = {
           entity_id: string | null
           entity_type: string
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_user_id?: string | null
@@ -237,7 +243,7 @@ export type Database = {
           entity_id?: string | null
           entity_type: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
         }
         Update: {
           action?: string
@@ -246,7 +252,7 @@ export type Database = {
           entity_id?: string | null
           entity_type?: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -268,6 +274,7 @@ export type Database = {
           tax_percent: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           auto_pt_invoices?: boolean
           auto_renewal_invoices?: boolean
@@ -318,6 +325,7 @@ export type Database = {
           waist_cm: number | null
           weight_kg: number | null
         }
+        ComputedFields: never
         Insert: {
           bicep_cm?: number | null
           chest_cm?: number | null
@@ -354,6 +362,7 @@ export type Database = {
           created_by: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           comment: string
           complaint_id: string
@@ -385,6 +394,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           complaint_id: string
           created_at?: string
@@ -429,6 +439,7 @@ export type Database = {
           visibility: Database["public"]["Enums"]["complaint_visibility"]
           vote_count: number
         }
+        ComputedFields: never
         Insert: {
           action_taken?: string | null
           action_taken_at?: string | null
@@ -482,6 +493,7 @@ export type Database = {
           left_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           conversation_id: string
           id?: string
@@ -516,6 +528,7 @@ export type Database = {
           id: string
           title: string | null
         }
+        ComputedFields: never
         Insert: {
           conversation_type: Database["public"]["Enums"]["conversation_type"]
           created_at?: string
@@ -532,20 +545,54 @@ export type Database = {
         }
         Relationships: []
       }
+      device_member_snapshot: {
+        Row: {
+          device_id: string
+          fingerprint_id: number
+          name: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          device_id: string
+          fingerprint_id: number
+          name: string
+          status: string
+        }
+        Update: {
+          device_id?: string
+          fingerprint_id?: number
+          name?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "device_member_snapshot_device_id_fkey"
+            columns: ["device_id"]
+            isOneToOne: false
+            referencedRelation: "devices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       device_settings: {
         Row: {
+          allow_multiple_entries: boolean
           enforce_membership_expiry: boolean
           id: number
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
+          allow_multiple_entries?: boolean
           enforce_membership_expiry?: boolean
           id?: number
           updated_at?: string
           updated_by?: string | null
         }
         Update: {
+          allow_multiple_entries?: boolean
           enforce_membership_expiry?: boolean
           id?: number
           updated_at?: string
@@ -565,6 +612,7 @@ export type Database = {
           last_sequence_number: number
           status: Database["public"]["Enums"]["device_status"]
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -604,6 +652,7 @@ export type Database = {
           status: Database["public"]["Enums"]["equipment_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           brand?: string | null
           category?: string | null
@@ -645,6 +694,7 @@ export type Database = {
           kind: string
           note: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -691,6 +741,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assigned_to?: string | null
           created_at?: string
@@ -742,6 +793,7 @@ export type Database = {
           note: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           category: string
@@ -771,6 +823,7 @@ export type Database = {
           set_by: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           month: string
           revenue_target: number
@@ -803,6 +856,7 @@ export type Database = {
           registration_request_id: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           cancelled_at?: string | null
           claimed_at?: string | null
@@ -872,6 +926,7 @@ export type Database = {
           linked_user_id: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           device_id?: string | null
@@ -916,6 +971,7 @@ export type Database = {
           created_by: string
           reason: string | null
         }
+        ComputedFields: never
         Insert: {
           closed_on: string
           created_at?: string
@@ -947,6 +1003,7 @@ export type Database = {
           title: string
           vote_count: number
         }
+        ComputedFields: never
         Insert: {
           audience?: Database["public"]["Enums"]["post_audience"]
           body?: string | null
@@ -997,6 +1054,7 @@ export type Database = {
           updated_at: string
           website_url: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           city?: string | null
@@ -1038,6 +1096,7 @@ export type Database = {
           timezone: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           currency_code?: string
@@ -1076,6 +1135,7 @@ export type Database = {
           trainer_client_id: string | null
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           amount: number
           description: string
@@ -1155,7 +1215,7 @@ export type Database = {
       invoices: {
         Row: {
           amount_paid: number
-          billing_snapshot: Json
+          billing_snapshot: NonNullable<Json>
           created_at: string
           created_by: string | null
           discount_amount: number
@@ -1179,9 +1239,10 @@ export type Database = {
           voided_at: string | null
           voided_by: string | null
         }
+        ComputedFields: never
         Insert: {
           amount_paid?: number
-          billing_snapshot?: Json
+          billing_snapshot?: NonNullable<Json>
           created_at?: string
           created_by?: string | null
           discount_amount?: number
@@ -1207,7 +1268,7 @@ export type Database = {
         }
         Update: {
           amount_paid?: number
-          billing_snapshot?: Json
+          billing_snapshot?: NonNullable<Json>
           created_at?: string
           created_by?: string | null
           discount_amount?: number
@@ -1241,6 +1302,7 @@ export type Database = {
           prior_role_status: Database["public"]["Enums"]["user_role_status"]
           reason: string | null
         }
+        ComputedFields: never
         Insert: {
           deleted_at?: string
           deleted_by?: string | null
@@ -1276,6 +1338,7 @@ export type Database = {
           member_user_id: string
           revoked_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -1313,6 +1376,7 @@ export type Database = {
           group_id: string
           member_user_id: string
         }
+        ComputedFields: never
         Insert: {
           added_at?: string
           added_by?: string | null
@@ -1349,6 +1413,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -1363,6 +1428,217 @@ export type Database = {
         }
         Relationships: []
       }
+      member_health_profiles: {
+        Row: {
+          abdomen_cm: number | null
+          activity: string
+          alcohol: boolean
+          allergies: string | null
+          blood_pressure: string | null
+          bmi: number | null
+          body_fat_pct: number | null
+          body_water_pct: number | null
+          chest_cm: number | null
+          consent_at: string
+          created_at: string
+          diet: string
+          diet_other: string | null
+          emergency_name: string
+          emergency_phone: string
+          exercise_restrictions: string | null
+          expectations: string | null
+          goal_timeline: string | null
+          goals: string[]
+          height_cm: number
+          hip_cm: number | null
+          injury_history: string | null
+          joining_date: string
+          joint_pain: string | null
+          left_arm_cm: number | null
+          left_calf_cm: number | null
+          left_thigh_cm: number | null
+          medical_clearance: boolean
+          medical_conditions: string[]
+          medical_other: string | null
+          medication: string | null
+          muscle_mass_kg: number | null
+          occupation: string
+          previous_surgery: string | null
+          resting_pulse: number | null
+          right_arm_cm: number | null
+          right_calf_cm: number | null
+          right_thigh_cm: number | null
+          shoulder_cm: number | null
+          sleep_hours: number
+          sleep_quality: string
+          smoking: boolean
+          sports: string | null
+          stress: string
+          target_weight_kg: number | null
+          test_balance: string | null
+          test_cardio: string | null
+          test_flexibility: string | null
+          test_mobility: string | null
+          test_plank: string | null
+          test_pushup: string | null
+          test_squat: string | null
+          trainer_preference: string | null
+          training_experience: string | null
+          under_medical_supervision: boolean
+          updated_at: string
+          updated_by: string | null
+          user_id: string
+          visceral_fat: number | null
+          waist_cm: number | null
+          water_litres: number
+          weight_kg: number
+        }
+        ComputedFields: never
+        Insert: {
+          abdomen_cm?: number | null
+          activity: string
+          alcohol: boolean
+          allergies?: string | null
+          blood_pressure?: string | null
+          bmi?: never
+          body_fat_pct?: number | null
+          body_water_pct?: number | null
+          chest_cm?: number | null
+          consent_at: string
+          created_at?: string
+          diet: string
+          diet_other?: string | null
+          emergency_name: string
+          emergency_phone: string
+          exercise_restrictions?: string | null
+          expectations?: string | null
+          goal_timeline?: string | null
+          goals: string[]
+          height_cm: number
+          hip_cm?: number | null
+          injury_history?: string | null
+          joining_date: string
+          joint_pain?: string | null
+          left_arm_cm?: number | null
+          left_calf_cm?: number | null
+          left_thigh_cm?: number | null
+          medical_clearance: boolean
+          medical_conditions?: string[]
+          medical_other?: string | null
+          medication?: string | null
+          muscle_mass_kg?: number | null
+          occupation: string
+          previous_surgery?: string | null
+          resting_pulse?: number | null
+          right_arm_cm?: number | null
+          right_calf_cm?: number | null
+          right_thigh_cm?: number | null
+          shoulder_cm?: number | null
+          sleep_hours: number
+          sleep_quality: string
+          smoking: boolean
+          sports?: string | null
+          stress: string
+          target_weight_kg?: number | null
+          test_balance?: string | null
+          test_cardio?: string | null
+          test_flexibility?: string | null
+          test_mobility?: string | null
+          test_plank?: string | null
+          test_pushup?: string | null
+          test_squat?: string | null
+          trainer_preference?: string | null
+          training_experience?: string | null
+          under_medical_supervision: boolean
+          updated_at?: string
+          updated_by?: string | null
+          user_id: string
+          visceral_fat?: number | null
+          waist_cm?: number | null
+          water_litres: number
+          weight_kg: number
+        }
+        Update: {
+          abdomen_cm?: number | null
+          activity?: string
+          alcohol?: boolean
+          allergies?: string | null
+          blood_pressure?: string | null
+          bmi?: never
+          body_fat_pct?: number | null
+          body_water_pct?: number | null
+          chest_cm?: number | null
+          consent_at?: string
+          created_at?: string
+          diet?: string
+          diet_other?: string | null
+          emergency_name?: string
+          emergency_phone?: string
+          exercise_restrictions?: string | null
+          expectations?: string | null
+          goal_timeline?: string | null
+          goals?: string[]
+          height_cm?: number
+          hip_cm?: number | null
+          injury_history?: string | null
+          joining_date?: string
+          joint_pain?: string | null
+          left_arm_cm?: number | null
+          left_calf_cm?: number | null
+          left_thigh_cm?: number | null
+          medical_clearance?: boolean
+          medical_conditions?: string[]
+          medical_other?: string | null
+          medication?: string | null
+          muscle_mass_kg?: number | null
+          occupation?: string
+          previous_surgery?: string | null
+          resting_pulse?: number | null
+          right_arm_cm?: number | null
+          right_calf_cm?: number | null
+          right_thigh_cm?: number | null
+          shoulder_cm?: number | null
+          sleep_hours?: number
+          sleep_quality?: string
+          smoking?: boolean
+          sports?: string | null
+          stress?: string
+          target_weight_kg?: number | null
+          test_balance?: string | null
+          test_cardio?: string | null
+          test_flexibility?: string | null
+          test_mobility?: string | null
+          test_plank?: string | null
+          test_pushup?: string | null
+          test_squat?: string | null
+          trainer_preference?: string | null
+          training_experience?: string | null
+          under_medical_supervision?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          user_id?: string
+          visceral_fat?: number | null
+          waist_cm?: number | null
+          water_litres?: number
+          weight_kg?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_health_profiles_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_health_profiles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       membership_plans: {
         Row: {
           created_at: string
@@ -1375,6 +1651,7 @@ export type Database = {
           price: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -1409,6 +1686,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -1441,6 +1719,7 @@ export type Database = {
           message_type: Database["public"]["Enums"]["message_type"]
           sender_user_id: string
         }
+        ComputedFields: never
         Insert: {
           attachment_path?: string | null
           body?: string | null
@@ -1477,17 +1756,18 @@ export type Database = {
         Row: {
           body: string | null
           created_at: string
-          data: Json
+          data: NonNullable<Json>
           id: string
           notification_type: string
           read_at: string | null
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           id?: string
           notification_type: string
           read_at?: string | null
@@ -1497,7 +1777,7 @@ export type Database = {
         Update: {
           body?: string | null
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           id?: string
           notification_type?: string
           read_at?: string | null
@@ -1517,6 +1797,7 @@ export type Database = {
           peak_occupancy: number
           sample_count: number
         }
+        ComputedFields: never
         Insert: {
           average_occupancy: number
           bucket_minutes: number
@@ -1546,6 +1827,7 @@ export type Database = {
           last_event_at: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           current_occupancy?: number
           id?: number
@@ -1574,6 +1856,7 @@ export type Database = {
           verified_at: string | null
           verified_by: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -1627,6 +1910,7 @@ export type Database = {
           status: Database["public"]["Enums"]["payment_status"]
           subscription_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -1683,6 +1967,7 @@ export type Database = {
           post_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1717,6 +2002,7 @@ export type Database = {
           share_transformation: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_path?: string | null
           created_at?: string
@@ -1757,6 +2043,7 @@ export type Database = {
           status: Database["public"]["Enums"]["invitation_status"]
           token_hash: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by: string
@@ -1794,7 +2081,7 @@ export type Database = {
           auth_user_id: string | null
           created_at: string
           email: string | null
-          form_data: Json
+          form_data: NonNullable<Json>
           full_name: string
           id: string
           invitation_id: string
@@ -1808,11 +2095,12 @@ export type Database = {
           submitted_at: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           auth_user_id?: string | null
           created_at?: string
           email?: string | null
-          form_data?: Json
+          form_data?: NonNullable<Json>
           full_name: string
           id?: string
           invitation_id: string
@@ -1830,7 +2118,7 @@ export type Database = {
           auth_user_id?: string | null
           created_at?: string
           email?: string | null
-          form_data?: Json
+          form_data?: NonNullable<Json>
           full_name?: string
           id?: string
           invitation_id?: string
@@ -1867,6 +2155,7 @@ export type Database = {
           price: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -1905,6 +2194,7 @@ export type Database = {
           unfrozen_at: string | null
           unfrozen_by: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           frozen_by: string
@@ -1949,6 +2239,7 @@ export type Database = {
           scheduled_resume_on: string
           subscription_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -1999,13 +2290,14 @@ export type Database = {
           status: Database["public"]["Enums"]["subscription_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
           discount_amount?: number
           duration_days_snapshot: number
           end_date: string
-          final_amount?: number | null
+          final_amount?: never
           id?: string
           member_user_id: string
           notes?: string | null
@@ -2022,7 +2314,7 @@ export type Database = {
           discount_amount?: number
           duration_days_snapshot?: number
           end_date?: string
-          final_amount?: number | null
+          final_amount?: never
           id?: string
           member_user_id?: string
           notes?: string | null
@@ -2048,15 +2340,16 @@ export type Database = {
           bio: string | null
           created_at: string
           experience_years: number | null
-          qualifications: Json
+          qualifications: NonNullable<Json>
           request_id: string
           specializations: string[]
         }
+        ComputedFields: never
         Insert: {
           bio?: string | null
           created_at?: string
           experience_years?: number | null
-          qualifications?: Json
+          qualifications?: NonNullable<Json>
           request_id: string
           specializations?: string[]
         }
@@ -2064,7 +2357,7 @@ export type Database = {
           bio?: string | null
           created_at?: string
           experience_years?: number | null
-          qualifications?: Json
+          qualifications?: NonNullable<Json>
           request_id?: string
           specializations?: string[]
         }
@@ -2099,6 +2392,7 @@ export type Database = {
           trainer_user_id: string
           uploaded_by: string
         }
+        ComputedFields: never
         Insert: {
           certificate_title: string
           certificate_type: Database["public"]["Enums"]["certificate_type"]
@@ -2153,6 +2447,7 @@ export type Database = {
           status: Database["public"]["Enums"]["trainer_assignment_status"]
           trainer_user_id: string
         }
+        ComputedFields: never
         Insert: {
           assigned_by?: string
           created_at?: string
@@ -2190,6 +2485,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           bio?: string | null
           created_at?: string
@@ -2225,8 +2521,9 @@ export type Database = {
           public_id: string
           specializations: string[]
           updated_at: string
-          verified_qualifications: Json
+          verified_qualifications: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           bio?: string | null
           display_name: string
@@ -2235,7 +2532,7 @@ export type Database = {
           public_id: string
           specializations?: string[]
           updated_at?: string
-          verified_qualifications?: Json
+          verified_qualifications?: NonNullable<Json>
         }
         Update: {
           bio?: string | null
@@ -2245,7 +2542,7 @@ export type Database = {
           public_id?: string
           specializations?: string[]
           updated_at?: string
-          verified_qualifications?: Json
+          verified_qualifications?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -2256,6 +2553,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           owner_margin_percent?: number
           trainer_user_id: string
@@ -2282,6 +2580,7 @@ export type Database = {
           target_value: number
           trainer_user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string
@@ -2320,6 +2619,7 @@ export type Database = {
           trainer_user_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string
@@ -2366,6 +2666,7 @@ export type Database = {
           push_token: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -2395,6 +2696,7 @@ export type Database = {
           status: Database["public"]["Enums"]["user_role_status"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           assigned_by?: string | null
           created_at?: string
@@ -2422,6 +2724,7 @@ export type Database = {
           response: Database["public"]["Enums"]["workout_response"]
           workout_session_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           member_comment?: string | null
@@ -2462,6 +2765,7 @@ export type Database = {
           weight_kg: number | null
           workout_session_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           distance_meters?: number | null
@@ -2505,20 +2809,21 @@ export type Database = {
           goal: string | null
           id: string
           member_user_id: string
-          plan_data: Json
+          plan_data: NonNullable<Json>
           plan_type: Database["public"]["Enums"]["workout_plan_type"]
           status: Database["public"]["Enums"]["workout_plan_status"]
           title: string
           trainer_user_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by: string
           goal?: string | null
           id?: string
           member_user_id: string
-          plan_data: Json
+          plan_data: NonNullable<Json>
           plan_type: Database["public"]["Enums"]["workout_plan_type"]
           status?: Database["public"]["Enums"]["workout_plan_status"]
           title: string
@@ -2531,7 +2836,7 @@ export type Database = {
           goal?: string | null
           id?: string
           member_user_id?: string
-          plan_data?: Json
+          plan_data?: NonNullable<Json>
           plan_type?: Database["public"]["Enums"]["workout_plan_type"]
           status?: Database["public"]["Enums"]["workout_plan_status"]
           title?: string
@@ -2553,6 +2858,7 @@ export type Database = {
           trainer_notes: string | null
           trainer_user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -2599,6 +2905,7 @@ export type Database = {
           specializations: string[] | null
           verified_qualifications: Json | null
         }
+        ComputedFields: never
         Insert: {
           bio?: string | null
           display_name?: string | null
@@ -2691,7 +2998,10 @@ export type Database = {
         Args: { p_credential_hash: string; p_device_identifier: string }
         Returns: Json
       }
-      close_stale_sessions: { Args: never; Returns: number }
+      close_stale_sessions: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       confirm_fingerprint_enrollment: {
         Args: {
           p_credential_hash: string
@@ -2711,6 +3021,13 @@ export type Database = {
         }
         Returns: string
       }
+      create_open_invitation: {
+        Args: {
+          p_minutes?: number
+          p_type: Database["public"]["Enums"]["registration_type"]
+        }
+        Returns: Json
+      }
       create_post: {
         Args: {
           p_audience: Database["public"]["Enums"]["post_audience"]
@@ -2725,6 +3042,10 @@ export type Database = {
       delete_equipment_cost: { Args: { p_cost_id: string }; Returns: undefined }
       delete_expense: { Args: { p_expense_id: string }; Returns: undefined }
       delete_post: { Args: { p_post_id: string }; Returns: undefined }
+      device_changes: {
+        Args: { p_credential_hash: string; p_device_identifier: string }
+        Returns: Json
+      }
       device_heartbeat: {
         Args: { p_credential_hash: string; p_device_identifier: string }
         Returns: Json
@@ -2738,7 +3059,7 @@ export type Database = {
         Returns: string
       }
       expected_arrivals: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           hour_start: string
           planned_count: number
@@ -2752,8 +3073,12 @@ export type Database = {
         }
         Returns: undefined
       }
-      get_device_settings: { Args: never; Returns: Json }
-      gym_capacity: { Args: never; Returns: number }
+      get_device_settings: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_multiple_entries: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      gym_capacity: { Args: Record<PropertyKey, never>; Returns: number }
       initiate_refund: {
         Args: {
           p_amount: number
@@ -2768,7 +3093,7 @@ export type Database = {
         Returns: boolean
       }
       list_device_mappings: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           created_at: string
           device_id: string
@@ -2782,7 +3107,7 @@ export type Database = {
         }[]
       }
       list_devices: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           created_at: string
           device_identifier: string
@@ -2794,7 +3119,7 @@ export type Database = {
         }[]
       }
       list_enrollment_queue: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           claimed_at: string
           device_name: string
@@ -2809,7 +3134,7 @@ export type Database = {
         }[]
       }
       list_fingerprint_reservations: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           created_at: string
           enrolled_at: string
@@ -2835,6 +3160,14 @@ export type Database = {
           vote_count: number
         }[]
       }
+      list_registration_fingerprints: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          fingerprint_id: number
+          registration_request_id: string
+          state: string
+        }[]
+      }
       log_measurement: {
         Args: {
           p_bicep_cm?: number
@@ -2856,7 +3189,7 @@ export type Database = {
         Returns: undefined
       }
       my_chats: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           can_send: boolean
           conversation_id: string
@@ -2868,7 +3201,7 @@ export type Database = {
         }[]
       }
       my_member_card: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           end_date: string
           full_name: string
@@ -2879,7 +3212,7 @@ export type Database = {
         }[]
       }
       my_posts: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           created_at: string
           id: string
@@ -2889,7 +3222,7 @@ export type Database = {
         }[]
       }
       my_trainer: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           bio: string
           display_name: string
@@ -3109,9 +3442,13 @@ export type Database = {
         Args: { p_mapping_id: string }
         Returns: undefined
       }
-      run_billing_jobs: { Args: never; Returns: Json }
-      run_chat_retention: { Args: never; Returns: number }
-      run_membership_jobs: { Args: never; Returns: Json }
+      run_billing_jobs: { Args: Record<PropertyKey, never>; Returns: Json }
+      run_chat_retention: { Args: Record<PropertyKey, never>; Returns: number }
+      run_membership_jobs: { Args: Record<PropertyKey, never>; Returns: Json }
+      save_health_profile: {
+        Args: { p_consent?: boolean; p_data: Json; p_member?: string }
+        Returns: undefined
+      }
       sell_membership: {
         Args: {
           p_discount: number
@@ -3125,6 +3462,7 @@ export type Database = {
         }
         Returns: string
       }
+      service_auth_user_by_email: { Args: { p_email: string }; Returns: string }
       set_client_fee: {
         Args: { p_fee: number; p_trainer_client_id: string }
         Returns: undefined
@@ -3172,6 +3510,7 @@ export type Database = {
         Args: { p_enabled: boolean }
         Returns: undefined
       }
+      set_multiple_entries: { Args: { p_allowed: boolean }; Returns: undefined }
       set_my_details: {
         Args: { p_avatar_path: string; p_date_of_birth: string }
         Returns: undefined
@@ -3194,7 +3533,7 @@ export type Database = {
         Returns: string
       }
       staff_birthdays_today: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           full_name: string
           phone: string
@@ -3238,7 +3577,7 @@ export type Database = {
         }[]
       }
       staff_member_classes: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           days_left: number
           end_date: string
@@ -3250,7 +3589,7 @@ export type Database = {
         }[]
       }
       staff_member_counts: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           active: number
           blocked: number
@@ -3318,7 +3657,7 @@ export type Database = {
         Returns: undefined
       }
       staff_trainers: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           active_clients: number
           display_name: string
@@ -3337,7 +3676,7 @@ export type Database = {
         Returns: string
       }
       trainer_my_clients: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           email: string
           full_name: string
@@ -3373,7 +3712,7 @@ export type Database = {
           result: string
         }[]
       }
-      trainers_present: { Args: never; Returns: number }
+      trainers_present: { Args: Record<PropertyKey, never>; Returns: number }
       unfreeze_subscription: {
         Args: { p_subscription_id: string }
         Returns: undefined

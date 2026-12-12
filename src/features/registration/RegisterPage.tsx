@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useParams } from 'react-router'
 import { z } from 'zod'
@@ -8,6 +9,9 @@ import { FullScreenMessage } from '@/components/shared/FullScreenMessage'
 import { FullScreenSpinner } from '@/components/shared/Spinner'
 import { normalizeIndianPhone } from '@/lib/contact'
 import { callFunction } from '@/lib/supabase/functions'
+import { HealthFields } from '@/features/health/HealthFields'
+import { Declaration } from '@/features/health/HealthProfile'
+import { emptyValues, signupQuestions, toPayload, validate, type FormValues, type SectionId } from '@/features/health/health-questions'
 
 type Reply<T> = { success: boolean; error?: string; data?: T }
 type Invite = { registration_type: 'MEMBER' | 'TRAINER'; intended_name: string; intended_email: string | null; intended_phone: string | null }
@@ -25,6 +29,34 @@ const schema = z.object({
 })
 type Values = z.infer<typeof schema>
 
+// A member's sign-up follows the gym's paper health form, one topic per step so a phone shows one short screen at a time.
+const STEPS: { id: SectionId; title: string }[] = [
+  { id: 'about', title: 'About you' },
+  { id: 'medical', title: 'Health screening' },
+  { id: 'lifestyle', title: 'Lifestyle' },
+  { id: 'goals', title: 'Fitness goals' },
+  { id: 'body', title: 'Body' },
+]
+const HEALTH_QUESTIONS = STEPS.flatMap((s) => signupQuestions(s.id))
+const BASE_FIELDS = ['full_name', 'email', 'phone', 'date_of_birth'] as const
+
+/** Answers survive a reload or a closed tab for this link (this browser only). */
+function useDraft(token: string) {
+  const key = `register-health-${token}`
+  const [values, setValues] = useState<FormValues>(() => {
+    try {
+      const saved = sessionStorage.getItem(key)
+      if (saved) return { ...emptyValues(HEALTH_QUESTIONS), ...JSON.parse(saved) }
+    } catch { /* storage blocked: start empty */ }
+    return emptyValues(HEALTH_QUESTIONS)
+  })
+  useEffect(() => {
+    try { sessionStorage.setItem(key, JSON.stringify(values)) } catch { /* ignore */ }
+  }, [key, values])
+  const clear = () => { try { sessionStorage.removeItem(key) } catch { /* ignore */ } }
+  return [values, setValues, clear] as const
+}
+
 /** "Strength, Yoga , cardio" -> ["Strength", "Yoga", "cardio"] */
 const list = (s: string) => s.split(/[,\n]/).map((x) => x.trim()).filter(Boolean).slice(0, 20)
 
@@ -38,10 +70,15 @@ function FingerprintTile() {
   )
 }
 
-/** Public sign-up, opened from an invitation link or QR code. A member link shows the member form, a trainer link the
- *  trainer application. Nobody types these details for them: the person fills them in here. */
+/** Public sign-up, opened from an invitation link or QR code. A member link shows the member form (the gym's health
+ *  form, in steps), a trainer link the trainer application. Nobody types these details for them: the person fills them in here. */
 export default function RegisterPage() {
   const { token = '' } = useParams()
+  const [step, setStep] = useState(0)
+  const [health, setHealth, clearDraft] = useDraft(token)
+  const [healthErrors, setHealthErrors] = useState<Record<string, string>>({})
+  const [consent, setConsent] = useState(false)
+  const [consentErr, setConsentErr] = useState(false)
 
   const setup = useQuery({
     queryKey: ['register', token],
@@ -57,10 +94,12 @@ export default function RegisterPage() {
 
   const submit = useMutation({
     mutationFn: async (v: Values) => {
+      const formData: Record<string, unknown> = v.date_of_birth ? { date_of_birth: v.date_of_birth } : {}
+      if (!trainer) formData.health = { ...toPayload(HEALTH_QUESTIONS, health), consent: true }
       const r = await callFunction<Reply<unknown>>('registration-submit', {
         body: {
           token, full_name: v.full_name, email: v.email, phone: normalizeIndianPhone(v.phone),
-          form_data: v.date_of_birth ? { date_of_birth: v.date_of_birth } : {},
+          form_data: formData,
           trainer_details: trainer
             ? {
                 experience_years: v.experience_years.trim(),
@@ -73,9 +112,10 @@ export default function RegisterPage() {
       })
       if (!r.data.success) throw new Error(r.data.error ?? 'failed')
     },
+    onSuccess: clearDraft,
   })
 
-  const { register, handleSubmit, formState, setError } = useForm<Values>({
+  const { register, handleSubmit, formState, setError, trigger, getValues } = useForm<Values>({
     resolver: zodResolver(schema),
     values: setup.data
       ? {
@@ -94,6 +134,27 @@ export default function RegisterPage() {
       if (list(v.specializations).length === 0) return setError('specializations', { message: 'Write at least one, e.g. Strength, Weight loss' })
     }
     submit.mutate(v)
+  }
+
+  /** Checks this step's answers; shows the errors and scrolls to the first one. */
+  const stepValid = async () => {
+    let ok = true
+    if (step === 0) {
+      ok = await trigger([...BASE_FIELDS])
+      if (!getValues('date_of_birth')) { setError('date_of_birth', { message: 'Enter your date of birth' }); ok = false }
+    }
+    const e = validate(signupQuestions(STEPS[step].id), health)
+    setHealthErrors(e)
+    if (Object.keys(e).length) ok = false
+    if (step === STEPS.length - 1) { setConsentErr(!consent); if (!consent) ok = false }
+    if (!ok) requestAnimationFrame(() => document.querySelector('[aria-invalid="true"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }))
+    return ok
+  }
+  const go = (n: number) => { setStep(n); window.scrollTo({ top: 0 }) }
+  const next = async () => {
+    if (!(await stepValid())) return
+    if (step < STEPS.length - 1) go(step + 1)
+    else handleSubmit(onSubmit)()
   }
 
   if (setup.isPending) return <FullScreenSpinner />
@@ -118,34 +179,83 @@ export default function RegisterPage() {
     )
   }
 
+  const baseFields = (
+    <>
+      <Field label="Full name" autoComplete="name" error={formState.errors.full_name?.message} {...register('full_name')} />
+      <Field label="Email" type="email" inputMode="email" autoComplete="email" error={formState.errors.email?.message} {...register('email')} />
+      <Field label="Mobile number" type="tel" inputMode="tel" autoComplete="tel" placeholder="10 digits" error={formState.errors.phone?.message} {...register('phone')} />
+      <Field label={trainer ? 'Date of birth (optional)' : 'Date of birth'} type="date" autoComplete="bday" error={formState.errors.date_of_birth?.message} {...register('date_of_birth')} />
+    </>
+  )
+
+  if (trainer) {
+    return (
+      <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 py-8">
+        <div>
+          <p className="text-sm font-semibold text-muted-foreground">Trainer application</p>
+          <h1 className="text-4xl font-black">Apply as a trainer</h1>
+        </div>
+        <FingerprintTile />
+        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
+          {baseFields}
+          <h2 className="mt-2 text-lg font-extrabold">About your training</h2>
+          <Field label="Years of experience" type="number" inputMode="numeric" min={0} max={99} error={formState.errors.experience_years?.message} {...register('experience_years')} />
+          <Field label="What you train" placeholder="e.g. Strength, Weight loss, Yoga" error={formState.errors.specializations?.message} {...register('specializations')} />
+          <Field label="Certificates and courses (optional)" placeholder="e.g. ACE Personal Trainer, First aid" error={formState.errors.qualifications?.message} {...register('qualifications')} />
+          <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+            About you (optional)
+            <textarea rows={4} maxLength={600} className="rounded-md border border-[var(--border-strong)] bg-background p-3 text-base text-foreground" {...register('bio')} />
+          </label>
+          {submit.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't submit. Check your details and try again.</p>}
+          <button type="submit" disabled={submit.isPending} className={primaryBtn}>{submit.isPending ? 'Sending…' : 'Send application'}</button>
+        </form>
+      </main>
+    )
+  }
+
+  const last = step === STEPS.length - 1
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 py-8">
       <div>
-        <p className="text-sm font-semibold text-muted-foreground">{trainer ? 'Trainer application' : 'New member'}</p>
-        <h1 className="text-4xl font-black">{trainer ? 'Apply as a trainer' : 'Join the gym'}</h1>
+        <p className="text-sm font-semibold text-muted-foreground">New member · Step {step + 1} of {STEPS.length}</p>
+        <h1 className="text-4xl font-black">{step === 0 ? 'Join the gym' : STEPS[step].title}</h1>
+        {/* Progress: one segment per step. */}
+        <ol aria-label="Steps" className="mt-4 flex gap-1.5">
+          {STEPS.map((s, i) => (
+            <li key={s.id} aria-current={i === step ? 'step' : undefined} className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${i <= step ? 'bg-accent' : 'bg-foreground/15'}`}>
+              <span className="sr-only">{s.title}{i < step ? ', done' : ''}</span>
+            </li>
+          ))}
+        </ol>
       </div>
-      <FingerprintTile />
-      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
-        <Field label="Full name" autoComplete="name" error={formState.errors.full_name?.message} {...register('full_name')} />
-        <Field label="Email" type="email" inputMode="email" autoComplete="email" error={formState.errors.email?.message} {...register('email')} />
-        <Field label="Mobile number" type="tel" inputMode="tel" autoComplete="tel" placeholder="10 digits" error={formState.errors.phone?.message} {...register('phone')} />
-        <Field label="Date of birth (optional)" type="date" error={formState.errors.date_of_birth?.message} {...register('date_of_birth')} />
+      {step === 0 && <FingerprintTile />}
+      {step === 1 && <p className="text-sm text-muted-foreground">Only you, the owner and your trainer can see these answers.</p>}
 
-        {trainer && (
+      <form onSubmit={(e) => { e.preventDefault(); next() }} className="flex flex-col gap-5" noValidate>
+        {step === 0 && baseFields}
+        <HealthFields
+          idPrefix="reg"
+          questions={signupQuestions(STEPS[step].id)}
+          values={health}
+          errors={healthErrors}
+          onChange={(k, v) => { setHealth((p) => ({ ...p, [k]: v })); setHealthErrors((e) => (e[k.replace(/__yn$/, '')] ? { ...e, [k.replace(/__yn$/, '')]: '' } : e)) }}
+        />
+        {last && (
           <>
-            <h2 className="mt-2 text-lg font-extrabold">About your training</h2>
-            <Field label="Years of experience" type="number" inputMode="numeric" min={0} max={99} error={formState.errors.experience_years?.message} {...register('experience_years')} />
-            <Field label="What you train" placeholder="e.g. Strength, Weight loss, Yoga" error={formState.errors.specializations?.message} {...register('specializations')} />
-            <Field label="Certificates and courses (optional)" placeholder="e.g. ACE Personal Trainer, First aid" error={formState.errors.qualifications?.message} {...register('qualifications')} />
-            <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
-              About you (optional)
-              <textarea rows={4} maxLength={600} className="rounded-md border border-[var(--border-strong)] bg-background p-3 text-base text-foreground" {...register('bio')} />
-            </label>
+            <p className="text-sm text-muted-foreground">The gym measures the rest (muscle mass, body water, tape measurements) at your assessment.</p>
+            <Declaration checked={consent} onChange={(v) => { setConsent(v); if (v) setConsentErr(false) }} error={consentErr} />
           </>
         )}
 
         {submit.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't submit. Check your details and try again.</p>}
-        <button type="submit" disabled={submit.isPending} className={primaryBtn}>{submit.isPending ? 'Sending…' : trainer ? 'Send application' : 'Submit'}</button>
+        <div className="sticky bottom-0 -mx-4 flex gap-3 border-t bg-background px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+          {step > 0 && (
+            <button type="button" onClick={() => go(step - 1)} className="h-12 rounded-full border px-6 text-base font-semibold hover:bg-foreground/10">Back</button>
+          )}
+          <button type="submit" disabled={submit.isPending} className={`flex-1 ${primaryBtn}`}>
+            {submit.isPending ? 'Sending…' : last ? 'Submit' : 'Next'}
+          </button>
+        </div>
       </form>
     </main>
   )

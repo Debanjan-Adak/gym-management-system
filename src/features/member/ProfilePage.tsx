@@ -2,6 +2,7 @@ import { CaretDown, Lock, SignOut } from '@phosphor-icons/react'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm'
+import { HealthProfile } from '@/features/health/HealthProfile'
 import { ShareToggle } from '@/features/progress/ShareToggle'
 import { useMyProfile } from './api'
 import { MyDetailsForm } from './MyDetailsForm'
@@ -48,6 +49,9 @@ export default function ProfilePage() {
           </button>
         </div>
       </div>
+
+      <h2 className="mb-3 mt-8 text-2xl font-black">Health profile</h2>
+      {session && <HealthProfile memberId={session.user.id} self canEditTests={false} />}
     </>
   )
 }

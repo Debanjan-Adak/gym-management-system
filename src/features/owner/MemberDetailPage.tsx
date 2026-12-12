@@ -11,6 +11,7 @@ import { PaymentsPanel } from '../staff/PaymentsPanel'
 import { InvoicesPanel } from '../staff/InvoicesPanel'
 import { TrainerPanel } from '../staff/TrainerPanel'
 import { MemberHeader } from '../staff/MemberDetailsPanel'
+import { HealthProfile } from '../health/HealthProfile'
 import { ProfileFacts } from '../staff/ProfileFacts'
 import { useMemberDirectory } from '../staff/members-api'
 import { MemberAdminMenu, MemberAdminPanel, MemberGroupChips, useMemberAdmin } from './MemberAdmin'
@@ -20,13 +21,14 @@ import { WeekCalendar } from './WeekCalendar'
 
 const TABS = [
   { id: 'profile', label: 'Profile' },
+  { id: 'health', label: 'Health' },
   { id: 'money', label: 'Money' },
   { id: 'visits', label: 'Visits' },
 ] as const
 type Tab = (typeof TABS)[number]['id']
 
-/** One member, split into three tabs (kept in the URL) so the phone page is one screen of one topic at a time:
- *  Profile (details, groups, plan, trainer), Money (bills, payments), Visits (how often, which days, the week). */
+/** One member, split into tabs (kept in the URL) so the phone page is one screen of one topic at a time:
+ *  Profile (details, groups, plan, trainer), Health (the health form), Money (bills, payments), Visits (how often, which days, the week). */
 export default function MemberDetailPage() {
   const { id } = useParams()
   const directory = useMemberDirectory(true)
@@ -74,6 +76,8 @@ export default function MemberDetailPage() {
           </div>
         </>
       )}
+
+      {tab === 'health' && id && <HealthProfile memberId={id} self={false} canEditTests />}
 
       {tab === 'money' && id && (
         <div className="grid gap-4 lg:grid-cols-2 lg:items-start [&>*]:min-w-0">
