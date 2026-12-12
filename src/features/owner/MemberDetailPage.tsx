@@ -10,10 +10,9 @@ import { MembershipPanel } from '../staff/MembershipPanel'
 import { PaymentsPanel } from '../staff/PaymentsPanel'
 import { InvoicesPanel } from '../staff/InvoicesPanel'
 import { TrainerPanel } from '../staff/TrainerPanel'
-import { ContactButtons } from '../staff/comms/ContactButtons'
-import { MemberDetailsPanel } from '../staff/MemberDetailsPanel'
+import { MemberHeader } from '../staff/MemberDetailsPanel'
 import { ProfileFacts } from '../staff/ProfileFacts'
-import { classLabel, useMemberDirectory } from '../staff/members-api'
+import { useMemberDirectory } from '../staff/members-api'
 import { MemberAdminMenu, MemberAdminPanel, MemberGroupChips, useMemberAdmin } from './MemberAdmin'
 import { useMemberRecent, useMemberSessions } from './people-api'
 import { addDays, DAY_NAMES, formatMinutes, istParts, istStart, mondayOf, todayIst } from './ist'
@@ -58,17 +57,7 @@ export default function MemberDetailPage() {
 
   return (
     <>
-      <h1 className="min-w-0 break-words text-3xl font-black lg:text-4xl">{person?.full_name ?? person?.email ?? 'Member'}</h1>
-      {/* The actions menu sits on the status line, not beside the name, so a full name fits one line on a phone. */}
-      <div className="mb-4 mt-1 flex items-center justify-between gap-3">
-        <p className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          {person && <RowTag>{classLabel(person)}</RowTag>}
-          <span className="min-w-0 break-all">{person?.full_name && person.email}</span>
-        </p>
-        {person && <MemberAdminMenu a={admin} />}
-      </div>
-
-      {person && <div className="mb-4"><ContactButtons phone={person.phone} /></div>}
+      {person ? <MemberHeader member={person} menu={<MemberAdminMenu a={admin} />} /> : <h1 className="mb-4 text-3xl font-black lg:text-4xl">Member</h1>}
       {person && <MemberAdminPanel a={admin} />}
       {person && <ProfileFacts member={person} onOpen={setTab} />}
 
@@ -77,20 +66,13 @@ export default function MemberDetailPage() {
       </div>
 
       {tab === 'profile' && (
-        <div className="grid gap-4 lg:grid-cols-2 lg:items-start [&>*]:min-w-0">
-          <div>
-            {person && (
-              <>
-                <MemberDetailsPanel memberId={person.user_id} details={{ fullName: person.full_name, phone: person.phone, dob: person.date_of_birth, avatarPath: person.avatar_path }} />
-                <MemberGroupChips member={person} />
-              </>
-            )}
+        <>
+          {person && <MemberGroupChips member={person} />}
+          <div className="grid gap-4 lg:grid-cols-2 lg:items-start [&>*]:min-w-0">
+            <div>{id && <MembershipPanel memberId={id} plansHref="/owner/plans/new" />}</div>
+            <div>{id && <TrainerPanel memberId={id} />}</div>
           </div>
-          <div>
-            {id && <MembershipPanel memberId={id} plansHref="/owner/plans/new" />}
-            {id && <TrainerPanel memberId={id} />}
-          </div>
-        </div>
+        </>
       )}
 
       {tab === 'money' && id && (

@@ -1,11 +1,13 @@
-import { Camera, User } from '@phosphor-icons/react'
-import { useState } from 'react'
+import { Camera, PencilSimple, User } from '@phosphor-icons/react'
+import { useState, type ReactNode } from 'react'
+import { RowTag } from '@/components/shared/ListCard'
 import { Field, primaryBtn } from '@/components/shared/Field'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { normalizeIndianPhone } from '@/lib/contact'
 import { formatDate } from '@/lib/format'
 import { todayIst } from '../owner/ist'
-import { uploadMemberPhoto, useFingerprintIds, usePhotoUrl, useSetMemberDetails } from './members-api'
+import { classLabel, uploadMemberPhoto, useFingerprintIds, usePhotoUrl, useSetMemberDetails, type DirectoryRow } from './members-api'
+import { ContactButtons } from './comms/ContactButtons'
 import { actionError } from './staff-api'
 
 type Details = { fullName: string | null; phone: string | null; dob: string | null; avatarPath: string | null }
@@ -20,26 +22,15 @@ export function MemberPhoto({ path, size = 'size-20' }: { path: string | null | 
   )
 }
 
-/** Name, phone, date of birth and photo of one member. Owner and front desk can edit. */
-export function MemberDetailsPanel({ memberId, details }: { memberId: string; details: Details }) {
+/** The edit form for name, phone, date of birth and photo. Owner and front desk. */
+function DetailsForm({ memberId, details, onDone }: { memberId: string; details: Details; onDone: () => void }) {
   const save = useSetMemberDetails()
-  const ids = useFingerprintIds().data?.get(memberId)
-  const [editing, setEditing] = useState(false)
-  const [name, setName] = useState('')
-  const [phone, setPhone] = useState('')
-  const [dob, setDob] = useState('')
+  const [name, setName] = useState(details.fullName ?? '')
+  const [phone, setPhone] = useState(details.phone?.replace(/^\+91/, '') ?? '')
+  const [dob, setDob] = useState(details.dob ?? '')
   const [file, setFile] = useState<File | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-
-  const start = () => {
-    setName(details.fullName ?? '')
-    setPhone(details.phone?.replace(/^\+91/, '') ?? '')
-    setDob(details.dob ?? '')
-    setFile(null)
-    setError(null)
-    setEditing(true)
-  }
 
   const submit = async () => {
     const normal = normalizeIndianPhone(phone)
@@ -51,7 +42,7 @@ export function MemberDetailsPanel({ memberId, details }: { memberId: string; de
     try {
       const avatarPath = file ? await uploadMemberPhoto(memberId, file) : details.avatarPath
       await save.mutateAsync({ id: memberId, fullName: name.trim(), dob: dob || null, avatarPath, phone: normal })
-      setEditing(false)
+      onDone()
     } catch (e) {
       setError(actionError(e, "Couldn't save. Try again."))
     } finally {
@@ -59,6 +50,31 @@ export function MemberDetailsPanel({ memberId, details }: { memberId: string; de
     }
   }
 
+  return (
+    <OpensHere><form className="mt-4 flex max-w-md flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void submit() }} noValidate>
+      <Field label="Full name" name="m-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
+      <Field label="Mobile number (10 digits)" name="m-phone" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+      <Field label="Date of birth (optional)" name="m-dob" type="date" max={todayIst()} value={dob} onChange={(e) => setDob(e.target.value)} />
+      <label className="inline-flex h-12 w-fit cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10">
+        <Camera size={18} aria-hidden="true" />
+        {file ? file.name : details.avatarPath ? 'Change photo' : 'Add photo'}
+        <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+      </label>
+      {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
+      <div className="flex gap-2">
+        <button type="submit" disabled={busy} className={primaryBtn}>{busy ? 'Saving…' : 'Save'}</button>
+        <button type="button" onClick={onDone} className="h-12 rounded-full border px-6 text-base font-medium">Cancel</button>
+      </div>
+    </form></OpensHere>
+  )
+}
+
+const detailsOf = (m: DirectoryRow): Details => ({ fullName: m.full_name, phone: m.phone, dob: m.date_of_birth, avatarPath: m.avatar_path })
+
+/** Name, phone, date of birth and photo of one member, as a card. Owner and front desk can edit. */
+export function MemberDetailsPanel({ memberId, details }: { memberId: string; details: Details }) {
+  const ids = useFingerprintIds().data?.get(memberId)
+  const [editing, setEditing] = useState(false)
   return (
     <section aria-label="Member details" className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
       <div className="flex flex-wrap items-center gap-4">
@@ -73,24 +89,68 @@ export function MemberDetailsPanel({ memberId, details }: { memberId: string; de
         </dl>
       </div>
       {!editing ? (
-        <button type="button" onClick={start} className="mt-4 h-10 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10">Edit details</button>
+        <button type="button" onClick={() => setEditing(true)} className="mt-4 h-10 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10">Edit details</button>
       ) : (
-        <OpensHere><form className="mt-4 flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void submit() }} noValidate>
-          <Field label="Full name" name="m-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
-          <Field label="Mobile number (10 digits)" name="m-phone" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
-          <Field label="Date of birth (optional)" name="m-dob" type="date" max={todayIst()} value={dob} onChange={(e) => setDob(e.target.value)} />
-          <label className="inline-flex h-12 w-fit cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10">
-            <Camera size={18} aria-hidden="true" />
-            {file ? file.name : details.avatarPath ? 'Change photo' : 'Add photo'}
-            <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-          </label>
-          {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
-          <div className="flex gap-2">
-            <button type="submit" disabled={busy} className={primaryBtn}>{busy ? 'Saving…' : 'Save'}</button>
-            <button type="button" onClick={() => setEditing(false)} className="h-12 rounded-full border px-6 text-base font-medium">Cancel</button>
-          </div>
-        </form></OpensHere>
+        <DetailsForm memberId={memberId} details={details} onDone={() => setEditing(false)} />
       )}
     </section>
+  )
+}
+
+/** The top of a member's page: photo, name, status and the facts staff look for (phone, birthday, fingerprint ID),
+ *  then call / WhatsApp / SMS and Edit. `menu` is the owner's actions menu, on the name line. */
+export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: ReactNode }) {
+  const ids = useFingerprintIds().data?.get(member.user_id)
+  const [editing, setEditing] = useState(false)
+  const d = detailsOf(member)
+  const facts = [
+    { k: 'Phone', v: member.phone ?? 'Not saved' },
+    { k: 'Birthday', v: member.date_of_birth ? formatDate(`${member.date_of_birth}T00:00:00+05:30`) : 'Not saved' },
+    { k: 'Fingerprint ID', v: ids?.length ? ids.join(', ') : 'Not linked' },
+  ]
+  return (
+    <header className="mb-6">
+      <div className="flex items-start gap-4 lg:gap-6">
+        <MemberPhoto path={member.avatar_path} size="size-16 sm:size-20 lg:size-28" />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-2">
+            <h1 className="min-w-0 break-words text-2xl font-black leading-tight sm:text-3xl lg:text-4xl">{member.full_name ?? member.email ?? 'Member'}</h1>
+            {menu && <div className="-mr-2 shrink-0">{menu}</div>}
+          </div>
+          <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+            <RowTag>{classLabel(member)}</RowTag>
+            {member.full_name && member.email && <span className="min-w-0 [overflow-wrap:anywhere]">{member.email}</span>}
+          </p>
+          <dl className="mt-3 hidden flex-wrap gap-x-8 gap-y-2 text-sm sm:flex">
+            {facts.map((f) => (
+              <div key={f.k}>
+                <dt className="text-muted-foreground">{f.k}</dt>
+                <dd className="font-semibold tabular-nums">{f.v}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </div>
+      {/* Phones: the facts go under the photo row, in two columns, so the name keeps the full width. */}
+      <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:hidden">
+        {facts.map((f) => (
+          <div key={f.k} className="min-w-0">
+            <dt className="text-muted-foreground">{f.k}</dt>
+            <dd className="truncate font-semibold tabular-nums">{f.v}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        {/* No number: the Phone fact above already says so, so no second notice here. */}
+        {member.phone && <ContactButtons phone={member.phone} />}
+        {!editing && (
+          <button type="button" onClick={() => setEditing(true)} className="inline-flex h-12 items-center justify-center gap-2 rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10">
+            <PencilSimple size={18} weight="bold" aria-hidden="true" />
+            Edit details
+          </button>
+        )}
+      </div>
+      {editing && <DetailsForm memberId={member.user_id} details={d} onDone={() => setEditing(false)} />}
+    </header>
   )
 }

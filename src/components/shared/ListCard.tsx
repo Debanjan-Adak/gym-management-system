@@ -243,7 +243,7 @@ function dotEm(v: ReactNode) {
   const units = (t.match(/[a-zA-Z]+/g) ?? []).length
   return digits * 0.62 + letters * 0.33 + units * 0.41 + 0.05
 }
-function fitSize(v: ReactNode) {
+export function fitSize(v: ReactNode) {
   // Up to the strip cap (3.5rem on phones, 4.5rem on PC: what fits under the label in a 128/160px tile); long values shrink to fit.
   return `min(var(--strip-cap), ${Math.floor(98 / dotEm(v))}cqi)`
 }
