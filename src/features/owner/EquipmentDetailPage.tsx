@@ -8,6 +8,7 @@ import { SkeletonCard } from '@/components/shared/Skeleton'
 import { formatINR } from '@/lib/format'
 import { shortAgo, shortDate } from '@/lib/short'
 import { equipmentImageUrl } from '@/features/public/api'
+import { photoCredit } from '@/features/public/photo-credits'
 import { useSetIssueStatus } from './api'
 import { EQUIPMENT_STATUS } from './EquipmentPage'
 import { COST_KINDS, useAddCost, useDeleteCost, useEquipmentDetail, useSetRepairCost, useUpdateCost, type CostInput, type CostKind } from './people-api'
@@ -182,6 +183,9 @@ export default function EquipmentDetailPage() {
         <Link to="edit" className="mt-2 inline-flex h-10 shrink-0 items-center rounded-full border px-4 text-sm font-medium hover:bg-foreground/10">Edit</Link>
       </div>
       <p className="mb-4 text-sm text-muted-foreground">{[e.category, e.brand, e.model, EQUIPMENT_STATUS[e.status], e.is_public ? 'on public site' : 'hidden from public site'].filter(Boolean).join(' · ')}</p>
+      {photoCredit(e.image_path) && (
+        <a href={photoCredit(e.image_path)!.page} target="_blank" rel="noreferrer" className="-mt-3 mb-4 block text-xs text-muted-foreground underline-offset-2 hover:underline">{photoCredit(e.image_path)!.text}</a>
+      )}
 
       <StatStrip items={[
         { label: 'Spent', value: formatINR(spent) },

@@ -332,3 +332,15 @@ li:has(> .row-link:active) { background-color: color-mix(in srgb, var(--text) 8%
 /* Page titles: full 36px from a 360px screen up; on narrower phones (a 280px fold cover) they shrink with the width
    so the title, its action button and the bell fit on one line. */
 h1.text-4xl { font-size: clamp(1.75rem, 10vw, 2.25rem); }
+
+/* A tile grid with any number of tiles never ends on a hole: the last row's tiles widen to fill it.
+   Phones (2 columns): an odd last tile takes the row. PC (4 columns): one left over spans all 4, two split it 2+2,
+   three end with a double tile. Only for grids of plain, equal tiles (no col-span on the children). */
+.fill-grid > :last-child:nth-child(odd) { grid-column: span 2; }
+@media (min-width: 1024px) {
+  .fill-grid > :last-child:nth-child(odd) { grid-column: auto; }
+  .fill-grid > :last-child:nth-child(4n + 1) { grid-column: span 4; }
+  .fill-grid > :last-child:nth-child(4n + 2),
+  .fill-grid > :nth-last-child(2):nth-child(4n + 1) { grid-column: span 2; }
+  .fill-grid > :last-child:nth-child(4n + 3) { grid-column: span 2; }
+}

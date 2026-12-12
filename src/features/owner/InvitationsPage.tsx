@@ -51,7 +51,7 @@ export default function InvitationsPage() {
 
       {adding && (
       <OpensHere>
-      <form onSubmit={(e) => { e.preventDefault(); onCreate() }} className="mb-4 flex flex-col gap-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:max-w-xl" noValidate>
+      <form onSubmit={(e) => { e.preventDefault(); onCreate() }} className="mb-4 flex flex-col gap-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:flex-row lg:flex-wrap lg:items-end lg:gap-6 lg:p-5 [&>*]:min-w-0" noValidate>
         {canInviteTrainer && (
         <div className="flex flex-col gap-1.5">
           <span className="text-sm text-muted-foreground">Joining as</span>
@@ -59,14 +59,18 @@ export default function InvitationsPage() {
           {type === 'TRAINER' && <p className="text-xs text-muted-foreground">Only the owner can approve a trainer. Their fingerprint is added like a member's.</p>}
         </div>
         )}
-        <SelectField label="Link works for" value={minutes} onChange={(e) => setMinutes(e.target.value)}>
-          {EXPIRY.map((e) => (
-            <option key={e.v} value={e.v}>{e.l}</option>
-          ))}
-        </SelectField>
-        {create.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't create the invitation. Try again.</p>}
-        <button type="submit" disabled={create.isPending} className={primaryBtn}>{create.isPending ? 'Creating…' : 'Create link'}</button>
-        <button type="button" onClick={() => setAdding(false)} className="h-12 rounded-full border px-5 text-sm font-medium hover:bg-foreground/10">Cancel</button>
+        <div className="lg:w-72">
+          <SelectField label="Link works for" value={minutes} onChange={(e) => setMinutes(e.target.value)}>
+            {EXPIRY.map((e) => (
+              <option key={e.v} value={e.v}>{e.l}</option>
+            ))}
+          </SelectField>
+        </div>
+        <div className="flex flex-col gap-3 lg:ml-auto lg:flex-row-reverse">
+          <button type="submit" disabled={create.isPending} className={`${primaryBtn} lg:px-8`}>{create.isPending ? 'Creating…' : 'Create link'}</button>
+          <button type="button" onClick={() => setAdding(false)} className="h-12 rounded-full border px-5 text-sm font-medium hover:bg-foreground/10 lg:px-8">Cancel</button>
+        </div>
+        {create.isError && <p role="alert" className="text-sm text-[var(--danger)] lg:basis-full">Couldn't create the invitation. Try again.</p>}
       </form>
       </OpensHere>
       )}

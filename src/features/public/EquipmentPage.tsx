@@ -1,5 +1,6 @@
 import { QueryList } from '@/components/shared/QueryState'
 import { equipmentImageUrl, useEquipment } from './api'
+import { photoCredit } from './photo-credits'
 
 export default function EquipmentPage() {
   const query = useEquipment()
@@ -20,6 +21,9 @@ export default function EquipmentPage() {
                   </div>
                 </div>
                 {e.public_description && <p className="mt-2 text-sm">{e.public_description}</p>}
+                {photoCredit(e.image_path) && (
+                  <a href={photoCredit(e.image_path)!.page} target="_blank" rel="noreferrer" className="mt-3 block text-xs text-muted-foreground underline-offset-2 hover:underline">{photoCredit(e.image_path)!.text}</a>
+                )}
                 {e.status === 'MAINTENANCE' && (
                   <p className="mt-3 inline-block rounded-full bg-[var(--status-maintenance)] px-3 py-1 text-xs font-medium text-[var(--status-maintenance-fg)]">Under maintenance</p>
                 )}
