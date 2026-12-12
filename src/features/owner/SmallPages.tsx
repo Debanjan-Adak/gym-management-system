@@ -1,42 +1,14 @@
 import { Plus } from '@phosphor-icons/react'
 import { Link } from 'react-router'
-import { Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
+import { CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { QueryList } from '@/components/shared/QueryState'
 import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm'
 import { formatDays, formatINR } from '@/lib/format'
 import { CapacityForm } from './CapacityForm'
-import { useAllPlans, useDirectory, useGymSettings, useStaff } from './api'
+import { useAllPlans, useGymSettings } from './api'
 
 const card = 'rounded-[var(--radius-lg)] border bg-card p-4'
-
-export function TeamPage() {
-  const query = useStaff()
-  const directory = useDirectory()
-  return (
-    <>
-      <h1 className="mb-4 text-4xl font-black">Team</h1>
-      <QueryList query={query} emptyTitle="No staff accounts">
-        {(rows) => (
-          <ListCard>
-            {rows.map((r) => {
-              const p = directory.data?.get(r.user_id)
-              return (
-                <CompactRow
-                  key={`${r.user_id}-${r.role}`}
-                  avatar={<Avatar name={p?.full_name ?? p?.email} />}
-                  title={p?.full_name ?? p?.email ?? 'Staff'}
-                  tag={<RowTag tone={r.status === 'SUSPENDED' ? 'warn' : 'neutral'}>{r.role.charAt(0) + r.role.slice(1).toLowerCase()}{r.status === 'SUSPENDED' ? ' · suspended' : ''}</RowTag>}
-                  meta={p?.full_name ? p.email : undefined}
-                />
-              )
-            })}
-          </ListCard>
-        )}
-      </QueryList>
-    </>
-  )
-}
 
 export function PlansPage() {
   const query = useAllPlans()

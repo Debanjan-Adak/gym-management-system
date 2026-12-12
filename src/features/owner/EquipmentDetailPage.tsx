@@ -9,7 +9,9 @@ import { formatINR } from '@/lib/format'
 import { shortAgo, shortDate } from '@/lib/short'
 import { equipmentImageUrl } from '@/features/public/api'
 import { photoCredit } from '@/features/public/photo-credits'
-import { useSetIssueStatus } from './api'
+import { useReportIssue, useSetIssueStatus } from './api'
+import { Field, primaryBtn, TextAreaField } from '@/components/shared/Field'
+import { Sheet } from '@/components/shared/Sheet'
 import { EQUIPMENT_STATUS } from './EquipmentPage'
 import { COST_KINDS, useAddCost, useDeleteCost, useEquipmentDetail, useSetRepairCost, useUpdateCost, type CostInput, type CostKind } from './people-api'
 import { Select } from '@/components/shared/Select'
@@ -161,10 +163,54 @@ function Costs({ equipmentId, costs }: { equipmentId: string; costs: Cost[] }) {
   )
 }
 
+const PRIORITIES = [['LOW', 'Low'], ['MEDIUM', 'Medium'], ['HIGH', 'High'], ['CRITICAL', 'Critical']] as const
+
+function ReportIssueSheet({ equipmentId, onClose }: { equipmentId: string; onClose: () => void }) {
+  const report = useReportIssue()
+  const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
+  const [priority, setPriority] = useState<(typeof PRIORITIES)[number][0]>('MEDIUM')
+  const [tried, setTried] = useState(false)
+  const bad = title.trim().length < 3
+  const chip = 'min-h-11 rounded-full border px-4 text-sm font-semibold aria-checked:border-foreground aria-checked:bg-foreground aria-checked:text-background'
+  const submit = () => {
+    setTried(true)
+    if (bad) return
+    report.mutate({ equipment_id: equipmentId, title: title.trim(), description: description.trim(), priority }, { onSuccess: onClose })
+  }
+  return (
+    <Sheet
+      open
+      onClose={onClose}
+      title="Report an issue"
+      footer={
+        <>
+          {report.isError && <p role="alert" className="mr-auto self-center text-sm text-[var(--danger)]">Couldn’t save. Try again.</p>}
+          <button type="button" onClick={submit} disabled={report.isPending} className={primaryBtn}>{report.isPending ? 'Saving…' : 'Report'}</button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-5">
+        <Field label="What is wrong" maxLength={120} placeholder="e.g. Cable frayed near the pulley" value={title} onChange={(e) => setTitle(e.target.value)} error={tried && bad ? 'Write a short title' : undefined} />
+        <TextAreaField label="Details (optional)" maxLength={1000} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
+        <div className="flex flex-col gap-2">
+          <p id="prio-l" className="text-sm text-muted-foreground">Priority</p>
+          <div role="radiogroup" aria-labelledby="prio-l" className="flex flex-wrap gap-2">
+            {PRIORITIES.map(([v, l]) => (
+              <button key={v} type="button" role="radio" aria-checked={priority === v} onClick={() => setPriority(v)} className={chip}>{l}</button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </Sheet>
+  )
+}
+
 export default function EquipmentDetailPage() {
   const { id } = useParams()
   const query = useEquipmentDetail(id)
   const setStatus = useSetIssueStatus()
+  const [reporting, setReporting] = useState(false)
 
   if (query.isPending) return <SkeletonCard className="tile-hero rounded-[var(--radius-lg)]" />
   if (query.isError || !query.data.equipment) return <p role="alert">Couldn&apos;t load this equipment. <button onClick={() => query.refetch()} className="underline">Try again</button></p>
@@ -197,7 +243,7 @@ export default function EquipmentDetailPage() {
         <p className="mt-3 text-base leading-relaxed lg:text-lg">{e.public_description ?? 'No description yet. Add one from Edit.'}</p>
       </section>
 
-      <ListCard title="Issues" empty={issues.length === 0 ? 'No issues reported for this equipment' : undefined}>
+      <ListCard title="Issues" actions={<AddAction label="Report an issue" text="Report" onClick={() => setReporting(true)} />} empty={issues.length === 0 ? 'No issues reported for this equipment' : undefined}>
         {issues.map((i) => (
           <ListRow key={i.id}>
             <div className="flex min-w-0 items-center gap-2">
@@ -226,6 +272,7 @@ export default function EquipmentDetailPage() {
       </ListCard>
 
       <Costs equipmentId={e.id} costs={costs} />
+      {reporting && <ReportIssueSheet equipmentId={e.id} onClose={() => setReporting(false)} />}
     </>
   )
 }

@@ -36,7 +36,7 @@ const railMore: NavItem[] = [
   { to: '/owner/registrations', label: 'Registrations', Icon: ClipboardText },
   { to: '/owner/groups', label: 'Member groups', Icon: UsersFour },
   { to: '/owner/trainers', label: 'Trainers', Icon: PersonSimpleRun },
-  { to: '/owner/team', label: 'Team', Icon: UsersThree },
+  { to: '/owner/team', label: 'Team, shifts and pay', Icon: UsersThree },
   { to: '/owner/services', label: 'PT plans & services', Icon: Barbell },
   { to: '/owner/billing', label: 'Billing', Icon: Receipt },
   { to: '/owner/dues', label: 'Dues', Icon: ClockCountdown },

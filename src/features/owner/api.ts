@@ -281,6 +281,20 @@ export function useSaveEquipment(id: string | undefined) {
   })
 }
 
+/** The owner logs an issue on a machine themselves (members and staff report from their own screens). */
+export function useReportIssue() {
+  const refresh = useRefreshOwnerAndPublic()
+  return useMutation({
+    mutationFn: async (v: { equipment_id: string; title: string; description: string; priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL' }) => {
+      const me = (await supabase.auth.getUser()).data.user?.id
+      if (!me) throw new Error('Not signed in')
+      const { error } = await supabase.from('equipment_issues').insert({ ...v, reported_by: me, status: 'OPEN' })
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+}
+
 export function useSetIssueStatus() {
   const refresh = useRefreshOwnerAndPublic()
   return useMutation({

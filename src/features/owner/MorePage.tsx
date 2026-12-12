@@ -12,7 +12,7 @@ const groups = [
     { to: '/owner/invitations', label: 'Invitations', Icon: QrCode },
     { to: '/owner/groups', label: 'Member groups', Icon: UsersFour },
     { to: '/owner/trainers', label: 'Trainers', Icon: PersonSimpleRun },
-    { to: '/owner/team', label: 'Team', Icon: UsersThree },
+    { to: '/owner/team', label: 'Team, shifts and pay', Icon: UsersThree },
   ] },
   { title: 'Money', tone: '--group-money', items: [
     { to: '/owner/plans', label: 'Membership plans', Icon: Ticket },

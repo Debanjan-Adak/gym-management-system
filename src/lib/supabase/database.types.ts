@@ -2182,6 +2182,155 @@ export type Database = {
         }
         Relationships: []
       }
+      staff_day_overrides: {
+        Row: {
+          check_in: string | null
+          check_out: string | null
+          kind: string
+          note: string | null
+          set_at: string
+          set_by: string | null
+          user_id: string
+          work_date: string
+        }
+        ComputedFields: never
+        Insert: {
+          check_in?: string | null
+          check_out?: string | null
+          kind: string
+          note?: string | null
+          set_at?: string
+          set_by?: string | null
+          user_id: string
+          work_date: string
+        }
+        Update: {
+          check_in?: string | null
+          check_out?: string | null
+          kind?: string
+          note?: string | null
+          set_at?: string
+          set_by?: string | null
+          user_id?: string
+          work_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_day_overrides_set_by_fkey"
+            columns: ["set_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_day_overrides_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_pay_settings: {
+        Row: {
+          absent_mode: string
+          count_absent: boolean
+          count_early: boolean
+          count_late: boolean
+          count_short: boolean
+          counting_from: string
+          cut_mode: string
+          cut_percent: number
+          flat_after_count: number
+          grace_minutes: number
+          monthly_salary: number
+          updated_at: string
+          updated_by: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          absent_mode?: string
+          count_absent?: boolean
+          count_early?: boolean
+          count_late?: boolean
+          count_short?: boolean
+          counting_from?: string
+          cut_mode?: string
+          cut_percent?: number
+          flat_after_count?: number
+          grace_minutes?: number
+          monthly_salary?: number
+          updated_at?: string
+          updated_by?: string | null
+          user_id: string
+        }
+        Update: {
+          absent_mode?: string
+          count_absent?: boolean
+          count_early?: boolean
+          count_late?: boolean
+          count_short?: boolean
+          counting_from?: string
+          cut_mode?: string
+          cut_percent?: number
+          flat_after_count?: number
+          grace_minutes?: number
+          monthly_salary?: number
+          updated_at?: string
+          updated_by?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_pay_settings_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_pay_settings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_shifts: {
+        Row: {
+          end_time: string
+          required_minutes: number
+          start_time: string
+          user_id: string
+          weekday: number
+        }
+        ComputedFields: never
+        Insert: {
+          end_time: string
+          required_minutes: number
+          start_time: string
+          user_id: string
+          weekday: number
+        }
+        Update: {
+          end_time?: string
+          required_minutes?: number
+          start_time?: string
+          user_id?: string
+          weekday?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_shifts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       subscription_freeze_history: {
         Row: {
           created_at: string
@@ -3349,6 +3498,58 @@ export type Database = {
           payments: number
           repair_cost: number
           revenue: number
+        }[]
+      }
+      owner_set_staff_week: {
+        Args: { p_days: Json; p_user: string }
+        Returns: undefined
+      }
+      owner_staff_days: {
+        Args: { p_from: string; p_to: string; p_user?: string }
+        Returns: {
+          bad_day: boolean
+          early_minutes: number
+          first_in: string
+          is_early: boolean
+          is_late: boolean
+          is_short: boolean
+          last_out: string
+          late_minutes: number
+          override_kind: string
+          override_note: string
+          required_minutes: number
+          scheduled: boolean
+          shift_end: string
+          shift_start: string
+          short_minutes: number
+          state: string
+          user_id: string
+          work_date: string
+          worked_minutes: number
+        }[]
+      }
+      owner_staff_payroll: {
+        Args: { p_month: string }
+        Returns: {
+          absent_cut: number
+          absent_days: number
+          bad_day_cut: number
+          bad_days: number
+          cut_mode: string
+          cut_percent: number
+          day_pay: number
+          days_present: number
+          early_days: number
+          excused_days: number
+          flat_after_count: number
+          has_settings: boolean
+          late_days: number
+          monthly_salary: number
+          net_pay: number
+          short_days: number
+          total_cut: number
+          user_id: string
+          working_days: number
         }[]
       }
       owner_trainer_stats: {

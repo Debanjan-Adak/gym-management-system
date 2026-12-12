@@ -1,0 +1,479 @@
+import { ArrowLeft, CaretLeft, CaretRight, Fingerprint } from '@phosphor-icons/react'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router'
+import { CheckField, Field, primaryBtn } from '@/components/shared/Field'
+import { FilterTabs } from '@/components/shared/FilterTabs'
+import { Avatar, CompactRow, ListCard, RowTag, StatStrip } from '@/components/shared/ListCard'
+import { QueryList } from '@/components/shared/QueryState'
+import { Sheet } from '@/components/shared/Sheet'
+import { SkeletonCard } from '@/components/shared/Skeleton'
+import { formatINR } from '@/lib/format'
+import { useDirectory, useStaff, useTrainerStats } from './api'
+import { useEnqueueMember } from './devices-api'
+import {
+  monthLabel, monthOf, shiftMonth, useHasFingerprint, usePayroll, usePaySettings, useSavePay, useSaveWeek, useSetOverride,
+  useShifts, useStaffDays, type PayrollRow, type StaffDay,
+} from './staff-api'
+
+const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+const roleName = (r: string) => r.charAt(0) + r.slice(1).toLowerCase()
+const hm = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}h${min % 60 ? ` ${min % 60}m` : ''}` : `${min}m`)
+const clock = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }) : '–'
+const clockOf = (t: string | null) => {
+  if (!t) return '–'
+  const [h, m] = t.split(':').map(Number)
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h >= 12 ? 'pm' : 'am'}`
+}
+
+/** Previous/next month buttons around the month name; never past this month. */
+function MonthSwitch({ month, onChange }: { month: string; onChange: (m: string) => void }) {
+  const current = monthOf()
+  const btn = 'grid size-11 place-items-center rounded-full border hover:bg-foreground/10 disabled:opacity-30'
+  return (
+    <div className="flex items-center gap-2">
+      <button type="button" aria-label="Previous month" onClick={() => onChange(shiftMonth(month, -1))} className={btn}><CaretLeft size={18} aria-hidden="true" /></button>
+      <span className="min-w-36 text-center font-semibold tabular-nums">{monthLabel(month)}</span>
+      <button type="button" aria-label="Next month" disabled={month >= current} onClick={() => onChange(shiftMonth(month, 1))} className={btn}><CaretRight size={18} aria-hidden="true" /></button>
+    </div>
+  )
+}
+
+function useMonthParam() {
+  const [params, setParams] = useSearchParams()
+  const m = params.get('month')
+  const month = m && /^\d{4}-\d{2}-01$/.test(m) ? m : monthOf()
+  const setMonth = (v: string) => setParams((p) => { p.set('month', v); return p }, { replace: true })
+  return [month, setMonth] as const
+}
+
+/** "3 late · 1 absent" for a payroll row, or null when nothing went wrong. */
+function issues(p: PayrollRow) {
+  const parts = [
+    p.late_days && `${p.late_days} late`,
+    p.early_days && `${p.early_days} left early`,
+    p.short_days && `${p.short_days} short`,
+    p.absent_days && `${p.absent_days} absent`,
+  ].filter(Boolean)
+  return parts.length ? parts.join(' · ') : null
+}
+
+/** Team dashboard: everyone's pay for the month after cuts, and what each trainer brings in. */
+export function TeamPage() {
+  const [month, setMonth] = useMonthParam()
+  const staff = useStaff()
+  const directory = useDirectory()
+  const payroll = usePayroll(month)
+  const trainerStats = useTrainerStats(30)
+
+  const people = useMemo(() => {
+    const byId = new Map<string, { user_id: string; roles: string[]; suspended: boolean }>()
+    for (const r of staff.data ?? []) {
+      if (r.role === 'OWNER') continue
+      const e = byId.get(r.user_id) ?? { user_id: r.user_id, roles: [], suspended: false }
+      e.roles.push(r.role)
+      e.suspended ||= r.status === 'SUSPENDED'
+      byId.set(r.user_id, e)
+    }
+    return [...byId.values()]
+  }, [staff.data])
+  const pay = new Map((payroll.data ?? []).map((p) => [p.user_id, p]))
+  const stats = new Map((trainerStats.data ?? []).map((t) => [t.trainer_user_id, t]))
+  const sum = (f: (p: PayrollRow) => number) => (payroll.data ?? []).reduce((s, p) => s + f(p), 0)
+  const brought = (trainerStats.data ?? []).reduce((s, t) => s + Number(t.membership_revenue) + Number(t.pt_fee_monthly), 0)
+
+  return (
+    <>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-4xl font-black">Team</h1>
+        <MonthSwitch month={month} onChange={setMonth} />
+      </div>
+      <StatStrip
+        loading={payroll.isPending}
+        items={[
+          { label: 'Salaries', value: formatINR(sum((p) => Number(p.monthly_salary))) },
+          { label: 'Cut for lateness', value: formatINR(sum((p) => Number(p.total_cut))) },
+          { label: 'To pay', value: formatINR(sum((p) => Number(p.net_pay))) },
+          { label: 'Trainers brought in', value: formatINR(brought), loading: trainerStats.isPending },
+        ]}
+      />
+      <p className="mb-3 text-sm text-muted-foreground">Pay is worked out from each person’s shift and fingerprint scans. “Brought in” is the last 30 days of memberships and personal training from their clients.</p>
+      <QueryList query={staff} emptyTitle="No staff accounts">
+        {() => (
+          <ListCard>
+            {people.map((s) => {
+              const p = directory.data?.get(s.user_id)
+              const row = pay.get(s.user_id)
+              const t = stats.get(s.user_id)
+              const name = p?.full_name ?? p?.email ?? 'Staff'
+              return (
+                <CompactRow
+                  key={s.user_id}
+                  to={`${s.user_id}?month=${month}`}
+                  avatar={<Avatar name={name} />}
+                  title={name}
+                  tag={<RowTag tone={s.suspended ? 'warn' : 'neutral'}>{s.roles.map(roleName).join(', ')}{s.suspended ? ' · suspended' : ''}</RowTag>}
+                  meta={
+                    !row ? 'Set their shift and pay' :
+                    [issues(row) ?? 'No late days', Number(row.total_cut) > 0 && `${formatINR(Number(row.total_cut))} cut`,
+                     t && `brought in ${formatINR(Number(t.membership_revenue) + Number(t.pt_fee_monthly))}`].filter(Boolean).join(' · ')
+                  }
+                  value={row ? <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{formatINR(Number(row.net_pay))}</span> : undefined}
+                />
+              )
+            })}
+          </ListCard>
+        )}
+      </QueryList>
+    </>
+  )
+}
+
+// ---- One person --------------------------------------------------------------------------------------------------
+
+const STATE: Record<string, { label: (d: StaffDay) => string; tone: 'good' | 'warn' | 'neutral' }> = {
+  DONE: { label: (d) => (d.bad_day ? 'Counted against' : 'On time'), tone: 'good' },
+  INSIDE: { label: () => 'At work now', tone: 'good' },
+  NO_EXIT: { label: () => 'No exit scan', tone: 'warn' },
+  ABSENT: { label: () => 'Absent', tone: 'warn' },
+  EXCUSED: { label: () => 'Excused', tone: 'neutral' },
+  OFF: { label: () => 'Day off', tone: 'neutral' },
+  UPCOMING: { label: () => 'Not yet', tone: 'neutral' },
+}
+
+function dayProblems(d: StaffDay) {
+  return [
+    d.is_late && `late ${hm(d.late_minutes)}`,
+    d.is_early && `left ${hm(d.early_minutes)} early`,
+    d.is_short && `${hm(d.short_minutes)} short`,
+  ].filter(Boolean).join(', ')
+}
+
+/** Correct a day: paid leave, or the real in and out times (e.g. a missed scan). */
+function DaySheet({ userId, day, onClose }: { userId: string; day: StaffDay; onClose: () => void }) {
+  const save = useSetOverride(userId)
+  const toTime = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) : '')
+  const [kind, setKind] = useState<'EXCUSED' | 'TIMES'>(day.override_kind === 'EXCUSED' ? 'EXCUSED' : 'TIMES')
+  const [inT, setIn] = useState(toTime(day.first_in) || (day.shift_start?.slice(0, 5) ?? ''))
+  const [outT, setOut] = useState(toTime(day.last_out) || (day.shift_end?.slice(0, 5) ?? ''))
+  const [note, setNote] = useState(day.override_note ?? '')
+  const at = (t: string) => new Date(`${day.work_date}T${t}:00+05:30`).toISOString()
+  const bad = kind === 'TIMES' && (!inT || !outT || outT <= inT)
+  const title = new Date(`${day.work_date}T00:00:00+05:30`).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
+  const chip = 'min-h-11 flex-1 rounded-full border px-4 text-sm font-semibold aria-checked:border-foreground aria-checked:bg-foreground aria-checked:text-background'
+  return (
+    <Sheet
+      open
+      onClose={onClose}
+      title={title}
+      footer={
+        <>
+          {day.override_kind && (
+            <button type="button" disabled={save.isPending} onClick={() => save.mutate({ work_date: day.work_date, kind: null }, { onSuccess: onClose })} className="mr-auto h-12 rounded-full px-4 text-sm font-semibold text-[var(--danger)] hover:bg-[var(--danger)]/10">
+              Remove correction
+            </button>
+          )}
+          <button type="button" disabled={bad || save.isPending} onClick={() => save.mutate({ work_date: day.work_date, kind, check_in: kind === 'TIMES' ? at(inT) : null, check_out: kind === 'TIMES' ? at(outT) : null, note }, { onSuccess: onClose })} className={primaryBtn}>
+            {save.isPending ? 'Saving…' : 'Save'}
+          </button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-5">
+        <p className="text-sm text-muted-foreground">
+          Shift {clockOf(day.shift_start)} to {clockOf(day.shift_end)}. Scanned {clock(day.first_in)} to {clock(day.last_out)}.
+        </p>
+        <div role="radiogroup" aria-label="Correction" className="flex gap-2">
+          <button type="button" role="radio" aria-checked={kind === 'TIMES'} onClick={() => setKind('TIMES')} className={chip}>Set the times</button>
+          <button type="button" role="radio" aria-checked={kind === 'EXCUSED'} onClick={() => setKind('EXCUSED')} className={chip}>Excuse (paid leave)</button>
+        </div>
+        {kind === 'TIMES' && (
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Came in" type="time" value={inT} onChange={(e) => setIn(e.target.value)} />
+            <Field label="Left" type="time" value={outT} onChange={(e) => setOut(e.target.value)} error={inT && outT && outT <= inT ? 'After the in time' : undefined} />
+          </div>
+        )}
+        <Field label="Note (optional)" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Doctor’s appointment" />
+        {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn’t save. Try again.</p>}
+      </div>
+    </Sheet>
+  )
+}
+
+function DaysTab({ userId, month }: { userId: string; month: string }) {
+  const days = useStaffDays(userId, month)
+  const [open, setOpen] = useState<StaffDay | null>(null)
+  return (
+    <>
+      <QueryList query={days} emptyTitle="No days counted yet" emptyHint="Days are counted once their pay rules are saved, from the “Count from” date.">
+        {(rows) => (
+          <ListCard pageSize={0}>
+            {[...rows].reverse().map((d) => {
+              const s = STATE[d.state] ?? STATE.OFF
+              const label = new Date(`${d.work_date}T00:00:00+05:30`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
+              const problems = dayProblems(d)
+              const meta = d.first_in
+                ? `${clock(d.first_in)} to ${d.last_out ? clock(d.last_out) : '…'}${d.worked_minutes ? ` · ${hm(d.worked_minutes)}` : ''}${problems ? ` · ${problems}` : ''}`
+                : d.scheduled ? `Shift ${clockOf(d.shift_start)} to ${clockOf(d.shift_end)}` : undefined
+              const editable = d.state !== 'OFF' && d.state !== 'UPCOMING'
+              return (
+                <CompactRow
+                  key={d.work_date}
+                  title={label}
+                  tag={<RowTag tone={d.bad_day ? 'warn' : s.tone}>{d.bad_day && d.state === 'DONE' ? 'Counted against' : s.label(d)}</RowTag>}
+                  meta={[meta, d.override_kind && (d.override_kind === 'EXCUSED' ? 'excused by you' : 'times set by you'), d.override_note].filter(Boolean).join(' · ') || undefined}
+                  value={editable ? <button type="button" onClick={() => setOpen(d)} className="-my-2 min-h-11 rounded-full px-3 text-sm font-semibold underline underline-offset-4 hover:bg-foreground/10">Correct</button> : undefined}
+                />
+              )
+            })}
+          </ListCard>
+        )}
+      </QueryList>
+      {open && <DaySheet userId={userId} day={open} onClose={() => setOpen(null)} />}
+    </>
+  )
+}
+
+type DayForm = { on: boolean; start: string; end: string; hours: string }
+const span = (a: string, b: string) => {
+  const [ah, am] = a.split(':').map(Number)
+  const [bh, bm] = b.split(':').map(Number)
+  return bh * 60 + bm - (ah * 60 + am)
+}
+
+function ShiftTab({ userId }: { userId: string }) {
+  const shifts = useShifts(userId)
+  const save = useSaveWeek(userId)
+  const [week, setWeek] = useState<DayForm[] | null>(null)
+  useEffect(() => {
+    if (!shifts.data || week) return
+    setWeek(WEEKDAYS.map((_, i) => {
+      const s = shifts.data.find((x) => x.weekday === i + 1)
+      return s
+        ? { on: true, start: s.start_time.slice(0, 5), end: s.end_time.slice(0, 5), hours: String(s.required_minutes / 60) }
+        : { on: false, start: '06:00', end: '14:00', hours: '8' }
+    }))
+  }, [shifts.data, week])
+
+  if (shifts.isPending || !week) return <SkeletonCard className="h-96 rounded-[var(--radius-lg)]" />
+  const set = (i: number, v: Partial<DayForm>) => setWeek((w) => w!.map((d, j) => (j === i ? { ...d, ...v } : d)))
+  const errors = week.map((d) => {
+    if (!d.on) return null
+    if (!d.start || !d.end || span(d.start, d.end) <= 0) return 'Exit must be after entry'
+    const h = Number(d.hours)
+    if (!Number.isFinite(h) || h < 0 || h * 60 > span(d.start, d.end)) return 'Hours must fit inside the shift'
+    return null
+  })
+  const copyMonday = () => setWeek((w) => w!.map((d, i) => (i === 0 || !d.on ? d : { ...w![0], on: true })))
+  const submit = () => {
+    if (errors.some(Boolean)) return
+    save.mutate(week.flatMap((d, i) => (d.on ? [{ weekday: i + 1, start_time: d.start, end_time: d.end, required_minutes: Math.round(Number(d.hours) * 60) }] : [])))
+  }
+  return (
+    <section className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <h2 className="text-lg font-extrabold">Weekly shift</h2>
+        <button type="button" onClick={copyMonday} className="min-h-11 rounded-full px-3 text-sm font-semibold underline underline-offset-4 hover:bg-foreground/10">Copy Monday to working days</button>
+      </div>
+      <ul className="divide-y">
+        {week.map((d, i) => (
+          <li key={WEEKDAYS[i]} className="py-3">
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="flex min-h-12 w-full items-center gap-3 font-semibold sm:w-36">
+                <input type="checkbox" checked={d.on} onChange={(e) => set(i, { on: e.target.checked })} className="size-6 accent-[var(--accent)]" />
+                {WEEKDAYS[i]}
+              </label>
+              {d.on ? (
+                <div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:max-w-md sm:flex-1 sm:grid-cols-3">
+                  <Field label="Entry" type="time" value={d.start} onChange={(e) => set(i, { start: e.target.value, hours: e.target.value && d.end ? String(Math.max(0, span(e.target.value, d.end)) / 60) : d.hours })} />
+                  <Field label="Exit" type="time" value={d.end} onChange={(e) => set(i, { end: e.target.value, hours: d.start && e.target.value ? String(Math.max(0, span(d.start, e.target.value)) / 60) : d.hours })} />
+                  <Field label="Hours" inputMode="decimal" value={d.hours} onChange={(e) => set(i, { hours: e.target.value })} />
+                </div>
+              ) : (
+                <span className="text-sm text-muted-foreground sm:pb-3">Day off</span>
+              )}
+            </div>
+            {errors[i] && <p role="alert" className="mt-1 text-sm text-[var(--danger)]">{errors[i]}</p>}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3 flex items-center justify-end gap-3">
+        {save.isSuccess && <span className="text-sm text-muted-foreground">Saved</span>}
+        {save.isError && <span role="alert" className="text-sm text-[var(--danger)]">Couldn’t save</span>}
+        <button type="button" onClick={submit} disabled={save.isPending || errors.some(Boolean)} className={primaryBtn}>{save.isPending ? 'Saving…' : 'Save shift'}</button>
+      </div>
+    </section>
+  )
+}
+
+const RULES = [
+  { value: 'DAY_PCT', label: '% of that day’s pay', help: 'Each bad day cuts this % of one day’s pay (salary ÷ shift days in the month).' },
+  { value: 'MONTH_PCT', label: '% of the monthly salary', help: 'Each bad day cuts this % of the whole month’s salary.' },
+  { value: 'FLAT_AFTER_N', label: 'Flat cut after N bad days', help: 'If bad days in the month go over N, this % of the monthly salary is cut once.' },
+] as const
+
+function PayTab({ userId }: { userId: string }) {
+  const current = usePaySettings(userId)
+  const save = useSavePay(userId)
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
+  const [f, setF] = useState<Record<string, string | boolean> | null>(null)
+  useEffect(() => {
+    if (current.isPending || f) return
+    const c = current.data
+    setF({
+      salary: c ? String(c.monthly_salary) : '', from: c?.counting_from ?? today, grace: String(c?.grace_minutes ?? 10),
+      mode: c?.cut_mode ?? 'DAY_PCT', pct: String(c?.cut_percent ?? 10), n: String(c?.flat_after_count ?? 3),
+      late: c?.count_late ?? true, early: c?.count_early ?? true, short: c?.count_short ?? true, absent: c?.count_absent ?? true,
+      absentMode: c?.absent_mode ?? 'FULL_DAY',
+    })
+  }, [current.isPending, current.data, f, today])
+  if (!f) return <SkeletonCard className="h-96 rounded-[var(--radius-lg)]" />
+
+  const set = (k: string, v: string | boolean) => setF((p) => ({ ...p!, [k]: v }))
+  const num = (k: string) => Number(f[k])
+  const err = {
+    salary: !(String(f.salary).trim() !== '' && num('salary') >= 0) ? 'Enter the monthly salary' : '',
+    pct: !(num('pct') >= 0 && num('pct') <= 100 && String(f.pct).trim() !== '') ? '0 to 100' : '',
+    grace: !(Number.isInteger(num('grace')) && num('grace') >= 0 && num('grace') <= 240) ? '0 to 240 minutes' : '',
+    n: f.mode === 'FLAT_AFTER_N' && !(Number.isInteger(num('n')) && num('n') >= 0 && num('n') <= 31) ? '0 to 31' : '',
+    from: !/^\d{4}-\d{2}-\d{2}$/.test(String(f.from)) ? 'Pick a date' : '',
+  }
+  const invalid = Object.values(err).some(Boolean)
+  const chip = 'min-h-11 rounded-full border px-4 text-sm font-semibold text-left aria-checked:border-foreground aria-checked:bg-foreground aria-checked:text-background'
+  const submit = () => {
+    if (invalid) return
+    save.mutate({
+      monthly_salary: num('salary'), counting_from: String(f.from), grace_minutes: num('grace'),
+      cut_mode: String(f.mode), cut_percent: num('pct'), flat_after_count: num('n'),
+      count_late: !!f.late, count_early: !!f.early, count_short: !!f.short, count_absent: !!f.absent, absent_mode: String(f.absentMode),
+    })
+  }
+  return (
+    <section className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+      <h2 className="mb-4 text-lg font-extrabold">Pay and cuts</h2>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Field label="Monthly salary (₹)" inputMode="decimal" value={String(f.salary)} onChange={(e) => set('salary', e.target.value)} error={err.salary || undefined} />
+        <Field label="Count from" type="date" value={String(f.from)} onChange={(e) => set('from', e.target.value)} error={err.from || undefined} />
+        <Field label="Grace minutes before it counts" inputMode="numeric" value={String(f.grace)} onChange={(e) => set('grace', e.target.value)} error={err.grace || undefined} />
+      </div>
+
+      <fieldset className="mt-6">
+        <legend className="mb-1 text-sm text-muted-foreground">What makes a bad day</legend>
+        <div className="grid sm:grid-cols-2">
+          <CheckField label="Coming in late" checked={!!f.late} onChange={(e) => set('late', e.target.checked)} />
+          <CheckField label="Leaving early" checked={!!f.early} onChange={(e) => set('early', e.target.checked)} />
+          <CheckField label="Fewer hours than needed" checked={!!f.short} onChange={(e) => set('short', e.target.checked)} />
+          <CheckField label="Not coming (absent)" checked={!!f.absent} onChange={(e) => set('absent', e.target.checked)} />
+        </div>
+      </fieldset>
+
+      <div className="mt-6 flex flex-col gap-2">
+        <p id="rule-l" className="text-sm text-muted-foreground">How a bad day is cut</p>
+        <div role="radiogroup" aria-labelledby="rule-l" className="flex flex-wrap gap-2">
+          {RULES.map((r) => (
+            <button key={r.value} type="button" role="radio" aria-checked={f.mode === r.value} onClick={() => set('mode', r.value)} className={chip}>{r.label}</button>
+          ))}
+        </div>
+        <p className="text-sm text-[var(--text-faint)]">{RULES.find((r) => r.value === f.mode)?.help}</p>
+      </div>
+      <div className="mt-4 grid gap-5 sm:grid-cols-2">
+        <Field label="Cut (%)" inputMode="decimal" value={String(f.pct)} onChange={(e) => set('pct', e.target.value)} error={err.pct || undefined} />
+        {f.mode === 'FLAT_AFTER_N' && <Field label="Bad days allowed (N)" inputMode="numeric" value={String(f.n)} onChange={(e) => set('n', e.target.value)} error={err.n || undefined} />}
+      </div>
+
+      {f.absent && (
+        <div className="mt-6 flex flex-col gap-2">
+          <p id="abs-l" className="text-sm text-muted-foreground">An absent day</p>
+          <div role="radiogroup" aria-labelledby="abs-l" className="flex flex-wrap gap-2">
+            <button type="button" role="radio" aria-checked={f.absentMode === 'FULL_DAY'} onClick={() => set('absentMode', 'FULL_DAY')} className={chip}>Loses the whole day’s pay</button>
+            <button type="button" role="radio" aria-checked={f.absentMode === 'CUT'} onClick={() => set('absentMode', 'CUT')} className={chip}>Counts as a bad day</button>
+          </div>
+        </div>
+      )}
+
+      <div className="mt-6 flex items-center justify-end gap-3">
+        {save.isSuccess && <span className="text-sm text-muted-foreground">Saved</span>}
+        {save.isError && <span role="alert" className="text-sm text-[var(--danger)]">Couldn’t save</span>}
+        <button type="button" onClick={submit} disabled={invalid || save.isPending} className={primaryBtn}>{save.isPending ? 'Saving…' : 'Save pay'}</button>
+      </div>
+    </section>
+  )
+}
+
+const TABS = [
+  { id: 'days', label: 'Days' },
+  { id: 'shift', label: 'Shift' },
+  { id: 'pay', label: 'Pay' },
+] as const
+type Tab = (typeof TABS)[number]['id']
+
+export function StaffDetailPage() {
+  const { id = '' } = useParams()
+  const [month, setMonth] = useMonthParam()
+  const [params, setParams] = useSearchParams()
+  const tab: Tab = TABS.some((t) => t.id === params.get('tab')) ? (params.get('tab') as Tab) : 'days'
+  const setTab = (t: Tab) => setParams((p) => { p.set('tab', t); return p }, { replace: true })
+  const directory = useDirectory()
+  const staff = useStaff()
+  const payroll = usePayroll(month)
+  const trainerStats = useTrainerStats(30)
+  const fp = useHasFingerprint(id)
+  const enqueue = useEnqueueMember()
+  const person = directory.data?.get(id)
+  const roles = (staff.data ?? []).filter((r) => r.user_id === id).map((r) => r.role)
+  const row = payroll.data?.find((p) => p.user_id === id)
+  const t = trainerStats.data?.find((x) => x.trainer_user_id === id)
+
+  return (
+    <>
+      <Link to={`/owner/team?month=${month}`} className="mb-3 inline-flex h-10 items-center gap-2 text-sm text-muted-foreground">
+        <ArrowLeft size={18} aria-hidden="true" /> Team
+      </Link>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-black lg:text-4xl">{person?.full_name ?? person?.email ?? 'Staff'}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{roles.map(roleName).join(', ')}</p>
+        </div>
+        <MonthSwitch month={month} onChange={setMonth} />
+      </div>
+
+      {fp.data && !fp.data.linked && (
+        <section className="mb-4 flex flex-wrap items-center gap-3 rounded-[var(--radius-lg)] bg-tile-sand p-4 text-tile-sand-fg">
+          <Fingerprint size={24} aria-hidden="true" />
+          <p className="min-w-0 flex-1 text-sm font-semibold">
+            {fp.data.queued ? 'Waiting at the reader: they put their finger on it to finish.' : 'No fingerprint yet, so their in and out times can’t be recorded.'}
+          </p>
+          {!fp.data.queued && (
+            <button type="button" disabled={enqueue.isPending} onClick={() => enqueue.mutate(id)} className="h-11 rounded-full bg-foreground px-4 text-sm font-semibold text-background">
+              {enqueue.isPending ? 'Adding…' : 'Add fingerprint'}
+            </button>
+          )}
+          {enqueue.isError && <p role="alert" className="w-full text-sm">Couldn’t add: {enqueue.error.message}</p>}
+        </section>
+      )}
+
+      <StatStrip
+        loading={payroll.isPending}
+        items={[
+          { label: 'To pay', value: row ? formatINR(Number(row.net_pay)) : '–' },
+          { label: 'Cut', value: row ? formatINR(Number(row.total_cut)) : '–' },
+          { label: 'Late days', value: row?.late_days ?? 0 },
+          { label: 'Absent days', value: row?.absent_days ?? 0 },
+          ...(t ? [
+            { label: 'Memberships, 30 days', value: formatINR(Number(t.membership_revenue)) },
+            { label: 'PT fees a month', value: formatINR(Number(t.pt_fee_monthly)) },
+            { label: 'Active clients', value: t.active_clients },
+            { label: 'Your cut of PT', value: formatINR(Number(t.owner_cut)) },
+          ] : []),
+        ]}
+      />
+
+      <div className="sticky top-0 z-10 -mx-4 mb-4 bg-background px-4 py-2 lg:static lg:mx-0 lg:px-0">
+        <FilterTabs label="Staff sections" tabs={[...TABS]} value={tab} onChange={setTab} />
+      </div>
+      {tab === 'days' && <DaysTab userId={id} month={month} />}
+      {tab === 'shift' && <ShiftTab userId={id} />}
+      {tab === 'pay' && <PayTab userId={id} />}
+    </>
+  )
+}
