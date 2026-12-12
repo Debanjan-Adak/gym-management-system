@@ -1,4 +1,4 @@
--- NOT YET APPLIED: changes the live fingerprint-reader functions, needs the owner's go-ahead.
+-- Applied 12 Dec 2026 with the owner's go-ahead. Changes the live fingerprint-reader functions.
 -- Receptionists use the reader like trainers: they count as staff (person_kind RECEPTIONIST), the door always opens
 -- for them, they never count towards occupancy and are never auto-closed, and the owner's "one visit a day" rule
 -- applies to members only (staff go out and come back).
