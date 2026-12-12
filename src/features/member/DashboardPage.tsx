@@ -20,7 +20,7 @@ export default function DashboardPage() {
     <>
       <h1 className="mb-4 text-4xl font-black">{name ? `Hi ${name}` : 'Hi'}</h1>
       {/* Phones: membership across the top, then the gym and arrival tiles side by side (numbers sized together so they match).
-          PC: all three on one row of four columns, sessions underneath. */}
+          PC: all three on one row of four columns, streak and workouts half and half below, sessions underneath. */}
       <div className="tile-grid grid grid-flow-dense grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
         <div className="col-span-2 empty:hidden lg:col-span-4">
           <InGymBanner />
@@ -30,8 +30,9 @@ export default function DashboardPage() {
         </div>
         <div className="[&>*]:h-full"><OccupancyCard /></div>
         <div className="[&>*]:h-full"><ArrivalVoteCard /></div>
-        <StreakCard />
-        <WorkoutsCard />
+        {/* PC: streak and workouts share the second row half and half, so the row has no empty columns. */}
+        <div className="[&>*]:h-full lg:col-span-2"><StreakCard /></div>
+        <div className="[&>*]:h-full lg:col-span-2"><WorkoutsCard /></div>
         <UpcomingSessions />
       </div>
     </>

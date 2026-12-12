@@ -65,7 +65,7 @@ export function StatTile({
     </>
   )
   if (loading) return <div role="status" aria-busy="true" aria-label={`Loading ${label}`} className={`${TILE} ${TILE_LOADING} ${className}`}>{body}</div>
-  const cls = `${TILE} ${extra ? 'relative' : ''} ${to ? 'transition-colors hover:bg-foreground/5' : ''} ${className}`
+  const cls = `${TILE} ${extra ? 'relative' : ''} ${to ? 'hover:bg-foreground/5' : ''} ${className}`
   if (onOpen) {
     return <button type="button" onClick={onOpen} aria-pressed={open} className={`${cls} text-left hover:bg-foreground/5 ${open ? 'border-foreground' : ''}`}>{body}</button>
   }

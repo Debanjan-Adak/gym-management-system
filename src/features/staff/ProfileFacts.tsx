@@ -44,7 +44,7 @@ function VizTile({ label, figure, caption, tone = 'paper', className = '', onCli
   // Loading: the Overview's tile skeleton, the whole tile in its colour with one sweep, content hidden.
   if (loading) return <div role="status" aria-busy="true" aria-label={`Loading ${label}`} className={`${cls} ${TILE_LOADING}`}>{body}</div>
   return onClick
-    ? <button type="button" onClick={onClick} className={`${cls} min-h-0 transition-[filter,transform] duration-200 hover:brightness-105 active:scale-[0.99]`}>{body}</button>
+    ? <button type="button" onClick={onClick} className={`${cls} min-h-0 transition-[filter,transform] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:brightness-105 active:scale-[0.99]`}>{body}</button>
     : <div className={cls}>{body}</div>
 }
 
