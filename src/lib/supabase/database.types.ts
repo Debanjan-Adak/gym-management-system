@@ -1042,6 +1042,7 @@ export type Database = {
         Row: {
           address: string | null
           city: string | null
+          closed_weekdays: number[]
           created_at: string
           description: string | null
           gym_name: string
@@ -1058,6 +1059,7 @@ export type Database = {
         Insert: {
           address?: string | null
           city?: string | null
+          closed_weekdays?: number[]
           created_at?: string
           description?: string | null
           gym_name: string
@@ -1073,6 +1075,7 @@ export type Database = {
         Update: {
           address?: string | null
           city?: string | null
+          closed_weekdays?: number[]
           created_at?: string
           description?: string | null
           gym_name?: string

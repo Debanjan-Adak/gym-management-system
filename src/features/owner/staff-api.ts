@@ -139,3 +139,40 @@ export function useSetOverride(userId: string) {
     onSuccess: refresh,
   })
 }
+
+export type StaffScan = { member_user_id: string; check_in: string; check_out: string | null; status: string }
+
+/** Every in and out of these people in the month (IST), oldest first. */
+export function useStaffScans(userIds: string[], month: string) {
+  return useQuery({
+    queryKey: [...KEY, 'scans', userIds.join(','), month],
+    enabled: userIds.length > 0,
+    queryFn: async () => {
+      const from = new Date(`${month}T00:00:00+05:30`).toISOString()
+      const to = new Date(`${shiftMonth(month, 1)}T00:00:00+05:30`).toISOString()
+      const { data, error } = await supabase
+        .from('attendance_sessions')
+        .select('member_user_id, check_in, check_out, status')
+        .in('member_user_id', userIds)
+        .gte('check_in', from)
+        .lt('check_in', to)
+        .order('check_in')
+      if (error) throw error
+      return data as StaffScan[]
+    },
+  })
+}
+
+/** Scans grouped per person per IST day, newest day first. */
+export function scansByDay(rows: StaffScan[]) {
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' })
+  const groups = new Map<string, { user_id: string; date: string; scans: StaffScan[] }>()
+  for (const r of rows) {
+    const date = day.format(new Date(r.check_in))
+    const k = `${date}|${r.member_user_id}`
+    const g = groups.get(k) ?? { user_id: r.member_user_id, date, scans: [] }
+    g.scans.push(r)
+    groups.set(k, g)
+  }
+  return [...groups.values()].sort((a, b) => (a.date === b.date ? a.user_id.localeCompare(b.user_id) : b.date.localeCompare(a.date)))
+}

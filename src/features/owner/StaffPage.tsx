@@ -8,11 +8,12 @@ import { QueryList } from '@/components/shared/QueryState'
 import { Sheet } from '@/components/shared/Sheet'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { formatINR } from '@/lib/format'
+import { isoWeekday, useClosedWeekdays } from '@/features/public/api'
 import { useDirectory, useStaff, useTrainerStats } from './api'
 import { useEnqueueMember } from './devices-api'
 import {
   monthLabel, monthOf, shiftMonth, useHasFingerprint, usePayroll, usePaySettings, useSavePay, useSaveWeek, useSetOverride,
-  useShifts, useStaffDays, type PayrollRow, type StaffDay,
+  scansByDay, useShifts, useStaffDays, useStaffScans, type PayrollRow, type StaffDay, type StaffScan,
 } from './staff-api'
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
@@ -125,6 +126,15 @@ export function TeamPage() {
           </ListCard>
         )}
       </QueryList>
+      {people.length > 0 && (
+        <div className="mt-6">
+          <ScansList
+            userIds={people.map((x) => x.user_id)}
+            month={month}
+            names={new Map(people.map((x) => { const d = directory.data?.get(x.user_id); return [x.user_id, d?.full_name ?? d?.email ?? 'Staff'] }))}
+          />
+        </div>
+      )}
     </>
   )
 }
@@ -200,14 +210,67 @@ function DaySheet({ userId, day, onClose }: { userId: string; day: StaffDay; onC
   )
 }
 
+/** Each in and out of one day: "6:02 am to 2:05 pm", "3:10 pm to …". */
+function ScanPairs({ scans }: { scans: StaffScan[] }) {
+  return (
+    <ul className="flex flex-wrap gap-1.5" aria-label="Ins and outs">
+      {scans.map((x) => (
+        <li key={x.check_in} className="rounded-full bg-[var(--surface-2)] px-2.5 py-1 text-xs font-medium tabular-nums">
+          In {clock(x.check_in)} · {x.check_out ? `out ${clock(x.check_out)}` : x.status === 'MANUALLY_CLOSED' ? 'auto-closed' : 'still in'}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+const minutesIn = (scans: StaffScan[]) =>
+  Math.round(scans.reduce((t, x) => t + (x.check_out ? Date.parse(x.check_out) - Date.parse(x.check_in) : 0), 0) / 60_000)
+
+/** Every day someone scanned in, newest first, 10 days a page. names: show whose row it is (the team-wide list). */
+export function ScansList({ userIds, month, names }: { userIds: string[]; month: string; names?: Map<string, string> }) {
+  const scans = useStaffScans(userIds, month)
+  return (
+    <QueryList query={scans} emptyTitle="No scans this month" emptyHint="Ins and outs appear here once staff use the fingerprint reader.">
+      {(rows) => (
+        <ListCard title={names ? 'Ins and outs' : undefined}>
+          {scansByDay(rows).map((g) => {
+            const label = new Date(`${g.date}T00:00:00+05:30`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
+            const mins = minutesIn(g.scans)
+            return (
+              <CompactRow
+                key={`${g.date}-${g.user_id}`}
+                title={names ? `${names.get(g.user_id) ?? 'Staff'}` : label}
+                meta={names ? label : undefined}
+                value={mins ? <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{hm(mins)}</span> : undefined}
+                below={<ScanPairs scans={g.scans} />}
+              />
+            )
+          })}
+        </ListCard>
+      )}
+    </QueryList>
+  )
+}
+
 function DaysTab({ userId, month }: { userId: string; month: string }) {
   const days = useStaffDays(userId, month)
+  const scans = useStaffScans([userId], month)
   const [open, setOpen] = useState<StaffDay | null>(null)
+  const byDate = new Map(scansByDay(scans.data ?? []).map((g) => [g.date, g.scans]))
+  // No pay rules yet: nothing is judged, but the ins and outs are still worth seeing.
+  if (days.isSuccess && days.data.length === 0) {
+    return (
+      <>
+        <p className="mb-3 text-sm text-muted-foreground">Days are judged once their pay rules are saved (Pay tab). Their scans so far:</p>
+        <ScansList userIds={[userId]} month={month} />
+      </>
+    )
+  }
   return (
     <>
       <QueryList query={days} emptyTitle="No days counted yet" emptyHint="Days are counted once their pay rules are saved, from the “Count from” date.">
         {(rows) => (
-          <ListCard pageSize={0}>
+          <ListCard>
             {[...rows].reverse().map((d) => {
               const s = STATE[d.state] ?? STATE.OFF
               const label = new Date(`${d.work_date}T00:00:00+05:30`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
@@ -222,7 +285,8 @@ function DaysTab({ userId, month }: { userId: string; month: string }) {
                   title={label}
                   tag={<RowTag tone={d.bad_day ? 'warn' : s.tone}>{d.bad_day && d.state === 'DONE' ? 'Counted against' : s.label(d)}</RowTag>}
                   meta={[meta, d.override_kind && (d.override_kind === 'EXCUSED' ? 'excused by you' : 'times set by you'), d.override_note].filter(Boolean).join(' · ') || undefined}
-                  value={editable ? <button type="button" onClick={() => setOpen(d)} className="-my-2 min-h-11 rounded-full px-3 text-sm font-semibold underline underline-offset-4 hover:bg-foreground/10">Correct</button> : undefined}
+                  value={editable ? <button type="button" onClick={() => setOpen(d)} aria-label={`Correct ${label}`} className="-my-2 min-h-11 rounded-full px-3 text-sm font-semibold underline underline-offset-4 hover:bg-foreground/10">Correct</button> : undefined}
+                  below={(byDate.get(d.work_date)?.length ?? 0) > 1 ? <ScanPairs scans={byDate.get(d.work_date)!} /> : undefined}
                 />
               )
             })}
@@ -241,53 +305,79 @@ const span = (a: string, b: string) => {
   return bh * 60 + bm - (ah * 60 + am)
 }
 
+/** Hours shown without float noise: 7.5 -> "7.5", 8 -> "8". */
+const hoursText = (min: number) => String(Math.round((min / 60) * 100) / 100)
+
 function ShiftTab({ userId }: { userId: string }) {
   const shifts = useShifts(userId)
   const save = useSaveWeek(userId)
+  const closedWeekly = useClosedWeekdays()
   const [week, setWeek] = useState<DayForm[] | null>(null)
+  const [saved, setSaved] = useState<string | null>(null)
   useEffect(() => {
     if (!shifts.data || week) return
-    setWeek(WEEKDAYS.map((_, i) => {
+    const w = WEEKDAYS.map((_, i) => {
       const s = shifts.data.find((x) => x.weekday === i + 1)
       return s
-        ? { on: true, start: s.start_time.slice(0, 5), end: s.end_time.slice(0, 5), hours: String(s.required_minutes / 60) }
+        ? { on: true, start: s.start_time.slice(0, 5), end: s.end_time.slice(0, 5), hours: hoursText(s.required_minutes) }
         : { on: false, start: '06:00', end: '14:00', hours: '8' }
-    }))
+    })
+    setWeek(w)
+    setSaved(JSON.stringify(w))
   }, [shifts.data, week])
 
   if (shifts.isPending || !week) return <SkeletonCard className="h-96 rounded-[var(--radius-lg)]" />
-  const set = (i: number, v: Partial<DayForm>) => setWeek((w) => w!.map((d, j) => (j === i ? { ...d, ...v } : d)))
-  const errors = week.map((d) => {
-    if (!d.on) return null
+  const set = (i: number, v: Partial<DayForm>) => { save.reset(); setWeek((w) => w!.map((d, j) => (j === i ? { ...d, ...v } : d))) }
+  const isClosed = (i: number) => closedWeekly.has(i + 1)
+  const errors = week.map((d, i) => {
+    if (!d.on || isClosed(i)) return null
     if (!d.start || !d.end || span(d.start, d.end) <= 0) return 'Exit must be after entry'
     const h = Number(d.hours)
-    if (!Number.isFinite(h) || h < 0 || h * 60 > span(d.start, d.end)) return 'Hours must fit inside the shift'
+    if (d.hours.trim() === '' || !Number.isFinite(h) || h < 0 || h * 60 > span(d.start, d.end)) return 'Hours must fit inside the shift'
     return null
   })
-  const copyMonday = () => setWeek((w) => w!.map((d, i) => (i === 0 || !d.on ? d : { ...w![0], on: true })))
+  // Monday's times go to every day the gym is open, and those days are switched on.
+  const copyMonday = () => { save.reset(); setWeek((w) => w!.map((d, i) => (i === 0 || isClosed(i) ? d : { ...w![0], on: true }))) }
+  const dirty = JSON.stringify(week) !== saved
+  const working = week.filter((d, i) => d.on && !isClosed(i))
+  const weekMinutes = working.reduce((t, d) => t + (Number(d.hours) || 0) * 60, 0)
   const submit = () => {
     if (errors.some(Boolean)) return
-    save.mutate(week.flatMap((d, i) => (d.on ? [{ weekday: i + 1, start_time: d.start, end_time: d.end, required_minutes: Math.round(Number(d.hours) * 60) }] : [])))
+    save.mutate(
+      week.flatMap((d, i) => (d.on && !isClosed(i) ? [{ weekday: i + 1, start_time: d.start, end_time: d.end, required_minutes: Math.round(Number(d.hours) * 60) }] : [])),
+      { onSuccess: () => setSaved(JSON.stringify(week)) },
+    )
   }
   return (
     <section className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
-      <div className="mb-2 flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <h2 className="text-lg font-extrabold">Weekly shift</h2>
-        <button type="button" onClick={copyMonday} className="min-h-11 rounded-full px-3 text-sm font-semibold underline underline-offset-4 hover:bg-foreground/10">Copy Monday to working days</button>
+        <button type="button" onClick={copyMonday} disabled={!week[0].on} className="-mr-2 min-h-11 rounded-full px-3 text-sm font-semibold underline underline-offset-4 hover:bg-foreground/10 disabled:opacity-40 disabled:no-underline">
+          Copy Monday to all open days
+        </button>
       </div>
-      <ul className="divide-y">
+      <p className="text-sm text-muted-foreground">
+        {working.length ? `${hoursText(weekMinutes)} hours a week over ${working.length} ${working.length === 1 ? 'day' : 'days'}.` : 'No working days yet.'} Hours start as the time between entry and exit; lower them to allow a break.
+      </p>
+      <ul className="mt-2 divide-y">
         {week.map((d, i) => (
           <li key={WEEKDAYS[i]} className="py-3">
             <div className="flex flex-wrap items-end gap-3">
-              <label className="flex min-h-12 w-full items-center gap-3 font-semibold sm:w-36">
-                <input type="checkbox" checked={d.on} onChange={(e) => set(i, { on: e.target.checked })} className="size-6 accent-[var(--accent)]" />
-                {WEEKDAYS[i]}
-              </label>
-              {d.on ? (
+              {isClosed(i) ? (
+                <p className="flex min-h-12 w-full items-center gap-3 font-semibold text-muted-foreground sm:w-36">{WEEKDAYS[i]}</p>
+              ) : (
+                <label className="flex min-h-12 w-full items-center gap-3 font-semibold sm:w-36">
+                  <input type="checkbox" checked={d.on} onChange={(e) => set(i, { on: e.target.checked })} className="size-6 accent-[var(--accent)]" />
+                  {WEEKDAYS[i]}
+                </label>
+              )}
+              {isClosed(i) ? (
+                <span className="text-sm text-muted-foreground sm:pb-3">Gym closed (change in Holidays and closed days)</span>
+              ) : d.on ? (
                 <div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:max-w-md sm:flex-1 sm:grid-cols-3">
-                  <Field label="Entry" type="time" value={d.start} onChange={(e) => set(i, { start: e.target.value, hours: e.target.value && d.end ? String(Math.max(0, span(e.target.value, d.end)) / 60) : d.hours })} />
-                  <Field label="Exit" type="time" value={d.end} onChange={(e) => set(i, { end: e.target.value, hours: d.start && e.target.value ? String(Math.max(0, span(d.start, e.target.value)) / 60) : d.hours })} />
-                  <Field label="Hours" inputMode="decimal" value={d.hours} onChange={(e) => set(i, { hours: e.target.value })} />
+                  <Field id={`in-${i}`} label="Entry" type="time" value={d.start} onChange={(e) => set(i, { start: e.target.value, hours: e.target.value && d.end ? hoursText(Math.max(0, span(e.target.value, d.end))) : d.hours })} />
+                  <Field id={`out-${i}`} label="Exit" type="time" value={d.end} onChange={(e) => set(i, { end: e.target.value, hours: d.start && e.target.value ? hoursText(Math.max(0, span(d.start, e.target.value))) : d.hours })} />
+                  <Field id={`hrs-${i}`} label="Hours needed" inputMode="decimal" value={d.hours} onChange={(e) => set(i, { hours: e.target.value })} />
                 </div>
               ) : (
                 <span className="text-sm text-muted-foreground sm:pb-3">Day off</span>
@@ -297,12 +387,23 @@ function ShiftTab({ userId }: { userId: string }) {
           </li>
         ))}
       </ul>
-      <div className="mt-3 flex items-center justify-end gap-3">
-        {save.isSuccess && <span className="text-sm text-muted-foreground">Saved</span>}
-        {save.isError && <span role="alert" className="text-sm text-[var(--danger)]">Couldn’t save</span>}
-        <button type="button" onClick={submit} disabled={save.isPending || errors.some(Boolean)} className={primaryBtn}>{save.isPending ? 'Saving…' : 'Save shift'}</button>
-      </div>
+      <SaveBar dirty={dirty} pending={save.isPending} ok={save.isSuccess} failed={save.isError} disabled={errors.some(Boolean)} onSave={submit} label="Save shift" />
     </section>
+  )
+}
+
+/** Save row shared by Shift and Pay: says whether there is anything to save, and confirms when it is saved. */
+function SaveBar({ dirty, pending, ok, failed, disabled, onSave, label }: { dirty: boolean; pending: boolean; ok: boolean; failed: boolean; disabled?: boolean; onSave: () => void; label: string }) {
+  return (
+    <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] -mx-4 mt-3 flex items-center justify-end gap-3 border-t bg-card px-4 py-3 lg:static lg:mx-0 lg:border-0 lg:px-0 lg:pb-0">
+      <span aria-live="polite" className="mr-auto text-sm">
+        {failed ? <span className="text-[var(--danger)]">Couldn’t save. Try again.</span>
+          : pending ? null
+          : dirty ? <span className="text-muted-foreground">Unsaved changes</span>
+          : ok ? <span className="text-[var(--success)]">Saved</span> : null}
+      </span>
+      <button type="button" onClick={onSave} disabled={!dirty || pending || disabled} className={primaryBtn}>{pending ? 'Saving…' : label}</button>
+    </div>
   )
 }
 
@@ -315,21 +416,28 @@ const RULES = [
 function PayTab({ userId }: { userId: string }) {
   const current = usePaySettings(userId)
   const save = useSavePay(userId)
+  const shifts = useShifts(userId)
+  const closedWeekly = useClosedWeekdays()
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
   const [f, setF] = useState<Record<string, string | boolean> | null>(null)
+  const [saved, setSaved] = useState<string | null>(null)
   useEffect(() => {
     if (current.isPending || f) return
     const c = current.data
-    setF({
+    const init = {
       salary: c ? String(c.monthly_salary) : '', from: c?.counting_from ?? today, grace: String(c?.grace_minutes ?? 10),
       mode: c?.cut_mode ?? 'DAY_PCT', pct: String(c?.cut_percent ?? 10), n: String(c?.flat_after_count ?? 3),
       late: c?.count_late ?? true, early: c?.count_early ?? true, short: c?.count_short ?? true, absent: c?.count_absent ?? true,
       absentMode: c?.absent_mode ?? 'FULL_DAY',
-    })
+    }
+    setF(init)
+    // A person with no pay rules yet has nothing saved, so the form starts as unsaved.
+    setSaved(c ? JSON.stringify(init) : null)
   }, [current.isPending, current.data, f, today])
   if (!f) return <SkeletonCard className="h-96 rounded-[var(--radius-lg)]" />
 
-  const set = (k: string, v: string | boolean) => setF((p) => ({ ...p!, [k]: v }))
+  const set = (k: string, v: string | boolean) => { save.reset(); setF((p) => ({ ...p!, [k]: v })) }
+  const dirty = JSON.stringify(f) !== saved
   const num = (k: string) => Number(f[k])
   const err = {
     salary: !(String(f.salary).trim() !== '' && num('salary') >= 0) ? 'Enter the monthly salary' : '',
@@ -346,8 +454,27 @@ function PayTab({ userId }: { userId: string }) {
       monthly_salary: num('salary'), counting_from: String(f.from), grace_minutes: num('grace'),
       cut_mode: String(f.mode), cut_percent: num('pct'), flat_after_count: num('n'),
       count_late: !!f.late, count_early: !!f.early, count_short: !!f.short, count_absent: !!f.absent, absent_mode: String(f.absentMode),
-    })
+    }, { onSuccess: () => setSaved(JSON.stringify(f)) })
   }
+
+  // What these rules mean in rupees this month: shift days in the month (gym open), one day's pay, one bad day.
+  const monthStart = today.slice(0, 8) + '01'
+  const daysInMonth = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0)).getUTCDate()
+  const shiftDays = new Set((shifts.data ?? []).map((x) => x.weekday))
+  const workDays = Array.from({ length: daysInMonth }, (_, i) => isoWeekday(`${monthStart.slice(0, 8)}${String(i + 1).padStart(2, '0')}`))
+    .filter((w) => shiftDays.has(w) && !closedWeekly.has(w)).length
+  const salary = num('salary') || 0
+  const dayPay = workDays ? salary / workDays : 0
+  const badDay = f.mode === 'DAY_PCT' ? dayPay * num('pct') / 100 : f.mode === 'MONTH_PCT' ? salary * num('pct') / 100 : 0
+  const preview = !salary || invalid ? null
+    : workDays === 0 ? 'Set their weekly shift to see what a day is worth.'
+    : [
+        `This month has ${workDays} shift days, so one day’s pay is ${formatINR(Math.round(dayPay))}.`,
+        f.mode === 'FLAT_AFTER_N'
+          ? `More than ${num('n')} bad ${num('n') === 1 ? 'day' : 'days'} cuts ${formatINR(Math.round(salary * num('pct') / 100))} once.`
+          : `Each bad day cuts ${formatINR(Math.round(badDay))}.`,
+        f.absent && f.absentMode === 'FULL_DAY' ? `An absent day cuts ${formatINR(Math.round(dayPay))}.` : '',
+      ].filter(Boolean).join(' ')
   return (
     <section className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
       <h2 className="mb-4 text-lg font-extrabold">Pay and cuts</h2>
@@ -391,11 +518,8 @@ function PayTab({ userId }: { userId: string }) {
         </div>
       )}
 
-      <div className="mt-6 flex items-center justify-end gap-3">
-        {save.isSuccess && <span className="text-sm text-muted-foreground">Saved</span>}
-        {save.isError && <span role="alert" className="text-sm text-[var(--danger)]">Couldn’t save</span>}
-        <button type="button" onClick={submit} disabled={invalid || save.isPending} className={primaryBtn}>{save.isPending ? 'Saving…' : 'Save pay'}</button>
-      </div>
+      {preview && <p className="mt-6 rounded-[var(--radius-md)] bg-[var(--surface-2)] p-3 text-sm">{preview}</p>}
+      <SaveBar dirty={dirty} pending={save.isPending} ok={save.isSuccess} failed={save.isError} disabled={invalid} onSave={submit} label="Save pay" />
     </section>
   )
 }
@@ -459,14 +583,27 @@ export function StaffDetailPage() {
           { label: 'Cut', value: row ? formatINR(Number(row.total_cut)) : '–' },
           { label: 'Late days', value: row?.late_days ?? 0 },
           { label: 'Absent days', value: row?.absent_days ?? 0 },
-          ...(t ? [
-            { label: 'Memberships, 30 days', value: formatINR(Number(t.membership_revenue)) },
-            { label: 'PT fees a month', value: formatINR(Number(t.pt_fee_monthly)) },
-            { label: 'Active clients', value: t.active_clients },
-            { label: 'Your cut of PT', value: formatINR(Number(t.owner_cut)) },
-          ] : []),
         ]}
       />
+      {t && (
+        <section aria-labelledby="brought-in" className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+          <h2 id="brought-in" className="text-lg font-extrabold">What they bring in</h2>
+          <p className="text-xs text-[var(--text-faint)]">Their clients, last 30 days</p>
+          <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-4">
+            {[
+              ['Memberships', formatINR(Number(t.membership_revenue))],
+              ['PT fees a month', formatINR(Number(t.pt_fee_monthly))],
+              ['Your cut of PT', formatINR(Number(t.owner_cut))],
+              ['Active clients', String(t.active_clients)],
+            ].map(([k, v]) => (
+              <div key={k}>
+                <dt className="text-sm text-muted-foreground">{k}</dt>
+                <dd className="text-lg font-semibold tabular-nums">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
 
       <div className="sticky top-0 z-10 -mx-4 mb-4 bg-background px-4 py-2 lg:static lg:mx-0 lg:px-0">
         <FilterTabs label="Staff sections" tabs={[...TABS]} value={tab} onChange={setTab} />

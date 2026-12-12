@@ -21,13 +21,21 @@ export function useGymProfile() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('gym_public_profile')
-        .select('gym_name, description, address, city, state, postal_code, public_phone, public_email, website_url, logo_path, updated_at')
+        .select('gym_name, description, address, city, state, postal_code, public_phone, public_email, website_url, logo_path, closed_weekdays, updated_at')
         .maybeSingle()
       if (error) throw error
       return data
     },
   })
 }
+
+/** ISO weekdays the gym is closed every week (6 = Saturday, 7 = Sunday). Empty while loading. */
+export function useClosedWeekdays(): Set<number> {
+  const { data } = useGymProfile()
+  return new Set(data?.closed_weekdays ?? [])
+}
+/** ISO weekday (1 = Monday ... 7 = Sunday) of a YYYY-MM-DD date. */
+export const isoWeekday = (d: string) => ((new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7) + 1
 
 export function usePlans() {
   return useQuery({

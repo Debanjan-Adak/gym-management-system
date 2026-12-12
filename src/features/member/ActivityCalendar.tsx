@@ -3,12 +3,15 @@ import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { FILLED, StatTile } from '@/components/shared/StatTile'
 import { formatDuration } from '@/lib/format'
+import { isoWeekday, useClosedWeekdays } from '@/features/public/api'
+import { useClosures } from '@/features/owner/closures-api'
 import { useMyVisitTimes } from './api'
 import { timeRange, todayIST } from './dates'
 
 // A year of gym visits laid out like GitHub's contribution graph: one column per week (Sunday on top), a day in
 // the gym is solid orange (one visit a day is allowed). Tapping a day shows its visit underneath.
-// Days are IST calendar days. A streak is consecutive days with a visit; today does not break it until the day is over.
+// Days are IST calendar days. A streak is consecutive days with a visit; today does not break it until the day is over,
+// and days the gym is closed (weekly closed days, holidays) never break it.
 
 const WEEKS = 53
 const istDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' })
@@ -18,25 +21,40 @@ const weekday = (d: string) => new Date(`${d}T00:00:00Z`).getUTCDay()
 const monthName = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', timeZone: 'UTC' })
 const longDay = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 
-export function streaks(days: Set<string>, today: string) {
+export function streaks(days: Set<string>, today: string, closed: (d: string) => boolean = () => false) {
   let current = 0
-  for (let d = days.has(today) ? today : addDays(today, -1); days.has(d); d = addDays(d, -1)) current++
+  // Walk back from today (or yesterday while today is still open), stepping over closed days without a visit.
+  for (let d = days.has(today) ? today : addDays(today, -1), guard = 0; guard < 400; d = addDays(d, -1), guard++) {
+    if (days.has(d)) current++
+    else if (!closed(d)) break
+  }
   let max = 0
   let run = 0
   let prev = ''
   for (const d of [...days].sort()) {
-    run = prev && addDays(prev, 1) === d ? run + 1 : 1
+    // The run carries on when every day between the two visits was a closed day.
+    let joined = !!prev
+    for (let g = prev && addDays(prev, 1); joined && g < d; g = addDays(g, 1)) if (!closed(g)) joined = false
+    run = joined ? run + 1 : 1
     max = Math.max(max, run)
     prev = d
   }
   return { current, max }
 }
 
+/** Whether the gym was closed on a day: a weekly closed day or a holiday. */
+function useClosedDay(from: string, to: string) {
+  const weekly = useClosedWeekdays()
+  const holidays = useClosures(from, to).data
+  return (d: string) => weekly.has(isoWeekday(d)) || !!holidays?.has(d)
+}
+
 /** Home tile: the current streak, opening Attendance where the calendar is. */
 export function StreakCard() {
   const query = useMyVisitTimes()
   const days = new Set((query.data ?? []).map((s) => istDay.format(new Date(s.check_in))))
-  const { current, max } = streaks(days, todayIST())
+  const closed = useClosedDay(addDays(todayIST(), -400), todayIST())
+  const { current, max } = streaks(days, todayIST(), closed)
   return (
     <StatTile
       label="Day streak"
@@ -74,7 +92,8 @@ export function ActivityCalendar() {
     minutes.set(d, (minutes.get(d) ?? 0) + Math.max(0, end - Date.parse(s.check_in)) / 60_000)
   }
   const days = new Set(byDay.keys())
-  const { current, max } = streaks(days, today)
+  const closed = useClosedDay(addDays(start, -40), today)
+  const { current, max } = streaks(days, today, closed)
 
   // On a narrow phone the year is wider than the card: open on the latest weeks, older ones are a swipe to the left.
   useLayoutEffect(() => {
@@ -145,6 +164,7 @@ export function ActivityCalendar() {
                 </span>
                 {cells.map((d, i) => {
                   const min = minutes.get(d)
+                  const shut = min === undefined && closed(d)
                   return (
                     <button
                       key={d}
@@ -152,16 +172,21 @@ export function ActivityCalendar() {
                       data-day={d}
                       tabIndex={d === focusable ? 0 : -1}
                       aria-pressed={d === picked}
-                      aria-label={`${longDay(d)}: ${min === undefined ? 'no visit' : plural(byDay.get(d)!.length, 'visit')}`}
+                      aria-label={`${longDay(d)}: ${shut ? 'gym closed' : min === undefined ? 'no visit' : plural(byDay.get(d)!.length, 'visit')}`}
                       onClick={() => setPicked(d === picked ? null : d)}
                       onKeyDown={(e) => onKey(e, d)}
                       className={`aspect-square min-h-0 min-w-0 rounded-[2px] outline-offset-1 focus-visible:outline-2 focus-visible:outline-foreground ${d === picked ? 'outline outline-2 outline-foreground' : 'shadow-[inset_0_0_0_1px_rgb(0_0_0/0.06)]'}`}
-                      style={{ gridColumn: Math.floor(i / 7) + 2, gridRow: (i % 7) + 2, background: min === undefined ? 'var(--surface-2)' : 'var(--visit)' }}
+                      // A closed day is an empty outline: not a missed day.
+                      style={{ gridColumn: Math.floor(i / 7) + 2, gridRow: (i % 7) + 2, background: shut ? 'transparent' : min === undefined ? 'var(--surface-2)' : 'var(--visit)', boxShadow: shut ? 'inset 0 0 0 1px var(--border)' : undefined }}
                     />
                   )
                 })}
               </div>
             </div>
+            <p className="mt-2 flex items-center gap-4 text-xs text-muted-foreground" aria-hidden="true">
+              <span className="flex items-center gap-1.5"><span className="size-3 rounded-[2px] bg-[var(--visit)]" />Visited</span>
+              <span className="flex items-center gap-1.5"><span className="size-3 rounded-[2px] shadow-[inset_0_0_0_1px_var(--border)]" />Gym closed</span>
+            </p>
           </div>
 
           <div aria-live="polite">
@@ -169,7 +194,7 @@ export function ActivityCalendar() {
               <div className="mt-3 rounded-[var(--radius-md)] bg-[var(--surface-2)] p-3">
                 <p className="font-semibold">{longDay(picked)}</p>
                 {visits.length === 0 ? (
-                  <p className="mt-1 text-sm text-muted-foreground">No visit</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{closed(picked) ? 'The gym was closed' : 'No visit'}</p>
                 ) : (
                   <>
                     <ul className="mt-1 divide-y divide-dashed divide-border text-sm tabular-nums">

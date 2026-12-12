@@ -6,6 +6,8 @@ import { OpensHere } from '@/components/shared/OpensHere'
 import { shortDate } from '@/lib/short'
 import { actionError } from '../staff/staff-api'
 import { useClosureActions, useClosures } from './closures-api'
+import { isoWeekday, useClosedWeekdays } from '@/features/public/api'
+import { useSavePublicProfile } from './api'
 import { DAY_NAMES, todayIst } from './ist'
 
 const monthFmt = new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' })
@@ -13,6 +15,41 @@ const dayFmt = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric
 const pad = (n: number) => String(n).padStart(2, '0')
 const iso = (y: number, m: number, d: number) => `${y}-${pad(m + 1)}-${pad(d)}`
 const utc = (d: string) => new Date(`${d}T00:00:00Z`)
+
+const WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+
+/** The days the gym is closed every week. Staff are never due on them, and they never break a member's streak. */
+function WeeklyClosed() {
+  const current = useClosedWeekdays()
+  const save = useSavePublicProfile()
+  const toggle = (w: number) => {
+    const next = new Set(current)
+    if (next.has(w)) next.delete(w)
+    else next.add(w)
+    save.mutate({ closed_weekdays: [...next].sort() })
+  }
+  return (
+    <section aria-labelledby="weekly-closed" className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+      <h2 id="weekly-closed" className="text-lg font-extrabold">Closed every week</h2>
+      <p className="mb-3 text-sm text-muted-foreground">Staff are not due in on these days and members’ streaks skip them.</p>
+      <div className="flex flex-wrap gap-2">
+        {WEEK.map((name, i) => (
+          <button
+            key={name}
+            type="button"
+            aria-pressed={current.has(i + 1)}
+            disabled={save.isPending}
+            onClick={() => toggle(i + 1)}
+            className="min-h-11 rounded-full border px-4 text-sm font-semibold transition-colors hover:bg-foreground/10 aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background disabled:opacity-60"
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      {save.isError && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">Couldn’t save. Try again.</p>}
+    </section>
+  )
+}
 
 /** Holidays and closed days. Tap a day to mark it closed or open again. Trainers' schedules skip closed days. */
 export default function ClosuresPage() {
@@ -29,6 +66,7 @@ export default function ClosuresPage() {
   const { mark, unmark } = useClosureActions()
   const closed = closures.data ?? new Map<string, string | null>()
   const err = mark.error ?? unmark.error
+  const weeklyClosed = useClosedWeekdays()
 
   const move = (n: number) => {
     setPicked(null)
@@ -44,6 +82,7 @@ export default function ClosuresPage() {
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Holidays / closed days</h1>
+      <WeeklyClosed />
 
       <section aria-label="Calendar" className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
         <div className="mb-3 flex items-center justify-between">
@@ -57,6 +96,7 @@ export default function ClosuresPage() {
           {Array.from({ length: days }, (_, i) => {
             const d = iso(ym.y, ym.m, i + 1)
             const isClosed = closed.has(d)
+            const weekly = weeklyClosed.has(isoWeekday(d))
             const on = picked === d
             return (
               <button
@@ -64,9 +104,9 @@ export default function ClosuresPage() {
                 type="button"
                 onClick={() => pick(d)}
                 aria-pressed={on}
-                aria-label={`${dayFmt.format(utc(d))}${isClosed ? ', closed' : ''}`}
+                aria-label={`${dayFmt.format(utc(d))}${isClosed ? ', closed' : weekly ? ', closed every week' : ''}`}
                 className={`flex aspect-square min-h-11 flex-col items-center justify-center rounded-md text-base font-semibold tabular-nums leading-none transition-colors ${
-                  isClosed ? 'bg-[var(--danger)] text-black' : 'bg-secondary hover:bg-foreground/10'
+                  isClosed ? 'bg-[var(--danger)] text-black' : weekly ? 'bg-transparent text-muted-foreground line-through decoration-1' : 'bg-secondary hover:bg-foreground/10'
                 } ${on ? 'ring-2 ring-foreground' : ''} ${d === today ? 'underline underline-offset-4' : ''}`}
               >
                 {i + 1}
