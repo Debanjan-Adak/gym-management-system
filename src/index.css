@@ -104,13 +104,20 @@
    accent. Both dip slightly when pressed. Colour changes stay under reduced motion; the dip goes.
    In the components layer, so a utility on the element (a colour tile's own border or fill) still wins. */
 @layer components {
-a.tile, button.tile, li:has(> .row-link), .row-link, .row-link .avatar {
+li:has(> .row-link), .row-link, .row-link .avatar {
   transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease), filter var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
+/* Tiles are big surfaces: their hover eases over longer (ease-out quint) so the change glides rather than flicks. */
+a.tile, button.tile {
+  transition: border-color 350ms cubic-bezier(0.22, 1, 0.36, 1), background-color 350ms cubic-bezier(0.22, 1, 0.36, 1), filter 350ms cubic-bezier(0.22, 1, 0.36, 1), transform 450ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* A tile with a photo (equipment): the photo drifts in a touch under the pointer. */
+a.tile > img { transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1); }
 /* The shade sits on the row's <li>: rows use content-visibility, which would clip a shade that overhangs the link. */
 li:has(> .row-link) { margin-inline: -0.5rem; padding-inline: 0.5rem; border-radius: var(--radius-md); }
 @media (hover: hover) {
   a.tile:hover, button.tile:hover { border-color: var(--text-muted); }
+  a.tile:hover > img { transform: scale(1.05); }
   li:has(> .row-link:hover) { background-color: color-mix(in srgb, var(--text) 6%, transparent); }
   .row-link:hover .avatar { border-color: var(--accent); }
 }
@@ -131,10 +138,12 @@ li:has(> .row-link:active) { background-color: color-mix(in srgb, var(--text) 8%
 .tile-loading { pointer-events: none; }
 .tile-loading > * { visibility: hidden; }
 /* Tile grids (lib/hover-grid.ts): the hovered tile's column widens and the others give way. Smooth, no bounce. */
-.tile-grid { transition: grid-template-columns 450ms cubic-bezier(0.16, 1, 0.3, 1); }
+/* Ease-out quint over 600ms: starts gently and settles slowly, so the reflow glides instead of snapping. */
+.tile-grid { transition: grid-template-columns 600ms cubic-bezier(0.22, 1, 0.36, 1); }
 /* Tiles with nothing more to show do not push the others: they grow a little in place under the pointer, just enough
    to say "you are on this one". The chart (data-still) stays put. */
-.tile-grid > :is(.tile, .tile-hero, :has(> .tile)), .strip-tile { transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1); }
+/* Scaled on the compositor (backface hidden) so the text does not shimmer while it grows. */
+.tile-grid > :is(.tile, .tile-hero, :has(> .tile)), .strip-tile { transition: transform 450ms cubic-bezier(0.22, 1, 0.36, 1), filter 450ms cubic-bezier(0.22, 1, 0.36, 1); backface-visibility: hidden; }
 /* Only real tiles match (.tile, .tile-hero, or a wrapper around one): a pop-up sheet drawn inside a grid (the member's
    "Coming today?" picker) must never be scaled or repositioned, or it flickers in and out of the page. Grid items take
    z-index without a position change. */
@@ -143,10 +152,10 @@ li:has(> .row-link:active) { background-color: color-mix(in srgb, var(--text) 8%
   .tile-grid > :is(.tile, .tile-hero, :has(> .tile)):not(:has(.tile-more, .tile-panel)):not([data-still]):hover:active, .strip-tile:hover:active { transform: scale(1.005); }
 }
 /* Extra detail in a widened tile: hidden at rest (and on phones, which never widen), fades in once there is room. */
-.tile-more { display: inline-grid; overflow: hidden; grid-template-columns: 0fr; opacity: 0; vertical-align: middle; transition: grid-template-columns 450ms cubic-bezier(0.16, 1, 0.3, 1), opacity 220ms var(--ease); }
+.tile-more { display: inline-grid; overflow: hidden; grid-template-columns: 0fr; opacity: 0; vertical-align: middle; transition: grid-template-columns 600ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms var(--ease); }
 .tile-more > * { min-width: 0; overflow: hidden; }
 /* At rest its one column is 0fr, so it takes no room and never crowds the label. It opens (to 1fr) as the column widens. */
-[data-grown] .tile-more { grid-template-columns: 1fr; opacity: 1; transition: grid-template-columns 450ms cubic-bezier(0.16, 1, 0.3, 1), opacity 220ms var(--ease) 150ms; }
+[data-grown] .tile-more { grid-template-columns: 1fr; opacity: 1; transition: grid-template-columns 600ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms var(--ease) 180ms; }
 /* A small visual in a widened tile (mini chart, breakdown bar). Out of the layout (absolute, in the room the widening
    makes), so it never moves the figure; it slides in a few pixels and fades. */
 .tile-panel { position: absolute; pointer-events: none; opacity: 0; transform: translateX(8px); transition: opacity 200ms var(--ease), transform 200ms var(--ease); }
@@ -178,7 +187,7 @@ li:has(> .row-link:active) { background-color: color-mix(in srgb, var(--text) 8%
 .page-in { animation: page-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 @keyframes page-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-  a.tile:active, button.tile:active, .row-link:active { transform: none; }
+  a.tile:active, button.tile:active, .row-link:active, a.tile:hover > img { transform: none; }
   .page-in { animation-name: page-fade; }
   .menu-opt:active, .tab-link:active svg { transform: none; }
   .tab-link[aria-current='page'] svg { animation: none; }

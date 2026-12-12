@@ -59,6 +59,7 @@ function grow(grid: HTMLElement, tile: HTMLElement) {
 }
 
 let installed = false
+let pending = 0
 export function installHoverGrid() {
   if (installed || typeof window === 'undefined') return
   installed = true
@@ -73,11 +74,17 @@ export function installHoverGrid() {
     let tile = target as HTMLElement | null
     while (tile && tile.parentElement !== grid) tile = tile.parentElement
     // Only tiles: a fixed pop-up (a sheet drawn inside the grid) is not part of the layout and must not move it.
-    if (tile && getComputedStyle(tile).position !== 'fixed') grow(grid, tile)
+    // Hover intent: wait a moment before reflowing, so sweeping the pointer across several tiles does not set off a
+    // chain of half-finished resizes. Moving on cancels the pending one.
+    clearTimeout(pending)
+    if (tile && getComputedStyle(tile).position !== 'fixed') {
+      const t = tile
+      pending = window.setTimeout(() => { if (t.matches(':hover')) grow(grid, t) }, 70)
+    }
   })
   document.addEventListener('pointerout', (e) => {
     const grid = (e.target as Element | null)?.closest<HTMLElement>('.tile-grid')
-    if (grid && !grid.contains(e.relatedTarget as Node | null)) rest(grid)
+    if (grid && !grid.contains(e.relatedTarget as Node | null)) { clearTimeout(pending); rest(grid) }
   })
   // A resize (or crossing a breakpoint) drops any hover layout at once.
   window.addEventListener('resize', () => document.querySelectorAll<HTMLElement>('.tile-grid').forEach((g) => { g.style.gridTemplateColumns = '' }))
