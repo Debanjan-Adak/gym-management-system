@@ -11,6 +11,7 @@ import { QueryList } from '@/components/shared/QueryState'
 import { classLabel, idLabel, useFingerprintIds, useGroups, useMemberDirectory, type DirectoryRow } from '../staff/members-api'
 import { useGymAvgVisit, useSessions, useVisitStats } from './api'
 import { formatMinutes } from './ist'
+import { shortDate } from '@/lib/short'
 
 type Sort = 'time' | 'visits' | 'name' | 'recent'
 type Tab = 'all' | 'active' | 'inactive' | 'expired' | 'blocked' | 'frozen'
@@ -172,7 +173,6 @@ export default function MembersPage() {
 }
 
 /** "7 Dec" for a plan end date (IST); the year only matters on the member's own page. */
-const shortDate = (day: string) => new Date(`${day}T12:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
 
 /** "today", "yesterday", "3 days ago", "2 wk ago" (IST calendar days), short enough for one row line. */
 const shortAgo = (iso: string) => {
