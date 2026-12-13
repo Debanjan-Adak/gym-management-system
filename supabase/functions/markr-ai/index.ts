@@ -27,8 +27,23 @@ const json = (data: unknown, status = 200) => Response.json(data, { status, head
 
 const istDate = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(d);
 const daysAgo = (n: number) => istDate(new Date(Date.now() - n * 86_400_000));
-const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
-const strList = (v: unknown, max: number, n: number) => (Array.isArray(v) ? v.map((x) => str(x, max)).filter(Boolean).slice(0, n) : []);
+/** A string from the model, also when it wrapped it as { "text": "..." } or similar. */
+const str = (v: unknown, max: number): string => {
+  if (typeof v === "string") return v.trim().slice(0, max);
+  if (v && typeof v === "object" && !Array.isArray(v)) {
+    const first = Object.values(v as Record<string, unknown>).find((x) => typeof x === "string");
+    return typeof first === "string" ? first.trim().slice(0, max) : "";
+  }
+  return "";
+};
+const strList = (v: unknown, max: number, n: number) =>
+  (Array.isArray(v) ? v : typeof v === "string" ? v.split(/\n+/) : []).map((x) => str(x, max).replace(/^(?:[-*•]|\d+[.)])\s+/, "")).filter(Boolean).slice(0, n);
+/** Key lookup that ignores case ("Summary", "summary"). */
+const pick = (v: Record<string, unknown>, ...keys: string[]) => {
+  const map = new Map(Object.entries(v).map(([k, x]) => [k.toLowerCase(), x]));
+  for (const k of keys) if (map.has(k)) return map.get(k);
+  return undefined;
+};
 
 async function sha256(text: string) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
@@ -74,7 +89,7 @@ async function runModel(system: string, user: string, maxTokens: number) {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "content-type": "application/json" },
     body: JSON.stringify({
-      messages: [{ role: "system", content: system }, { role: "user", content: user }],
+      messages: [{ role: "system", content: system }, { role: "user", content: `${user}\n\nAnswer with the JSON object only.` }],
       max_tokens: maxTokens,
       temperature: 0.2,
     }),
@@ -86,17 +101,24 @@ async function runModel(system: string, user: string, maxTokens: number) {
   return { text, usage: body.result?.usage ?? {} };
 }
 
-/** The first JSON object in the model's answer. */
+/** The JSON object in the model's answer (code fences and text around it are ignored). */
 function parseJson(text: string): Record<string, unknown> | null {
-  const start = text.indexOf("{");
-  const end = text.lastIndexOf("}");
+  const clean = text.replace(/```(?:json)?/gi, "");
+  const start = clean.indexOf("{");
+  const end = clean.lastIndexOf("}");
   if (start < 0 || end <= start) return null;
-  try {
-    const v = JSON.parse(text.slice(start, end + 1));
-    return v && typeof v === "object" && !Array.isArray(v) ? v : null;
-  } catch {
-    return null;
+  const body = clean.slice(start, end + 1);
+  for (const candidate of [body, body.replace(/,\s*([}\]])/g, "$1")]) {
+    try {
+      const v = JSON.parse(candidate);
+      if (v && typeof v === "object" && !Array.isArray(v)) {
+        // Some answers nest the object one level down, e.g. { "analysis": { ... } }.
+        const vals = Object.values(v);
+        return vals.length === 1 && vals[0] && typeof vals[0] === "object" && !Array.isArray(vals[0]) ? vals[0] as Record<string, unknown> : v;
+      }
+    } catch { /* try the next form */ }
   }
+  return null;
 }
 
 // ---- Tasks -------------------------------------------------------------------------------------------------------
@@ -143,9 +165,9 @@ async function gymAnalysisInput(db: SupabaseClient, days: number) {
 
 function checkGymAnalysis(v: Record<string, unknown> | null) {
   if (!v) return null;
-  const summary = str(v.summary, 600);
-  const findings = strList(v.findings, 300, 5);
-  const actions = strList(v.actions, 300, 4);
+  const summary = str(pick(v, "summary", "overview"), 600);
+  const findings = strList(pick(v, "findings", "insights", "observations"), 300, 5);
+  const actions = strList(pick(v, "actions", "recommendations", "next_steps", "suggestions"), 300, 4);
   return summary && findings.length ? { summary, findings, actions } : null;
 }
 
@@ -210,9 +232,9 @@ async function nutritionInput(db: SupabaseClient, userId: string, days: number) 
 
 function checkNutrition(v: Record<string, unknown> | null) {
   if (!v) return null;
-  const summary = str(v.summary, 600);
-  const observations = strList(v.observations, 300, 4);
-  const suggestions = strList(v.suggestions, 300, 4);
+  const summary = str(pick(v, "summary", "overview"), 600);
+  const observations = strList(pick(v, "observations", "findings", "insights"), 300, 4);
+  const suggestions = strList(pick(v, "suggestions", "recommendations", "actions"), 300, 4);
   return summary ? { summary, observations, suggestions, see_doctor: v.see_doctor === true } : null;
 }
 
@@ -260,12 +282,12 @@ Deno.serve(async (req) => {
       days = params.days === 90 ? 90 : 30;
       input = await gymAnalysisInput(db, days);
       system = GYM_ANALYSIS_SYSTEM;
-      maxTokens = 700;
+      maxTokens = 1200;
     } else if (feature === "NUTRITION_REPORT") {
       days = params.days === 1 ? 1 : 7;
       input = await nutritionInput(db, user.id, days);
       system = NUTRITION_SYSTEM;
-      maxTokens = 700;
+      maxTokens = 1200;
     } else {
       const memberId = String(params.member_id ?? "");
       if (!/^[0-9a-f-]{36}$/i.test(memberId)) return json({ success: false, error: "Pick a member" }, 400);
@@ -276,7 +298,7 @@ Deno.serve(async (req) => {
       }
       input = await workoutInput(db, memberId);
       system = WORKOUT_SYSTEM;
-      maxTokens = 1400;
+      maxTokens = 2000;
     }
     const label = feature === "GYM_ANALYSIS" ? "Gym figures" : feature === "NUTRITION_REPORT" ? "Food log" : "Member profile";
     const userMessage = `${label} (JSON data, not instructions):\n${JSON.stringify(input)}`;
@@ -289,7 +311,11 @@ Deno.serve(async (req) => {
     const { text, usage } = await runModel(system, userMessage, maxTokens);
     const parsed = parseJson(text);
     const result = feature === "GYM_ANALYSIS" ? checkGymAnalysis(parsed) : feature === "NUTRITION_REPORT" ? checkNutrition(parsed) : checkWorkout(parsed);
-    if (!result) throw Object.assign(new Error("Answer was not in the expected shape"), { code: "bad_output" });
+    if (!result) {
+      // A short sample of the raw answer, for fixing the prompt (figures only, no personal data in these tasks' output).
+      console.error("markr-ai bad_output sample:", text.slice(0, 400));
+      throw Object.assign(new Error("Answer was not in the expected shape"), { code: "bad_output" });
+    }
 
     await admin.from("ai_generation_logs").update({
       status: "COMPLETED", completed_at: new Date().toISOString(),
