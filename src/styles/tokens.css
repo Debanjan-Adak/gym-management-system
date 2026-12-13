@@ -53,6 +53,8 @@
   --group-money: var(--occ-mid-bg);
   --group-messages: #9ec5ff; /* light blue: the one group colour not already a level fill */
   --group-gym: var(--occ-high-bg);
+  /* markr. wordmark colour (the orange of public/icons/markr/image.png), same in both themes. */
+  --markr: #c48e3d;
 
   /* Type */
   --font-display: 'Archivo Variable', 'Arial Narrow', sans-serif;

@@ -1,5 +1,5 @@
 import { APP_ICON } from '@/features/public/api'
-import { MARKR_LOGO } from '@/lib/brand'
+import { drawMarkr } from '@/lib/brand'
 import { formatDate } from '@/lib/format'
 import { CARD_H, CARD_W, fit, loadCardFonts, readTokens, text } from './drawCard'
 
@@ -30,12 +30,12 @@ function loadImage(src: string) {
   })
 }
 
-export type WelcomeImages = { gym: HTMLImageElement | null; markr: HTMLImageElement | null }
+export type WelcomeImages = { gym: HTMLImageElement | null }
 
 /** Fonts and both logos, before the first draw. */
 export async function loadWelcomeAssets(gymLogo?: string | null): Promise<WelcomeImages> {
-  const [, logo, markr] = await Promise.all([loadCardFonts(), gymLogo ? loadImage(gymLogo) : null, loadImage(MARKR_LOGO)])
-  return { gym: logo ?? (await loadImage(APP_ICON)), markr }
+  const [, logo] = await Promise.all([loadCardFonts(), gymLogo ? loadImage(gymLogo) : null])
+  return { gym: logo ?? (await loadImage(APP_ICON)) }
 }
 
 /** Splits text into at most `max` lines that fit `width`; the last line ends in … when cut. */
@@ -113,12 +113,8 @@ export function drawWelcomeCard(canvas: HTMLCanvasElement, d: WelcomeData, img: 
   const lines = d.address?.trim() ? wrap(ctx, d.address, CARD_W - 2 * P - 150, 2) : ['–']
   lines.forEach((l, i) => text(ctx, l, c1, 468 + i * 32, { font: `500 24px ${t.body}`, color: t.text }))
 
-  // Bottom right: markr.
-  if (img.markr) {
-    const h = 34
-    const w = (img.markr.width / img.markr.height) * h
-    ctx.drawImage(img.markr, CARD_W - P - w, CARD_H - P - h + 8, w, h)
-  }
+  // Bottom right: markr. (dot font, loaded by loadCardFonts).
+  drawMarkr(ctx, CARD_W - P, CARD_H - P + 4, 40, 'right')
   ctx.restore()
 }
 

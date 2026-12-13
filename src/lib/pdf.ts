@@ -1,4 +1,4 @@
-import { MARKR_LOGO } from './brand'
+import { markrImage } from './brand'
 
 // A plain A4 PDF made in the browser (jspdf, loaded only when a PDF is made): a title, text, simple tables, and a
 // "Generated using markr. Intelligence" footer on every page. Used by the markr. chat and the staff pay slip.
@@ -27,26 +27,8 @@ export function plainText(md: string) {
     .trim()
 }
 
-async function logoData() {
-  try {
-    const blob = await (await fetch(MARKR_LOGO)).blob()
-    const url = await new Promise<string>((ok, no) => {
-      const r = new FileReader()
-      r.onload = () => ok(String(r.result))
-      r.onerror = no
-      r.readAsDataURL(blob)
-    })
-    const img = new Image()
-    img.src = url
-    await img.decode()
-    return { url, ratio: img.width / img.height }
-  } catch {
-    return null
-  }
-}
-
 export async function makePdf(title: string, subtitle: string | null, blocks: PdfBlock[]): Promise<Blob> {
-  const [{ jsPDF }, logo] = await Promise.all([import('jspdf'), logoData()])
+  const [{ jsPDF }, logo] = await Promise.all([import('jspdf'), markrImage().catch(() => null)])
   const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true })
   const W = doc.internal.pageSize.getWidth()
   const H = doc.internal.pageSize.getHeight()
@@ -120,7 +102,7 @@ export async function makePdf(title: string, subtitle: string | null, blocks: Pd
     doc.setTextColor(110)
     doc.text(`Generated using markr. Intelligence · ${stamp}${pages > 1 ? ` · Page ${p} of ${pages}` : ''}`, M, H - 10)
     if (logo) {
-      const h = 6
+      const h = 5
       doc.addImage(logo.url, 'PNG', W - M - h * logo.ratio, H - 14.5, h * logo.ratio, h, 'markr', 'FAST')
     }
   }
