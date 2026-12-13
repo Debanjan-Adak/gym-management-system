@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useUserId } from '@/features/member/api'
+import { resizeImage } from '@/lib/image'
 import { isMediaKey, mediaUrl, uploadImage } from '@/lib/media'
 import { supabase } from '@/lib/supabase/client'
 import { useRealtimeInvalidate } from '@/lib/supabase/realtime'
@@ -99,24 +100,6 @@ export function useMyPosts() {
   })
 }
 
-/** Shrinks a photo so the longest side is at most 1600 px and the file is under 2 MB. */
-async function resizeImage(file: File): Promise<Blob> {
-  const bitmap = await createImageBitmap(file)
-  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height))
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.round(bitmap.width * scale)
-  canvas.height = Math.round(bitmap.height * scale)
-  canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-  bitmap.close()
-  for (const quality of [0.85, 0.7, 0.5]) {
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', quality))
-    // Browsers without WebP encoding hand back PNG; use JPEG then.
-    const out = blob && blob.type === 'image/webp' ? blob : await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality))
-    if (out && out.size <= 2 * 1024 * 1024) return out
-  }
-  throw new Error('This photo is too large. Try another one.')
-}
-
 export type NewPost = { postType: PostType; audience: Audience; title: string; body: string; expiresAt: string | null; image: File | null }
 
 export function useCreatePost() {
@@ -133,7 +116,7 @@ export function useCreatePost() {
       })
       if (error) throw error
       if (p.image) {
-        const blob = await resizeImage(p.image)
+        const blob = await resizeImage(p.image, 1600)
         const path = await uploadImage('post', blob, id).catch(() => {
           throw new Error('The post is live, but the photo did not upload.')
         })

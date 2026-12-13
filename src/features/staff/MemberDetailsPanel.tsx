@@ -38,7 +38,6 @@ function DetailsForm({ memberId, details, onDone, inSheet = false }: { memberId:
     const normal = normalizeIndianPhone(phone)
     if (name.trim().length < 2) return setError('Enter the full name')
     if (!normal) return setError('Enter a 10-digit mobile number')
-    if (file && file.size > 2 * 1024 * 1024) return setError('Photo must be under 2 MB')
     setError(null)
     setBusy(true)
     try {

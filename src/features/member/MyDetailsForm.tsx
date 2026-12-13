@@ -42,7 +42,6 @@ export function MyDetailsForm({ name, email, phone }: { name: string | null; ema
   // Tap the photo: pick a file and it saves straight away (the birthday stays as it is).
   const pickPhoto = (file: File | undefined) => {
     if (!file) return
-    if (file.size > 2 * 1024 * 1024) return setPhotoError('Photo must be under 2 MB')
     setPhotoError(null)
     save.mutate({ dob: currentDob, file })
   }
