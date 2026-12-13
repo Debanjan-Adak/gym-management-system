@@ -1,7 +1,7 @@
 import { Copy } from '@phosphor-icons/react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useState } from 'react'
-import { useLocation, useSearchParams } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { primaryBtn, SelectField } from '@/components/shared/Field'
 import { CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
@@ -10,7 +10,8 @@ import { OpensHere } from '@/components/shared/OpensHere'
 import { QueryList } from '@/components/shared/QueryState'
 import { appUrl } from '@/lib/app-url'
 import { shortDate, shortTime } from '@/lib/short'
-import { useCreateInvitation, useInvitations } from './api'
+import { useRealtimeInvalidate } from '@/lib/supabase/realtime'
+import { useCreateInvitation, useInvitations, useRegistrations } from './api'
 
 
 const EXPIRY = [
@@ -27,7 +28,15 @@ export default function InvitationsPage() {
   const [copied, setCopied] = useState(false)
   const [params] = useSearchParams()
   // Only the owner may invite a trainer; the front desk and trainers invite members.
-  const canInviteTrainer = useLocation().pathname.startsWith('/owner')
+  const path = useLocation().pathname
+  const canInviteTrainer = path.startsWith('/owner')
+  // Owner and front desk review sign-ups; a trainer's invite list has no Approve.
+  const base = path.startsWith('/owner') ? '/owner' : path.startsWith('/reception') ? '/reception' : null
+  const regs = useRegistrations(!!base)
+  const requestFor = new Map((regs.data ?? []).map((r) => [r.invitation_id, r]))
+  // A link turns from Waiting to Used when someone sends the form: that new sign-up row refreshes both lists.
+  useRealtimeInvalidate({ table: 'registration_requests', queryKey: ['owner', 'invitations'], enabled: !!base })
+  useRealtimeInvalidate({ table: 'registration_requests', queryKey: ['owner', 'registrations'], enabled: !!base })
   const [type, setType] = useState<'MEMBER' | 'TRAINER'>(params.get('type') === 'trainer' && canInviteTrainer ? 'TRAINER' : 'MEMBER')
   const [adding, setAdding] = useState(params.get('add') === '1')
   const [minutes, setMinutes] = useState('1440')
@@ -114,14 +123,22 @@ export default function InvitationsPage() {
         <QueryList query={list} emptyTitle="No invitations yet">
           {(rows) => (
             <ListCard title="Recent" actions={!adding && <AddAction label="New invitation" onClick={() => setAdding(true)} />}>
-              {rows.map((i) => (
+              {rows.map((i) => {
+                const req = i.status === 'REDEEMED' ? requestFor.get(i.id) : undefined
+                return (
                 <CompactRow
                   key={i.id}
                   title={i.intended_name.trim() || (i.registration_type === 'TRAINER' ? 'Trainer invite' : 'Member invite')}
                   tag={<RowTag tone={i.status === 'REDEEMED' ? 'good' : i.status === 'REVOKED' ? 'warn' : 'neutral'}>{STATUS[i.status] ?? i.status}</RowTag>}
                   meta={`${i.registration_type === 'TRAINER' ? 'Trainer · ' : ''}${i.status === 'ACTIVE' ? 'Expires' : 'Expired'} ${shortDate(i.expires_at)}, ${shortTime(i.expires_at)}`}
+                  below={base && req?.status === 'PENDING_REVIEW' && !(req.registration_type === 'TRAINER' && base !== '/owner') ? (
+                    <Link to={`${base}/registrations/${req.id}`} className="inline-flex h-11 items-center justify-center rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground">
+                      Approve {req.full_name}
+                    </Link>
+                  ) : undefined}
                 />
-              ))}
+                )
+              })}
             </ListCard>
           )}
         </QueryList>

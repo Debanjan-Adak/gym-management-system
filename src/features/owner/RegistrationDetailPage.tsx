@@ -1,0 +1,155 @@
+import { useState } from 'react'
+import { useParams } from 'react-router'
+import { RowTag } from '@/components/shared/ListCard'
+import { ListSkeleton } from '@/components/shared/Skeleton'
+import { formatDate } from '@/lib/format'
+import { useRealtimeInvalidate } from '@/lib/supabase/realtime'
+import { GENDER_LABEL } from '@/features/staff/GenderAddressFields'
+import { WelcomeCard } from '@/features/staff/WelcomeCard'
+import { useAllPlans, useCreateAccount, useDecideRegistration, useLinkFingerprintNow, useRegistration } from './api'
+import { ACCOUNT, ApproveMember, btn, FINGER, KIND, REVIEW, useFingers } from './registration-parts'
+
+const box = 'rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5'
+const stepTitle = 'mb-3 text-lg font-extrabold'
+
+/** One new sign-up on one screen, top to bottom: their details, approve with plan and payment, fingerprint,
+ *  account, then the welcome card to send. Owner and front desk (the server lets only the owner decide trainers). */
+export default function RegistrationDetailPage() {
+  const { id } = useParams()
+  const q = useRegistration(id)
+  const plans = useAllPlans()
+  const fingerFor = useFingers()
+  const decide = useDecideRegistration()
+  const createAccount = useCreateAccount()
+  const link = useLinkFingerprintNow()
+  const [rejecting, setRejecting] = useState(false)
+  const [reason, setReason] = useState('')
+  // Live: the row changes when it is approved, when the reader saves the finger and when the account is made.
+  useRealtimeInvalidate({ table: 'registration_requests', filter: id ? `id=eq.${id}` : undefined, queryKey: ['owner', 'registration', id], enabled: !!id })
+  useRealtimeInvalidate({ table: 'fingerprint_enrollment_queue', queryKey: ['owner', 'registration-fingerprints'] })
+
+  if (q.isPending) return <ListSkeleton rows={4} />
+  if (q.isError) {
+    return (
+      <div role="alert" className="rounded-[var(--radius-lg)] border p-5">
+        <p className="font-semibold">Couldn't load this</p>
+        <button onClick={() => q.refetch()} className="mt-3 rounded-full border px-5 text-sm">Try again</button>
+      </div>
+    )
+  }
+  const r = q.data
+  if (!r) return <h1 className="text-3xl font-black">Sign-up not found</h1>
+
+  const member = r.registration_type === 'MEMBER'
+  const plan = plans.data?.find((p) => p.id === r.chosen_plan)
+  const finger = fingerFor(r)
+  const pending = r.status === 'PENDING_REVIEW'
+  const approved = r.status === 'APPROVED'
+  const done = approved && r.provisioning_status === 'COMPLETED' && !!r.auth_user_id
+  const facts = [
+    { k: 'Mobile', v: r.phone ?? '–' },
+    { k: 'Sent', v: formatDate(r.submitted_at) },
+    { k: 'Email', v: r.email ?? '–', wide: true },
+    ...(member ? [
+      { k: 'Gender', v: r.gender ? (GENDER_LABEL[r.gender] ?? r.gender) : '–' },
+      { k: 'Birthday', v: r.date_of_birth ? formatDate(`${r.date_of_birth}T00:00:00+05:30`) : '–' },
+      { k: 'Plan they picked', v: plan ? `${plan.name} · ${KIND[plan.kind] ?? plan.kind}` : '–' },
+    ] : []),
+  ]
+  return (
+    <>
+      <h1 className="break-words text-4xl font-black">{r.full_name}</h1>
+      <p className="mb-4 mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+        <RowTag tone={pending ? 'warn' : approved ? 'good' : 'neutral'}>{REVIEW[r.status] ?? r.status}</RowTag>
+        {member ? 'New member' : 'Trainer application'}
+      </p>
+
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-start [&>*]:min-w-0">
+        <section aria-label="Their details" className={box}>
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+            {facts.map((f) => (
+              <div key={f.k} className={`min-w-0 ${'wide' in f ? 'col-span-2' : ''}`}>
+                <dt className="text-muted-foreground">{f.k}</dt>
+                <dd className="font-semibold [overflow-wrap:anywhere]">{f.v}</dd>
+              </div>
+            ))}
+            {member && (
+              <div className="col-span-2">
+                <dt className="text-muted-foreground">Address</dt>
+                <dd className="font-semibold [overflow-wrap:anywhere]">{r.address ?? '–'}</dd>
+              </div>
+            )}
+          </dl>
+        </section>
+
+        <div className="flex flex-col gap-4">
+          {pending && (
+            <section aria-label="Approve" className={box}>
+              <h2 className={stepTitle}>1. Approve</h2>
+              {member && !rejecting && <ApproveMember r={r} />}
+              {!member && !rejecting && (
+                <button type="button" disabled={decide.isPending} onClick={() => decide.mutate({ id: r.id, decision: 'APPROVE' })} className={`${btn} w-full bg-accent text-accent-foreground`}>
+                  {decide.isPending ? 'Approving…' : 'Approve'}
+                </button>
+              )}
+              {!rejecting ? (
+                <button type="button" onClick={() => setRejecting(true)} className={`${btn} mt-2 w-full border`}>Reject</button>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  <label htmlFor="why" className="text-sm text-muted-foreground">Reason (the applicant is not told)</label>
+                  <input id="why" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} className="h-12 rounded-md border border-[var(--border-strong)] bg-background px-3 text-base" />
+                  <div className="flex gap-2">
+                    <button type="button" disabled={decide.isPending || reason.trim().length < 3}
+                      onClick={() => decide.mutate({ id: r.id, decision: 'REJECT', reason: reason.trim() }, { onSuccess: () => setRejecting(false) })}
+                      className={`${btn} flex-1 bg-[var(--danger)] text-black`}>Reject</button>
+                    <button type="button" onClick={() => setRejecting(false)} className={`${btn} flex-1 border`}>Cancel</button>
+                  </div>
+                </div>
+              )}
+              {decide.isError && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">{decide.error.message}</p>}
+            </section>
+          )}
+
+          {r.status === 'REJECTED' && (
+            <section className={box}><p className="text-sm">Rejected{r.rejection_reason ? `: ${r.rejection_reason}` : ''}</p></section>
+          )}
+
+          {approved && (
+            <section aria-label="Fingerprint and account" className={box}>
+              <h2 className={stepTitle}>2. Fingerprint and account</h2>
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+                <div>
+                  <dt className="text-muted-foreground">Fingerprint</dt>
+                  <dd className="font-semibold">{finger ? `${FINGER[finger.status] ?? finger.status}${finger.fingerprint_id != null ? ` · ID ${finger.fingerprint_id}` : ''}` : 'Waiting for the reader'}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">Account</dt>
+                  <dd className="font-semibold">{ACCOUNT[r.provisioning_status] ?? r.provisioning_status}</dd>
+                </div>
+              </dl>
+              {!done && <p className="mt-3 text-sm text-muted-foreground">They put their finger on the reader at the desk. This screen updates by itself.</p>}
+              {r.provisioning_status === 'FAILED' && (
+                <button type="button" disabled={createAccount.isPending} onClick={() => createAccount.mutate(r.id)} className={`${btn} mt-3 w-full bg-accent text-accent-foreground`}>
+                  {createAccount.isPending ? 'Creating…' : 'Retry account'}
+                </button>
+              )}
+              {r.provisioning_status === 'COMPLETED' && finger?.old && finger.status === 'ENROLLED' && (
+                <button type="button" disabled={link.isPending} onClick={() => link.mutate(r.invitation_id)} className={`${btn} mt-3 w-full border`}>
+                  {link.isPending ? 'Linking…' : 'Link fingerprint now'}
+                </button>
+              )}
+              {(createAccount.isError || link.isError) && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">That didn't work. Try again.</p>}
+            </section>
+          )}
+
+          {done && member && (
+            <section aria-label="Welcome card" className={box}>
+              <h2 className={stepTitle}>3. Send the welcome card</h2>
+              <WelcomeCard memberId={r.auth_user_id!} />
+            </section>
+          )}
+        </div>
+      </div>
+    </>
+  )
+}

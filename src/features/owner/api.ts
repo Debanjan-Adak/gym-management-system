@@ -132,15 +132,33 @@ export function useRecordSignupPayment() {
   })
 }
 
-export function useRegistrations() {
+export function useRegistrations(enabled = true) {
   return useQuery({
     queryKey: ['owner', 'registrations'],
+    enabled,
     queryFn: async () => {
       const { data, error } = await supabase
         .from('registration_requests')
         .select('id, invitation_id, registration_type, full_name, email, status, provisioning_status, rejection_reason, submitted_at, chosen_plan:form_data->>plan_id')
         .order('submitted_at', { ascending: false })
         .limit(100)
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+/** One sign-up for the one-screen approval page, with the answers staff check before approving. */
+export function useRegistration(id: string | undefined) {
+  return useQuery({
+    queryKey: ['owner', 'registration', id],
+    enabled: !!id,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('registration_requests')
+        .select('id, invitation_id, registration_type, full_name, email, phone, status, provisioning_status, rejection_reason, submitted_at, auth_user_id, chosen_plan:form_data->>plan_id, gender:form_data->>gender, address:form_data->>address, date_of_birth:form_data->>date_of_birth')
+        .eq('id', id!)
+        .maybeSingle()
       if (error) throw error
       return data
     },
