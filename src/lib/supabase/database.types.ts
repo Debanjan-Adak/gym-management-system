@@ -964,6 +964,49 @@ export type Database = {
           },
         ]
       }
+      foods: {
+        Row: {
+          aliases: string[]
+          carbs_g: number
+          created_at: string
+          fat_g: number
+          fibre_g: number | null
+          id: string
+          is_active: boolean
+          kcal: number
+          name: string
+          protein_g: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          aliases?: string[]
+          carbs_g?: number
+          created_at?: string
+          fat_g?: number
+          fibre_g?: number | null
+          id?: string
+          is_active?: boolean
+          kcal: number
+          name: string
+          protein_g?: number
+          updated_at?: string
+        }
+        Update: {
+          aliases?: string[]
+          carbs_g?: number
+          created_at?: string
+          fat_g?: number
+          fibre_g?: number | null
+          id?: string
+          is_active?: boolean
+          kcal?: number
+          name?: string
+          protein_g?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       gym_closures: {
         Row: {
           closed_on: string
@@ -1788,6 +1831,52 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      nutrition_entries: {
+        Row: {
+          created_at: string
+          eaten_on: string
+          food_id: string
+          grams: number
+          id: string
+          meal: string
+          member_user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          eaten_on: string
+          food_id: string
+          grams: number
+          id?: string
+          meal: string
+          member_user_id?: string
+        }
+        Update: {
+          created_at?: string
+          eaten_on?: string
+          food_id?: string
+          grams?: number
+          id?: string
+          meal?: string
+          member_user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nutrition_entries_food_id_fkey"
+            columns: ["food_id"]
+            isOneToOne: false
+            referencedRelation: "foods"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nutrition_entries_member_user_id_fkey"
+            columns: ["member_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       occupancy_history: {
         Row: {
@@ -3951,7 +4040,11 @@ export type Database = {
       }
     }
     Enums: {
-      ai_feature_type: "WORKOUT_PLAN" | "GYM_ANALYSIS" | "COMPLAINT_SUMMARY"
+      ai_feature_type:
+        | "WORKOUT_PLAN"
+        | "GYM_ANALYSIS"
+        | "COMPLAINT_SUMMARY"
+        | "NUTRITION_REPORT"
       ai_job_status: "PENDING" | "COMPLETED" | "FAILED"
       app_role: "OWNER" | "RECEPTIONIST" | "TRAINER" | "MEMBER"
       appointment_status: "SCHEDULED" | "COMPLETED" | "CANCELLED" | "NO_SHOW"
@@ -4153,7 +4246,12 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      ai_feature_type: ["WORKOUT_PLAN", "GYM_ANALYSIS", "COMPLAINT_SUMMARY"],
+      ai_feature_type: [
+        "WORKOUT_PLAN",
+        "GYM_ANALYSIS",
+        "COMPLAINT_SUMMARY",
+        "NUTRITION_REPORT",
+      ],
       ai_job_status: ["PENDING", "COMPLETED", "FAILED"],
       app_role: ["OWNER", "RECEPTIONIST", "TRAINER", "MEMBER"],
       appointment_status: ["SCHEDULED", "COMPLETED", "CANCELLED", "NO_SHOW"],

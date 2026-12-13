@@ -1,4 +1,4 @@
-import { CalendarX, ChatText, Notepad, UsersFour, Barbell, ChartBar, ClockCountdown, Receipt, PersonSimpleRun, ChatsCircle, ClipboardText, Fingerprint, Gear, Lock, Megaphone, QrCode, SignOut, Storefront, Ticket, UsersThree, Wrench } from '@phosphor-icons/react'
+import { AppleLogo, CalendarX, ChatText, Notepad, UsersFour, Barbell, ChartBar, ClockCountdown, Receipt, PersonSimpleRun, ChatsCircle, ClipboardText, Fingerprint, Gear, Lock, Megaphone, QrCode, SignOut, Storefront, Ticket, UsersThree, Wrench } from '@phosphor-icons/react'
 import { primaryBtn } from '@/components/shared/Field'
 import { RowLink } from '@/components/shared/RowLink'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -29,6 +29,7 @@ const groups = [
   ] },
   { title: 'Gym', tone: '--group-gym', items: [
     { to: '/owner/equipment', label: 'Equipment and issues', Icon: Wrench },
+    { to: '/owner/foods', label: 'Food list', Icon: AppleLogo },
     { to: '/owner/closures', label: 'Holidays and closed days', Icon: CalendarX },
     { to: '/owner/settings', label: 'Gym settings', Icon: Gear },
     { to: '/owner/public-profile', label: 'Public profile', Icon: Storefront },

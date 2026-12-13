@@ -1,5 +1,5 @@
 import {
-  CalendarX, ChatText, Notepad, PersonSimpleRun, Barbell, ChartBar, ChatCircleText, ClockCountdown, Receipt, ChatsCircle, ClipboardText, CurrencyInr, DotsThreeCircle, Fingerprint, Gear, House, Lock, Megaphone, QrCode, Storefront, Ticket, UsersFour, UsersThree, Wrench,
+  AppleLogo, CalendarX, ChatText, Notepad, PersonSimpleRun, Barbell, ChartBar, ChatCircleText, ClockCountdown, Receipt, ChatsCircle, ClipboardText, CurrencyInr, DotsThreeCircle, Fingerprint, Gear, House, Lock, Megaphone, QrCode, Storefront, Ticket, UsersFour, UsersThree, Wrench,
 } from '@phosphor-icons/react'
 import { Outlet, useLocation } from 'react-router'
 import { BackButton } from '@/components/shared/BackButton'
@@ -46,6 +46,7 @@ const railMore: NavItem[] = [
   { to: '/owner/community', label: 'Community', Icon: Megaphone },
   { to: '/owner/chat-logs', label: 'Chat records', Icon: ChatsCircle },
   { to: '/owner/equipment', label: 'Equipment', Icon: Wrench },
+  { to: '/owner/foods', label: 'Food list', Icon: AppleLogo },
   { to: '/owner/closures', label: 'Holidays and closed days', Icon: CalendarX },
   { to: '/owner/settings', label: 'Gym settings', Icon: Gear },
   { to: '/owner/public-profile', label: 'Public profile', Icon: Storefront },

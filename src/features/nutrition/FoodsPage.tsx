@@ -1,0 +1,95 @@
+import { useState } from 'react'
+import { Field, primaryBtn } from '@/components/shared/Field'
+import { CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
+import { AddAction } from '@/components/shared/ListToolbar'
+import { QueryList } from '@/components/shared/QueryState'
+import { Sheet } from '@/components/shared/Sheet'
+import { useAllFoods, useSaveFood, type Food } from './nutrition-api'
+
+// Owner: the food table members pick from. Values are per 100 g.
+
+const NUM = ['kcal', 'protein_g', 'carbs_g', 'fat_g', 'fibre_g'] as const
+const LABEL: Record<(typeof NUM)[number], string> = { kcal: 'Calories (kcal)', protein_g: 'Protein (g)', carbs_g: 'Carbs (g)', fat_g: 'Fat (g)', fibre_g: 'Fibre (g)' }
+
+function FoodSheet({ food, onClose }: { food: Food | null; onClose: () => void }) {
+  const save = useSaveFood()
+  const [name, setName] = useState(food?.name ?? '')
+  const [aliases, setAliases] = useState((food?.aliases ?? []).join(', '))
+  const [vals, setVals] = useState<Record<string, string>>(() => Object.fromEntries(NUM.map((k) => [k, food?.[k] == null ? '' : String(food[k])])))
+  const [active, setActive] = useState(food?.is_active ?? true)
+  const max = (k: string) => (k === 'kcal' ? 900 : 100)
+  const errs: Record<string, string> = {}
+  if (name.trim().length < 1) errs.name = 'Enter a name'
+  for (const k of NUM) {
+    const v = vals[k].trim()
+    if (v === '') { if (k !== 'fibre_g' && k !== 'kcal') continue; if (k === 'kcal') errs[k] = 'Enter calories'; continue }
+    const n = Number(v)
+    if (!Number.isFinite(n) || n < 0 || n > max(k)) errs[k] = `0 to ${max(k)}`
+  }
+  const bad = Object.keys(errs).length > 0
+  const submit = () => {
+    if (bad) return
+    const num = (k: string) => (vals[k].trim() === '' ? 0 : Number(vals[k]))
+    save.mutate({
+      id: food?.id,
+      v: {
+        name: name.trim(), aliases: aliases.split(',').map((a) => a.trim().toLowerCase()).filter(Boolean).slice(0, 10),
+        kcal: num('kcal'), protein_g: num('protein_g'), carbs_g: num('carbs_g'), fat_g: num('fat_g'),
+        fibre_g: vals.fibre_g.trim() === '' ? null : Number(vals.fibre_g), is_active: active,
+      },
+    }, { onSuccess: onClose })
+  }
+  return (
+    <Sheet open onClose={onClose} title={food ? 'Edit food' : 'Add food'} footer={
+      <>
+        {save.isError && <p role="alert" className="mr-auto self-center text-sm text-[var(--danger)]">Couldn’t save. Is the name already used?</p>}
+        <button type="button" onClick={submit} disabled={bad || save.isPending} className={primaryBtn}>{save.isPending ? 'Saving…' : 'Save'}</button>
+      </>
+    }>
+      <div className="flex flex-col gap-4">
+        <Field label="Name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} error={name && errs.name ? errs.name : undefined} />
+        <Field label="Other names, comma separated" maxLength={300} placeholder="e.g. chapati, phulka" value={aliases} onChange={(e) => setAliases(e.target.value)} />
+        <p className="text-sm font-semibold">Per 100 g</p>
+        <div className="grid grid-cols-2 gap-3">
+          {NUM.map((k) => (
+            <Field key={k} label={LABEL[k]} inputMode="decimal" value={vals[k]} onChange={(e) => setVals((p) => ({ ...p, [k]: e.target.value }))} error={vals[k] && errs[k] ? errs[k] : undefined} />
+          ))}
+        </div>
+        <label className="flex min-h-12 items-center gap-3 text-sm">
+          <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} className="size-6 accent-[var(--accent)]" />
+          Members can pick it
+        </label>
+      </div>
+    </Sheet>
+  )
+}
+
+export default function FoodsPage() {
+  const foods = useAllFoods()
+  const [editing, setEditing] = useState<Food | null | 'new'>(null)
+  return (
+    <>
+      <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
+        <h1 className="text-4xl font-black">Food list</h1>
+        <AddAction label="Add food" onClick={() => setEditing('new')} />
+      </div>
+      <QueryList query={foods} emptyTitle="No foods yet" emptyHint="Add the foods members can log, with values per 100 g.">
+        {(rows) => (
+          <ListCard>
+            {rows.map((f) => (
+              <button key={f.id} type="button" onClick={() => setEditing(f)} className="block w-full text-left">
+                <CompactRow
+                  title={f.name}
+                  tag={f.is_active ? undefined : <RowTag>Hidden</RowTag>}
+                  meta={`P ${Number(f.protein_g)} · C ${Number(f.carbs_g)} · F ${Number(f.fat_g)} g`}
+                  value={<span className="whitespace-nowrap text-sm font-semibold tabular-nums">{Number(f.kcal)} kcal</span>}
+                />
+              </button>
+            ))}
+          </ListCard>
+        )}
+      </QueryList>
+      {editing && <FoodSheet food={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
+    </>
+  )
+}

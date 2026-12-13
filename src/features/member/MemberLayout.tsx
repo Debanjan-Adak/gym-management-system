@@ -1,5 +1,5 @@
 import {
-  Barbell, Bell, CalendarCheck, ChatCircle, ChatCircleText, DotsThreeCircle, Gauge, House, IdentificationCard, PersonSimpleRun, UserCircle, UsersThree,
+  AppleLogo, Barbell, Bell, CalendarCheck, ChatCircle, ChatCircleText, DotsThreeCircle, Gauge, House, IdentificationCard, PersonSimpleRun, UserCircle, UsersThree,
 } from '@phosphor-icons/react'
 import { Outlet } from 'react-router'
 import { BackButton } from '@/components/shared/BackButton'
@@ -24,6 +24,7 @@ const tabs: Tab[] = [
 // PC: the same destinations plus the ones the phone keeps behind "More", in a left rail.
 const railMore: NavItem[] = [
   { to: '/member/trainer', label: 'My trainer', Icon: PersonSimpleRun },
+  { to: '/member/nutrition', label: 'Nutrition', Icon: AppleLogo },
   { to: '/member/chat', label: 'Chat', Icon: ChatCircle },
   { to: '/member/community', label: 'Community', Icon: UsersThree },
   { to: '/member/complaints', label: 'Complaints', Icon: ChatCircleText },
