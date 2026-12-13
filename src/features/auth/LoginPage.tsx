@@ -35,7 +35,7 @@ export default function LoginPage() {
         <Field label="Email" type="email" autoComplete="email" inputMode="email" error={formState.errors.email?.message} {...register('email')} />
         <Field label="Password" type="password" autoComplete="current-password" error={formState.errors.password?.message} {...register('password')} />
         {failed && <p role="alert" className="text-sm text-[var(--danger)]">Email or password is incorrect.</p>}
-        <button type="submit" disabled={formState.isSubmitting} className={`${primaryBtn} lg:self-center lg:px-10`}>
+        <button type="submit" disabled={formState.isSubmitting} className={`${primaryBtn} lg:w-full`}>
           {formState.isSubmitting ? 'Logging in…' : 'Log in'}
         </button>
       </form>
