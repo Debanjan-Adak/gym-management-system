@@ -1,5 +1,5 @@
 import { ArrowCounterClockwise, Sparkle, X } from '@phosphor-icons/react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { ThinkingPromptInput, type ThinkingStatus, type ThinkingStep } from '@/components/ui/thinking-prompt-input'
 import { supabase } from '@/lib/supabase/client'
@@ -16,6 +16,7 @@ const PERIODS: { id: Period; label: string; short: string; prompt: string }[] = 
   { id: '1y', label: 'Last year', short: '1y', prompt: 'Analyse the last year' },
 ]
 type Msg = { role: 'user' | 'assistant'; content: string }
+const SUGGESTIONS = ['Memberships ending soon', 'Unpaid dues', 'Who stopped coming', 'Busy hours', 'Payments this month', 'Staff pay']
 type Table = { id: string; title: string; columns: string[]; rows: (string | number | null)[][]; total: number }
 
 /** The rows the database returned, as they are (the AI only summarises them). */
@@ -65,8 +66,35 @@ export function MarkrChat() {
   const [error, setError] = useState<string | null>(null)
   const [tables, setTables] = useState<Table[]>([])
   const history = useRef<Msg[]>([])
+  const lastQuestion = useRef<string | null>(null)
   const abort = useRef<AbortController | null>(null)
   const closeBtn = useRef<HTMLButtonElement>(null)
+  const panel = useRef<HTMLElement>(null)
+  const drag = useRef<{ y: number; dy: number } | null>(null)
+  const slide = (dy: number, animate: boolean) => {
+    const el = panel.current
+    if (!el) return
+    el.style.transition = animate ? 'transform 200ms cubic-bezier(0.16, 1, 0.3, 1)' : 'none'
+    el.style.transform = dy ? `translateY(${dy}px)` : ''
+  }
+  const dragStart = (e: ReactPointerEvent) => {
+    if (window.matchMedia('(min-width: 1024px)').matches || (e.target as HTMLElement).closest('button')) return
+    drag.current = { y: e.clientY, dy: 0 }
+    if (panel.current) panel.current.style.animation = 'none'
+  }
+  const dragMove = (e: ReactPointerEvent) => {
+    if (!drag.current) return
+    drag.current.dy = Math.max(0, e.clientY - drag.current.y)
+    if (drag.current.dy > 4) (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+    slide(drag.current.dy, false)
+  }
+  const dragEnd = () => {
+    const d = drag.current
+    drag.current = null
+    if (!d) return
+    if (d.dy > 100) setOpen(false)
+    else slide(0, true)
+  }
 
   useEffect(() => {
     const onOpen = () => setOpen(true)
@@ -107,6 +135,7 @@ export function MarkrChat() {
     abort.current = ctrl
     setError(null)
     setPrompt(text)
+    lastQuestion.current = text
     setAnswer('')
     setTables([])
     setElapsed(0)
@@ -175,7 +204,19 @@ export function MarkrChat() {
   const busy = status === 'thinking' || status === 'answering'
   const chips = (
     <div className="mb-3 flex flex-col gap-2">
-      {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
+      {error && (
+        <p role="alert" className="flex items-center gap-2 text-sm text-[var(--danger)]">
+          <span className="min-w-0 flex-1">{error}</span>
+          {lastQuestion.current && <button type="button" onClick={() => void ask(lastQuestion.current!)} className="min-h-11 shrink-0 rounded-full border px-3 font-semibold text-foreground hover:bg-foreground/10">Try again</button>}
+        </p>
+      )}
+      {status === 'idle' && (
+        <div className="flex flex-wrap gap-2">
+          {SUGGESTIONS.map((q) => (
+            <button key={q} type="button" onClick={() => void ask(q)} className="min-h-11 rounded-full bg-[var(--surface-2)] px-3.5 text-sm hover:bg-foreground/10">{q}</button>
+          ))}
+        </div>
+      )}
       {/* Idle: full labels, wrapping. In a conversation: one short row, so the answer keeps the room. */}
       <div role="radiogroup" aria-label="Period" className={status === 'idle' ? 'flex flex-wrap gap-2' : 'grid grid-cols-4 gap-2'}>
         {PERIODS.map((x) => (
@@ -211,13 +252,15 @@ export function MarkrChat() {
         <>
           <div aria-hidden="true" onClick={() => setOpen(false)} className="sheet-scrim fixed inset-0 z-[60] bg-black/50 lg:bg-black/30" />
           <section
+            ref={panel}
             role="dialog"
             aria-modal="true"
             aria-label="markr. Intelligence"
             style={keyboardH ? { bottom: 'auto', height: `calc(${keyboardH}px - max(env(safe-area-inset-top), 0.75rem))` } : undefined}
             className="sheet fixed inset-x-0 bottom-0 top-[max(env(safe-area-inset-top),0.75rem)] z-[61] flex flex-col rounded-t-[var(--radius-lg)] border border-b-0 bg-background lg:inset-x-auto lg:bottom-6 lg:right-6 lg:top-auto lg:h-[min(760px,calc(100dvh-3rem))] lg:w-[440px] lg:rounded-[var(--radius-lg)] lg:border-b"
           >
-            <header className="flex items-center gap-2 border-b px-4 py-2">
+            <header onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd} className="relative flex touch-none items-center gap-2 border-b px-4 pb-2 pt-4 lg:touch-auto lg:pt-2">
+              <span aria-hidden="true" className="absolute left-1/2 top-1.5 h-1 w-10 -translate-x-1/2 rounded-full bg-foreground/25 lg:hidden" />
               <Sparkle size={20} weight="fill" className="text-accent" aria-hidden="true" />
               <h2 className="min-w-0 flex-1 truncate text-lg font-black">markr. Intelligence</h2>
               {status !== 'idle' && (

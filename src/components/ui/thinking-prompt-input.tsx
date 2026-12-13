@@ -268,7 +268,8 @@ export function ThinkingPromptInput({
               )}
               {answerTop}
               {(status === 'answering' || status === 'done') && (
-                <div data-answer role="region" aria-label="Response" aria-live="off" className="mt-4 space-y-2 break-words text-sm leading-6 text-foreground">
+                <div data-answer role="region" aria-label="AI summary" aria-live="off" className="relative mt-4 space-y-2 break-words rounded-[var(--radius-md)] border border-dashed border-border py-3 pl-9 pr-3 text-sm leading-6 text-foreground">
+                  <Sparkles className="absolute left-3 top-4 size-3.5 text-accent" aria-hidden="true" />
                   {paragraphs.map((p, i) => (
                     <AnswerLine key={i} line={p} cursor={status === 'answering' && i === paragraphs.length - 1 ? cursor : null} />
                   ))}
