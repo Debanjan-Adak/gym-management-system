@@ -3,7 +3,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { supabase } from '@/lib/supabase/client'
 import { Link } from 'react-router'
-import { CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
+import { Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
+import { PlanKindIcon } from '@/components/shared/PlanKindIcon'
 import { AddAction } from '@/components/shared/ListToolbar'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
@@ -136,6 +137,7 @@ function SubRow({ sub, resumesOn }: { sub: Sub; resumesOn?: string }) {
 
   return (
     <CompactRow
+      avatar={<Avatar><PlanKindIcon kind={sub.plan_kind} size={18} /></Avatar>}
       title={sub.plan_name_snapshot}
       tag={<RowTag tone={sub.status === 'ACTIVE' ? 'good' : sub.status === 'EXPIRED' || sub.status === 'CANCELLED' ? 'neutral' : 'warn'}>{STATUS[sub.status] ?? sub.status}</RowTag>}
       meta={meta}

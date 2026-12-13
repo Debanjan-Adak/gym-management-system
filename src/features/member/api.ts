@@ -34,6 +34,15 @@ export function useMySubscriptions() {
 
 type SubRow = NonNullable<ReturnType<typeof useMySubscriptions>['data']>[number]
 
+/** True when the member's current plan is yoga only (Saturday and Sunday): gym-only screens are left out. */
+export function useYogaOnly() {
+  const subs = useMySubscriptions().data
+  return !!subs && pickCurrent(subs)?.plan_kind === 'YOGA'
+}
+
+/** Saturday or Sunday today, in IST. */
+export const isWeekendIST = () => [0, 6].includes(new Date(`${new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())}T00:00:00Z`).getUTCDay())
+
 /** The subscription that matters now: running, else upcoming, else awaiting payment, else latest. */
 export function pickCurrent(subs: SubRow[]): SubRow | undefined {
   const order = ['ACTIVE', 'FROZEN', 'SCHEDULED', 'PENDING_PAYMENT']

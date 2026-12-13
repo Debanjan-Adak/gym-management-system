@@ -2,6 +2,7 @@ import { AppleLogo, Bell, ChartLineUp, ChatCircle, ChatCircleText, Gauge, Identi
 import { primaryBtn } from '@/components/shared/Field'
 import { RowLink } from '@/components/shared/RowLink'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { useYogaOnly } from './api'
 
 const items = [
   { to: '/member/notifications', label: 'Notifications', Icon: Bell },
@@ -18,11 +19,14 @@ const items = [
 
 export default function MorePage() {
   const { signOut } = useAuth()
+  // Yoga only: no trainer or chat; My progress is already a tab.
+  const yoga = useYogaOnly()
+  const shown = yoga ? items.filter((i) => !['/member/trainer', '/member/chat', '/member/progress'].includes(i.to)) : items
   return (
     <>
       <h1 className="text-4xl font-black">More</h1>
       <ul className="mt-4 flex flex-col gap-[var(--tile-gap)]">
-        {items.map((i) => (
+        {shown.map((i) => (
           <li key={i.to}>
             <RowLink {...i} />
           </li>

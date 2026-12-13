@@ -1,4 +1,4 @@
-import { useMyProfile } from './api'
+import { isWeekendIST, useMyProfile, useYogaOnly } from './api'
 import { StreakCard } from './ActivityCalendar'
 import { WorkoutsCard } from './WorkoutsPage'
 import { ArrivalVoteCard } from './ArrivalVoteCard'
@@ -16,6 +16,8 @@ function useGreetingName() {
 
 export default function DashboardPage() {
   const name = useGreetingName()
+  // Yoga only: no streak, workouts or trainer sessions; "I'll be coming" only on Saturday and Sunday.
+  const yoga = useYogaOnly()
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">{name ? `Hi ${name}` : 'Hi'}</h1>
@@ -29,11 +31,15 @@ export default function DashboardPage() {
           <MembershipCard />
         </div>
         <div className="[&>*]:h-full"><OccupancyCard /></div>
-        <div className="[&>*]:h-full"><ArrivalVoteCard /></div>
+        {(!yoga || isWeekendIST()) && <div className="[&>*]:h-full"><ArrivalVoteCard /></div>}
         {/* PC: streak and workouts share the second row half and half, so the row has no empty columns. */}
-        <div className="[&>*]:h-full lg:col-span-2"><StreakCard /></div>
-        <div className="[&>*]:h-full lg:col-span-2"><WorkoutsCard /></div>
-        <UpcomingSessions />
+        {!yoga && (
+          <>
+            <div className="[&>*]:h-full lg:col-span-2"><StreakCard /></div>
+            <div className="[&>*]:h-full lg:col-span-2"><WorkoutsCard /></div>
+            <UpcomingSessions />
+          </>
+        )}
       </div>
     </>
   )

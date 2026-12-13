@@ -5,6 +5,7 @@ import { useNavigate, useParams } from 'react-router'
 import { z } from 'zod'
 import { CheckField, Field, primaryBtn, TextAreaField } from '@/components/shared/Field'
 import { usePlan, useSavePlan } from './api'
+import { PlanKindIcon } from '@/components/shared/PlanKindIcon'
 
 const schema = z.object({
   name: z.string().trim().min(2, 'Add a plan name').max(80, 'Keep it under 80 characters'),
@@ -45,7 +46,7 @@ function PlanForm({ id, initial }: { id?: string; initial: Values }) {
         <p id="kind-l" className="text-sm text-muted-foreground">Plan for</p>
         <div role="radiogroup" aria-labelledby="kind-l" className="flex flex-wrap gap-2">
           {PLAN_KINDS.map((k) => (
-            <button key={k.id} type="button" role="radio" aria-checked={kind === k.id} onClick={() => setValue('kind', k.id, { shouldDirty: true })} className={chip}>{k.label}</button>
+            <button key={k.id} type="button" role="radio" aria-checked={kind === k.id} onClick={() => setValue('kind', k.id, { shouldDirty: true })} className={`${chip} inline-flex items-center gap-2`}><PlanKindIcon kind={k.id} size={16} />{k.label}</button>
           ))}
         </div>
         <p className="text-sm">{PLAN_KINDS.find((k) => k.id === kind)?.days}</p>

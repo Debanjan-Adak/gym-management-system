@@ -2,6 +2,7 @@ import { IdentificationCard } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 import { Figure } from '@/components/shared/Figure'
 import { TILE_LABEL, TileFoot } from '@/components/shared/StatTile'
+import { PlanKindIcon } from '@/components/shared/PlanKindIcon'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { daysBetween, shortDate, todayIST } from './dates'
 import { pickCurrent, useMySubscriptions } from './api'
@@ -62,7 +63,7 @@ export function MembershipCard() {
   return (
     <section className="tile flex flex-col rounded-[var(--radius-lg)] bg-tile-paper p-4 text-tile-paper-fg lg:p-5">
       <div className="flex h-6 items-center justify-between gap-3">
-        <p className={`${TILE_LABEL} opacity-90`}>{sub.plan_name_snapshot}</p>
+        <p className={`${TILE_LABEL} gap-2 opacity-90`}><PlanKindIcon kind={sub.plan_kind} size={16} />{sub.plan_name_snapshot}</p>
         <Link to="/member/card" className="-my-2 -mr-2 inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full px-3 text-sm font-semibold hover:bg-current/10">
           <IdentificationCard size={18} aria-hidden="true" />
           My card

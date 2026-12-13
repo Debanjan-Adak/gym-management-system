@@ -9,7 +9,7 @@ import { ListSkeleton } from '@/components/shared/Skeleton'
 import { downloadCsv } from '@/lib/csv'
 import { formatDuration, formatTime } from '@/lib/format'
 import { ActivityCalendar } from './ActivityCalendar'
-import { useMyAttendanceRange } from './api'
+import { useMyAttendanceRange, useYogaOnly } from './api'
 import { relDay, shortDate, timeRange, todayIST } from './dates'
 
 // Dates are IST 'YYYY-MM-DD' strings. A range includes both ends.
@@ -41,6 +41,7 @@ const dateInput = 'h-12 w-full rounded-md border border-[var(--border-strong)] b
 
 export default function AttendancePage() {
   const [today] = useState(todayIST)
+  const yoga = useYogaOnly()
   const [preset, setPreset] = useState<Preset>('this')
   const [range, setRange] = useState(() => presetRange('this', today))
   const valid = range.from <= range.to
@@ -76,7 +77,7 @@ export default function AttendancePage() {
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Attendance</h1>
-      <ActivityCalendar />
+      {!yoga && <ActivityCalendar />}
 
       <section aria-label="Dates" className="mb-4 flex flex-col gap-3">
         <FilterTabs

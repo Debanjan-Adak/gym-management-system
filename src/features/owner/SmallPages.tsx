@@ -1,6 +1,7 @@
 import { Plus } from '@phosphor-icons/react'
 import { Link } from 'react-router'
-import { CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
+import { Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
+import { PlanKindIcon } from '@/components/shared/PlanKindIcon'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { QueryList } from '@/components/shared/QueryState'
 import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm'
@@ -27,6 +28,7 @@ export function PlansPage() {
               <CompactRow
                 key={p.id}
                 to={p.id}
+                avatar={<Avatar><PlanKindIcon kind={p.kind} size={18} /></Avatar>}
                 title={p.name}
                 tag={p.is_active ? undefined : <RowTag>Inactive</RowTag>}
                 meta={[{ GYM: 'Gym', YOGA: 'Yoga', GYM_YOGA: 'Gym + Yoga' }[p.kind] ?? p.kind, formatDays(p.duration_days), p.free_yoga_classes ? `${p.free_yoga_classes} free yoga` : null].filter(Boolean).join(' · ')}

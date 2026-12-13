@@ -12,6 +12,7 @@ import { callFunction } from '@/lib/supabase/functions'
 import { HealthFields } from '@/features/health/HealthFields'
 import { Declaration } from '@/features/health/HealthProfile'
 import { usePlans } from '@/features/public/api'
+import { PlanKindIcon } from '@/components/shared/PlanKindIcon'
 import { formatINR } from '@/lib/format'
 import { emptyValues, signupQuestions, toPayload, validate, type FormValues, type SectionId } from '@/features/health/health-questions'
 
@@ -255,10 +256,10 @@ export default function RegisterPage() {
           <fieldset className="flex flex-col gap-3">
             <legend className="mb-2 text-sm text-muted-foreground">Joining for</legend>
             <div className="flex gap-2">
-              {[{ on: joinGym, set: setJoinGym, label: 'Gym' }, { on: joinYoga, set: setJoinYoga, label: 'Yoga' }].map((x) => (
+              {[{ on: joinGym, set: setJoinGym, label: 'Gym', kind: 'GYM' }, { on: joinYoga, set: setJoinYoga, label: 'Yoga', kind: 'YOGA' }].map((x) => (
                 <button key={x.label} type="button" aria-pressed={x.on} onClick={() => { x.set(!x.on); setPlanId('') }}
-                  className="min-h-11 flex-1 rounded-full border text-sm font-semibold aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background">
-                  {x.label}
+                  className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full border text-sm font-semibold aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background">
+                  <PlanKindIcon kind={x.kind} size={16} />{x.label}
                 </button>
               ))}
             </div>
@@ -269,9 +270,12 @@ export default function RegisterPage() {
                   : planChoices.map((p) => (
                     <button key={p.id} type="button" role="radio" aria-checked={planId === p.id} onClick={() => { setPlanId(p.id); setPlanErr(null) }}
                       className="flex min-h-14 items-center justify-between gap-3 rounded-[var(--radius-md)] border px-4 py-3 text-left aria-checked:border-foreground aria-checked:bg-foreground/10">
-                      <span>
+                      <span className="flex min-w-0 items-center gap-3">
+                        <PlanKindIcon kind={p.kind} size={20} className="text-muted-foreground" />
+                        <span className="min-w-0">
                         <span className="block font-semibold">{p.name}</span>
                         <span className="block text-sm text-muted-foreground">{p.duration_days} days{p.free_yoga_classes ? ` · ${p.free_yoga_classes} free yoga classes` : ''}</span>
+                        </span>
                       </span>
                       <span className="shrink-0 font-semibold tabular-nums">{formatINR(Number(p.price))}</span>
                     </button>

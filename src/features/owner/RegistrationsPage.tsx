@@ -4,6 +4,7 @@ import { OpensHere } from '@/components/shared/OpensHere'
 import { QueryList } from '@/components/shared/QueryState'
 import { shortDate } from '@/lib/short'
 import { formatINR } from '@/lib/format'
+import { PlanKindIcon } from '@/components/shared/PlanKindIcon'
 import {
   useAllPlans, useCreateAccount, useDecideRegistration, useRecordSignupPayment, useLinkFingerprintNow, useRegistrationFingerprints, useRegistrations, useReservations,
 } from './api'
@@ -38,7 +39,7 @@ function ApproveMember({ r, onCancel }: { r: Row; onCancel: () => void }) {
         {active.map((p) => (
           <button key={p.id} type="button" role="radio" aria-checked={planId === p.id} onClick={() => setPlanId(p.id)}
             className="flex min-h-12 items-center justify-between gap-3 rounded-[var(--radius-md)] border px-3 py-2 text-left text-sm aria-checked:border-foreground aria-checked:bg-foreground/10">
-            <span><span className="font-semibold">{p.name}</span> · {KIND[p.kind] ?? p.kind} · {p.duration_days} days{r.chosen_plan === p.id ? ' · their choice' : ''}</span>
+            <span className="flex items-center gap-2"><PlanKindIcon kind={p.kind} size={16} className="text-muted-foreground" /><span><span className="font-semibold">{p.name}</span> · {KIND[p.kind] ?? p.kind} · {p.duration_days} days{r.chosen_plan === p.id ? ' · their choice' : ''}</span></span>
             <span className="shrink-0 font-semibold tabular-nums">{formatINR(Number(p.price))}</span>
           </button>
         ))}
