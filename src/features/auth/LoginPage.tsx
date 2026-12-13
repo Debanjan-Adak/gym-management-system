@@ -27,13 +27,15 @@ export default function LoginPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-4">
-      <MarkrWord className="self-center text-5xl" />
-      <h1 className="text-4xl font-black">Log in</h1>
+      <h1 className="self-center">
+        <MarkrWord className="text-5xl" />
+        <span className="sr-only"> Log in</span>
+      </h1>
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
         <Field label="Email" type="email" autoComplete="email" inputMode="email" error={formState.errors.email?.message} {...register('email')} />
         <Field label="Password" type="password" autoComplete="current-password" error={formState.errors.password?.message} {...register('password')} />
         {failed && <p role="alert" className="text-sm text-[var(--danger)]">Email or password is incorrect.</p>}
-        <button type="submit" disabled={formState.isSubmitting} className={primaryBtn}>
+        <button type="submit" disabled={formState.isSubmitting} className={`${primaryBtn} lg:self-center lg:px-10`}>
           {formState.isSubmitting ? 'Logging in…' : 'Log in'}
         </button>
       </form>
