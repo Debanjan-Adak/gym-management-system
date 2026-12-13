@@ -11,13 +11,13 @@ import { formatDuration, formatTime } from '@/lib/format'
 import { ActivityCalendar } from './ActivityCalendar'
 import { useMyAttendanceRange, useYogaOnly } from './api'
 import { relDay, shortDate, timeRange, todayIST } from './dates'
+import { addDays } from '@/features/owner/ist'
 
 // Dates are IST 'YYYY-MM-DD' strings. A range includes both ends.
 type Preset = 'this' | 'last' | 'three' | 'custom'
 
 const istDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' })
 const dayOf = (iso: string) => istDay.format(new Date(iso))
-const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
 const monthStart = (d: string, back: number) => {
   const [y, m] = d.split('-').map(Number)
   const t = new Date(Date.UTC(y, m - 1 - back, 1))

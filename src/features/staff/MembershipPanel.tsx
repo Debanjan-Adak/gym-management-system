@@ -16,6 +16,7 @@ import {
   type PaymentMethod,
 } from './staff-api'
 import { Select } from '@/components/shared/Select'
+import { addDays, todayIst } from '@/features/owner/ist'
 
 const STATUS: Record<string, string> = {
   ACTIVE: 'Active', FROZEN: 'Frozen', SCHEDULED: 'Starts soon', PENDING_PAYMENT: 'Awaiting payment', EXPIRED: 'Expired', CANCELLED: 'Cancelled',
@@ -27,12 +28,6 @@ const METHODS: { value: PaymentMethod; label: string }[] = [
 const field = 'h-12 w-full rounded-md border border-[var(--border-strong)] bg-background px-4 text-base transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:bg-foreground/5 focus:border-foreground'
 const btn = 'h-12 rounded-full px-5 text-sm font-semibold disabled:opacity-50'
 
-const todayIst = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
-const addDays = (date: string, n: number) => {
-  const d = new Date(`${date}T00:00:00Z`)
-  d.setUTCDate(d.getUTCDate() + n)
-  return d.toISOString().slice(0, 10)
-}
 const dateOf = (d: string) => shortDate(d)
 
 /** Sell a new membership or renew one. A renewal starts the day after the member's current plan ends. */

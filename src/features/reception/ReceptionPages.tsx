@@ -23,8 +23,8 @@ import { TrainerPanel } from '../staff/TrainerPanel'
 import { ContactButtons } from '../staff/comms/ContactButtons'
 import { MemberDetailsPanel } from '../staff/MemberDetailsPanel'
 import { classLabel, idLabel, useFingerprintIds, useMemberDirectory } from '../staff/members-api'
-import { addDays } from '../owner/ist'
-import { useDesk, useFinancialSummary, useMemberSearch, useRecentPayments, todayIst } from './reception-api'
+import { addDays, todayIst } from '../owner/ist'
+import { useDesk, useFinancialSummary, useMemberSearch, useRecentPayments } from './reception-api'
 
 const SUB: Record<string, string> = { ACTIVE: 'Active', FROZEN: 'Frozen', SCHEDULED: 'Starts soon', EXPIRED: 'Expired' }
 const methodLabel = (m: string) => { const t = m.replace('_', ' '); return t.length <= 4 ? t : t.toLowerCase().replace(/^./, (c) => c.toUpperCase()) }

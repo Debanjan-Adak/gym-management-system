@@ -7,6 +7,7 @@ import { isoWeekday, useClosedWeekdays } from '@/features/public/api'
 import { useClosures } from '@/features/owner/closures-api'
 import { useMySubscriptions, useMyVisitTimes } from './api'
 import { timeRange, todayIST } from './dates'
+import { addDays } from '@/features/owner/ist'
 
 // A year of gym visits laid out like GitHub's contribution graph: one column per week (Sunday on top), a day in
 // the gym is solid orange (one visit a day is allowed). Tapping a day shows its visit underneath.
@@ -16,7 +17,6 @@ import { timeRange, todayIST } from './dates'
 
 const WEEKS = 53
 const istDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' })
-const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
 /** 0 = Sunday … 6 = Saturday. */
 const weekday = (d: string) => new Date(`${d}T00:00:00Z`).getUTCDay()
 const monthName = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', timeZone: 'UTC' })

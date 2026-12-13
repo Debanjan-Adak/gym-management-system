@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase/client'
+import { addDays, todayIst } from '@/features/owner/ist'
 
 // Reads for the front desk. The database decides what a receptionist may see; nothing here is a security boundary.
 
@@ -15,12 +16,6 @@ export function useMemberSearch(query: string) {
   })
 }
 
-const plusDays = (date: string, n: number) => {
-  const d = new Date(`${date}T00:00:00Z`)
-  d.setUTCDate(d.getUTCDate() + n)
-  return d.toISOString().slice(0, 10)
-}
-const todayIst = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
 
 /** The numbers and the "ending soon" list on the Desk home screen. */
 export function useDesk() {
@@ -38,7 +33,7 @@ export function useDesk() {
           .select('id, member_user_id, plan_name_snapshot, end_date')
           .eq('status', 'ACTIVE')
           .gte('end_date', today)
-          .lte('end_date', plusDays(today, 7))
+          .lte('end_date', addDays(today, 7))
           .order('end_date'),
         supabase.from('attendance_sessions').select('id, member_user_id, check_in').eq('status', 'ACTIVE').order('check_in', { ascending: false }).limit(100),
       ])
@@ -89,4 +84,3 @@ export function useRecentPayments() {
   })
 }
 
-export { plusDays, todayIst }

@@ -4,6 +4,7 @@ import { callFunction } from '@/lib/supabase/functions'
 import { useRealtimeInvalidate } from '@/lib/supabase/realtime'
 import type { Database } from '@/lib/supabase/database.types'
 import { todayIST } from '../member/dates'
+import { addDays } from '@/features/owner/ist'
 
 // Owner reads. The database policies decide what an owner may see; nothing here is a security boundary.
 
@@ -15,11 +16,6 @@ const count = async (q: PromiseLike<{ count: number | null; error: unknown }>) =
   return error ? null : (n ?? 0) // null = could not load, shown as an em dash
 }
 
-function plusDays(date: string, days: number) {
-  const d = new Date(`${date}T00:00:00Z`)
-  d.setUTCDate(d.getUTCDate() + days)
-  return d.toISOString().slice(0, 10)
-}
 
 export function useOverview() {
   return useQuery({
@@ -33,7 +29,7 @@ export function useOverview() {
           count(supabase.from('user_roles').select('id', head).eq('role', 'MEMBER').eq('status', 'ACTIVE')),
           count(supabase.from('user_roles').select('id', head).eq('role', 'TRAINER').eq('status', 'ACTIVE')),
           count(supabase.from('subscriptions').select('id', head).in('status', ['ACTIVE', 'FROZEN'])),
-          count(supabase.from('subscriptions').select('id', head).eq('status', 'ACTIVE').lte('end_date', plusDays(today, 7)).gte('end_date', today)),
+          count(supabase.from('subscriptions').select('id', head).eq('status', 'ACTIVE').lte('end_date', addDays(today, 7)).gte('end_date', today)),
           count(supabase.from('registration_requests').select('id', head).eq('status', 'PENDING_REVIEW')),
           count(supabase.from('complaints').select('id', head).in('status', [...OPEN_COMPLAINTS])),
           count(supabase.from('equipment_issues').select('id', head).in('status', [...OPEN_ISSUES])),
@@ -43,7 +39,7 @@ export function useOverview() {
           supabase.from('payments').select('amount').eq('status', 'SUCCESS').gte('paid_at', since).then((r) => (r.error ? null : r.data.reduce((s, p) => s + Number(p.amount), 0))),
           // Equipment costs, repair costs and other expenses over the same 30 days.
           supabase
-            .rpc('owner_finance_summary', { p_from: plusDays(today, -30), p_to: today })
+            .rpc('owner_finance_summary', { p_from: addDays(today, -30), p_to: today })
             .then((r) => (r.error || !r.data[0] ? null : Number(r.data[0].equipment_expenses) + Number(r.data[0].other_expenses))),
         ])
       // Repair costs the owner entered come off revenue, so the figure shown is what the gym kept.
