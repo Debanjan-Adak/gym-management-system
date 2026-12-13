@@ -16,6 +16,40 @@ const PERIODS: { id: Period; label: string; prompt: string }[] = [
   { id: '1y', label: 'Last year', prompt: 'Analyse the last year' },
 ]
 type Msg = { role: 'user' | 'assistant'; content: string }
+type Table = { id: string; title: string; columns: string[]; rows: (string | number | null)[][]; total: number }
+
+/** The rows the database returned, as they are (the AI only summarises them). */
+function DataTables({ tables }: { tables: Table[] }) {
+  if (tables.length === 0) return null
+  return (
+    <div className="mt-3 flex flex-col gap-3">
+      {tables.map((t) => (
+        <section key={t.id} aria-label={t.title} className="overflow-hidden rounded-[var(--radius-md)] border">
+          <h3 className="border-b bg-[var(--surface-2)] px-3 py-2 text-sm font-semibold">{t.title}</h3>
+          {t.rows.length === 0 ? (
+            <p className="px-3 py-3 text-sm text-muted-foreground">Nothing found</p>
+          ) : (
+            <div className="max-h-72 overflow-auto">
+              <table className="w-full text-left text-xs tabular-nums">
+                <thead className="sticky top-0 bg-background">
+                  <tr>{t.columns.map((c) => <th key={c} scope="col" className="whitespace-nowrap border-b px-3 py-2 font-semibold text-muted-foreground">{c}</th>)}</tr>
+                </thead>
+                <tbody>
+                  {t.rows.map((row, i) => (
+                    <tr key={i} className="border-b border-border/60 last:border-0">
+                      {row.map((cell, j) => <td key={j} className={`px-3 py-2 ${j === 0 ? 'font-medium' : ''} ${String(cell ?? '').length > 28 ? 'min-w-48' : 'whitespace-nowrap'}`}>{cell ?? '–'}</td>)}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {t.total > t.rows.length && <p className="border-t px-3 py-2 text-xs text-muted-foreground">Showing {t.rows.length} of {t.total}</p>}
+        </section>
+      ))}
+    </div>
+  )
+}
 
 /** Opens the chat from anywhere (e.g. the Overview tile). */
 export const openMarkr = () => window.dispatchEvent(new Event('markr:open'))
@@ -29,6 +63,7 @@ export function MarkrChat() {
   const [steps, setSteps] = useState<ThinkingStep[]>([])
   const [elapsed, setElapsed] = useState(0)
   const [error, setError] = useState<string | null>(null)
+  const [tables, setTables] = useState<Table[]>([])
   const history = useRef<Msg[]>([])
   const abort = useRef<AbortController | null>(null)
   const closeBtn = useRef<HTMLButtonElement>(null)
@@ -62,11 +97,14 @@ export function MarkrChat() {
     setError(null)
     setPrompt(text)
     setAnswer('')
+    setTables([])
     setElapsed(0)
     setSteps([{ id: 'read', text: `Reading the gym's figures for the ${label}`, status: 'active' }])
     setStatus('thinking')
     history.current = [...history.current, { role: 'user', content: text }]
     let got = ''
+    let raw = ''
+    let header = false
     try {
       const { data } = await supabase.auth.getSession()
       if (!data.session) throw new Error('Sign in again')
@@ -85,35 +123,42 @@ export function MarkrChat() {
       while (true) {
         const { done, value } = await reader.read()
         if (done) break
-        got += dec.decode(value, { stream: true })
-        if (got) {
+        raw += dec.decode(value, { stream: true })
+        // First line: the tables from the database. Everything after it: the written summary.
+        if (!header) {
+          const nl = raw.indexOf('\n')
+          if (nl < 0) continue
+          header = true
+          try { setTables((JSON.parse(raw.slice(0, nl)) as { tables: Table[] }).tables ?? []) } catch { /* no tables */ }
+          raw = raw.slice(nl + 1)
           setSteps([
-            { id: 'read', text: `Read the gym's figures for the ${label}`, status: 'complete' },
-            { id: 'write', text: 'Writing the analysis', status: 'complete' },
+            { id: 'read', text: `Looked up the gym's records for the ${label}`, status: 'complete' },
+            { id: 'write', text: 'Summarising', status: 'complete' },
           ])
           setStatus('answering')
-          setAnswer(got)
         }
+        got = raw
+        setAnswer(got)
       }
-      if (!got.trim()) throw new Error('markr. Intelligence could not answer. Try again.')
-      history.current = [...history.current, { role: 'assistant', content: got }]
+      if (!header) throw new Error('markr. Intelligence could not answer. Try again.')
+      history.current = [...history.current, { role: 'assistant', content: got || 'Here are the records.' }]
       setStatus('done')
     } catch (e) {
       if (ctrl.signal.aborted) {
-        if (got) history.current = [...history.current, { role: 'assistant', content: got }]
-        setStatus(got ? 'done' : 'idle')
+        if (header) history.current = [...history.current, { role: 'assistant', content: got || 'Here are the records.' }]
+        setStatus(header ? 'done' : 'idle')
         return
       }
       history.current = history.current.slice(0, -1) // the question was not answered
       setError(e instanceof Error ? e.message : 'markr. Intelligence could not answer. Try again.')
-      setStatus(got ? 'done' : 'idle')
+      setStatus(header ? 'done' : 'idle')
     }
   }, [period])
 
   const reset = () => {
     abort.current?.abort()
     history.current = []
-    setStatus('idle'); setPrompt(''); setAnswer(''); setSteps([]); setError(null)
+    setStatus('idle'); setPrompt(''); setAnswer(''); setSteps([]); setTables([]); setError(null)
   }
 
   const busy = status === 'thinking' || status === 'answering'
@@ -177,20 +222,23 @@ export function MarkrChat() {
                   <p className="text-2xl font-black">How is the gym doing?</p>
                 </div>
               )}
-              <ThinkingPromptInput
-                status={status}
-                prompt={prompt}
-                steps={steps}
-                answer={answer}
-                elapsedSeconds={elapsed}
-                showThink={false}
-                onSubmit={(text) => void ask(text)}
-                onStop={() => abort.current?.abort()}
-                placeholder="Ask about revenue, renewals, attendance…"
-                followUpPlaceholder="Ask a follow-up"
-                composerTop={chips}
-                className={status === 'idle' ? 'h-auto flex-none' : ''}
-              />
+              {/* Idle: just the quick prompts and the input under the greeting. Talking: the conversation fills the panel. */}
+              <div className={status === 'idle' ? 'shrink-0' : 'flex min-h-0 flex-1 flex-col'}>
+                <ThinkingPromptInput
+                  status={status}
+                  prompt={prompt}
+                  steps={steps}
+                  answer={answer}
+                  elapsedSeconds={elapsed}
+                  showThink={false}
+                  onSubmit={(text) => void ask(text)}
+                  onStop={() => abort.current?.abort()}
+                  placeholder="Ask about members, payments, dues, visits…"
+                  followUpPlaceholder="Ask a follow-up"
+                  composerTop={chips}
+                  answerTop={<DataTables tables={tables} />}
+                />
+              </div>
             </div>
           </section>
         </>,

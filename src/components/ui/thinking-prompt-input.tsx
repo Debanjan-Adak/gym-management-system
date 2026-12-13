@@ -28,6 +28,8 @@ export type ThinkingPromptInputProps = {
   answerNote?: string
   /** Shown above the composer (e.g. quick prompts). */
   composerTop?: React.ReactNode
+  /** Shown in the reply above the written answer (e.g. data tables). */
+  answerTop?: React.ReactNode
   disabled?: boolean
   className?: string
 }
@@ -74,6 +76,7 @@ export function ThinkingPromptInput({
   followUpPlaceholder = 'Ask a follow-up',
   answerNote,
   composerTop,
+  answerTop,
   disabled = false,
   className = '',
 }: ThinkingPromptInputProps) {
@@ -151,7 +154,7 @@ export function ThinkingPromptInput({
       if (disposed) return
       const before = input.getBoundingClientRect().height
       input.style.height = 'auto'
-      const height = Math.max(64, Math.min(input.scrollHeight, 120))
+      const height = Math.max(showThink ? 64 : 24, Math.min(input.scrollHeight, 120))
       input.style.height = `${height}px`
       if (!reduced && Math.abs(before - height) > 1 && typeof input.animate === 'function') {
         animation = input.animate([{ height: `${before}px` }, { height: `${height}px` }], { duration: 200, easing: EASE })
@@ -163,7 +166,7 @@ export function ThinkingPromptInput({
       inputRect.current = new DOMRect(rect.left + left, rect.top + top, rect.width - left - Number.parseFloat(style.paddingRight), height - top - Number.parseFloat(style.paddingBottom))
     })
     return () => { disposed = true; animation?.cancel() }
-  }, [inputValue, reduced])
+  }, [inputValue, reduced, showThink])
 
   React.useLayoutEffect(() => {
     const panel = transcript.current
@@ -263,6 +266,7 @@ export function ThinkingPromptInput({
                   </div>
                 </>
               )}
+              {answerTop}
               {(status === 'answering' || status === 'done') && (
                 <div data-answer role="region" aria-label="Response" aria-live="off" className="mt-4 space-y-2 break-words text-sm leading-6 text-foreground">
                   {paragraphs.map((p, i) => (
@@ -277,14 +281,19 @@ export function ThinkingPromptInput({
         </div>
       )}
       {composerTop}
-      <form data-composer className="relative mt-auto shrink-0 rounded-3xl border border-border bg-card p-4 shadow-xl shadow-black/20" onSubmit={(event) => { event.preventDefault(); submit() }}>
+      <form
+        data-composer
+        className={`group relative mt-auto shrink-0 border border-border bg-card shadow-lg shadow-black/20 transition-[border-color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-foreground/30 focus-within:border-foreground/50 focus-within:shadow-black/30 ${showThink ? 'rounded-3xl p-4' : 'flex items-end gap-2 rounded-[1.5rem] py-1.5 pl-4 pr-1.5'}`}
+        onSubmit={(event) => { event.preventDefault(); submit() }}
+        onClick={(event) => { if (event.target === event.currentTarget) textarea.current?.focus() }}
+      >
         <textarea
           ref={textarea}
           aria-label={inputPlaceholder}
           placeholder={inputPlaceholder}
           value={inputValue}
           disabled={disabled}
-          rows={2}
+          rows={showThink ? 2 : 1}
           onChange={(event) => changeValue(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -292,9 +301,9 @@ export function ThinkingPromptInput({
               submit()
             }
           }}
-          className="block h-16 min-h-16 w-full resize-none rounded-lg bg-transparent p-1 text-base leading-7 tracking-tight text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+          className={`block w-full resize-none bg-transparent text-base leading-6 text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-50 ${showThink ? 'h-16 min-h-16 p-1' : 'min-h-6 flex-1 self-center py-2.5'}`}
         />
-        <div className={`mt-3 flex items-center ${showThink ? 'justify-between' : 'justify-end'}`}>
+        <div className={showThink ? 'mt-3 flex items-center justify-between' : 'shrink-0'}>
           {showThink && (
             <button
               type="button"
@@ -317,10 +326,10 @@ export function ThinkingPromptInput({
             aria-label={busy ? 'Stop' : 'Send'}
             onClick={busy ? (event) => { event.preventDefault(); onStop?.() } : undefined}
             disabled={disabled || (busy ? !onStop : !inputValue.trim() || !onSubmit)}
-            className="relative inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:opacity-30"
+            className="relative inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground outline-none transition-[opacity,transform] duration-200 hover:brightness-110 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:opacity-30"
           >
-            <span aria-hidden="true" className={`absolute inset-0 flex items-center justify-center transition-[opacity,scale] duration-200 motion-reduce:transition-none ${busy ? 'scale-75 opacity-0' : 'scale-100 opacity-100'}`}><ArrowUp className="size-4" strokeWidth={2} /></span>
-            <span aria-hidden="true" className={`absolute inset-0 flex items-center justify-center transition-[opacity,scale] duration-200 motion-reduce:transition-none ${busy ? 'scale-100 opacity-100' : 'scale-75 opacity-0'}`}><Square className="size-3 fill-current" /></span>
+            <span aria-hidden="true" className={`absolute inset-0 flex items-center justify-center transition-[opacity,scale] duration-200 motion-reduce:transition-none ${busy ? 'scale-75 opacity-0' : 'scale-100 opacity-100'}`}><ArrowUp className="size-5" strokeWidth={2.25} /></span>
+            <span aria-hidden="true" className={`absolute inset-0 flex items-center justify-center transition-[opacity,scale] duration-200 motion-reduce:transition-none ${busy ? 'scale-100 opacity-100' : 'scale-75 opacity-0'}`}><Square className="size-3.5 fill-current" /></span>
           </button>
         </div>
       </form>
