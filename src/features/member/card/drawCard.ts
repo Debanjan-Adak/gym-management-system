@@ -11,10 +11,10 @@ export const CARD_W = 1012 // ID-card shape (85.6 x 54 mm)
 export const CARD_H = 638
 const R = 40
 
-type Tokens = Record<'bg' | 'surface' | 'surface2' | 'border' | 'text' | 'muted' | 'accent' | 'accentFg' | 'paper' | 'paperFg' | 'sand', string> &
+export type Tokens = Record<'bg' | 'surface' | 'surface2' | 'border' | 'text' | 'muted' | 'accent' | 'accentFg' | 'paper' | 'paperFg' | 'sand', string> &
   Record<'display' | 'dot' | 'body', string>
 
-function readTokens(): Tokens {
+export function readTokens(): Tokens {
   const css = getComputedStyle(document.documentElement)
   const v = (name: string) => css.getPropertyValue(name).trim()
   return {
@@ -25,7 +25,7 @@ function readTokens(): Tokens {
 }
 
 /** Shrinks the font until the text fits the width. Returns the size used. */
-function fit(ctx: CanvasRenderingContext2D, text: string, maxW: number, size: number, font: (px: number) => string, min = 20) {
+export function fit(ctx: CanvasRenderingContext2D, text: string, maxW: number, size: number, font: (px: number) => string, min = 20) {
   let px = size
   ctx.font = font(px)
   while (px > min && ctx.measureText(text).width > maxW) {
@@ -35,7 +35,7 @@ function fit(ctx: CanvasRenderingContext2D, text: string, maxW: number, size: nu
   return px
 }
 
-function text(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, opts: { font: string; color: string; align?: CanvasTextAlign; spacing?: number; alpha?: number }) {
+export function text(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, opts: { font: string; color: string; align?: CanvasTextAlign; spacing?: number; alpha?: number }) {
   ctx.save()
   ctx.font = opts.font
   ctx.fillStyle = opts.color

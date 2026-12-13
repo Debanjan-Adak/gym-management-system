@@ -106,15 +106,15 @@ export function useSetMemberDetails() {
   })
 }
 
-/** Gender and address (for the member card). Read straight from profiles: the owner and front desk may read them. */
+/** Gender, address and joining date (for the member card). Read straight from profiles: the owner and front desk may read them. */
 export function useGenderAddress(memberId: string | undefined) {
   return useQuery({
     queryKey: ['staff', 'gender-address', memberId],
     enabled: !!memberId,
     queryFn: async () => {
-      const { data, error } = await supabase.from('profiles').select('gender, address').eq('id', memberId!).maybeSingle()
+      const { data, error } = await supabase.from('profiles').select('gender, address, created_at').eq('id', memberId!).maybeSingle()
       if (error) throw error
-      return data ?? { gender: null, address: null }
+      return data ?? { gender: null, address: null, created_at: null }
     },
   })
 }

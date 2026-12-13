@@ -11,6 +11,7 @@ import { todayIst } from '../owner/ist'
 import { classLabel, uploadMemberPhoto, useFingerprintIds, useGenderAddress, usePhotoUrl, useSetGenderAddress, useSetMemberDetails, type DirectoryRow } from './members-api'
 import { GENDER_LABEL, GenderAddressFields } from './GenderAddressFields'
 import { ContactButtons } from './comms/ContactButtons'
+import { WelcomeCardButton } from './WelcomeCard'
 import { actionError } from './staff-api'
 
 type Details = { fullName: string | null; phone: string | null; dob: string | null; avatarPath: string | null }
@@ -104,7 +105,10 @@ export function MemberDetailsPanel({ memberId, details }: { memberId: string; de
         </dl>
       </div>
       {!editing ? (
-        <button type="button" onClick={() => setEditing(true)} className="mt-4 h-10 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10">Edit details</button>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button type="button" onClick={() => setEditing(true)} className="h-12 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10">Edit details</button>
+          <WelcomeCardButton memberId={memberId} />
+        </div>
       ) : (
         <DetailsForm memberId={memberId} details={details} onDone={() => setEditing(false)} />
       )}
@@ -165,6 +169,7 @@ export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: Re
           <PencilSimple size={18} weight="bold" aria-hidden="true" />
           Edit details
         </button>
+        <WelcomeCardButton memberId={member.user_id} />
       </div>
       {/* Editing opens over the page in a sheet (bottom on phones, centred on PC), so the page does not jump. */}
       <Sheet open={editing} onClose={() => setEditing(false)} title="Edit details">

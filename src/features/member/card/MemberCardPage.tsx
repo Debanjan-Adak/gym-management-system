@@ -5,6 +5,7 @@ import { FilterTabs } from '@/components/shared/FilterTabs'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useMyMemberCard } from '../api'
 import { CARD_H, CARD_W, drawCard, loadCardFonts, type CardData, type CardDesign } from './drawCard'
+import { canvasPng, shareOrDownload } from './share'
 
 const DESIGNS: { id: CardDesign; label: string }[] = [
   { id: 'modern', label: 'Modern' },
@@ -16,26 +17,7 @@ const DESIGNS: { id: CardDesign; label: string }[] = [
 async function savePng(data: CardData, design: CardDesign) {
   const canvas = document.createElement('canvas')
   drawCard(canvas, data, design)
-  const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, 'image/png'))
-  if (!blob) throw new Error('Could not make the image')
-  const name = `member-card-${design}.png`
-  const file = new File([blob], name, { type: 'image/png' })
-  if (navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: 'Member card' })
-      return
-    } catch (e) {
-      if (e instanceof DOMException && e.name === 'AbortError') return // the member closed the share sheet
-    }
-  }
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = name
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  URL.revokeObjectURL(url)
+  await shareOrDownload(await canvasPng(canvas), `member-card-${design}.png`, { title: 'Member card' })
 }
 
 function CardPreview({ data, design }: { data: CardData; design: CardDesign }) {
