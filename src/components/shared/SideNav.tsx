@@ -66,7 +66,6 @@ export function SideNav({
       {logoUrl ? (
         <div className="mb-6 flex h-12 items-center gap-3 overflow-hidden" aria-label={brand} role="img">
           <img src={logoUrl} alt="" className="size-12 shrink-0 rounded-[var(--radius-md)] object-cover" />
-          <span className={`${label} font-heading text-xl font-black leading-none`}>{brand}</span>
         </div>
       ) : (
         <div className="relative mb-6 h-12 overflow-hidden px-3" aria-label={brand} role="img">
