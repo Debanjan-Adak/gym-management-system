@@ -1,4 +1,3 @@
-import { ArrowUp } from '@phosphor-icons/react'
 import { useId } from 'react'
 
 // Small charts that live inside a tile, next to its figure (idea from the Corbel dashboard's KPI tiles). They draw in
@@ -44,18 +43,6 @@ export function MiniBars({ values, className = 'h-12 w-24' }: { values: number[]
           />
         </span>
       ))}
-    </span>
-  )
-}
-
-/** "▲ 5% vs last month" as a small pill. Up and down are said with the arrow and the word, not only colour. */
-export function DeltaChip({ pct, vs }: { pct: number; vs: string }) {
-  const down = pct < 0
-  return (
-    <span className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-full bg-current/12 px-2 text-[0.8125rem] font-bold">
-      <ArrowUp size={12} weight="bold" aria-hidden="true" className={down ? 'rotate-180' : ''} />
-      <span className="sr-only">{down ? 'down' : 'up'} </span>
-      {Math.abs(pct)}% <span className="font-medium opacity-75">vs {vs}</span>
     </span>
   )
 }

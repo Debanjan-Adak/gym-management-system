@@ -17,6 +17,3 @@ export const chartTooltip = {
   itemStyle: { fontFamily: 'var(--font-dot)', color: 'var(--text)', padding: 0 },
   cursor: { stroke: 'var(--text-faint)', strokeDasharray: '3 3' },
 } as const
-
-/** Fixed-height placeholder so the page does not jump while a chart loads. */
-export const chartSkeletonClass = 'skeleton rounded-[var(--radius-lg)]'

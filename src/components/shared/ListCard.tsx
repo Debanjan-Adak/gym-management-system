@@ -113,19 +113,6 @@ export function ListRow({ children, className = '' }: { children: ReactNode; cla
   return <li className={`cv-auto py-4 ${className}`}>{children}</li>
 }
 
-/** The common row shape: a title on the left and a value or tag on the right, with a muted line underneath. */
-export function RowHead({ title, aside, sub }: { title: ReactNode; aside?: ReactNode; sub?: ReactNode }) {
-  return (
-    <>
-      <div className="flex items-start justify-between gap-3">
-        <p className="min-w-0 font-semibold">{title}</p>
-        {aside && <div className="shrink-0">{aside}</div>}
-      </div>
-      {sub && <div className="mt-0.5 text-xs text-[var(--text-faint)]">{sub}</div>}
-    </>
-  )
-}
-
 /** A row in the notifications style. `who` is bold, `action` muted, `target` bold again. `aside` sits at the top right
  *  (an unread dot, a tag or a figure). `content` goes in a shaded block, `children` below it (buttons). */
 export function ListItem({ avatar, who, action, target, date, ago, aside, unread, content, to, children }: {
