@@ -80,6 +80,17 @@ export function MarkrChat() {
     document.addEventListener('keydown', esc)
     return () => document.removeEventListener('keydown', esc)
   }, [open])
+  // Phones: keep the panel above the on-screen keyboard (the visual viewport shrinks, the layout one does not).
+  const [keyboardH, setKeyboardH] = useState<number | null>(null)
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!open || !vv) return
+    const update = () => setKeyboardH(window.innerWidth < 1024 ? vv.height + vv.offsetTop : null)
+    update()
+    vv.addEventListener('resize', update)
+    vv.addEventListener('scroll', update)
+    return () => { vv.removeEventListener('resize', update); vv.removeEventListener('scroll', update) }
+  }, [open])
   // Seconds counter while it works.
   useEffect(() => {
     if (status !== 'thinking' && status !== 'answering') return
@@ -203,6 +214,7 @@ export function MarkrChat() {
             role="dialog"
             aria-modal="true"
             aria-label="markr. Intelligence"
+            style={keyboardH ? { bottom: 'auto', height: `calc(${keyboardH}px - max(env(safe-area-inset-top), 0.75rem))` } : undefined}
             className="sheet fixed inset-x-0 bottom-0 top-[max(env(safe-area-inset-top),0.75rem)] z-[61] flex flex-col rounded-t-[var(--radius-lg)] border border-b-0 bg-background lg:inset-x-auto lg:bottom-6 lg:right-6 lg:top-auto lg:h-[min(760px,calc(100dvh-3rem))] lg:w-[440px] lg:rounded-[var(--radius-lg)] lg:border-b"
           >
             <header className="flex items-center gap-2 border-b px-4 py-2">

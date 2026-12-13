@@ -244,7 +244,7 @@ export function ThinkingPromptInput({
                     aria-controls={regionId}
                     disabled={status === 'thinking'}
                     onClick={() => setExpanded(!expanded)}
-                    className={`flex max-w-full items-center gap-2 rounded-full text-xs outline-none transition-colors motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring ${status === 'thinking' ? 'h-7 w-full text-muted-foreground' : 'border border-border bg-muted/60 px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground'}`}
+                    className={`flex max-w-full items-center gap-2 rounded-full text-xs outline-none transition-colors motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring ${status === 'thinking' ? 'h-7 w-full text-muted-foreground' : 'min-h-11 border border-border bg-muted/60 px-3.5 text-muted-foreground hover:bg-muted hover:text-foreground'}`}
                   >
                     <Sparkles className="size-3.5 shrink-0 text-accent" aria-hidden="true" />
                     {status === 'thinking' ? (
