@@ -290,7 +290,8 @@ export function ReceptionPaymentsPage() {
 export function ReceptionMorePage() {
   const { signOut, session } = useAuth()
   return (
-    <>
+    // PC: a readable column, not rows and fields stretched across the whole screen.
+    <div className="lg:max-w-2xl">
       <h1 className="text-4xl font-black">More</h1>
       <p className="mb-4 mt-1 text-sm text-muted-foreground">Signed in as {session?.user.email}</p>
       <h2 className="mb-2 text-lg font-extrabold">People and entry</h2>
@@ -314,6 +315,6 @@ export function ReceptionMorePage() {
         <SignOut size={20} aria-hidden="true" />
         Log out
       </button>
-    </>
+    </div>
   )
 }

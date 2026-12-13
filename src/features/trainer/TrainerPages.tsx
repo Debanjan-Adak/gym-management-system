@@ -277,7 +277,8 @@ export function TrainerSchedule() {
 export function TrainerMore() {
   const { signOut, session } = useAuth()
   return (
-    <>
+    // PC: a readable column, not rows and fields stretched across the whole screen.
+    <div className="lg:max-w-2xl">
       <h1 className="text-4xl font-black">More</h1>
       <p className="mb-4 mt-1 text-sm text-muted-foreground">Signed in as {session?.user.email}</p>
       <ul className="mb-6 flex flex-col gap-[var(--tile-gap)]">
@@ -291,7 +292,7 @@ export function TrainerMore() {
         <SignOut size={20} aria-hidden="true" />
         Log out
       </button>
-    </>
+    </div>
   )
 }
 

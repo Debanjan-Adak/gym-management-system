@@ -23,7 +23,8 @@ export default function MorePage() {
   const yoga = useYogaOnly()
   const shown = yoga ? items.filter((i) => !['/member/trainer', '/member/chat', '/member/progress'].includes(i.to)) : items
   return (
-    <>
+    // PC: a readable column, not rows and fields stretched across the whole screen.
+    <div className="lg:max-w-2xl">
       <h1 className="text-4xl font-black">More</h1>
       <ul className="mt-4 flex flex-col gap-[var(--tile-gap)]">
         {shown.map((i) => (
@@ -36,6 +37,6 @@ export default function MorePage() {
         <SignOut size={20} aria-hidden="true" />
         Log out
       </button>
-    </>
+    </div>
   )
 }
