@@ -1,0 +1,201 @@
+import { ArrowCounterClockwise, Sparkle, X } from '@phosphor-icons/react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { ThinkingPromptInput, type ThinkingStatus, type ThinkingStep } from '@/components/ui/thinking-prompt-input'
+import { supabase } from '@/lib/supabase/client'
+
+// markr. Intelligence for the owner: a floating button on every owner page opens a chat about the gym's own figures.
+// The markr-ai Edge Function reads the figures for the chosen period and streams the answer back. Not saved (for now):
+// the conversation lives until the page reloads or "New chat".
+
+type Period = '30d' | '90d' | '6m' | '1y'
+const PERIODS: { id: Period; label: string; prompt: string }[] = [
+  { id: '30d', label: 'Last 30 days', prompt: 'Analyse the last 30 days' },
+  { id: '90d', label: 'Last 90 days', prompt: 'Analyse the last 90 days' },
+  { id: '6m', label: 'Last 6 months', prompt: 'Analyse the last 6 months' },
+  { id: '1y', label: 'Last year', prompt: 'Analyse the last year' },
+]
+type Msg = { role: 'user' | 'assistant'; content: string }
+
+/** Opens the chat from anywhere (e.g. the Overview tile). */
+export const openMarkr = () => window.dispatchEvent(new Event('markr:open'))
+
+export function MarkrChat() {
+  const [open, setOpen] = useState(false)
+  const [period, setPeriod] = useState<Period>('30d')
+  const [status, setStatus] = useState<ThinkingStatus>('idle')
+  const [prompt, setPrompt] = useState('')
+  const [answer, setAnswer] = useState('')
+  const [steps, setSteps] = useState<ThinkingStep[]>([])
+  const [elapsed, setElapsed] = useState(0)
+  const [error, setError] = useState<string | null>(null)
+  const history = useRef<Msg[]>([])
+  const abort = useRef<AbortController | null>(null)
+  const closeBtn = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    const onOpen = () => setOpen(true)
+    window.addEventListener('markr:open', onOpen)
+    return () => window.removeEventListener('markr:open', onOpen)
+  }, [])
+  useEffect(() => {
+    if (!open) return
+    closeBtn.current?.focus()
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    document.addEventListener('keydown', esc)
+    return () => document.removeEventListener('keydown', esc)
+  }, [open])
+  // Seconds counter while it works.
+  useEffect(() => {
+    if (status !== 'thinking' && status !== 'answering') return
+    const started = Date.now() - elapsed * 1000
+    const t = setInterval(() => setElapsed(Math.round((Date.now() - started) / 1000)), 250)
+    return () => clearInterval(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status])
+
+  const ask = useCallback(async (text: string, p: Period = period) => {
+    const label = PERIODS.find((x) => x.id === p)!.label.toLowerCase()
+    abort.current?.abort()
+    const ctrl = new AbortController()
+    abort.current = ctrl
+    setError(null)
+    setPrompt(text)
+    setAnswer('')
+    setElapsed(0)
+    setSteps([{ id: 'read', text: `Reading the gym's figures for the ${label}`, status: 'active' }])
+    setStatus('thinking')
+    history.current = [...history.current, { role: 'user', content: text }]
+    let got = ''
+    try {
+      const { data } = await supabase.auth.getSession()
+      if (!data.session) throw new Error('Sign in again')
+      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/markr-ai`, {
+        method: 'POST',
+        signal: ctrl.signal,
+        headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${data.session.access_token}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ period: p, messages: history.current }),
+      })
+      if (!res.ok || !res.body || !res.headers.get('content-type')?.startsWith('text/plain')) {
+        const j = await res.json().catch(() => ({}))
+        throw new Error(j.error ?? 'markr. Intelligence could not answer. Try again.')
+      }
+      const reader = res.body.getReader()
+      const dec = new TextDecoder()
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        got += dec.decode(value, { stream: true })
+        if (got) {
+          setSteps([
+            { id: 'read', text: `Read the gym's figures for the ${label}`, status: 'complete' },
+            { id: 'write', text: 'Writing the analysis', status: 'complete' },
+          ])
+          setStatus('answering')
+          setAnswer(got)
+        }
+      }
+      if (!got.trim()) throw new Error('markr. Intelligence could not answer. Try again.')
+      history.current = [...history.current, { role: 'assistant', content: got }]
+      setStatus('done')
+    } catch (e) {
+      if (ctrl.signal.aborted) {
+        if (got) history.current = [...history.current, { role: 'assistant', content: got }]
+        setStatus(got ? 'done' : 'idle')
+        return
+      }
+      history.current = history.current.slice(0, -1) // the question was not answered
+      setError(e instanceof Error ? e.message : 'markr. Intelligence could not answer. Try again.')
+      setStatus(got ? 'done' : 'idle')
+    }
+  }, [period])
+
+  const reset = () => {
+    abort.current?.abort()
+    history.current = []
+    setStatus('idle'); setPrompt(''); setAnswer(''); setSteps([]); setError(null)
+  }
+
+  const busy = status === 'thinking' || status === 'answering'
+  const chips = (
+    <div className="mb-3 flex flex-col gap-2">
+      {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
+      <div role="radiogroup" aria-label="Period" className="flex flex-wrap gap-2">
+        {PERIODS.map((x) => (
+          <button
+            key={x.id}
+            type="button"
+            role="radio"
+            aria-checked={period === x.id}
+            disabled={busy}
+            onClick={() => { setPeriod(x.id); void ask(x.prompt, x.id) }}
+            className="min-h-10 shrink-0 rounded-full border px-3.5 text-sm font-semibold transition-colors hover:bg-foreground/10 aria-checked:border-foreground aria-checked:bg-foreground aria-checked:text-background disabled:opacity-50"
+          >
+            {x.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="Open markr. Intelligence"
+        className={`fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom)+0.75rem)] right-4 z-40 grid size-14 place-items-center rounded-full bg-accent text-accent-foreground shadow-lg shadow-black/40 transition-transform duration-200 hover:scale-105 active:scale-95 lg:bottom-6 lg:right-6 ${open ? 'pointer-events-none opacity-0' : ''}`}
+      >
+        <Sparkle size={26} weight="fill" aria-hidden="true" />
+      </button>
+
+      {open && createPortal(
+        <>
+          <div aria-hidden="true" onClick={() => setOpen(false)} className="sheet-scrim fixed inset-0 z-[60] bg-black/50 lg:bg-black/30" />
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-label="markr. Intelligence"
+            className="sheet fixed inset-x-0 bottom-0 top-[max(env(safe-area-inset-top),0.75rem)] z-[61] flex flex-col rounded-t-[var(--radius-lg)] border border-b-0 bg-background lg:inset-x-auto lg:bottom-6 lg:right-6 lg:top-auto lg:h-[min(760px,calc(100dvh-3rem))] lg:w-[440px] lg:rounded-[var(--radius-lg)] lg:border-b"
+          >
+            <header className="flex items-center gap-2 border-b px-4 py-2">
+              <Sparkle size={20} weight="fill" className="text-accent" aria-hidden="true" />
+              <h2 className="min-w-0 flex-1 truncate text-lg font-black">markr. Intelligence</h2>
+              {status !== 'idle' && (
+                <button type="button" onClick={reset} aria-label="New chat" className="grid size-11 place-items-center rounded-full hover:bg-foreground/10">
+                  <ArrowCounterClockwise size={20} aria-hidden="true" />
+                </button>
+              )}
+              <button ref={closeBtn} type="button" onClick={() => setOpen(false)} aria-label="Close" className="grid size-11 place-items-center rounded-full hover:bg-foreground/10">
+                <X size={20} weight="bold" aria-hidden="true" />
+              </button>
+            </header>
+            <div className="flex min-h-0 flex-1 flex-col p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              {status === 'idle' && (
+                <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
+                  <Sparkle size={40} weight="fill" className="text-accent" aria-hidden="true" />
+                  <p className="text-2xl font-black">How is the gym doing?</p>
+                </div>
+              )}
+              <ThinkingPromptInput
+                status={status}
+                prompt={prompt}
+                steps={steps}
+                answer={answer}
+                elapsedSeconds={elapsed}
+                showThink={false}
+                onSubmit={(text) => void ask(text)}
+                onStop={() => abort.current?.abort()}
+                placeholder="Ask about revenue, renewals, attendance…"
+                followUpPlaceholder="Ask a follow-up"
+                composerTop={chips}
+                className={status === 'idle' ? 'h-auto flex-none' : ''}
+              />
+            </div>
+          </section>
+        </>,
+        document.body,
+      )}
+    </>
+  )
+}

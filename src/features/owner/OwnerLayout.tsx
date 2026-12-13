@@ -1,5 +1,5 @@
 import {
-  AppleLogo, Sparkle, CalendarX, ChatText, Notepad, PersonSimpleRun, Barbell, ChartBar, ChatCircleText, ClockCountdown, Receipt, ChatsCircle, ClipboardText, CurrencyInr, DotsThreeCircle, Fingerprint, Gear, House, Lock, Megaphone, QrCode, Storefront, Ticket, UsersFour, UsersThree, Wrench,
+  AppleLogo, CalendarX, ChatText, Notepad, PersonSimpleRun, Barbell, ChartBar, ChatCircleText, ClockCountdown, Receipt, ChatsCircle, ClipboardText, CurrencyInr, DotsThreeCircle, Fingerprint, Gear, House, Lock, Megaphone, QrCode, Storefront, Ticket, UsersFour, UsersThree, Wrench,
 } from '@phosphor-icons/react'
 import { Outlet, useLocation } from 'react-router'
 import { BackButton } from '@/components/shared/BackButton'
@@ -10,6 +10,7 @@ import { SideNav, type NavItem } from '@/components/shared/SideNav'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { APP_ICON, gymLogoUrl, useGymProfile } from '@/features/public/api'
 import { useNotifications } from '../member/api'
+import { MarkrChat } from './MarkrChat'
 
 // Phones: icon-only bottom bar. Each icon keeps an aria-label.
 const tabs: Tab[] = [
@@ -49,7 +50,6 @@ const railMore: NavItem[] = [
   { to: '/owner/foods', label: 'Food list', Icon: AppleLogo },
   { to: '/owner/closures', label: 'Holidays and closed days', Icon: CalendarX },
   { to: '/owner/settings', label: 'Gym settings', Icon: Gear },
-  { to: '/owner/ai', label: 'markr. Intelligence', Icon: Sparkle },
   { to: '/owner/public-profile', label: 'Public profile', Icon: Storefront },
   { to: '/owner/account', label: 'Account', Icon: Lock },
 ]
@@ -72,6 +72,7 @@ export default function OwnerLayout() {
         </div>
       </div>
       <BottomTabs tabs={tabs} label="Owner" />
+      <MarkrChat />
     </GestureShell>
   )
 }

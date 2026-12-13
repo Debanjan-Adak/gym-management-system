@@ -1,11 +1,9 @@
-import { CaretLeft, CaretRight, Sparkle, Trash, Warning } from '@phosphor-icons/react'
+import { CaretLeft, CaretRight, Trash } from '@phosphor-icons/react'
 import { useId, useState, type KeyboardEvent } from 'react'
 import { primaryBtn } from '@/components/shared/Field'
 import { CompactRow, ListCard, StatStrip } from '@/components/shared/ListCard'
-import { SkeletonCard } from '@/components/shared/Skeleton'
-import { formatAgo } from '@/lib/format'
 import {
-  add, MEALS, nutrientsOf, useDayLog, useFoodSearch, useLatestReport, useLogActions, useMakeReport, ZERO,
+  add, MEALS, nutrientsOf, useDayLog, useFoodSearch, useLogActions, ZERO,
   type Food, type Meal,
 } from './nutrition-api'
 
@@ -113,41 +111,6 @@ function AddFood({ day }: { day: string }) {
   )
 }
 
-function Report() {
-  const latest = useLatestReport()
-  const make = useMakeReport()
-  const r = make.data ?? latest.data?.report
-  return (
-    <section aria-labelledby="mk-nutrition" className="mt-6 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="mk-nutrition" className="flex items-center gap-2 text-lg font-extrabold">
-          <Sparkle size={20} weight="fill" className="text-accent" aria-hidden="true" /> markr. Intelligence
-        </h2>
-        <div className="flex gap-2">
-          <button type="button" disabled={make.isPending} onClick={() => make.mutate(1)} className="h-11 rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10 disabled:opacity-50">Today</button>
-          <button type="button" disabled={make.isPending} onClick={() => make.mutate(7)} className="h-11 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground disabled:opacity-50">Last 7 days</button>
-        </div>
-      </div>
-      {make.isError && <p role="alert" className="mt-3 text-sm text-[var(--danger)]">{make.error.message}</p>}
-      {make.isPending ? (
-        <SkeletonCard className="mt-4 h-40 rounded-[var(--radius-md)]" label="Writing your report" />
-      ) : r ? (
-        <div className="mt-4 flex flex-col gap-4">
-          {r.see_doctor && (
-            <p className="flex gap-2 rounded-[var(--radius-md)] bg-[var(--occ-mid-bg)] p-3 text-sm font-semibold text-[var(--occ-fg)]">
-              <Warning size={20} weight="fill" className="shrink-0" aria-hidden="true" /> Check any diet change with your doctor first.
-            </p>
-          )}
-          <p>{r.summary}</p>
-          {r.observations.length > 0 && <ul className="flex flex-col gap-2">{r.observations.map((o) => <li key={o} className="rounded-[var(--radius-md)] bg-[var(--surface-2)] p-3 text-sm">{o}</li>)}</ul>}
-          {r.suggestions.length > 0 && <ol className="flex list-decimal flex-col gap-2 pl-5 text-sm">{r.suggestions.map((s) => <li key={s}>{s}</li>)}</ol>}
-          {!make.data && latest.data && <p className="text-xs text-[var(--text-faint)]">From {formatAgo(latest.data.created_at)}</p>}
-        </div>
-      ) : null}
-    </section>
-  )
-}
-
 export default function NutritionPage() {
   const today = istToday()
   const [day, setDay] = useState(today)
@@ -203,7 +166,6 @@ export default function NutritionPage() {
         })}
       </div>
 
-      <Report />
     </>
   )
 }

@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase/client'
-import { callFunction } from '@/lib/supabase/functions'
 import type { Database } from '@/lib/supabase/database.types'
 
 // Food log and the gym's food table. Values in `foods` are per 100 g; a logged item's nutrients are grams / 100 × that.
@@ -76,39 +75,6 @@ export function useLogActions(day: string) {
     onSuccess: refresh,
   })
   return { addEntry, remove }
-}
-
-export type NutritionReport = { summary: string; observations: string[]; suggestions: string[]; see_doctor: boolean }
-
-export function useLatestReport() {
-  return useQuery({
-    queryKey: ['nutrition', 'report'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('ai_reports')
-        .select('id, period_start, period_end, report_data, created_at')
-        .eq('report_type', 'NUTRITION_REPORT')
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle()
-      if (error) throw error
-      return data ? { ...data, report: data.report_data as unknown as NutritionReport } : null
-    },
-  })
-}
-
-export function useMakeReport() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: async (days: 1 | 7) => {
-      const { data } = await callFunction<{ success: boolean; error?: string; data?: NutritionReport }>('markr-ai', {
-        asUser: true, body: { task: 'nutrition_report', params: { days } },
-      })
-      if (!data.success || !data.data) throw new Error(data.error ?? 'markr. Intelligence could not answer. Try again.')
-      return data.data
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['nutrition', 'report'] }),
-  })
 }
 
 // ---- Owner: the food table ---------------------------------------------------------------------------------------

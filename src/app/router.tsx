@@ -155,7 +155,6 @@ export const router = createBrowserRouter([
               { path: 'invitations', lazy: async () => ({ Component: (await import('@/features/owner/InvitationsPage')).default }) },
               { path: 'equipment', lazy: async () => ({ Component: (await import('@/features/owner/EquipmentPage')).default }) },
               { path: 'foods', lazy: async () => ({ Component: (await import('@/features/nutrition/FoodsPage')).default }) },
-              { path: 'ai', lazy: async () => ({ Component: (await import('@/features/owner/AiPromptsPage')).default }) },
               { path: 'plans', lazy: async () => ({ Component: (await import('@/features/owner/SmallPages')).PlansPage }) },
               { path: 'plans/new', lazy: async () => ({ Component: (await import('@/features/owner/PlanEditPage')).default }) },
               { path: 'plans/:id', lazy: async () => ({ Component: (await import('@/features/owner/PlanEditPage')).default }) },
