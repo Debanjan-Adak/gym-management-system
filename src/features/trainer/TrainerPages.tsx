@@ -1,4 +1,5 @@
-import { ChatText, Barbell, CalendarBlank, CaretDown, ChatCircle, Megaphone, Plus, SignOut } from '@phosphor-icons/react'
+import { ChatText, Barbell, CalendarBlank, CaretDown, ChatCircle, Megaphone, Plus, SignOut, Sparkle } from '@phosphor-icons/react'
+import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { primaryBtn } from '@/components/shared/Field'
@@ -13,6 +14,7 @@ import { QueryList } from '@/components/shared/QueryState'
 import { RowLink } from '@/components/shared/RowLink'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm'
+import { callFunction } from '@/lib/supabase/functions'
 import { shortAgo, shortDate, shortTime } from '@/lib/short'
 import {
   useAppointments, useCreateWorkout, useMyClients, useSetAppointmentStatus, useSubmitWorkout, useTrainerWorkouts,
@@ -167,6 +169,22 @@ export function TrainerWorkouts() {
 
 const blank = (): Exercise => ({ exercise_name: '', sets: '', reps: '', weight_kg: '' })
 
+type PlanDay = { name: string; exercises: { name: string; sets: number; reps: string; rest_seconds: number; note: string }[] }
+type Plan = { title: string; days: PlanDay[]; cautions: string[] }
+
+/** markr. Intelligence drafts a plan from the client's health profile; the trainer picks a day to fill the form. */
+function useDraftPlan() {
+  return useMutation({
+    mutationFn: async (memberId: string) => {
+      const { data } = await callFunction<{ success: boolean; error?: string; data?: Plan }>('markr-ai', {
+        asUser: true, body: { task: 'workout_plan', params: { member_id: memberId } },
+      })
+      if (!data.success || !data.data) throw new Error(data.error ?? 'markr. Intelligence could not answer. Try again.')
+      return data.data
+    },
+  })
+}
+
 export function NewWorkout() {
   const clients = useMyClients()
   const create = useCreateWorkout()
@@ -176,6 +194,13 @@ export function NewWorkout() {
   const [date, setDate] = useState(nextSlot)
   const [notes, setNotes] = useState('')
   const [exercises, setExercises] = useState<Exercise[]>([blank()])
+  const draft = useDraftPlan()
+  const fillFromDay = (plan: Plan, d: PlanDay) => {
+    setTitle(d.name.slice(0, 100))
+    setExercises(d.exercises.map((x) => ({ ...blank(), exercise_name: x.name, sets: String(x.sets), reps: x.reps })))
+    const cues = d.exercises.filter((x) => x.note).map((x) => `${x.name}: ${x.note}`)
+    setNotes([...plan.cautions, ...cues].join(' · ').slice(0, 500))
+  }
 
   const client = clients.data?.find((c) => c.link_id === clientId)
   const filled = exercises.filter((e) => e.exercise_name.trim() !== '')
@@ -194,6 +219,24 @@ export function NewWorkout() {
             <option key={c.link_id} value={c.link_id}>{c.full_name ?? c.email}</option>
           ))}
         </Select>
+        {client && (
+          <div className="flex flex-col gap-2 rounded-[var(--radius-lg)] border bg-card p-3">
+            <button type="button" disabled={draft.isPending} onClick={() => draft.mutate(client.member_user_id)} className="inline-flex h-11 w-fit items-center gap-2 rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10 disabled:opacity-50">
+              <Sparkle size={18} weight="fill" className="text-accent" aria-hidden="true" />
+              {draft.isPending ? 'Drafting…' : draft.data ? 'Draft again' : 'Draft with markr. Intelligence'}
+            </button>
+            {draft.isError && <p role="alert" className="text-sm text-[var(--danger)]">{draft.error.message}</p>}
+            {draft.data && (
+              <div role="group" aria-label={draft.data.title} className="flex flex-wrap gap-2">
+                {draft.data.days.map((d) => (
+                  <button key={d.name} type="button" onClick={() => fillFromDay(draft.data!, d)} className="min-h-11 rounded-full bg-[var(--surface-2)] px-4 text-sm font-semibold hover:bg-foreground/10">
+                    {d.name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
         <input aria-label="Title" placeholder="Title, for example Push day" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} className={field} />
         <input aria-label="Date and time" type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} className={field} />
         <h2 className="mt-2 text-lg font-extrabold">Exercises</h2>
