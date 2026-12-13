@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase/client'
 
 /** Public URL of the gym's logo; ?v= changes when the profile is saved, so a new logo is not hidden by the cache. */
 /** The app's own icon, used wherever the gym has not uploaded a logo. */
-export const APP_ICON = '/icons/transform-192.png'
+export const APP_ICON = '/icons/transform-mark.png'
 
 export function gymLogoUrl(profile: { logo_path: string | null; updated_at: string } | null | undefined) {
   if (!profile?.logo_path) return null

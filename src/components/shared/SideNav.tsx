@@ -62,10 +62,10 @@ export function SideNav({
       aria-label="Main"
       className="group fixed inset-y-0 left-0 z-40 hidden w-[72px] flex-col border-r bg-background px-3 pb-5 pt-6 transition-[width] duration-200 ease-[var(--ease)] hover:w-[244px] motion-reduce:transition-none lg:flex"
     >
-      {/* The gym's logo (square) in the rail with the name beside it when it opens; without a logo, the first letter, then the full name. */}
+      {/* The gym's logo, centred in the rail; without a logo, the first letter, then the full name. */}
       {logoUrl ? (
-        <div className="mb-6 flex h-12 items-center gap-3 overflow-hidden" aria-label={brand} role="img">
-          <img src={logoUrl} alt="" className="size-12 shrink-0 rounded-[var(--radius-md)] object-cover" />
+        <div className="mb-6 flex h-12 items-center justify-center overflow-hidden" aria-label={brand} role="img">
+          <img src={logoUrl} alt="" className="size-12 shrink-0 object-contain" />
         </div>
       ) : (
         <div className="relative mb-6 h-12 overflow-hidden px-3" aria-label={brand} role="img">
