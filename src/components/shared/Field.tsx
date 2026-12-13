@@ -20,8 +20,10 @@ export function Field({ label, error, id, ...rest }: Props) {
   )
 }
 
+// PC (lg): as wide as its label, never stretched across a form or card (w-fit also stops a flex column from
+// stretching it). Phones keep whatever width the screen gives it.
 export const primaryBtn =
-  'h-12 rounded-full bg-accent px-6 text-base font-semibold text-accent-foreground disabled:opacity-50'
+  'h-12 rounded-full bg-accent px-6 text-base font-semibold text-accent-foreground disabled:opacity-50 lg:w-fit'
 
 const controlClass = 'rounded-md border border-[var(--border-strong)] bg-background px-4 text-base text-foreground transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:bg-foreground/5 focus:border-foreground'
 

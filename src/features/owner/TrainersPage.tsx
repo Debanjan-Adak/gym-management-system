@@ -21,7 +21,7 @@ const PERIODS = [
   { value: '365', label: 'Last year' },
 ] as const
 const input = 'h-12 w-full rounded-md border border-[var(--border-strong)] bg-background px-3 text-base'
-const btn = 'h-12 rounded-full px-5 text-sm font-semibold disabled:opacity-50'
+const btn = 'h-12 rounded-full px-5 text-sm font-semibold disabled:opacity-50 lg:w-fit'
 
 function MarginForm({ trainer }: { trainer: Trainer }) {
   const save = useSetTrainerMargin()

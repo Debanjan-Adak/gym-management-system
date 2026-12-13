@@ -23,7 +23,7 @@ export const FINGER: Record<string, string> = {
   RESERVED: 'Waiting for finger', QUEUED: 'Waiting at the reader', CLAIMED: 'At the reader now',
   ENROLLED: 'Finger saved, not linked', LINKED: 'Linked',
 }
-export const btn = 'h-12 rounded-full px-5 text-sm font-semibold disabled:opacity-50'
+export const btn = 'h-12 rounded-full px-5 text-sm font-semibold disabled:opacity-50 lg:w-fit'
 const METHODS = [['CASH', 'Cash'], ['UPI', 'UPI'], ['CARD', 'Card'], ['BANK_TRANSFER', 'Bank transfer']] as const
 export const KIND: Record<string, string> = { GYM: 'Gym', YOGA: 'Yoga', GYM_YOGA: 'Gym + Yoga' }
 const chip = 'min-h-11 rounded-full border px-4 text-sm font-semibold aria-checked:border-foreground aria-checked:bg-foreground aria-checked:text-background'

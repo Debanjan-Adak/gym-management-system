@@ -17,7 +17,7 @@ function DeleteComplaint({ id }: { id: string }) {
   return (
     <div className="mt-5 border-t pt-4">
       {!confirming ? (
-        <button type="button" onClick={() => setConfirming(true)} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-[var(--danger)] px-5 font-semibold text-[var(--danger)]">
+        <button type="button" onClick={() => setConfirming(true)} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-[var(--danger)] px-5 font-semibold text-[var(--danger)] lg:w-fit">
           <Trash size={20} aria-hidden="true" />
           Delete complaint
         </button>

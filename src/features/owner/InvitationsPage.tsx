@@ -132,7 +132,7 @@ export default function InvitationsPage() {
                   tag={<RowTag tone={i.status === 'REDEEMED' ? 'good' : i.status === 'REVOKED' ? 'warn' : 'neutral'}>{STATUS[i.status] ?? i.status}</RowTag>}
                   meta={`${i.registration_type === 'TRAINER' ? 'Trainer · ' : ''}${i.status === 'ACTIVE' ? 'Expires' : 'Expired'} ${shortDate(i.expires_at)}, ${shortTime(i.expires_at)}`}
                   below={base && req?.status === 'PENDING_REVIEW' && !(req.registration_type === 'TRAINER' && base !== '/owner') ? (
-                    <Link to={`${base}/registrations/${req.id}`} className="inline-flex h-11 items-center justify-center rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground">
+                    <Link to={`${base}/registrations/${req.id}`} className="inline-flex h-11 items-center justify-center rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground lg:w-fit">
                       Approve {req.full_name}
                     </Link>
                   ) : undefined}

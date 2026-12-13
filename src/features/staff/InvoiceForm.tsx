@@ -10,7 +10,7 @@ import { actionError, useActivePlans, type PaymentMethod } from './staff-api'
 import { todayIst } from '@/features/owner/ist'
 
 const field = 'h-12 w-full rounded-md border border-[var(--border-strong)] bg-background px-4 text-base transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:bg-foreground/5 focus:border-foreground'
-const btn = 'h-12 rounded-full px-5 text-sm font-semibold disabled:opacity-50'
+const btn = 'h-12 rounded-full px-5 text-sm font-semibold disabled:opacity-50 lg:w-fit'
 const small = 'inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50'
 
 

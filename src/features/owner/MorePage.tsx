@@ -58,7 +58,7 @@ export default function OwnerMorePage() {
           </section>
         ))}
       </div>
-      <button onClick={signOut} className={`${primaryBtn} mt-8 inline-flex w-full lg:w-auto lg:px-8 items-center justify-center gap-2`}>
+      <button onClick={signOut} className={`${primaryBtn} mt-8 inline-flex w-full lg:px-8 items-center justify-center gap-2`}>
         <SignOut size={20} aria-hidden="true" />
         Log out
       </button>
