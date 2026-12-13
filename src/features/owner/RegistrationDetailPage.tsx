@@ -24,9 +24,9 @@ export default function RegistrationDetailPage() {
   const link = useLinkFingerprintNow()
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
-  // Live: the row changes when it is approved, when the reader saves the finger and when the account is made.
+  // Live: the row changes when it is approved and when the account is made. The fingerprint state refreshes
+  // every 10 seconds (its queue table sends no realtime events to the browser).
   useRealtimeInvalidate({ table: 'registration_requests', filter: id ? `id=eq.${id}` : undefined, queryKey: ['owner', 'registration', id], enabled: !!id })
-  useRealtimeInvalidate({ table: 'fingerprint_enrollment_queue', queryKey: ['owner', 'registration-fingerprints'] })
 
   if (q.isPending) return <ListSkeleton rows={4} />
   if (q.isError) {
