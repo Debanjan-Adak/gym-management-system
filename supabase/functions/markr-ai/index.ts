@@ -96,27 +96,41 @@ async function runModel(system: string, user: string, maxTokens: number) {
   });
   const body = await res.json().catch(() => null);
   if (!res.ok || !body?.success) throw Object.assign(new Error("Model call failed"), { code: `model_${res.status}` });
-  const out = body.result?.response;
-  const text = typeof out === "string" ? out : JSON.stringify(out ?? "");
-  return { text, usage: body.result?.usage ?? {} };
+  // Older Workers AI models answer in result.response; newer ones in the chat-completions shape.
+  const r = body.result ?? {};
+  const out = r.response ?? r.choices?.[0]?.message?.content ?? r.choices?.[0]?.text ?? r.output_text;
+  const text = typeof out === "string" ? out : out == null ? "" : JSON.stringify(out);
+  if (!text) console.error("markr-ai empty answer, result keys:", Object.keys(r).join(","));
+  return { text, usage: r.usage ?? {} };
 }
 
-/** The JSON object in the model's answer (code fences and text around it are ignored). */
+/** The first complete JSON object in the model's answer (code fences and any text around it are ignored). */
 function parseJson(text: string): Record<string, unknown> | null {
   const clean = text.replace(/```(?:json)?/gi, "");
-  const start = clean.indexOf("{");
-  const end = clean.lastIndexOf("}");
-  if (start < 0 || end <= start) return null;
-  const body = clean.slice(start, end + 1);
-  for (const candidate of [body, body.replace(/,\s*([}\]])/g, "$1")]) {
-    try {
-      const v = JSON.parse(candidate);
-      if (v && typeof v === "object" && !Array.isArray(v)) {
-        // Some answers nest the object one level down, e.g. { "analysis": { ... } }.
-        const vals = Object.values(v);
-        return vals.length === 1 && vals[0] && typeof vals[0] === "object" && !Array.isArray(vals[0]) ? vals[0] as Record<string, unknown> : v;
-      }
-    } catch { /* try the next form */ }
+  let start = clean.indexOf("{");
+  while (start >= 0) {
+    // Walk to the brace that closes this object, skipping braces inside strings.
+    let depth = 0, inStr = false, esc = false, end = -1;
+    for (let i = start; i < clean.length; i++) {
+      const c = clean[i];
+      if (inStr) { if (esc) esc = false; else if (c === "\\") esc = true; else if (c === '"') inStr = false; continue; }
+      if (c === '"') inStr = true;
+      else if (c === "{") depth++;
+      else if (c === "}" && --depth === 0) { end = i; break; }
+    }
+    if (end < 0) return null; // cut off before the object closed
+    const body = clean.slice(start, end + 1);
+    for (const candidate of [body, body.replace(/,\s*([}\]])/g, "$1")]) {
+      try {
+        const v = JSON.parse(candidate);
+        if (v && typeof v === "object" && !Array.isArray(v)) {
+          // Some answers nest the object one level down, e.g. { "analysis": { ... } }.
+          const vals = Object.values(v);
+          return vals.length === 1 && vals[0] && typeof vals[0] === "object" && !Array.isArray(vals[0]) ? vals[0] as Record<string, unknown> : v;
+        }
+      } catch { /* try the next form */ }
+    }
+    start = clean.indexOf("{", start + 1);
   }
   return null;
 }
@@ -313,7 +327,7 @@ Deno.serve(async (req) => {
     const result = feature === "GYM_ANALYSIS" ? checkGymAnalysis(parsed) : feature === "NUTRITION_REPORT" ? checkNutrition(parsed) : checkWorkout(parsed);
     if (!result) {
       // A short sample of the raw answer, for fixing the prompt (figures only, no personal data in these tasks' output).
-      console.error("markr-ai bad_output sample:", text.slice(0, 400));
+      console.error("markr-ai bad_output sample:", text.length, text.slice(0, 200), "...", text.slice(-300));
       throw Object.assign(new Error("Answer was not in the expected shape"), { code: "bad_output" });
     }
 
