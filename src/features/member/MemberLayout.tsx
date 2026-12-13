@@ -6,6 +6,7 @@ import { BackButton } from '@/components/shared/BackButton'
 import { BottomTabs, type Tab } from '@/components/shared/BottomTabs'
 import { GestureShell } from '@/components/shared/GestureShell'
 import { NotificationBell } from '@/components/shared/NotificationBell'
+import { MarkrBrand } from '@/components/shared/MarkrBrand'
 import { SideNav, type NavItem } from '@/components/shared/SideNav'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { APP_ICON, gymLogoUrl, useGymProfile } from '@/features/public/api'
@@ -61,6 +62,7 @@ export default function MemberLayout() {
     <GestureShell>
       <SideNav brand={gym?.gym_name ?? 'Gym'} logoUrl={gymLogoUrl(gym) ?? APP_ICON} items={railItems} more={more} onSignOut={signOut} />
       <div className="lg:pl-[72px]">
+        <MarkrBrand className="max-w-md lg:max-w-6xl" />
         <div className="relative mx-auto min-h-dvh max-lg:[&>:first-child]:pr-14 max-lg:[&>*:has(>h1)]:pr-14 max-w-md px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 lg:max-w-6xl lg:px-12 lg:pb-16 lg:pt-10">
           <BackButton tabs={navTabs} />
           <Outlet />
