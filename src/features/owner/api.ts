@@ -107,21 +107,6 @@ export function useStaff() {
   })
 }
 
-export function usePayments() {
-  return useQuery({
-    queryKey: ['owner', 'payments'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('payments')
-        .select('id, member_user_id, amount, payment_method, status, paid_at, created_at, provider_reference')
-        .order('created_at', { ascending: false })
-        .limit(100)
-      if (error) throw error
-      return data
-    },
-  })
-}
-
 /** At approval: the plan the new member pays for and how. Becomes their active membership once the account exists. */
 export function useRecordSignupPayment() {
   return useMutation({
@@ -373,18 +358,6 @@ export function useSessions() {
         .select('id, member_user_id, check_in, check_out, status')
         .order('check_in', { ascending: false })
         .limit(100)
-      if (error) throw error
-      return data
-    },
-  })
-}
-
-export function useEventLog() {
-  return useQuery({
-    queryKey: ['owner', 'event-log'],
-    refetchInterval: 10_000,
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc('attendance_event_log', { p_limit: 100 })
       if (error) throw error
       return data
     },
