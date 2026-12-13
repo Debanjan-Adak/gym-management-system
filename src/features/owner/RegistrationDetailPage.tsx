@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useParams } from 'react-router'
 import { RowTag } from '@/components/shared/ListCard'
 import { ListSkeleton } from '@/components/shared/Skeleton'
+import { useAuth } from '@/features/auth/AuthProvider'
 import { formatDate } from '@/lib/format'
 import { useRealtimeInvalidate } from '@/lib/supabase/realtime'
 import { GENDER_LABEL } from '@/features/staff/GenderAddressFields'
@@ -22,6 +23,7 @@ export default function RegistrationDetailPage() {
   const decide = useDecideRegistration()
   const createAccount = useCreateAccount()
   const link = useLinkFingerprintNow()
+  const isOwner = useAuth().roles.includes('OWNER')
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
   // Live: the row changes when it is approved and when the account is made. The fingerprint state refreshes
@@ -44,6 +46,8 @@ export default function RegistrationDetailPage() {
   const plan = plans.data?.find((p) => p.id === r.chosen_plan)
   const finger = fingerFor(r)
   const pending = r.status === 'PENDING_REVIEW'
+  // Trainer applications are the owner's to decide (the server refuses anyone else).
+  const canDecide = member || isOwner
   const approved = r.status === 'APPROVED'
   const done = approved && r.provisioning_status === 'COMPLETED' && !!r.auth_user_id
   const facts = [
@@ -83,7 +87,11 @@ export default function RegistrationDetailPage() {
         </section>
 
         <div className="flex flex-col gap-4">
-          {pending && (
+          {pending && !canDecide && (
+            <section className={box}><p className="text-sm">Waiting for the owner to approve this trainer.</p></section>
+          )}
+
+          {pending && canDecide && (
             <section aria-label="Approve" className={box}>
               <h2 className={stepTitle}>1. Approve</h2>
               {member && !rejecting && <ApproveMember r={r} />}

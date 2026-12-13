@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { ListCard, RowTag } from '@/components/shared/ListCard'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { QueryList } from '@/components/shared/QueryState'
+import { useAuth } from '@/features/auth/AuthProvider'
 import { shortDate } from '@/lib/short'
 import { useCreateAccount, useDecideRegistration, useLinkFingerprintNow, useRegistrations } from './api'
 import { ACCOUNT, ApproveMember, btn, FINGER, REVIEW, useFingers, type Finger } from './registration-parts'
@@ -90,12 +91,15 @@ function RegistrationCard({ r, finger }: { r: Row; finger?: Finger }) {
 export default function RegistrationsPage() {
   const query = useRegistrations()
   const fingerFor = useFingers()
+  // Trainer applications are the owner's to decide; the front desk sees member sign-ups only.
+  const isOwner = useAuth().roles.includes('OWNER')
 
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Registrations</h1>
       <QueryList query={query} emptyTitle="No registration requests">
-        {(rows) => {
+        {(all) => {
+          const rows = isOwner ? all : all.filter((r) => r.registration_type === 'MEMBER')
           // Waiting requests first, in their own card with Approve on each; everything already decided below it.
           const waiting = rows.filter((r) => r.status === 'PENDING_REVIEW')
           const done = rows.filter((r) => r.status !== 'PENDING_REVIEW')
