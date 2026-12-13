@@ -8,7 +8,8 @@ import { Sheet } from '@/components/shared/Sheet'
 import { normalizeIndianPhone } from '@/lib/contact'
 import { formatDate } from '@/lib/format'
 import { todayIst } from '../owner/ist'
-import { classLabel, uploadMemberPhoto, useFingerprintIds, usePhotoUrl, useSetMemberDetails, type DirectoryRow } from './members-api'
+import { classLabel, uploadMemberPhoto, useFingerprintIds, useGenderAddress, usePhotoUrl, useSetGenderAddress, useSetMemberDetails, type DirectoryRow } from './members-api'
+import { GENDER_LABEL, GenderAddressFields } from './GenderAddressFields'
 import { ContactButtons } from './comms/ContactButtons'
 import { actionError } from './staff-api'
 
@@ -27,6 +28,10 @@ export function MemberPhoto({ path, size = 'size-20' }: { path: string | null | 
 /** The edit form for name, phone, date of birth and photo. Owner and front desk. */
 function DetailsForm({ memberId, details, onDone, inSheet = false }: { memberId: string; details: Details; onDone: () => void; inSheet?: boolean }) {
   const save = useSetMemberDetails()
+  const saveCard = useSetGenderAddress()
+  const card = useGenderAddress(memberId).data
+  const [gender, setGender] = useState(card?.gender ?? '')
+  const [address, setAddress] = useState(card?.address ?? '')
   const [name, setName] = useState(details.fullName ?? '')
   const [phone, setPhone] = useState(details.phone?.replace(/^\+91/, '') ?? '')
   const [dob, setDob] = useState(details.dob ?? '')
@@ -43,6 +48,7 @@ function DetailsForm({ memberId, details, onDone, inSheet = false }: { memberId:
     try {
       const avatarPath = file ? await uploadMemberPhoto(memberId, file) : details.avatarPath
       await save.mutateAsync({ id: memberId, fullName: name.trim(), dob: dob || null, avatarPath, phone: normal })
+      if (gender !== (card?.gender ?? '') || address.trim() !== (card?.address ?? '')) await saveCard.mutateAsync({ id: memberId, gender, address })
       if (file) await deleteImage(details.avatarPath) // the replaced photo
       onDone()
     } catch (e) {
@@ -57,6 +63,7 @@ function DetailsForm({ memberId, details, onDone, inSheet = false }: { memberId:
       <Field label="Full name" name="m-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
       <Field label="Mobile number (10 digits)" name="m-phone" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
       <Field label="Date of birth (optional)" name="m-dob" type="date" max={todayIst()} value={dob} onChange={(e) => setDob(e.target.value)} />
+      <GenderAddressFields gender={gender} address={address} onGender={setGender} onAddress={setAddress} />
       <label className="inline-flex h-12 w-fit cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10">
         <Camera size={18} aria-hidden="true" />
         {file ? file.name : details.avatarPath ? 'Change photo' : 'Add photo'}
@@ -77,6 +84,7 @@ const detailsOf = (m: DirectoryRow): Details => ({ fullName: m.full_name, phone:
 /** Name, phone, date of birth and photo of one member, as a card. Owner and front desk can edit. */
 export function MemberDetailsPanel({ memberId, details }: { memberId: string; details: Details }) {
   const ids = useFingerprintIds().data?.get(memberId)
+  const card = useGenderAddress(memberId).data
   const [editing, setEditing] = useState(false)
   return (
     <section aria-label="Member details" className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
@@ -87,6 +95,10 @@ export function MemberDetailsPanel({ memberId, details }: { memberId: string; de
           <dd className="font-semibold">{details.phone ?? '–'}</dd>
           <dt className="text-muted-foreground">Birthday</dt>
           <dd className="font-semibold">{details.dob ? formatDate(`${details.dob}T00:00:00+05:30`) : '–'}</dd>
+          <dt className="text-muted-foreground">Gender</dt>
+          <dd className="font-semibold">{card?.gender ? GENDER_LABEL[card.gender] : '–'}</dd>
+          <dt className="text-muted-foreground">Address</dt>
+          <dd className="font-semibold">{card?.address ?? '–'}</dd>
           <dt className="text-muted-foreground">Fingerprint ID</dt>
           <dd className="font-semibold tabular-nums">{ids?.length ? ids.join(', ') : 'Not linked'}</dd>
         </dl>
@@ -106,10 +118,13 @@ export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: Re
   const ids = useFingerprintIds().data?.get(member.user_id)
   const [editing, setEditing] = useState(false)
   const d = detailsOf(member)
+  const card = useGenderAddress(member.user_id).data
   const facts = [
     { k: 'Phone', v: member.phone ?? 'Not saved' },
     { k: 'Birthday', v: member.date_of_birth ? formatDate(`${member.date_of_birth}T00:00:00+05:30`) : 'Not saved' },
     { k: 'Fingerprint ID', v: ids?.length ? ids.join(', ') : 'Not linked' },
+    { k: 'Gender', v: card?.gender ? GENDER_LABEL[card.gender] : 'Not saved' },
+    { k: 'Address', v: card?.address ?? 'Not saved' },
   ]
   return (
     <header className="mb-6">

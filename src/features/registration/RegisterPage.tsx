@@ -29,6 +29,8 @@ const schema = z.object({
   specializations: z.string().max(300),
   qualifications: z.string().max(500),
   bio: z.string().max(600),
+  // Member links only (checked in stepValid): printed on the member card.
+  address: z.string().trim().max(300, 'Keep the address under 300 characters'),
 })
 type Values = z.infer<typeof schema>
 
@@ -87,6 +89,8 @@ export default function RegisterPage() {
   const [joinYoga, setJoinYoga] = useState(false)
   const [planId, setPlanId] = useState('')
   const [planErr, setPlanErr] = useState<string | null>(null)
+  const [gender, setGender] = useState<'MALE' | 'FEMALE' | 'OTHER' | ''>('')
+  const [genderErr, setGenderErr] = useState(false)
   const plans = usePlans()
   const wantKind = joinGym && joinYoga ? 'GYM_YOGA' : joinYoga ? 'YOGA' : joinGym ? 'GYM' : null
   const planChoices = (plans.data ?? []).filter((p) => p.kind === wantKind)
@@ -110,6 +114,8 @@ export default function RegisterPage() {
         formData.health = { ...toPayload(HEALTH_QUESTIONS, health), consent: true }
         formData.plan_id = planId
         formData.joining_for = wantKind
+        formData.gender = gender
+        formData.address = v.address
       }
       const r = await callFunction<Reply<unknown>>('registration-submit', {
         body: {
@@ -138,7 +144,7 @@ export default function RegisterPage() {
           full_name: /^(member|trainer) invite$/i.test(setup.data.invite.intended_name.trim()) ? '' : setup.data.invite.intended_name,
           email: setup.data.invite.intended_email ?? '',
           phone: setup.data.invite.intended_phone?.replace(/^\+91/, '') ?? '',
-          date_of_birth: '', experience_years: '', specializations: '', qualifications: '', bio: '',
+          date_of_birth: '', experience_years: '', specializations: '', qualifications: '', bio: '', address: '',
         }
       : undefined,
   })
@@ -162,6 +168,11 @@ export default function RegisterPage() {
     if (step === 0) {
       ok = await trigger([...BASE_FIELDS])
       if (!getValues('date_of_birth')) { setError('date_of_birth', { message: 'Enter your date of birth' }); ok = false }
+      if (!trainer) {
+        setGenderErr(!gender)
+        if (!gender) ok = false
+        if (!(await trigger('address')) || !getValues('address').trim()) { setError('address', { message: 'Enter your address' }); ok = false }
+      }
     }
     const e = validate(signupQuestions(STEPS[step].id), health)
     setHealthErrors(e)
@@ -252,6 +263,28 @@ export default function RegisterPage() {
 
       <form onSubmit={(e) => { e.preventDefault(); next() }} className="flex flex-col gap-5" noValidate>
         {step === 0 && baseFields}
+        {step === 0 && (
+          <>
+            <fieldset>
+              <legend className="mb-2 text-sm text-muted-foreground">Gender</legend>
+              <div role="radiogroup" aria-label="Gender" aria-invalid={genderErr} className="flex gap-2">
+                {([['MALE', 'Male'], ['FEMALE', 'Female'], ['OTHER', 'Other']] as const).map(([v, l]) => (
+                  <button key={v} type="button" role="radio" aria-checked={gender === v} onClick={() => { setGender(v); setGenderErr(false) }}
+                    className="min-h-11 flex-1 rounded-full border text-sm font-semibold aria-checked:border-foreground aria-checked:bg-foreground aria-checked:text-background">
+                    {l}
+                  </button>
+                ))}
+              </div>
+              {genderErr && <p role="alert" className="mt-1.5 text-sm text-[var(--danger)]">Pick one</p>}
+            </fieldset>
+            <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+              Address
+              <textarea rows={3} maxLength={300} autoComplete="street-address" aria-invalid={!!formState.errors.address}
+                className="rounded-md border border-[var(--border-strong)] bg-background p-3 text-base text-foreground" {...register('address')} />
+              {formState.errors.address && <span role="alert" className="text-sm text-[var(--danger)]">{formState.errors.address.message}</span>}
+            </label>
+          </>
+        )}
         {step === 0 && (
           <fieldset className="flex flex-col gap-3">
             <legend className="mb-2 text-sm text-muted-foreground">Joining for</legend>

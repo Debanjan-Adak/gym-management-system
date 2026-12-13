@@ -106,6 +106,30 @@ export function useSetMemberDetails() {
   })
 }
 
+/** Gender and address (for the member card). Read straight from profiles: the owner and front desk may read them. */
+export function useGenderAddress(memberId: string | undefined) {
+  return useQuery({
+    queryKey: ['staff', 'gender-address', memberId],
+    enabled: !!memberId,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('profiles').select('gender, address').eq('id', memberId!).maybeSingle()
+      if (error) throw error
+      return data ?? { gender: null, address: null }
+    },
+  })
+}
+
+export function useSetGenderAddress() {
+  const refresh = useRefresh()
+  return useMutation({
+    mutationFn: async (v: { id: string; gender: string; address: string }) => {
+      const { error } = await supabase.rpc('staff_set_member_gender_address', { p_member: v.id, p_gender: v.gender, p_address: v.address })
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+}
+
 /** Shrinks a member's photo and uploads it to R2 under members/<member uuid>/; returns the key to save. */
 export async function uploadMemberPhoto(memberId: string, file: File) {
   return uploadImage('member', await resizeImage(file, 800), memberId)

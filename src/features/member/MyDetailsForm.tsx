@@ -6,6 +6,7 @@ import { formatDate } from '@/lib/format'
 import { deleteImage } from '@/lib/media'
 import { supabase } from '@/lib/supabase/client'
 import { todayIst } from '../owner/ist'
+import { GENDER_LABEL, GenderAddressFields } from '../staff/GenderAddressFields'
 import { MemberPhoto } from '../staff/MemberDetailsPanel'
 import { uploadMemberPhoto } from '../staff/members-api'
 import { actionError } from '../staff/staff-api'
@@ -20,7 +21,7 @@ export function MyDetailsForm({ name, email, phone }: { name: string | null; ema
     queryKey: ['member', userId, 'details'],
     enabled: !!userId,
     queryFn: async () => {
-      const { data, error } = await supabase.from('profiles').select('date_of_birth, avatar_path').eq('id', userId!).maybeSingle()
+      const { data, error } = await supabase.from('profiles').select('date_of_birth, avatar_path, gender, address').eq('id', userId!).maybeSingle()
       if (error) throw error
       return data
     },
@@ -34,6 +35,16 @@ export function MyDetailsForm({ name, email, phone }: { name: string | null; ema
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['member', userId, 'details'] }),
   })
+  const saveCard = useMutation({
+    mutationFn: async (v: { gender: string; address: string }) => {
+      const { error } = await supabase.rpc('set_my_gender_address', { p_gender: v.gender, p_address: v.address })
+      if (error) throw error
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['member', userId, 'details'] }),
+  })
+  const [editingCard, setEditingCard] = useState(false)
+  const [gender, setGender] = useState('')
+  const [address, setAddress] = useState('')
   const [editingDob, setEditingDob] = useState(false)
   const [dob, setDob] = useState('')
   const [photoError, setPhotoError] = useState<string | null>(null)
@@ -84,7 +95,39 @@ export function MyDetailsForm({ name, email, phone }: { name: string | null; ema
             </button>
           </dd>
         </div>
+        <div className="col-span-2 mt-3">
+          <dt className="text-xs text-muted-foreground">Gender and address</dt>
+          <dd className="mt-1">
+            <button
+              type="button"
+              onClick={() => { setGender(mine.data?.gender ?? ''); setAddress(mine.data?.address ?? ''); saveCard.reset(); setEditingCard(true) }}
+              className="-mx-2 inline-flex items-center gap-1.5 rounded-md px-2 text-left font-semibold underline decoration-dashed decoration-1 underline-offset-4 transition-colors duration-200 hover:bg-foreground/10"
+            >
+              {mine.data?.gender || mine.data?.address
+                ? [mine.data.gender && GENDER_LABEL[mine.data.gender], mine.data.address].filter(Boolean).join(' · ')
+                : 'Add gender and address'}
+              <PencilSimple size={14} aria-hidden="true" className="shrink-0 text-muted-foreground" />
+            </button>
+          </dd>
+        </div>
       </dl>
+
+      {editingCard && (
+        <form
+          className="mt-4 flex flex-col gap-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            saveCard.mutate({ gender, address }, { onSuccess: () => setEditingCard(false) })
+          }}
+        >
+          <GenderAddressFields gender={gender} address={address} onGender={setGender} onAddress={setAddress} />
+          <div className="flex gap-2">
+            <button type="submit" disabled={saveCard.isPending} className={primaryBtn}>{saveCard.isPending ? 'Saving…' : 'Save'}</button>
+            <button type="button" onClick={() => setEditingCard(false)} className="h-12 rounded-full border px-6 text-base font-medium hover:bg-foreground/10">Cancel</button>
+          </div>
+          {saveCard.isError && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(saveCard.error, 'Couldn’t save. Try again.')}</p>}
+        </form>
+      )}
 
       {editingDob && (
         <form

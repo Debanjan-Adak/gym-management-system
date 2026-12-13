@@ -2093,11 +2093,13 @@ export type Database = {
       }
       profiles: {
         Row: {
+          address: string | null
           avatar_path: string | null
           created_at: string
           date_of_birth: string | null
           email: string | null
           full_name: string | null
+          gender: string | null
           id: string
           phone: string | null
           share_transformation: boolean
@@ -2105,22 +2107,26 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          address?: string | null
           avatar_path?: string | null
           created_at?: string
           date_of_birth?: string | null
           email?: string | null
           full_name?: string | null
+          gender?: string | null
           id: string
           phone?: string | null
           share_transformation?: boolean
           updated_at?: string
         }
         Update: {
+          address?: string | null
           avatar_path?: string | null
           created_at?: string
           date_of_birth?: string | null
           email?: string | null
           full_name?: string | null
+          gender?: string | null
           id?: string
           phone?: string | null
           share_transformation?: boolean
@@ -3942,6 +3948,10 @@ export type Database = {
         Args: { p_avatar_path: string; p_date_of_birth: string }
         Returns: undefined
       }
+      set_my_gender_address: {
+        Args: { p_address: string; p_gender: string }
+        Returns: undefined
+      }
       set_post_media: {
         Args: { p_path: string; p_post_id: string }
         Returns: undefined
@@ -4094,6 +4104,10 @@ export type Database = {
           p_member: string
           p_phone?: string
         }
+        Returns: undefined
+      }
+      staff_set_member_gender_address: {
+        Args: { p_address: string; p_gender: string; p_member: string }
         Returns: undefined
       }
       staff_trainers: {
