@@ -9,11 +9,11 @@ import { supabase } from '@/lib/supabase/client'
 // the conversation lives until the page reloads or "New chat".
 
 type Period = '30d' | '90d' | '6m' | '1y'
-const PERIODS: { id: Period; label: string; prompt: string }[] = [
-  { id: '30d', label: 'Last 30 days', prompt: 'Analyse the last 30 days' },
-  { id: '90d', label: 'Last 90 days', prompt: 'Analyse the last 90 days' },
-  { id: '6m', label: 'Last 6 months', prompt: 'Analyse the last 6 months' },
-  { id: '1y', label: 'Last year', prompt: 'Analyse the last year' },
+const PERIODS: { id: Period; label: string; short: string; prompt: string }[] = [
+  { id: '30d', label: 'Last 30 days', short: '30d', prompt: 'Analyse the last 30 days' },
+  { id: '90d', label: 'Last 90 days', short: '90d', prompt: 'Analyse the last 90 days' },
+  { id: '6m', label: 'Last 6 months', short: '6m', prompt: 'Analyse the last 6 months' },
+  { id: '1y', label: 'Last year', short: '1y', prompt: 'Analyse the last year' },
 ]
 type Msg = { role: 'user' | 'assistant'; content: string }
 type Table = { id: string; title: string; columns: string[]; rows: (string | number | null)[][]; total: number }
@@ -29,9 +29,9 @@ function DataTables({ tables }: { tables: Table[] }) {
           {t.rows.length === 0 ? (
             <p className="px-3 py-3 text-sm text-muted-foreground">Nothing found</p>
           ) : (
-            <div className="max-h-72 overflow-auto">
+            <div className="overflow-x-auto">
               <table className="w-full text-left text-xs tabular-nums">
-                <thead className="sticky top-0 bg-background">
+                <thead className="bg-background">
                   <tr>{t.columns.map((c) => <th key={c} scope="col" className="whitespace-nowrap border-b px-3 py-2 font-semibold text-muted-foreground">{c}</th>)}</tr>
                 </thead>
                 <tbody>
@@ -165,7 +165,8 @@ export function MarkrChat() {
   const chips = (
     <div className="mb-3 flex flex-col gap-2">
       {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
-      <div role="radiogroup" aria-label="Period" className="flex flex-wrap gap-2">
+      {/* Idle: full labels, wrapping. In a conversation: one short row, so the answer keeps the room. */}
+      <div role="radiogroup" aria-label="Period" className={status === 'idle' ? 'flex flex-wrap gap-2' : 'grid grid-cols-4 gap-2'}>
         {PERIODS.map((x) => (
           <button
             key={x.id}
@@ -173,10 +174,11 @@ export function MarkrChat() {
             role="radio"
             aria-checked={period === x.id}
             disabled={busy}
+            aria-label={x.label}
             onClick={() => { setPeriod(x.id); void ask(x.prompt, x.id) }}
-            className="min-h-10 shrink-0 rounded-full border px-3.5 text-sm font-semibold transition-colors hover:bg-foreground/10 aria-checked:border-foreground aria-checked:bg-foreground aria-checked:text-background disabled:opacity-50"
+            className="min-h-11 shrink-0 rounded-full border px-3.5 text-sm font-semibold transition-colors hover:bg-foreground/10 aria-checked:border-foreground aria-checked:bg-foreground aria-checked:text-background disabled:opacity-50"
           >
-            {x.label}
+            {status === 'idle' ? x.label : x.short}
           </button>
         ))}
       </div>
