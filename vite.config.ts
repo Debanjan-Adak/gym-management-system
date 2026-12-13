@@ -14,7 +14,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'prompt',
-      includeAssets: ['favicon.svg'],
+      includeAssets: ['icons/transform-64.png', 'icons/transform-180.png'],
       manifest: {
         name: 'Gym Management',
         short_name: 'Gym',
@@ -25,7 +25,9 @@ export default defineConfig({
         theme_color: '#111111',
         background_color: '#ffffff',
         icons: [
-          { src: 'icons/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+          { src: 'icons/transform-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icons/transform-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'icons/transform-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {

@@ -8,7 +8,7 @@ import { GestureShell } from '@/components/shared/GestureShell'
 import { NotificationBell } from '@/components/shared/NotificationBell'
 import { SideNav, type NavItem } from '@/components/shared/SideNav'
 import { useAuth } from '@/features/auth/AuthProvider'
-import { gymLogoUrl, useGymProfile } from '@/features/public/api'
+import { APP_ICON, gymLogoUrl, useGymProfile } from '@/features/public/api'
 import { useNotifications } from '../member/api'
 
 // Phones: icon-only bottom bar. Each icon keeps an aria-label.
@@ -61,7 +61,7 @@ export default function OwnerLayout() {
 
   return (
     <GestureShell>
-      <SideNav brand={gym?.gym_name ?? 'Gym'} logoUrl={gymLogoUrl(gym)} items={railItems} more={railMore} onSignOut={signOut} />
+      <SideNav brand={gym?.gym_name ?? 'Gym'} logoUrl={gymLogoUrl(gym) ?? APP_ICON} items={railItems} more={railMore} onSignOut={signOut} />
       <div className="lg:pl-[72px]">
         <div className={`relative mx-auto min-h-dvh ${bell ? 'max-lg:[&>:first-child]:pr-14 max-lg:[&>*:has(>h1)]:pr-14' : ''} max-w-3xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 lg:max-w-7xl lg:px-12 lg:pb-16 lg:pt-10`}>
           <BackButton tabs={tabs} />
