@@ -5,7 +5,7 @@ import { FilterTabs } from '@/components/shared/FilterTabs'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useMyMemberCard } from '../api'
 import { CARD_H, CARD_W, drawCard, loadCardFonts, type CardData, type CardDesign } from './drawCard'
-import { canvasPng, shareOrDownload } from './share'
+import { canvasPng, shareOrDownload } from '@/lib/share'
 
 const DESIGNS: { id: CardDesign; label: string }[] = [
   { id: 'modern', label: 'Modern' },

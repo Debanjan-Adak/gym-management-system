@@ -1,7 +1,9 @@
-import { ArrowCounterClockwise, Sparkle, X } from '@phosphor-icons/react'
+import { ArrowCounterClockwise, FilePdf, Sparkle, X } from '@phosphor-icons/react'
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { ThinkingPromptInput, type ThinkingStatus, type ThinkingStep } from '@/components/ui/thinking-prompt-input'
+import { makePdf, plainText } from '@/lib/pdf'
+import { shareOrDownload } from '@/lib/share'
 import { supabase } from '@/lib/supabase/client'
 
 // markr. Intelligence for the owner: a floating button on every owner page opens a chat about the gym's own figures.
@@ -202,6 +204,25 @@ export function MarkrChat() {
   }
 
   const busy = status === 'thinking' || status === 'answering'
+
+  // The last answer as a PDF: the share sheet on phones (WhatsApp and the rest), a download elsewhere.
+  const [pdfBusy, setPdfBusy] = useState(false)
+  const sharePdf = async () => {
+    setPdfBusy(true)
+    try {
+      const label = PERIODS.find((x) => x.id === period)!.label
+      const blob = await makePdf('markr. Intelligence', `${prompt} · ${label}`, [
+        ...(answer.trim() ? [{ kind: 'text' as const, text: plainText(answer) }] : []),
+        ...tables.map((t) => ({ kind: 'table' as const, title: t.title, columns: t.columns, rows: t.rows })),
+      ])
+      const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
+      await shareOrDownload(blob, `markr-${day}.pdf`, { title: 'markr. Intelligence' })
+    } catch {
+      setError('Couldn’t make the PDF. Try again.')
+    } finally {
+      setPdfBusy(false)
+    }
+  }
   const chips = (
     <div className="mb-3 flex flex-col gap-2">
       {error && (
@@ -263,6 +284,11 @@ export function MarkrChat() {
               <span aria-hidden="true" className="absolute left-1/2 top-1.5 h-1 w-10 -translate-x-1/2 rounded-full bg-foreground/25 lg:hidden" />
               <Sparkle size={20} weight="fill" className="text-accent" aria-hidden="true" />
               <h2 className="min-w-0 flex-1 truncate text-lg font-black">markr. Intelligence</h2>
+              {status === 'done' && (answer.trim() || tables.length > 0) && (
+                <button type="button" onClick={() => void sharePdf()} disabled={pdfBusy} aria-label="Share as PDF" className="grid size-11 place-items-center rounded-full hover:bg-foreground/10 disabled:opacity-50">
+                  <FilePdf size={20} aria-hidden="true" />
+                </button>
+              )}
               {status !== 'idle' && (
                 <button type="button" onClick={reset} aria-label="New chat" className="grid size-11 place-items-center rounded-full hover:bg-foreground/10">
                   <ArrowCounterClockwise size={20} aria-hidden="true" />
