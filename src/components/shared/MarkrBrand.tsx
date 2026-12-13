@@ -1,7 +1,7 @@
-/** "markr." in the dot font, bold, in the markr colour. Size it with a text-* class. */
+/** "markr." in the same dot font and style as the figures (.dot-num), in the markr colour. Size it with a text-* class. */
 export function MarkrWord({ className = '' }: { className?: string }) {
   return (
-    <span className={`font-[family-name:var(--font-dot)] font-black leading-none text-[var(--markr)] [font-variation-settings:'ROND'_100] ${className}`}>
+    <span className={`dot-num !my-0 text-[var(--markr)] ${className}`}>
       markr.
     </span>
   )
