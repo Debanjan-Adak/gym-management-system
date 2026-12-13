@@ -1,7 +1,7 @@
 import { StatGridSkeleton } from '@/components/shared/Skeleton'
 import { ProfileFacts } from '@/features/staff/ProfileFacts'
 import { AddMemberButton } from '@/components/shared/AddMemberButton'
-import { ChatText, ClockCountdown, CurrencyInr, Notepad, QrCode, MagnifyingGlass, Megaphone, Plus, SignOut, SlidersHorizontal } from '@phosphor-icons/react'
+import { ChatText, ClockCountdown, CurrencyInr, Notepad, QrCode, MagnifyingGlass, Megaphone, Plus, Receipt, SignOut, SlidersHorizontal } from '@phosphor-icons/react'
 import { useDeferredValue, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { FilterTabs } from '@/components/shared/FilterTabs'
@@ -301,6 +301,7 @@ export function ReceptionMorePage() {
       <ul className="mb-6 flex flex-col gap-[var(--tile-gap)]">
         <li><RowLink to="/reception/payments" label="Payments" Icon={CurrencyInr} tone="--group-money" /></li>
         <li><RowLink to="/reception/dues" label="Dues" Icon={ClockCountdown} tone="--group-money" /></li>
+        <li><RowLink to="/reception/pay" label="My pay slip" Icon={Receipt} tone="--group-money" /></li>
       </ul>
       <h2 className="mb-2 text-lg font-extrabold">Messages</h2>
       <ul className="mb-6 flex flex-col gap-[var(--tile-gap)]">

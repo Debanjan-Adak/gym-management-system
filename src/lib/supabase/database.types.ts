@@ -3592,6 +3592,30 @@ export type Database = {
           subscription_status: Database["public"]["Enums"]["subscription_status"]
         }[]
       }
+      my_pay_slip: {
+        Args: { p_month: string }
+        Returns: {
+          absent_cut: number
+          absent_days: number
+          bad_day_cut: number
+          bad_days: number
+          cut_mode: string
+          cut_percent: number
+          day_pay: number
+          days_present: number
+          early_days: number
+          excused_days: number
+          flat_after_count: number
+          has_settings: boolean
+          late_days: number
+          monthly_salary: number
+          net_pay: number
+          short_days: number
+          total_cut: number
+          user_id: string
+          working_days: number
+        }[]
+      }
       my_posts: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3600,6 +3624,30 @@ export type Database = {
           post_type: Database["public"]["Enums"]["gym_post_type"]
           status: Database["public"]["Enums"]["post_status"]
           title: string
+        }[]
+      }
+      my_staff_days: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          bad_day: boolean
+          early_minutes: number
+          first_in: string
+          is_early: boolean
+          is_late: boolean
+          is_short: boolean
+          last_out: string
+          late_minutes: number
+          override_kind: string
+          override_note: string
+          required_minutes: number
+          scheduled: boolean
+          shift_end: string
+          shift_start: string
+          short_minutes: number
+          state: string
+          user_id: string
+          work_date: string
+          worked_minutes: number
         }[]
       }
       my_trainer: {

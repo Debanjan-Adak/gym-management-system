@@ -1,4 +1,4 @@
-import { ChatText, Barbell, Bell, CalendarBlank, ChatCircle, DotsThreeCircle, House, Megaphone, UsersThree } from '@phosphor-icons/react'
+import { ChatText, Barbell, Bell, CalendarBlank, ChatCircle, DotsThreeCircle, House, Megaphone, Receipt, UsersThree } from '@phosphor-icons/react'
 import { Outlet } from 'react-router'
 import { BackButton } from '@/components/shared/BackButton'
 import { BottomTabs, type Tab } from '@/components/shared/BottomTabs'
@@ -19,7 +19,7 @@ const tabs: Tab[] = [
   { to: '/trainer/more', label: 'More', Icon: DotsThreeCircle },
 ]
 const railItems: NavItem[] = tabs.slice(0, 4)
-const railMore: NavItem[] = [{ to: '/trainer/messages', label: 'Send messages', Icon: ChatText }, { to: '/trainer/chat', label: 'Chat', Icon: ChatCircle }, { to: '/trainer/community', label: 'Community', Icon: Megaphone }, { to: '/trainer/notifications', label: 'Notifications', Icon: Bell }, { to: '/trainer/more', label: 'Account', Icon: DotsThreeCircle }]
+const railMore: NavItem[] = [{ to: '/trainer/messages', label: 'Send messages', Icon: ChatText }, { to: '/trainer/chat', label: 'Chat', Icon: ChatCircle }, { to: '/trainer/community', label: 'Community', Icon: Megaphone }, { to: '/trainer/notifications', label: 'Notifications', Icon: Bell }, { to: '/trainer/pay', label: 'My pay slip', Icon: Receipt }, { to: '/trainer/more', label: 'Account', Icon: DotsThreeCircle }]
 
 export default function TrainerLayout() {
   const { signOut } = useAuth()

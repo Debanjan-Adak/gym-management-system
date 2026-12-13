@@ -1,4 +1,4 @@
-import { ChatText, Barbell, CalendarBlank, CaretDown, ChatCircle, Megaphone, Plus, SignOut } from '@phosphor-icons/react'
+import { ChatText, Barbell, CalendarBlank, CaretDown, ChatCircle, Megaphone, Plus, Receipt, SignOut } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { primaryBtn } from '@/components/shared/Field'
@@ -284,6 +284,7 @@ export function TrainerMore() {
         <li><RowLink to="/trainer/messages" label="Send messages to clients" Icon={ChatText} /></li>
         <li><RowLink to="/trainer/chat" label="Chat with clients" Icon={ChatCircle} /></li>
         <li><RowLink to="/trainer/community" label="Community" Icon={Megaphone} /></li>
+        <li><RowLink to="/trainer/pay" label="My pay slip" Icon={Receipt} /></li>
       </ul>
       <ChangePasswordForm />
       <button onClick={signOut} className={`${primaryBtn} mt-6 inline-flex w-full items-center justify-center gap-2`}>

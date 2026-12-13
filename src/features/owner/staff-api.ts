@@ -50,6 +50,23 @@ export function useStaffDays(userId: string | undefined, month: string) {
   })
 }
 
+// ---- The signed-in trainer or receptionist: their own pay slip (my_pay_slip / my_staff_days, caller only) ----
+
+export function useMyPaySlip(month: string) {
+  return useQuery({
+    queryKey: ['staff', 'my-pay', month],
+    queryFn: async () => {
+      const [slip, days] = await Promise.all([
+        supabase.rpc('my_pay_slip', { p_month: month }),
+        supabase.rpc('my_staff_days', { p_from: month, p_to: monthEnd(month) }),
+      ])
+      if (slip.error) throw slip.error
+      if (days.error) throw days.error
+      return { slip: slip.data[0] ?? null, days: days.data }
+    },
+  })
+}
+
 export function useShifts(userId: string | undefined) {
   return useQuery({
     queryKey: [...KEY, 'shifts', userId],

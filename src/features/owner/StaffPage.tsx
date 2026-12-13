@@ -18,17 +18,17 @@ import {
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 const roleName = (r: string) => r.charAt(0) + r.slice(1).toLowerCase()
-const hm = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}h${min % 60 ? ` ${min % 60}m` : ''}` : `${min}m`)
-const clock = (iso: string | null) =>
+export const hm = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}h${min % 60 ? ` ${min % 60}m` : ''}` : `${min}m`)
+export const clock = (iso: string | null) =>
   iso ? new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }) : '–'
-const clockOf = (t: string | null) => {
+export const clockOf = (t: string | null) => {
   if (!t) return '–'
   const [h, m] = t.split(':').map(Number)
   return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h >= 12 ? 'pm' : 'am'}`
 }
 
 /** Previous/next month buttons around the month name; never past this month. */
-function MonthSwitch({ month, onChange }: { month: string; onChange: (m: string) => void }) {
+export function MonthSwitch({ month, onChange }: { month: string; onChange: (m: string) => void }) {
   const current = monthOf()
   const btn = 'grid size-11 place-items-center rounded-full border hover:bg-foreground/10 disabled:opacity-30'
   return (
@@ -140,7 +140,7 @@ export function TeamPage() {
 
 // ---- One person --------------------------------------------------------------------------------------------------
 
-const STATE: Record<string, { label: (d: StaffDay) => string; tone: 'good' | 'warn' | 'neutral' }> = {
+export const STATE: Record<string, { label: (d: StaffDay) => string; tone: 'good' | 'warn' | 'neutral' }> = {
   DONE: { label: (d) => (d.bad_day ? 'Counted against' : 'On time'), tone: 'good' },
   INSIDE: { label: () => 'At work now', tone: 'good' },
   NO_EXIT: { label: () => 'No exit scan', tone: 'warn' },
@@ -150,7 +150,7 @@ const STATE: Record<string, { label: (d: StaffDay) => string; tone: 'good' | 'wa
   UPCOMING: { label: () => 'Not yet', tone: 'neutral' },
 }
 
-function dayProblems(d: StaffDay) {
+export function dayProblems(d: StaffDay) {
   return [
     d.is_late && `late ${hm(d.late_minutes)}`,
     d.is_early && `left ${hm(d.early_minutes)} early`,
