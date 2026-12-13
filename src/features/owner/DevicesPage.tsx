@@ -21,21 +21,13 @@ import {
   useDeviceMappings, useDevices, useDirectory, useMembers, useRegisterDevice, useRevokeMapping, useSetMapping, useStaff,
 } from './api'
 import { useCancelEnrollment, useDeviceSettings, useEnqueueMember, useEnrollmentQueue, useSetDeviceStatus, useSetEnforcement } from './devices-api'
+import { useNow } from '@/lib/useNow'
 
 type Device = NonNullable<ReturnType<typeof useDevices>['data']>[number]
 
 /** A reader sends a heartbeat every few minutes. Green means one arrived within WORKING_MIN, red means silence for over OFFLINE_MIN. */
 const WORKING_MIN = 5
 const OFFLINE_MIN = 30
-
-function useNow(everyMs = 30_000) {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), everyMs)
-    return () => clearInterval(t)
-  }, [everyMs])
-  return now
-}
 
 const span = (min: number) => (min < 1 ? 'a moment' : min < 60 ? `${min} min` : min < 1440 ? `${Math.round(min / 60)} h` : `${Math.round(min / 1440)} days`)
 
@@ -49,7 +41,7 @@ function doorHealth(d: Device, now: number): { level: LevelKey; word: string; li
 }
 
 function DoorTile({ d, lastTap, refused }: { d: Device; lastTap: string | null; refused: number | null }) {
-  const now = useNow()
+  const now = useNow(30_000)
   const { level, word, line: healthLine } = doorHealth(d, now)
   const line = healthLine ?? (lastTap ? `Last tap ${formatAgo(lastTap)}` : 'No taps today')
   const refusedText = refused === null ? '–' : String(refused)
@@ -201,7 +193,7 @@ const STATUS_LABEL: Record<string, string> = { ACTIVE: 'On', INACTIVE: 'Off', RE
 const HEALTH_DOT: Partial<Record<LevelKey, string>> = { low: 'bg-[var(--occ-low)]', mid: 'bg-[var(--occ-mid)]', full: 'bg-[var(--occ-full)]' }
 
 function ReaderRow({ d }: { d: Device }) {
-  const health = doorHealth(d, useNow())
+  const health = doorHealth(d, useNow(30_000))
   const setStatus = useSetDeviceStatus()
   const [asking, setAsking] = useState(false)
   const revoked = d.status === 'REVOKED'
