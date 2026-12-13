@@ -57,6 +57,36 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_prompts: {
+        Row: {
+          prompt: string
+          task: Database["public"]["Enums"]["ai_feature_type"]
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          prompt: string
+          task: Database["public"]["Enums"]["ai_feature_type"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          prompt?: string
+          task?: Database["public"]["Enums"]["ai_feature_type"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_prompts_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ai_reports: {
         Row: {
           created_at: string
