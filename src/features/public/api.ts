@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { isMediaKey, mediaUrl } from '@/lib/media'
 import { supabase } from '@/lib/supabase/client'
 
 // Public reads go through the Data API; RLS allows anon for exactly these rows.
@@ -9,6 +10,7 @@ export const APP_ICON = '/icons/transform-mark.png'
 
 export function gymLogoUrl(profile: { logo_path: string | null; updated_at: string } | null | undefined) {
   if (!profile?.logo_path) return null
+  if (isMediaKey(profile.logo_path)) return mediaUrl(profile.logo_path)
   const { data } = supabase.storage.from('gym-branding').getPublicUrl(profile.logo_path)
   return `${data.publicUrl}?v=${encodeURIComponent(profile.updated_at)}`
 }
@@ -17,7 +19,7 @@ export function gymLogoUrl(profile: { logo_path: string | null; updated_at: stri
 export function equipmentImageUrl(path: string | null | undefined) {
   if (!path) return null
   // Photos shipped with the app (public/equipment) are stored as a site path; uploads live in Storage.
-  if (path.startsWith('/')) return path
+  if (path.startsWith('/') || isMediaKey(path)) return mediaUrl(path)
   return supabase.storage.from('equipment-images').getPublicUrl(path).data.publicUrl
 }
 

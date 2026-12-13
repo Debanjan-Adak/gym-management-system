@@ -1,4 +1,5 @@
 import { ArrowDown, ArrowUp, Barbell, Warning, WhatsappLogo } from '@phosphor-icons/react'
+import { MarkrTile } from './MarkrAnalysis'
 import { AddMemberButton } from '@/components/shared/AddMemberButton'
 import { Spark } from '@/components/shared/TileCharts'
 import { useState, type ReactNode } from 'react'
@@ -9,7 +10,6 @@ import { Figure } from '@/components/shared/Figure'
 import { Avatar, ListCard, ListItem } from '@/components/shared/ListCard'
 import { StatTile, TILE, TILE_LABEL, TILE_LOADING, TILE_NOTE, TileFoot, TONE } from '@/components/shared/StatTile'
 import { QueryList } from '@/components/shared/QueryState'
-import { UnderConstruction } from '@/components/shared/UnderConstruction'
 import { useGymProfile } from '@/features/public/api'
 import { formatAgo, formatINR } from '@/lib/format'
 import { levelFill, LEVELS, occupancyLevel } from '@/lib/occupancy'
@@ -333,14 +333,7 @@ export default function OwnerDashboardPage() {
           <EndingTile />
           <BirthdaysTile />
 
-          <div
-            role="group"
-            aria-label="Analyze with AI, under construction"
-            className="col-span-2 flex min-h-24 flex-col items-start justify-center gap-2 rounded-[var(--radius-lg)] border bg-card p-4 lg:col-span-4 lg:p-5"
-          >
-            <p className="text-base font-extrabold">Analyze with markr. Intelligence</p>
-            <UnderConstruction />
-          </div>
+          <MarkrTile />
         </div>
       )}
 

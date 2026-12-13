@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useUserId } from '@/features/member/api'
+import { isMediaKey, mediaUrl, uploadImage } from '@/lib/media'
 import { supabase } from '@/lib/supabase/client'
 import { useRealtimeInvalidate } from '@/lib/supabase/realtime'
 import type { Database } from '@/lib/supabase/database.types'
@@ -30,7 +31,8 @@ export const STATUS_LABEL: Record<PostStatus, string> = {
   ARCHIVED: 'Removed',
 }
 
-const BUCKET = 'post-media'
+// Older photos are still in Supabase Storage; new ones are in R2 (src/lib/media.ts).
+const LEGACY_BUCKET = 'post-media'
 
 /** The feed the caller may see. list_posts has no media_path, so image paths come from gym_posts (same RLS). */
 export function useFeed() {
@@ -50,8 +52,10 @@ export function useFeed() {
       if (mediaError) throw mediaError
       const paths = media.map((m) => m.media_path).filter((p): p is string => !!p)
       const urls = new Map<string, string>()
-      if (paths.length > 0) {
-        const { data: signed } = await supabase.storage.from(BUCKET).createSignedUrls(paths, 3600)
+      for (const p of paths) if (isMediaKey(p)) urls.set(p, mediaUrl(p)!)
+      const legacy = paths.filter((p) => !isMediaKey(p))
+      if (legacy.length > 0) {
+        const { data: signed } = await supabase.storage.from(LEGACY_BUCKET).createSignedUrls(legacy, 3600)
         for (const s of signed ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl)
       }
       const byId = new Map(media.map((m) => [m.id, m.media_path ? urls.get(m.media_path) : undefined]))
@@ -130,9 +134,9 @@ export function useCreatePost() {
       if (error) throw error
       if (p.image) {
         const blob = await resizeImage(p.image)
-        const path = `${id}/${crypto.randomUUID()}.${blob.type === 'image/webp' ? 'webp' : 'jpg'}`
-        const { error: upError } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: blob.type })
-        if (upError) throw new Error('The post is live, but the photo did not upload.')
+        const path = await uploadImage('post', blob, id).catch(() => {
+          throw new Error('The post is live, but the photo did not upload.')
+        })
         const { error: setError } = await supabase.rpc('set_post_media', { p_post_id: id, p_path: path })
         if (setError) throw new Error('The post is live, but the photo did not attach.')
       }

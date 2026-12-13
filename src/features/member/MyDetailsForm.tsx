@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Field, primaryBtn } from '@/components/shared/Field'
 import { formatDate } from '@/lib/format'
+import { deleteImage } from '@/lib/media'
 import { supabase } from '@/lib/supabase/client'
 import { todayIst } from '../owner/ist'
 import { MemberPhoto } from '../staff/MemberDetailsPanel'
@@ -29,6 +30,7 @@ export function MyDetailsForm({ name, email, phone }: { name: string | null; ema
       const path = file ? await uploadMemberPhoto(userId!, file) : (mine.data?.avatar_path ?? null)
       const { error } = await supabase.rpc('set_my_details', { p_date_of_birth: (dob || null) as string, p_avatar_path: path as string })
       if (error) throw error
+      if (file) await deleteImage(mine.data?.avatar_path) // the replaced photo
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['member', userId, 'details'] }),
   })

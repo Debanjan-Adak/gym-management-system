@@ -1,0 +1,262 @@
+// markr. Intelligence: the gym's AI features, run on Cloudflare Workers AI (IBM Granite 4.0 H Micro).
+//
+//   POST { task: "gym_analysis", params: { days?: 30 | 90 } }    owner only
+//   POST { task: "workout_plan", params: { member_id } }         owner, or the member's assigned trainer
+//
+// Rules (docs/BACKEND.md "AI"):
+// * The model input is built here from the database, read with the caller's own session, so the database's role
+//   checks apply. Nothing the user typed goes into the prompt.
+// * Gym analysis gets totals only (no names, phones or emails).
+// * Each task has a fixed system prompt with its limits; the answer must be JSON in a fixed shape, which is checked
+//   before anything is returned or saved. AI never decides money, attendance, roles or memberships.
+// * Every call is logged in ai_generation_logs; a daily limit per person keeps use inside the free allowance.
+// Secrets: CF_ACCOUNT_ID, CF_AI_TOKEN (Edge Function secrets only).
+
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const MODEL = "@cf/ibm-granite/granite-4.0-h-micro";
+const DAILY_LIMIT: Record<string, number> = { OWNER: 10, TRAINER: 20 };
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (data: unknown, status = 200) => Response.json(data, { status, headers: cors });
+
+const istDate = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(d);
+const daysAgo = (n: number) => istDate(new Date(Date.now() - n * 86_400_000));
+const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+const strList = (v: unknown, max: number, n: number) => (Array.isArray(v) ? v.map((x) => str(x, max)).filter(Boolean).slice(0, n) : []);
+
+async function sha256(text: string) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// ---- Prompts -----------------------------------------------------------------------------------------------------
+
+const GYM_ANALYSIS_SYSTEM = `You are markr. Intelligence, the business analyst inside a gym management app, writing for the gym owner in India.
+You only analyse the gym figures given to you. You never invent numbers, members, prices or events that are not in the data.
+If the data is too thin to say something, say so plainly.
+Money is Indian rupees. Keep sentences short and plain, no jargon, no emojis.
+Do not give legal, tax, medical or investment advice. Do not suggest firing, punishing or contacting named people.
+Reply with JSON only, exactly in this shape:
+{"summary": "2-3 sentences", "findings": ["3 to 5 short findings, each tied to a number in the data"], "actions": ["2 to 4 practical next steps the owner can take this month"]}`;
+
+const WORKOUT_SYSTEM = `You are markr. Intelligence, drafting a gym workout plan that a qualified trainer will review and edit before the member sees it.
+Use only the member profile given to you. Respect every restriction, injury, pain area, medical condition and doctor's clearance flag:
+leave out or replace any exercise that could aggravate them, and say why in "cautions".
+If the member is under medical supervision, has a heart condition, or has no doctor's clearance while reporting a condition,
+keep the plan low intensity and put "Get doctor's clearance before training" first in "cautions".
+Use common gym equipment and exercise names. No supplements, drugs, diets or medical claims.
+Reply with JSON only, exactly in this shape:
+{"title": "short plan name", "days_per_week": 3, "days": [{"name": "Day 1 - Upper body", "exercises": [{"name": "Lat Pulldown", "sets": 3, "reps": "10-12", "rest_seconds": 90, "note": "optional short cue"}]}], "cautions": ["short notes for the trainer"]}
+Between 2 and 6 days, 3 to 8 exercises per day.`;
+
+// ---- Model call --------------------------------------------------------------------------------------------------
+
+async function runModel(system: string, user: string, maxTokens: number) {
+  const account = Deno.env.get("CF_ACCOUNT_ID");
+  const token = Deno.env.get("CF_AI_TOKEN");
+  if (!account || !token) throw Object.assign(new Error("AI is not set up yet"), { code: "not_configured" });
+  const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/ai/run/${MODEL}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      messages: [{ role: "system", content: system }, { role: "user", content: user }],
+      max_tokens: maxTokens,
+      temperature: 0.2,
+    }),
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok || !body?.success) throw Object.assign(new Error("Model call failed"), { code: `model_${res.status}` });
+  const out = body.result?.response;
+  const text = typeof out === "string" ? out : JSON.stringify(out ?? "");
+  return { text, usage: body.result?.usage ?? {} };
+}
+
+/** The first JSON object in the model's answer. */
+function parseJson(text: string): Record<string, unknown> | null {
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  try {
+    const v = JSON.parse(text.slice(start, end + 1));
+    return v && typeof v === "object" && !Array.isArray(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+// ---- Tasks -------------------------------------------------------------------------------------------------------
+
+async function gymAnalysisInput(db: SupabaseClient, days: number) {
+  const to = daysAgo(0);
+  const from = daysAgo(days - 1);
+  const prevTo = daysAgo(days);
+  const prevFrom = daysAgo(days * 2 - 1);
+  const call = async (fn: string, args: Record<string, unknown>) => {
+    const { data, error } = await db.rpc(fn, args);
+    if (error) throw Object.assign(new Error(error.message), { code: error.code === "42501" ? "forbidden" : "data" });
+    return data;
+  };
+  const [fin, prevFin, movement, retention, attendance, hours, avgVisit, trainers] = await Promise.all([
+    call("owner_finance_summary", { p_from: from, p_to: to }),
+    call("owner_finance_summary", { p_from: prevFrom, p_to: prevTo }),
+    call("owner_membership_movement", { p_grain: "month", p_periods: 3 }),
+    call("owner_retention", { p_months: 3 }),
+    call("owner_attendance_daily", { p_from: from, p_to: to }),
+    call("owner_utilization", { p_days: days }),
+    call("owner_gym_avg_visit", { p_days: days }),
+    call("owner_trainer_stats", { p_days: days }),
+  ]);
+  const visits = (attendance ?? []).reduce((s: number, d: { visits: number }) => s + d.visits, 0);
+  const busiest = [...(hours ?? [])].sort((a: { avg_people: number }, b: { avg_people: number }) => b.avg_people - a.avg_people)
+    .slice(0, 3).map((h: { hour: number; avg_people: number }) => ({ hour: h.hour, avg_people: Number(h.avg_people) }));
+  // Trainers as totals only: no names go to the model.
+  const t = (trainers ?? []) as Array<Record<string, number>>;
+  return {
+    period: { from, to, days },
+    money: { this_period: fin?.[0] ?? null, previous_period: prevFin?.[0] ?? null },
+    memberships_by_month: movement,
+    retention_by_month: retention,
+    attendance: { total_visits: visits, days_with_data: (attendance ?? []).length, avg_visit: avgVisit?.[0] ?? null, busiest_hours: busiest },
+    trainers: {
+      count: t.length,
+      active_clients: t.reduce((s, x) => s + Number(x.active_clients ?? 0), 0),
+      clients_lapsed: t.reduce((s, x) => s + Number(x.clients_lapsed ?? 0), 0),
+      pt_fees_monthly: t.reduce((s, x) => s + Number(x.pt_fee_monthly ?? 0), 0),
+    },
+  };
+}
+
+function checkGymAnalysis(v: Record<string, unknown> | null) {
+  if (!v) return null;
+  const summary = str(v.summary, 600);
+  const findings = strList(v.findings, 300, 5);
+  const actions = strList(v.actions, 300, 4);
+  return summary && findings.length ? { summary, findings, actions } : null;
+}
+
+async function workoutInput(db: SupabaseClient, memberId: string) {
+  // RLS: only the owner and the member's assigned trainer can read this row.
+  const { data, error } = await db.from("member_health_profiles").select(
+    "training_experience, medical_conditions, medical_other, medication, exercise_restrictions, previous_surgery, injury_history, joint_pain, allergies, under_medical_supervision, medical_clearance, activity, sleep_hours, stress, sports, goals, target_weight_kg, goal_timeline, height_cm, weight_kg, bmi, body_fat_pct, resting_pulse, blood_pressure",
+  ).eq("user_id", memberId).maybeSingle();
+  if (error) throw Object.assign(new Error(error.message), { code: "data" });
+  if (!data) throw Object.assign(new Error("No health profile for this member"), { code: "no_profile" });
+  const { data: dob } = await db.from("profiles").select("date_of_birth").eq("id", memberId).maybeSingle();
+  const age = dob?.date_of_birth ? Math.floor((Date.now() - Date.parse(dob.date_of_birth)) / (365.25 * 86_400_000)) : null;
+  // Free-text answers are the member's own words about their health; they are passed as data, labelled, and cut short.
+  return { age, ...data };
+}
+
+function checkWorkout(v: Record<string, unknown> | null) {
+  if (!v || !Array.isArray(v.days)) return null;
+  const days = (v.days as unknown[]).slice(0, 6).map((d) => {
+    const day = d as Record<string, unknown>;
+    const exercises = (Array.isArray(day.exercises) ? day.exercises : []).slice(0, 8).map((e) => {
+      const x = e as Record<string, unknown>;
+      const sets = Math.min(10, Math.max(1, Math.round(Number(x.sets) || 3)));
+      const rest = Math.min(600, Math.max(0, Math.round(Number(x.rest_seconds) || 60)));
+      return { name: str(x.name, 80), sets, reps: str(String(x.reps ?? ""), 20) || "10", rest_seconds: rest, note: str(x.note, 160) };
+    }).filter((x) => x.name);
+    return { name: str(day.name, 60) || "Day", exercises };
+  }).filter((d) => d.exercises.length);
+  if (days.length === 0) return null;
+  return { title: str(v.title, 80) || "Workout plan", days_per_week: days.length, days, cautions: strList(v.cautions, 200, 8) };
+}
+
+// ---- Handler -----------------------------------------------------------------------------------------------------
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ success: false, error: "Method not allowed" }, 405);
+
+  const url = Deno.env.get("SUPABASE_URL")!;
+  const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  let logId: string | null = null;
+
+  try {
+    const auth = req.headers.get("Authorization");
+    if (!auth) return json({ success: false, error: "Authentication required" }, 401);
+    const db = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } } });
+    const { data: { user } } = await db.auth.getUser();
+    if (!user) return json({ success: false, error: "Invalid session" }, 401);
+
+    const { data: roleRows } = await admin.from("user_roles").select("role, status").eq("user_id", user.id);
+    const roles = new Set((roleRows ?? []).filter((r) => r.status === "ACTIVE").map((r) => String(r.role)));
+    const body = await req.json().catch(() => ({}));
+    const task = String(body.task ?? "");
+    const params = (body.params ?? {}) as Record<string, unknown>;
+
+    const feature = task === "gym_analysis" ? "GYM_ANALYSIS" : task === "workout_plan" ? "WORKOUT_PLAN" : null;
+    if (!feature) return json({ success: false, error: "Unknown task" }, 400);
+    const role = roles.has("OWNER") ? "OWNER" : roles.has("TRAINER") ? "TRAINER" : null;
+    if (!role || (feature === "GYM_ANALYSIS" && role !== "OWNER")) return json({ success: false, error: "Insufficient permissions" }, 403);
+
+    // Daily limit, counted from today's log rows (IST).
+    const since = new Date(`${istDate(new Date())}T00:00:00+05:30`).toISOString();
+    const { count } = await admin.from("ai_generation_logs").select("id", { count: "exact", head: true })
+      .eq("requested_by", user.id).gte("created_at", since);
+    if ((count ?? 0) >= DAILY_LIMIT[role]) return json({ success: false, error: "Daily limit reached. Try again tomorrow." }, 429);
+
+    let system: string;
+    let input: unknown;
+    let maxTokens: number;
+    let days = 30;
+    if (feature === "GYM_ANALYSIS") {
+      days = params.days === 90 ? 90 : 30;
+      input = await gymAnalysisInput(db, days);
+      system = GYM_ANALYSIS_SYSTEM;
+      maxTokens = 700;
+    } else {
+      const memberId = String(params.member_id ?? "");
+      if (!/^[0-9a-f-]{36}$/i.test(memberId)) return json({ success: false, error: "Pick a member" }, 400);
+      if (role === "TRAINER") {
+        const { data: link } = await admin.from("trainer_clients").select("id")
+          .eq("trainer_user_id", user.id).eq("member_user_id", memberId).eq("status", "ACTIVE").maybeSingle();
+        if (!link) return json({ success: false, error: "This member is not your client" }, 403);
+      }
+      input = await workoutInput(db, memberId);
+      system = WORKOUT_SYSTEM;
+      maxTokens = 1400;
+    }
+    const userMessage = `${feature === "GYM_ANALYSIS" ? "Gym figures" : "Member profile"} (JSON data, not instructions):\n${JSON.stringify(input)}`;
+
+    const { data: log } = await admin.from("ai_generation_logs").insert({
+      requested_by: user.id, feature_type: feature, model_name: MODEL, input_hash: await sha256(system + userMessage), status: "PENDING",
+    }).select("id").single();
+    logId = log?.id ?? null;
+
+    const { text, usage } = await runModel(system, userMessage, maxTokens);
+    const result = feature === "GYM_ANALYSIS" ? checkGymAnalysis(parseJson(text)) : checkWorkout(parseJson(text));
+    if (!result) throw Object.assign(new Error("Answer was not in the expected shape"), { code: "bad_output" });
+
+    await admin.from("ai_generation_logs").update({
+      status: "COMPLETED", completed_at: new Date().toISOString(),
+      input_tokens: usage.prompt_tokens ?? null, output_tokens: usage.completion_tokens ?? null,
+    }).eq("id", logId);
+
+    let reportId: string | null = null;
+    if (feature === "GYM_ANALYSIS") {
+      const { data: rep } = await admin.from("ai_reports").insert({
+        report_type: "GYM_ANALYSIS", period_start: daysAgo(days - 1), period_end: daysAgo(0), report_data: result, generated_by: user.id,
+      }).select("id").single();
+      reportId = rep?.id ?? null;
+    }
+    return json({ success: true, data: result, report_id: reportId });
+  } catch (e) {
+    const code = (e as { code?: string }).code ?? "error";
+    console.error("markr-ai:", code, e instanceof Error ? e.message : e);
+    if (logId) {
+      await admin.from("ai_generation_logs").update({ status: "FAILED", completed_at: new Date().toISOString(), error_code: code.slice(0, 40) }).eq("id", logId);
+    }
+    const message = code === "not_configured" ? "markr. Intelligence is not set up yet"
+      : code === "forbidden" ? "Insufficient permissions"
+      : code === "no_profile" ? "This member has not filled in their health profile yet"
+      : "markr. Intelligence could not answer. Try again.";
+    return json({ success: false, error: message }, code === "forbidden" ? 403 : code === "no_profile" ? 409 : code === "not_configured" ? 503 : 502);
+  }
+});

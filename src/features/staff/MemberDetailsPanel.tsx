@@ -1,4 +1,5 @@
 import { Camera, PencilSimple, User } from '@phosphor-icons/react'
+import { deleteImage } from '@/lib/media'
 import { useState, type ReactNode } from 'react'
 import { RowTag } from '@/components/shared/ListCard'
 import { Field, primaryBtn } from '@/components/shared/Field'
@@ -43,6 +44,7 @@ function DetailsForm({ memberId, details, onDone, inSheet = false }: { memberId:
     try {
       const avatarPath = file ? await uploadMemberPhoto(memberId, file) : details.avatarPath
       await save.mutateAsync({ id: memberId, fullName: name.trim(), dob: dob || null, avatarPath, phone: normal })
+      if (file) await deleteImage(details.avatarPath) // the replaced photo
       onDone()
     } catch (e) {
       setError(actionError(e, "Couldn't save. Try again."))

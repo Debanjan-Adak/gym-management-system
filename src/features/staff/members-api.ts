@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { resizeImage } from '@/lib/image'
+import { isMediaKey, mediaUrl, uploadImage } from '@/lib/media'
 import { supabase } from '@/lib/supabase/client'
 import type { Database } from '@/lib/supabase/database.types'
 
@@ -104,13 +106,9 @@ export function useSetMemberDetails() {
   })
 }
 
-/** Upload a photo to member-photos/<member uuid>/<time>.<ext> and return the path. */
+/** Shrinks a member's photo and uploads it to R2 under members/<member uuid>/; returns the key to save. */
 export async function uploadMemberPhoto(memberId: string, file: File) {
-  const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'
-  const path = `${memberId}/${Date.now()}.${ext}`
-  const { error } = await supabase.storage.from('member-photos').upload(path, file, { contentType: file.type, upsert: false })
-  if (error) throw error
-  return path
+  return uploadImage('member', await resizeImage(file, 800), memberId)
 }
 
 /** A short-lived link to a private member photo. */
@@ -120,6 +118,8 @@ export function usePhotoUrl(path: string | null | undefined) {
     enabled: !!path,
     staleTime: 50 * 60 * 1000,
     queryFn: async () => {
+      if (isMediaKey(path)) return mediaUrl(path)!
+      // Photos saved before the move to R2.
       const { data, error } = await supabase.storage.from('member-photos').createSignedUrl(path!, 60 * 60)
       if (error) throw error
       return data.signedUrl
