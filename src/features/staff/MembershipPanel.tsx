@@ -1,5 +1,7 @@
 import { ListSkeleton } from '@/components/shared/Skeleton'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { supabase } from '@/lib/supabase/client'
 import { Link } from 'react-router'
 import { CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { AddAction } from '@/components/shared/ListToolbar'
@@ -98,6 +100,29 @@ function SellForm({ memberId, plansHref, onClose }: { memberId: string; plansHre
 
 type Sub = NonNullable<ReturnType<typeof useMemberSubscriptions>['data']>[number]
 
+const KIND: Record<string, string> = { GYM: 'Gym', YOGA: 'Yoga', GYM_YOGA: 'Gym + Yoga' }
+
+/** Free yoga classes on a gym plan: shown with − and + for the owner or front desk. */
+function YogaClasses({ sub }: { sub: Sub }) {
+  const qc = useQueryClient()
+  const adjust = useMutation({
+    mutationFn: async (delta: number) => {
+      const { error } = await supabase.rpc('staff_adjust_yoga_classes', { p_member: sub.member_user_id, p_delta: delta })
+      if (error) throw error
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['staff', 'subscriptions'] }),
+  })
+  const btn = 'grid size-11 place-items-center rounded-full border text-lg font-semibold hover:bg-foreground/10 disabled:opacity-40'
+  return (
+    <div className="flex items-center gap-3">
+      <span className="min-w-0 flex-1 text-sm">Free yoga classes left: <span className="font-semibold tabular-nums">{sub.yoga_classes_left}</span></span>
+      <button type="button" aria-label="Remove a yoga class" disabled={adjust.isPending || sub.yoga_classes_left <= 0} onClick={() => adjust.mutate(-1)} className={btn}>−</button>
+      <button type="button" aria-label="Add a yoga class" disabled={adjust.isPending} onClick={() => adjust.mutate(1)} className={btn}>+</button>
+      {adjust.isError && <span role="alert" className="text-sm text-[var(--danger)]">Couldn’t change</span>}
+    </div>
+  )
+}
+
 function SubRow({ sub, resumesOn }: { sub: Sub; resumesOn?: string }) {
   const freeze = useFreeze()
   const unfreeze = useUnfreeze()
@@ -107,7 +132,7 @@ function SubRow({ sub, resumesOn }: { sub: Sub; resumesOn?: string }) {
   const [reason, setReason] = useState('')
   const err = freeze.error ?? unfreeze.error ?? cancel.error
   const live = sub.status !== 'EXPIRED' && sub.status !== 'CANCELLED'
-  const meta = [`${dateOf(sub.start_date)} to ${dateOf(sub.end_date)}`, sub.status === 'FROZEN' && resumesOn ? `resumes ${dateOf(resumesOn)}` : null, sub.notes].filter(Boolean).join(' · ')
+  const meta = [KIND[sub.plan_kind] ?? sub.plan_kind, `${dateOf(sub.start_date)} to ${dateOf(sub.end_date)}`, sub.status === 'FROZEN' && resumesOn ? `resumes ${dateOf(resumesOn)}` : null, sub.notes].filter(Boolean).join(' · ')
 
   return (
     <CompactRow
@@ -131,8 +156,9 @@ function SubRow({ sub, resumesOn }: { sub: Sub; resumesOn?: string }) {
         </span>
       }
       below={
-        (mode || err) && (
+        (mode || err || (sub.status === 'ACTIVE' && sub.plan_kind === 'GYM')) && (
           <>
+            {sub.status === 'ACTIVE' && sub.plan_kind === 'GYM' && <YogaClasses sub={sub} />}
             {mode === 'freeze' && (
               <OpensHere>
                 <form

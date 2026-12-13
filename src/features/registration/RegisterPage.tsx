@@ -11,6 +11,8 @@ import { normalizeIndianPhone } from '@/lib/contact'
 import { callFunction } from '@/lib/supabase/functions'
 import { HealthFields } from '@/features/health/HealthFields'
 import { Declaration } from '@/features/health/HealthProfile'
+import { usePlans } from '@/features/public/api'
+import { formatINR } from '@/lib/format'
 import { emptyValues, signupQuestions, toPayload, validate, type FormValues, type SectionId } from '@/features/health/health-questions'
 
 type Reply<T> = { success: boolean; error?: string; data?: T }
@@ -79,6 +81,14 @@ export default function RegisterPage() {
   const [healthErrors, setHealthErrors] = useState<Record<string, string>>({})
   const [consent, setConsent] = useState(false)
   const [consentErr, setConsentErr] = useState(false)
+  // What they are joining for decides which plans they can pick (gym, yoga, or a gym + yoga plan).
+  const [joinGym, setJoinGym] = useState(true)
+  const [joinYoga, setJoinYoga] = useState(false)
+  const [planId, setPlanId] = useState('')
+  const [planErr, setPlanErr] = useState<string | null>(null)
+  const plans = usePlans()
+  const wantKind = joinGym && joinYoga ? 'GYM_YOGA' : joinYoga ? 'YOGA' : joinGym ? 'GYM' : null
+  const planChoices = (plans.data ?? []).filter((p) => p.kind === wantKind)
 
   const setup = useQuery({
     queryKey: ['register', token],
@@ -95,7 +105,11 @@ export default function RegisterPage() {
   const submit = useMutation({
     mutationFn: async (v: Values) => {
       const formData: Record<string, unknown> = v.date_of_birth ? { date_of_birth: v.date_of_birth } : {}
-      if (!trainer) formData.health = { ...toPayload(HEALTH_QUESTIONS, health), consent: true }
+      if (!trainer) {
+        formData.health = { ...toPayload(HEALTH_QUESTIONS, health), consent: true }
+        formData.plan_id = planId
+        formData.joining_for = wantKind
+      }
       const r = await callFunction<Reply<unknown>>('registration-submit', {
         body: {
           token, full_name: v.full_name, email: v.email, phone: normalizeIndianPhone(v.phone),
@@ -139,6 +153,11 @@ export default function RegisterPage() {
   /** Checks this step's answers; shows the errors and scrolls to the first one. */
   const stepValid = async () => {
     let ok = true
+    if (step === 0 && !trainer) {
+      const e = !wantKind ? 'Pick gym, yoga or both' : !planChoices.some((p) => p.id === planId) ? 'Pick a plan' : null
+      setPlanErr(e)
+      if (e) ok = false
+    }
     if (step === 0) {
       ok = await trigger([...BASE_FIELDS])
       if (!getValues('date_of_birth')) { setError('date_of_birth', { message: 'Enter your date of birth' }); ok = false }
@@ -232,6 +251,36 @@ export default function RegisterPage() {
 
       <form onSubmit={(e) => { e.preventDefault(); next() }} className="flex flex-col gap-5" noValidate>
         {step === 0 && baseFields}
+        {step === 0 && (
+          <fieldset className="flex flex-col gap-3">
+            <legend className="mb-2 text-sm text-muted-foreground">Joining for</legend>
+            <div className="flex gap-2">
+              {[{ on: joinGym, set: setJoinGym, label: 'Gym' }, { on: joinYoga, set: setJoinYoga, label: 'Yoga' }].map((x) => (
+                <button key={x.label} type="button" aria-pressed={x.on} onClick={() => { x.set(!x.on); setPlanId('') }}
+                  className="min-h-11 flex-1 rounded-full border text-sm font-semibold aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background">
+                  {x.label}
+                </button>
+              ))}
+            </div>
+            {wantKind && (
+              <div role="radiogroup" aria-label="Plan" aria-invalid={!!planErr} className="flex flex-col gap-2">
+                {plans.isPending ? <p className="text-sm text-muted-foreground">Loading plans…</p>
+                  : planChoices.length === 0 ? <p className="text-sm text-muted-foreground">No {wantKind === 'GYM_YOGA' ? 'gym + yoga' : wantKind.toLowerCase()} plans yet. Ask at the front desk.</p>
+                  : planChoices.map((p) => (
+                    <button key={p.id} type="button" role="radio" aria-checked={planId === p.id} onClick={() => { setPlanId(p.id); setPlanErr(null) }}
+                      className="flex min-h-14 items-center justify-between gap-3 rounded-[var(--radius-md)] border px-4 py-3 text-left aria-checked:border-foreground aria-checked:bg-foreground/10">
+                      <span>
+                        <span className="block font-semibold">{p.name}</span>
+                        <span className="block text-sm text-muted-foreground">{p.duration_days} days{p.free_yoga_classes ? ` · ${p.free_yoga_classes} free yoga classes` : ''}</span>
+                      </span>
+                      <span className="shrink-0 font-semibold tabular-nums">{formatINR(Number(p.price))}</span>
+                    </button>
+                  ))}
+              </div>
+            )}
+            {planErr && <p role="alert" className="text-sm text-[var(--danger)]">{planErr}</p>}
+          </fieldset>
+        )}
         <HealthFields
           idPrefix="reg"
           questions={signupQuestions(STEPS[step].id)}

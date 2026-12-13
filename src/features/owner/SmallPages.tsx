@@ -29,7 +29,7 @@ export function PlansPage() {
                 to={p.id}
                 title={p.name}
                 tag={p.is_active ? undefined : <RowTag>Inactive</RowTag>}
-                meta={formatDays(p.duration_days)}
+                meta={[{ GYM: 'Gym', YOGA: 'Yoga', GYM_YOGA: 'Gym + Yoga' }[p.kind] ?? p.kind, formatDays(p.duration_days), p.free_yoga_classes ? `${p.free_yoga_classes} free yoga` : null].filter(Boolean).join(' · ')}
                 value={<span className="whitespace-nowrap text-sm font-semibold tabular-nums">{formatINR(p.price)}</span>}
               />
             ))}

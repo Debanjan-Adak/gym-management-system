@@ -51,7 +51,7 @@ export function usePlans() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('membership_plans')
-        .select('id, name, description, duration_days, price')
+        .select('id, name, description, duration_days, price, kind, free_yoga_classes')
         .eq('is_active', true)
         .order('price')
       if (error) throw error

@@ -36,6 +36,9 @@ const REASON: Record<string, string> = {
   not_an_active_member_or_trainer: 'Person is not an active member or trainer',
   membership_expired: 'Membership expired, door stayed shut',
   membership_frozen: 'Membership frozen, door stayed shut',
+  yoga_weekends_only: 'Yoga plan: Saturday and Sunday only',
+  no_yoga_class_left: 'Sunday is yoga only and no free yoga class is left',
+  already_visited_today: 'Already came in today',
 }
 
 type Tab = 'expected' | 'sessions' | 'log'

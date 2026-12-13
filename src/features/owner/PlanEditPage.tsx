@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { SkeletonCard } from '@/components/shared/Skeleton'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { useNavigate, useParams } from 'react-router'
 import { z } from 'zod'
 import { CheckField, Field, primaryBtn, TextAreaField } from '@/components/shared/Field'
@@ -12,25 +12,53 @@ const schema = z.object({
   duration_days: z.number({ message: 'Enter the number of days' }).int('Use whole days').min(1, 'At least 1 day').max(3650, 'At most 3650 days'),
   price: z.number({ message: 'Enter a price' }).min(0, 'Price cannot be negative').max(1_000_000, 'Price is too high'),
   is_active: z.boolean(),
+  kind: z.enum(['GYM', 'YOGA', 'GYM_YOGA']),
+  free_yoga_classes: z.number({ message: 'Enter a number (0 for none)' }).int('Use whole classes').min(0, 'Cannot be negative').max(365, 'At most 365'),
+  carry_over_yoga: z.boolean(),
 })
+export const PLAN_KINDS = [
+  { id: 'GYM', label: 'Gym', days: 'Mon to Sat. Sunday only with a free yoga class.' },
+  { id: 'YOGA', label: 'Yoga', days: 'Saturday and Sunday only.' },
+  { id: 'GYM_YOGA', label: 'Gym + Yoga', days: 'Every day.' },
+] as const
 type Values = z.infer<typeof schema>
 
 function PlanForm({ id, initial }: { id?: string; initial: Values }) {
   const navigate = useNavigate()
   const save = useSavePlan(id)
-  const { register, handleSubmit, formState } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: initial })
+  const { register, handleSubmit, formState, control, setValue } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: initial })
+  const kind = useWatch({ control, name: 'kind' })
+  const chip = 'min-h-11 rounded-full border px-4 text-sm font-semibold aria-checked:border-foreground aria-checked:bg-foreground aria-checked:text-background'
 
   const onSubmit = (v: Values) =>
     save.mutate(
-      { name: v.name, description: v.description || null, duration_days: v.duration_days, price: v.price, is_active: v.is_active },
+      {
+        name: v.name, description: v.description || null, duration_days: v.duration_days, price: v.price, is_active: v.is_active,
+        kind: v.kind, free_yoga_classes: v.kind === 'GYM' ? v.free_yoga_classes : 0, carry_over_yoga: v.kind === 'GYM' && v.carry_over_yoga,
+      },
       { onSuccess: () => navigate('/owner/plans', { replace: true }) },
     )
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 lg:max-w-xl" noValidate>
+      <div className="flex flex-col gap-2">
+        <p id="kind-l" className="text-sm text-muted-foreground">Plan for</p>
+        <div role="radiogroup" aria-labelledby="kind-l" className="flex flex-wrap gap-2">
+          {PLAN_KINDS.map((k) => (
+            <button key={k.id} type="button" role="radio" aria-checked={kind === k.id} onClick={() => setValue('kind', k.id, { shouldDirty: true })} className={chip}>{k.label}</button>
+          ))}
+        </div>
+        <p className="text-sm">{PLAN_KINDS.find((k) => k.id === kind)?.days}</p>
+      </div>
       <Field label="Plan name" maxLength={80} error={formState.errors.name?.message} {...register('name')} />
       <Field label="Duration (days)" type="number" inputMode="numeric" error={formState.errors.duration_days?.message} {...register('duration_days', { valueAsNumber: true })} />
       <Field label="Price (₹)" type="number" inputMode="decimal" step="0.01" error={formState.errors.price?.message} {...register('price', { valueAsNumber: true })} />
+      {kind === 'GYM' && (
+        <>
+          <Field label="Free yoga classes (Sundays)" type="number" inputMode="numeric" min={0} error={formState.errors.free_yoga_classes?.message} {...register('free_yoga_classes', { valueAsNumber: true })} />
+          <CheckField label="Unused classes carry over to the member's next plan" {...register('carry_over_yoga')} />
+        </>
+      )}
       <TextAreaField label="Description (optional)" maxLength={500} error={formState.errors.description?.message} {...register('description')} />
       <CheckField label="Active: members can see and buy this plan" {...register('is_active')} />
       {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save the plan. Try again.</p>}
@@ -48,8 +76,11 @@ export default function PlanEditPage() {
   if (id && !plan.data) return <p>This plan isn't available.</p>
 
   const initial: Values = plan.data
-    ? { name: plan.data.name, description: plan.data.description ?? '', duration_days: plan.data.duration_days, price: Number(plan.data.price), is_active: plan.data.is_active }
-    : { name: '', description: '', duration_days: 30, price: 0, is_active: true }
+    ? {
+        name: plan.data.name, description: plan.data.description ?? '', duration_days: plan.data.duration_days, price: Number(plan.data.price), is_active: plan.data.is_active,
+        kind: plan.data.kind as Values['kind'], free_yoga_classes: plan.data.free_yoga_classes, carry_over_yoga: plan.data.carry_over_yoga,
+      }
+    : { name: '', description: '', duration_days: 30, price: 0, is_active: true, kind: 'GYM', free_yoga_classes: 0, carry_over_yoga: false }
 
   return (
     <>

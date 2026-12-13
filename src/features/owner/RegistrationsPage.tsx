@@ -3,8 +3,9 @@ import { ListCard, RowTag } from '@/components/shared/ListCard'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { QueryList } from '@/components/shared/QueryState'
 import { shortDate } from '@/lib/short'
+import { formatINR } from '@/lib/format'
 import {
-  useCreateAccount, useDecideRegistration, useLinkFingerprintNow, useRegistrationFingerprints, useRegistrations, useReservations,
+  useAllPlans, useCreateAccount, useDecideRegistration, useRecordSignupPayment, useLinkFingerprintNow, useRegistrationFingerprints, useRegistrations, useReservations,
 } from './api'
 
 const REVIEW: Record<string, string> = { PENDING_REVIEW: 'To review', APPROVED: 'Approved', REJECTED: 'Rejected' }
@@ -14,6 +15,45 @@ const FINGER: Record<string, string> = {
   ENROLLED: 'Finger saved, not linked', LINKED: 'Linked',
 }
 const btn = 'h-12 rounded-full px-5 text-sm font-semibold disabled:opacity-50'
+const METHODS = [['CASH', 'Cash'], ['UPI', 'UPI'], ['CARD', 'Card'], ['BANK_TRANSFER', 'Bank transfer']] as const
+const KIND: Record<string, string> = { GYM: 'Gym', YOGA: 'Yoga', GYM_YOGA: 'Gym + Yoga' }
+const chip = 'min-h-11 rounded-full border px-4 text-sm font-semibold aria-checked:border-foreground aria-checked:bg-foreground aria-checked:text-background'
+
+/** Approving a new member: confirm the plan they picked (or change it) and how they paid, then approve. */
+function ApproveMember({ r, onCancel }: { r: Row; onCancel: () => void }) {
+  const plans = useAllPlans()
+  const pay = useRecordSignupPayment()
+  const decide = useDecideRegistration()
+  const [planId, setPlanId] = useState<string>(r.chosen_plan ?? '')
+  const [method, setMethod] = useState<(typeof METHODS)[number][0] | ''>('')
+  const active = (plans.data ?? []).filter((p) => p.is_active)
+  const busy = pay.isPending || decide.isPending
+  const approve = () => {
+    if (!planId || !method) return
+    pay.mutate({ requestId: r.id, planId, method }, { onSuccess: () => decide.mutate({ id: r.id, decision: 'APPROVE' }) })
+  }
+  return (
+    <OpensHere><div className="mt-3 flex flex-col gap-3">
+      <div role="radiogroup" aria-label="Plan" className="flex flex-col gap-2">
+        {active.map((p) => (
+          <button key={p.id} type="button" role="radio" aria-checked={planId === p.id} onClick={() => setPlanId(p.id)}
+            className="flex min-h-12 items-center justify-between gap-3 rounded-[var(--radius-md)] border px-3 py-2 text-left text-sm aria-checked:border-foreground aria-checked:bg-foreground/10">
+            <span><span className="font-semibold">{p.name}</span> · {KIND[p.kind] ?? p.kind} · {p.duration_days} days{r.chosen_plan === p.id ? ' · their choice' : ''}</span>
+            <span className="shrink-0 font-semibold tabular-nums">{formatINR(Number(p.price))}</span>
+          </button>
+        ))}
+      </div>
+      <div role="radiogroup" aria-label="Paid by" className="flex flex-wrap gap-2">
+        {METHODS.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={method === v} onClick={() => setMethod(v)} className={chip}>{l}</button>)}
+      </div>
+      {(pay.isError || decide.isError) && <p role="alert" className="text-sm text-[var(--danger)]">{(pay.error ?? decide.error)?.message ?? 'Couldn’t approve. Try again.'}</p>}
+      <div className="flex gap-2">
+        <button type="button" disabled={!planId || !method || busy} onClick={approve} className={`${btn} flex-1 bg-accent text-accent-foreground`}>{busy ? 'Approving…' : 'Approve and record payment'}</button>
+        <button type="button" onClick={onCancel} className={`${btn} border`}>Cancel</button>
+      </div>
+    </div></OpensHere>
+  )
+}
 
 type Row = NonNullable<ReturnType<typeof useRegistrations>['data']>[number]
 
@@ -24,6 +64,7 @@ function RegistrationCard({ r, finger }: { r: Row; finger?: Finger }) {
   const createAccount = useCreateAccount()
   const link = useLinkFingerprintNow()
   const [rejecting, setRejecting] = useState(false)
+  const [approving, setApproving] = useState(false)
   const [reason, setReason] = useState('')
   const status = [
     finger && (FINGER[finger.status] ?? finger.status),
@@ -42,9 +83,10 @@ function RegistrationCard({ r, finger }: { r: Row; finger?: Finger }) {
       <p className="mt-0.5 truncate text-xs text-[var(--text-faint)]">{r.email ?? 'No email'} · {shortDate(r.submitted_at)}</p>
       {status && <p className="mt-0.5 text-xs text-muted-foreground">{status}</p>}
 
-      {r.status === 'PENDING_REVIEW' && !rejecting && (
+      {approving && <ApproveMember r={r} onCancel={() => setApproving(false)} />}
+      {r.status === 'PENDING_REVIEW' && !rejecting && !approving && (
         <div className="mt-3 flex gap-2">
-          <button type="button" disabled={decide.isPending} onClick={() => decide.mutate({ id: r.id, decision: 'APPROVE' })} className={`${btn} flex-1 bg-accent text-accent-foreground`}>
+          <button type="button" disabled={decide.isPending} onClick={() => (r.registration_type === 'MEMBER' ? setApproving(true) : decide.mutate({ id: r.id, decision: 'APPROVE' }))} className={`${btn} flex-1 bg-accent text-accent-foreground`}>
             Approve
           </button>
           <button type="button" onClick={() => setRejecting(true)} className={`${btn} flex-1 border`}>Reject</button>

@@ -22,7 +22,7 @@ export function useMySubscriptions() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('subscriptions')
-        .select('id, plan_name_snapshot, duration_days_snapshot, final_amount, price_at_purchase, discount_amount, start_date, end_date, status, created_at')
+        .select('id, plan_name_snapshot, duration_days_snapshot, final_amount, price_at_purchase, discount_amount, start_date, end_date, status, created_at, plan_kind, yoga_classes_left')
         .eq('member_user_id', userId)
         .order('created_at', { ascending: false })
         .limit(10)

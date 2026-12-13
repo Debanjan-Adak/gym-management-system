@@ -20,7 +20,7 @@ export function useMemberSubscriptions(memberId: string | undefined) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('subscriptions')
-        .select('id, plan_name_snapshot, status, start_date, end_date, final_amount, notes, created_at')
+        .select('id, member_user_id, plan_name_snapshot, status, start_date, end_date, final_amount, notes, created_at, plan_kind, yoga_classes_left')
         .eq('member_user_id', memberId!)
         .order('start_date', { ascending: false })
       if (error) throw error

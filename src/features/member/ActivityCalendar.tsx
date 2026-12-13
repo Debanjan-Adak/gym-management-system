@@ -5,13 +5,14 @@ import { FILLED, StatTile } from '@/components/shared/StatTile'
 import { formatDuration } from '@/lib/format'
 import { isoWeekday, useClosedWeekdays } from '@/features/public/api'
 import { useClosures } from '@/features/owner/closures-api'
-import { useMyVisitTimes } from './api'
+import { useMySubscriptions, useMyVisitTimes } from './api'
 import { timeRange, todayIST } from './dates'
 
 // A year of gym visits laid out like GitHub's contribution graph: one column per week (Sunday on top), a day in
 // the gym is solid orange (one visit a day is allowed). Tapping a day shows its visit underneath.
 // Days are IST calendar days. A streak is consecutive days with a visit; today does not break it until the day is over,
-// and days the gym is closed (weekly closed days, holidays) never break it.
+// and days the member was not due in never break it: the gym's closed days and holidays, Sundays on a gym plan
+// (yoga only), and Monday to Friday on a yoga plan.
 
 const WEEKS = 53
 const istDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' })
@@ -46,7 +47,13 @@ export function streaks(days: Set<string>, today: string, closed: (d: string) =>
 function useClosedDay(from: string, to: string) {
   const weekly = useClosedWeekdays()
   const holidays = useClosures(from, to).data
-  return (d: string) => weekly.has(isoWeekday(d)) || !!holidays?.has(d)
+  const subs = useMySubscriptions().data
+  return (d: string) => {
+    const w = isoWeekday(d)
+    if (weekly.has(w) || holidays?.has(d)) return true
+    const kind = subs?.find((s) => s.status !== 'CANCELLED' && s.start_date <= d && d <= s.end_date)?.plan_kind
+    return (kind === 'GYM' && w === 7) || (kind === 'YOGA' && w <= 5)
+  }
 }
 
 /** Home tile: the current streak, opening Attendance where the calendar is. */
@@ -172,7 +179,7 @@ export function ActivityCalendar() {
                       data-day={d}
                       tabIndex={d === focusable ? 0 : -1}
                       aria-pressed={d === picked}
-                      aria-label={`${longDay(d)}: ${shut ? 'gym closed' : min === undefined ? 'no visit' : plural(byDay.get(d)!.length, 'visit')}`}
+                      aria-label={`${longDay(d)}: ${shut ? 'day off' : min === undefined ? 'no visit' : plural(byDay.get(d)!.length, 'visit')}`}
                       onClick={() => setPicked(d === picked ? null : d)}
                       onKeyDown={(e) => onKey(e, d)}
                       className={`aspect-square min-h-0 min-w-0 rounded-[2px] outline-offset-1 focus-visible:outline-2 focus-visible:outline-foreground ${d === picked ? 'outline outline-2 outline-foreground' : 'shadow-[inset_0_0_0_1px_rgb(0_0_0/0.06)]'}`}
@@ -185,7 +192,7 @@ export function ActivityCalendar() {
             </div>
             <p className="mt-2 flex items-center gap-4 text-xs text-muted-foreground" aria-hidden="true">
               <span className="flex items-center gap-1.5"><span className="size-3 rounded-[2px] bg-[var(--visit)]" />Visited</span>
-              <span className="flex items-center gap-1.5"><span className="size-3 rounded-[2px] shadow-[inset_0_0_0_1px_var(--border)]" />Gym closed</span>
+              <span className="flex items-center gap-1.5"><span className="size-3 rounded-[2px] shadow-[inset_0_0_0_1px_var(--border)]" />Day off</span>
             </p>
           </div>
 
@@ -194,7 +201,7 @@ export function ActivityCalendar() {
               <div className="mt-3 rounded-[var(--radius-md)] bg-[var(--surface-2)] p-3">
                 <p className="font-semibold">{longDay(picked)}</p>
                 {visits.length === 0 ? (
-                  <p className="mt-1 text-sm text-muted-foreground">{closed(picked) ? 'The gym was closed' : 'No visit'}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{closed(picked) ? 'Day off' : 'No visit'}</p>
                 ) : (
                   <>
                     <ul className="mt-1 divide-y divide-dashed divide-border text-sm tabular-nums">

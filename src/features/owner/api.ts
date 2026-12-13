@@ -122,13 +122,23 @@ export function usePayments() {
   })
 }
 
+/** At approval: the plan the new member pays for and how. Becomes their active membership once the account exists. */
+export function useRecordSignupPayment() {
+  return useMutation({
+    mutationFn: async (v: { requestId: string; planId: string; method: Database['public']['Enums']['payment_method'] }) => {
+      const { error } = await supabase.rpc('staff_record_registration_payment', { p_request: v.requestId, p_plan: v.planId, p_method: v.method })
+      if (error) throw error
+    },
+  })
+}
+
 export function useRegistrations() {
   return useQuery({
     queryKey: ['owner', 'registrations'],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('registration_requests')
-        .select('id, invitation_id, registration_type, full_name, email, status, provisioning_status, rejection_reason, submitted_at')
+        .select('id, invitation_id, registration_type, full_name, email, status, provisioning_status, rejection_reason, submitted_at, chosen_plan:form_data->>plan_id')
         .order('submitted_at', { ascending: false })
         .limit(100)
       if (error) throw error
@@ -156,7 +166,7 @@ export function useAllPlans() {
   return useQuery({
     queryKey: ['owner', 'plans'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('membership_plans').select('id, name, duration_days, price, is_active').order('price')
+      const { data, error } = await supabase.from('membership_plans').select('id, name, duration_days, price, is_active, kind, free_yoga_classes').order('price')
       if (error) throw error
       return data
     },
@@ -235,7 +245,7 @@ export function usePlan(id: string | undefined) {
     queryKey: ['owner', 'plan', id],
     enabled: !!id,
     queryFn: async () => {
-      const { data, error } = await supabase.from('membership_plans').select('id, name, description, duration_days, price, is_active').eq('id', id!).maybeSingle()
+      const { data, error } = await supabase.from('membership_plans').select('id, name, description, duration_days, price, is_active, kind, free_yoga_classes, carry_over_yoga').eq('id', id!).maybeSingle()
       if (error) throw error
       return data
     },

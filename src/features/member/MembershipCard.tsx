@@ -55,6 +55,9 @@ export function MembershipCard() {
     : sub.status === 'EXPIRED' ? `Ended ${day(sub.end_date)}, renew at the front desk`
     : sub.status === 'PENDING_PAYMENT' ? 'Pay at the front desk to start'
     : `Ended ${day(sub.end_date)}`
+  // Gym plans: free yoga classes for Sundays; yoga plans say which days they cover.
+  const extra = sub.plan_kind === 'GYM' && sub.yoga_classes_left > 0 ? ` · ${sub.yoga_classes_left} free yoga ${sub.yoga_classes_left === 1 ? 'class' : 'classes'}`
+    : sub.plan_kind === 'YOGA' ? ' · Sat and Sun' : ''
 
   return (
     <section className="tile flex flex-col rounded-[var(--radius-lg)] bg-tile-paper p-4 text-tile-paper-fg lg:p-5">
@@ -74,7 +77,7 @@ export function MembershipCard() {
         </div>
       )}
       <TileFoot>
-        <p className="text-xs opacity-80 lg:text-sm">{foot}</p>
+        <p className="text-xs opacity-80 lg:text-sm">{foot}{counting ? extra : ''}</p>
       </TileFoot>
     </section>
   )
