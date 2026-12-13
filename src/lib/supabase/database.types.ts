@@ -1687,35 +1687,44 @@ export type Database = {
       }
       membership_plans: {
         Row: {
+          carry_over_yoga: boolean
           created_at: string
           created_by: string | null
           description: string | null
           duration_days: number
+          free_yoga_classes: number
           id: string
           is_active: boolean
+          kind: string
           name: string
           price: number
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          carry_over_yoga?: boolean
           created_at?: string
           created_by?: string | null
           description?: string | null
           duration_days: number
+          free_yoga_classes?: number
           id?: string
           is_active?: boolean
+          kind?: string
           name: string
           price: number
           updated_at?: string
         }
         Update: {
+          carry_over_yoga?: boolean
           created_at?: string
           created_by?: string | null
           description?: string | null
           duration_days?: number
+          free_yoga_classes?: number
           id?: string
           is_active?: boolean
+          kind?: string
           name?: string
           price?: number
           updated_at?: string
@@ -2168,6 +2177,66 @@ export type Database = {
         }
         Relationships: []
       }
+      registration_payments: {
+        Row: {
+          payment_method: Database["public"]["Enums"]["payment_method"]
+          plan_id: string
+          recorded_at: string
+          recorded_by: string
+          reference: string | null
+          request_id: string
+          subscription_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          payment_method: Database["public"]["Enums"]["payment_method"]
+          plan_id: string
+          recorded_at?: string
+          recorded_by: string
+          reference?: string | null
+          request_id: string
+          subscription_id?: string | null
+        }
+        Update: {
+          payment_method?: Database["public"]["Enums"]["payment_method"]
+          plan_id?: string
+          recorded_at?: string
+          recorded_by?: string
+          reference?: string | null
+          request_id?: string
+          subscription_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "registration_payments_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "membership_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "registration_payments_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "registration_payments_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: true
+            referencedRelation: "registration_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "registration_payments_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       registration_requests: {
         Row: {
           auth_user_id: string | null
@@ -2515,6 +2584,7 @@ export type Database = {
       }
       subscriptions: {
         Row: {
+          carry_over_yoga: boolean
           created_at: string
           created_by: string | null
           discount_amount: number
@@ -2525,14 +2595,17 @@ export type Database = {
           member_user_id: string
           notes: string | null
           plan_id: string
+          plan_kind: string
           plan_name_snapshot: string
           price_at_purchase: number
           start_date: string
           status: Database["public"]["Enums"]["subscription_status"]
           updated_at: string
+          yoga_classes_left: number
         }
         ComputedFields: never
         Insert: {
+          carry_over_yoga?: boolean
           created_at?: string
           created_by?: string | null
           discount_amount?: number
@@ -2543,13 +2616,16 @@ export type Database = {
           member_user_id: string
           notes?: string | null
           plan_id: string
+          plan_kind?: string
           plan_name_snapshot: string
           price_at_purchase: number
           start_date: string
           status?: Database["public"]["Enums"]["subscription_status"]
           updated_at?: string
+          yoga_classes_left?: number
         }
         Update: {
+          carry_over_yoga?: boolean
           created_at?: string
           created_by?: string | null
           discount_amount?: number
@@ -2560,11 +2636,13 @@ export type Database = {
           member_user_id?: string
           notes?: string | null
           plan_id?: string
+          plan_kind?: string
           plan_name_snapshot?: string
           price_at_purchase?: number
           start_date?: string
           status?: Database["public"]["Enums"]["subscription_status"]
           updated_at?: string
+          yoga_classes_left?: number
         }
         Relationships: [
           {
@@ -3131,6 +3209,62 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "trainer_clients"
             referencedColumns: ["id", "trainer_user_id", "member_user_id"]
+          },
+        ]
+      }
+      yoga_class_events: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          delta: number
+          id: string
+          member_user_id: string
+          note: string | null
+          reason: string
+          subscription_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          delta: number
+          id?: string
+          member_user_id: string
+          note?: string | null
+          reason: string
+          subscription_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          delta?: number
+          id?: string
+          member_user_id?: string
+          note?: string | null
+          reason?: string
+          subscription_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "yoga_class_events_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "yoga_class_events_member_user_id_fkey"
+            columns: ["member_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "yoga_class_events_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -3817,6 +3951,10 @@ export type Database = {
         Args: { p_percent: number; p_trainer_id: string }
         Returns: undefined
       }
+      staff_adjust_yoga_classes: {
+        Args: { p_delta: number; p_member: string; p_note?: string }
+        Returns: number
+      }
       staff_assign_trainer: {
         Args: {
           p_member_id: string
@@ -3924,6 +4062,15 @@ export type Database = {
           sub_status: Database["public"]["Enums"]["subscription_status"]
           user_id: string
         }[]
+      }
+      staff_record_registration_payment: {
+        Args: {
+          p_method: Database["public"]["Enums"]["payment_method"]
+          p_plan: string
+          p_reference?: string
+          p_request: string
+        }
+        Returns: undefined
       }
       staff_renewals_due: {
         Args: { p_days?: number }
