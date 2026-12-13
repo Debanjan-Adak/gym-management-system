@@ -318,6 +318,16 @@ Paths are from the project root. Frontend files are all under `src/`; backend fi
 - Approving does not create the account by itself: that is a second button on purpose.
 - The server functions that approve, reject and create accounts were written earlier and have not been through the safety review the spec asks for.
 
+## Client changes, 13 Dec 2026
+
+- **markr. branding**: the markr. wordmark (`public/icons/markr/markr-wordmark.png`, cut out of `image.png`) sits at the top right of every signed-in screen.
+- **Invitations**: when a link turns from Waiting to Used, the row shows **Approve <name>**. It opens the approval page. The list refreshes by itself when a sign-up comes in.
+- **One-screen approval** (`/owner/registrations/:id`, `/reception/registrations/:id`): their details (with gender and address), approve with plan and payment or reject, then fingerprint and account status, then the welcome card. Only the owner can approve trainers.
+- **Gender and address**: asked on the member sign-up form. They are copied to the profile when the account is made (trigger `copy_registration_gender_address_after_link`). The member edits them on Profile; owner and front desk edit them in Edit details (`set_my_gender_address`, `staff_set_member_gender_address`).
+- **Welcome member card**: shows name, gender, registered on, plan, validity, address, the gym logo and the markr. wordmark. **Send on WhatsApp** opens the phone's share sheet with the picture and a welcome text. On a PC it downloads the picture and opens the member's WhatsApp chat with the text. It is on the approval page and behind **Welcome card** on a member's page.
+- **Pay slip** (`/reception/pay`, `/trainer/pay`): shows a trainer's or receptionist's own month, with the same figures as the owner's Team page and a day list, plus **Download PDF**. `my_pay_slip` and `my_staff_days` only ever answer for the signed-in person.
+- **markr. chat PDF**: the PDF button in the chat header turns the last answer (summary and record tables) into a PDF. The footer says "Generated using markr. Intelligence". Phones share it; PCs download it.
+
 ## Hardware device API (fingerprint entry device)
 
 **The flow:** fingerprint reader, then an ESP32, which sends one HTTPS request per tap with the person's ID on the device. The **first tap is their IN, the next tap is their OUT**; the server works that out, so the device never has to say which. No fingerprint data is sent or stored.
