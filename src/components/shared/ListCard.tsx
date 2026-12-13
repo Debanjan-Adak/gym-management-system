@@ -203,29 +203,38 @@ const STRIP_TONE = [
   'bg-tile-paper text-tile-paper-fg',
 ]
 
-export function StatStrip({ items: raw, loading = false }: { items: { label: string; value: ReactNode; loading?: boolean }[]; loading?: boolean }) {
+export function StatStrip({ items: raw, loading = false, uniform = false }: { items: { label: string; value: ReactNode; loading?: boolean }[]; loading?: boolean; uniform?: boolean }) {
   // Summaries round durations to whole hours ("2 hr 43 min" -> "3 hr"), so they fit at full size next to counts.
   const items = raw.map((it) => ({ ...it, value: roundHours(it.value) }))
   const narrow = items.flatMap((it, i) => (dotEm(it.value) > 3 ? [] : [i]))
   const lastOddNarrow = narrow.length % 2 ? narrow[narrow.length - 1] : -1
+  // uniform: every figure at the size of the one that needs the smallest, so the strip reads as one row of numbers.
+  // Sized against the strip's width (the strip is the container): a tile's text width is its share of the row minus
+  // padding (p-4 on phones, p-5 on PC), and each value must fit its own tile.
+  const wide = (i: number) => dotEm(items[i].value) > 3 || i === lastOddNarrow
+  const cols = Math.min(items.length, 4)
+  const em = (i: number) => (dotEm(items[i].value) / 0.98).toFixed(3)
+  const fitSm = `min(var(--strip-cap), ${items.map((_, i) => `calc((${wide(i) ? '100cqi - 2rem' : '(100cqi - var(--tile-gap)) / 2 - 2rem'}) / ${em(i)})`).join(', ')})`
+  const fitLg = `min(var(--strip-cap), ${items.map((_, i) => `calc(((100cqi - ${cols - 1} * var(--tile-gap)) / ${cols} - 2.5rem) / ${em(i)})`).join(', ')})`
+  const sizeOf = (i: number) => (uniform ? {} : { fontSize: fitSize(items[i].value) })
   return (
     // Summary strips, one tile per number. The first two are the main figures (green, then orange); the rest are
     // white sub tiles. Owner rule: green, orange and white only.
     // A bento grid, not a wrapping row: every tile the same width and height (2 across on phones, up to 4 on PC),
     // so an odd tile out keeps its size instead of stretching across the row.
-    <dl className="mb-4 grid grid-flow-dense grid-cols-2 gap-[var(--tile-gap)] [--strip-cap:3.5rem] lg:[--strip-cap:4.5rem] lg:grid-cols-[repeat(var(--strip-cols),minmax(0,1fr))]" style={{ '--strip-cols': Math.min(items.length, 4) } as CSSProperties}>
+    <dl style={uniform ? ({ '--fit-sm': fitSm, '--fit-lg': fitLg, '--strip-cols': cols } as CSSProperties) : ({ '--strip-cols': cols } as CSSProperties)} className={`${uniform ? '@container' : ''} mb-4 grid grid-flow-dense grid-cols-2 gap-[var(--tile-gap)] [--strip-cap:3.5rem] lg:[--strip-cap:4.5rem] lg:grid-cols-[repeat(var(--strip-cols),minmax(0,1fr))]`}>
       {items.map((it, i) => (
         // A wide value (an amount like "₹12,500") gets a double-width tile on phones, so it stays the size of the counts.
         // An odd narrow tile left over takes the whole row too, so no row has a hole.
         // Loading (the whole strip or one tile): the Overview's tile skeleton, the tile in its colour with one sweep, never a dash.
-        <div key={it.label} aria-busy={loading || it.loading || undefined} className={`${loading || it.loading ? TILE_LOADING : ''} strip-tile @container flex h-32 min-w-0 flex-col rounded-[var(--radius-lg)] p-4 lg:h-40 lg:p-5 ${dotEm(it.value) > 3 || i === lastOddNarrow ? 'col-span-2 lg:col-span-1' : ''} ${STRIP_TONE[Math.min(i, 2)]}`}>
+        <div key={it.label} aria-busy={loading || it.loading || undefined} className={`${loading || it.loading ? TILE_LOADING : ''} strip-tile ${uniform ? '' : '@container'} flex h-32 min-w-0 flex-col rounded-[var(--radius-lg)] p-4 lg:h-40 lg:p-5 ${dotEm(it.value) > 3 || i === lastOddNarrow ? 'col-span-2 lg:col-span-1' : ''} ${STRIP_TONE[Math.min(i, 2)]}`}>
           <dt className={TILE_LABEL}>{it.label}</dt>
           {/* Big dot-font numbers (the app's signature). Each value is sized to fit its own box (container query),
               so "14" stays big and "1 hr 15 min" shrinks instead of overflowing; durations get small unit words. */}
           {/* Each value fits its own tile under one shared cap, so counts match each other and a long amount
               ("₹12,500") shrinks alone instead of shrinking the whole strip. marginTop inline: .dot-num's own
               margins are unlayered CSS and would beat a utility class. */}
-          <dd className="dot-num whitespace-nowrap" style={{ fontSize: fitSize(it.value), marginTop: 'auto' }}>
+          <dd className={`dot-num whitespace-nowrap ${uniform ? '[font-size:var(--fit-sm)] lg:[font-size:var(--fit-lg)]' : ''}`} style={{ ...sizeOf(i), marginTop: 'auto' }}>
             {typeof it.value === 'string' ? <DotText value={it.value} /> : it.value}
           </dd>
         </div>
@@ -239,7 +248,7 @@ export function StatStrip({ items: raw, loading = false }: { items: { label: str
 function dotEm(v: ReactNode) {
   const t = typeof v === 'number' ? String(v) : typeof v === 'string' ? v : '00'
   // Dot font: a digit is 0.62em wide; unit words are set at 0.55em (0.33em a letter) with ~0.41em of margin each.
-  const digits = t.replace(/[^0-9.,:·–-]/g, '').length + (t.includes('₹') ? 0.8 : 0)
+  const digits = t.replace(/[^0-9.,:·–\-/]/g, '').length + (t.includes('₹') ? 0.8 : 0)
   const letters = t.replace(/[^a-zA-Z]/g, '').length
   const units = (t.match(/[a-zA-Z]+/g) ?? []).length
   return digits * 0.62 + letters * 0.33 + units * 0.41 + 0.05

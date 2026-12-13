@@ -76,7 +76,7 @@ export default function PaySlipPage() {
           </div>
         ) : (
           <>
-            <StatStrip items={tiles} />
+            <StatStrip items={tiles} uniform />
             <button type="button" onClick={() => void download()} disabled={pdf === 'busy'} className={`${primaryBtn} mb-4 inline-flex w-full items-center justify-center gap-2 sm:w-auto`}>
               <FilePdf size={20} aria-hidden="true" />
               {pdf === 'busy' ? 'Preparing…' : 'Download PDF'}
