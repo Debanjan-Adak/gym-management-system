@@ -57,7 +57,8 @@
   --markr: #ffb02e;
 
   /* Type */
-  --font-display: 'Archivo Variable', 'Arial Narrow', sans-serif;
+  /* One family for all text; hierarchy comes from size and weight. Figures in tiles keep the dot face. */
+  --font-display: var(--font-body);
   --font-dot: 'Doto Plain Zero', 'Geist Mono', monospace; /* dot-matrix, for numbers and status tags only */
   --font-body: 'Geist Variable', system-ui, sans-serif;
 

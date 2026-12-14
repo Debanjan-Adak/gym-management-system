@@ -1,3 +1,4 @@
+import { SearchBar, SearchField } from '@/components/shared/SearchField'
 import { Plus } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 import { useState } from 'react'
@@ -188,6 +189,7 @@ export function TrainerClientsPanel({ t }: { t: Trainer }) {
 export default function TrainersPage() {
   const [period, setPeriod] = useState<(typeof PERIODS)[number]['value']>('30')
   const query = useTrainerStats(Number(period))
+  const [q, setQ] = useState('')
   return (
     <>
       <div className="mb-4 flex items-center justify-between gap-3">
@@ -197,9 +199,13 @@ export default function TrainersPage() {
           <span className="max-[399px]:sr-only">Add trainer</span>
         </Link>
       </div>
-      <div className="mb-4">
-        <Dropdown label="Period" value={period} options={[...PERIODS]} onChange={setPeriod} />
-      </div>
+      <SearchBar
+        count={(query.data ?? []).filter((t) => t.display_name.toLowerCase().includes(q.trim().toLowerCase())).length}
+        noun={['trainer', 'trainers']}
+        filters={<Dropdown label="Period" value={period} options={[...PERIODS]} onChange={setPeriod} />}
+      >
+        <SearchField value={q} onChange={setQ} label="Search trainers" className="w-full" />
+      </SearchBar>
       <QueryList query={query} emptyTitle="No trainers yet" emptyHint="Tap Add trainer to send a trainer their registration link.">
         {(rows) => {
           const total = (f: (t: Trainer) => number) => rows.reduce((n, t) => n + f(t), 0)
@@ -211,8 +217,8 @@ export default function TrainersPage() {
                 { label: 'Trainer share', value: formatINR(total((t) => Number(t.trainer_pay))) },
               ]} />
               {/* One row per trainer; their figures, cut and clients open on their Team page. */}
-              <ListCard>
-                {rows.map((t) => (
+              <ListCard className="mt-4" empty={rows.some((t) => t.display_name.toLowerCase().includes(q.trim().toLowerCase())) ? undefined : 'No trainer matches'}>
+                {rows.filter((t) => t.display_name.toLowerCase().includes(q.trim().toLowerCase())).map((t) => (
                   <CompactRow
                     key={t.trainer_user_id}
                     to={`/owner/team/${t.trainer_user_id}?tab=clients`}

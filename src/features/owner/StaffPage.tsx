@@ -1,4 +1,5 @@
-import { CaretLeft, CaretRight, FilePdf, Fingerprint } from '@phosphor-icons/react'
+import { SearchBar, SearchField } from '@/components/shared/SearchField'
+import { CaretLeft, CaretRight, FilePdf, Fingerprint, WarningCircle, Clock, Check } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { CheckField, Field, primaryBtn } from '@/components/shared/Field'
@@ -69,6 +70,7 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
   const directory = useDirectory()
   const payroll = usePayroll(month)
   const trainerStats = useTrainerStats(30)
+  const [q, setQ] = useState('')
 
   const people = useMemo(() => {
     const byId = new Map<string, { user_id: string; roles: string[]; suspended: boolean }>()
@@ -81,6 +83,8 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
     }
     return [...byId.values()].filter((x) => !role || x.roles.includes(role))
   }, [staff.data, role])
+  const needle = q.trim().toLowerCase()
+  const found = needle ? people.filter((x) => { const d = directory.data?.get(x.user_id); return `${d?.full_name ?? ''} ${d?.email ?? ''}`.toLowerCase().includes(needle) }) : people
   const pay = new Map((payroll.data ?? []).map((p) => [p.user_id, p]))
   const stats = new Map((trainerStats.data ?? []).map((t) => [t.trainer_user_id, t]))
   const shown = new Set(people.map((x) => x.user_id))
@@ -111,10 +115,15 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
           ...(role ? [] : [{ label: 'Trainers, 30 days', value: formatINR(brought), loading: trainerStats.isPending }]),
         ]}
       />
+      {role && (
+        <SearchBar count={found.length} noun={['receptionist', 'receptionists']}>
+          <SearchField value={q} onChange={setQ} label="Search receptionists" className="w-full" />
+        </SearchBar>
+      )}
       <QueryList query={staff} emptyTitle={role ? 'No receptionists' : 'No staff accounts'}>
         {() => (
-          <ListCard>
-            {people.map((s) => {
+          <ListCard empty={found.length ? undefined : 'Nobody matches'}>
+            {found.map((s) => {
               const p = directory.data?.get(s.user_id)
               const row = pay.get(s.user_id)
               const t = stats.get(s.user_id)
@@ -271,8 +280,9 @@ export function ScansList({ userIds, month, names }: { userIds: string[]; month:
 // How a day reads on the month calendar. Colour is never alone: every cell's name says its state, and the legend counts them.
 type Kind = 'ok' | 'issue' | 'absent' | 'leave' | 'off' | 'later'
 const KIND: Record<Kind, { label: string; cell: string; dot: string }> = {
-  ok: { label: 'Worked', cell: 'bg-[color-mix(in_oklab,var(--success)_24%,transparent)]', dot: 'bg-[var(--success)]' },
-  issue: { label: 'Late or short', cell: 'bg-[color-mix(in_oklab,var(--warning)_30%,transparent)]', dot: 'bg-[var(--warning)]' },
+  ok: { label: 'On time', cell: 'bg-accent text-accent-foreground', dot: 'bg-accent' },
+  // Late or short: a plain cell with a red warning mark, so it reads apart from the orange on-time days.
+  issue: { label: 'Late or short', cell: 'bg-secondary ring-1 ring-inset ring-[var(--danger)]', dot: 'bg-secondary ring-1 ring-[var(--danger)]' },
   absent: { label: 'Absent', cell: 'bg-[color-mix(in_oklab,var(--danger)_30%,transparent)]', dot: 'bg-[var(--danger)]' },
   leave: { label: 'Paid leave', cell: 'bg-[color-mix(in_oklab,var(--info)_24%,transparent)]', dot: 'bg-[var(--info)]' },
   off: { label: 'Day off', cell: 'text-[var(--text-faint)]', dot: 'bg-[var(--surface-2)] ring-1 ring-[var(--border)]' },
@@ -320,17 +330,17 @@ function DaysTab({ userId, month }: { userId: string; month: string }) {
             <button type="button" onClick={() => setOpen(d)} aria-label={`Correct ${dayLabel(d.work_date)}`} className="-my-2 min-h-11 rounded-full px-3 text-sm font-semibold underline underline-offset-4 hover:bg-foreground/10">Correct</button>
           )
           return (
-            <div className="grid gap-4 md:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] md:items-start lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+            <div className="flex max-w-3xl flex-col gap-4">
               <section aria-label="Month calendar" className="rounded-[var(--radius-lg)] border bg-card p-3 lg:p-4">
-                <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted-foreground " aria-hidden="true">
-                  {WEEKDAYS.map((w) => <span key={w} className="pb-1">{w.slice(0, 1)}</span>)}
+                <div className="grid grid-cols-7 gap-1 text-center text-xs font-semibold text-muted-foreground sm:gap-2" aria-hidden="true">
+                  {WEEKDAYS.map((w) => <span key={w} className="pb-1"><span className="sm:hidden">{w.slice(0, 1)}</span><span className="hidden sm:inline">{w.slice(0, 3)}</span></span>)}
                 </div>
-                <div className="grid grid-cols-7 gap-1">
+                <div className="grid grid-cols-7 gap-1 sm:gap-2">
                   {Array.from({ length: lead }, (_, k) => <span key={`b${k}`} />)}
                   {Array.from({ length: total }, (_, k) => {
                     const date = iso(k + 1)
                     const d = byDay.get(date)
-                    if (!d) return <span key={date} className="grid h-11 w-full min-w-0 place-items-center rounded-xl text-sm tabular-nums text-[var(--text-faint)] opacity-50">{k + 1}</span>
+                    if (!d) return <span key={date} className="grid h-10 w-full min-w-0 place-items-center rounded-xl text-sm tabular-nums text-[var(--text-faint)] opacity-50">{k + 1}</span>
                     const kind = KIND[kindOf(d)]
                     const on = sel?.work_date === date
                     return (
@@ -340,9 +350,10 @@ function DaysTab({ userId, month }: { userId: string; month: string }) {
                         onClick={() => setPicked(date)}
                         aria-pressed={on}
                         aria-label={`${dayLabel(date)}: ${kind.label}${d.state === 'INSIDE' ? ', at work now' : ''}`}
-                        className={`relative grid h-11 w-full min-w-0 place-items-center rounded-xl text-sm font-semibold tabular-nums transition-colors hover:brightness-125 lg:text-base ${kind.cell} ${on ? 'ring-2 ring-foreground' : ''}`}
+                        className={`relative grid h-10 w-full min-w-0 place-items-center rounded-lg text-sm font-bold tabular-nums transition-colors hover:brightness-110 ${kind.cell} ${on ? 'outline outline-2 outline-offset-2 outline-foreground' : ''}`}
                       >
                         {k + 1}
+                        {kindOf(d) === 'issue' && <WarningCircle size={14} weight="fill" aria-hidden="true" className="absolute left-1 top-1 text-[var(--danger)]" />}
                         {d.override_kind && <span aria-hidden="true" className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-foreground" />}
                       </button>
                     )
@@ -358,7 +369,7 @@ function DaysTab({ userId, month }: { userId: string; month: string }) {
                 </ul>
               </section>
 
-              <div className="flex min-w-0 flex-col gap-4">
+              <div className="grid min-w-0 gap-4 md:grid-cols-2 md:items-start">
               {sel && (
                 <ListCard title={dayLabel(sel.work_date)}>
                   <CompactRow
@@ -408,6 +419,7 @@ function ShiftTab({ userId }: { userId: string }) {
   const closedWeekly = useClosedWeekdays()
   const [week, setWeek] = useState<DayForm[] | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
+  const [perDayPick, setPerDay] = useState<boolean | null>(null)
   useEffect(() => {
     if (!shifts.data || week) return
     const w = WEEKDAYS.map((_, i) => {
@@ -430,8 +442,6 @@ function ShiftTab({ userId }: { userId: string }) {
     if (d.hours.trim() === '' || !Number.isFinite(h) || h < 0 || h * 60 > span(d.start, d.end)) return 'Hours must fit inside the shift'
     return null
   })
-  // Monday's times go to every day the gym is open, and those days are switched on.
-  const copyMonday = () => { save.reset(); setWeek((w) => w!.map((d, i) => (i === 0 || isClosed(i) ? d : { ...w![0], on: true }))) }
   const dirty = JSON.stringify(week) !== saved
   const working = week.filter((d, i) => d.on && !isClosed(i))
   const weekMinutes = working.reduce((t, d) => t + (Number(d.hours) || 0) * 60, 0)
@@ -442,60 +452,90 @@ function ShiftTab({ userId }: { userId: string }) {
       { onSuccess: () => setSaved(JSON.stringify(week)) },
     )
   }
-  // A timetable: one line per day (switch, entry, exit, hours), labels once in the head row on wider screens.
-  const time = 'h-11 w-full min-w-0 rounded-xl border border-[var(--border-strong)] bg-background px-2.5 text-base tabular-nums disabled:opacity-40'
-  const cols = 'grid grid-cols-3 items-center gap-2 sm:grid-cols-[9rem_minmax(0,1fr)_minmax(0,1fr)_5.5rem] sm:gap-3'
+  // The habit-tracker card: the week as seven circles (tap to put a day on shift; closed days are dashed and
+  // locked), then the times. One set of times for every day unless "Different times each day" is ticked.
+  const time = 'h-11 w-full min-w-0 rounded-xl border border-[var(--border-strong)] bg-background px-2.5 text-base tabular-nums'
+  const key = (d: DayForm) => `${d.start}|${d.end}|${d.hours}`
+  const perDay = perDayPick ?? new Set(working.map(key)).size > 1
+  const lead = working[0] ?? week[0]
+  const setAll = (v: Partial<DayForm>) => { save.reset(); setWeek((w) => w!.map((d) => ({ ...d, ...v }))) }
+  const timeInputs = (d: DayForm, name: string, apply: (v: Partial<DayForm>) => void) => (
+    <>
+      <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-muted-foreground">Entry
+        <input type="time" aria-label={`${name} entry`} className={time} value={d.start} onChange={(e) => apply({ start: e.target.value, hours: e.target.value && d.end ? hoursText(Math.max(0, span(e.target.value, d.end))) : d.hours })} />
+      </label>
+      <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-muted-foreground">Exit
+        <input type="time" aria-label={`${name} exit`} className={time} value={d.end} onChange={(e) => apply({ end: e.target.value, hours: d.start && e.target.value ? hoursText(Math.max(0, span(d.start, e.target.value))) : d.hours })} />
+      </label>
+      <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-muted-foreground">Hours
+        <input inputMode="decimal" aria-label={`${name} hours needed`} className={time} value={d.hours} onChange={(e) => apply({ hours: e.target.value })} />
+      </label>
+    </>
+  )
+  const firstError = errors.find(Boolean)
   return (
-    <section className="max-w-3xl rounded-[var(--radius-lg)] border bg-card p-4 lg:p-6">
-      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-        <div>
-          <h2 className="text-lg font-extrabold">Weekly shift</h2>
-          <p className="text-sm text-muted-foreground">
-            {working.length ? <><span className="font-semibold text-foreground tabular-nums">{hoursText(weekMinutes)} h</span> a week over {working.length} {working.length === 1 ? 'day' : 'days'}</> : 'No working days'}
-          </p>
+    <section className="odl-habit-tracker" aria-labelledby="shift-title">
+      <div className="odl-card">
+        <div className="odl-head">
+          <div>
+            <h3 id="shift-title">Weekly shift</h3>
+            <p className="odl-sub">{working.length ? `${working.length} ${working.length === 1 ? 'day' : 'days'} a week` : 'No working days yet'}</p>
+          </div>
+          <div className="odl-today">
+            <span aria-live="polite"><b className="odl-count">{hoursText(weekMinutes)} h</b> a week</span>
+            <span className="odl-meter" aria-hidden="true"><span style={{ '--p': `${(working.length / 7) * 100}%` } as React.CSSProperties} /></span>
+          </div>
         </div>
-        <button type="button" onClick={copyMonday} disabled={!week[0].on} className="-mr-2 min-h-11 rounded-full px-3 text-sm font-semibold underline underline-offset-4 hover:bg-foreground/10 disabled:opacity-40 disabled:no-underline">
-          Copy Monday to all open days
-        </button>
-      </div>
-      <div aria-hidden="true" className={`${cols} mt-4 hidden border-b pb-2 text-xs font-semibold text-muted-foreground sm:grid`}>
-        <span>Day</span><span>Entry</span><span>Exit</span><span>Hours</span>
-      </div>
-      <ul className="divide-y">
-        {week.map((d, i) => {
-          const closed = isClosed(i)
-          return (
-            <li key={WEEKDAYS[i]} className="py-2.5">
-              <div className={cols}>
-                <label className={`col-span-3 flex min-h-11 items-center gap-3 font-semibold sm:col-span-1 ${closed ? 'text-muted-foreground' : ''}`}>
-                  <input type="checkbox" disabled={closed} checked={d.on && !closed} onChange={(e) => set(i, { on: e.target.checked })} className="size-5 shrink-0 accent-[var(--accent)] disabled:opacity-40" />
-                  {WEEKDAYS[i]}
-                </label>
-                {closed || !d.on ? (
-                  <span className="col-span-3 -mt-1 pl-8 text-sm text-muted-foreground sm:mt-0 sm:pl-0">{closed ? 'Gym closed' : 'Day off'}</span>
-                ) : (
-                  <>
-                    <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground sm:block">
-                      <span className="sm:sr-only">Entry</span>
-                      <input type="time" aria-label={`${WEEKDAYS[i]} entry`} className={time} value={d.start} onChange={(e) => set(i, { start: e.target.value, hours: e.target.value && d.end ? hoursText(Math.max(0, span(e.target.value, d.end))) : d.hours })} />
-                    </label>
-                    <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground sm:block">
-                      <span className="sm:sr-only">Exit</span>
-                      <input type="time" aria-label={`${WEEKDAYS[i]} exit`} className={time} value={d.end} onChange={(e) => set(i, { end: e.target.value, hours: d.start && e.target.value ? hoursText(Math.max(0, span(d.start, e.target.value))) : d.hours })} />
-                    </label>
-                    <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground sm:block">
-                      <span className="sm:sr-only">Hours needed</span>
-                      <input inputMode="decimal" aria-label={`${WEEKDAYS[i]} hours needed`} className={time} value={d.hours} onChange={(e) => set(i, { hours: e.target.value })} />
-                    </label>
-                  </>
-                )}
+        <div className="odl-grid">
+          <div className="odl-weekrow" aria-hidden="true">
+            <ul className="odl-week">
+              {WEEKDAYS.map((w) => <li key={w}><b>{w.slice(0, 1)}</b></li>)}
+            </ul>
+          </div>
+          <ul className="odl-list">
+            <li className={`odl-habit ${working.length ? '' : 'is-cold'}`}>
+              <div className="odl-name">
+                <span className="odl-icon" aria-hidden="true"><Clock size={20} /></span>
+                <div>
+                  <p className="odl-title">On shift</p>
+                  <p className="odl-streak"><span>{working.length ? WEEKDAYS.filter((_, i) => week[i].on && !isClosed(i)).map((w) => w.slice(0, 3)).join(', ') : 'Tap the days'}</span></p>
+                </div>
               </div>
-              {errors[i] && <p role="alert" className="mt-1 text-sm text-[var(--danger)] sm:pl-[9.75rem]">{errors[i]}</p>}
+              <div className="odl-days" role="group" aria-label="Days on shift">
+                {week.map((d, i) => (
+                  <button key={WEEKDAYS[i]} type="button" aria-pressed={d.on && !isClosed(i)} disabled={isClosed(i)}
+                    aria-label={`${WEEKDAYS[i]}${isClosed(i) ? ', gym closed' : ''}`} onClick={() => set(i, { on: !d.on })}>
+                    <span aria-hidden="true"><Check size={18} weight="bold" /></span>
+                  </button>
+                ))}
+              </div>
             </li>
-          )
-        })}
-      </ul>
-      <SaveBar dirty={dirty} pending={save.isPending} ok={save.isSuccess} failed={save.isError} disabled={errors.some(Boolean)} onSave={submit} label="Save shift" />
+          </ul>
+        </div>
+
+        {working.length > 0 && (
+          <div className="flex flex-col gap-3 border-t pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-x-4">
+              <p className="text-sm font-bold">Times</p>
+              <CheckField label="Different times each day" checked={perDay} onChange={(e) => { setPerDay(e.target.checked); if (!e.target.checked) setAll({ start: lead.start, end: lead.end, hours: lead.hours }) }} />
+            </div>
+            {perDay ? (
+              <ul className="flex flex-col gap-2">
+                {week.map((d, i) => d.on && !isClosed(i) && (
+                  <li key={WEEKDAYS[i]} className="grid grid-cols-[3rem_repeat(3,minmax(0,1fr))] items-end gap-2">
+                    <span className="pb-3 text-sm font-bold">{WEEKDAYS[i].slice(0, 3)}</span>
+                    {timeInputs(d, WEEKDAYS[i], (v) => set(i, v))}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="grid grid-cols-3 gap-2 sm:max-w-md">{timeInputs(lead, 'Every day', setAll)}</div>
+            )}
+            {firstError && <p role="alert" className="text-sm text-[var(--danger)]">{firstError}</p>}
+          </div>
+        )}
+        <SaveBar dirty={dirty} pending={save.isPending} ok={save.isSuccess} failed={save.isError} disabled={errors.some(Boolean)} onSave={submit} label="Save shift" />
+      </div>
     </section>
   )
 }
