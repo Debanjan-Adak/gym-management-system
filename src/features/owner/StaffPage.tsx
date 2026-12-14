@@ -684,41 +684,69 @@ export function PaySlipCard({ slip, days, month, name }: { slip: Slip; days: Sta
     }
   }
 
+  // An invoice: head (who, which month, PDF), a ruled table of salary and cuts, the total row, then attendance.
+  const cuts = Number(slip.total_cut)
   return (
-    <section aria-labelledby="slip-title" className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-6">
-      <div className="flex items-start justify-between gap-3">
+    <section aria-labelledby="slip-title" className="mb-4 max-w-3xl overflow-hidden rounded-[var(--radius-lg)] border bg-card">
+      <header className="flex items-start justify-between gap-3 border-b p-4 lg:px-6">
         <div className="min-w-0">
-          <h2 id="slip-title" className="text-sm font-semibold text-muted-foreground">To pay for {monthLabel(month)}</h2>
-          <p className="dot-num mt-1 text-4xl leading-none tabular-nums lg:text-5xl"><span className="mr-1 align-[0.35em] font-sans text-[0.45em] font-semibold">₹</span>{money(slip.net_pay).replace('₹', '')}</p>
+          <h2 id="slip-title" className="text-lg font-extrabold">Pay slip · {monthLabel(month)}</h2>
+          <p className="truncate text-sm text-muted-foreground">{name}</p>
         </div>
         <button type="button" onClick={() => void download()} disabled={pdf === 'busy'} className={rowActionBtn}>
           <FilePdf size={18} aria-hidden="true" />
           {pdf === 'busy' ? <><Spinner />Preparing…</> : 'PDF'}
         </button>
+      </header>
+      {pdf === 'error' && <p role="alert" className="px-4 pt-3 text-sm text-[var(--danger)] lg:px-6">Couldn’t make the PDF. Try again.</p>}
+
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="text-left text-xs font-semibold text-muted-foreground">
+            <th scope="col" className="px-4 pb-2 pt-4 font-semibold lg:px-6">Item</th>
+            <th scope="col" className="px-4 pb-2 pt-4 text-right font-semibold lg:px-6">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          {lines.map((l) => (
+            <tr key={l.label} className="border-t">
+              <th scope="row" className="px-4 py-3 text-left font-medium lg:px-6">
+                {l.label}
+                {l.note && <span className="block text-xs font-normal text-muted-foreground">{l.note}</span>}
+              </th>
+              <td className={`whitespace-nowrap px-4 py-3 text-right tabular-nums lg:px-6 ${l.cut ? 'text-[var(--danger)]' : ''}`}>{l.cut ? `− ${l.value}` : l.value}</td>
+            </tr>
+          ))}
+          {cuts === 0 && (
+            <tr className="border-t text-muted-foreground">
+              <th scope="row" className="px-4 py-3 text-left font-normal lg:px-6">Cuts</th>
+              <td className="px-4 py-3 text-right lg:px-6">None</td>
+            </tr>
+          )}
+        </tbody>
+        <tfoot>
+          <tr className="border-t-2 border-[var(--border-strong)] bg-secondary/60">
+            <th scope="row" className="px-4 py-4 text-left text-base font-extrabold lg:px-6">To pay</th>
+            <td className="whitespace-nowrap px-4 py-4 text-right text-2xl font-extrabold tabular-nums lg:px-6">{money(slip.net_pay)}</td>
+          </tr>
+        </tfoot>
+      </table>
+
+      <div className="border-t p-4 lg:px-6">
+        <h3 className="mb-2 text-xs font-semibold text-muted-foreground">Attendance</h3>
+        {slip.working_days === 0 ? (
+          <p className="text-sm text-muted-foreground">No shift days this month, so attendance isn’t counted.</p>
+        ) : (
+          <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-xl border bg-[var(--border)] sm:grid-cols-6">
+            {counts.map((c) => (
+              <div key={c.label} className={`bg-card px-3 py-2 ${c.value === 0 ? 'text-muted-foreground' : ''}`}>
+                <dt className="text-xs">{c.label}</dt>
+                <dd className="text-base font-bold tabular-nums">{c.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
       </div>
-      {pdf === 'error' && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">Couldn’t make the PDF. Try again.</p>}
-
-      <dl className="mt-5 flex flex-col gap-2.5 border-t border-dashed pt-4 text-sm lg:max-w-lg">
-        {lines.map((l) => (
-          <div key={l.label} className="flex items-baseline justify-between gap-3">
-            <dt className="min-w-0">{l.label}{l.note && <span className="ml-2 text-muted-foreground">{l.note}</span>}</dt>
-            <dd className={`shrink-0 tabular-nums ${l.cut ? 'text-[var(--danger)]' : ''}`}>{l.cut ? `− ${l.value}` : l.value}</dd>
-          </div>
-        ))}
-        {Number(slip.total_cut) === 0 && <p className="text-muted-foreground">No cuts this month.</p>}
-        <div className="mt-1 flex items-baseline justify-between gap-3 border-t pt-3 font-semibold">
-          <dt>To pay</dt>
-          <dd className="tabular-nums">{money(slip.net_pay)}</dd>
-        </div>
-      </dl>
-
-      <ul aria-label="Days this month" className="mt-5 flex flex-wrap gap-2">
-        {counts.map((c) => (
-          <li key={c.label} className={`inline-flex h-8 items-center gap-1.5 rounded-full bg-secondary px-3 text-sm ${c.value === 0 ? 'text-muted-foreground' : ''}`}>
-            {c.label}<span className="font-semibold tabular-nums">{c.value}</span>
-          </li>
-        ))}
-      </ul>
     </section>
   )
 }
