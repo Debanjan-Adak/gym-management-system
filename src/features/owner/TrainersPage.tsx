@@ -2,7 +2,7 @@ import { Plus } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 import { useState } from 'react'
 import { Dropdown } from '@/components/shared/Dropdown'
-import { CompactRow, ListCard, ListRow, RowTag, StatStrip } from '@/components/shared/ListCard'
+import { CompactRow, ListCard, ListRow, Avatar, StatStrip } from '@/components/shared/ListCard'
 import { AddAction } from '@/components/shared/ListToolbar'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
@@ -151,34 +151,37 @@ function Clients({ trainerId }: { trainerId: string }) {
   )
 }
 
-function TrainerCard({ t }: { t: Trainer }) {
+/** One trainer's figures, cut and clients: the Clients tab of their Team page. Figures sit in a small grid (many
+ *  trainers each with many clients, so no big tiles). */
+export function TrainerClientsPanel({ t }: { t: Trainer }) {
+  const figures: [string, string | number][] = [
+    ['Clients', t.active_clients],
+    ['With a plan', t.clients_with_plan],
+    ['Renewed', t.clients_renewed],
+    ['Lapsed', t.clients_lapsed],
+    ['Client visits', t.client_visits],
+    ['Visits per client', t.avg_visits_per_client],
+    ['Membership revenue', formatINR(Number(t.membership_revenue))],
+    ['Training fees a month', formatINR(Number(t.pt_fee_monthly))],
+    ['Your share', formatINR(Number(t.owner_cut))],
+    ['Trainer share', formatINR(Number(t.trainer_pay))],
+  ]
   return (
-    <section className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="min-w-0 truncate text-lg font-extrabold">{t.display_name}</h2>
-        <RowTag>{t.margin_percent}% cut</RowTag>
-      </div>
-
-      <div className="mt-4">
-        <StatStrip items={[
-          { label: 'Clients', value: t.active_clients },
-          { label: 'With a plan', value: t.clients_with_plan },
-          { label: 'Renewed', value: t.clients_renewed },
-          { label: 'Lapsed', value: t.clients_lapsed },
-          { label: 'Visits', value: t.client_visits },
-          { label: 'Per client', value: t.avg_visits_per_client },
-        ]} />
-        <StatStrip items={[
-          { label: 'Membership revenue', value: formatINR(Number(t.membership_revenue)) },
-          { label: 'Training fees a month', value: formatINR(Number(t.pt_fee_monthly)) },
-          { label: 'Your share', value: formatINR(Number(t.owner_cut)) },
-          { label: 'Trainer share', value: formatINR(Number(t.trainer_pay)) },
-        ]} />
-      </div>
-
+    <>
+      <section aria-label="Last 30 days" className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-5">
+          {figures.map(([k, v]) => (
+            <div key={k} className="min-w-0">
+              <dt className="truncate text-xs text-muted-foreground">{k}</dt>
+              <dd className="text-base font-semibold tabular-nums">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-3 text-xs text-muted-foreground">Last 30 days · they keep {100 - Number(t.margin_percent)}% of training fees</p>
+      </section>
       <MarginForm key={t.margin_percent} trainer={t} />
       <Clients trainerId={t.trainer_user_id} />
-    </section>
+    </>
   )
 }
 
@@ -198,13 +201,31 @@ export default function TrainersPage() {
         <Dropdown label="Period" value={period} options={[...PERIODS]} onChange={setPeriod} />
       </div>
       <QueryList query={query} emptyTitle="No trainers yet" emptyHint="Tap Add trainer to send a trainer their registration link.">
-        {(rows) => (
-          <div className="flex flex-col gap-[var(--tile-gap)]">
-            {rows.map((t) => (
-              <TrainerCard key={t.trainer_user_id} t={t} />
-            ))}
-          </div>
-        )}
+        {(rows) => {
+          const total = (f: (t: Trainer) => number) => rows.reduce((n, t) => n + f(t), 0)
+          return (
+            <>
+              <StatStrip items={[
+                { label: 'Clients', value: total((t) => t.active_clients) },
+                { label: 'Your share', value: formatINR(total((t) => Number(t.owner_cut))) },
+                { label: 'Trainer share', value: formatINR(total((t) => Number(t.trainer_pay))) },
+              ]} />
+              {/* One row per trainer; their figures, cut and clients open on their Team page. */}
+              <ListCard>
+                {rows.map((t) => (
+                  <CompactRow
+                    key={t.trainer_user_id}
+                    to={`/owner/team/${t.trainer_user_id}?tab=clients`}
+                    avatar={<Avatar name={t.display_name} />}
+                    title={t.display_name}
+                    meta={`${t.active_clients} ${t.active_clients === 1 ? 'client' : 'clients'} · ${t.client_visits} visits · ${t.margin_percent}% your cut`}
+                    value={<span className="whitespace-nowrap text-sm font-semibold tabular-nums">{formatINR(Number(t.owner_cut))}</span>}
+                  />
+                ))}
+              </ListCard>
+            </>
+          )
+        }}
       </QueryList>
     </>
   )

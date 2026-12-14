@@ -1,9 +1,9 @@
-import { CaretLeft, CaretRight, Fingerprint } from '@phosphor-icons/react'
+import { CaretLeft, CaretRight, FilePdf, Fingerprint } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { CheckField, Field, primaryBtn } from '@/components/shared/Field'
 import { FilterTabs } from '@/components/shared/FilterTabs'
-import { Avatar, CompactRow, ListCard, RowTag, StatStrip } from '@/components/shared/ListCard'
+import { Avatar, CompactRow, ListCard, RowTag, rowActionBtn, StatStrip } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { Sheet } from '@/components/shared/Sheet'
 import { SkeletonCard } from '@/components/shared/Skeleton'
@@ -11,6 +11,7 @@ import { formatINR } from '@/lib/format'
 import { isoWeekday, useClosedWeekdays } from '@/features/public/api'
 import { useDirectory, useStaff, useTrainerStats } from './api'
 import { useEnqueueMember } from './devices-api'
+import { TrainerClientsPanel } from './TrainersPage'
 import {
   monthLabel, monthOf, shiftMonth, useHasFingerprint, usePayroll, usePaySettings, useSavePay, useSaveWeek, useSetOverride,
   scansByDay, useShifts, useStaffDays, useStaffScans, type PayrollRow, type StaffDay, type StaffScan,
@@ -522,29 +523,122 @@ function PayTab({ userId }: { userId: string }) {
   )
 }
 
-const TABS = [
-  { id: 'days', label: 'Days' },
-  { id: 'shift', label: 'Shift' },
-  { id: 'pay', label: 'Pay' },
-] as const
-type Tab = (typeof TABS)[number]['id']
+
+// ─── Pay slip: what to pay this month, from salary down through each cut ───
+
+type Slip = Pick<PayrollRow, 'monthly_salary' | 'day_pay' | 'net_pay' | 'total_cut' | 'absent_days' | 'absent_cut' | 'bad_days' | 'bad_day_cut'
+  | 'working_days' | 'days_present' | 'late_days' | 'early_days' | 'short_days' | 'excused_days'>
+
+const slipDay = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
+
+/** The month's pay as a short subtraction anyone can check: monthly salary, each cut with its cause (days × day
+ *  pay), and the amount to pay. Day counts sit under it, and the PDF carries the same lines plus every day.
+ *  Used on the owner's staff page and on the trainer's or receptionist's own pay slip. */
+export function PaySlipCard({ slip, days, month, name }: { slip: Slip; days: StaffDay[]; month: string; name: string }) {
+  const [pdf, setPdf] = useState<'idle' | 'busy' | 'error'>('idle')
+  const money = (n: number) => formatINR(Number(n))
+  const lines: { label: string; note?: string; value: string; cut?: boolean }[] = [
+    { label: 'Monthly salary', value: money(slip.monthly_salary) },
+    ...(Number(slip.absent_cut) > 0 ? [{ label: 'Absent', note: `${slip.absent_days} ${slip.absent_days === 1 ? 'day' : 'days'} × ${money(slip.day_pay)}`, value: money(slip.absent_cut), cut: true }] : []),
+    ...(Number(slip.bad_day_cut) > 0 ? [{ label: 'Late, left early or short', note: `${slip.bad_days} ${slip.bad_days === 1 ? 'day' : 'days'}`, value: money(slip.bad_day_cut), cut: true }] : []),
+  ]
+  const counts = [
+    { label: 'Present', value: `${slip.days_present}/${slip.working_days}` },
+    { label: 'Late', value: slip.late_days },
+    { label: 'Left early', value: slip.early_days },
+    { label: 'Short hours', value: slip.short_days },
+    { label: 'Absent', value: slip.absent_days },
+    { label: 'Paid leave', value: slip.excused_days },
+  ]
+  const shown = days.filter((d) => d.state !== 'OFF')
+
+  const download = async () => {
+    setPdf('busy')
+    try {
+      const { makePdf } = await import('@/lib/pdf')
+      const { shareOrDownload } = await import('@/lib/share')
+      const blob = await makePdf(`Pay slip · ${monthLabel(month)}`, name, [
+        { kind: 'table', columns: ['', 'Amount'], rows: [
+          ...lines.map((l) => [l.note ? `${l.label} (${l.note})` : l.label, l.cut ? `- ${l.value}` : l.value]),
+          ['To pay', money(slip.net_pay)],
+        ] },
+        { kind: 'table', title: 'Days', columns: ['', 'Count'], rows: counts.map((c) => [c.label, c.value]) },
+        { kind: 'table', title: 'Day by day', columns: ['Day', 'State', 'In – out', 'Notes'], rows: shown.map((d) => [
+          slipDay(d.work_date), (STATE[d.state] ?? STATE.OFF).label(d),
+          d.first_in ? `${clock(d.first_in)} – ${d.last_out ? clock(d.last_out) : '…'}` : d.scheduled ? `Shift ${clockOf(d.shift_start)} – ${clockOf(d.shift_end)}` : '',
+          dayProblems(d),
+        ]) },
+      ])
+      await shareOrDownload(blob, `pay-slip-${name.replace(/\s+/g, '-').toLowerCase() || 'staff'}-${month.slice(0, 7)}.pdf`, { title: 'Pay slip' })
+      setPdf('idle')
+    } catch {
+      setPdf('error')
+    }
+  }
+
+  return (
+    <section aria-labelledby="slip-title" className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-6">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id="slip-title" className="text-sm font-semibold text-muted-foreground">To pay for {monthLabel(month)}</h2>
+          <p className="dot-num mt-1 text-4xl leading-none tabular-nums lg:text-5xl">{money(slip.net_pay)}</p>
+        </div>
+        <button type="button" onClick={() => void download()} disabled={pdf === 'busy'} className={rowActionBtn}>
+          <FilePdf size={18} aria-hidden="true" />
+          {pdf === 'busy' ? <><Spinner />Preparing…</> : 'PDF'}
+        </button>
+      </div>
+      {pdf === 'error' && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">Couldn’t make the PDF. Try again.</p>}
+
+      <dl className="mt-5 flex flex-col gap-2.5 border-t border-dashed pt-4 text-sm lg:max-w-lg">
+        {lines.map((l) => (
+          <div key={l.label} className="flex items-baseline justify-between gap-3">
+            <dt className="min-w-0">{l.label}{l.note && <span className="ml-2 text-muted-foreground">{l.note}</span>}</dt>
+            <dd className={`shrink-0 tabular-nums ${l.cut ? 'text-[var(--danger)]' : ''}`}>{l.cut ? `− ${l.value}` : l.value}</dd>
+          </div>
+        ))}
+        {Number(slip.total_cut) === 0 && <p className="text-muted-foreground">No cuts this month.</p>}
+        <div className="mt-1 flex items-baseline justify-between gap-3 border-t pt-3 font-semibold">
+          <dt>To pay</dt>
+          <dd className="tabular-nums">{money(slip.net_pay)}</dd>
+        </div>
+      </dl>
+
+      <ul aria-label="Days this month" className="mt-5 flex flex-wrap gap-2">
+        {counts.map((c) => (
+          <li key={c.label} className={`inline-flex h-8 items-center gap-1.5 rounded-full bg-secondary px-3 text-sm ${c.value === 0 ? 'text-muted-foreground' : ''}`}>
+            {c.label}<span className="font-semibold tabular-nums">{c.value}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+type Tab = 'days' | 'clients' | 'shift' | 'pay'
 
 export function StaffDetailPage() {
   const { id = '' } = useParams()
   const [month, setMonth] = useMonthParam()
   const [params, setParams] = useSearchParams()
-  const tab: Tab = TABS.some((t) => t.id === params.get('tab')) ? (params.get('tab') as Tab) : 'days'
   const setTab = (t: Tab) => setParams((p) => { p.set('tab', t); return p }, { replace: true })
   const directory = useDirectory()
   const staff = useStaff()
   const payroll = usePayroll(month)
   const trainerStats = useTrainerStats(30)
   const fp = useHasFingerprint(id)
+  const days = useStaffDays(id, month)
   const enqueue = useEnqueueMember()
   const person = directory.data?.get(id)
   const roles = (staff.data ?? []).filter((r) => r.user_id === id).map((r) => r.role)
   const row = payroll.data?.find((p) => p.user_id === id)
   const t = trainerStats.data?.find((x) => x.trainer_user_id === id)
+  // Trainers get a Clients tab (their figures, cut and clients); everyone has days, shift and pay settings.
+  const tabs: { id: Tab; label: string }[] = [
+    { id: 'days', label: 'Days' }, ...(t ? [{ id: 'clients' as const, label: 'Clients' }] : []),
+    { id: 'shift', label: 'Weekly shift' }, { id: 'pay', label: 'Pay settings' },
+  ]
+  const tab: Tab = tabs.some((x) => x.id === params.get('tab')) ? (params.get('tab') as Tab) : 'days'
 
   return (
     <>
@@ -571,38 +665,23 @@ export function StaffDetailPage() {
         </section>
       )}
 
-      <StatStrip
-        loading={payroll.isPending}
-        items={[
-          { label: 'To pay', value: row ? formatINR(Number(row.net_pay)) : '–' },
-          { label: 'Cut', value: row ? formatINR(Number(row.total_cut)) : '–' },
-          { label: 'Late days', value: row?.late_days ?? 0 },
-          { label: 'Absent days', value: row?.absent_days ?? 0 },
-        ]}
-      />
-      {t && (
-        <section aria-labelledby="brought-in" className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
-          <h2 id="brought-in" className="text-lg font-extrabold">Brought in, last 30 days</h2>
-          <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-4">
-            {[
-              ['Memberships', formatINR(Number(t.membership_revenue))],
-              ['PT fees a month', formatINR(Number(t.pt_fee_monthly))],
-              ['Your cut of PT', formatINR(Number(t.owner_cut))],
-              ['Active clients', String(t.active_clients)],
-            ].map(([k, v]) => (
-              <div key={k}>
-                <dt className="text-sm text-muted-foreground">{k}</dt>
-                <dd className="text-lg font-semibold tabular-nums">{v}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      )}
+      {payroll.isPending ? <SkeletonCard className="mb-4 h-64 rounded-[var(--radius-lg)]" />
+        : row?.has_settings ? <PaySlipCard slip={row} days={days.data ?? []} month={month} name={person?.full_name ?? person?.email ?? ''} />
+        : (
+          <section className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-dashed p-5">
+            <div>
+              <p className="font-semibold">Pay isn’t set up</p>
+              <p className="mt-1 text-sm text-muted-foreground">Add their salary and cut rules to see what to pay each month.</p>
+            </div>
+            <button type="button" onClick={() => setTab('pay')} className={rowActionBtn}>Set up pay</button>
+          </section>
+        )}
 
       <div className="sticky top-0 z-10 -mx-4 mb-4 bg-background px-4 py-2 lg:static lg:mx-0 lg:px-0">
-        <FilterTabs label="Staff sections" tabs={[...TABS]} value={tab} onChange={setTab} />
+        <FilterTabs label="Staff sections" tabs={tabs} value={tab} onChange={setTab} />
       </div>
       {tab === 'days' && <DaysTab userId={id} month={month} />}
+      {tab === 'clients' && t && <div className="flex flex-col gap-4"><TrainerClientsPanel t={t} /></div>}
       {tab === 'shift' && <ShiftTab userId={id} />}
       {tab === 'pay' && <PayTab userId={id} />}
     </>
