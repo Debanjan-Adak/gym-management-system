@@ -1,5 +1,6 @@
 import { CaretDown, Check } from '@phosphor-icons/react'
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
 export type Option<T extends string> = { value: T; label: string }
 
@@ -13,13 +14,18 @@ export function Dropdown<T extends string>({
   const box = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const list = useRef<HTMLUListElement>(null)
-  const [side, setSide] = useState(align)
+  // The list is drawn at page level (portal, fixed position) so a tile's own layer (hover scale, z-index) can never
+  // put a neighbouring tile on top of it.
+  const [pos, setPos] = useState<CSSProperties>({})
   const current = options.find((o) => o.value === value)
 
   const show = () => {
     // Open towards the side with room: a right-edge trigger on a 360px phone opens leftwards.
     const r = trigger.current?.getBoundingClientRect()
-    if (r) setSide(align === 'left' && r.left + 220 > window.innerWidth ? 'right' : align === 'right' && r.right < 220 ? 'left' : align)
+    if (r) {
+      const side = align === 'left' && r.left + 220 > window.innerWidth ? 'right' : align === 'right' && r.right < 220 ? 'left' : align
+      setPos(side === 'right' ? { top: r.bottom + 4, right: window.innerWidth - r.right } : { top: r.bottom + 4, left: r.left })
+    }
     setActive(Math.max(0, options.findIndex((o) => o.value === value)))
     setOpen(true)
   }
@@ -27,11 +33,17 @@ export function Dropdown<T extends string>({
 
   useEffect(() => {
     if (!open) return
-    const away = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false)
+    const away = (e: MouseEvent) => !box.current?.contains(e.target as Node) && !list.current?.contains(e.target as Node) && setOpen(false)
+    const shut = () => setOpen(false)
     const esc = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); trigger.current?.focus() } }
     document.addEventListener('mousedown', away)
     document.addEventListener('keydown', esc)
+    // A fixed list would drift from its trigger on scroll or resize, so it closes instead.
+    window.addEventListener('scroll', shut, true)
+    window.addEventListener('resize', shut)
     return () => {
+      window.removeEventListener('scroll', shut, true)
+      window.removeEventListener('resize', shut)
       document.removeEventListener('mousedown', away)
       document.removeEventListener('keydown', esc)
     }
@@ -60,13 +72,14 @@ export function Dropdown<T extends string>({
         aria-label={`${label}: ${current?.label ?? ''}`}
         onClick={() => (open ? setOpen(false) : show())}
         onKeyDown={onKey}
-        className={`group relative inline-flex items-center gap-2 rounded-full text-base font-extrabold ${compact ? "h-6 min-h-0 leading-none before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-['']" : 'h-9 px-1'}`}
+        // Text-only trigger: no shaded box under the pointer (it reads as a stain on a colour tile); the label dims and the caret dips.
+        className={`group relative inline-flex items-center gap-2 rounded-full text-base font-extrabold hover:bg-transparent hover:opacity-80 hover:filter-none ${compact ? "h-6 min-h-0 leading-none before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-['']" : 'h-9 px-1'}`}
       >
         {children ?? current?.label}
         <CaretDown size={16} weight="bold" aria-hidden="true" className={`transition-transform duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] ${open ? 'rotate-180' : 'group-hover:translate-y-0.5'}`} />
       </button>
-      {open && (
-        <ul ref={list} role="listbox" aria-label={label} className={`menu-in absolute top-full z-30 mt-1 min-w-44 max-w-[calc(100vw-2rem)] rounded-2xl border border-white/10 bg-black p-2 shadow-[0_12px_32px_rgb(0_0_0/0.5)] ${side === 'right' ? 'right-0' : 'left-0'}`}>
+      {open && createPortal(
+        <ul ref={list} role="listbox" aria-label={label} style={pos} className="menu-in fixed z-[80] min-w-44 max-w-[calc(100vw-2rem)] rounded-2xl border border-white/10 bg-black p-2 shadow-[0_12px_32px_rgb(0_0_0/0.5)]">
           {options.map((o, i) => {
             const on = o.value === value
             return (
@@ -83,7 +96,8 @@ export function Dropdown<T extends string>({
               </li>
             )
           })}
-        </ul>
+        </ul>,
+        document.body,
       )}
     </div>
   )
