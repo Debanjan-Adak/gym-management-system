@@ -79,9 +79,11 @@ export function Figure({ value, suffix, unit, unitBelow, fit, fitEm, loading, he
       setSize(Math.max(40, Math.min(cap, Math.floor(room))))
     }
     measure()
-    const ro = new ResizeObserver(measure)
-    ro.observe(el)
     const grid = el.closest('.tile-grid')
+    // While the grid's columns tween the figure holds its size: re-fitting every frame re-renders and re-lays out the
+    // tile 60 times a second (the hover lag). It re-fits once when the grid settles (tilegrid:settled below).
+    const ro = new ResizeObserver(() => { if (!grid?.hasAttribute('data-reflowing')) measure() })
+    ro.observe(el)
     grid?.addEventListener('tilegrid:settled', measure)
     return () => { ro.disconnect(); grid?.removeEventListener('tilegrid:settled', measure) }
   }, [value, suffix, unit, unitBelow, fit, fitEm, hero, reserve])

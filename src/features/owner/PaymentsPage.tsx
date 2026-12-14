@@ -17,8 +17,8 @@ import { useFinanceMonthly, useFinanceSummary, usePaymentsInRange, type Range } 
 import { ExpensesList } from './finance/ExpensesList'
 import { PeriodPicker } from './finance/PeriodPicker'
 import { usePeriod } from './finance/period'
-import { ProfitChart, TargetForm } from './finance/ProfitChart'
-import { MethodDonut, PayHeatmap, TargetGauge } from './finance/MoneyCharts'
+import { stats, TargetForm } from './finance/ProfitChart'
+import { MethodRings, PayDots, ProfitLine, TickGauge } from './finance/BentoCharts'
 import { MiniBars, Spark, TileTrend } from '@/components/shared/TileCharts'
 import { todayIst } from './ist'
 
@@ -272,23 +272,28 @@ export default function PaymentsPage() {
       <PeriodPicker period={period} />
       <Accounts range={period.range} tab={tab} open={setTab} />
 
-      {/* Charts first: the revenue chart and the target, then when and how people pay. Lists below. */}
-      <div className="mb-8 grid gap-[var(--tile-gap)] lg:grid-cols-3 [&>*]:min-w-0">
-        <section className="rounded-[var(--radius-lg)] border bg-card p-4 lg:col-span-2 lg:p-5">
-          <h2 className="mb-1 text-lg font-extrabold">Profit by month</h2>
-          <ProfitChart />
+      {/* Charts as one bento block, each chart drawn in its tile's ink: the year's line and this month's target on
+          top, then when and how people pay and a typical month. Lists below. */}
+      <div className="mb-6 grid gap-[var(--tile-gap)] md:grid-flow-row-dense md:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">
+        <section className={`${DARK} md:col-span-2 lg:col-span-3`}>
+          <h2 className="mb-2 text-lg font-extrabold">Profit by month</h2>
+          <ProfitTile />
         </section>
-        <section className="flex flex-col rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
-          <h2 className="mb-4 text-lg font-extrabold">Target this month</h2>
+        <section className={`${GREEN} flex flex-col`}>
+          <h2 className="mb-2 text-lg font-extrabold">Target this month</h2>
           <TargetCard />
         </section>
-        <section className="rounded-[var(--radius-lg)] border bg-card p-4 lg:col-span-2 lg:p-5">
+        <section className={`${PAPER} flex flex-col md:col-span-2`}>
           <h2 className="mb-4 text-lg font-extrabold">When people pay · {period.label}</h2>
-          <PeriodPayments range={period.range} view="heatmap" />
+          <PeriodPayments range={period.range} view="dots" />
         </section>
-        <section className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
-          <h2 className="mb-4 text-lg font-extrabold">How people paid</h2>
-          <PeriodPayments range={period.range} view="donut" />
+        <section className={DARK}>
+          <h2 className="mb-2 text-lg font-extrabold">How people paid</h2>
+          <PeriodPayments range={period.range} view="rings" />
+        </section>
+        <section className={`${DARK} flex flex-col md:col-span-2 lg:col-span-1`}>
+          <h2 className="mb-2 text-lg font-extrabold">A typical month</h2>
+          <TypicalMonth />
         </section>
       </div>
 
@@ -311,6 +316,42 @@ export default function PaymentsPage() {
   )
 }
 
+// Chart tiles. --ring-gap is the tile's own fill, used for the gap inside a focus ring.
+const DARK = 'rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5 [--ring-gap:var(--card)]'
+const GREEN = 'rounded-[var(--radius-lg)] bg-[var(--occ-low-bg)] p-4 text-[var(--occ-fg)] lg:p-5 [--ring-gap:var(--occ-low-bg)]'
+const PAPER = 'rounded-[var(--radius-lg)] bg-tile-paper p-4 text-tile-paper-fg lg:p-5 [--ring-gap:var(--tile-paper)]'
+
+function ProfitTile() {
+  const q = useFinanceMonthly(12)
+  if (q.isPending) return <div aria-busy="true" aria-label="Loading chart" className="skeleton h-64 rounded-[var(--radius-md)]" />
+  if (q.isError) return <p role="alert" className="text-sm text-muted-foreground">Couldn't load the chart. <button onClick={() => q.refetch()} className="underline">Try again</button></p>
+  return <ProfitLine rows={q.data} />
+}
+
+/** Averages over full months: collected (the figure), net and the trend. */
+function TypicalMonth() {
+  const months = useFinanceMonthly(12).data
+  if (!months) return <div aria-busy="true" className="skeleton h-32 rounded-[var(--radius-md)]" />
+  const s = stats(months, `${todayIst().slice(0, 7)}-01`)
+  if (s.avgCollected === null) return <p className="my-auto text-sm text-muted-foreground">Shows after the first full month</p>
+  const sign = (n: number) => (n >= 0 ? '+' : '−')
+  return (
+    <>
+      <p className="dot-num whitespace-nowrap text-3xl leading-none">{formatINR(Math.round(s.avgCollected))}</p>
+      <p className="mt-1 text-[0.8125rem] text-muted-foreground">collected, on average</p>
+      <dl className="mt-auto grid gap-1 pt-4 text-[0.875rem]">
+        {s.avgNet !== null && <div className="flex justify-between gap-3 border-t pt-2"><dt className="text-muted-foreground">Net</dt><dd className="font-semibold tabular-nums">{formatINR(Math.round(s.avgNet))}</dd></div>}
+        {s.trend && (
+          <div className="flex justify-between gap-3 border-t pt-2">
+            <dt className="text-muted-foreground">Trend</dt>
+            <dd className="font-semibold tabular-nums">{s.trend.pct === null ? `${sign(s.trend.perMonth)}${formatINR(Math.abs(Math.round(s.trend.perMonth)))} a month` : `${sign(s.trend.pct)}${Math.abs(s.trend.pct).toFixed(0)}%`}</dd>
+          </div>
+        )}
+      </dl>
+    </>
+  )
+}
+
 /** The target for this month: the gauge when one is set, and the form to set, change or remove it, in one place. */
 function TargetCard() {
   const months = useFinanceMonthly(12).data
@@ -320,17 +361,19 @@ function TargetCard() {
   return (
     <>
       <div className="my-auto">
-        {cur?.target ? <TargetGauge collected={cur.collected} target={cur.target} /> : <p className="py-6 text-center text-sm text-muted-foreground">No target yet</p>}
+        {cur?.target ? <TickGauge collected={cur.collected} target={cur.target} /> : <p className="py-6 text-center text-sm opacity-70">No target yet</p>}
       </div>
-      <TargetForm key={String(cur?.target ?? '')} month={thisMonth} current={cur?.target ?? null} />
+      <div className="[&_label]:text-current [&_label]:opacity-70">
+        <TargetForm key={String(cur?.target ?? '')} month={thisMonth} current={cur?.target ?? null} />
+      </div>
     </>
   )
 }
 
-/** The chosen period's payments as the heatmap (when) or the donut (how). One query, shared by both cards. */
-function PeriodPayments({ range, view }: { range: Range; view: 'heatmap' | 'donut' }) {
+/** The chosen period's payments as dots (when) or rings (how). One query, shared by both tiles. */
+function PeriodPayments({ range, view }: { range: Range; view: 'dots' | 'rings' }) {
   const q = usePaymentsInRange(range)
   if (q.isPending) return <div aria-busy="true" className="skeleton h-40 rounded-[var(--radius-md)]" />
-  if (q.isError) return <p role="alert" className="text-sm text-muted-foreground">Couldn't load payments.</p>
-  return view === 'heatmap' ? <PayHeatmap payments={q.data} /> : <MethodDonut payments={q.data} />
+  if (q.isError) return <p role="alert" className="text-sm opacity-70">Couldn't load payments.</p>
+  return view === 'dots' ? <PayDots payments={q.data} /> : <MethodRings payments={q.data} />
 }

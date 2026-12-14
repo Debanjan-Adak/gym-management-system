@@ -536,6 +536,8 @@ export function useUtilization(days = 30) {
       if (error) throw error
       return data
     },
+    // Switching the period keeps the old bars until the new ones arrive, so they tween instead of blinking.
+    placeholderData: (prev) => prev,
   })
 }
 
