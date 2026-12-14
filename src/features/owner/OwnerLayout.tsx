@@ -1,5 +1,5 @@
 import {
-  ChatCircleText, ChatText, CurrencyInr, DotsThreeCircle, Fingerprint, House, PersonSimpleRun, QrCode, Gear, Lock, Storefront, Ticket, UsersThree, Wrench,
+  ChatCircleText, ChatText, CurrencyInr, DotsThreeCircle, Fingerprint, House, PersonSimpleRun, QrCode, Gear, Lock, Storefront, CalendarX, Receipt, Ticket, UsersThree, Wrench,
 } from '@phosphor-icons/react'
 import { Outlet, useLocation } from 'react-router'
 import { BackButton } from '@/components/shared/BackButton'
@@ -34,35 +34,34 @@ const railItems: NavItem[] = [
   { to: '/owner/invitations', label: 'Sign-ups', Icon: QrCode },
   { to: '/owner/plans', label: 'Plans', Icon: Ticket },
 ]
-// Same order as the phone More page; notifications live on the bell, not here.
+// Same groups and order as the phone More page; notifications live on the bell, not here.
 const railMore: NavItem[] = [
   { to: '/owner/team', label: 'Team and pay', Icon: PersonSimpleRun },
   { to: '/owner/messages', label: 'Messages', Icon: ChatText },
-  { to: '/owner/equipment', label: 'Equipment and closed days', Icon: Wrench },
   { to: '/owner/settings', label: 'Gym settings', Icon: Gear },
   { to: '/owner/public-profile', label: 'Public profile', Icon: Storefront },
+  { to: '/owner/closures', label: 'Holidays and closed days', Icon: CalendarX },
+  { to: '/owner/equipment', label: 'Equipment', Icon: Wrench },
+  { to: '/owner/billing', label: 'Bill settings', Icon: Receipt },
   { to: '/owner/account', label: 'Account', Icon: Lock },
 ]
 
-/** The places with more than one page, and their pages in tab order. */
+/** Tabs join only pages that are views or stages of one thing. Setup pages (settings, profile, closed days,
+ *  equipment, bill settings) stay separate pages; they are listed together on More because all are setup. */
 export const OWNER_SECTIONS: Section[] = [
   { title: 'Members', items: [
     { to: '/owner/members', label: 'Members' }, { to: '/owner/groups', label: 'Groups' }, { to: '/owner/members/deleted', label: 'Deleted' },
   ] },
   { title: 'Sign-ups', items: [{ to: '/owner/invitations', label: 'Invite' }, { to: '/owner/registrations', label: 'To review' }] },
-  { title: 'Attendance', items: [{ to: '/owner/attendance', label: 'Visits' }, { to: '/owner/devices', label: 'Fingerprint readers' }] },
   { title: 'Team', items: [{ to: '/owner/team', label: 'Staff and pay' }, { to: '/owner/trainers', label: 'Trainers' }] },
-  { title: 'Plans', items: [{ to: '/owner/plans', label: 'Memberships' }, { to: '/owner/services', label: 'PT and services' }] },
+  { title: 'Attendance', items: [{ to: '/owner/attendance', label: 'Visits' }, { to: '/owner/devices', label: 'Fingerprint readers' }] },
   { title: 'Money', items: [
-    { to: '/owner/payments', label: 'Payments' }, { to: '/owner/bills', label: 'Bills' }, { to: '/owner/dues', label: 'Dues' },
-    { to: '/owner/reports', label: 'Reports' }, { to: '/owner/billing', label: 'Bill settings' },
+    { to: '/owner/payments', label: 'Payments' }, { to: '/owner/bills', label: 'Bills' }, { to: '/owner/dues', label: 'Dues' }, { to: '/owner/reports', label: 'Reports' },
   ] },
+  { title: 'Plans', items: [{ to: '/owner/plans', label: 'Memberships' }, { to: '/owner/services', label: 'PT and services' }] },
   { title: 'Messages', items: [
     { to: '/owner/messages', label: 'Send' }, { to: '/owner/templates', label: 'Templates' },
     { to: '/owner/community', label: 'Community' }, { to: '/owner/chat-logs', label: 'Chat records' },
-  ] },
-  { title: 'Equipment and closed days', items: [
-    { to: '/owner/equipment', label: 'Equipment' }, { to: '/owner/closures', label: 'Closed days' }, { to: '/owner/foods', label: 'Food list' },
   ] },
 ]
 
