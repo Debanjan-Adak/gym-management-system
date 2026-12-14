@@ -34,6 +34,9 @@ const railMore: NavItem[] = [
 // Pages that are parts of one job link each other with tabs (see OWNER_SECTIONS).
 const RECEPTION_SECTIONS: Section[] = [
   { title: 'Sign-ups', items: [{ to: '/reception/invitations', label: 'Invite' }, { to: '/reception/registrations', label: 'To review' }] },
+  { title: 'Money', items: [
+    { to: '/reception/payments', label: 'Payments' }, { to: '/reception/bills', label: 'Bills' }, { to: '/reception/dues', label: 'Dues' },
+  ] },
   { title: 'Messages', items: [
     { to: '/reception/messages', label: 'Send' }, { to: '/reception/templates', label: 'Templates' }, { to: '/reception/community', label: 'Community' },
   ] },

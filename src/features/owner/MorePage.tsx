@@ -12,7 +12,7 @@ const groups = [
   ] },
   { title: 'Money', tone: '--group-money', items: [
     { to: '/owner/plans', label: 'Plans', Icon: Ticket },
-    { to: '/owner/payments', label: 'Payments, dues and reports', Icon: ChartBar },
+    { to: '/owner/payments', label: 'Payments, bills, dues and reports', Icon: ChartBar },
   ] },
   { title: 'Gym', tone: '--group-gym', items: [
     { to: '/owner/messages', label: 'Messages and community', Icon: ChatText },

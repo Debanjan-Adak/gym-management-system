@@ -10,6 +10,7 @@ import { formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
 import { KIND_LABEL, METHODS, useMemberInvoices, useRecordInvoicePayment, useVoidInvoice, type BillWithLines } from './billing-api'
 import { InvoiceForm } from './InvoiceForm'
+import { sendBill } from './bill-share'
 import { actionError, type PaymentMethod } from './staff-api'
 import { buttonRow } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
@@ -103,6 +104,7 @@ function BillRow({ b, owner, printBase }: { b: BillWithLines; owner: boolean; pr
             {(close) => (
               <>
                 {b.status === 'DUE' && <MenuItem onClick={() => { close(); setMode('pay') }}>Record payment</MenuItem>}
+                <MenuItem onClick={() => { close(); void sendBill(b) }}>Send on WhatsApp</MenuItem>
                 <MenuItem onClick={() => { close(); navigate(`${printBase}/${b.id}/print`) }}>Print</MenuItem>
                 {owner && b.status === 'DUE' && Number(b.amount_paid) === 0 && <MenuItem danger onClick={() => { close(); setMode('void') }}>Void</MenuItem>}
               </>

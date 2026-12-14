@@ -127,6 +127,18 @@ export function useMemberInvoices(memberId: string | undefined) {
   })
 }
 
+/** Every bill, newest first, for the Bills table (staff RLS decides who may read them). */
+export function useAllInvoices() {
+  return useQuery({
+    queryKey: ['billing', 'all-invoices'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('invoices').select('*, invoice_lines(*)').order('created_at', { ascending: false }).limit(2000)
+      if (error) throw error
+      return data as BillWithLines[]
+    },
+  })
+}
+
 export function useInvoice(id: string | undefined) {
   return useQuery({
     queryKey: ['billing', 'invoice', id],

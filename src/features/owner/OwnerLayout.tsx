@@ -51,7 +51,7 @@ export const OWNER_SECTIONS: Section[] = [
   { title: 'Team', items: [{ to: '/owner/team', label: 'Staff and pay' }, { to: '/owner/trainers', label: 'Trainers' }] },
   { title: 'Plans', items: [{ to: '/owner/plans', label: 'Memberships' }, { to: '/owner/services', label: 'PT and services' }] },
   { title: 'Money', items: [
-    { to: '/owner/payments', label: 'Payments' }, { to: '/owner/dues', label: 'Dues' },
+    { to: '/owner/payments', label: 'Payments' }, { to: '/owner/bills', label: 'Bills' }, { to: '/owner/dues', label: 'Dues' },
     { to: '/owner/reports', label: 'Reports' }, { to: '/owner/billing', label: 'Bill settings' },
   ] },
   { title: 'Messages', items: [
