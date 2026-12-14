@@ -12,6 +12,7 @@ import { ActivityCalendar } from './ActivityCalendar'
 import { useMyAttendanceRange, useYogaOnly } from './api'
 import { relDay, shortDate, timeRange, todayIST } from './dates'
 import { addDays } from '@/features/owner/ist'
+import { DateInput } from '@/components/shared/DateInput'
 
 // Dates are IST 'YYYY-MM-DD' strings. A range includes both ends.
 type Preset = 'this' | 'last' | 'three' | 'custom'
@@ -91,11 +92,11 @@ export default function AttendancePage() {
             <div className="grid max-w-md grid-cols-2 gap-3">
               <label className="flex flex-col gap-2 text-sm text-muted-foreground">
                 From
-                <input type="date" value={range.from} max={today} onChange={(e) => edit('from', e.target.value)} className={dateInput} />
+                <DateInput value={range.from} max={today} onChange={(e) => edit('from', e.target.value)} className={dateInput} />
               </label>
               <label className="flex flex-col gap-2 text-sm text-muted-foreground">
                 To
-                <input type="date" value={range.to} max={today} onChange={(e) => edit('to', e.target.value)} className={dateInput} />
+                <DateInput value={range.to} max={today} onChange={(e) => edit('to', e.target.value)} className={dateInput} />
               </label>
             </div>
           </OpensHere>

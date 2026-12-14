@@ -15,6 +15,7 @@ import { useDevices, useDirectory, useStaff } from './api'
 import { useEventLogRange, useSessionsRange } from './attendance-api'
 import { addDays, istParts, mondayOf, todayIst } from './ist'
 import { ForecastPanel } from './ForecastPanel'
+import { DateInput } from '@/components/shared/DateInput'
 
 /** Row times are short: "8:15 pm" and "20 Nov" (IST); the full stamp is in the CSV. */
 const shortTime = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })
@@ -148,10 +149,10 @@ function Toolbar({ f, searchLabel, extra, secondary, onExport, exportDisabled }:
       {f.kind === 'custom' && (
         <div className="grid max-w-md grid-cols-2 gap-2">
           <label className="flex flex-col gap-2 text-sm text-muted-foreground">From
-            <input type="date" className={field} value={f.from} max={f.to} onChange={(e) => e.target.value && f.set({ from: e.target.value })} />
+            <DateInput className={field} value={f.from} max={f.to} onChange={(e) => e.target.value && f.set({ from: e.target.value })} />
           </label>
           <label className="flex flex-col gap-2 text-sm text-muted-foreground">To
-            <input type="date" className={field} value={f.to} min={f.from} onChange={(e) => e.target.value && f.set({ to: e.target.value })} />
+            <DateInput className={field} value={f.to} min={f.from} onChange={(e) => e.target.value && f.set({ to: e.target.value })} />
           </label>
         </div>
       )}

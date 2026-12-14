@@ -38,7 +38,7 @@ const RECEPTION_SECTIONS: Section[] = [
     { to: '/reception/payments', label: 'Payments' }, { to: '/reception/bills', label: 'Bills' }, { to: '/reception/dues', label: 'Dues' },
   ] },
   { title: 'Messages', items: [
-    { to: '/reception/messages', label: 'Send' }, { to: '/reception/templates', label: 'Templates' }, { to: '/reception/community', label: 'Community' },
+    { to: '/reception/messages', label: 'Send' }, { to: '/reception/templates', label: 'Templates' },
   ] },
 ]
 

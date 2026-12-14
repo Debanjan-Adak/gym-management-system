@@ -11,6 +11,7 @@ import { PeriodPicker } from '../finance/PeriodPicker'
 import { rangeLabel, usePeriod } from '../finance/period'
 import { ProfitChart } from '../finance/ProfitChart'
 import { Loading, ReportTable, type Column } from './ReportTable'
+import { DateInput } from '@/components/shared/DateInput'
 
 const monthLong = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' })
 const METHOD: Record<string, string> = { CASH: 'Cash', UPI: 'UPI', CARD: 'Card', BANK_TRANSFER: 'Bank transfer', ONLINE_GATEWAY: 'Online', OTHER: 'Other' }
@@ -25,7 +26,7 @@ export function DailyReport() {
     <>
       <label className="mb-4 flex max-w-xs flex-col gap-2 text-sm text-muted-foreground">
         Day
-        <input type="date" className={dateInput} value={date} max={todayIst()} onChange={(e) => e.target.value && setDate(e.target.value)} />
+        <DateInput className={dateInput} value={date} max={todayIst()} onChange={(e) => e.target.value && setDate(e.target.value)} />
       </label>
       <Loading q={q}>
         {() =>

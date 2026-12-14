@@ -1,6 +1,5 @@
 import {
-  ChatCircleText, ChatText, CurrencyInr, DotsThreeCircle, Fingerprint, House, PersonSimpleRun, QrCode, Gear, Lock, Storefront, CalendarX, Receipt, Ticket, UsersThree, Wrench,
-} from '@phosphor-icons/react'
+  ChatCircleText, ChatText, CurrencyInr, DotsThreeCircle, Fingerprint, House, PersonSimpleRun, QrCode, Gear, Lock, Storefront, CalendarX, Receipt, Ticket, UsersThree, Wrench, Megaphone } from '@phosphor-icons/react'
 import { Outlet, useLocation } from 'react-router'
 import { BackButton } from '@/components/shared/BackButton'
 import { BottomTabs, type Tab } from '@/components/shared/BottomTabs'
@@ -38,6 +37,7 @@ const railItems: NavItem[] = [
 const railMore: NavItem[] = [
   { to: '/owner/team', label: 'Team and pay', Icon: PersonSimpleRun },
   { to: '/owner/messages', label: 'Messages', Icon: ChatText },
+  { to: '/owner/community', label: 'Community', Icon: Megaphone },
   { to: '/owner/settings', label: 'Gym settings', Icon: Gear },
   { to: '/owner/public-profile', label: 'Public profile', Icon: Storefront },
   { to: '/owner/closures', label: 'Holidays and closed days', Icon: CalendarX },
@@ -61,7 +61,7 @@ export const OWNER_SECTIONS: Section[] = [
   { title: 'Plans', items: [{ to: '/owner/plans', label: 'Memberships' }, { to: '/owner/services', label: 'PT and services' }] },
   { title: 'Messages', items: [
     { to: '/owner/messages', label: 'Send' }, { to: '/owner/templates', label: 'Templates' },
-    { to: '/owner/community', label: 'Community' }, { to: '/owner/chat-logs', label: 'Chat records' },
+    { to: '/owner/chat-logs', label: 'Chat records' },
   ] },
 ]
 

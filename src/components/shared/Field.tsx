@@ -1,8 +1,9 @@
-import type { InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
+import type { InputHTMLAttributes, Ref, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
 import { WarningCircle } from '@phosphor-icons/react'
+import { DateInput } from './DateInput'
 import { Select } from './Select'
 
-type Props = InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string }
+type Props = InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string; ref?: Ref<HTMLInputElement> }
 
 function FieldError({ id, error }: { id?: string; error?: string }) {
   if (!error) return null
@@ -16,13 +17,31 @@ function FieldError({ id, error }: { id?: string; error?: string }) {
 
 // Fields follow the OpenDesigner form-fields part (src/styles/odl.css): the name above in full contrast, the box,
 // then the error with an icon. The label wraps the control, so tapping the name focuses it.
-export function Field({ label, error, id, ...rest }: Props) {
+export function Field({ label, error, id, ref, ...rest }: Props) {
   const fieldId = id ?? rest.name
   return (
     <div className="odl-field">
       <label htmlFor={fieldId} className="odl-lab">
         <span className="odl-name">{label}</span>
-        <input id={fieldId} aria-invalid={!!error} aria-describedby={error ? `${fieldId}-err` : undefined} className="odl-input" {...rest} />
+        {rest.type === 'date' ? (
+          <DateInput
+            id={fieldId}
+            name={rest.name}
+            value={rest.value as string | undefined}
+            min={rest.min as string | undefined}
+            max={rest.max as string | undefined}
+            disabled={rest.disabled}
+            autoFocus={rest.autoFocus}
+            onChange={rest.onChange as never}
+            onBlur={rest.onBlur as never}
+            ref={ref}
+            aria-invalid={!!error}
+            aria-describedby={error ? `${fieldId}-err` : undefined}
+            className="odl-input"
+          />
+        ) : (
+          <input id={fieldId} aria-invalid={!!error} aria-describedby={error ? `${fieldId}-err` : undefined} className="odl-input" ref={ref} {...rest} />
+        )}
       </label>
       <FieldError id={`${fieldId}-err`} error={error} />
     </div>

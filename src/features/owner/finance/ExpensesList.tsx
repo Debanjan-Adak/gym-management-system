@@ -13,6 +13,7 @@ import { todayIst } from '../ist'
 import { useAddExpense, useDeleteExpense, useExpenseList, useUpdateExpense, type ExpenseInput, type ExpenseRow, type Range } from '../finance-api'
 import { buttonRow } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
+import { DateInput } from '@/components/shared/DateInput'
 
 const PRESETS = ['Electricity', 'AC service', 'Fan', 'Cleaning', 'Software', 'Rent', 'Salary'] as const
 const SOURCE_LABEL = { EXPENSE: 'Expense', EQUIPMENT_COST: 'Equipment', REPAIR: 'Repair' } as const
@@ -64,7 +65,7 @@ function ExpenseForm({ initial, submitLabel, pending, onSubmit, onCancel }: {
         </label>
         <label className="flex flex-col gap-2 text-sm text-muted-foreground">
           Date
-          <input type="date" className={field} value={date} max={todayIst()} onChange={(e) => setDate(e.target.value)} />
+          <DateInput className={field} value={date} max={todayIst()} onChange={(e) => setDate(e.target.value)} />
         </label>
       </div>
       <label className="flex flex-col gap-2 text-sm text-muted-foreground">

@@ -10,6 +10,7 @@ import { actionError, useActivePlans, type PaymentMethod } from './staff-api'
 import { todayIst } from '@/features/owner/ist'
 import { buttonRow } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
+import { DateInput } from '@/components/shared/DateInput'
 
 const field = 'h-12 w-full rounded-md border border-[var(--border-strong)] bg-background px-4 text-base transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:bg-foreground/5 focus:border-foreground'
 const btn = 'h-12 rounded-full px-5 text-sm font-semibold disabled:opacity-50 lg:w-fit'
@@ -161,7 +162,7 @@ export function InvoiceForm({ memberId, owner, onDone }: { memberId: string; own
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col gap-2 text-sm text-muted-foreground">
           Pay by
-          <input type="date" value={dueOn} min={todayIst()} onChange={(e) => setDueOn(e.target.value)} className={`${field} text-foreground`} />
+          <DateInput value={dueOn} min={todayIst()} onChange={(e) => setDueOn(e.target.value)} className={`${field} text-foreground`} />
         </label>
         <label className="flex flex-col gap-2 text-sm text-muted-foreground">
           Note

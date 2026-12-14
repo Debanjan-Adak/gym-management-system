@@ -18,6 +18,8 @@ const groups = [
   ] },
   { title: 'Messages', tone: '--group-messages', items: [
     { to: '/owner/messages', label: 'Send messages', Icon: ChatText },
+  ] },
+  { title: 'Community', tone: '--group-messages', items: [
     { to: '/owner/community', label: 'Community posts', Icon: Megaphone },
   ] },
   { title: 'Gym settings', tone: '--group-gym', items: [
