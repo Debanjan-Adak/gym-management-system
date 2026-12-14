@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router'
 import { STATUS_LABEL, type Status } from '../member/complaints/api'
 import { useDeleteComplaint, useReviewShare, useSetComplaintStatus } from './api'
 import { OwnerActionTaken } from './ComplaintAction'
+import { buttonRow } from '@/components/shared/Field'
 import { Select } from '@/components/shared/Select'
 
 const statuses = Object.keys(STATUS_LABEL) as Status[]
@@ -28,16 +29,16 @@ function DeleteComplaint({ id }: { id: string }) {
             Removes the complaint and its messages for good. This cannot be undone.
           </p>
           {del.isError && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">Couldn't delete it. Try again.</p>}
-          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+          <div className={`mt-3 ${buttonRow}`}>
             <button
               type="button"
               disabled={del.isPending}
               onClick={() => del.mutate(undefined, { onSuccess: () => navigate('/owner/complaints', { replace: true }) })}
-              className="h-12 flex-1 rounded-full bg-[var(--danger)] px-5 font-semibold text-black disabled:opacity-50"
+              className="h-12 rounded-full bg-[var(--danger)] px-5 font-semibold text-black disabled:opacity-50"
             >
               {del.isPending ? 'Deleting…' : 'Yes, delete it'}
             </button>
-            <button type="button" disabled={del.isPending} onClick={() => setConfirming(false)} className="h-12 flex-1 rounded-full border px-5 font-semibold">
+            <button type="button" disabled={del.isPending} onClick={() => setConfirming(false)} className="h-12 rounded-full border px-5 font-semibold">
               Cancel
             </button>
           </div>
@@ -88,7 +89,7 @@ export function ManageComplaint({ id, status, visibility }: { id: string; status
       {visibility === 'COMMUNITY_PENDING' && (
         <div className="mt-5 flex flex-col gap-2 border-t pt-4">
           <p className="text-sm">The member asked to share this. It would become visible to every member.</p>
-          <div className="flex flex-wrap gap-2">
+          <div className={buttonRow}>
             <button type="button" disabled={review.isPending} onClick={() => review.mutate(true)} className="h-12 rounded-full bg-primary px-5 font-semibold text-primary-foreground disabled:opacity-50">
               Share with members
             </button>
