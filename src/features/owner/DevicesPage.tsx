@@ -8,7 +8,7 @@ import { useForm } from 'react-hook-form'
 import { Link, useSearchParams, useLocation } from 'react-router'
 import { z } from 'zod'
 import { FilterTabs } from '@/components/shared/FilterTabs'
-import { Field, primaryBtn, SelectField } from '@/components/shared/Field'
+import { Field, primaryBtn, SelectField, buttonRow } from '@/components/shared/Field'
 import { ListCard, ListRow } from '@/components/shared/ListCard'
 import { AddAction, CsvIconAction, EmptyAdd } from '@/components/shared/ListToolbar'
 import { levelFill, type LevelKey } from '@/lib/occupancy'
@@ -178,7 +178,7 @@ function RegisterForm({ onDone }: { onDone: () => void }) {
       <Field label="Reader ID (the reader uses this)" autoCapitalize="none" error={formState.errors.identifier?.message} {...register('identifier')} />
       <Field label="Name (for you)" error={formState.errors.name?.message} {...register('name')} />
       {register_.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't add the reader. That ID may already be in use.</p>}
-      <div className="flex flex-wrap gap-2">
+      <div className={buttonRow}>
         <button type="submit" disabled={register_.isPending} className={primaryBtn}>{register_.isPending ? 'Adding…' : 'Add reader'}</button>
         <button type="button" onClick={onDone} className="h-12 rounded-full px-4 text-sm font-medium text-muted-foreground">Cancel</button>
       </div>
@@ -309,7 +309,7 @@ function Waiting() {
             {people.map((id) => <option key={id} value={id}>{nameOf(id)}</option>)}
           </SelectField>
           {enqueue.isError && <p role="alert" className="text-sm text-[var(--danger)]">{serverMessage(enqueue.error, "Couldn't add. Try again.")}</p>}
-          <div className="flex flex-wrap gap-2">
+          <div className={buttonRow}>
             <button type="submit" disabled={!person || enqueue.isPending} className={primaryBtn}>{enqueue.isPending ? 'Adding…' : 'Add to list'}</button>
             <button type="button" onClick={() => setAdding(false)} className="h-12 rounded-full px-4 text-sm font-medium text-muted-foreground">Cancel</button>
           </div>
@@ -384,7 +384,7 @@ function LinkForm({ onDone }: { onDone: () => void }) {
         })}
       </SelectField>
       {setMapping.isError && <p role="alert" className="text-sm text-[var(--danger)]">{serverMessage(setMapping.error, "Couldn't save the link. Try again.")}</p>}
-      <div className="flex flex-wrap gap-2">
+      <div className={buttonRow}>
         <button type="submit" disabled={setMapping.isPending} className={primaryBtn}>{setMapping.isPending ? 'Saving…' : 'Link fingerprint'}</button>
         <button type="button" onClick={onDone} className="h-12 rounded-full px-4 text-sm font-medium text-muted-foreground">Cancel</button>
       </div>

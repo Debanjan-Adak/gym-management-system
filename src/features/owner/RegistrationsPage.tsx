@@ -7,6 +7,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { shortDate } from '@/lib/short'
 import { useCreateAccount, useDecideRegistration, useLinkFingerprintNow, useRegistrations } from './api'
 import { ACCOUNT, ApproveMember, btn, FINGER, REVIEW, useFingers, type Finger } from './registration-parts'
+import { buttonRow } from '@/components/shared/Field'
 
 type Row = NonNullable<ReturnType<typeof useRegistrations>['data']>[number]
 
@@ -59,16 +60,16 @@ function RegistrationCard({ r, finger }: { r: Row; finger?: Finger }) {
             maxLength={200}
             className="h-12 rounded-md border border-[var(--border-strong)] bg-background px-3 text-base"
           />
-          <div className="flex gap-2">
+          <div className={buttonRow}>
             <button
               type="button"
               disabled={decide.isPending || reason.trim().length < 3}
               onClick={() => decide.mutate({ id: r.id, decision: 'REJECT', reason: reason.trim() }, { onSuccess: () => setRejecting(false) })}
-              className={`${btn} flex-1 bg-[var(--danger)] text-black`}
+              className={`${btn} bg-[var(--danger)] text-black`}
             >
               Reject
             </button>
-            <button type="button" onClick={() => setRejecting(false)} className={`${btn} flex-1 border`}>Cancel</button>
+            <button type="button" onClick={() => setRejecting(false)} className={`${btn} border`}>Cancel</button>
           </div>
         </div></OpensHere>
       )}

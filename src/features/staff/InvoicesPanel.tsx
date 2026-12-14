@@ -11,6 +11,7 @@ import { shortDate } from '@/lib/short'
 import { KIND_LABEL, METHODS, useMemberInvoices, useRecordInvoicePayment, useVoidInvoice, type BillWithLines } from './billing-api'
 import { InvoiceForm } from './InvoiceForm'
 import { actionError, type PaymentMethod } from './staff-api'
+import { buttonRow } from '@/components/shared/Field'
 
 const field = 'h-12 w-full rounded-md border border-[var(--border-strong)] bg-background px-4 text-base transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:bg-foreground/5 focus:border-foreground'
 const btn = 'h-12 rounded-full px-5 text-sm font-semibold disabled:opacity-50 lg:w-fit'
@@ -51,8 +52,8 @@ function BillForm({ bill, mode, onClose }: { bill: BillWithLines; mode: 'pay' | 
             </div>
             <input aria-label="Reference or UTR" placeholder="Reference or UTR (optional)" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={100} className={field} />
             {!valid && <p role="alert" className="text-sm text-[var(--danger)]">Enter an amount up to {formatINR(balance)}.</p>}
-            <div className="flex gap-2">
-              <button type="submit" disabled={!valid || pay.isPending} className={`${btn} flex-1 bg-accent text-accent-foreground`}>{pay.isPending ? 'Saving…' : 'Save payment'}</button>
+            <div className={buttonRow}>
+              <button type="submit" disabled={!valid || pay.isPending} className={`${btn} bg-accent text-accent-foreground`}>{pay.isPending ? 'Saving…' : 'Save payment'}</button>
               <button type="button" onClick={onClose} className={`${btn} border`}>Back</button>
             </div>
           </form>
@@ -67,8 +68,8 @@ function BillForm({ bill, mode, onClose }: { bill: BillWithLines; mode: 'pay' | 
           >
             <p className="text-sm">Void this bill? A membership started by it is cancelled. This cannot be undone.</p>
             <input aria-label="Reason" placeholder="Reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} className={field} />
-            <div className="flex gap-2">
-              <button type="submit" disabled={voidIt.isPending} className={`${btn} flex-1 bg-[var(--danger)] text-black`}>{voidIt.isPending ? 'Voiding…' : 'Void bill'}</button>
+            <div className={buttonRow}>
+              <button type="submit" disabled={voidIt.isPending} className={`${btn} bg-[var(--danger)] text-black`}>{voidIt.isPending ? 'Voiding…' : 'Void bill'}</button>
               <button type="button" onClick={onClose} className={`${btn} border`}>Keep it</button>
             </div>
           </form>

@@ -2,7 +2,7 @@ import { Camera, PencilSimple, User } from '@phosphor-icons/react'
 import { deleteImage } from '@/lib/media'
 import { useState, type ReactNode } from 'react'
 import { RowTag } from '@/components/shared/ListCard'
-import { Field, primaryBtn } from '@/components/shared/Field'
+import { Field, primaryBtn, buttonRow } from '@/components/shared/Field'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { Sheet } from '@/components/shared/Sheet'
 import { normalizeIndianPhone } from '@/lib/contact'
@@ -71,7 +71,7 @@ function DetailsForm({ memberId, details, onDone, inSheet = false }: { memberId:
         <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
       </label>
       {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
-      <div className="flex gap-2">
+      <div className={buttonRow}>
         <button type="submit" disabled={busy} className={primaryBtn}>{busy ? 'Saving…' : 'Save'}</button>
         <button type="button" onClick={onDone} className="h-12 rounded-full border px-6 text-base font-medium">Cancel</button>
       </div>

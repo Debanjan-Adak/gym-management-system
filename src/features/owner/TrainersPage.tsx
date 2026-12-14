@@ -12,6 +12,7 @@ import { formatINR } from '@/lib/format'
 import { useDirectory, useMembers, useTrainerStats } from './api'
 import { useAssignClient, useEndClient, useSetClientFee, useSetTrainerMargin, useTrainerClients } from './people-api'
 import { Select } from '@/components/shared/Select'
+import { buttonRow } from '@/components/shared/Field'
 
 type Trainer = NonNullable<ReturnType<typeof useTrainerStats>['data']>[number]
 
@@ -104,8 +105,8 @@ function Clients({ trainerId }: { trainerId: string }) {
             </Select>
             <input aria-label="Monthly personal-training fee in rupees" placeholder="Monthly fee (INR)" inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} className={input} />
             {assign.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't add the client. Try again.</p>}
-            <div className="flex gap-2">
-              <button type="submit" disabled={!canAdd || assign.isPending} className={`${btn} flex-1 bg-accent text-accent-foreground`}>{assign.isPending ? 'Adding…' : 'Add client'}</button>
+            <div className={buttonRow}>
+              <button type="submit" disabled={!canAdd || assign.isPending} className={`${btn} bg-accent text-accent-foreground`}>{assign.isPending ? 'Adding…' : 'Add client'}</button>
               <button type="button" onClick={() => setAdding(false)} className={`${btn} border`}>Cancel</button>
             </div>
           </form>

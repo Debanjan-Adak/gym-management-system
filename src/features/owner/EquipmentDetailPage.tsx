@@ -10,7 +10,7 @@ import { shortAgo, shortDate } from '@/lib/short'
 import { equipmentImageUrl } from '@/features/public/api'
 import { photoCredit } from '@/features/public/photo-credits'
 import { useReportIssue, useSetIssueStatus } from './api'
-import { Field, primaryBtn, TextAreaField } from '@/components/shared/Field'
+import { Field, primaryBtn, TextAreaField, buttonRow } from '@/components/shared/Field'
 import { Sheet } from '@/components/shared/Sheet'
 import { EQUIPMENT_STATUS } from './EquipmentPage'
 import { COST_KINDS, useAddCost, useDeleteCost, useEquipmentDetail, useSetRepairCost, useUpdateCost, type CostInput, type CostKind } from './people-api'
@@ -78,8 +78,8 @@ function CostForm2({ initial, submitLabel, pending, onSubmit, onCancel }: {
       </div>
       <input aria-label="Date" type="date" value={date} max={todayStr()} onChange={(e) => setDate(e.target.value)} className={field} />
       <input aria-label="Note" placeholder="Note (optional)" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} className={field} />
-      <div className="flex gap-2">
-        <button type="submit" disabled={!valid || pending} className="h-12 flex-1 rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground disabled:opacity-50">
+      <div className={buttonRow}>
+        <button type="submit" disabled={!valid || pending} className="h-12 rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground disabled:opacity-50">
           {pending ? 'Saving…' : submitLabel}
         </button>
         {onCancel && <button type="button" onClick={onCancel} className="h-12 rounded-full border px-5 text-sm font-medium">Cancel</button>}

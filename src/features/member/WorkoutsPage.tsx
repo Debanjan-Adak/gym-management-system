@@ -11,6 +11,7 @@ import { ActivityCard } from '@/components/ui/activity-card'
 import { DotUnits } from '@/components/shared/Figure'
 import { addDays, DAY_LETTERS, istParts, mondayOf, todayIst } from '../owner/ist'
 import { shortDate } from './dates'
+import { buttonRow } from '@/components/shared/Field'
 
 // Workouts your trainer has sent. You confirm that you did the session, or dispute it with a comment.
 
@@ -51,7 +52,7 @@ function Respond({ id }: { id: string }) {
   return (
     <div className="flex flex-col gap-2">
       {!disputing ? (
-        <div className="flex gap-2">
+        <div className={buttonRow}>
           <button type="button" disabled={respond.isPending} onClick={() => respond.mutate({ id, response: 'CONFIRMED', comment: '' })} className="h-10 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground disabled:opacity-50">
             {respond.isPending ? 'Saving…' : 'I did this'}
           </button>
@@ -66,7 +67,7 @@ function Respond({ id }: { id: string }) {
           }}
         >
           <input aria-label="What was different" placeholder="What was different?" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={300} className="h-12 w-full rounded-md border border-[var(--border-strong)] bg-background px-4 text-base" />
-          <div className="flex gap-2">
+          <div className={buttonRow}>
             <button type="submit" disabled={comment.trim().length < 3 || respond.isPending} className="h-10 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground disabled:opacity-50">Send</button>
             <button type="button" onClick={() => setDisputing(false)} className={btn}>Back</button>
           </div>

@@ -9,6 +9,7 @@ import { formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
 import { supabase } from '@/lib/supabase/client'
 import { actionError } from './staff-api'
+import { buttonRow } from '@/components/shared/Field'
 
 // Which trainer a member trains with. The front desk and the owner assign and end trainers here.
 
@@ -98,8 +99,8 @@ export function TrainerPanel({ memberId }: { memberId: string }) {
                 <input aria-label="Monthly personal-training fee in rupees" placeholder="Monthly fee (INR, optional)" inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} className={field} />
                 {!feeOk && <p role="alert" className="text-sm text-[var(--danger)]">Enter a fee of zero or more.</p>}
                 {assign.isError && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(assign.error, "Couldn't assign the trainer. Try again.")}</p>}
-                <div className="flex gap-2">
-                  <button type="submit" disabled={!trainerId || !feeOk || assign.isPending} className="h-12 flex-1 rounded-full bg-accent px-6 text-base font-semibold text-accent-foreground disabled:opacity-50">
+                <div className={buttonRow}>
+                  <button type="submit" disabled={!trainerId || !feeOk || assign.isPending} className="h-12 rounded-full bg-accent px-6 text-base font-semibold text-accent-foreground disabled:opacity-50">
                     {assign.isPending ? 'Assigning…' : 'Assign trainer'}
                   </button>
                   <button type="button" onClick={() => setAssigning(false)} className="h-12 rounded-full border px-6 text-base font-medium hover:bg-foreground/10">Cancel</button>

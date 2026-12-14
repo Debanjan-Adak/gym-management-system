@@ -17,6 +17,7 @@ import {
 } from './staff-api'
 import { Select } from '@/components/shared/Select'
 import { addDays, todayIst } from '@/features/owner/ist'
+import { buttonRow } from '@/components/shared/Field'
 
 const STATUS: Record<string, string> = {
   ACTIVE: 'Active', FROZEN: 'Frozen', SCHEDULED: 'Starts soon', PENDING_PAYMENT: 'Awaiting payment', EXPIRED: 'Expired', CANCELLED: 'Cancelled',
@@ -82,7 +83,7 @@ function SellForm({ memberId, plansHref, onClose }: { memberId: string; plansHre
       <input aria-label="Note" placeholder="Note (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} className={field} />
       {!validOff && <p role="alert" className="text-sm text-[var(--danger)]">The discount cannot be more than the plan price.</p>}
       <p className="text-sm text-muted-foreground">To collect <span className="ml-1 font-semibold text-foreground tabular-nums">{plan ? formatINR(total) : '–'}</span></p>
-      <div className="flex gap-2">
+      <div className={buttonRow}>
         <button type="submit" disabled={!plan || !validOff || sell.isPending} className={`${btn} bg-accent text-accent-foreground`}>
           {sell.isPending ? 'Saving…' : 'Record payment'}
         </button>
@@ -170,8 +171,8 @@ function SubRow({ sub, resumesOn }: { sub: Sub; resumesOn?: string }) {
                     ))}
                   </Select>
                   <input aria-label="Reason" placeholder="Reason (optional)" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} className={field} />
-                  <div className="flex gap-2">
-                    <button type="submit" disabled={freeze.isPending} className={`${btn} flex-1 bg-accent text-accent-foreground`}>{freeze.isPending ? 'Freezing…' : 'Freeze'}</button>
+                  <div className={buttonRow}>
+                    <button type="submit" disabled={freeze.isPending} className={`${btn} bg-accent text-accent-foreground`}>{freeze.isPending ? 'Freezing…' : 'Freeze'}</button>
                     <button type="button" onClick={() => setMode(null)} className={`${btn} border`}>Back</button>
                   </div>
                 </form>
@@ -188,8 +189,8 @@ function SubRow({ sub, resumesOn }: { sub: Sub; resumesOn?: string }) {
                 >
                   <p className="text-sm">Cancel this membership? This cannot be undone.</p>
                   <input aria-label="Reason" placeholder="Reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} className={field} />
-                  <div className="flex gap-2">
-                    <button type="submit" disabled={cancel.isPending} className={`${btn} flex-1 bg-[var(--danger)] text-black`}>{cancel.isPending ? 'Cancelling…' : 'Cancel membership'}</button>
+                  <div className={buttonRow}>
+                    <button type="submit" disabled={cancel.isPending} className={`${btn} bg-[var(--danger)] text-black`}>{cancel.isPending ? 'Cancelling…' : 'Cancel membership'}</button>
                     <button type="button" onClick={() => setMode(null)} className={`${btn} border`}>Keep it</button>
                   </div>
                 </form>

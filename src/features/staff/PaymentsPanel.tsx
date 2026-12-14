@@ -6,6 +6,7 @@ import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { formatINR } from '@/lib/format'
 import { shortAgo, shortDate } from '@/lib/short'
 import { actionError, useInitiateRefund, useMemberPayments, useVerifyRefund } from './staff-api'
+import { buttonRow } from '@/components/shared/Field'
 
 const STATUS: Record<string, string> = { SUCCESS: 'Paid', PENDING: 'Pending', FAILED: 'Failed' }
 const REFUND: Record<string, string> = { PENDING: 'Waiting for the owner', SUCCESS: 'Refunded', FAILED: 'Refund declined' }
@@ -33,8 +34,8 @@ function RefundForm({ pay, left, onClose }: { pay: Pay; left: number; onClose: (
       <input aria-label="Refund amount in rupees" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className={`${field} tabular-nums`} />
       <input aria-label="Reason" placeholder="Reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} className={field} />
       <p className="text-xs text-[var(--text-faint)]">Up to {formatINR(left)}. The owner confirms it before it counts.</p>
-      <div className="flex gap-2">
-        <button type="submit" disabled={!valid || initiate.isPending} className="h-12 flex-1 rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground disabled:opacity-50">
+      <div className={buttonRow}>
+        <button type="submit" disabled={!valid || initiate.isPending} className="h-12 rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground disabled:opacity-50">
           {initiate.isPending ? 'Sending…' : 'Request refund'}
         </button>
         <button type="button" onClick={onClose} className="h-12 rounded-full border px-5 text-sm font-medium">Back</button>
@@ -49,7 +50,7 @@ function VerifyRow({ refundId, amount }: { refundId: string; amount: number }) {
   return (
     <div className="flex flex-col gap-2">
       <p className="text-sm">Confirm you refunded {formatINR(amount)}?</p>
-      <div className="flex gap-2">
+      <div className={buttonRow}>
         <button type="button" disabled={verify.isPending} onClick={() => verify.mutate({ id: refundId, success: true, reference: '' })} className="h-10 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground disabled:opacity-50">Confirm</button>
         <button type="button" disabled={verify.isPending} onClick={() => verify.mutate({ id: refundId, success: false, reference: '' })} className={small}>Decline</button>
       </div>

@@ -12,6 +12,7 @@ import {
   AUDIENCE_LABEL, STATUS_LABEL, TYPE_LABEL, useDeletePost, useFeed, useModeratePost, useMyPosts, usePendingPosts, type FeedPost,
 } from './community-api'
 import { PostComposer } from './PostComposer'
+import { buttonRow } from '@/components/shared/Field'
 
 const smallBtn = 'h-12 w-fit rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50'
 
@@ -98,11 +99,11 @@ function PendingPosts() {
               below={
                 <>
                   {p.body && <p className="line-clamp-4 whitespace-pre-wrap text-sm text-muted-foreground">{p.body}</p>}
-                  <div className="flex gap-2">
-                    <button disabled={moderate.isPending} onClick={() => moderate.mutate({ id: p.id, action: 'approve' })} className={`${smallBtn} flex-1 bg-accent text-accent-foreground`}>
+                  <div className={buttonRow}>
+                    <button disabled={moderate.isPending} onClick={() => moderate.mutate({ id: p.id, action: 'approve' })} className={`${smallBtn} bg-accent text-accent-foreground`}>
                       Approve
                     </button>
-                    <button disabled={moderate.isPending} onClick={() => moderate.mutate({ id: p.id, action: 'reject' })} className={`${smallBtn} flex-1`}>
+                    <button disabled={moderate.isPending} onClick={() => moderate.mutate({ id: p.id, action: 'reject' })} className={`${smallBtn}`}>
                       Reject
                     </button>
                   </div>

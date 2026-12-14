@@ -11,6 +11,7 @@ import { shortDate } from '@/lib/short'
 import { toast } from '@/lib/toast'
 import { todayIst } from '../ist'
 import { useAddExpense, useDeleteExpense, useExpenseList, useUpdateExpense, type ExpenseInput, type ExpenseRow, type Range } from '../finance-api'
+import { buttonRow } from '@/components/shared/Field'
 
 const PRESETS = ['Electricity', 'AC service', 'Fan', 'Cleaning', 'Software', 'Rent', 'Salary'] as const
 const SOURCE_LABEL = { EXPENSE: 'Expense', EQUIPMENT_COST: 'Equipment', REPAIR: 'Repair' } as const
@@ -69,7 +70,7 @@ function ExpenseForm({ initial, submitLabel, pending, onSubmit, onCancel }: {
         Note (optional)
         <input className={field} value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
       </label>
-      <div className="flex gap-2">
+      <div className={buttonRow}>
         <button type="submit" disabled={!valid || pending} className="h-12 rounded-full bg-accent px-6 text-sm font-semibold text-accent-foreground disabled:opacity-50">
           {pending ? 'Saving…' : submitLabel}
         </button>

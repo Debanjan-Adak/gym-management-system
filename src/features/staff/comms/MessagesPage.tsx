@@ -1,7 +1,7 @@
 import { ChatText, Phone, WhatsappLogo } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { SelectField, TextAreaField } from '@/components/shared/Field'
+import { SelectField, TextAreaField, buttonRow } from '@/components/shared/Field'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Avatar, CompactRow, ListCard, StatStrip } from '@/components/shared/ListCard'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -205,9 +205,9 @@ export default function MessagesPage() {
                 <WhatsappLogo size={22} weight="bold" aria-hidden="true" />
                 Open WhatsApp
               </a>
-              <div className="flex gap-2">
-                <button type="button" onClick={() => { setSent((n) => n + 1); setPos((p) => p + 1) }} className={`${big} flex-1 border`}>Sent</button>
-                <button type="button" onClick={() => { setSkipped((n) => n + 1); setPos((p) => p + 1) }} className={`${big} flex-1 border`}>Skip</button>
+              <div className={buttonRow}>
+                <button type="button" onClick={() => { setSent((n) => n + 1); setPos((p) => p + 1) }} className={`${big} border`}>Sent</button>
+                <button type="button" onClick={() => { setSkipped((n) => n + 1); setPos((p) => p + 1) }} className={`${big} border`}>Skip</button>
               </div>
               <StatStrip items={[{ label: 'Sent', value: sent }, { label: 'Skipped', value: skipped }, { label: 'Left', value: reachable.length - pos }]} />
             </div>

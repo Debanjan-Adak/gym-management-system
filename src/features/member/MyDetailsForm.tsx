@@ -1,7 +1,7 @@
 import { Camera, PencilSimple } from '@phosphor-icons/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Field, primaryBtn } from '@/components/shared/Field'
+import { Field, primaryBtn, buttonRow } from '@/components/shared/Field'
 import { formatDate } from '@/lib/format'
 import { deleteImage } from '@/lib/media'
 import { supabase } from '@/lib/supabase/client'
@@ -121,7 +121,7 @@ export function MyDetailsForm({ name, email, phone }: { name: string | null; ema
           }}
         >
           <GenderAddressFields gender={gender} address={address} onGender={setGender} onAddress={setAddress} />
-          <div className="flex gap-2">
+          <div className={buttonRow}>
             <button type="submit" disabled={saveCard.isPending} className={primaryBtn}>{saveCard.isPending ? 'Saving…' : 'Save'}</button>
             <button type="button" onClick={() => setEditingCard(false)} className="h-12 rounded-full border px-6 text-base font-medium hover:bg-foreground/10">Cancel</button>
           </div>
@@ -138,7 +138,7 @@ export function MyDetailsForm({ name, email, phone }: { name: string | null; ema
           }}
         >
           <Field label="Date of birth" name="my-dob" type="date" max={todayIst()} value={dob} onChange={(e) => setDob(e.target.value)} autoFocus />
-          <div className="flex gap-2">
+          <div className={buttonRow}>
             <button type="submit" disabled={save.isPending || dob === currentDob} className={primaryBtn}>{save.isPending ? 'Saving…' : 'Save'}</button>
             <button type="button" onClick={() => setEditingDob(false)} className="h-12 rounded-full border px-6 text-base font-medium hover:bg-foreground/10">Cancel</button>
           </div>

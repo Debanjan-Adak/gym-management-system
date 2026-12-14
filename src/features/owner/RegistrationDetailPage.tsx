@@ -9,6 +9,7 @@ import { GENDER_LABEL } from '@/features/staff/GenderAddressFields'
 import { WelcomeCard } from '@/features/staff/WelcomeCard'
 import { useAllPlans, useCreateAccount, useDecideRegistration, useLinkFingerprintNow, useRegistration } from './api'
 import { ACCOUNT, ApproveMember, btn, FINGER, KIND, REVIEW, useFingers } from './registration-parts'
+import { buttonRow } from '@/components/shared/Field'
 
 const box = 'rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5'
 const stepTitle = 'mb-3 text-lg font-extrabold'
@@ -106,11 +107,11 @@ export default function RegistrationDetailPage() {
                 <div className="flex flex-col gap-2">
                   <label htmlFor="why" className="text-sm text-muted-foreground">Reason (the applicant is not told)</label>
                   <input id="why" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} className="h-12 rounded-md border border-[var(--border-strong)] bg-background px-3 text-base" />
-                  <div className="flex gap-2">
+                  <div className={buttonRow}>
                     <button type="button" disabled={decide.isPending || reason.trim().length < 3}
                       onClick={() => decide.mutate({ id: r.id, decision: 'REJECT', reason: reason.trim() }, { onSuccess: () => setRejecting(false) })}
-                      className={`${btn} flex-1 bg-[var(--danger)] text-black`}>Reject</button>
-                    <button type="button" onClick={() => setRejecting(false)} className={`${btn} flex-1 border`}>Cancel</button>
+                      className={`${btn} bg-[var(--danger)] text-black`}>Reject</button>
+                    <button type="button" onClick={() => setRejecting(false)} className={`${btn} border`}>Cancel</button>
                   </div>
                 </div>
               )}

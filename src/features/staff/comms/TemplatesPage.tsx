@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { FESTIVE_TEMPLATES } from './festive'
-import { primaryBtn, SelectField, TextAreaField, Field } from '@/components/shared/Field'
+import { primaryBtn, SelectField, TextAreaField, Field, buttonRow } from '@/components/shared/Field'
 import { Avatar, CompactRow, ListCard } from '@/components/shared/ListCard'
 import { AddAction } from '@/components/shared/ListToolbar'
 import { OpensHere } from '@/components/shared/OpensHere'
@@ -51,7 +51,7 @@ export default function TemplatesPage() {
             <TextAreaField label={`Message (${draft.body.length}/1000)`} name="t-body" maxLength={1000} rows={6} value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} placeholder="Hi {name}, your {plan} plan ends on {end_date}. – {gym}" />
             <p className="-mt-1 text-xs text-[var(--text-faint)]">Filled in for each member: {PLACEHOLDERS}</p>
             {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(save.error, "Couldn't save. The name may already be used.")}</p>}
-            <div className="flex gap-2">
+            <div className={buttonRow}>
               <button type="submit" disabled={!ok || save.isPending} className={primaryBtn}>{save.isPending ? 'Saving…' : 'Save'}</button>
               <button type="button" onClick={() => setDraft(null)} className="h-12 rounded-full border px-6 text-base font-medium">Cancel</button>
             </div>

@@ -1,7 +1,7 @@
 import { ChatText, Barbell, CalendarBlank, CaretDown, ChatCircle, Megaphone, Plus, Receipt, SignOut } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { primaryBtn } from '@/components/shared/Field'
+import { primaryBtn, buttonRow } from '@/components/shared/Field'
 import { DotUnits } from '@/components/shared/Figure'
 import { StatTile, TONE } from '@/components/shared/StatTile'
 import { AddMemberButton } from '@/components/shared/AddMemberButton'
@@ -211,9 +211,9 @@ export function NewWorkout() {
         <button type="button" onClick={() => setExercises((xs) => [...xs, blank()])} className={`${small} w-fit`}>Add exercise</button>
         <textarea aria-label="Notes" placeholder="Notes for the client (optional)" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} className="rounded-md border border-[var(--border-strong)] bg-background px-4 py-3 text-base" />
         {create.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn&apos;t save the workout. Try again.</p>}
-        <div className="flex gap-2">
-          <button type="submit" disabled={!valid || create.isPending} className="h-12 flex-1 rounded-full border px-5 text-sm font-semibold disabled:opacity-50">Save draft</button>
-          <button type="button" disabled={!valid || create.isPending} onClick={() => save(true)} className="h-12 flex-1 rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground disabled:opacity-50">
+        <div className={buttonRow}>
+          <button type="submit" disabled={!valid || create.isPending} className="h-12 rounded-full border px-5 text-sm font-semibold disabled:opacity-50">Save draft</button>
+          <button type="button" disabled={!valid || create.isPending} onClick={() => save(true)} className="h-12 rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground disabled:opacity-50">
             {create.isPending ? 'Saving…' : 'Send to client'}
           </button>
         </div>

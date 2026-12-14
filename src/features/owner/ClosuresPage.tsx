@@ -1,6 +1,6 @@
 import { CaretLeft, CaretRight } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { primaryBtn } from '@/components/shared/Field'
+import { primaryBtn, buttonRow } from '@/components/shared/Field'
 import { CompactRow, ListCard } from '@/components/shared/ListCard'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { shortDate } from '@/lib/short'
@@ -121,7 +121,7 @@ export default function ClosuresPage() {
           <h2 className="text-lg font-extrabold">{dayFmt.format(utc(picked))}</h2>
           <p className="mb-3 text-sm text-muted-foreground">{closed.has(picked) ? 'The gym is closed on this day.' : 'The gym is open on this day.'}</p>
           <input aria-label="Reason (optional)" placeholder="Reason, for example Diwali (optional)" maxLength={120} value={reason} onChange={(e) => setReason(e.target.value)} className="mb-3 h-12 w-full rounded-md border border-[var(--border-strong)] bg-background px-4 text-base" />
-          <div className="flex flex-wrap gap-2">
+          <div className={buttonRow}>
             <button type="button" disabled={mark.isPending} onClick={() => mark.mutate({ date: picked, reason })} className={primaryBtn}>
               {closed.has(picked) ? 'Save reason' : 'Mark closed'}
             </button>

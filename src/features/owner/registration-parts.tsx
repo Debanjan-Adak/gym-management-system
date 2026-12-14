@@ -3,6 +3,7 @@ import { OpensHere } from '@/components/shared/OpensHere'
 import { PlanKindIcon } from '@/components/shared/PlanKindIcon'
 import { formatINR } from '@/lib/format'
 import { useAllPlans, useDecideRegistration, useRecordSignupPayment, useRegistrationFingerprints, useReservations } from './api'
+import { buttonRow } from '@/components/shared/Field'
 
 // Pieces shared by the registrations list and the one-screen approval page.
 
@@ -56,8 +57,8 @@ export function ApproveMember({ r, onCancel }: { r: { id: string; chosen_plan: s
         {METHODS.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={method === v} onClick={() => setMethod(v)} className={chip}>{l}</button>)}
       </div>
       {(pay.isError || decide.isError) && <p role="alert" className="text-sm text-[var(--danger)]">{(pay.error ?? decide.error)?.message ?? 'Couldn’t approve. Try again.'}</p>}
-      <div className="flex gap-2">
-        <button type="button" disabled={!planId || !method || busy} onClick={approve} className={`${btn} flex-1 bg-accent text-accent-foreground`}>{busy ? 'Approving…' : 'Approve and record payment'}</button>
+      <div className={buttonRow}>
+        <button type="button" disabled={!planId || !method || busy} onClick={approve} className={`${btn} bg-accent text-accent-foreground`}>{busy ? 'Approving…' : 'Approve and record payment'}</button>
         {onCancel && <button type="button" onClick={onCancel} className={`${btn} border`}>Cancel</button>}
       </div>
     </div></OpensHere>

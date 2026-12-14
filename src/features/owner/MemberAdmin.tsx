@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { actionError } from '../staff/staff-api'
 import { useArchiveMember, useGroupActions, useGroups, useRestoreMember, useSetBlocked, type DirectoryRow } from '../staff/members-api'
+import { buttonRow } from '@/components/shared/Field'
 
 const outline = 'inline-flex h-12 items-center gap-2 rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10 disabled:opacity-50'
 
@@ -57,7 +58,7 @@ export function MemberAdminPanel({ a }: { a: Admin }) {
                 <p className="font-semibold">Delete this member?</p>
                 <p className="mt-1 text-sm text-muted-foreground">They will not be able to log in. Their history stays, and you can restore them later from Deleted members.</p>
                 <input aria-label="Reason (optional)" placeholder="Reason (optional)" value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} className="mt-3 h-12 w-full rounded-md border border-[var(--border-strong)] bg-background px-4 text-base" />
-                <div className="mt-3 flex gap-2">
+                <div className={`mt-3 ${buttonRow}`}>
                   <button type="button" onClick={() => setStep(2)} className="h-12 rounded-full bg-[var(--danger)] px-4 text-sm font-semibold text-black">Yes, continue</button>
                   <button type="button" onClick={() => setStep(0)} className={outline}>Keep</button>
                 </div>
