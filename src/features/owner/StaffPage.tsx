@@ -1,5 +1,5 @@
 import { SearchBar, SearchField } from '@/components/shared/SearchField'
-import { CaretLeft, CaretRight, FilePdf, Fingerprint, WarningCircle, Clock, Check } from '@phosphor-icons/react'
+import { CaretLeft, CaretRight, FilePdf, Fingerprint, Warning, Clock, Check } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { CheckField, Field, primaryBtn } from '@/components/shared/Field'
@@ -353,8 +353,10 @@ function DaysTab({ userId, month }: { userId: string; month: string }) {
                         aria-label={`${dayLabel(date)}: ${kind.label}${d.state === 'INSIDE' ? ', at work now' : ''}`}
                         className={`relative grid h-full min-h-9 w-full min-w-0 place-items-center rounded-lg text-sm font-bold tabular-nums transition-colors hover:brightness-110 ${kind.cell} ${on ? 'outline outline-2 outline-offset-2 outline-foreground' : ''}`}
                       >
-                        {k + 1}
-                        {kindOf(d) === 'issue' && <WarningCircle size={14} weight="fill" aria-hidden="true" className="absolute left-1 top-1 text-[var(--danger)]" />}
+                        <span className="inline-flex items-center gap-0.5 sm:gap-1">
+                          {k + 1}
+                          {kindOf(d) === 'issue' && <Warning size={20} weight="bold" aria-hidden="true" className="size-3.5 shrink-0 text-[var(--danger)] sm:size-5" />}
+                        </span>
                         {d.override_kind && <span aria-hidden="true" className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-foreground" />}
                       </button>
                     )
@@ -363,7 +365,7 @@ function DaysTab({ userId, month }: { userId: string; month: string }) {
                 <ul aria-label="Days by kind" className="mt-auto flex pt-3 flex-wrap gap-x-3 gap-y-1 text-xs">
                   {(Object.keys(KIND) as Kind[]).filter((k) => counts.get(k)).map((k) => (
                     <li key={k} className="inline-flex items-center gap-2">
-                      <span aria-hidden="true" className={`size-3 rounded-[4px] ${KIND[k].dot}`} />
+                      {k === 'issue' ? <Warning size={16} weight="bold" aria-hidden="true" className="text-[var(--danger)]" /> : <span aria-hidden="true" className={`size-3 rounded-[4px] ${KIND[k].dot}`} />}
                       {KIND[k].label}<span className="font-semibold tabular-nums">{counts.get(k)}</span>
                     </li>
                   ))}

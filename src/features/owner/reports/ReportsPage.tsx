@@ -1,4 +1,5 @@
-import { lazy, Suspense, type ComponentType } from 'react'
+import { lazy, Suspense, useState, type ComponentType } from 'react'
+import { ControlsSlot } from './ReportControls'
 import { useSearchParams } from 'react-router'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { CustomReport } from './CustomReport'
@@ -29,12 +30,18 @@ export default function ReportsPage() {
   const report: Report = raw && TABS.some((t) => t.id === raw) ? raw : 'daily'
   // Changing report clears the other report's range and filters.
   const pick = (r: Report) => setParams({ report: r }, { replace: true })
+  const [slot, setSlot] = useState<HTMLDivElement | null>(null)
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Reports</h1>
-      <div className="mb-4 overflow-x-auto">
-        <FilterTabs label="Report" value={report} onChange={pick} tabs={TABS} />
+      {/* Report tabs, then that report's own controls on the same row (they wrap under it when there is no room). */}
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <div className="max-w-full overflow-x-auto">
+          <FilterTabs label="Report" value={report} onChange={pick} tabs={TABS} />
+        </div>
+        <div ref={setSlot} className="flex flex-wrap items-center gap-3 [&>*]:mb-0" />
       </div>
+      <ControlsSlot.Provider value={slot}>
       {report === 'daily' && <DailyReport />}
       {report === 'collection' && <CollectionReport />}
       {report === 'revenue' && <RevenueReport />}
@@ -46,6 +53,7 @@ export default function ReportsPage() {
         </Suspense>
       )}
       {report === 'custom' && <CustomReport />}
+      </ControlsSlot.Provider>
     </>
   )
 }

@@ -1,3 +1,4 @@
+import { ReportControls } from './ReportControls'
 import { useState } from 'react'
 import { CheckField } from '@/components/shared/Field'
 import { FilterTabs } from '@/components/shared/FilterTabs'
@@ -94,7 +95,8 @@ export function CustomReport() {
   }))
   return (
     <>
-      <div className="mb-4 overflow-x-auto">
+      <ReportControls>
+      <div className="max-w-full overflow-x-auto">
         <FilterTabs
           label="Dataset"
           value={dataset}
@@ -108,6 +110,7 @@ export function CustomReport() {
         />
       </div>
       <PeriodPicker period={period} />
+      </ReportControls>
       <fieldset className="mb-4">
         <legend className="mb-1 text-sm text-muted-foreground">Columns</legend>
         <div className="grid grid-cols-2 gap-x-4 lg:grid-cols-4">

@@ -12,6 +12,7 @@ import { rangeLabel, usePeriod } from '../finance/period'
 import { ProfitChart } from '../finance/ProfitChart'
 import { Loading, ReportTable, type Column } from './ReportTable'
 import { DateInput } from '@/components/shared/DateInput'
+import { ReportControls } from './ReportControls'
 
 const monthLong = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' })
 const METHOD: Record<string, string> = { CASH: 'Cash', UPI: 'UPI', CARD: 'Card', BANK_TRANSFER: 'Bank transfer', ONLINE_GATEWAY: 'Online', OTHER: 'Other' }
@@ -24,10 +25,9 @@ export function DailyReport() {
   const r = q.data
   return (
     <>
-      <label className="mb-4 flex max-w-xs flex-col gap-2 text-sm text-muted-foreground">
-        Day
-        <DateInput className={dateInput} value={date} max={todayIst()} onChange={(e) => e.target.value && setDate(e.target.value)} />
-      </label>
+      <ReportControls>
+        <DateInput aria-label="Day" className={`${dateInput} w-full sm:w-56`} value={date} max={todayIst()} onChange={(e) => e.target.value && setDate(e.target.value)} />
+      </ReportControls>
       <Loading q={q}>
         {() =>
           !r ? (
@@ -83,7 +83,7 @@ export function CollectionReport() {
   ]
   return (
     <>
-      <PeriodPicker period={period} />
+      <ReportControls><PeriodPicker period={period} /></ReportControls>
       <div className="flex flex-col gap-4">
         <Loading q={byMethod}>
           {() => <ReportTable title="By payment method" columns={methodCols} rows={byMethod.data!} filename={`collection-by-method-${stamp}.csv`} empty={`No payments for ${period.label}`} />}
@@ -111,9 +111,9 @@ export function RevenueReport() {
   ]
   return (
     <>
-      <div className="mb-4">
+      <ReportControls>
         <FilterTabs label="Months" value={months} onChange={setMonths} tabs={[{ id: '6', label: '6 months' }, { id: '12', label: '12 months' }, { id: '24', label: '24 months' }]} />
-      </div>
+      </ReportControls>
       <section className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
         <ProfitChart months={Number(months)} />
       </section>
@@ -136,9 +136,9 @@ export function RetentionReport() {
   ]
   return (
     <>
-      <div className="mb-4">
+      <ReportControls>
         <FilterTabs label="Months" value={months} onChange={setMonths} tabs={[{ id: '3', label: '3 months' }, { id: '6', label: '6 months' }, { id: '12', label: '12 months' }]} />
-      </div>
+      </ReportControls>
       <Loading q={q}>{() => <ReportTable title="Retention" columns={cols} rows={[...q.data!].reverse()} filename={`retention-${months}-months-${todayIst()}.csv`} />}</Loading>
     </>
   )
@@ -158,9 +158,9 @@ export function AdmissionsReport() {
   ]
   return (
     <>
-      <div className="mb-4">
+      <ReportControls>
         <FilterTabs label="Group by" value={grain} onChange={setGrain} tabs={[{ id: 'week', label: 'Weekly' }, { id: 'month', label: 'Monthly' }]} />
-      </div>
+      </ReportControls>
       <Loading q={q}>{() => <ReportTable title="Admissions" columns={cols} rows={[...q.data!].reverse()} filename={`admissions-${grain}-${todayIst()}.csv`} />}</Loading>
     </>
   )
