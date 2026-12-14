@@ -1,6 +1,6 @@
+import { SearchField } from '@/components/shared/SearchField'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { MagnifyingGlass } from '@phosphor-icons/react'
 import { Sheet } from '@/components/shared/Sheet'
 import { ListSkeleton } from '@/components/shared/Skeleton'
 import { Pager, usePaged } from '@/components/shared/ListCard'
@@ -160,10 +160,7 @@ function Payments({ range, label }: { range: Range; label: string }) {
               </button>
             ))}
           </div>
-          <label className="relative min-w-0 flex-[1_1_14rem] lg:ml-auto lg:max-w-xs">
-            <MagnifyingGlass size={18} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Member or reference" aria-label="Search payments" className="h-12 w-full rounded-full border border-[var(--border-strong)] bg-background pl-10 pr-4 text-base" />
-          </label>
+          <SearchField value={q} onChange={setQ} label="Search payments" placeholder="Member or reference" className="min-w-0 flex-[1_1_14rem] lg:ml-auto lg:max-w-xs" />
         </div>
       </div>
 

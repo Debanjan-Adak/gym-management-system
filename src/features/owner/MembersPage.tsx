@@ -1,5 +1,6 @@
+import { SearchField } from '@/components/shared/SearchField'
 import { DotUnits } from '@/components/shared/Figure'
-import { MagnifyingGlass, SlidersHorizontal } from '@phosphor-icons/react'
+import { SlidersHorizontal } from '@phosphor-icons/react'
 import { AddMemberButton } from '@/components/shared/AddMemberButton'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -103,10 +104,7 @@ export default function MembersPage() {
         { label: 'Visits per day', value: avg.data?.visits_per_day ?? '–' },
       ]} />
 
-      <label className="relative mb-3 block">
-        <MagnifyingGlass size={18} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or phone" aria-label="Search name or phone" className="h-12 w-full rounded-md border border-[var(--border-strong)] bg-background pl-10 pr-3 text-base text-foreground" />
-      </label>
+      <SearchField value={q} onChange={setQ} label="Search name or phone" className="mb-3" />
 
       <div className="mb-3 flex items-stretch gap-2">
         <div className="min-w-0 flex-1">

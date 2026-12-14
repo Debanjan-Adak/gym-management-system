@@ -1,7 +1,8 @@
+import { SearchField } from '@/components/shared/SearchField'
 import { StatGridSkeleton } from '@/components/shared/Skeleton'
 import { ProfileFacts } from '@/features/staff/ProfileFacts'
 import { AddMemberButton } from '@/components/shared/AddMemberButton'
-import { ChatText, ClockCountdown, CurrencyInr, Notepad, QrCode, MagnifyingGlass, Megaphone, Plus, Receipt, SignOut, SlidersHorizontal } from '@phosphor-icons/react'
+import { ChatText, ClockCountdown, CurrencyInr, Notepad, QrCode, Megaphone, Plus, Receipt, SignOut, SlidersHorizontal } from '@phosphor-icons/react'
 import { useDeferredValue, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { FilterTabs } from '@/components/shared/FilterTabs'
@@ -131,16 +132,7 @@ export function ReceptionMembersPage() {
           <Plus size={22} weight="bold" aria-hidden="true" />
         </Link>
       </div>
-      <div className="relative mb-3">
-        <MagnifyingGlass size={20} aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
-        <input
-          aria-label="Search members"
-          placeholder="Search name, email or phone"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          className="h-12 w-full rounded-md border border-[var(--border-strong)] bg-background pl-11 pr-4 text-base transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:bg-foreground/5 focus:border-foreground"
-        />
-      </div>
+      <SearchField value={text} onChange={setText} label="Search members" placeholder="Search name, email or phone" className="mb-3" />
       <div className="mb-3 flex items-stretch gap-2">
         <div className="min-w-0 flex-1">
           <FilterTabs

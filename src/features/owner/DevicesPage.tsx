@@ -1,8 +1,9 @@
+import { SearchField } from '@/components/shared/SearchField'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase/client'
-import { CaretDown, MagnifyingGlass } from '@phosphor-icons/react'
+import { CaretDown } from '@phosphor-icons/react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useSearchParams, useLocation } from 'react-router'
@@ -407,10 +408,7 @@ function Linked() {
   if (mappings.isError) return <p role="alert" className="text-sm">Couldn't load the linked fingerprints</p>
   return (
     <div className="flex flex-col gap-4">
-      <label className="relative block w-full">
-        <MagnifyingGlass size={18} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or ID" aria-label="Search name or ID" className="h-12 w-full rounded-md border border-[var(--border-strong)] bg-background pl-10 pr-3 text-base text-foreground" />
-      </label>
+      <SearchField value={q} onChange={setQ} label="Search name or ID" className="w-full" />
       {adding && <OpensHere><LinkForm onDone={() => setAdding(false)} /></OpensHere>}
       <ListCard
         title="Linked fingerprints"

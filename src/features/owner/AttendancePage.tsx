@@ -1,8 +1,9 @@
+import { SearchField } from '@/components/shared/SearchField'
 import { DotUnits } from '@/components/shared/Figure'
 import { CsvButton } from '@/components/shared/ListToolbar'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { Fingerprint, MagnifyingGlass, SlidersHorizontal } from '@phosphor-icons/react'
+import { Fingerprint, SlidersHorizontal } from '@phosphor-icons/react'
 import { Avatar, CompactRow, ListCard, RowTag, StatStrip } from '@/components/shared/ListCard'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { QueryList } from '@/components/shared/QueryState'
@@ -105,10 +106,7 @@ function SearchBox({ f, label }: { f: Filters; label: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text])
   return (
-    <label className="relative block w-full lg:max-w-xs">
-      <MagnifyingGlass size={18} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-      <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={label} aria-label={label} className={`${field} pl-10`} />
-    </label>
+    <SearchField value={text} onChange={setText} label={label} className="w-full lg:max-w-xs" />
   )
 }
 
