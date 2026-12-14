@@ -14,10 +14,11 @@ import { ManageComplaint } from './ManageComplaint'
 const schema = z.object({ comment: z.string().trim().min(1, 'Write a message').max(1000, 'Keep it under 1000 characters') })
 type Values = z.infer<typeof schema>
 
-const VISIBILITY: Record<string, string> = {
-  PRIVATE: 'Private: only the member and the gym team can see this.',
-  COMMUNITY_PENDING: 'The member asked for this to be shared with other members. It is waiting for your review.',
-  COMMUNITY: 'Shared with members.',
+// Who can see it, as a tag next to the status (no explanation line).
+const VISIBILITY: Record<string, { label: string; tone: 'neutral' | 'good' | 'warn' }> = {
+  PRIVATE: { label: 'Private', tone: 'neutral' },
+  COMMUNITY_PENDING: { label: 'Share requested', tone: 'warn' },
+  COMMUNITY: { label: 'Shared with members', tone: 'good' },
 }
 
 export default function OwnerComplaintDetailPage() {
@@ -39,17 +40,26 @@ export default function OwnerComplaintDetailPage() {
   const nameOf = (uid: string) => (uid === userId ? 'You' : (directory.data?.get(uid)?.full_name ?? directory.data?.get(uid)?.email ?? 'Someone'))
 
   return (
-    <>
-      <div className="flex items-start justify-between gap-3">
-        <h1 className="min-w-0 break-words text-4xl font-black">{c.title}</h1>
-        <span className="mt-3 shrink-0"><RowTag>{STATUS_LABEL[c.status]}</RowTag></span>
+    // PC: the complaint and its messages on the left, the owner's controls in a panel that stays in view on the right.
+    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8">
+      <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+      <h1 className="break-words text-4xl font-black">{c.title}</h1>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <RowTag>{STATUS_LABEL[c.status]}</RowTag>
+        {VISIBILITY[c.visibility] && <RowTag tone={VISIBILITY[c.visibility].tone}>{VISIBILITY[c.visibility].label}</RowTag>}
+        <span className="text-sm text-muted-foreground">
+          {CATEGORY_LABEL[c.category]} · {from?.full_name ?? from?.email ?? 'Member'} · {shortDate(c.created_at)}
+        </span>
       </div>
-      <p className="mt-1 text-xs text-muted-foreground">
-        {CATEGORY_LABEL[c.category]} · {from?.full_name ?? from?.email ?? 'Member'} · {shortDate(c.created_at)}
-      </p>
-      <p className="mt-4 whitespace-pre-wrap">{c.description}</p>
-      <p className="mt-3 text-sm text-muted-foreground">{VISIBILITY[c.visibility]}</p>
-      <ManageComplaint key={`${c.status}-${c.visibility}`} id={c.id} status={c.status} visibility={c.visibility} />
+      <p className="mt-4 max-w-[65ch] whitespace-pre-wrap">{c.description}</p>
+      </div>
+
+      {/* Phones: between the complaint and the messages. PC: the right column, spanning both rows. */}
+      <aside className="lg:sticky lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+        <ManageComplaint key={`${c.status}-${c.visibility}`} id={c.id} status={c.status} visibility={c.visibility} />
+      </aside>
+
+      <div className="min-w-0 lg:col-start-1 lg:row-start-2">
 
       <h2 className="mb-3 mt-8 text-lg font-extrabold">Messages</h2>
       {comments.isPending ? (
@@ -81,8 +91,9 @@ export default function OwnerComplaintDetailPage() {
         />
         {formState.errors.comment && <p role="alert" className="text-sm text-[var(--danger)]">{formState.errors.comment.message}</p>}
         {add.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't send. Try again.</p>}
-        <button type="submit" disabled={add.isPending} className={primaryBtn}>{add.isPending ? 'Sending…' : 'Send reply'}</button>
+        <button type="submit" disabled={add.isPending} className={`${primaryBtn} lg:self-start`}>{add.isPending ? 'Sending…' : 'Send reply'}</button>
       </form>
-    </>
+      </div>
+    </div>
   )
 }

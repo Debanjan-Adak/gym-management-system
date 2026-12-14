@@ -41,7 +41,7 @@ export function OwnerActionTaken({ id }: { id: string }) {
         type="button"
         disabled={!changed || save.isPending}
         onClick={() => save.mutate(text, { onSuccess: () => setDraft(null) })}
-        className="h-12 rounded-full bg-accent px-6 font-semibold text-accent-foreground disabled:opacity-50"
+        className="h-12 self-start rounded-full bg-accent px-6 font-semibold text-accent-foreground disabled:opacity-50"
       >
         {save.isPending ? 'Saving…' : a?.action_taken ? 'Update action' : 'Save action'}
       </button>

@@ -54,16 +54,18 @@ export function ManageComplaint({ id, status, visibility }: { id: string; status
   const review = useReviewShare(id)
 
   return (
-    <section aria-labelledby="manage" className="mt-5 rounded-[var(--radius-lg)] border bg-card p-4">
+    <section aria-labelledby="manage" className="mt-5 rounded-[var(--radius-lg)] border bg-card p-4 lg:mt-0 lg:p-5">
       <h2 id="manage" className="text-lg font-extrabold">Manage</h2>
 
       <div className="mt-3 flex flex-col gap-2">
         <label htmlFor="status" className="text-sm text-muted-foreground">Status</label>
+        {/* The select and its Save share one line when there is room; on a narrow phone Save wraps under it. */}
+        <div className="flex flex-wrap gap-2">
         <Select
           id="status"
           value={next}
           onChange={(e) => setNext(e.target.value as Status)}
-          className="h-12 rounded-md border border-[var(--border-strong)] bg-background px-3 text-base"
+          className="h-12 min-w-44 flex-1 rounded-md border border-[var(--border-strong)] bg-background px-3 text-base"
         >
           {statuses.map((s) => (
             <option key={s} value={s}>{STATUS_LABEL[s]}</option>
@@ -73,10 +75,11 @@ export function ManageComplaint({ id, status, visibility }: { id: string; status
           type="button"
           disabled={setStatus.isPending || next === status}
           onClick={() => setStatus.mutate(next)}
-          className="h-12 rounded-full bg-accent px-6 font-semibold text-accent-foreground disabled:opacity-50"
+          className="h-12 shrink-0 rounded-full bg-accent px-6 font-semibold text-accent-foreground disabled:opacity-50"
         >
-          {setStatus.isPending ? 'Saving…' : 'Update status'}
+          {setStatus.isPending ? 'Saving…' : 'Save'}
         </button>
+        </div>
         {setStatus.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't update the status. Try again.</p>}
       </div>
 
@@ -85,11 +88,11 @@ export function ManageComplaint({ id, status, visibility }: { id: string; status
       {visibility === 'COMMUNITY_PENDING' && (
         <div className="mt-5 flex flex-col gap-2 border-t pt-4">
           <p className="text-sm">The member asked to share this. It would become visible to every member.</p>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <button type="button" disabled={review.isPending} onClick={() => review.mutate(true)} className="h-12 flex-1 rounded-full bg-primary px-5 font-semibold text-primary-foreground disabled:opacity-50">
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={review.isPending} onClick={() => review.mutate(true)} className="h-12 rounded-full bg-primary px-5 font-semibold text-primary-foreground disabled:opacity-50">
               Share with members
             </button>
-            <button type="button" disabled={review.isPending} onClick={() => review.mutate(false)} className="h-12 flex-1 rounded-full border px-5 font-semibold disabled:opacity-50">
+            <button type="button" disabled={review.isPending} onClick={() => review.mutate(false)} className="h-12 rounded-full border px-5 font-semibold disabled:opacity-50">
               Keep private
             </button>
           </div>

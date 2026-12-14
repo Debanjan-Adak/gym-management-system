@@ -179,7 +179,8 @@ function EquipmentTile({ open, loading }: { open: number | null; loading?: boole
     <Link to="/owner/equipment" aria-busy={loading} className={`${TILE} ${TONE.yellow} ${loading ? TILE_LOADING : ''} relative`}>
       <p className={TILE_LABEL}>Equipment</p>
       {broken && (
-        <span className="absolute right-4 top-4 grid size-6 place-items-center rounded-full bg-black text-white" aria-label={`${open} open issues`}><Warning size={14} weight="bold" aria-hidden="true" /></span>
+        // A plain glyph in the tile's own ink, level with the label (no badge chip).
+        <Warning size={20} weight="fill" aria-label={`${open} open issues`} className="absolute right-4 top-4 lg:right-5 lg:top-5" />
       )}
       <div className="mt-auto flex h-[5.5rem] items-end pt-4 lg:h-[7rem]">
         <Barbell size={64} weight={broken ? 'fill' : 'regular'} aria-hidden="true" />
