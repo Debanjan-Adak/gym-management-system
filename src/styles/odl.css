@@ -363,5 +363,5 @@
 @media (prefers-reduced-motion: reduce) { .odl-habit-tracker, .odl-habit-tracker *, .odl-habit-tracker *::before { transition: none !important; animation: none !important; } }
 .odl-habit-tracker [hidden] { display: none; }
 /* Weekly shift: the times block under the week, and no outer card shadow (flat like other cards). */
-.odl-habit-tracker { margin-inline: 0; max-inline-size: 44rem; }
+.odl-habit-tracker { margin-inline: 0; max-inline-size: none; }
 .odl-habit-tracker .odl-card { box-shadow: none; padding: var(--ds-space-inset-lg); }

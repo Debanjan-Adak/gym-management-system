@@ -475,8 +475,10 @@ function ShiftTab({ userId }: { userId: string }) {
   )
   const firstError = errors.find(Boolean)
   return (
+    // Bento: the week tile on the left, the times and Save beside it on PC (under it on phones), so nothing sits empty.
+    <div className="grid gap-3 lg:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] lg:items-stretch">
     <section className="odl-habit-tracker" aria-labelledby="shift-title">
-      <div className="odl-card">
+      <div className="odl-card h-full">
         <div className="odl-head">
           <div>
             <h3 id="shift-title">Weekly shift</h3>
@@ -514,8 +516,12 @@ function ShiftTab({ userId }: { userId: string }) {
           </ul>
         </div>
 
+      </div>
+    </section>
+    <section aria-label="Times" className="flex flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+        {working.length === 0 && <p className="text-sm text-muted-foreground">Tap the days they work to set their times.</p>}
         {working.length > 0 && (
-          <div className="flex flex-col gap-3 border-t pt-4">
+          <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-x-4">
               <p className="text-sm font-bold">Times</p>
               <CheckField label="Different times each day" checked={perDay} onChange={(e) => { setPerDay(e.target.checked); if (!e.target.checked) setAll({ start: lead.start, end: lead.end, hours: lead.hours }) }} />
@@ -530,14 +536,14 @@ function ShiftTab({ userId }: { userId: string }) {
                 ))}
               </ul>
             ) : (
-              <div className="grid grid-cols-3 gap-2 sm:max-w-md">{timeInputs(lead, 'Every day', setAll)}</div>
+              <div className="grid grid-cols-3 gap-2">{timeInputs(lead, 'Every day', setAll)}</div>
             )}
             {firstError && <p role="alert" className="text-sm text-[var(--danger)]">{firstError}</p>}
           </div>
         )}
-        <SaveBar dirty={dirty} pending={save.isPending} ok={save.isSuccess} failed={save.isError} disabled={errors.some(Boolean)} onSave={submit} label="Save shift" />
-      </div>
+        <div className="mt-auto"><SaveBar dirty={dirty} pending={save.isPending} ok={save.isSuccess} failed={save.isError} disabled={errors.some(Boolean)} onSave={submit} label="Save shift" /></div>
     </section>
+    </div>
   )
 }
 
