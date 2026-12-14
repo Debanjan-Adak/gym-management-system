@@ -155,6 +155,7 @@ export const router = createBrowserRouter([
               { path: 'attendance', lazy: async () => ({ Component: (await import('@/features/owner/AttendancePage')).default }) },
               { path: 'devices', lazy: async () => ({ Component: (await import('@/features/owner/DevicesPage')).default }) },
               { path: 'team', lazy: async () => ({ Component: (await import('@/features/owner/StaffPage')).TeamPage }) },
+              { path: 'receptionists', lazy: async () => ({ Component: (await import('@/features/owner/StaffPage')).ReceptionistsPage }) },
               { path: 'team/:id', lazy: async () => ({ Component: (await import('@/features/owner/StaffPage')).StaffDetailPage }) },
               { path: 'registrations', lazy: async () => ({ Component: (await import('@/features/owner/RegistrationsPage')).default }) },
               { path: 'registrations/:id', lazy: async () => ({ Component: (await import('@/features/owner/RegistrationDetailPage')).default }) },

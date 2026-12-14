@@ -33,39 +33,59 @@ function Header({ open, onToggle, label }: { open: boolean; onToggle: () => void
   )
 }
 
+/** A post reads like a short blog entry: the photo whole (never cropped, its own blur fills the frame), then
+ *  type and date, a headline, and the full text with Read more past six lines. */
 function PostItem({ post, staff, owner }: { post: FeedPost; staff: boolean; owner: boolean }) {
   const moderate = useModeratePost()
   const remove = useDeletePost()
+  const [more, setMore] = useState(false)
   const team = post.author_label === 'Gym team'
   const when = post.published_at ?? ''
-  const menu = staff && (
-    <RowMenu label={`Actions for ${post.title}`}>
-      {(close) => (
-        <>
-          <MenuItem disabled={moderate.isPending} onClick={() => { close(); moderate.mutate({ id: post.id, action: 'archive' }) }}>Take down</MenuItem>
-          {owner && <MenuItem danger disabled={remove.isPending} onClick={() => { close(); if (window.confirm('Delete this post for good?')) remove.mutate(post.id) }}>Delete post</MenuItem>}
-        </>
-      )}
-    </RowMenu>
-  )
+  const long = (post.body?.length ?? 0) > 320 || (post.body?.split('\n').length ?? 0) > 6
   const extra = [staff ? AUDIENCE_LABEL[post.audience] : null, post.expires_at ? `disappears ${shortDay(post.expires_at)}, ${shortTime(post.expires_at)}` : null].filter(Boolean).join(' · ')
   return (
-    <CompactRow
-      avatar={<Avatar>{team ? <Megaphone size={22} /> : <UsersThree size={22} />}</Avatar>}
-      title={post.title}
-      tag={<RowTag>{TYPE_LABEL[post.post_type]}</RowTag>}
-      meta={[post.author_label, when && shortDate(when)].filter(Boolean).join(' · ')}
-      value={menu || undefined}
-      below={
-        (post.body || post.imageUrl || extra) && (
+    <article className="overflow-hidden rounded-[var(--radius-lg)] border bg-card">
+      {post.imageUrl && (
+        <div className="relative aspect-[16/10] overflow-hidden bg-secondary">
+          <img src={post.imageUrl} alt="" aria-hidden="true" className="absolute inset-0 size-full scale-110 object-cover opacity-50 blur-2xl" />
+          <img src={post.imageUrl} alt="" loading="lazy" className="relative size-full object-contain" />
+        </div>
+      )}
+      <div className="p-4 sm:p-6">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
+            {team ? <Megaphone size={16} aria-hidden="true" /> : <UsersThree size={16} aria-hidden="true" />}
+            {TYPE_LABEL[post.post_type]}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span className="min-w-0 truncate">{[post.author_label, when && shortDate(when)].filter(Boolean).join(' · ')}</span>
+          {staff && (
+            <span className="-my-2 ml-auto">
+              <RowMenu label={`Actions for ${post.title}`}>
+                {(close) => (
+                  <>
+                    <MenuItem disabled={moderate.isPending} onClick={() => { close(); moderate.mutate({ id: post.id, action: 'archive' }) }}>Take down</MenuItem>
+                    {owner && <MenuItem danger disabled={remove.isPending} onClick={() => { close(); if (window.confirm('Delete this post for good?')) remove.mutate(post.id) }}>Delete post</MenuItem>}
+                  </>
+                )}
+              </RowMenu>
+            </span>
+          )}
+        </div>
+        <h2 className="mt-2 text-balance text-2xl font-extrabold leading-tight sm:text-3xl">{post.title}</h2>
+        {post.body && (
           <>
-            {post.body && <p className="line-clamp-4 whitespace-pre-wrap text-sm text-muted-foreground">{post.body}</p>}
-            {post.imageUrl && <img src={post.imageUrl} alt="" loading="lazy" className="max-h-96 w-full rounded-[var(--radius-lg)] border object-cover" />}
-            {extra && <p className="text-xs text-[var(--text-faint)]">{extra}</p>}
+            <p className={`mt-3 whitespace-pre-wrap text-base leading-relaxed text-[var(--text-muted)] ${long && !more ? 'line-clamp-6' : ''}`}>{post.body}</p>
+            {long && (
+              <button type="button" aria-expanded={more} onClick={() => setMore((m) => !m)} className="-ml-3 mt-1 min-h-11 rounded-full px-3 text-sm font-semibold underline underline-offset-4 hover:bg-foreground/10">
+                {more ? 'Show less' : 'Read more'}
+              </button>
+            )}
           </>
-        )
-      }
-    />
+        )}
+        {extra && <p className="mt-3 text-xs text-[var(--text-faint)]">{extra}</p>}
+      </div>
+    </article>
   )
 }
 
@@ -74,9 +94,9 @@ function Feed({ staff, owner }: { staff: boolean; owner: boolean }) {
   return (
     <QueryList query={query} emptyTitle="No posts yet" emptyHint={staff ? 'Tap + to post a notice or offer.' : undefined}>
       {(rows) => (
-        <ListCard>
+        <div className="mx-auto flex max-w-2xl flex-col gap-5">
           {rows.map((p) => <PostItem key={p.id} post={p} staff={staff} owner={owner} />)}
-        </ListCard>
+        </div>
       )}
     </QueryList>
   )

@@ -62,7 +62,8 @@ function issues(p: PayrollRow) {
 }
 
 /** Team dashboard: everyone's pay for the month after cuts, and what each trainer brings in. */
-export function TeamPage() {
+/** Team and pay. With `role`, the same page for one kind of staff (the Receptionists tab). */
+export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
   const [month, setMonth] = useMonthParam()
   const staff = useStaff()
   const directory = useDirectory()
@@ -78,20 +79,21 @@ export function TeamPage() {
       e.suspended ||= r.status === 'SUSPENDED'
       byId.set(r.user_id, e)
     }
-    return [...byId.values()]
-  }, [staff.data])
+    return [...byId.values()].filter((x) => !role || x.roles.includes(role))
+  }, [staff.data, role])
   const pay = new Map((payroll.data ?? []).map((p) => [p.user_id, p]))
   const stats = new Map((trainerStats.data ?? []).map((t) => [t.trainer_user_id, t]))
-  const sum = (f: (p: PayrollRow) => number) => (payroll.data ?? []).reduce((s, p) => s + f(p), 0)
+  const shown = new Set(people.map((x) => x.user_id))
+  const sum = (f: (p: PayrollRow) => number) => (payroll.data ?? []).filter((p) => shown.has(p.user_id)).reduce((s, p) => s + f(p), 0)
   const brought = (trainerStats.data ?? []).reduce((s, t) => s + Number(t.membership_revenue) + Number(t.pt_fee_monthly), 0)
 
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-4xl font-black">Team</h1>
+        <h1 className="text-4xl font-black">{role ? 'Receptionists' : 'Team'}</h1>
         <MonthSwitch month={month} onChange={setMonth} />
       </div>
-      <StatStrip
+      {!role && <StatStrip
         loading={staff.isPending}
         uniform
         items={[
@@ -99,17 +101,17 @@ export function TeamPage() {
           { label: 'Trainers', value: people.filter((x) => x.roles.includes('TRAINER')).length },
           { label: 'Receptionists', value: people.filter((x) => x.roles.includes('RECEPTIONIST')).length },
         ]}
-      />
+      />}
       <StatStrip
         loading={payroll.isPending}
         items={[
           { label: 'Salaries', value: formatINR(sum((p) => Number(p.monthly_salary))) },
           { label: 'Cut for lateness', value: formatINR(sum((p) => Number(p.total_cut))) },
           { label: 'To pay', value: formatINR(sum((p) => Number(p.net_pay))) },
-          { label: 'Trainers, 30 days', value: formatINR(brought), loading: trainerStats.isPending },
+          ...(role ? [] : [{ label: 'Trainers, 30 days', value: formatINR(brought), loading: trainerStats.isPending }]),
         ]}
       />
-      <QueryList query={staff} emptyTitle="No staff accounts">
+      <QueryList query={staff} emptyTitle={role ? 'No receptionists' : 'No staff accounts'}>
         {() => (
           <ListCard>
             {people.map((s) => {
@@ -120,7 +122,7 @@ export function TeamPage() {
               return (
                 <CompactRow
                   key={s.user_id}
-                  to={`${s.user_id}?month=${month}`}
+                  to={`/owner/team/${s.user_id}?month=${month}`}
                   avatar={<Avatar name={name} />}
                   title={name}
                   tag={<RowTag tone={s.suspended ? 'warn' : 'neutral'}>{s.roles.map(roleName).join(', ')}{s.suspended ? ' · suspended' : ''}</RowTag>}
@@ -150,6 +152,10 @@ export function TeamPage() {
 }
 
 // ---- One person --------------------------------------------------------------------------------------------------
+
+export function ReceptionistsPage() {
+  return <TeamPage role="RECEPTIONIST" />
+}
 
 export const STATE: Record<string, { label: (d: StaffDay) => string; tone: 'good' | 'warn' | 'neutral' }> = {
   DONE: { label: (d) => (d.bad_day ? 'Counted against' : 'On time'), tone: 'good' },
@@ -436,44 +442,58 @@ function ShiftTab({ userId }: { userId: string }) {
       { onSuccess: () => setSaved(JSON.stringify(week)) },
     )
   }
+  // A timetable: one line per day (switch, entry, exit, hours), labels once in the head row on wider screens.
+  const time = 'h-11 w-full min-w-0 rounded-xl border border-[var(--border-strong)] bg-background px-2.5 text-base tabular-nums disabled:opacity-40'
+  const cols = 'grid grid-cols-3 items-center gap-2 sm:grid-cols-[9rem_minmax(0,1fr)_minmax(0,1fr)_5.5rem] sm:gap-3'
   return (
-    <section className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <h2 className="text-lg font-extrabold">Weekly shift</h2>
+    <section className="max-w-3xl rounded-[var(--radius-lg)] border bg-card p-4 lg:p-6">
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+        <div>
+          <h2 className="text-lg font-extrabold">Weekly shift</h2>
+          <p className="text-sm text-muted-foreground">
+            {working.length ? <><span className="font-semibold text-foreground tabular-nums">{hoursText(weekMinutes)} h</span> a week over {working.length} {working.length === 1 ? 'day' : 'days'}</> : 'No working days'}
+          </p>
+        </div>
         <button type="button" onClick={copyMonday} disabled={!week[0].on} className="-mr-2 min-h-11 rounded-full px-3 text-sm font-semibold underline underline-offset-4 hover:bg-foreground/10 disabled:opacity-40 disabled:no-underline">
           Copy Monday to all open days
         </button>
       </div>
-      <p className="text-sm text-muted-foreground">
-        {working.length ? `${hoursText(weekMinutes)} hours a week, ${working.length} ${working.length === 1 ? 'day' : 'days'}` : 'No working days'}
-      </p>
-      <ul className="mt-2 divide-y">
-        {week.map((d, i) => (
-          <li key={WEEKDAYS[i]} className="py-3">
-            <div className="flex flex-wrap items-end gap-3">
-              {isClosed(i) ? (
-                <p className="flex min-h-12 w-full items-center gap-3 font-semibold text-muted-foreground sm:w-36">{WEEKDAYS[i]}</p>
-              ) : (
-                <label className="flex min-h-12 w-full items-center gap-3 font-semibold sm:w-36">
-                  <input type="checkbox" checked={d.on} onChange={(e) => set(i, { on: e.target.checked })} className="size-6 accent-[var(--accent)]" />
+      <div aria-hidden="true" className={`${cols} mt-4 hidden border-b pb-2 text-xs font-semibold text-muted-foreground sm:grid`}>
+        <span>Day</span><span>Entry</span><span>Exit</span><span>Hours</span>
+      </div>
+      <ul className="divide-y">
+        {week.map((d, i) => {
+          const closed = isClosed(i)
+          return (
+            <li key={WEEKDAYS[i]} className="py-2.5">
+              <div className={cols}>
+                <label className={`col-span-3 flex min-h-11 items-center gap-3 font-semibold sm:col-span-1 ${closed ? 'text-muted-foreground' : ''}`}>
+                  <input type="checkbox" disabled={closed} checked={d.on && !closed} onChange={(e) => set(i, { on: e.target.checked })} className="size-5 shrink-0 accent-[var(--accent)] disabled:opacity-40" />
                   {WEEKDAYS[i]}
                 </label>
-              )}
-              {isClosed(i) ? (
-                <span className="text-sm text-muted-foreground sm:pb-3">Gym closed</span>
-              ) : d.on ? (
-                <div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:max-w-md sm:flex-1 sm:grid-cols-3">
-                  <Field id={`in-${i}`} label="Entry" type="time" value={d.start} onChange={(e) => set(i, { start: e.target.value, hours: e.target.value && d.end ? hoursText(Math.max(0, span(e.target.value, d.end))) : d.hours })} />
-                  <Field id={`out-${i}`} label="Exit" type="time" value={d.end} onChange={(e) => set(i, { end: e.target.value, hours: d.start && e.target.value ? hoursText(Math.max(0, span(d.start, e.target.value))) : d.hours })} />
-                  <Field id={`hrs-${i}`} label="Hours needed" inputMode="decimal" value={d.hours} onChange={(e) => set(i, { hours: e.target.value })} />
-                </div>
-              ) : (
-                <span className="text-sm text-muted-foreground sm:pb-3">Day off</span>
-              )}
-            </div>
-            {errors[i] && <p role="alert" className="mt-1 text-sm text-[var(--danger)]">{errors[i]}</p>}
-          </li>
-        ))}
+                {closed || !d.on ? (
+                  <span className="col-span-3 -mt-1 pl-8 text-sm text-muted-foreground sm:mt-0 sm:pl-0">{closed ? 'Gym closed' : 'Day off'}</span>
+                ) : (
+                  <>
+                    <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground sm:block">
+                      <span className="sm:sr-only">Entry</span>
+                      <input type="time" aria-label={`${WEEKDAYS[i]} entry`} className={time} value={d.start} onChange={(e) => set(i, { start: e.target.value, hours: e.target.value && d.end ? hoursText(Math.max(0, span(e.target.value, d.end))) : d.hours })} />
+                    </label>
+                    <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground sm:block">
+                      <span className="sm:sr-only">Exit</span>
+                      <input type="time" aria-label={`${WEEKDAYS[i]} exit`} className={time} value={d.end} onChange={(e) => set(i, { end: e.target.value, hours: d.start && e.target.value ? hoursText(Math.max(0, span(d.start, e.target.value))) : d.hours })} />
+                    </label>
+                    <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground sm:block">
+                      <span className="sm:sr-only">Hours needed</span>
+                      <input inputMode="decimal" aria-label={`${WEEKDAYS[i]} hours needed`} className={time} value={d.hours} onChange={(e) => set(i, { hours: e.target.value })} />
+                    </label>
+                  </>
+                )}
+              </div>
+              {errors[i] && <p role="alert" className="mt-1 text-sm text-[var(--danger)] sm:pl-[9.75rem]">{errors[i]}</p>}
+            </li>
+          )
+        })}
       </ul>
       <SaveBar dirty={dirty} pending={save.isPending} ok={save.isSuccess} failed={save.isError} disabled={errors.some(Boolean)} onSave={submit} label="Save shift" />
     </section>
