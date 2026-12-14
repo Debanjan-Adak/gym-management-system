@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link, useLocation } from 'react-router'
 import { X } from '@phosphor-icons/react'
 import { Avatar, CompactRow, IconAction, ListCard, RowTag, rowActionBtn, rowActionPrimary } from '@/components/shared/ListCard'
 import { OpensHere } from '@/components/shared/OpensHere'
@@ -6,7 +7,7 @@ import { QueryList } from '@/components/shared/QueryState'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { shortDate } from '@/lib/short'
 import { useCreateAccount, useDecideRegistration, useLinkFingerprintNow, useRegistrations } from './api'
-import { ACCOUNT, ApproveMember, btn, FINGER, REVIEW, useFingers, type Finger } from './registration-parts'
+import { ACCOUNT, btn, FINGER, REVIEW, useFingers, type Finger } from './registration-parts'
 import { buttonRow } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
 
@@ -17,8 +18,8 @@ function RegistrationCard({ r, finger }: { r: Row; finger?: Finger }) {
   const decide = useDecideRegistration()
   const createAccount = useCreateAccount()
   const link = useLinkFingerprintNow()
+  const base = useLocation().pathname.startsWith('/reception') ? '/reception' : '/owner'
   const [rejecting, setRejecting] = useState(false)
-  const [approving, setApproving] = useState(false)
   const [reason, setReason] = useState('')
   const status = [
     finger && (FINGER[finger.status] ?? finger.status),
@@ -26,14 +27,15 @@ function RegistrationCard({ r, finger }: { r: Row; finger?: Finger }) {
     r.status === 'REJECTED' && r.rejection_reason,
   ].filter(Boolean).join(' · ')
   const error = decide.isError || createAccount.isError || link.isError
-  const open = rejecting || approving
+  const open = rejecting
 
   // The row's one step sits at its right end (CompactRow `action`); a step that needs a form opens below the row.
   const action = r.status === 'PENDING_REVIEW' && !open ? (
     <div className="flex items-center gap-1">
-      <button type="button" disabled={decide.isPending} onClick={() => (r.registration_type === 'MEMBER' ? setApproving(true) : decide.mutate({ id: r.id, decision: 'APPROVE' }))} className={rowActionPrimary}>
+      {/* One way to approve, from here or from Invitations: the one-screen page (details, plan, fingerprint, account, welcome card). */}
+      <Link to={`${base}/registrations/${r.id}`} aria-label={`Approve ${r.full_name}`} className={rowActionPrimary}>
         Approve
-      </button>
+      </Link>
       <IconAction label={`Reject ${r.full_name}`} onClick={() => setRejecting(true)}><X size={20} weight="bold" /></IconAction>
     </div>
   ) : r.status === 'APPROVED' && r.provisioning_status === 'FAILED' ? (
@@ -48,9 +50,8 @@ function RegistrationCard({ r, finger }: { r: Row; finger?: Finger }) {
     </button>
   ) : undefined
 
-  const below = (approving || rejecting || error) && (
+  const below = (rejecting || error) && (
     <>
-      {approving && <ApproveMember r={r} onCancel={() => setApproving(false)} />}
       {rejecting && (
         <OpensHere><div className="flex flex-col gap-2">
           <label htmlFor={`why-${r.id}`} className="text-sm text-muted-foreground">Reason (the applicant is not told)</label>
