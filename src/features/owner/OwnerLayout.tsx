@@ -1,5 +1,5 @@
 import {
-  AppleLogo, CalendarX, ChatText, Notepad, PersonSimpleRun, Barbell, ChartBar, ChatCircleText, ClockCountdown, Receipt, ChatsCircle, ClipboardText, CurrencyInr, DotsThreeCircle, Fingerprint, Gear, House, Lock, Megaphone, QrCode, Storefront, Ticket, UsersFour, UsersThree, Wrench,
+  ChatCircleText, ChatText, CurrencyInr, DotsThreeCircle, Fingerprint, House, PersonSimpleRun, QrCode, Ticket, UsersThree, Wrench,
 } from '@phosphor-icons/react'
 import { Outlet, useLocation } from 'react-router'
 import { BackButton } from '@/components/shared/BackButton'
@@ -8,6 +8,7 @@ import { GestureShell } from '@/components/shared/GestureShell'
 import { NotificationBell } from '@/components/shared/NotificationBell'
 import { MarkrBrand } from '@/components/shared/MarkrBrand'
 import { SideNav, type NavItem } from '@/components/shared/SideNav'
+import { SectionTabs, type Section } from '@/components/shared/SectionTabs'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { APP_ICON, gymLogoUrl, useGymProfile } from '@/features/public/api'
 import { useNotifications } from '../member/api'
@@ -22,37 +23,45 @@ const tabs: Tab[] = [
   { to: '/owner/more', label: 'More', Icon: DotsThreeCircle },
 ]
 
-// PC: the main areas in a left rail, everything else behind "More" like Instagram.
+// PC: the main areas in a left rail, the rest behind "More". One entry per place: pages that are parts of one job
+// (Invite and To review, Payments and Dues, ...) share a place and link each other with SectionTabs.
 const railItems: NavItem[] = [
   { to: '/owner/dashboard', label: 'Overview', Icon: House },
   { to: '/owner/members', label: 'Members', Icon: UsersThree },
-  { to: '/owner/payments', label: 'Payments', Icon: CurrencyInr },
+  { to: '/owner/payments', label: 'Money', Icon: CurrencyInr },
   { to: '/owner/complaints', label: 'Complaints', Icon: ChatCircleText },
   { to: '/owner/attendance', label: 'Attendance', Icon: Fingerprint },
+  { to: '/owner/invitations', label: 'Sign-ups', Icon: QrCode },
   { to: '/owner/plans', label: 'Plans', Icon: Ticket },
-  { to: '/owner/invitations', label: 'Invitations', Icon: QrCode },
 ]
-// Same groups and order as the phone More page; notifications live on the bell, not here.
+// Same order as the phone More page; notifications live on the bell, not here.
 const railMore: NavItem[] = [
-  { to: '/owner/devices', label: 'Fingerprint readers', Icon: Fingerprint },
-  { to: '/owner/registrations', label: 'Registrations', Icon: ClipboardText },
-  { to: '/owner/groups', label: 'Member groups', Icon: UsersFour },
-  { to: '/owner/trainers', label: 'Trainers', Icon: PersonSimpleRun },
-  { to: '/owner/team', label: 'Team, shifts and pay', Icon: UsersThree },
-  { to: '/owner/services', label: 'PT plans & services', Icon: Barbell },
-  { to: '/owner/billing', label: 'Billing', Icon: Receipt },
-  { to: '/owner/dues', label: 'Dues', Icon: ClockCountdown },
-  { to: '/owner/reports', label: 'Reports', Icon: ChartBar },
-  { to: '/owner/messages', label: 'Send messages', Icon: ChatText },
-  { to: '/owner/templates', label: 'Message templates', Icon: Notepad },
-  { to: '/owner/community', label: 'Community', Icon: Megaphone },
-  { to: '/owner/chat-logs', label: 'Chat records', Icon: ChatsCircle },
-  { to: '/owner/equipment', label: 'Equipment', Icon: Wrench },
-  { to: '/owner/foods', label: 'Food list', Icon: AppleLogo },
-  { to: '/owner/closures', label: 'Holidays and closed days', Icon: CalendarX },
-  { to: '/owner/settings', label: 'Gym settings', Icon: Gear },
-  { to: '/owner/public-profile', label: 'Public profile', Icon: Storefront },
-  { to: '/owner/account', label: 'Account', Icon: Lock },
+  { to: '/owner/team', label: 'Team and pay', Icon: PersonSimpleRun },
+  { to: '/owner/messages', label: 'Messages', Icon: ChatText },
+  { to: '/owner/equipment', label: 'Gym', Icon: Wrench },
+]
+
+/** The places with more than one page, and their pages in tab order. */
+export const OWNER_SECTIONS: Section[] = [
+  { title: 'Members', items: [
+    { to: '/owner/members', label: 'Members' }, { to: '/owner/groups', label: 'Groups' }, { to: '/owner/members/deleted', label: 'Deleted' },
+  ] },
+  { title: 'Sign-ups', items: [{ to: '/owner/invitations', label: 'Invite' }, { to: '/owner/registrations', label: 'To review' }] },
+  { title: 'Attendance', items: [{ to: '/owner/attendance', label: 'Visits' }, { to: '/owner/devices', label: 'Fingerprint readers' }] },
+  { title: 'Team', items: [{ to: '/owner/team', label: 'Staff and pay' }, { to: '/owner/trainers', label: 'Trainers' }] },
+  { title: 'Plans', items: [{ to: '/owner/plans', label: 'Memberships' }, { to: '/owner/services', label: 'PT and services' }] },
+  { title: 'Money', items: [
+    { to: '/owner/payments', label: 'Payments' }, { to: '/owner/dues', label: 'Dues' },
+    { to: '/owner/reports', label: 'Reports' }, { to: '/owner/billing', label: 'Bill settings' },
+  ] },
+  { title: 'Messages', items: [
+    { to: '/owner/messages', label: 'Send' }, { to: '/owner/templates', label: 'Templates' },
+    { to: '/owner/community', label: 'Community' }, { to: '/owner/chat-logs', label: 'Chat records' },
+  ] },
+  { title: 'Gym', items: [
+    { to: '/owner/equipment', label: 'Equipment' }, { to: '/owner/closures', label: 'Closed days' }, { to: '/owner/foods', label: 'Food list' },
+    { to: '/owner/settings', label: 'Settings' }, { to: '/owner/public-profile', label: 'Public profile' }, { to: '/owner/account', label: 'Account' },
+  ] },
 ]
 
 export default function OwnerLayout() {
@@ -69,6 +78,7 @@ export default function OwnerLayout() {
         <MarkrBrand className="max-w-3xl lg:max-w-7xl" />
         <div className={`relative mx-auto min-h-dvh ${bell ? 'max-lg:[&>:first-child]:pr-14 max-lg:[&>*:has(>h1)]:pr-14' : ''} max-w-3xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 lg:max-w-7xl lg:px-12 lg:pb-16 lg:pt-10`}>
           <BackButton tabs={tabs} />
+          <SectionTabs sections={OWNER_SECTIONS} />
           <Outlet />
           {bell && <NotificationBell to="/owner/notifications" unread={unread} />}
         </div>

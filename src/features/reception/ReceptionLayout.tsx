@@ -1,4 +1,5 @@
-import { ChatText, ClipboardText, ClockCountdown, CurrencyInr, DotsThreeCircle, Fingerprint, House, QrCode, Lock, Megaphone, Notepad, Receipt, UsersThree } from '@phosphor-icons/react'
+import { SectionTabs, type Section } from '@/components/shared/SectionTabs'
+import { ChatText, ClipboardText, ClockCountdown, CurrencyInr, DotsThreeCircle, Fingerprint, House, Lock, Megaphone, Receipt, UsersThree } from '@phosphor-icons/react'
 import { Outlet } from 'react-router'
 import { BackButton } from '@/components/shared/BackButton'
 import { BottomTabs, type Tab } from '@/components/shared/BottomTabs'
@@ -14,22 +15,28 @@ import { useNotifications } from '../member/api'
 const tabs: Tab[] = [
   { to: '/reception/desk', label: 'Desk', Icon: House },
   { to: '/reception/members', label: 'Members', Icon: UsersThree },
-  { to: '/reception/registrations', label: 'Registrations', Icon: ClipboardText },
+  { to: '/reception/registrations', label: 'Sign-ups', Icon: ClipboardText },
   { to: '/reception/fingerprints', label: 'Fingerprints', Icon: Fingerprint },
   { to: '/reception/more', label: 'More', Icon: DotsThreeCircle },
 ]
 const railItems: NavItem[] = [
   ...tabs.slice(0, 4),
-  { to: '/reception/invitations', label: 'Invite links', Icon: QrCode },
   { to: '/reception/payments', label: 'Payments', Icon: CurrencyInr },
   { to: '/reception/dues', label: 'Dues', Icon: ClockCountdown },
 ]
 const railMore: NavItem[] = [
   { to: '/reception/messages', label: 'Send messages', Icon: ChatText },
   { to: '/reception/community', label: 'Community', Icon: Megaphone },
-  { to: '/reception/templates', label: 'Message templates', Icon: Notepad },
   { to: '/reception/pay', label: 'My pay slip', Icon: Receipt },
   { to: '/reception/more', label: 'Account', Icon: Lock },
+]
+
+// Pages that are parts of one job link each other with tabs (see OWNER_SECTIONS).
+const RECEPTION_SECTIONS: Section[] = [
+  { title: 'Sign-ups', items: [{ to: '/reception/invitations', label: 'Invite' }, { to: '/reception/registrations', label: 'To review' }] },
+  { title: 'Messages', items: [
+    { to: '/reception/messages', label: 'Send' }, { to: '/reception/templates', label: 'Templates' }, { to: '/reception/community', label: 'Community' },
+  ] },
 ]
 
 export default function ReceptionLayout() {
@@ -44,6 +51,7 @@ export default function ReceptionLayout() {
         <MarkrBrand className="max-w-3xl lg:max-w-6xl" />
         <div className="relative mx-auto min-h-dvh max-w-3xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 max-lg:[&>:first-child]:pr-14 max-lg:[&>*:has(>h1)]:pr-14 lg:max-w-6xl lg:px-12 lg:pb-16 lg:pt-10">
           <BackButton tabs={tabs} />
+          <SectionTabs sections={RECEPTION_SECTIONS} />
           <Outlet />
           <NotificationBell to="/reception/notifications" unread={unread} />
         </div>
