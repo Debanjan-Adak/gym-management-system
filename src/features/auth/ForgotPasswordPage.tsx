@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { z } from 'zod'
 import { Field, primaryBtn } from '@/components/shared/Field'
 import { RESET_EMAILS_ON, RESET_MESSAGES, requestPasswordReset, type ResetResult } from './password'
+import { Spinner } from '@/components/ui/spinner'
 
 const schema = z.object({ email: z.email('Enter a valid email') })
 type Values = z.infer<typeof schema>
@@ -30,7 +31,7 @@ export default function ForgotPasswordPage() {
           <Field label="Email" type="email" autoComplete="email" inputMode="email" error={formState.errors.email?.message} {...register('email')} />
           {result && <p role="alert" className="text-sm text-[var(--danger)]">{RESET_MESSAGES[result]}</p>}
           <button type="submit" disabled={formState.isSubmitting} className={primaryBtn}>
-            {formState.isSubmitting ? 'Sending…' : 'Send reset link'}
+            {formState.isSubmitting ? <><Spinner />Sending…</> : 'Send reset link'}
           </button>
         </form>
       )}

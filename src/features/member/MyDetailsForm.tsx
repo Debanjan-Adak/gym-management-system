@@ -11,6 +11,7 @@ import { MemberPhoto } from '../staff/MemberDetailsPanel'
 import { uploadMemberPhoto } from '../staff/members-api'
 import { actionError } from '../staff/staff-api'
 import { useUserId } from './api'
+import { Spinner } from '@/components/ui/spinner'
 
 /** The member's identity card: photo, name and email, then phone and birthday. Birthday and photo are saved through
  *  set_my_details (profiles has no direct update); name, email and phone are changed at the front desk. */
@@ -122,7 +123,7 @@ export function MyDetailsForm({ name, email, phone }: { name: string | null; ema
         >
           <GenderAddressFields gender={gender} address={address} onGender={setGender} onAddress={setAddress} />
           <div className={buttonRow}>
-            <button type="submit" disabled={saveCard.isPending} className={primaryBtn}>{saveCard.isPending ? 'Saving…' : 'Save'}</button>
+            <button type="submit" disabled={saveCard.isPending} className={primaryBtn}>{saveCard.isPending ? <><Spinner />Saving…</> : 'Save'}</button>
             <button type="button" onClick={() => setEditingCard(false)} className="h-12 rounded-full border px-6 text-base font-medium hover:bg-foreground/10">Cancel</button>
           </div>
           {saveCard.isError && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(saveCard.error, 'Couldn’t save. Try again.')}</p>}
@@ -139,7 +140,7 @@ export function MyDetailsForm({ name, email, phone }: { name: string | null; ema
         >
           <Field label="Date of birth" name="my-dob" type="date" max={todayIst()} value={dob} onChange={(e) => setDob(e.target.value)} autoFocus />
           <div className={buttonRow}>
-            <button type="submit" disabled={save.isPending || dob === currentDob} className={primaryBtn}>{save.isPending ? 'Saving…' : 'Save'}</button>
+            <button type="submit" disabled={save.isPending || dob === currentDob} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : 'Save'}</button>
             <button type="button" onClick={() => setEditingDob(false)} className="h-12 rounded-full border px-6 text-base font-medium hover:bg-foreground/10">Cancel</button>
           </div>
         </form>

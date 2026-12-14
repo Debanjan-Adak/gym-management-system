@@ -6,6 +6,7 @@ import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useMyMemberCard } from '../api'
 import { CARD_H, CARD_W, drawCard, loadCardFonts, type CardData, type CardDesign } from './drawCard'
 import { canvasPng, shareOrDownload } from '@/lib/share'
+import { Spinner } from '@/components/ui/spinner'
 
 const DESIGNS: { id: CardDesign; label: string }[] = [
   { id: 'modern', label: 'Modern' },
@@ -90,7 +91,7 @@ export default function MemberCardPage() {
             className={`${primaryBtn} inline-flex items-center justify-center gap-2`}
           >
             <DownloadSimple size={20} aria-hidden="true" />
-            {saving ? 'Saving…' : 'Download card'}
+            {saving ? <><Spinner />Saving…</> : 'Download card'}
           </button>
           {failed && <p role="alert" className="text-sm text-[var(--danger)]">Couldn&apos;t save the card. Try again.</p>}
         </div>

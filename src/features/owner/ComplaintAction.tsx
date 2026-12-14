@@ -2,6 +2,7 @@ import { Star } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { formatDate } from '@/lib/format'
 import { useComplaintAction, useRateComplaintAction, useSetComplaintAction } from './complaints-api'
+import { Spinner } from '@/components/ui/spinner'
 
 const textarea = 'rounded-md border border-[var(--border-strong)] bg-background px-3 py-3 text-base'
 const RATING_WORD = ['', 'Very bad', 'Bad', 'Okay', 'Good', 'Very good']
@@ -41,9 +42,9 @@ export function OwnerActionTaken({ id }: { id: string }) {
         type="button"
         disabled={!changed || save.isPending}
         onClick={() => save.mutate(text, { onSuccess: () => setDraft(null) })}
-        className="h-12 self-start rounded-full bg-accent px-6 font-semibold text-accent-foreground disabled:opacity-50"
+        className="h-12 rounded-full bg-accent px-6 font-semibold text-accent-foreground disabled:opacity-50"
       >
-        {save.isPending ? 'Saving…' : a?.action_taken ? 'Update action' : 'Save action'}
+        {save.isPending ? <><Spinner />Saving…</> : a?.action_taken ? 'Update action' : 'Save action'}
       </button>
       {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save. Try again.</p>}
       {a?.action_taken && (
@@ -116,7 +117,7 @@ export function MemberActionTaken({ id, mine }: { id: string; mine: boolean }) {
           <textarea id="rate-note" rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} className={textarea} />
           {rate.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't send your rating. Try again.</p>}
           <button type="submit" disabled={!pick || rate.isPending} className="h-12 rounded-full bg-accent px-6 font-semibold text-accent-foreground disabled:opacity-50">
-            {rate.isPending ? 'Sending…' : 'Send rating'}
+            {rate.isPending ? <><Spinner />Sending…</> : 'Send rating'}
           </button>
         </form>
       ) : null}

@@ -15,6 +15,7 @@ import { Sheet } from '@/components/shared/Sheet'
 import { EQUIPMENT_STATUS } from './EquipmentPage'
 import { COST_KINDS, useAddCost, useDeleteCost, useEquipmentDetail, useSetRepairCost, useUpdateCost, type CostInput, type CostKind } from './people-api'
 import { Select } from '@/components/shared/Select'
+import { Spinner } from '@/components/ui/spinner'
 
 const ISSUE_STATUS = { OPEN: 'Open', IN_PROGRESS: 'In progress', RESOLVED: 'Resolved', CLOSED: 'Closed' } as const
 type IssueStatus = keyof typeof ISSUE_STATUS
@@ -40,7 +41,7 @@ function CostForm({ issue }: { issue: Issue }) {
       <input aria-label="Repair cost in rupees" placeholder="Cost (₹)" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className={`${field} h-12 w-32 text-sm tabular-nums`} />
       {valid && changed && (
         <button type="submit" disabled={save.isPending} className="h-12 shrink-0 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground disabled:opacity-50">
-          {save.isPending ? 'Saving…' : 'Save'}
+          {save.isPending ? <><Spinner />Saving…</> : 'Save'}
         </button>
       )}
     </form>
@@ -80,7 +81,7 @@ function CostForm2({ initial, submitLabel, pending, onSubmit, onCancel }: {
       <input aria-label="Note" placeholder="Note (optional)" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} className={field} />
       <div className={buttonRow}>
         <button type="submit" disabled={!valid || pending} className="h-12 rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground disabled:opacity-50">
-          {pending ? 'Saving…' : submitLabel}
+          {pending ? <><Spinner />Saving…</> : submitLabel}
         </button>
         {onCancel && <button type="button" onClick={onCancel} className="h-12 rounded-full border px-5 text-sm font-medium">Cancel</button>}
       </div>
@@ -185,7 +186,7 @@ function ReportIssueSheet({ equipmentId, onClose }: { equipmentId: string; onClo
       footer={
         <>
           {report.isError && <p role="alert" className="mr-auto self-center text-sm text-[var(--danger)]">Couldn’t save. Try again.</p>}
-          <button type="button" onClick={submit} disabled={report.isPending} className={primaryBtn}>{report.isPending ? 'Saving…' : 'Report'}</button>
+          <button type="button" onClick={submit} disabled={report.isPending} className={primaryBtn}>{report.isPending ? <><Spinner />Saving…</> : 'Report'}</button>
         </>
       }
     >

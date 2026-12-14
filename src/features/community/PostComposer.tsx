@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { Field, primaryBtn, SelectField, TextAreaField } from '@/components/shared/Field'
 import { toast } from '@/lib/toast'
 import { AUDIENCE_LABEL, TYPE_LABEL, useCreatePost, type Audience, type PostType } from './community-api'
+import { Spinner } from '@/components/ui/spinner'
 
 const schema = z.object({
   postType: z.enum(['ANNOUNCEMENT', 'OFFER', 'COMMUNITY', 'LOST_FOUND']),
@@ -99,7 +100,7 @@ export function PostComposer({ staff, onDone }: { staff: boolean; onDone?: () =>
 
       {serverError && <p role="alert" className="text-sm text-[var(--danger)]">{serverError}</p>}
       <button type="submit" disabled={formState.isSubmitting} className={primaryBtn}>
-        {formState.isSubmitting ? 'Posting…' : staff ? 'Post now' : 'Send for review'}
+        {formState.isSubmitting ? <><Spinner />Posting…</> : staff ? 'Post now' : 'Send for review'}
       </button>
     </form>
   )

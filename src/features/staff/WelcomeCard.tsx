@@ -9,6 +9,7 @@ import { drawWelcomeCard, loadWelcomeAssets, welcomeText, type WelcomeData, type
 import { waHref } from '@/lib/contact'
 import { useGenderAddress, useMemberDirectory } from './members-api'
 import { useMemberSubscriptions } from './staff-api'
+import { Spinner } from '@/components/ui/spinner'
 
 /** A new member's card with a welcome message, sent to their WhatsApp. Phones: the share sheet carries the picture
  *  and the text (pick their chat). PC: the picture downloads and WhatsApp opens with the text, to attach it there. */
@@ -64,7 +65,7 @@ export function WelcomeCard({ memberId }: { memberId: string }) {
       {!member?.phone && member && <p className="text-sm text-muted-foreground">No mobile number saved, so WhatsApp can't open their chat. Share the picture yourself.</p>}
       <button type="button" disabled={!ready || state === 'busy'} onClick={send} className={`${primaryBtn} inline-flex items-center justify-center gap-2`}>
         <WhatsappLogo size={20} weight="bold" aria-hidden="true" />
-        {state === 'busy' ? 'Preparing…' : 'Send on WhatsApp'}
+        {state === 'busy' ? <><Spinner />Preparing…</> : 'Send on WhatsApp'}
       </button>
       {state === 'downloaded' && <p role="status" className="text-sm text-muted-foreground">The card was downloaded. Attach it in the WhatsApp chat that opened.</p>}
       {state === 'error' && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't make the picture. Try again.</p>}

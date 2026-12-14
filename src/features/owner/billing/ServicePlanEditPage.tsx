@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { CheckField, Field, primaryBtn, SelectField, TextAreaField } from '@/components/shared/Field'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useSaveServicePlan, useServicePlan } from '@/features/staff/billing-api'
+import { Spinner } from '@/components/ui/spinner'
 
 const schema = z.object({
   kind: z.enum(['PERSONAL_TRAINING', 'SERVICE']),
@@ -41,7 +42,7 @@ function ServiceForm({ id, initial }: { id?: string; initial: Values }) {
       <TextAreaField label="Description (optional)" maxLength={500} error={e.description?.message} {...register('description')} />
       <CheckField label="Active: the desk can put this on a bill" {...register('is_active')} />
       {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn&apos;t save. Try again.</p>}
-      <button type="submit" disabled={save.isPending} className={primaryBtn}>{save.isPending ? 'Saving…' : id ? 'Save changes' : 'Create'}</button>
+      <button type="submit" disabled={save.isPending} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : id ? 'Save changes' : 'Create'}</button>
     </form>
   )
 }

@@ -8,6 +8,7 @@ import { shortDate } from '@/lib/short'
 import { useCreateAccount, useDecideRegistration, useLinkFingerprintNow, useRegistrations } from './api'
 import { ACCOUNT, ApproveMember, btn, FINGER, REVIEW, useFingers, type Finger } from './registration-parts'
 import { buttonRow } from '@/components/shared/Field'
+import { Spinner } from '@/components/ui/spinner'
 
 type Row = NonNullable<ReturnType<typeof useRegistrations>['data']>[number]
 
@@ -39,11 +40,11 @@ function RegistrationCard({ r, finger }: { r: Row; finger?: Finger }) {
     // The account is created automatically when the reader saves the fingerprint (from the member's own form).
     // Staff only step in when that automatic step failed.
     <button type="button" disabled={createAccount.isPending} onClick={() => createAccount.mutate(r.id)} className={rowActionPrimary}>
-      {createAccount.isPending ? 'Creating…' : 'Retry account'}
+      {createAccount.isPending ? <><Spinner />Creating…</> : 'Retry account'}
     </button>
   ) : r.status === 'APPROVED' && r.provisioning_status === 'COMPLETED' && finger?.old && finger.status === 'ENROLLED' ? (
     <button type="button" disabled={link.isPending} onClick={() => link.mutate(r.invitation_id)} className={rowActionBtn}>
-      {link.isPending ? 'Linking…' : 'Link fingerprint'}
+      {link.isPending ? <><Spinner />Linking…</> : 'Link fingerprint'}
     </button>
   ) : undefined
 

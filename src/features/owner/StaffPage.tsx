@@ -15,6 +15,7 @@ import {
   monthLabel, monthOf, shiftMonth, useHasFingerprint, usePayroll, usePaySettings, useSavePay, useSaveWeek, useSetOverride,
   scansByDay, useShifts, useStaffDays, useStaffScans, type PayrollRow, type StaffDay, type StaffScan,
 } from './staff-api'
+import { Spinner } from '@/components/ui/spinner'
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 const roleName = (r: string) => r.charAt(0) + r.slice(1).toLowerCase()
@@ -183,7 +184,7 @@ function DaySheet({ userId, day, onClose }: { userId: string; day: StaffDay; onC
             </button>
           )}
           <button type="button" disabled={bad || save.isPending} onClick={() => save.mutate({ work_date: day.work_date, kind, check_in: kind === 'TIMES' ? at(inT) : null, check_out: kind === 'TIMES' ? at(outT) : null, note }, { onSuccess: onClose })} className={primaryBtn}>
-            {save.isPending ? 'Saving…' : 'Save'}
+            {save.isPending ? <><Spinner />Saving…</> : 'Save'}
           </button>
         </>
       }
@@ -400,7 +401,7 @@ function SaveBar({ dirty, pending, ok, failed, disabled, onSave, label }: { dirt
           : dirty ? <span className="text-muted-foreground">Unsaved changes</span>
           : ok ? <span className="text-[var(--success)]">Saved</span> : null}
       </span>
-      <button type="button" onClick={onSave} disabled={!dirty || pending || disabled} className={primaryBtn}>{pending ? 'Saving…' : label}</button>
+      <button type="button" onClick={onSave} disabled={!dirty || pending || disabled} className={primaryBtn}>{pending ? <><Spinner />Saving…</> : label}</button>
     </div>
   )
 }
@@ -566,7 +567,7 @@ export function StaffDetailPage() {
           </p>
           {!fp.data.queued && (
             <button type="button" disabled={enqueue.isPending} onClick={() => enqueue.mutate(id)} className="h-11 rounded-full bg-foreground px-4 text-sm font-semibold text-background">
-              {enqueue.isPending ? 'Adding…' : 'Add fingerprint'}
+              {enqueue.isPending ? <><Spinner />Adding…</> : 'Add fingerprint'}
             </button>
           )}
           {enqueue.isError && <p role="alert" className="w-full text-sm">Couldn’t add: {enqueue.error.message}</p>}

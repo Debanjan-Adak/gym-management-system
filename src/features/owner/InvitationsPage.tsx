@@ -12,6 +12,7 @@ import { appUrl } from '@/lib/app-url'
 import { shortDate, shortTime } from '@/lib/short'
 import { useRealtimeInvalidate } from '@/lib/supabase/realtime'
 import { useCreateInvitation, useInvitations, useRegistrations } from './api'
+import { Spinner } from '@/components/ui/spinner'
 
 
 const EXPIRY = [
@@ -75,7 +76,7 @@ export default function InvitationsPage() {
           </SelectField>
         </div>
         <div className="flex flex-col gap-3 lg:ml-auto lg:flex-row-reverse">
-          <button type="submit" disabled={create.isPending} className={`${primaryBtn} lg:px-8`}>{create.isPending ? 'Creating…' : 'Create link'}</button>
+          <button type="submit" disabled={create.isPending} className={`${primaryBtn} lg:px-8`}>{create.isPending ? <><Spinner />Creating…</> : 'Create link'}</button>
           <button type="button" onClick={() => setAdding(false)} className="h-12 rounded-full border px-5 text-sm font-medium hover:bg-foreground/10 lg:px-8">Cancel</button>
         </div>
         {create.isError && <p role="alert" className="text-sm text-[var(--danger)] lg:basis-full">Couldn't create the invitation. Try again.</p>}

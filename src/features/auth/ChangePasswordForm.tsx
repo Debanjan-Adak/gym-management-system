@@ -6,6 +6,7 @@ import { Field, primaryBtn } from '@/components/shared/Field'
 import { supabase } from '@/lib/supabase/client'
 import { useAuth } from './AuthProvider'
 import { RESET_EMAILS_ON, RESET_MESSAGES, requestPasswordReset, type ResetResult } from './password'
+import { Spinner } from '@/components/ui/spinner'
 
 // The project requires the current password to change a password (Supabase Auth setting).
 const schema = z
@@ -47,7 +48,7 @@ export function ChangePasswordForm() {
         {serverError && <p role="alert" className="text-sm text-[var(--danger)]">{serverError}</p>}
         {done && <p role="status" className="text-sm text-[var(--success)]">Password updated.</p>}
         <button type="submit" disabled={formState.isSubmitting} className={primaryBtn}>
-          {formState.isSubmitting ? 'Saving…' : 'Update password'}
+          {formState.isSubmitting ? <><Spinner />Saving…</> : 'Update password'}
         </button>
       </form>
 

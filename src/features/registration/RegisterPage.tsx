@@ -15,6 +15,7 @@ import { usePlans } from '@/features/public/api'
 import { PlanKindIcon } from '@/components/shared/PlanKindIcon'
 import { formatINR } from '@/lib/format'
 import { emptyValues, signupQuestions, toPayload, validate, type FormValues, type SectionId } from '@/features/health/health-questions'
+import { Spinner } from '@/components/ui/spinner'
 
 type Reply<T> = { success: boolean; error?: string; data?: T }
 type Invite = { registration_type: 'MEMBER' | 'TRAINER'; intended_name: string; intended_email: string | null; intended_phone: string | null }
@@ -238,7 +239,7 @@ export default function RegisterPage() {
             <textarea rows={4} maxLength={600} className="rounded-md border border-[var(--border-strong)] bg-background p-3 text-base text-foreground" {...register('bio')} />
           </label>
           {submit.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't submit. Check your details and try again.</p>}
-          <button type="submit" disabled={submit.isPending} className={primaryBtn}>{submit.isPending ? 'Sending…' : 'Send application'}</button>
+          <button type="submit" disabled={submit.isPending} className={primaryBtn}>{submit.isPending ? <><Spinner />Sending…</> : 'Send application'}</button>
         </form>
       </main>
     )
@@ -337,7 +338,7 @@ export default function RegisterPage() {
             <button type="button" onClick={() => go(step - 1)} className="h-12 rounded-full border px-6 text-base font-semibold hover:bg-foreground/10">Back</button>
           )}
           <button type="submit" disabled={submit.isPending} className={`flex-1 ${primaryBtn}`}>
-            {submit.isPending ? 'Sending…' : last ? 'Submit' : 'Next'}
+            {submit.isPending ? <><Spinner />Sending…</> : last ? 'Submit' : 'Next'}
           </button>
         </div>
       </form>

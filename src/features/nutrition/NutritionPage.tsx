@@ -6,6 +6,7 @@ import {
   add, MEALS, nutrientsOf, useDayLog, useFoodSearch, useLogActions, ZERO,
   type Food, type Meal,
 } from './nutrition-api'
+import { Spinner } from '@/components/ui/spinner'
 
 const istToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
 const shift = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
@@ -51,7 +52,7 @@ function FoodPicker({ value, onPick }: { value: Food | null; onPick: (f: Food | 
       {open && text.trim().length >= 2 && (
         <ul id={listId} role="listbox" className="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-[var(--radius-md)] border bg-card p-1 shadow-lg">
           {list.length === 0 ? (
-            <li className="px-3 py-3 text-sm text-muted-foreground">{results.isPending ? 'Searching…' : 'Not in the food list'}</li>
+            <li className="px-3 py-3 text-sm text-muted-foreground">{results.isPending ? <><Spinner />Searching…</> : 'Not in the food list'}</li>
           ) : list.map((f, i) => (
             <li
               key={f.id}
@@ -99,7 +100,7 @@ function AddFood({ day }: { day: string }) {
           <input id="grams" inputMode="decimal" value={grams} onChange={(e) => setGrams(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submit()}
             className="h-12 rounded-md border border-[var(--border-strong)] bg-background px-4 text-base tabular-nums text-foreground focus:border-foreground" />
         </div>
-        <button type="button" onClick={submit} disabled={!ok || addEntry.isPending} className={primaryBtn}>{addEntry.isPending ? 'Adding…' : 'Add'}</button>
+        <button type="button" onClick={submit} disabled={!ok || addEntry.isPending} className={primaryBtn}>{addEntry.isPending ? <><Spinner />Adding…</> : 'Add'}</button>
       </div>
       {food && ok && (
         <p className="mt-3 text-sm tabular-nums text-muted-foreground">

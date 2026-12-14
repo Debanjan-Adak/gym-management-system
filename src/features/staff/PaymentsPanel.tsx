@@ -7,6 +7,7 @@ import { formatINR } from '@/lib/format'
 import { shortAgo, shortDate } from '@/lib/short'
 import { actionError, useInitiateRefund, useMemberPayments, useVerifyRefund } from './staff-api'
 import { buttonRow } from '@/components/shared/Field'
+import { Spinner } from '@/components/ui/spinner'
 
 const STATUS: Record<string, string> = { SUCCESS: 'Paid', PENDING: 'Pending', FAILED: 'Failed' }
 const REFUND: Record<string, string> = { PENDING: 'Waiting for the owner', SUCCESS: 'Refunded', FAILED: 'Refund declined' }
@@ -36,7 +37,7 @@ function RefundForm({ pay, left, onClose }: { pay: Pay; left: number; onClose: (
       <p className="text-xs text-[var(--text-faint)]">Up to {formatINR(left)}. The owner confirms it before it counts.</p>
       <div className={buttonRow}>
         <button type="submit" disabled={!valid || initiate.isPending} className="h-12 rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground disabled:opacity-50">
-          {initiate.isPending ? 'Sending…' : 'Request refund'}
+          {initiate.isPending ? <><Spinner />Sending…</> : 'Request refund'}
         </button>
         <button type="button" onClick={onClose} className="h-12 rounded-full border px-5 text-sm font-medium">Back</button>
       </div>

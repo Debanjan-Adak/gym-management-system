@@ -13,6 +13,7 @@ import { useDirectory, useMembers, useTrainerStats } from './api'
 import { useAssignClient, useEndClient, useSetClientFee, useSetTrainerMargin, useTrainerClients } from './people-api'
 import { Select } from '@/components/shared/Select'
 import { buttonRow } from '@/components/shared/Field'
+import { Spinner } from '@/components/ui/spinner'
 
 type Trainer = NonNullable<ReturnType<typeof useTrainerStats>['data']>[number]
 
@@ -41,7 +42,7 @@ function MarginForm({ trainer }: { trainer: Trainer }) {
         <label htmlFor={`m-${trainer.trainer_user_id}`} className="mb-1 block text-sm text-muted-foreground">Your cut of personal-training fees (%)</label>
         <input id={`m-${trainer.trainer_user_id}`} inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className={input} />
       </div>
-      <button type="submit" disabled={!valid || save.isPending} className={`${btn} bg-accent text-accent-foreground`}>{save.isPending ? 'Saving…' : 'Save'}</button>
+      <button type="submit" disabled={!valid || save.isPending} className={`${btn} bg-accent text-accent-foreground`}>{save.isPending ? <><Spinner />Saving…</> : 'Save'}</button>
     </form>
   )
 }
@@ -106,7 +107,7 @@ function Clients({ trainerId }: { trainerId: string }) {
             <input aria-label="Monthly personal-training fee in rupees" placeholder="Monthly fee (INR)" inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} className={input} />
             {assign.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't add the client. Try again.</p>}
             <div className={buttonRow}>
-              <button type="submit" disabled={!canAdd || assign.isPending} className={`${btn} bg-accent text-accent-foreground`}>{assign.isPending ? 'Adding…' : 'Add client'}</button>
+              <button type="submit" disabled={!canAdd || assign.isPending} className={`${btn} bg-accent text-accent-foreground`}>{assign.isPending ? <><Spinner />Adding…</> : 'Add client'}</button>
               <button type="button" onClick={() => setAdding(false)} className={`${btn} border`}>Cancel</button>
             </div>
           </form>

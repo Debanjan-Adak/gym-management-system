@@ -10,6 +10,7 @@ import { shortDate } from '@/lib/short'
 import { supabase } from '@/lib/supabase/client'
 import { actionError } from './staff-api'
 import { buttonRow } from '@/components/shared/Field'
+import { Spinner } from '@/components/ui/spinner'
 
 // Which trainer a member trains with. The front desk and the owner assign and end trainers here.
 
@@ -101,7 +102,7 @@ export function TrainerPanel({ memberId }: { memberId: string }) {
                 {assign.isError && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(assign.error, "Couldn't assign the trainer. Try again.")}</p>}
                 <div className={buttonRow}>
                   <button type="submit" disabled={!trainerId || !feeOk || assign.isPending} className="h-12 rounded-full bg-accent px-6 text-base font-semibold text-accent-foreground disabled:opacity-50">
-                    {assign.isPending ? 'Assigning…' : 'Assign trainer'}
+                    {assign.isPending ? <><Spinner />Assigning…</> : 'Assign trainer'}
                   </button>
                   <button type="button" onClick={() => setAssigning(false)} className="h-12 rounded-full border px-6 text-base font-medium hover:bg-foreground/10">Cancel</button>
                 </div>

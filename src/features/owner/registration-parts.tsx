@@ -4,6 +4,7 @@ import { PlanKindIcon } from '@/components/shared/PlanKindIcon'
 import { formatINR } from '@/lib/format'
 import { useAllPlans, useDecideRegistration, useRecordSignupPayment, useRegistrationFingerprints, useReservations } from './api'
 import { buttonRow } from '@/components/shared/Field'
+import { Spinner } from '@/components/ui/spinner'
 
 // Pieces shared by the registrations list and the one-screen approval page.
 
@@ -58,7 +59,7 @@ export function ApproveMember({ r, onCancel }: { r: { id: string; chosen_plan: s
       </div>
       {(pay.isError || decide.isError) && <p role="alert" className="text-sm text-[var(--danger)]">{(pay.error ?? decide.error)?.message ?? 'Couldn’t approve. Try again.'}</p>}
       <div className={buttonRow}>
-        <button type="button" disabled={!planId || !method || busy} onClick={approve} className={`${btn} bg-accent text-accent-foreground`}>{busy ? 'Approving…' : 'Approve and record payment'}</button>
+        <button type="button" disabled={!planId || !method || busy} onClick={approve} className={`${btn} bg-accent text-accent-foreground`}>{busy ? <><Spinner />Approving…</> : 'Approve and record payment'}</button>
         {onCancel && <button type="button" onClick={onCancel} className={`${btn} border`}>Cancel</button>}
       </div>
     </div></OpensHere>

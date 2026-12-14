@@ -20,6 +20,7 @@ import {
 } from './trainer-api'
 import { Select } from '@/components/shared/Select'
 import { ScheduleSessionForm } from './ScheduleSessionForm'
+import { Spinner } from '@/components/ui/spinner'
 
 const field = 'h-12 w-full rounded-md border border-[var(--border-strong)] bg-background px-4 text-base transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:bg-foreground/5 focus:border-foreground'
 const small = 'h-10 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50'
@@ -120,7 +121,7 @@ function WorkoutRow({ w, client, onSend, sending }: { w: WorkoutRowData; client:
             </button>
             {w.status === 'DRAFT' && (
               <RowMenu label={`Actions for ${w.title ?? 'workout'}`}>
-                {(close) => <MenuItem disabled={sending || exercises.length === 0} onClick={() => { close(); onSend() }}>{sending ? 'Sending…' : 'Send to client'}</MenuItem>}
+                {(close) => <MenuItem disabled={sending || exercises.length === 0} onClick={() => { close(); onSend() }}>{sending ? <><Spinner />Sending…</> : 'Send to client'}</MenuItem>}
               </RowMenu>
             )}
           </span>
@@ -214,7 +215,7 @@ export function NewWorkout() {
         <div className={buttonRow}>
           <button type="submit" disabled={!valid || create.isPending} className="h-12 rounded-full border px-5 text-sm font-semibold disabled:opacity-50">Save draft</button>
           <button type="button" disabled={!valid || create.isPending} onClick={() => save(true)} className="h-12 rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground disabled:opacity-50">
-            {create.isPending ? 'Saving…' : 'Send to client'}
+            {create.isPending ? <><Spinner />Saving…</> : 'Send to client'}
           </button>
         </div>
       </form>

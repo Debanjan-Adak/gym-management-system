@@ -25,7 +25,7 @@ export function Field({ label, error, id, ...rest }: Props) {
 // Two or three buttons that belong together: side by side at equal width when they all fit, otherwise one under
 // another at full width. Never a ragged wrap where one drops below at a different width.
 // Capped at 28rem so on PC a pair stays compact instead of spanning a wide form; each button fills its cell.
-export const buttonRow = 'grid w-full max-w-md grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2 [&>*]:!w-full'
+export const buttonRow = 'grid w-full max-w-md grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2 [&>*]:!w-full'
 
 export const primaryBtn =
   'h-12 rounded-full bg-accent px-6 text-base font-semibold text-accent-foreground disabled:opacity-50 lg:w-fit'

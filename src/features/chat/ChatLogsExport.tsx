@@ -5,6 +5,7 @@ import { addDays, mondayOf, todayIst } from '@/features/owner/ist'
 import { downloadCsv } from '@/lib/csv'
 import { supabase } from '@/lib/supabase/client'
 import { formatDateTime } from '@/lib/format'
+import { Spinner } from '@/components/ui/spinner'
 
 /** Owner: download trainer-member chat messages as a CSV before the weekly clean-up removes them. */
 export default function ChatLogsExport() {
@@ -39,7 +40,7 @@ export default function ChatLogsExport() {
         <Field label="To" type="date" name="to" value={to} min={from} max={todayIst()} onChange={(e) => setTo(e.target.value)} />
         <button type="button" onClick={download} disabled={busy || !from || !to} className={`${primaryBtn} inline-flex items-center justify-center gap-2`}>
           <DownloadSimple size={20} aria-hidden="true" />
-          {busy ? 'Preparing…' : 'Download CSV'}
+          {busy ? <><Spinner />Preparing…</> : 'Download CSV'}
         </button>
         {result && (
           <p role={result.ok ? 'status' : 'alert'} className={`text-sm ${result.ok ? '' : 'text-[var(--danger)]'}`}>{result.text}</p>

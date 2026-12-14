@@ -11,6 +11,7 @@ import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { QueryList } from '@/components/shared/QueryState'
 import { actionError } from '../staff-api'
 import { useTemplateActions, useTemplates, type TemplateKind } from '../members-api'
+import { Spinner } from '@/components/ui/spinner'
 
 const PLACEHOLDERS = '{name} {plan} {end_date} {days_left} {gym}'
 
@@ -52,7 +53,7 @@ export default function TemplatesPage() {
             <p className="-mt-1 text-xs text-[var(--text-faint)]">Filled in for each member: {PLACEHOLDERS}</p>
             {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(save.error, "Couldn't save. The name may already be used.")}</p>}
             <div className={buttonRow}>
-              <button type="submit" disabled={!ok || save.isPending} className={primaryBtn}>{save.isPending ? 'Saving…' : 'Save'}</button>
+              <button type="submit" disabled={!ok || save.isPending} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : 'Save'}</button>
               <button type="button" onClick={() => setDraft(null)} className="h-12 rounded-full border px-6 text-base font-medium">Cancel</button>
             </div>
           </form>

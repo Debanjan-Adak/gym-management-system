@@ -7,6 +7,7 @@ import { Field, primaryBtn } from '@/components/shared/Field'
 import { MarkrWord } from '@/components/shared/MarkrBrand'
 import { supabase } from '@/lib/supabase/client'
 import { RESET_EMAILS_ON } from './password'
+import { Spinner } from '@/components/ui/spinner'
 
 const schema = z.object({
   email: z.email('Enter a valid email'),
@@ -36,7 +37,7 @@ export default function LoginPage() {
         <Field label="Password" type="password" autoComplete="current-password" error={formState.errors.password?.message} {...register('password')} />
         {failed && <p role="alert" className="text-sm text-[var(--danger)]">Email or password is incorrect.</p>}
         <button type="submit" disabled={formState.isSubmitting} className={`${primaryBtn} lg:w-full`}>
-          {formState.isSubmitting ? 'Logging in…' : 'Log in'}
+          {formState.isSubmitting ? <><Spinner />Logging in…</> : 'Log in'}
         </button>
       </form>
       {RESET_EMAILS_ON && <Link to="/forgot-password" className="inline-flex min-h-12 items-center text-sm text-muted-foreground underline">Forgot password?</Link>}

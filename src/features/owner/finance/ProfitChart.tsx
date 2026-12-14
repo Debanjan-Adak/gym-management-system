@@ -4,6 +4,7 @@ import { formatINR } from '@/lib/format'
 import { toast } from '@/lib/toast'
 import { todayIst } from '../ist'
 import { useFinanceMonthly, useSetFinanceTarget } from '../finance-api'
+import { Spinner } from '@/components/ui/spinner'
 
 type Month = NonNullable<ReturnType<typeof useFinanceMonthly>['data']>[number]
 
@@ -83,7 +84,7 @@ export function TargetForm({ month, current }: { month: string; current: number 
         {/* Save shows only once there is something new to save; no dimmed button sitting there. */}
         {valid && n !== current && (
           <button type="submit" disabled={save.isPending} className="h-12 shrink-0 rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground">
-            {save.isPending ? 'Saving…' : 'Save'}
+            {save.isPending ? <><Spinner />Saving…</> : 'Save'}
           </button>
         )}
         {current !== null && n === current && (

@@ -10,6 +10,7 @@ import { WelcomeCard } from '@/features/staff/WelcomeCard'
 import { useAllPlans, useCreateAccount, useDecideRegistration, useLinkFingerprintNow, useRegistration } from './api'
 import { ACCOUNT, ApproveMember, btn, FINGER, KIND, REVIEW, useFingers } from './registration-parts'
 import { buttonRow } from '@/components/shared/Field'
+import { Spinner } from '@/components/ui/spinner'
 
 const box = 'rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5'
 const stepTitle = 'mb-3 text-lg font-extrabold'
@@ -98,7 +99,7 @@ export default function RegistrationDetailPage() {
               {member && !rejecting && <ApproveMember r={r} />}
               {!member && !rejecting && (
                 <button type="button" disabled={decide.isPending} onClick={() => decide.mutate({ id: r.id, decision: 'APPROVE' })} className={`${btn} w-full bg-accent text-accent-foreground`}>
-                  {decide.isPending ? 'Approving…' : 'Approve'}
+                  {decide.isPending ? <><Spinner />Approving…</> : 'Approve'}
                 </button>
               )}
               {!rejecting ? (
@@ -138,12 +139,12 @@ export default function RegistrationDetailPage() {
               </dl>
               {r.provisioning_status === 'FAILED' && (
                 <button type="button" disabled={createAccount.isPending} onClick={() => createAccount.mutate(r.id)} className={`${btn} mt-3 w-full bg-accent text-accent-foreground`}>
-                  {createAccount.isPending ? 'Creating…' : 'Retry account'}
+                  {createAccount.isPending ? <><Spinner />Creating…</> : 'Retry account'}
                 </button>
               )}
               {r.provisioning_status === 'COMPLETED' && finger?.old && finger.status === 'ENROLLED' && (
                 <button type="button" disabled={link.isPending} onClick={() => link.mutate(r.invitation_id)} className={`${btn} mt-3 w-full border`}>
-                  {link.isPending ? 'Linking…' : 'Link fingerprint now'}
+                  {link.isPending ? <><Spinner />Linking…</> : 'Link fingerprint now'}
                 </button>
               )}
               {(createAccount.isError || link.isError) && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">That didn't work. Try again.</p>}

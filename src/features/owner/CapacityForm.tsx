@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { Field, primaryBtn } from '@/components/shared/Field'
 import { useSetCapacity } from './api'
+import { Spinner } from '@/components/ui/spinner'
 
 const schema = z.object({
   capacity: z.coerce.number({ message: 'Enter a number' }).int('Use a whole number').min(1, 'At least 1').max(10000, 'At most 10,000'),
@@ -33,7 +34,7 @@ export function CapacityForm({ current }: { current: number | null }) {
       {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save. Try again.</p>}
       {save.isSuccess && <p role="status" className="text-sm text-[var(--success)]">Saved</p>}
       <button type="submit" disabled={save.isPending} className={primaryBtn}>
-        {save.isPending ? 'Saving…' : current == null ? 'Set capacity' : 'Update capacity'}
+        {save.isPending ? <><Spinner />Saving…</> : current == null ? 'Set capacity' : 'Update capacity'}
       </button>
     </form>
   )

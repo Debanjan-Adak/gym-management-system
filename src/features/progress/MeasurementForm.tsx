@@ -3,6 +3,7 @@ import { primaryBtn } from '@/components/shared/Field'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { mondayOf, todayIst } from '@/features/owner/ist'
 import { PARAMS, TAPE, useLogMeasurement, type Measurement, type MeasurementInput, type ParamKey } from './progress-api'
+import { Spinner } from '@/components/ui/spinner'
 
 const input = 'h-12 w-full rounded-md border border-[var(--border-strong)] bg-background px-4 text-base text-foreground transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] placeholder:text-[var(--text-faint)] hover:bg-foreground/5 focus:border-foreground disabled:opacity-50'
 
@@ -74,7 +75,7 @@ export function MeasurementForm({ memberId, self, rows }: { memberId: string; se
       </div>
       {log.isError && <p role="alert" className="text-sm text-[var(--danger)]">{log.error.message || "Couldn't save. Try again."}</p>}
       {saved && !log.isError && <p className="text-sm text-[var(--success)]">Saved</p>}
-      <button type="submit" disabled={!ready || log.isPending} className={primaryBtn}>{log.isPending ? 'Saving…' : 'Save'}</button>
+      <button type="submit" disabled={!ready || log.isPending} className={primaryBtn}>{log.isPending ? <><Spinner />Saving…</> : 'Save'}</button>
     </form>
   )
 }

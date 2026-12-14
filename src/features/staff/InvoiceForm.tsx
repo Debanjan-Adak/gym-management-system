@@ -9,6 +9,7 @@ import {
 import { actionError, useActivePlans, type PaymentMethod } from './staff-api'
 import { todayIst } from '@/features/owner/ist'
 import { buttonRow } from '@/components/shared/Field'
+import { Spinner } from '@/components/ui/spinner'
 
 const field = 'h-12 w-full rounded-md border border-[var(--border-strong)] bg-background px-4 text-base transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:bg-foreground/5 focus:border-foreground'
 const btn = 'h-12 rounded-full px-5 text-sm font-semibold disabled:opacity-50 lg:w-fit'
@@ -195,7 +196,7 @@ export function InvoiceForm({ memberId, owner, onDone }: { memberId: string; own
 
       <div className={buttonRow}>
         <button type="submit" disabled={!allReady || !payValid || create.isPending} className={`${btn} bg-accent text-accent-foreground`}>
-          {create.isPending ? 'Saving…' : 'Save bill'}
+          {create.isPending ? <><Spinner />Saving…</> : 'Save bill'}
         </button>
         <button type="button" onClick={onDone} className={`${btn} border`}>Close</button>
       </div>

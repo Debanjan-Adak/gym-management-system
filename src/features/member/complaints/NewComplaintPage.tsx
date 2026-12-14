@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { Field, primaryBtn } from '@/components/shared/Field'
 import { CATEGORY_LABEL, useCreateComplaint, type Category } from './api'
 import { Select } from '@/components/shared/Select'
+import { Spinner } from '@/components/ui/spinner'
 
 const categories = Object.keys(CATEGORY_LABEL) as Category[]
 
@@ -60,7 +61,7 @@ export default function NewComplaintPage() {
         </label>
         {create.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't send your complaint. Try again.</p>}
         <button type="submit" disabled={create.isPending} className={primaryBtn}>
-          {create.isPending ? 'Sending…' : 'Send complaint'}
+          {create.isPending ? <><Spinner />Sending…</> : 'Send complaint'}
         </button>
       </form>
     </>

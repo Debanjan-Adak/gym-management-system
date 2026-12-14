@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { CheckField, Field, primaryBtn, TextAreaField } from '@/components/shared/Field'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useBillingSettings, useSaveBillingSettings, type BillingSettings } from '@/features/staff/billing-api'
+import { Spinner } from '@/components/ui/spinner'
 
 const text = (max: number) => z.string().trim().max(max, `Keep it under ${max} characters`)
 const schema = z.object({
@@ -71,7 +72,7 @@ function SettingsForm({ initial, nextNumber }: { initial: Values; nextNumber: st
 
       {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn&apos;t save. Try again.</p>}
       {save.isSuccess && !formState.isDirty && <p role="status" className="text-sm text-[var(--success)]">Saved.</p>}
-      <button type="submit" disabled={save.isPending} className={primaryBtn}>{save.isPending ? 'Saving…' : 'Save'}</button>
+      <button type="submit" disabled={save.isPending} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : 'Save'}</button>
     </form>
   )
 }

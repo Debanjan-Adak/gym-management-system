@@ -5,6 +5,7 @@ import { AddAction } from '@/components/shared/ListToolbar'
 import { QueryList } from '@/components/shared/QueryState'
 import { Sheet } from '@/components/shared/Sheet'
 import { useAllFoods, useSaveFood, type Food } from './nutrition-api'
+import { Spinner } from '@/components/ui/spinner'
 
 // Owner: the food table members pick from. Values are per 100 g.
 
@@ -43,7 +44,7 @@ function FoodSheet({ food, onClose }: { food: Food | null; onClose: () => void }
     <Sheet open onClose={onClose} title={food ? 'Edit food' : 'Add food'} footer={
       <>
         {save.isError && <p role="alert" className="mr-auto self-center text-sm text-[var(--danger)]">Couldn’t save. Is the name already used?</p>}
-        <button type="button" onClick={submit} disabled={bad || save.isPending} className={primaryBtn}>{save.isPending ? 'Saving…' : 'Save'}</button>
+        <button type="button" onClick={submit} disabled={bad || save.isPending} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : 'Save'}</button>
       </>
     }>
       <div className="flex flex-col gap-4">

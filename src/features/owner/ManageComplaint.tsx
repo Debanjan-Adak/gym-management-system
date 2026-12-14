@@ -6,6 +6,7 @@ import { useDeleteComplaint, useReviewShare, useSetComplaintStatus } from './api
 import { OwnerActionTaken } from './ComplaintAction'
 import { buttonRow } from '@/components/shared/Field'
 import { Select } from '@/components/shared/Select'
+import { Spinner } from '@/components/ui/spinner'
 
 const statuses = Object.keys(STATUS_LABEL) as Status[]
 
@@ -36,7 +37,7 @@ function DeleteComplaint({ id }: { id: string }) {
               onClick={() => del.mutate(undefined, { onSuccess: () => navigate('/owner/complaints', { replace: true }) })}
               className="h-12 rounded-full bg-[var(--danger)] px-5 font-semibold text-black disabled:opacity-50"
             >
-              {del.isPending ? 'Deleting…' : 'Yes, delete it'}
+              {del.isPending ? <><Spinner />Deleting…</> : 'Yes, delete it'}
             </button>
             <button type="button" disabled={del.isPending} onClick={() => setConfirming(false)} className="h-12 rounded-full border px-5 font-semibold">
               Cancel
@@ -78,7 +79,7 @@ export function ManageComplaint({ id, status, visibility }: { id: string; status
           onClick={() => setStatus.mutate(next)}
           className="h-12 shrink-0 rounded-full bg-accent px-6 font-semibold text-accent-foreground disabled:opacity-50"
         >
-          {setStatus.isPending ? 'Saving…' : 'Save'}
+          {setStatus.isPending ? <><Spinner />Saving…</> : 'Save'}
         </button>
         </div>
         {setStatus.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't update the status. Try again.</p>}

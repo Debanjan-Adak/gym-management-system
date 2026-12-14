@@ -4,6 +4,7 @@ import { Avatar } from '@/components/shared/ListCard'
 import { addDays, todayIst } from '@/features/owner/ist'
 import { DayPicker } from './DayPicker'
 import { useGymClosures, useMyClients, useScheduleSessions, type ScheduleResult } from './trainer-api'
+import { Spinner } from '@/components/ui/spinner'
 
 const TIMES = [
   { v: '06:00', l: '6 AM' }, { v: '07:00', l: '7 AM' }, { v: '08:00', l: '8 AM' }, { v: '09:00', l: '9 AM' },
@@ -135,7 +136,7 @@ export function ScheduleSessionForm({ onClose }: { onClose?: () => void }) {
 
       {schedule.isError && <p role="alert" className="text-sm text-[var(--danger)]">{schedule.error.message || "Couldn't book. Try again."}</p>}
       <button type="submit" disabled={!ready || schedule.isPending} className={primaryBtn}>
-        {schedule.isPending ? 'Booking…' : days.size === 1 ? 'Schedule 1 session' : `Schedule ${days.size} sessions`}
+        {schedule.isPending ? <><Spinner />Booking…</> : days.size === 1 ? 'Schedule 1 session' : `Schedule ${days.size} sessions`}
       </button>
     </form>
   )

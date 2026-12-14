@@ -9,6 +9,7 @@ import { monthLabel, monthOf, useMyPaySlip } from '@/features/owner/staff-api'
 import { formatINR } from '@/lib/format'
 import { makePdf } from '@/lib/pdf'
 import { shareOrDownload } from '@/lib/share'
+import { Spinner } from '@/components/ui/spinner'
 
 const dayLabel = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
 
@@ -79,7 +80,7 @@ export default function PaySlipPage() {
             <StatStrip items={tiles} uniform />
             <button type="button" onClick={() => void download()} disabled={pdf === 'busy'} className={`${primaryBtn} mb-4 inline-flex w-full items-center justify-center gap-2 sm:w-auto`}>
               <FilePdf size={20} aria-hidden="true" />
-              {pdf === 'busy' ? 'Preparing…' : 'Download PDF'}
+              {pdf === 'busy' ? <><Spinner />Preparing…</> : 'Download PDF'}
             </button>
             {pdf === 'error' && <p role="alert" className="mb-4 text-sm text-[var(--danger)]">Couldn't make the PDF. Try again.</p>}
             <div className="mb-4">

@@ -22,6 +22,7 @@ import {
 } from './api'
 import { useCancelEnrollment, useDeviceSettings, useEnqueueMember, useEnrollmentQueue, useSetDeviceStatus, useSetEnforcement } from './devices-api'
 import { useNow } from '@/lib/useNow'
+import { Spinner } from '@/components/ui/spinner'
 
 type Device = NonNullable<ReturnType<typeof useDevices>['data']>[number]
 
@@ -179,7 +180,7 @@ function RegisterForm({ onDone }: { onDone: () => void }) {
       <Field label="Name (for you)" error={formState.errors.name?.message} {...register('name')} />
       {register_.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't add the reader. That ID may already be in use.</p>}
       <div className={buttonRow}>
-        <button type="submit" disabled={register_.isPending} className={primaryBtn}>{register_.isPending ? 'Adding…' : 'Add reader'}</button>
+        <button type="submit" disabled={register_.isPending} className={primaryBtn}>{register_.isPending ? <><Spinner />Adding…</> : 'Add reader'}</button>
         <button type="button" onClick={onDone} className="h-12 rounded-full px-4 text-sm font-medium text-muted-foreground">Cancel</button>
       </div>
     </form>
@@ -310,7 +311,7 @@ function Waiting() {
           </SelectField>
           {enqueue.isError && <p role="alert" className="text-sm text-[var(--danger)]">{serverMessage(enqueue.error, "Couldn't add. Try again.")}</p>}
           <div className={buttonRow}>
-            <button type="submit" disabled={!person || enqueue.isPending} className={primaryBtn}>{enqueue.isPending ? 'Adding…' : 'Add to list'}</button>
+            <button type="submit" disabled={!person || enqueue.isPending} className={primaryBtn}>{enqueue.isPending ? <><Spinner />Adding…</> : 'Add to list'}</button>
             <button type="button" onClick={() => setAdding(false)} className="h-12 rounded-full px-4 text-sm font-medium text-muted-foreground">Cancel</button>
           </div>
         </form>
@@ -385,7 +386,7 @@ function LinkForm({ onDone }: { onDone: () => void }) {
       </SelectField>
       {setMapping.isError && <p role="alert" className="text-sm text-[var(--danger)]">{serverMessage(setMapping.error, "Couldn't save the link. Try again.")}</p>}
       <div className={buttonRow}>
-        <button type="submit" disabled={setMapping.isPending} className={primaryBtn}>{setMapping.isPending ? 'Saving…' : 'Link fingerprint'}</button>
+        <button type="submit" disabled={setMapping.isPending} className={primaryBtn}>{setMapping.isPending ? <><Spinner />Saving…</> : 'Link fingerprint'}</button>
         <button type="button" onClick={onDone} className="h-12 rounded-full px-4 text-sm font-medium text-muted-foreground">Cancel</button>
       </div>
     </form>

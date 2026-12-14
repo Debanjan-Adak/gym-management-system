@@ -4,6 +4,7 @@ import { X } from '@phosphor-icons/react'
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useSetVote, useTodayVote } from './api'
+import { Spinner } from '@/components/ui/spinner'
 
 const hhmmFmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' })
 
@@ -155,7 +156,7 @@ function ArrivalSheet({ open, onClose, saved, voteId }: { open: boolean; onClose
                   onClick={() => save('PLANNED', hhmm)}
                   className="h-12 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground transition-opacity duration-200 disabled:opacity-50"
                 >
-                  {setVote.isPending ? 'Saving…' : unchanged ? 'Turn the wheel to change' : `I’m coming at ${shown.clock} ${shown.meridiem}`}
+                  {setVote.isPending ? <><Spinner />Saving…</> : unchanged ? 'Turn the wheel to change' : `I’m coming at ${shown.clock} ${shown.meridiem}`}
                 </button>
                 {saved && (
                   <button

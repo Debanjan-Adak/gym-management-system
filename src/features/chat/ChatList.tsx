@@ -3,6 +3,7 @@ import { Avatar, CompactRow, ListCard } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { agoShort } from '@/features/member/dates'
 import { useMyChats, useOpenChat, type ChatRow } from './chat-api'
+import { Spinner } from '@/components/ui/spinner'
 
 function StartButton({ row, base }: { row: ChatRow; base: string }) {
   const open = useOpenChat()
@@ -13,7 +14,7 @@ function StartButton({ row, base }: { row: ChatRow; base: string }) {
       onClick={() => open.mutate(row.other_user_id, { onSuccess: (id) => navigate(`${base}/${id}`) })}
       className="h-10 w-fit rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground disabled:opacity-50"
     >
-      {open.isPending ? 'Opening…' : 'Message'}
+      {open.isPending ? <><Spinner />Opening…</> : 'Message'}
     </button>
   )
 }

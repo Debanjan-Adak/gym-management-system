@@ -13,6 +13,7 @@ import { GENDER_LABEL, GenderAddressFields } from './GenderAddressFields'
 import { ContactButtons } from './comms/ContactButtons'
 import { WelcomeCardButton } from './WelcomeCard'
 import { actionError } from './staff-api'
+import { Spinner } from '@/components/ui/spinner'
 
 type Details = { fullName: string | null; phone: string | null; dob: string | null; avatarPath: string | null }
 
@@ -72,7 +73,7 @@ function DetailsForm({ memberId, details, onDone, inSheet = false }: { memberId:
       </label>
       {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
       <div className={buttonRow}>
-        <button type="submit" disabled={busy} className={primaryBtn}>{busy ? 'Saving…' : 'Save'}</button>
+        <button type="submit" disabled={busy} className={primaryBtn}>{busy ? <><Spinner />Saving…</> : 'Save'}</button>
         <button type="button" onClick={onDone} className="h-12 rounded-full border px-6 text-base font-medium">Cancel</button>
       </div>
     </form>

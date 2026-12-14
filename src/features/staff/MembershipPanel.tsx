@@ -18,6 +18,7 @@ import {
 import { Select } from '@/components/shared/Select'
 import { addDays, todayIst } from '@/features/owner/ist'
 import { buttonRow } from '@/components/shared/Field'
+import { Spinner } from '@/components/ui/spinner'
 
 const STATUS: Record<string, string> = {
   ACTIVE: 'Active', FROZEN: 'Frozen', SCHEDULED: 'Starts soon', PENDING_PAYMENT: 'Awaiting payment', EXPIRED: 'Expired', CANCELLED: 'Cancelled',
@@ -85,7 +86,7 @@ function SellForm({ memberId, plansHref, onClose }: { memberId: string; plansHre
       <p className="text-sm text-muted-foreground">To collect <span className="ml-1 font-semibold text-foreground tabular-nums">{plan ? formatINR(total) : '–'}</span></p>
       <div className={buttonRow}>
         <button type="submit" disabled={!plan || !validOff || sell.isPending} className={`${btn} bg-accent text-accent-foreground`}>
-          {sell.isPending ? 'Saving…' : 'Record payment'}
+          {sell.isPending ? <><Spinner />Saving…</> : 'Record payment'}
         </button>
         <button type="button" onClick={onClose} className="h-12 rounded-full border px-5 text-sm font-medium hover:bg-foreground/10">Cancel</button>
       </div>
@@ -172,7 +173,7 @@ function SubRow({ sub, resumesOn }: { sub: Sub; resumesOn?: string }) {
                   </Select>
                   <input aria-label="Reason" placeholder="Reason (optional)" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} className={field} />
                   <div className={buttonRow}>
-                    <button type="submit" disabled={freeze.isPending} className={`${btn} bg-accent text-accent-foreground`}>{freeze.isPending ? 'Freezing…' : 'Freeze'}</button>
+                    <button type="submit" disabled={freeze.isPending} className={`${btn} bg-accent text-accent-foreground`}>{freeze.isPending ? <><Spinner />Freezing…</> : 'Freeze'}</button>
                     <button type="button" onClick={() => setMode(null)} className={`${btn} border`}>Back</button>
                   </div>
                 </form>
@@ -190,7 +191,7 @@ function SubRow({ sub, resumesOn }: { sub: Sub; resumesOn?: string }) {
                   <p className="text-sm">Cancel this membership? This cannot be undone.</p>
                   <input aria-label="Reason" placeholder="Reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} className={field} />
                   <div className={buttonRow}>
-                    <button type="submit" disabled={cancel.isPending} className={`${btn} bg-[var(--danger)] text-black`}>{cancel.isPending ? 'Cancelling…' : 'Cancel membership'}</button>
+                    <button type="submit" disabled={cancel.isPending} className={`${btn} bg-[var(--danger)] text-black`}>{cancel.isPending ? <><Spinner />Cancelling…</> : 'Cancel membership'}</button>
                     <button type="button" onClick={() => setMode(null)} className={`${btn} border`}>Keep it</button>
                   </div>
                 </form>

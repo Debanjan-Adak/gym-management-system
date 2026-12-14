@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router'
 import { actionError } from '../staff/staff-api'
 import { useArchiveMember, useGroupActions, useGroups, useRestoreMember, useSetBlocked, type DirectoryRow } from '../staff/members-api'
 import { buttonRow } from '@/components/shared/Field'
+import { Spinner } from '@/components/ui/spinner'
 
 const outline = 'inline-flex h-12 items-center gap-2 rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10 disabled:opacity-50'
 
@@ -73,7 +74,7 @@ export function MemberAdminPanel({ a }: { a: Admin }) {
                     onClick={() => archive.mutate({ id: member.user_id, reason }, { onSuccess: () => navigate('/owner/members') })}
                     className="h-12 rounded-full bg-[var(--danger)] px-4 text-sm font-semibold text-black disabled:opacity-50"
                   >
-                    {archive.isPending ? 'Deleting…' : 'Delete member'}
+                    {archive.isPending ? <><Spinner />Deleting…</> : 'Delete member'}
                   </button>
                   <button type="button" onClick={() => setStep(0)} className={outline}>Cancel</button>
                 </div>

@@ -8,6 +8,7 @@ import { useUserId } from '../api'
 import { formatDate } from '@/lib/format'
 import { CATEGORY_LABEL, STATUS_LABEL, useAddComment, useComplaint, useComplaintComments } from './api'
 import { MemberActionTaken } from '@/features/owner/ComplaintAction'
+import { Spinner } from '@/components/ui/spinner'
 
 const schema = z.object({ comment: z.string().trim().min(1, 'Write a message').max(1000, 'Keep it under 1000 characters') })
 type Values = z.infer<typeof schema>
@@ -83,7 +84,7 @@ export default function ComplaintDetailPage() {
         />
         {formState.errors.comment && <p role="alert" className="text-sm text-[var(--danger)]">{formState.errors.comment.message}</p>}
         {add.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't send. Try again.</p>}
-        <button type="submit" disabled={add.isPending} className={primaryBtn}>{add.isPending ? 'Sending…' : 'Send'}</button>
+        <button type="submit" disabled={add.isPending} className={primaryBtn}>{add.isPending ? <><Spinner />Sending…</> : 'Send'}</button>
       </form>
     </>
   )

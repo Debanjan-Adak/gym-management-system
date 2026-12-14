@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { CheckField, Field, primaryBtn, TextAreaField } from '@/components/shared/Field'
 import { usePlan, useSavePlan } from './api'
 import { PlanKindIcon } from '@/components/shared/PlanKindIcon'
+import { Spinner } from '@/components/ui/spinner'
 
 const schema = z.object({
   name: z.string().trim().min(2, 'Add a plan name').max(80, 'Keep it under 80 characters'),
@@ -63,7 +64,7 @@ function PlanForm({ id, initial }: { id?: string; initial: Values }) {
       <TextAreaField label="Description (optional)" maxLength={500} error={formState.errors.description?.message} {...register('description')} />
       <CheckField label="Active: members can see and buy this plan" {...register('is_active')} />
       {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save the plan. Try again.</p>}
-      <button type="submit" disabled={save.isPending} className={primaryBtn}>{save.isPending ? 'Saving…' : id ? 'Save changes' : 'Create plan'}</button>
+      <button type="submit" disabled={save.isPending} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : id ? 'Save changes' : 'Create plan'}</button>
     </form>
   )
 }

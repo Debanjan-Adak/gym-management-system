@@ -6,6 +6,7 @@ import { Field, primaryBtn, TextAreaField } from '@/components/shared/Field'
 import { gymLogoUrl, useGymProfile } from '@/features/public/api'
 import { usePublicProfileEdit, useSavePublicProfile } from './api'
 import { useRemoveGymLogo, useUploadGymLogo } from './media-api'
+import { Spinner } from '@/components/ui/spinner'
 
 const optionalEmail = z.string().trim().refine((v) => v === '' || z.email().safeParse(v).success, 'Enter a valid email')
 const optionalUrl = z.string().trim().refine((v) => v === '' || /^https?:\/\/\S+\.\S+/.test(v), 'Start with http:// or https://')
@@ -55,7 +56,7 @@ function ProfileForm({ initial }: { initial: Values }) {
       <Field label="Website (optional)" type="url" inputMode="url" error={e.website_url?.message} {...register('website_url')} />
       {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save. Try again.</p>}
       {save.isSuccess && <p role="status" className="text-sm text-[var(--success)]">Saved</p>}
-      <button type="submit" disabled={save.isPending} className={primaryBtn}>{save.isPending ? 'Saving…' : 'Save'}</button>
+      <button type="submit" disabled={save.isPending} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : 'Save'}</button>
     </form>
   )
 }
@@ -77,7 +78,7 @@ function LogoSection() {
         <p className="font-semibold">Gym logo</p>
         <div className="flex flex-wrap gap-2">
           <label className={`flex h-12 cursor-pointer items-center rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 ${busy ? 'pointer-events-none opacity-60' : ''}`}>
-            {upload.isPending ? 'Uploading…' : url ? 'Change logo' : 'Add logo'}
+            {upload.isPending ? <><Spinner />Uploading…</> : url ? 'Change logo' : 'Add logo'}
             <input
               type="file"
               accept="image/*"

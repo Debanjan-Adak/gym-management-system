@@ -10,6 +10,7 @@ import { z } from 'zod'
 import { CheckField, Field, primaryBtn, SelectField, TextAreaField } from '@/components/shared/Field'
 import { useEquipmentItem, useSaveEquipment } from './api'
 import { uploadEquipmentImage } from './media-api'
+import { Spinner } from '@/components/ui/spinner'
 
 const STATUSES = { AVAILABLE: 'Available', MAINTENANCE: 'Under maintenance', RETIRED: 'Retired' } as const
 
@@ -123,7 +124,7 @@ function EquipmentForm({ id, initial, imagePath }: { id?: string; initial: Value
       <CheckField label="Show on the public equipment page" {...register('is_public')} />
       {uploadFailed && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't upload the photo. Try again.</p>}
       {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save. Try again.</p>}
-      <button type="submit" disabled={busy} className={primaryBtn}>{uploading ? 'Uploading photo…' : save.isPending ? 'Saving…' : id ? 'Save changes' : 'Add equipment'}</button>
+      <button type="submit" disabled={busy} className={primaryBtn}>{uploading ? <><Spinner />Uploading photo…</> : save.isPending ? 'Saving…' : id ? 'Save changes' : 'Add equipment'}</button>
     </form>
   )
 }

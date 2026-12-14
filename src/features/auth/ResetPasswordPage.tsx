@@ -9,6 +9,7 @@ import { Field, primaryBtn } from '@/components/shared/Field'
 import { supabase } from '@/lib/supabase/client'
 import { useAuth } from './AuthProvider'
 import { RESET_EMAILS_ON } from './password'
+import { Spinner } from '@/components/ui/spinner'
 
 // Min 12 matches the Supabase Auth setting; the server also enforces strength rules.
 const schema = z
@@ -48,7 +49,7 @@ export default function ResetPasswordPage() {
         <Field label="Confirm password" type="password" autoComplete="new-password" error={formState.errors.confirm?.message} {...register('confirm')} />
         {serverError && <p role="alert" className="text-sm text-[var(--danger)]">{serverError}</p>}
         <button type="submit" disabled={formState.isSubmitting} className={primaryBtn}>
-          {formState.isSubmitting ? 'Saving…' : 'Save password'}
+          {formState.isSubmitting ? <><Spinner />Saving…</> : 'Save password'}
         </button>
       </form>
     </main>

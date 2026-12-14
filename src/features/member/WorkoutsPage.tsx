@@ -12,6 +12,7 @@ import { DotUnits } from '@/components/shared/Figure'
 import { addDays, DAY_LETTERS, istParts, mondayOf, todayIst } from '../owner/ist'
 import { shortDate } from './dates'
 import { buttonRow } from '@/components/shared/Field'
+import { Spinner } from '@/components/ui/spinner'
 
 // Workouts your trainer has sent. You confirm that you did the session, or dispute it with a comment.
 
@@ -54,7 +55,7 @@ function Respond({ id }: { id: string }) {
       {!disputing ? (
         <div className={buttonRow}>
           <button type="button" disabled={respond.isPending} onClick={() => respond.mutate({ id, response: 'CONFIRMED', comment: '' })} className="h-10 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground disabled:opacity-50">
-            {respond.isPending ? 'Saving…' : 'I did this'}
+            {respond.isPending ? <><Spinner />Saving…</> : 'I did this'}
           </button>
           <button type="button" onClick={() => setDisputing(true)} className={btn}>Not right</button>
         </div>
