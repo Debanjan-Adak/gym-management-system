@@ -17,7 +17,7 @@ import { CATEGORY_LABEL, STATUS_LABEL } from '../member/complaints/api'
 import { useExpectedArrivals } from '../member/api'
 import { useAllComplaints, useDirectory, useMovement, useOverview, useRevenueSeries, type Grain } from './api'
 import { useBirthdaysToday, useMemberCounts, useToday, whatsAppWishLink } from './dashboard-api'
-import { UtilizationChart } from './UtilizationChart'
+import { BusyHoursTile } from './UtilizationChart'
 
 const dash = '–'
 const n = (v: number | null) => (v === null ? dash : String(v))
@@ -316,11 +316,7 @@ export default function OwnerDashboardPage() {
             <ActiveMembersTile value={o?.activeSubs ?? null} loading={overview.isPending} />
           </div>
 
-          <section data-still className="relative col-span-2 row-start-3 rounded-[var(--radius-lg)] border bg-card p-4 lg:col-span-3 lg:row-span-2 lg:row-start-2 lg:p-5">
-            <Link to="/owner/attendance" aria-label="Busy hours. Open attendance" className="absolute inset-0 z-10 rounded-[var(--radius-lg)]" />
-            <h2 className={`${TILE_LABEL} mb-3`}>Busy hours</h2>
-            <UtilizationChart />
-          </section>
+          <BusyHoursTile className="col-span-2 row-start-3 lg:col-span-3 lg:row-span-2 lg:row-start-2" />
 
           <div className="row-start-4 lg:col-start-4 lg:row-start-2 [&>a]:h-full">
             <EquipmentTile open={o?.openIssues ?? null} loading={overview.isPending} />
