@@ -223,7 +223,7 @@ export function TargetGauge({ collected, target }: { collected: number; target: 
     <div className="relative mx-auto w-full max-w-72">
       <svg viewBox="0 0 240 136" className="block h-auto w-full overflow-visible" role="img" aria-label={`${Math.round(share * 100)}% of this month's target`}>
         {TICK_LINES.map((t, i) => (
-          <line key={i} {...t} stroke="var(--text)" strokeWidth={2} strokeLinecap="round" style={{ opacity: i <= lit ? 0.85 : 0.15, transition: 'opacity 300ms' }} />
+          <line key={i} {...t} stroke="var(--text)" strokeWidth={2} strokeLinecap="round" style={{ opacity: i <= lit ? 1 : 0.24, transition: 'opacity 300ms' }} />
         ))}
         <path d={ARC} fill="none" stroke="var(--surface-2)" strokeWidth={16} strokeLinecap="round" />
         <path d={ARC} fill="none" stroke="var(--accent)" strokeWidth={16} strokeLinecap="round" pathLength={1} strokeDasharray={`${share} 1`} style={{ transition: `stroke-dasharray 900ms ${EASE}` }} />
@@ -284,9 +284,19 @@ export function PayHeatmap({ payments }: { payments: { amount: number | string; 
                 onPointerEnter={() => setHot({ r, c })}
                 onFocus={() => setHot({ r, c })}
                 onBlur={() => setHot(null)}
-                className={`h-8 min-h-0 rounded-[8px] bg-[var(--chart-collected)]! filter-none! transition-[opacity,box-shadow] duration-200 lg:h-9 ${focus.r === r && focus.c === c ? 'shadow-[0_0_0_2px_var(--surface),0_0_0_3.5px_var(--text)]' : ''}`}
-                style={{ opacity: [0.08, 0.3, 0.5, 0.75, 1][level(v)] }}
-              />
+                className="grid h-8 min-h-0 place-items-center rounded-[10px] bg-transparent! filter-none! lg:h-9"
+              >
+                {/* Dot matrix: a round dot per cell, empty cells as a faint track, fuller cells mixed further into the
+                    collected colour (design/test/DESIGN.md). */}
+                {/* The cell in focus gets a round ring in the text colour around its dot. */}
+                <span aria-hidden="true" className={`grid aspect-square h-[92%] place-items-center rounded-full ${focus.r === r && focus.c === c ? 'bg-[var(--text)]' : ''}`}>
+                <span
+                  aria-hidden="true"
+                  className="aspect-square h-[78%] transition-[background-color] duration-200 rounded-full"
+                  style={{ backgroundColor: level(v) === 0 ? 'color-mix(in oklab, var(--text) 10%, transparent)' : `color-mix(in oklab, var(--chart-collected) ${[0, 35, 55, 78, 100][level(v)]}%, transparent)` }}
+                />
+                </span>
+              </button>
             ))}
           </div>
         ))}

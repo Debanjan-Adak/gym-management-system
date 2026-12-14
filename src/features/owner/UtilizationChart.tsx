@@ -25,12 +25,12 @@ export function UtilizationChart({ days = 30 }: { days?: number }) {
     .map((d) => ({ hour: d.hour, people: Number(d.avg_people), peak: d.peak_people }))
   const top = rows.reduce((a, r) => (r.people > a.people ? r : a), rows[0])
   const now = hourNow()
-  const fill = (h: number) => (h === top.hour ? 'var(--accent)' : h === now ? 'var(--text-muted)' : 'var(--border-strong)')
+  const fill = (h: number) => (h === top.hour ? 'var(--accent)' : h === now ? 'var(--text-muted)' : 'color-mix(in oklab, var(--text) 32%, transparent)')
 
   return (
       <div className="h-64 lg:h-80" role="img" aria-label={`Average people in the gym by hour over the last ${days} days. Busiest around ${hourLabel(top.hour)}, about ${Math.round(top.people)} people.`}>
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={rows} margin={{ top: 8, right: 4, bottom: 0, left: 0 }} barCategoryGap="18%">
+          <BarChart data={rows} margin={{ top: 8, right: 4, bottom: 0, left: 0 }} barCategoryGap="22%">
             <CartesianGrid {...chartGrid} />
             <XAxis
               dataKey="hour"
@@ -44,11 +44,12 @@ export function UtilizationChart({ days = 30 }: { days?: number }) {
             <YAxis allowDecimals={false} tick={chartTick} axisLine={false} tickLine={false} width={30} tickCount={4} domain={[0, 'auto']} />
             <Tooltip
               {...chartTooltip}
-              cursor={{ fill: 'var(--text)', fillOpacity: 0.06 }}
+              cursor={false}
               labelFormatter={(h) => hourLabel(Number(h))}
               formatter={(v, _n, item) => [`about ${Math.round(Number(v))} on average, ${(item.payload as { peak: number }).peak} on the busiest day`, 'People']}
             />
-            <Bar dataKey="people" radius={[6, 6, 2, 2]} isAnimationActive={false}>
+            {/* Track bars: every hour sits on a faint full-height pill, the bar rises from zero inside it. */}
+            <Bar dataKey="people" radius={999} isAnimationActive={false} background={{ fill: 'color-mix(in oklab, var(--text) 7%, transparent)', radius: 999 }}>
               {rows.map((r) => <Cell key={r.hour} fill={fill(r.hour)} />)}
             </Bar>
           </BarChart>
