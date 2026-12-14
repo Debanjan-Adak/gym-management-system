@@ -1,0 +1,169 @@
+/* OpenDesigner library parts (opendesigner.dev/library): chat-thread, pagination, form-fields.
+   Their markup and states are kept; their --ds-* variables are mapped to this app's tokens below, so a token change
+   restyles them with everything else. Demo-only bits (call buttons, reactions, typing dots) are left out. */
+
+.odl-chat-thread, .odl-pagination, .odl-field {
+  --ds-color-text-primary: var(--text);
+  --ds-color-text-secondary: var(--text-muted);
+  --ds-color-text-tertiary: var(--text-faint);
+  --ds-color-text-disabled: var(--text-faint);
+  --ds-color-text-danger: var(--danger);
+  --ds-color-text-on-accent: var(--accent-fg);
+  --ds-color-icon-subtle: var(--text-faint);
+  --ds-color-border-subtle: color-mix(in oklab, var(--text) 10%, transparent);
+  --ds-color-border-default: var(--border);
+  --ds-color-border-input: var(--border-strong);
+  --ds-color-border-strong: var(--text-muted);
+  --ds-color-border-focus: var(--text);
+  --ds-color-border-danger: var(--danger);
+  --ds-color-border-accent: var(--accent);
+  --ds-color-surface-raised: var(--surface);
+  --ds-color-bg-field: var(--bg);
+  --ds-color-bg-neutral-subtle: var(--surface-2);
+  --ds-color-bg-accent-subtle: color-mix(in oklab, var(--accent) 24%, var(--surface));
+  --ds-color-bg-accent-bold: var(--accent);
+  --ds-color-bg-accent-bold-hover: color-mix(in oklab, var(--accent) 88%, var(--text));
+  --ds-color-bg-disabled: var(--surface-2);
+  --ds-color-bg-success-bold: var(--success);
+  --ds-text-body-md: 400 1rem/1.5 var(--font-body);
+  --ds-text-body-sm: 400 0.875rem/1.45 var(--font-body);
+  --ds-text-label-sm: 500 0.8125rem/1.3 var(--font-body);
+  --ds-text-label-md: 500 0.875rem/1.35 var(--font-body);
+  --ds-text-label-lg: 600 1rem/1.35 var(--font-body);
+  --ds-font-weight-body: 400;
+  --ds-font-weight-label: 600;
+  --ds-font-weight-heading: 700;
+  --ds-space-2: 2px; --ds-space-4: 4px; --ds-space-6: 6px; --ds-space-8: 8px; --ds-space-12: 12px; --ds-space-16: 16px;
+  --ds-space-inline-xs: 4px; --ds-space-inline-sm: 8px; --ds-space-inline-md: 12px;
+  --ds-space-inset-sm: 8px; --ds-space-inset-md: 12px; --ds-space-inset-lg: 16px; --ds-space-inset-xl: 24px;
+  --ds-space-stack-xs: 4px; --ds-space-stack-sm: 8px; --ds-space-stack-md: 12px; --ds-space-stack-lg: 20px;
+  --ds-size-control-sm: 32px; --ds-size-control-md: 44px; --ds-size-control-lg: 44px;
+  --ds-size-target-min: 44px; --ds-size-target-touch: 48px;
+  --ds-size-icon-sm: 16px; --ds-size-icon-md: 20px;
+  --ds-icon-stroke-md: 2;
+  --ds-radius-control: 12px;
+  --ds-radius-container: var(--radius-lg);
+  --ds-radius-detail: 6px;
+  --ds-radius-person: 9999px;
+  --ds-radius-full: 9999px;
+  --ds-border-width-default: 1px;
+  --ds-border-width-emphasis: 2px;
+  --ds-focus-ring-width: 2px;
+  --ds-focus-ring-offset: 2px;
+  --ds-motion-duration-short: var(--dur);
+  --ds-motion-easing-standard: var(--ease);
+  --ds-motion-easing-hover: var(--ease);
+}
+
+/* ─── chat-thread ─── */
+.odl-chat-thread { box-sizing: border-box; inline-size: 100%; max-inline-size: 40rem; container-type: inline-size; color: var(--ds-color-text-primary); font: var(--ds-text-body-md); text-wrap: pretty; }
+.odl-chat-thread *, .odl-chat-thread *::before, .odl-chat-thread *::after { box-sizing: border-box; }
+/* Fills the screen above the bottom bar on phones; capped on PC. */
+.odl-chat-thread .odl-card { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr);
+  block-size: calc(100dvh - 13rem - env(safe-area-inset-bottom)); max-block-size: 46rem; background: var(--ds-color-surface-raised);
+  border: var(--ds-border-width-default) solid var(--ds-color-border-subtle); border-radius: var(--ds-radius-container); overflow: hidden; }
+@media (min-width: 64rem) { .odl-chat-thread .odl-card { block-size: calc(100dvh - 9rem); } }
+.odl-chat-thread button { display: inline-grid; place-items: center; flex: none; min-inline-size: var(--ds-size-target-touch); min-block-size: var(--ds-size-target-touch); padding: 0; border: 0; border-radius: var(--ds-radius-full);
+  background: transparent; color: var(--ds-color-text-primary); cursor: pointer; transition: background-color var(--ds-motion-duration-short) var(--ds-motion-easing-standard); }
+.odl-chat-thread button:hover:not(:disabled) { background: var(--ds-color-bg-neutral-subtle); }
+.odl-chat-thread .odl-head { display: flex; align-items: center; gap: var(--ds-space-inline-xs); padding: var(--ds-space-inset-sm) var(--ds-space-inset-md); border-block-end: var(--ds-border-width-default) solid var(--ds-color-border-subtle); }
+.odl-chat-thread .odl-who { display: flex; align-items: center; gap: var(--ds-space-inline-md); flex: 1; min-inline-size: 0; }
+.odl-chat-thread .odl-who > span:last-child { display: grid; gap: var(--ds-space-stack-xs); min-inline-size: 0; }
+.odl-chat-thread .odl-who b, .odl-chat-thread .odl-who h1 { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--ds-text-label-lg); font-weight: var(--ds-font-weight-heading); }
+.odl-chat-thread .odl-who small { color: var(--ds-color-text-secondary); font: var(--ds-text-label-md); }
+.odl-chat-thread .odl-log { display: flex; flex-direction: column; gap: var(--ds-space-4); padding: var(--ds-space-inset-lg) var(--ds-space-inset-xl); overflow-y: auto; overscroll-behavior: contain; background: var(--ds-color-surface-raised); }
+.odl-chat-thread .odl-day { align-self: center; margin: var(--ds-space-stack-md) 0; color: var(--ds-color-text-tertiary); font: var(--ds-text-label-sm); font-variant-numeric: tabular-nums; }
+.odl-chat-thread .odl-row { display: flex; align-items: flex-end; gap: var(--ds-space-inline-sm); }
+.odl-chat-thread .odl-row.is-gap { margin-block-start: var(--ds-space-stack-md); }
+.odl-chat-thread .odl-row.is-out { justify-content: flex-end; }
+.odl-chat-thread .odl-stack { position: relative; display: grid; justify-items: start; max-inline-size: min(78%, 26rem); }
+.odl-chat-thread .is-out .odl-stack { justify-items: end; }
+/* Their bubbles are grey; yours take the accent's soft tint, so the accent stays for Send. */
+.odl-chat-thread .odl-msg { position: relative; margin: 0; padding: var(--ds-space-stack-sm) var(--ds-space-inset-md); border-radius: var(--ds-radius-container); overflow-wrap: anywhere; white-space: pre-wrap; }
+.odl-chat-thread .is-in .odl-msg { background: var(--ds-color-bg-neutral-subtle); color: var(--ds-color-text-primary); }
+.odl-chat-thread .is-out .odl-msg { background: var(--ds-color-bg-accent-subtle); color: var(--ds-color-text-primary); }
+.odl-chat-thread .odl-msg.is-removed { color: var(--ds-color-text-tertiary); font-style: normal; }
+/* Bubbles in a run share a flatter corner on the sender's side. */
+.odl-chat-thread .is-in .odl-msg.is-first { border-end-start-radius: var(--ds-radius-detail); }
+.odl-chat-thread .is-in .odl-msg.is-mid { border-start-start-radius: var(--ds-radius-detail); border-end-start-radius: var(--ds-radius-detail); }
+.odl-chat-thread .is-in .odl-msg.is-last { border-start-start-radius: var(--ds-radius-detail); }
+.odl-chat-thread .is-out .odl-msg.is-first { border-end-end-radius: var(--ds-radius-detail); }
+.odl-chat-thread .is-out .odl-msg.is-mid { border-start-end-radius: var(--ds-radius-detail); border-end-end-radius: var(--ds-radius-detail); }
+.odl-chat-thread .is-out .odl-msg.is-last { border-start-end-radius: var(--ds-radius-detail); }
+.odl-chat-thread .odl-seen { margin: var(--ds-space-stack-xs) 0 0; color: var(--ds-color-text-tertiary); font: var(--ds-text-label-sm); font-variant-numeric: tabular-nums; }
+.odl-chat-thread .odl-note { margin: 0; padding: var(--ds-space-inset-md); border-block-start: var(--ds-border-width-default) solid var(--ds-color-border-subtle); color: var(--ds-color-text-secondary); font: var(--ds-text-body-sm); }
+.odl-chat-thread .odl-composer { display: flex; align-items: center; gap: var(--ds-space-inline-sm); margin: 0; padding: var(--ds-space-inset-sm) var(--ds-space-inset-md);
+  border-block-start: var(--ds-border-width-default) solid var(--ds-color-border-subtle); background: var(--ds-color-surface-raised); }
+.odl-chat-thread .odl-composer textarea { flex: 1; min-inline-size: 0; min-block-size: var(--ds-size-target-touch); max-block-size: 8rem; padding: 12px var(--ds-space-inset-md); resize: none;
+  border: var(--ds-border-width-default) solid var(--ds-color-border-input); border-radius: var(--ds-radius-control); background: var(--ds-color-bg-field); color: var(--ds-color-text-primary); font: var(--ds-text-body-md); }
+.odl-chat-thread .odl-composer textarea::placeholder { color: var(--ds-color-text-tertiary); }
+.odl-chat-thread .odl-send { background: var(--ds-color-bg-accent-bold); color: var(--ds-color-text-on-accent); }
+.odl-chat-thread .odl-send:hover:not(:disabled) { background: var(--ds-color-bg-accent-bold-hover); }
+.odl-chat-thread .odl-send:disabled { background: var(--ds-color-bg-disabled); color: var(--ds-color-text-disabled); cursor: default; }
+.odl-chat-thread button:focus-visible, .odl-chat-thread textarea:focus-visible, .odl-chat-thread .odl-log:focus-visible { outline: var(--ds-focus-ring-width) solid var(--ds-color-border-focus); outline-offset: calc(-1 * var(--ds-focus-ring-width)); }
+.odl-chat-thread .odl-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@container (max-width: 28rem) { .odl-chat-thread .odl-log { padding-inline: var(--ds-space-inset-lg); } .odl-chat-thread .odl-composer { padding-inline: var(--ds-space-inset-sm); } }
+@media (prefers-reduced-motion: reduce) { .odl-chat-thread, .odl-chat-thread *, .odl-chat-thread *::before { transition: none !important; animation: none !important; } }
+
+/* ─── pagination ─── */
+.odl-pagination { box-sizing: border-box; inline-size: 100%; container-type: inline-size; color: var(--ds-color-text-primary); font: var(--ds-text-body-md); text-wrap: pretty; }
+.odl-pagination *, .odl-pagination *::before { box-sizing: border-box; }
+.odl-pagination .odl-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ds-space-inline-sm) var(--ds-space-inline-md);
+  padding: var(--ds-space-inset-md) var(--ds-space-inset-lg); border-block-start: var(--ds-border-width-default) solid var(--ds-color-border-subtle); }
+.odl-pagination .odl-info { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-inline-sm) var(--ds-space-inset-xl); }
+.odl-pagination .odl-count { margin: 0; color: var(--ds-color-text-secondary); font: var(--ds-text-label-md); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.odl-pagination .odl-count b { color: var(--ds-color-text-primary); font-weight: var(--ds-font-weight-label); }
+.odl-pagination .odl-rows { display: inline-flex; align-items: center; gap: var(--ds-space-inline-sm); color: var(--ds-color-text-secondary); font: var(--ds-text-label-md); white-space: nowrap; }
+.odl-pagination .odl-select { position: relative; display: inline-grid; }
+.odl-pagination select { appearance: none; min-block-size: max(var(--ds-size-control-md), var(--ds-size-target-min)); padding: 0 calc(var(--ds-space-inset-sm) + var(--ds-size-icon-sm) + var(--ds-space-inline-xs)) 0 var(--ds-space-inset-sm);
+  border: var(--ds-border-width-default) solid var(--ds-color-border-input); border-radius: var(--ds-radius-control); background: var(--ds-color-bg-field);
+  color: var(--ds-color-text-primary); font: var(--ds-text-label-lg); font-variant-numeric: tabular-nums; cursor: pointer; }
+.odl-pagination .odl-select svg { position: absolute; inset-inline-end: var(--ds-space-inset-sm); inset-block-start: 50%; translate: 0 -50%; inline-size: var(--ds-size-icon-sm); block-size: var(--ds-size-icon-sm);
+  color: var(--ds-color-icon-subtle); pointer-events: none; }
+.odl-pagination ol { display: flex; align-items: center; gap: var(--ds-space-inline-xs); margin: 0; padding: 0; list-style: none; }
+.odl-pagination .odl-page, .odl-pagination .odl-step { display: inline-flex; align-items: center; justify-content: center; gap: var(--ds-space-inline-xs);
+  min-inline-size: max(var(--ds-size-control-md), var(--ds-size-target-min)); min-block-size: max(var(--ds-size-control-md), var(--ds-size-target-min)); padding: 0 var(--ds-space-inset-sm);
+  border: var(--ds-border-width-default) solid transparent; border-radius: var(--ds-radius-control); background: transparent; color: var(--ds-color-text-secondary);
+  font: var(--ds-text-label-lg); font-variant-numeric: tabular-nums; cursor: pointer; transition: background-color var(--ds-motion-duration-short) var(--ds-motion-easing-hover); }
+.odl-pagination .odl-page:hover, .odl-pagination .odl-step:hover:not(:disabled) { background: var(--ds-color-bg-neutral-subtle); color: var(--ds-color-text-primary); }
+.odl-pagination .odl-page[aria-current="page"] { background: var(--ds-color-bg-neutral-subtle); border-color: var(--ds-color-border-default); color: var(--ds-color-text-primary); font-weight: var(--ds-font-weight-heading); cursor: default; }
+.odl-pagination .odl-step { padding-inline: var(--ds-space-inset-md); border-color: var(--ds-color-border-default); background: var(--ds-color-surface-raised); color: var(--ds-color-text-primary); }
+.odl-pagination .odl-step:disabled { color: var(--ds-color-text-disabled); cursor: not-allowed; }
+.odl-pagination .odl-step svg { inline-size: var(--ds-size-icon-sm); block-size: var(--ds-size-icon-sm); }
+.odl-pagination .odl-gap { display: inline-grid; place-items: center; min-inline-size: var(--ds-size-control-md); color: var(--ds-color-text-tertiary); }
+.odl-pagination .odl-pager { display: flex; align-items: center; gap: var(--ds-space-inline-sm); margin-inline-start: auto; }
+.odl-pagination .odl-of { display: none; margin: 0; padding-inline: var(--ds-space-inset-sm); font: var(--ds-text-label-lg); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.odl-pagination .odl-of span { color: var(--ds-color-text-secondary); font-weight: var(--ds-font-weight-body); }
+.odl-pagination select:focus-visible, .odl-pagination button:focus-visible { outline: var(--ds-focus-ring-width) solid var(--ds-color-border-focus); outline-offset: var(--ds-focus-ring-offset); }
+/* tablet: the page list becomes "Page 3 of 49" so the bar keeps one row */
+@container (max-width: 900px) {
+  .odl-pagination ol { display: none; }
+  .odl-pagination .odl-of { display: block; }
+  .odl-pagination .odl-step { padding-inline: var(--ds-space-inset-sm); }
+  .odl-pagination .odl-step span { display: none; }
+}
+@container (max-width: 520px) {
+  .odl-pagination .odl-bar { row-gap: var(--ds-space-stack-md); padding: var(--ds-space-inset-lg) 0; }
+  .odl-pagination .odl-info { flex: 1 1 100%; justify-content: space-between; }
+  .odl-pagination .odl-pager { flex: 1 1 100%; justify-content: space-between; }
+}
+@media (prefers-reduced-motion: reduce) { .odl-pagination, .odl-pagination *, .odl-pagination *::before { transition: none !important; animation: none !important; } }
+
+/* ─── form-fields (one field; the app's forms keep their own layout) ─── */
+.odl-field { display: grid; gap: var(--ds-space-stack-xs); min-inline-size: 0; color: var(--ds-color-text-primary); font: var(--ds-text-body-md); }
+.odl-field .odl-lab { display: grid; gap: var(--ds-space-stack-sm); min-inline-size: 0; }
+.odl-field .odl-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--ds-space-inline-sm); font: var(--ds-text-label-lg); font-weight: var(--ds-font-weight-label); overflow-wrap: anywhere; }
+.odl-field .odl-input { inline-size: 100%; min-inline-size: 0; min-block-size: max(var(--ds-size-control-md), var(--ds-size-target-touch)); margin: 0; padding: 0 var(--ds-space-inset-md);
+  border: var(--ds-border-width-default) solid var(--ds-color-border-input); border-radius: var(--ds-radius-control); background: var(--ds-color-bg-field); color: var(--ds-color-text-primary);
+  font: var(--ds-text-body-md); font-variant-numeric: tabular-nums;
+  transition: border-color var(--ds-motion-duration-short) var(--ds-motion-easing-standard); }
+.odl-field textarea.odl-input { padding-block: 12px; }
+.odl-field .odl-input::placeholder { color: var(--ds-color-text-tertiary); }
+.odl-field .odl-input:hover { border-color: var(--ds-color-border-strong); }
+.odl-field .odl-input:focus-visible { outline: var(--ds-focus-ring-width) solid var(--ds-color-border-focus); outline-offset: var(--ds-focus-ring-offset); border-color: var(--ds-color-border-focus); }
+.odl-field .odl-input[aria-invalid="true"] { border-color: var(--ds-color-border-danger); }
+.odl-field .odl-input:disabled { cursor: not-allowed; background: var(--ds-color-bg-neutral-subtle); color: var(--ds-color-text-secondary); }
+.odl-field .odl-hint { margin: 0; color: var(--ds-color-text-secondary); font: var(--ds-text-body-sm); overflow-wrap: anywhere; }
+.odl-field .odl-error { display: flex; gap: var(--ds-space-inline-sm); margin: 0; color: var(--ds-color-text-danger); font: var(--ds-text-label-md); overflow-wrap: anywhere; }
+.odl-field .odl-error svg { flex: none; inline-size: var(--ds-size-icon-sm); block-size: var(--ds-size-icon-sm); margin-block-start: var(--ds-space-2); }
+@media (prefers-reduced-motion: reduce) { .odl-field, .odl-field * { transition: none !important; } }

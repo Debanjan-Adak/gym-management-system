@@ -1,9 +1,9 @@
-import { Info, PaperPlaneRight } from '@phosphor-icons/react'
+import { ArrowUp } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router'
+import { Avatar } from '@/components/shared/ListCard'
 import { ListSkeleton } from '@/components/shared/Skeleton'
 import { useUserId } from '@/features/member/api'
-import { formatDateTime } from '@/lib/format'
 import { useMarkChatRead, useMessages, useMyChats, useSendMessage } from './chat-api'
 
 /** One chat, live. Back to the chat list is the layout's Back button. */
@@ -26,7 +26,7 @@ function ChatThread() {
   useEffect(() => {
     if (!lastId) return
     mark(id)
-    end.current?.scrollIntoView({ block: 'end' })
+    end.current?.scrollIntoView({ block: 'nearest' })
   }, [lastId, id, mark])
 
   const onSubmit = (e: { preventDefault: () => void }) => {
@@ -40,80 +40,91 @@ function ChatThread() {
     })
   }
 
+  const list = messages.data ?? []
+  const dayOf = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
+  const timeOf = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })
+  // A run: the same sender, the same day, under 5 minutes apart. Bubbles in a run share a flat corner; the time sits under its last one.
+  const near = (a?: (typeof list)[number], b?: (typeof list)[number]) =>
+    !!a && !!b && a.sender_user_id === b.sender_user_id && dayOf(a.created_at) === dayOf(b.created_at)
+    && Math.abs(Date.parse(b.created_at) - Date.parse(a.created_at)) < 5 * 60_000
+  const name = chat?.other_name ?? 'Chat'
+
   return (
-    <>
-      <div className="mb-3 flex items-center gap-2">
-        <h1 className="min-w-0 truncate text-2xl font-black">{chat?.other_name ?? 'Chat'}</h1>
+    <section className="odl-chat-thread" aria-label={`Messages with ${name}`}>
+      <div className="odl-card">
+        <header className="odl-head">
+          <span className="odl-who">
+            <Avatar name={name} />
+            <span>
+              <h1>{name}</h1>
+              <small>Messages are deleted every week</small>
+            </span>
+          </span>
+        </header>
+
+        {messages.isPending ? (
+          <div className="odl-log"><ListSkeleton rows={4} /></div>
+        ) : messages.isError ? (
+          <div className="odl-log" role="alert">
+            <p className="font-semibold">Couldn't load this chat</p>
+            <button onClick={() => messages.refetch()} className="mt-3 self-start border px-5 text-sm">Try again</button>
+          </div>
+        ) : (
+          <div className="odl-log" role="log" aria-label="Conversation" tabIndex={0}>
+            {list.length === 0 && <p className="odl-day">No messages yet. Say hello.</p>}
+            {list.map((m, k) => {
+              const prev = list[k - 1]
+              const next = list[k + 1]
+              const mine = m.sender_user_id === userId
+              const joinPrev = near(prev, m)
+              const joinNext = near(m, next)
+              const pos = joinPrev && joinNext ? 'is-mid' : joinNext ? 'is-first' : joinPrev ? 'is-last' : ''
+              const newDay = !prev || dayOf(prev.created_at) !== dayOf(m.created_at)
+              return (
+                <div key={m.id} style={{ display: 'contents' }}>
+                  {newDay && <p className="odl-day">{dayOf(m.created_at)}</p>}
+                  <div className={`odl-row ${mine ? 'is-out' : 'is-in'} ${joinPrev ? '' : 'is-gap'}`}>
+                    <div className="odl-stack">
+                      <p className={`odl-msg ${pos} ${m.deleted_at ? 'is-removed' : ''}`}>
+                        {!mine && <span className="odl-sr">{name}: </span>}
+                        {m.deleted_at ? 'Message removed' : m.body}
+                      </p>
+                      {!joinNext && <p className="odl-seen">{timeOf(m.created_at)}</p>}
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
+            <div ref={end} />
+          </div>
+        )}
+
+        {chat && !chat.can_send ? (
+          <p className="odl-note">This chat is closed because the training has ended. You can still read it.</p>
+        ) : (
+          <form className="odl-composer" onSubmit={onSubmit}>
+            <label className="odl-sr" htmlFor="chat-text">Message</label>
+            <textarea
+              id="chat-text"
+              rows={1}
+              maxLength={2000}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) onSubmit(e)
+              }}
+              placeholder="Message…"
+              enterKeyHint="send"
+              autoComplete="off"
+            />
+            <button type="submit" className="odl-send" aria-label="Send" disabled={send.isPending || !text.trim()}>
+              <ArrowUp size={20} weight="bold" aria-hidden="true" />
+            </button>
+          </form>
+        )}
       </div>
-
-      <p className="mb-4 flex gap-2 rounded-lg bg-secondary p-3 text-sm">
-        <Info size={20} className="shrink-0" aria-hidden="true" />
-        Messages are deleted every week. The gym owner can download chat records.
-      </p>
-
-      {messages.isPending ? (
-        <ListSkeleton rows={4} />
-      ) : messages.isError ? (
-        <div role="alert" className="rounded-[var(--radius-lg)] border p-5">
-          <p className="font-semibold">Couldn't load this chat</p>
-          <button onClick={() => messages.refetch()} className="mt-3 rounded-full border px-5 text-sm">Try again</button>
-        </div>
-      ) : (
-        <ol className="flex flex-col gap-2" aria-label="Messages">
-          {messages.data.length === 0 && <li className="py-6 text-center text-sm text-muted-foreground">No messages yet. Say hello.</li>}
-          {messages.data.map((m) => {
-            const mine = m.sender_user_id === userId
-            return (
-              <li key={m.id} className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
-                <p
-                  className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-2 text-base ${
-                    mine ? 'rounded-br-sm bg-accent text-accent-foreground' : 'rounded-bl-sm bg-secondary'
-                  }`}
-                >
-                  {m.deleted_at ? <span className="text-[var(--text-muted)]">Message removed</span> : m.body}
-                </p>
-                <span className="mt-0.5 px-1 text-xs text-[var(--text-faint)]">{formatDateTime(m.created_at)}</span>
-              </li>
-            )
-          })}
-        </ol>
-      )}
-      <div ref={end} />
-
-      {chat && !chat.can_send ? (
-        <p className="mt-4 rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
-          This chat is closed because the training has ended. You can still read it.
-        </p>
-      ) : (
-        <form
-          onSubmit={onSubmit}
-          className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] mt-4 flex items-end gap-2 bg-background py-2 lg:bottom-0"
-        >
-          <label htmlFor="chat-text" className="sr-only">Message</label>
-          <textarea
-            id="chat-text"
-            rows={1}
-            maxLength={2000}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) onSubmit(e)
-            }}
-            placeholder="Write a message"
-            className="max-h-40 min-h-12 flex-1 resize-none rounded-3xl border border-[var(--border-strong)] bg-background px-4 py-3 text-base placeholder:text-[var(--text-faint)] focus:border-foreground"
-          />
-          <button
-            type="submit"
-            aria-label="Send"
-            disabled={send.isPending || !text.trim()}
-            className="grid size-12 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground disabled:opacity-50"
-          >
-            <PaperPlaneRight size={22} weight="fill" aria-hidden="true" />
-          </button>
-        </form>
-      )}
-      {error && <p role="alert" className="mt-1 text-sm text-[var(--danger)]">{error}</p>}
-    </>
+      {error && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">{error}</p>}
+    </section>
   )
 }
 

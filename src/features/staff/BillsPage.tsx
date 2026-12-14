@@ -168,9 +168,14 @@ export default function BillsPage() {
                 )}
               </tbody>
             </table>
-            <div className="border-t px-3 py-3 empty:hidden">
-              <Pagination page={pagination.pageIndex} count={table.getPageCount()} onPage={(p) => table.setPageIndex(p)} />
-            </div>
+            <Pagination
+              page={pagination.pageIndex}
+              count={table.getPageCount()}
+              total={table.getFilteredRowModel().rows.length}
+              pageSize={pagination.pageSize}
+              onPage={(p) => table.setPageIndex(p)}
+              onPageSize={(n) => table.setPagination({ pageIndex: 0, pageSize: n })}
+            />
           </div>
         )}
       </QueryList>

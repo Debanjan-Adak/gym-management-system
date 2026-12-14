@@ -1,21 +1,30 @@
 import type { InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
+import { WarningCircle } from '@phosphor-icons/react'
 import { Select } from './Select'
 
 type Props = InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string }
 
+function FieldError({ id, error }: { id?: string; error?: string }) {
+  if (!error) return null
+  return (
+    <p id={id} role="alert" className="odl-error">
+      <WarningCircle size={16} aria-hidden="true" />
+      <span>{error}</span>
+    </p>
+  )
+}
+
+// Fields follow the OpenDesigner form-fields part (src/styles/odl.css): the name above in full contrast, the box,
+// then the error with an icon. The label wraps the control, so tapping the name focuses it.
 export function Field({ label, error, id, ...rest }: Props) {
   const fieldId = id ?? rest.name
   return (
-    <div className="flex flex-col gap-2">
-      <label htmlFor={fieldId} className="text-sm text-muted-foreground">{label}</label>
-      <input
-        id={fieldId}
-        aria-invalid={!!error}
-        aria-describedby={error ? `${fieldId}-err` : undefined}
-        className="h-12 rounded-md border border-[var(--border-strong)] bg-background px-4 text-base text-foreground transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] placeholder:text-[var(--text-faint)] hover:bg-foreground/5 focus:border-foreground"
-        {...rest}
-      />
-      {error && <p id={`${fieldId}-err`} role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
+    <div className="odl-field">
+      <label htmlFor={fieldId} className="odl-lab">
+        <span className="odl-name">{label}</span>
+        <input id={fieldId} aria-invalid={!!error} aria-describedby={error ? `${fieldId}-err` : undefined} className="odl-input" {...rest} />
+      </label>
+      <FieldError id={`${fieldId}-err`} error={error} />
     </div>
   )
 }
@@ -30,15 +39,15 @@ export const buttonRow = 'grid w-full max-w-md grid-cols-[repeat(auto-fit,minmax
 export const primaryBtn =
   'h-12 rounded-full bg-accent px-6 text-base font-semibold text-accent-foreground disabled:opacity-50 lg:w-fit'
 
-const controlClass = 'rounded-md border border-[var(--border-strong)] bg-background px-4 text-base text-foreground transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:bg-foreground/5 focus:border-foreground'
-
 export function TextAreaField({ label, error, id, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; error?: string }) {
   const fieldId = id ?? rest.name
   return (
-    <div className="flex flex-col gap-2">
-      <label htmlFor={fieldId} className="text-sm text-muted-foreground">{label}</label>
-      <textarea id={fieldId} rows={4} aria-invalid={!!error} className={`py-3 ${controlClass}`} {...rest} />
-      {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
+    <div className="odl-field">
+      <label htmlFor={fieldId} className="odl-lab">
+        <span className="odl-name">{label}</span>
+        <textarea id={fieldId} rows={4} aria-invalid={!!error} className="odl-input" {...rest} />
+      </label>
+      <FieldError error={error} />
     </div>
   )
 }
@@ -46,10 +55,12 @@ export function TextAreaField({ label, error, id, ...rest }: TextareaHTMLAttribu
 export function SelectField({ label, error, id, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement> & { label: string; error?: string }) {
   const fieldId = id ?? rest.name
   return (
-    <div className="flex flex-col gap-2">
-      <label htmlFor={fieldId} className="text-sm text-muted-foreground">{label}</label>
-      <Select id={fieldId} aria-invalid={!!error} className="h-12 w-full px-4 text-base text-foreground" {...rest}>{children}</Select>
-      {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
+    <div className="odl-field">
+      <div className="odl-lab">
+        <label htmlFor={fieldId} className="odl-name">{label}</label>
+        <Select id={fieldId} aria-invalid={!!error} className="odl-input w-full" {...rest}>{children}</Select>
+      </div>
+      <FieldError error={error} />
     </div>
   )
 }

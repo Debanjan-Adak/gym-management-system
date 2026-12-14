@@ -1,4 +1,4 @@
-import { CaretLeft, CaretRight } from '@phosphor-icons/react'
+import { CaretDown, CaretLeft, CaretRight } from '@phosphor-icons/react'
 
 /** Page numbers around the current one: all when there are few, else first, last and two each side, with gaps. */
 function pages(current: number, count: number): (number | 'gap')[] {
@@ -14,35 +14,56 @@ function pages(current: number, count: number): (number | 'gap')[] {
   return out
 }
 
-const step = 'inline-flex h-11 items-center gap-1 rounded-xl px-3 text-sm font-semibold transition-colors hover:bg-foreground/10 disabled:pointer-events-none disabled:opacity-40'
+const SIZES = [10, 25, 50]
 
-/** "‹ Previous 1 2 3 4 Next ›": the current page is a filled square. Pages count from 0. On phones only the numbers
- *  near the current page fit, so Previous and Next drop their words. */
-export function Pagination({ page, count, onPage }: { page: number; count: number; onPage: (p: number) => void }) {
-  if (count <= 1) return null
+/** The OpenDesigner pagination part (src/styles/odl.css): "Showing 11–20 of 84", rows per page, and
+ *  Previous · 1 2 3 · Next. Narrow containers swap the page list for "Page 2 of 9". Pages count from 0. */
+export function Pagination({ page, count, total, pageSize, onPage, onPageSize }: {
+  page: number; count: number; total: number; pageSize: number; onPage: (p: number) => void; onPageSize?: (n: number) => void
+}) {
+  if (total === 0) return null
+  const first = page * pageSize + 1
+  const last = Math.min(total, first + pageSize - 1)
   return (
-    <nav aria-label="Pages" className="flex items-center justify-center gap-1">
-      <button type="button" disabled={page === 0} onClick={() => onPage(page - 1)} className={step} aria-label="Previous page">
-        <CaretLeft size={16} weight="bold" aria-hidden="true" /><span className="max-sm:sr-only">Previous</span>
-      </button>
-      {pages(page, count).map((p, i) =>
-        p === 'gap' ? (
-          <span key={`gap-${i}`} aria-hidden="true" className="px-1 text-muted-foreground">…</span>
-        ) : (
-          <button
-            key={p}
-            type="button"
-            onClick={() => onPage(p)}
-            aria-current={p === page ? 'page' : undefined}
-            className={`inline-flex size-11 items-center justify-center rounded-xl text-sm font-semibold tabular-nums transition-colors ${p === page ? 'bg-foreground text-background' : 'hover:bg-foreground/10'}`}
-          >
-            {p + 1}
-          </button>
-        ),
-      )}
-      <button type="button" disabled={page >= count - 1} onClick={() => onPage(page + 1)} className={step} aria-label="Next page">
-        <span className="max-sm:sr-only">Next</span><CaretRight size={16} weight="bold" aria-hidden="true" />
-      </button>
+    <nav className="odl-pagination" aria-label="Pagination">
+      <div className="odl-bar">
+        <div className="odl-info">
+          <p className="odl-count" aria-live="polite">Showing <b>{first.toLocaleString('en-IN')}–{last.toLocaleString('en-IN')}</b> of <b>{total.toLocaleString('en-IN')}</b></p>
+          {onPageSize && (
+            <label className="odl-rows">Rows per page
+              <span className="odl-select">
+                <select value={pageSize} onChange={(e) => onPageSize(Number(e.target.value))}>
+                  {SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
+                </select>
+                <CaretDown aria-hidden="true" />
+              </span>
+            </label>
+          )}
+        </div>
+        {count > 1 && (
+          <div className="odl-pager">
+            <button type="button" className="odl-step" aria-label="Previous page" disabled={page === 0} onClick={() => onPage(page - 1)}>
+              <CaretLeft aria-hidden="true" /><span>Previous</span>
+            </button>
+            <ol>
+              {pages(page, count).map((p, i) =>
+                p === 'gap' ? (
+                  <li key={`gap-${i}`} className="odl-gap" aria-hidden="true">…</li>
+                ) : (
+                  <li key={p}>
+                    <button type="button" className="odl-page" aria-label={p === count - 1 ? `Page ${p + 1}, last page` : `Page ${p + 1}`}
+                      aria-current={p === page ? 'page' : undefined} onClick={() => onPage(p)}>{p + 1}</button>
+                  </li>
+                ),
+              )}
+            </ol>
+            <p className="odl-of">Page {page + 1} <span>of {count}</span></p>
+            <button type="button" className="odl-step" aria-label="Next page" disabled={page >= count - 1} onClick={() => onPage(page + 1)}>
+              <span>Next</span><CaretRight aria-hidden="true" />
+            </button>
+          </div>
+        )}
+      </div>
     </nav>
   )
 }

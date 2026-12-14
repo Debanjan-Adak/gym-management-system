@@ -92,6 +92,15 @@ export function TeamPage() {
         <MonthSwitch month={month} onChange={setMonth} />
       </div>
       <StatStrip
+        loading={staff.isPending}
+        uniform
+        items={[
+          { label: 'Staff', value: people.length },
+          { label: 'Trainers', value: people.filter((x) => x.roles.includes('TRAINER')).length },
+          { label: 'Receptionists', value: people.filter((x) => x.roles.includes('RECEPTIONIST')).length },
+        ]}
+      />
+      <StatStrip
         loading={payroll.isPending}
         items={[
           { label: 'Salaries', value: formatINR(sum((p) => Number(p.monthly_salary))) },
@@ -253,45 +262,124 @@ export function ScansList({ userIds, month, names }: { userIds: string[]; month:
   )
 }
 
+// How a day reads on the month calendar. Colour is never alone: every cell's name says its state, and the legend counts them.
+type Kind = 'ok' | 'issue' | 'absent' | 'leave' | 'off' | 'later'
+const KIND: Record<Kind, { label: string; cell: string; dot: string }> = {
+  ok: { label: 'Worked', cell: 'bg-[color-mix(in_oklab,var(--success)_24%,transparent)]', dot: 'bg-[var(--success)]' },
+  issue: { label: 'Late or short', cell: 'bg-[color-mix(in_oklab,var(--warning)_30%,transparent)]', dot: 'bg-[var(--warning)]' },
+  absent: { label: 'Absent', cell: 'bg-[color-mix(in_oklab,var(--danger)_30%,transparent)]', dot: 'bg-[var(--danger)]' },
+  leave: { label: 'Paid leave', cell: 'bg-[color-mix(in_oklab,var(--info)_24%,transparent)]', dot: 'bg-[var(--info)]' },
+  off: { label: 'Day off', cell: 'text-[var(--text-faint)]', dot: 'bg-[var(--surface-2)] ring-1 ring-[var(--border)]' },
+  later: { label: 'Still to come', cell: 'text-[var(--text-faint)] border border-dashed border-[var(--border)]', dot: 'border border-dashed border-[var(--border-strong)]' },
+}
+const kindOf = (d: StaffDay): Kind =>
+  d.state === 'ABSENT' ? 'absent' : d.state === 'EXCUSED' ? 'leave' : d.state === 'OFF' ? 'off' : d.state === 'UPCOMING' ? 'later'
+  : d.bad_day || d.state === 'NO_EXIT' ? 'issue' : 'ok'
+const dayLabel = (iso: string) => new Date(`${iso}T00:00:00+05:30`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
+const dayMeta = (d: StaffDay) => {
+  const problems = dayProblems(d)
+  const times = d.first_in
+    ? `${clock(d.first_in)} to ${d.last_out ? clock(d.last_out) : '…'}${d.worked_minutes ? ` · ${hm(d.worked_minutes)}` : ''}${problems ? ` · ${problems}` : ''}`
+    : d.scheduled ? `Shift ${clockOf(d.shift_start)} to ${clockOf(d.shift_end)}` : undefined
+  return [times, d.override_kind && (d.override_kind === 'EXCUSED' ? 'excused by you' : 'times set by you'), d.override_note].filter(Boolean).join(' · ') || undefined
+}
+
+/** The month at a glance: a calendar coloured by how each day went, the chosen day's times underneath, then only
+ *  the days with a problem. Days off and days still to come are never listed. */
 function DaysTab({ userId, month }: { userId: string; month: string }) {
   const days = useStaffDays(userId, month)
   const scans = useStaffScans([userId], month)
   const [open, setOpen] = useState<StaffDay | null>(null)
+  const [picked, setPicked] = useState<string | null>(null)
   const byDate = new Map(scansByDay(scans.data ?? []).map((g) => [g.date, g.scans]))
   // No pay rules yet: nothing is judged, but the ins and outs are still worth seeing.
-  if (days.isSuccess && days.data.length === 0) {
-    return (
-      <>
-        <ScansList userIds={[userId]} month={month} />
-      </>
-    )
-  }
+  if (days.isSuccess && days.data.length === 0) return <ScansList userIds={[userId]} month={month} />
+
   return (
     <>
       <QueryList query={days} emptyTitle="No days counted yet" emptyHint="Days are counted once their pay rules are saved, from the “Count from” date.">
-        {(rows) => (
-          <ListCard>
-            {[...rows].reverse().map((d) => {
-              const s = STATE[d.state] ?? STATE.OFF
-              const label = new Date(`${d.work_date}T00:00:00+05:30`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
-              const problems = dayProblems(d)
-              const meta = d.first_in
-                ? `${clock(d.first_in)} to ${d.last_out ? clock(d.last_out) : '…'}${d.worked_minutes ? ` · ${hm(d.worked_minutes)}` : ''}${problems ? ` · ${problems}` : ''}`
-                : d.scheduled ? `Shift ${clockOf(d.shift_start)} to ${clockOf(d.shift_end)}` : undefined
-              const editable = d.state !== 'OFF' && d.state !== 'UPCOMING'
-              return (
-                <CompactRow
-                  key={d.work_date}
-                  title={label}
-                  tag={<RowTag tone={d.bad_day ? 'warn' : s.tone}>{d.bad_day && d.state === 'DONE' ? 'Counted against' : s.label(d)}</RowTag>}
-                  meta={[meta, d.override_kind && (d.override_kind === 'EXCUSED' ? 'excused by you' : 'times set by you'), d.override_note].filter(Boolean).join(' · ') || undefined}
-                  value={editable ? <button type="button" onClick={() => setOpen(d)} aria-label={`Correct ${label}`} className="-my-2 min-h-11 rounded-full px-3 text-sm font-semibold underline underline-offset-4 hover:bg-foreground/10">Correct</button> : undefined}
-                  below={(byDate.get(d.work_date)?.length ?? 0) > 1 ? <ScanPairs scans={byDate.get(d.work_date)!} /> : undefined}
-                />
-              )
-            })}
-          </ListCard>
-        )}
+        {(rows) => {
+          const byDay = new Map(rows.map((d) => [d.work_date, d]))
+          const first = new Date(`${month.slice(0, 7)}-01T00:00:00Z`)
+          const lead = (first.getUTCDay() + 6) % 7 // Monday first
+          const total = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate()
+          const iso = (n: number) => `${month.slice(0, 7)}-${String(n).padStart(2, '0')}`
+          const counts = new Map<Kind, number>()
+          for (const d of rows) counts.set(kindOf(d), (counts.get(kindOf(d)) ?? 0) + 1)
+          const live = [...rows].reverse().find((d) => d.state !== 'UPCOMING' && d.state !== 'OFF')
+          const sel = byDay.get(picked ?? '') ?? live
+          const problems = [...rows].reverse().filter((d) => ['issue', 'absent'].includes(kindOf(d)))
+          const editable = (d: StaffDay) => d.state !== 'OFF' && d.state !== 'UPCOMING'
+          const correct = (d: StaffDay) => (
+            <button type="button" onClick={() => setOpen(d)} aria-label={`Correct ${dayLabel(d.work_date)}`} className="-my-2 min-h-11 rounded-full px-3 text-sm font-semibold underline underline-offset-4 hover:bg-foreground/10">Correct</button>
+          )
+          return (
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start">
+              <section aria-label="Month calendar" className="rounded-[var(--radius-lg)] border bg-card p-3 lg:p-4">
+                <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted-foreground " aria-hidden="true">
+                  {WEEKDAYS.map((w) => <span key={w} className="pb-1">{w.slice(0, 1)}</span>)}
+                </div>
+                <div className="grid grid-cols-7 gap-1">
+                  {Array.from({ length: lead }, (_, k) => <span key={`b${k}`} />)}
+                  {Array.from({ length: total }, (_, k) => {
+                    const date = iso(k + 1)
+                    const d = byDay.get(date)
+                    if (!d) return <span key={date} className="grid aspect-square place-items-center rounded-xl text-sm tabular-nums text-[var(--text-faint)] opacity-50">{k + 1}</span>
+                    const kind = KIND[kindOf(d)]
+                    const on = sel?.work_date === date
+                    return (
+                      <button
+                        key={date}
+                        type="button"
+                        onClick={() => setPicked(date)}
+                        aria-pressed={on}
+                        aria-label={`${dayLabel(date)}: ${kind.label}${d.state === 'INSIDE' ? ', at work now' : ''}`}
+                        className={`relative grid aspect-square place-items-center rounded-xl text-sm font-semibold tabular-nums transition-colors hover:brightness-125 lg:text-base ${kind.cell} ${on ? 'ring-2 ring-foreground' : ''}`}
+                      >
+                        {k + 1}
+                        {d.override_kind && <span aria-hidden="true" className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-foreground" />}
+                      </button>
+                    )
+                  })}
+                </div>
+                <ul aria-label="Days by kind" className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+                  {(Object.keys(KIND) as Kind[]).filter((k) => counts.get(k)).map((k) => (
+                    <li key={k} className="inline-flex items-center gap-2">
+                      <span aria-hidden="true" className={`size-3 rounded-[4px] ${KIND[k].dot}`} />
+                      {KIND[k].label}<span className="font-semibold tabular-nums">{counts.get(k)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+
+              <div className="flex min-w-0 flex-col gap-4">
+              {sel && (
+                <ListCard title={dayLabel(sel.work_date)}>
+                  <CompactRow
+                    title={KIND[kindOf(sel)].label}
+                    tag={<RowTag tone={(STATE[sel.state] ?? STATE.OFF).tone}>{(STATE[sel.state] ?? STATE.OFF).label(sel)}</RowTag>}
+                    meta={dayMeta(sel)}
+                    value={editable(sel) ? correct(sel) : undefined}
+                    below={(byDate.get(sel.work_date)?.length ?? 0) > 1 ? <ScanPairs scans={byDate.get(sel.work_date)!} /> : undefined}
+                  />
+                </ListCard>
+              )}
+
+              <ListCard title="Days with a problem" empty={problems.length === 0 ? 'No late, short or absent days this month' : undefined}>
+                {problems.map((d) => (
+                  <CompactRow
+                    key={d.work_date}
+                    title={dayLabel(d.work_date)}
+                    tag={<RowTag tone="warn">{(STATE[d.state] ?? STATE.OFF).label(d)}</RowTag>}
+                    meta={dayMeta(d)}
+                    value={correct(d)}
+                  />
+                ))}
+              </ListCard>
+              </div>
+            </div>
+          )
+        }}
       </QueryList>
       {open && <DaySheet userId={userId} day={open} onClose={() => setOpen(null)} />}
     </>
@@ -581,7 +669,7 @@ export function PaySlipCard({ slip, days, month, name }: { slip: Slip; days: Sta
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 id="slip-title" className="text-sm font-semibold text-muted-foreground">To pay for {monthLabel(month)}</h2>
-          <p className="dot-num mt-1 text-4xl leading-none tabular-nums lg:text-5xl">{money(slip.net_pay)}</p>
+          <p className="dot-num mt-1 text-4xl leading-none tabular-nums lg:text-5xl"><span className="mr-1 align-[0.35em] font-sans text-[0.45em] font-semibold">₹</span>{money(slip.net_pay).replace('₹', '')}</p>
         </div>
         <button type="button" onClick={() => void download()} disabled={pdf === 'busy'} className={rowActionBtn}>
           <FilePdf size={18} aria-hidden="true" />
