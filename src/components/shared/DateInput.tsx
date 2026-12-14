@@ -70,10 +70,13 @@ function usePopover(trigger: RefObject<HTMLButtonElement | null>, panel: RefObje
 }
 
 /** One month of the date-range-picker: header with year select, weekday row, day grid. `classOf` marks the
- *  chosen days (is-start, is-end, is-range, has-start, has-end). */
-function Month({ focus, setFocus, min, max, classOf, onPick, onHover }: {
+ *  chosen days (is-start, is-end, is-range, has-start, has-end) and any page-specific state (is-closed...).
+ *  Needs an .odl-date-range-picker ancestor for its styles. */
+export function CalendarMonth({ focus, setFocus, min, max, classOf, onPick, onHover, describe }: {
   focus: string; setFocus: (d: string) => void; min?: string; max?: string
   classOf: (d: string) => string; onPick: (d: string) => void; onHover?: (d: string | null) => void
+  /** Extra words for a day's spoken name, e.g. "closed". */
+  describe?: (d: string) => string | undefined
 }) {
   const today = todayIso()
   const [fy, fm] = parts(focus)
@@ -117,7 +120,7 @@ function Month({ focus, setFocus, min, max, classOf, onPick, onHover }: {
               tabIndex={d === focus ? 0 : -1}
               aria-selected={/is-(start|end)/.test(cls)}
               aria-current={d === today ? 'date' : undefined}
-              aria-label={label(d)}
+              aria-label={[label(d), describe?.(d)].filter(Boolean).join(', ')}
               disabled={out(d)}
               onClick={() => onPick(d)}
               onMouseEnter={() => onHover?.(d)}
@@ -226,7 +229,7 @@ export function DateInput({ value, defaultValue, onChange, onBlur, name, id, min
           <div ref={panel} role="dialog" aria-label={aria['aria-label'] ? `Choose ${aria['aria-label'].toLowerCase()}` : 'Choose a date'}
             className="odl-date-range-picker odl-date-picker menu-in fixed z-[80]" style={pop.style} onKeyDown={keys(focus, setFocus, () => pop.close())}>
             <div className="odl-main">
-              <Month focus={focus} setFocus={setFocus} min={min} max={max} classOf={(d) => (d === current ? 'is-start is-end' : '')} onPick={pick} />
+              <CalendarMonth focus={focus} setFocus={setFocus} min={min} max={max} classOf={(d) => (d === current ? 'is-start is-end' : '')} onPick={pick} />
             </div>
             <footer>
               <p className="odl-summary">{current ? <>Chosen <strong>{label(current)}</strong></> : 'No date chosen'}</p>
@@ -291,7 +294,7 @@ export function DateRangeInput({ from, to, onChange, min, max, className = '', l
                 <span className="odl-arrow" aria-hidden="true"><CaretRight /></span>
                 <label className={`odl-field ${end === null ? 'is-active' : ''}`}><span>To</span><output className={end ? '' : 'is-empty'}>{end ? label(end) : 'Tap the last day'}</output></label>
               </div>
-              <Month focus={focus} setFocus={setFocus} min={min} max={max} classOf={classOf} onPick={pick} onHover={setHover} />
+              <CalendarMonth focus={focus} setFocus={setFocus} min={min} max={max} classOf={classOf} onPick={pick} onHover={setHover} />
             </div>
             <footer>
               <p className="odl-summary">{end ? <><strong>{daysBetween(start, end)}</strong> {daysBetween(start, end) === 1 ? 'day' : 'days'}</> : 'Tap the last day'}</p>

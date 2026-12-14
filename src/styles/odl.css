@@ -298,3 +298,7 @@
 .odl-date-picker .odl-year option { background: var(--surface); color: var(--text); }
 .odl-date-picker .odl-apply:disabled { background: var(--ds-color-bg-disabled); color: var(--ds-color-text-disabled); cursor: not-allowed; }
 .odl-date-picker .odl-fields { margin-block-end: var(--ds-space-stack-xs); }
+/* Holidays page: the calendar sits on the page as a card; closed days are red, weekly closed days struck through. */
+.odl-closures { max-inline-size: none; box-shadow: none; }
+.odl-closures .odl-day.is-closed span { background: color-mix(in oklab, var(--danger) 30%, transparent); color: var(--text); font-weight: var(--ds-font-weight-label); box-shadow: inset 0 0 0 1px var(--danger); }
+.odl-closures .odl-day.is-weekly span { color: var(--ds-color-text-tertiary); text-decoration: line-through; }

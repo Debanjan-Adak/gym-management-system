@@ -19,15 +19,16 @@ export function useClosureActions() {
   const qc = useQueryClient()
   const refresh = () => qc.invalidateQueries({ queryKey: ['closures'] })
   const mark = useMutation({
-    mutationFn: async ({ date, reason }: { date: string; reason: string }) => {
-      const { error } = await supabase.from('gym_closures').upsert({ closed_on: date, reason: reason.trim() || null })
+    // One day or a run of days (a holiday spanning several), with one reason, in one request.
+    mutationFn: async ({ dates, reason }: { dates: string[]; reason: string }) => {
+      const { error } = await supabase.from('gym_closures').upsert(dates.map((closed_on) => ({ closed_on, reason: reason.trim() || null })))
       if (error) throw error
     },
     onSuccess: refresh,
   })
   const unmark = useMutation({
-    mutationFn: async (date: string) => {
-      const { error } = await supabase.from('gym_closures').delete().eq('closed_on', date)
+    mutationFn: async (dates: string[]) => {
+      const { error } = await supabase.from('gym_closures').delete().in('closed_on', dates)
       if (error) throw error
     },
     onSuccess: refresh,

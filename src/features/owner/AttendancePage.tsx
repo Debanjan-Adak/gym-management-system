@@ -107,7 +107,7 @@ function SearchBox({ f, label }: { f: Filters; label: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text])
   return (
-    <SearchField value={text} onChange={setText} label={label} className="w-full lg:max-w-xs" />
+    <SearchField value={text} onChange={setText} label={label} className="w-full lg:ml-auto lg:max-w-xs" />
   )
 }
 

@@ -408,7 +408,7 @@ function Linked() {
   if (mappings.isError) return <p role="alert" className="text-sm">Couldn't load the linked fingerprints</p>
   return (
     <div className="flex flex-col gap-4">
-      <SearchField value={q} onChange={setQ} label="Search name or ID" className="w-full" />
+      <SearchField value={q} onChange={setQ} label="Search name or ID" className="w-full lg:ml-auto lg:max-w-xs" />
       {adding && <OpensHere><LinkForm onDone={() => setAdding(false)} /></OpensHere>}
       <ListCard
         title="Linked fingerprints"

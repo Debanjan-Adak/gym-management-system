@@ -1,6 +1,6 @@
-import { CaretLeft, CaretRight } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { primaryBtn, buttonRow } from '@/components/shared/Field'
+import { CalendarMonth } from '@/components/shared/DateInput'
+import { Field, primaryBtn, buttonRow } from '@/components/shared/Field'
 import { CompactRow, ListCard } from '@/components/shared/ListCard'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { shortDate } from '@/lib/short'
@@ -8,7 +8,7 @@ import { actionError } from '../staff/staff-api'
 import { useClosureActions, useClosures } from './closures-api'
 import { isoWeekday, useClosedWeekdays } from '@/features/public/api'
 import { useSavePublicProfile } from './api'
-import { DAY_NAMES, todayIst } from './ist'
+import { todayIst } from './ist'
 
 const monthFmt = new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 const dayFmt = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
@@ -50,98 +50,107 @@ function WeeklyClosed() {
   )
 }
 
-/** Holidays and closed days. Tap a day to mark it closed or open again. Trainers' schedules skip closed days. */
+/** Holidays and closed days, on the date-range-picker calendar. Tap a day to choose it; tap a later day to choose
+ *  the run between (a holiday over several days), then mark them closed or open again together. */
 export default function ClosuresPage() {
   const today = todayIst()
-  const [ym, setYm] = useState(() => ({ y: Number(today.slice(0, 4)), m: Number(today.slice(5, 7)) - 1 }))
-  const [picked, setPicked] = useState<string | null>(null)
+  const [focus, setFocus] = useState(today)
+  const [start, setStart] = useState<string | null>(null)
+  const [end, setEnd] = useState<string | null>(null)
+  const [hover, setHover] = useState<string | null>(null)
   const [reason, setReason] = useState('')
 
-  const days = new Date(Date.UTC(ym.y, ym.m + 1, 0)).getUTCDate()
-  const lead = (new Date(Date.UTC(ym.y, ym.m, 1)).getUTCDay() + 6) % 7
-  const from = iso(ym.y, ym.m, 1)
-  const to = iso(ym.y, ym.m, days)
-  const closures = useClosures(from, to)
+  const [y, m] = focus.split('-').map(Number)
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate()
+  const closures = useClosures(iso(y, m - 1, 1), iso(y, m - 1, last))
   const { mark, unmark } = useClosureActions()
   const closed = closures.data ?? new Map<string, string | null>()
   const err = mark.error ?? unmark.error
   const weeklyClosed = useClosedWeekdays()
 
-  const move = (n: number) => {
-    setPicked(null)
-    setYm(({ y, m }) => ({ y: m + n < 0 ? y - 1 : m + n > 11 ? y + 1 : y, m: (m + n + 12) % 12 }))
-  }
+  const days: string[] = []
+  if (start) for (let d = start; d <= (end ?? start); d = iso(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8)) + 1)) days.push(d)
+  const closedIn = days.filter((d) => closed.has(d))
+
+  const clear = () => { setStart(null); setEnd(null); setReason('') }
   const pick = (d: string) => {
-    setPicked(d)
-    setReason(closed.get(d) ?? '')
-    mark.reset()
-    unmark.reset()
+    mark.reset(); unmark.reset()
+    if (start && !end && d > start) { setEnd(d); return }
+    setStart(d); setEnd(null); setReason(closed.get(d) ?? '')
   }
+  const move = (d: string) => { setFocus(d); if (d.slice(0, 7) !== focus.slice(0, 7)) setHover(null) }
+  const reach = end ?? (start && hover && hover > start ? hover : start)
+  const classOf = (d: string) => {
+    const c = [closed.has(d) ? 'is-closed' : weeklyClosed.has(isoWeekday(d)) ? 'is-weekly' : '']
+    if (start && d === start) c.push('is-start', reach && reach !== start ? 'has-end' : '')
+    if (start && reach && d === reach) c.push('is-end', reach !== start ? 'has-start' : '')
+    if (start && reach && d > start && d < reach) c.push('is-range')
+    return c.join(' ')
+  }
+  const title = start && end ? `${dayFmt.format(utc(start))} to ${dayFmt.format(utc(end))}` : start ? dayFmt.format(utc(start)) : ''
 
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Holidays / closed days</h1>
       <WeeklyClosed />
 
-      <section aria-label="Calendar" className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
-        <div className="mb-3 flex items-center justify-between">
-          <button type="button" aria-label="Previous month" onClick={() => move(-1)} className="grid size-11 place-items-center rounded-full hover:bg-foreground/10"><CaretLeft size={20} aria-hidden="true" /></button>
-          <h2 className="text-lg font-extrabold">{monthFmt.format(new Date(Date.UTC(ym.y, ym.m, 1)))}</h2>
-          <button type="button" aria-label="Next month" onClick={() => move(1)} className="grid size-11 place-items-center rounded-full hover:bg-foreground/10"><CaretRight size={20} aria-hidden="true" /></button>
-        </div>
-        <div className="grid grid-cols-7 gap-1 text-center">
-          {DAY_NAMES.map((d) => <span key={d} className="pb-1 text-xs text-muted-foreground">{d}</span>)}
-          {Array.from({ length: lead }, (_, i) => <span key={`x${i}`} />)}
-          {Array.from({ length: days }, (_, i) => {
-            const d = iso(ym.y, ym.m, i + 1)
-            const isClosed = closed.has(d)
-            const weekly = weeklyClosed.has(isoWeekday(d))
-            const on = picked === d
-            return (
-              <button
-                key={d}
-                type="button"
-                onClick={() => pick(d)}
-                aria-pressed={on}
-                aria-label={`${dayFmt.format(utc(d))}${isClosed ? ', closed' : weekly ? ', closed every week' : ''}`}
-                className={`flex aspect-square min-h-11 flex-col items-center justify-center rounded-md text-base font-semibold tabular-nums leading-none transition-colors ${
-                  isClosed ? 'bg-[var(--danger)] text-black' : weekly ? 'bg-transparent text-muted-foreground line-through decoration-1' : 'bg-secondary hover:bg-foreground/10'
-                } ${on ? 'ring-2 ring-foreground' : ''} ${d === today ? 'underline underline-offset-4' : ''}`}
-              >
-                {i + 1}
-              </button>
-            )
-          })}
-        </div>
-        {closures.isError && <p role="alert" className="mt-3 text-sm">Couldn&apos;t load closed days. <button onClick={() => closures.refetch()} className="underline">Try again</button></p>}
-      </section>
-
-      {picked && (
-        <OpensHere><section aria-label="Selected day" className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
-          <h2 className="text-lg font-extrabold">{dayFmt.format(utc(picked))}</h2>
-          <p className="mb-3 text-sm text-muted-foreground">{closed.has(picked) ? 'The gym is closed on this day.' : 'The gym is open on this day.'}</p>
-          <input aria-label="Reason (optional)" placeholder="Reason, for example Diwali (optional)" maxLength={120} value={reason} onChange={(e) => setReason(e.target.value)} className="mb-3 h-12 w-full rounded-md border border-[var(--border-strong)] bg-background px-4 text-base" />
-          <div className={buttonRow}>
-            <button type="button" disabled={mark.isPending} onClick={() => mark.mutate({ date: picked, reason })} className={primaryBtn}>
-              {closed.has(picked) ? 'Save reason' : 'Mark closed'}
-            </button>
-            {closed.has(picked) && (
-              <button type="button" disabled={unmark.isPending} onClick={() => unmark.mutate(picked, { onSuccess: () => setReason('') })} className="h-12 rounded-full border px-6 text-base font-medium">
-                Open again
-              </button>
-            )}
+      <div className="grid gap-4 md:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] md:items-start">
+        <section aria-label="Calendar" className="odl-date-range-picker odl-date-picker odl-closures">
+          <div className="odl-main">
+            <CalendarMonth
+              focus={focus}
+              setFocus={move}
+              classOf={classOf}
+              onPick={pick}
+              onHover={start && !end ? setHover : undefined}
+              describe={(d) => (closed.has(d) ? `closed${closed.get(d) ? `, ${closed.get(d)}` : ''}` : weeklyClosed.has(isoWeekday(d)) ? 'closed every week' : undefined)}
+            />
           </div>
-          {err && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">{actionError(err, "Couldn't save. Try again.")}</p>}
-        </section></OpensHere>
-      )}
+          <footer>
+            <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground" aria-label="Key">
+              <li className="inline-flex items-center gap-2"><span aria-hidden="true" className="size-3 rounded-[4px] bg-[color-mix(in_oklab,var(--danger)_30%,transparent)] ring-1 ring-[var(--danger)]" />Closed</li>
+              <li className="inline-flex items-center gap-2"><span aria-hidden="true" className="text-xs line-through">12</span>Closed every week</li>
+              <li className="inline-flex items-center gap-2"><span aria-hidden="true" className="size-3 rounded-[4px] bg-accent" />Chosen</li>
+            </ul>
+          </footer>
+          {closures.isError && <p role="alert" className="px-4 pb-4 text-sm">Couldn&apos;t load closed days. <button onClick={() => closures.refetch()} className="underline">Try again</button></p>}
+        </section>
 
-      <ListCard title="Closed this month" empty={closed.size === 0 ? 'No closed days' : undefined}>
-        {[...closed.entries()].map(([d, r]) => (
-          <button key={d} type="button" onClick={() => pick(d)} className="block w-full text-left">
-            <CompactRow title={`${new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'UTC' })} ${shortDate(d)}`} meta={r ?? undefined} />
-          </button>
-        ))}
-      </ListCard>
+        <div className="flex min-w-0 flex-col gap-4">
+          {start ? (
+            <OpensHere><section aria-label="Chosen days" className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+              <h2 className="text-lg font-extrabold">{title}</h2>
+              <p className="mb-3 text-sm text-muted-foreground">
+                {days.length > 1
+                  ? `${days.length} days · ${closedIn.length ? `${closedIn.length} already closed` : 'all open'}`
+                  : closed.has(start) ? 'The gym is closed on this day.' : end === null ? 'The gym is open on this day. Tap a later day to choose several.' : 'The gym is open on this day.'}
+              </p>
+              <div className="mb-3">
+                <Field label="Reason (optional)" name="closure-reason" placeholder="For example Diwali" maxLength={120} value={reason} onChange={(e) => setReason(e.target.value)} />
+              </div>
+              <div className={buttonRow}>
+                <button type="button" disabled={mark.isPending} onClick={() => mark.mutate({ dates: days, reason }, { onSuccess: clear })} className={primaryBtn}>
+                  {closedIn.length === days.length ? 'Save reason' : days.length > 1 ? `Close ${days.length} days` : 'Mark closed'}
+                </button>
+                {closedIn.length > 0 && (
+                  <button type="button" disabled={unmark.isPending} onClick={() => unmark.mutate(closedIn, { onSuccess: clear })} className="h-12 rounded-full border px-6 text-base font-medium">
+                    {closedIn.length > 1 ? `Open ${closedIn.length} days again` : 'Open again'}
+                  </button>
+                )}
+              </div>
+              {err && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">{actionError(err, "Couldn't save. Try again.")}</p>}
+            </section></OpensHere>
+          ) : null}
+
+          <ListCard title={`Closed in ${monthFmt.format(utc(focus.slice(0, 8) + '01'))}`} empty={closed.size === 0 ? 'No closed days' : undefined}>
+            {[...closed.entries()].map(([d, r]) => (
+              <button key={d} type="button" onClick={() => pick(d)} className="block w-full text-left">
+                <CompactRow title={`${new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'UTC' })} ${shortDate(d)}`} meta={r ?? undefined} />
+              </button>
+            ))}
+          </ListCard>
+        </div>
+      </div>
     </>
   )
 }
