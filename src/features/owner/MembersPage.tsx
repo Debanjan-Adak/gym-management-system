@@ -213,7 +213,7 @@ export default function MembersPage() {
                         Remind
                       </a>
                     ) : undefined}
-                    value={ending && left !== null ? <DaysLeft n={left} /> : v && (sort === 'time' ? <span className="dot-num whitespace-nowrap text-lg"><DotUnits text={v} /></span> : <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{v}</span>)}
+                    value={ending && left !== null ? <DaysLeft n={left} /> : v && (sort === 'time' ? <span className="dot-num whitespace-nowrap text-2xl"><DotUnits text={v} /></span> : <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{v}</span>)}
                   />
                 )
               })}
