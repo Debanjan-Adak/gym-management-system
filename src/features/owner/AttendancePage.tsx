@@ -166,7 +166,7 @@ function Toolbar({ f, searchLabel, extra, secondary, onExport, exportDisabled }:
 function LoadMore({ shown, limit, max, onMore, busy }: { shown: number; limit: number; max: number; onMore: () => void; busy: boolean }) {
   if (shown < limit) return null
   if (limit >= max) return <p className="mt-3 text-center text-sm text-muted-foreground">Showing the latest {shown}. Narrow the date range to see older ones.</p>
-  return <button type="button" onClick={onMore} disabled={busy} className="mt-3 h-12 w-full rounded-full border border-[var(--border-strong)] text-sm font-medium disabled:opacity-50">Load more</button>
+  return <button type="button" onClick={onMore} disabled={busy} className="mt-3 h-12 w-full rounded-full border lg:mx-auto lg:flex lg:w-fit lg:items-center lg:px-8 border-[var(--border-strong)] text-sm font-medium disabled:opacity-50">Load more</button>
 }
 
 const WHO = [['all', 'Everyone'], ['member', 'Members'], ['trainer', 'Trainers']] as const

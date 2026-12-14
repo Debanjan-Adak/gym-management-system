@@ -100,7 +100,7 @@ export default function MessagesPage() {
     <>
       <h1 className="mb-4 text-4xl font-black">Send messages</h1>
 
-      <section aria-label="Who" className="mb-4 flex flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+      <section aria-label="Who" className="mb-4 flex flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-4 lg:max-w-2xl lg:p-5">
         <h2 className="text-lg font-extrabold leading-none">1. Who</h2>
         <div className="overflow-x-auto">
           <FilterTabs
@@ -139,7 +139,7 @@ export default function MessagesPage() {
         )}
       </section>
 
-      <section aria-label="Message" className="mb-4 flex flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+      <section aria-label="Message" className="mb-4 flex flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-4 lg:max-w-2xl lg:p-5">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-extrabold leading-none">2. Message</h2>
           {isStaff && <Link to={`${base}/templates`} className="text-sm underline">Edit templates</Link>}
@@ -180,7 +180,7 @@ export default function MessagesPage() {
         )}
       </section>
 
-      <section aria-label="Send" className="flex flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+      <section aria-label="Send" className="flex flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-4 lg:max-w-2xl lg:p-5">
         <h2 className="text-lg font-extrabold leading-none">3. Send</h2>
         <div className="overflow-x-auto">
           <FilterTabs

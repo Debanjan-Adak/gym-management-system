@@ -58,7 +58,8 @@ export function ApproveMember({ r, onCancel }: { r: { id: string; chosen_plan: s
         {METHODS.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={method === v} onClick={() => setMethod(v)} className={chip}>{l}</button>)}
       </div>
       {(pay.isError || decide.isError) && <p role="alert" className="text-sm text-[var(--danger)]">{(pay.error ?? decide.error)?.message ?? 'Couldn’t approve. Try again.'}</p>}
-      <div className={buttonRow}>
+      {/* A pair shares the row; alone (on the approval page) the button fits its label. */}
+      <div className={onCancel ? buttonRow : 'flex'}>
         <button type="button" disabled={!planId || !method || busy} onClick={approve} className={`${btn} bg-accent text-accent-foreground`}>{busy ? <><Spinner />Approving…</> : 'Approve and record payment'}</button>
         {onCancel && <button type="button" onClick={onCancel} className={`${btn} border`}>Cancel</button>}
       </div>
