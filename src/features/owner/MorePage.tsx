@@ -1,22 +1,39 @@
-import { ChartBar, ChatText, Fingerprint, PersonSimpleRun, QrCode, SignOut, Ticket, Wrench } from '@phosphor-icons/react'
+import { AppleLogo, CalendarX, ChatText, Notepad, UsersFour, Barbell, ChartBar, ClockCountdown, Receipt, PersonSimpleRun, ChatsCircle, Fingerprint, Gear, Lock, Megaphone, QrCode, SignOut, Storefront, Ticket, UsersThree, Wrench } from '@phosphor-icons/react'
 import { primaryBtn } from '@/components/shared/Field'
 import { RowLink } from '@/components/shared/RowLink'
 import { useAuth } from '@/features/auth/AuthProvider'
 
 /** Grouped by job, each group with its own icon colour (tokens in tokens.css). */
 const groups = [
-  { title: 'People', tone: '--group-people', items: [
+  { title: 'People and entry', tone: '--group-people', items: [
+    { to: '/owner/attendance', label: 'Attendance', Icon: Fingerprint },
+    { to: '/owner/devices', label: 'Fingerprint readers', Icon: Fingerprint },
     { to: '/owner/invitations', label: 'Sign-ups', Icon: QrCode },
-    { to: '/owner/attendance', label: 'Attendance and readers', Icon: Fingerprint },
-    { to: '/owner/team', label: 'Team and pay', Icon: PersonSimpleRun },
+    { to: '/owner/groups', label: 'Member groups', Icon: UsersFour },
+    { to: '/owner/trainers', label: 'Trainers', Icon: PersonSimpleRun },
+    { to: '/owner/team', label: 'Team, shifts and pay', Icon: UsersThree },
   ] },
   { title: 'Money', tone: '--group-money', items: [
-    { to: '/owner/plans', label: 'Plans', Icon: Ticket },
-    { to: '/owner/payments', label: 'Payments, bills, dues and reports', Icon: ChartBar },
+    { to: '/owner/plans', label: 'Membership plans', Icon: Ticket },
+    { to: '/owner/services', label: 'PT plans & services', Icon: Barbell },
+    { to: '/owner/bills', label: 'Bills', Icon: Receipt },
+    { to: '/owner/billing', label: 'Bill settings', Icon: Gear },
+    { to: '/owner/dues', label: 'Dues', Icon: ClockCountdown },
+    { to: '/owner/reports', label: 'Reports', Icon: ChartBar },
+  ] },
+  { title: 'Messages', tone: '--group-messages', items: [
+    { to: '/owner/messages', label: 'Send messages', Icon: ChatText },
+    { to: '/owner/templates', label: 'Message templates', Icon: Notepad },
+    { to: '/owner/community', label: 'Community posts', Icon: Megaphone },
+    { to: '/owner/chat-logs', label: 'Chat records', Icon: ChatsCircle },
   ] },
   { title: 'Gym', tone: '--group-gym', items: [
-    { to: '/owner/messages', label: 'Messages and community', Icon: ChatText },
-    { to: '/owner/equipment', label: 'Equipment, closed days and settings', Icon: Wrench },
+    { to: '/owner/equipment', label: 'Equipment and issues', Icon: Wrench },
+    { to: '/owner/foods', label: 'Food list', Icon: AppleLogo },
+    { to: '/owner/closures', label: 'Holidays and closed days', Icon: CalendarX },
+    { to: '/owner/settings', label: 'Gym settings', Icon: Gear },
+    { to: '/owner/public-profile', label: 'Public profile', Icon: Storefront },
+    { to: '/owner/account', label: 'Account and password', Icon: Lock },
   ] },
 ]
 

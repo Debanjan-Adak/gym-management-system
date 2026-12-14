@@ -1,5 +1,5 @@
 import {
-  ChatCircleText, ChatText, CurrencyInr, DotsThreeCircle, Fingerprint, House, PersonSimpleRun, QrCode, Ticket, UsersThree, Wrench,
+  ChatCircleText, ChatText, CurrencyInr, DotsThreeCircle, Fingerprint, House, PersonSimpleRun, QrCode, Gear, Lock, Storefront, Ticket, UsersThree, Wrench,
 } from '@phosphor-icons/react'
 import { Outlet, useLocation } from 'react-router'
 import { BackButton } from '@/components/shared/BackButton'
@@ -38,7 +38,10 @@ const railItems: NavItem[] = [
 const railMore: NavItem[] = [
   { to: '/owner/team', label: 'Team and pay', Icon: PersonSimpleRun },
   { to: '/owner/messages', label: 'Messages', Icon: ChatText },
-  { to: '/owner/equipment', label: 'Gym', Icon: Wrench },
+  { to: '/owner/equipment', label: 'Equipment and closed days', Icon: Wrench },
+  { to: '/owner/settings', label: 'Gym settings', Icon: Gear },
+  { to: '/owner/public-profile', label: 'Public profile', Icon: Storefront },
+  { to: '/owner/account', label: 'Account', Icon: Lock },
 ]
 
 /** The places with more than one page, and their pages in tab order. */
@@ -58,9 +61,8 @@ export const OWNER_SECTIONS: Section[] = [
     { to: '/owner/messages', label: 'Send' }, { to: '/owner/templates', label: 'Templates' },
     { to: '/owner/community', label: 'Community' }, { to: '/owner/chat-logs', label: 'Chat records' },
   ] },
-  { title: 'Gym', items: [
+  { title: 'Equipment and closed days', items: [
     { to: '/owner/equipment', label: 'Equipment' }, { to: '/owner/closures', label: 'Closed days' }, { to: '/owner/foods', label: 'Food list' },
-    { to: '/owner/settings', label: 'Settings' }, { to: '/owner/public-profile', label: 'Public profile' }, { to: '/owner/account', label: 'Account' },
   ] },
 ]
 
