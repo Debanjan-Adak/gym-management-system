@@ -138,7 +138,6 @@ export function RetentionReport() {
       <div className="mb-4">
         <FilterTabs label="Months" value={months} onChange={setMonths} tabs={[{ id: '3', label: '3 months' }, { id: '6', label: '6 months' }, { id: '12', label: '12 months' }]} />
       </div>
-      <p className="mb-3 text-sm text-muted-foreground">Stayed: members with a membership on the 1st who still had one at the end of the month (or today).</p>
       <Loading q={q}>{() => <ReportTable title="Retention" columns={cols} rows={[...q.data!].reverse()} filename={`retention-${months}-months-${todayIst()}.csv`} />}</Loading>
     </>
   )

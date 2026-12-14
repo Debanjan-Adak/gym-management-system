@@ -145,7 +145,6 @@ export function MyDetailsForm({ name, email, phone }: { name: string | null; ema
         </form>
       )}
       {save.isError && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">{actionError(save.error, 'Couldn’t save. Try again.')}</p>}
-      <p className="mt-4 text-xs text-[var(--text-faint)]">Name, email and phone are changed at the front desk.</p>
     </section>
   )
 }

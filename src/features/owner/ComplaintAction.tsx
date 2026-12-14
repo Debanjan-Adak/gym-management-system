@@ -58,7 +58,6 @@ export function OwnerActionTaken({ id }: { id: string }) {
           ) : (
             <p className="text-muted-foreground">Saved {a.action_taken_at ? formatDate(a.action_taken_at) : ''}. Waiting for the member to rate it.</p>
           )}
-          {changed && a.satisfaction_rating && <p className="mt-1 text-xs text-[var(--text-faint)]">Saving a new action clears this rating, so the member can rate again.</p>}
         </div>
       )}
     </div>

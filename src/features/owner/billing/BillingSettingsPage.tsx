@@ -58,12 +58,10 @@ function SettingsForm({ initial, nextNumber }: { initial: Values; nextNumber: st
           <Field label="Tax (%)" type="number" inputMode="decimal" step="0.01" error={e.tax_percent?.message} {...register('tax_percent', { valueAsNumber: true })} />
         </div>
         <CheckField label="Prices already include tax" {...register('prices_include_tax')} />
-        <p className="-mt-2 text-sm text-muted-foreground">Changes apply to new bills only. Old bills keep the tax they were made with.</p>
       </section>
 
       <section className={card}>
         <h2 className="text-lg font-extrabold leading-none">Automatic bills</h2>
-        <p className="text-sm text-muted-foreground">Off by default. Made once a day just after midnight. The member gets a notification and pays at the desk.</p>
         <CheckField label="Make a renewal bill before a membership ends" {...register('auto_renewal_invoices')} />
         {autoRenew && (
           <Field label="Days before the end" type="number" inputMode="numeric" error={e.renewal_invoice_days_before?.message} {...register('renewal_invoice_days_before', { valueAsNumber: true })} />

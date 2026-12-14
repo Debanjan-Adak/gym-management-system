@@ -88,17 +88,15 @@ export default function MemberDetailPage() {
 
       {tab === 'visits' && (
         <>
-          <p className="mb-2 text-sm text-muted-foreground">Days visited and visits count the last 90 days.</p>
           <StatStrip items={[
-            { label: 'Days visited', value: summary.days, loading: recent.isPending },
-            { label: 'Visits', value: summary.visits, loading: recent.isPending },
+            { label: 'Days visited, 90 days', value: summary.days, loading: recent.isPending },
+            { label: 'Visits, 90 days', value: summary.visits, loading: recent.isPending },
             { label: 'This week', value: week.data?.length ?? 0, loading: week.isPending },
             { label: 'Trained this week', value: formatMinutes(weekMinutes), loading: week.isPending },
           ]} />
 
           <section className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5" aria-label="Which days they come">
-            <h2 className="text-lg font-extrabold">Which days they come</h2>
-            <p className="mb-3 text-xs text-[var(--text-faint)]">Visits per weekday, last 90 days</p>
+            <h2 className="mb-3 text-lg font-extrabold">Which days they come, last 90 days</h2>
             <ul className="grid grid-cols-7 gap-2">
               {summary.perDow.map((n, i) => (
                 <li key={DAY_NAMES[i]} className="flex flex-col items-center gap-2">

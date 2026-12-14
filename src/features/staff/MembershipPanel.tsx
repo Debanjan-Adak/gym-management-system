@@ -58,7 +58,6 @@ function SellForm({ memberId, plansHref, onClose }: { memberId: string; plansHre
         )
       }}
     >
-      <p className="text-sm text-muted-foreground">Records the payment and starts the membership. A renewal starts the day after the current plan ends.</p>
       {plans.data && plans.data.length === 0 && (
         <p className="text-sm text-muted-foreground">
           There are no active plans to sell yet.{' '}

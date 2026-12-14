@@ -93,7 +93,6 @@ export default function MemberCardPage() {
             {saving ? 'Saving…' : 'Download card'}
           </button>
           {failed && <p role="alert" className="text-sm text-[var(--danger)]">Couldn&apos;t save the card. Try again.</p>}
-          <p className="text-xs text-[var(--text-faint)]">This card is for show. Entry still uses the machine at the door.</p>
         </div>
       )}
     </>

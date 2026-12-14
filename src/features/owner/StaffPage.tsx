@@ -370,7 +370,7 @@ function ShiftTab({ userId }: { userId: string }) {
                 </label>
               )}
               {isClosed(i) ? (
-                <span className="text-sm text-muted-foreground sm:pb-3">Gym closed (change in Holidays and closed days)</span>
+                <span className="text-sm text-muted-foreground sm:pb-3">Gym closed</span>
               ) : d.on ? (
                 <div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:max-w-md sm:flex-1 sm:grid-cols-3">
                   <Field id={`in-${i}`} label="Entry" type="time" value={d.start} onChange={(e) => set(i, { start: e.target.value, hours: e.target.value && d.end ? hoursText(Math.max(0, span(e.target.value, d.end))) : d.hours })} />

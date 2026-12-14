@@ -45,7 +45,7 @@ export default function GroupsPage() {
       {err && <p role="alert" className="mb-3 text-sm text-[var(--danger)]">{actionError(err, "That didn't work. The name may already be used.")}</p>}
 
       {groups.data?.length === 0 && !adding ? (
-        <EmptyAdd label="New group" hint="For example Morning batch." onClick={() => setAdding(true)} />
+        <EmptyAdd label="New group" onClick={() => setAdding(true)} />
       ) : (
       <QueryList query={groups} emptyTitle="No groups yet">
         {(rows) => (

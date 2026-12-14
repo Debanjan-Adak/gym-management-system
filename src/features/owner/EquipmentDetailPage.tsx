@@ -151,7 +151,6 @@ function Costs({ equipmentId, costs }: { equipmentId: string; costs: Cost[] }) {
       )}
       <ListCard
         title="Costs"
-        subtitle="Every cost comes off revenue"
         actions={!adding && <AddAction label="Add cost" onClick={() => setAdding(true)} />}
         empty={costs.length === 0 ? 'No costs entered yet' : undefined}
       >

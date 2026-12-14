@@ -135,7 +135,6 @@ export default function RegistrationDetailPage() {
                   <dd className="font-semibold">{ACCOUNT[r.provisioning_status] ?? r.provisioning_status}</dd>
                 </div>
               </dl>
-              {!done && <p className="mt-3 text-sm text-muted-foreground">They put their finger on the reader at the desk. This screen updates by itself.</p>}
               {r.provisioning_status === 'FAILED' && (
                 <button type="button" disabled={createAccount.isPending} onClick={() => createAccount.mutate(r.id)} className={`${btn} mt-3 w-full bg-accent text-accent-foreground`}>
                   {createAccount.isPending ? 'Creating…' : 'Retry account'}

@@ -546,7 +546,7 @@ export default function OwnerDevicesPage() {
         {devices.data?.filter((d) => d.status !== 'REVOKED').length === 0 ? (desk ? (
           <p className="text-sm text-muted-foreground">No fingerprint reader is set up yet. The owner adds readers.</p>
         ) : (
-          <EmptyAdd label="Add your first reader" hint="Readers let members tap in with a fingerprint" onClick={() => setParams({ section: 'readers', add: '1' }, { replace: true })} />
+          <EmptyAdd label="Add your first reader" onClick={() => setParams({ section: 'readers', add: '1' }, { replace: true })} />
         )) : (
           <DoorStatus onWaiting={() => setParams({ section: 'waiting' }, { replace: true })} />
         )}

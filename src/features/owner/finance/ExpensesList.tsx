@@ -154,7 +154,7 @@ export function ExpensesList({ range, label }: { range: Range; label: string }) 
         </div></OpensHere>
       )}
       {query.data?.length === 0 && !adding ? (
-        <EmptyAdd label="Add expense" hint={`Nothing spent in ${label} yet. Equipment and repair costs show here too.`} onClick={() => setAdding(true)} />
+        <EmptyAdd label="Add expense" hint={`Nothing spent in ${label} yet`} onClick={() => setAdding(true)} />
       ) : (
         <QueryList query={query} emptyTitle={`No expenses for ${label}`}>
           {(rows) => (

@@ -44,7 +44,6 @@ export function MeasurementForm({ memberId, self, rows }: { memberId: string; se
       }}
     >
       <h2 className="text-lg font-extrabold leading-none">Add measurements</h2>
-      <p className="text-sm text-muted-foreground">Fill only what you measured today. For cm, measure around the widest part.</p>
       {self && (weightLocked || tapeLocked) && (
         <p className="text-sm text-muted-foreground">
           {weightLocked && 'Weight is done for this week. '}

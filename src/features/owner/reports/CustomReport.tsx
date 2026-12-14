@@ -116,7 +116,6 @@ export function CustomReport() {
           ))}
         </div>
       </fieldset>
-      {dataset === 'attendance' && <p className="mb-3 text-sm text-muted-foreground">Visits are counts per day only.</p>}
       <Loading q={q}>
         {() =>
           chosen.length === 0 ? (

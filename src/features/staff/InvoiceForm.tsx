@@ -96,7 +96,6 @@ export function InvoiceForm({ memberId, owner, onDone }: { memberId: string; own
       }}
     >
       <h2 className="text-lg font-extrabold leading-none">New bill</h2>
-      <p className="text-sm text-muted-foreground">A membership on the bill starts right away (or after the current one ends), even before it is paid.</p>
 
       {priced.map((p, i) => {
         const r = p.row
@@ -180,7 +179,7 @@ export function InvoiceForm({ memberId, owner, onDone }: { memberId: string; own
         <dt className="font-semibold">Total</dt><dd className="text-right font-dot text-2xl leading-none">{formatINR(totals.total)}</dd>
       </dl>
 
-      <p className="text-sm font-semibold">Paid now (leave empty if nothing is paid yet)</p>
+      <p className="text-sm font-semibold">Paid now</p>
       <div className="grid grid-cols-2 gap-2">
         <input aria-label="Amount paid now" placeholder={`Up to ${formatINR(totals.total)}`} inputMode="decimal" value={payNow} onChange={(e) => setPayNow(e.target.value)} className={field} />
         <Select aria-label="Payment method" value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)} className={field}>

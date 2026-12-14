@@ -323,7 +323,7 @@ function TargetCard() {
   return (
     <>
       <div className="my-auto">
-        {cur?.target ? <TargetGauge collected={cur.collected} target={cur.target} /> : <p className="py-6 text-center text-sm text-muted-foreground">No target yet. Set one below and the gauge shows how close this month is.</p>}
+        {cur?.target ? <TargetGauge collected={cur.collected} target={cur.target} /> : <p className="py-6 text-center text-sm text-muted-foreground">No target yet</p>}
       </div>
       <TargetForm key={String(cur?.target ?? '')} month={thisMonth} current={cur?.target ?? null} />
     </>
