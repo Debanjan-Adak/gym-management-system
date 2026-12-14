@@ -1,7 +1,7 @@
 import { WhatsappLogo } from '@phosphor-icons/react'
 import { useSearchParams } from 'react-router'
 import { FilterTabs } from '@/components/shared/FilterTabs'
-import { Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
+import { Avatar, CompactRow, ListCard, RowTag, rowActionBtn } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { waHref } from '@/lib/contact'
 import { formatDays } from '@/lib/format'
@@ -83,10 +83,10 @@ export default function MemberListPage() {
                   tag={ending ? undefined : <RowTag tone={r.member_class === 'expired' || r.member_class === 'blocked' ? 'warn' : r.member_class === 'active' ? 'good' : 'neutral'}>{CLASS_LABEL[r.member_class] ?? r.member_class}</RowTag>}
                   value={ending && r.days_left !== null ? <DaysLeft n={r.days_left} /> : undefined}
                   meta={ending && r.end_date ? `${r.plan_name}, ends ${shortDate(r.end_date)}` : r.member_class === 'expired' && r.end_date ? `${r.plan_name}, ended ${shortDate(r.end_date)}` : endsText(r)}
-                  below={ending && waHref(r.phone, reminder(r)) ? (
-                    <a href={waHref(r.phone, reminder(r)) ?? undefined} target="_blank" rel="noreferrer" className="ml-14 inline-flex h-10 w-fit items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors duration-200 hover:bg-foreground/10">
+                  action={ending && waHref(r.phone, reminder(r)) ? (
+                    <a href={waHref(r.phone, reminder(r)) ?? undefined} target="_blank" rel="noreferrer" aria-label={`Send ${r.full_name ?? 'this member'} a renewal reminder on WhatsApp`} className={rowActionBtn}>
                       <WhatsappLogo size={18} weight="bold" aria-hidden="true" className="shrink-0" />
-                      Send a renewal reminder
+                      Remind
                     </a>
                   ) : undefined}
                 />

@@ -104,7 +104,7 @@
    accent. Both dip slightly when pressed. Colour changes stay under reduced motion; the dip goes.
    In the components layer, so a utility on the element (a colour tile's own border or fill) still wins. */
 @layer components {
-li:has(> .row-link), .row-link, .row-link .avatar {
+li:has(> .row-link), li:has(> div > div > .row-link), .row-link, .row-link .avatar {
   transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease), filter var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
 /* Tiles are big surfaces: their hover eases over longer (ease-out quint) so the change glides rather than flicks. */
@@ -114,16 +114,27 @@ a.tile, button.tile {
 /* A tile with a photo (equipment): the photo drifts in a touch under the pointer. */
 a.tile > img { transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1); }
 /* The shade sits on the row's <li>: rows use content-visibility, which would clip a shade that overhangs the link. */
-li:has(> .row-link) { margin-inline: -0.5rem; padding-inline: 0.5rem; border-radius: var(--radius-md); }
+/* A row with its one button beside it (CompactRow `action`) is matched by the second selector. */
+:is(li:has(> .row-link), li:has(> div > div > .row-link)) { margin-inline: calc(-1 * var(--row-bleed, 0.5rem)); padding-inline: var(--row-bleed, 0.5rem); border-radius: var(--radius-md); }
+/* In a list card the shade fills the card from edge to edge (the bleed equals the card's side padding). The dashed
+   divider stays where it was, inset to the text, drawn inside the row so content-visibility cannot clip it. */
+.list-card { --row-bleed: 1rem; }
+@media (min-width: 64rem) { .list-card { --row-bleed: 1.5rem; } }
+.list-card :is(li:has(> .row-link), li:has(> div > div > .row-link)) { position: relative; border-radius: 0; }
+.list-card :is(li:has(> .row-link), li:has(> div > div > .row-link)):not(:first-child) { border-top-color: transparent; }
+.list-card :is(li:has(> .row-link), li:has(> div > div > .row-link)):not(:first-child)::after { content: ''; position: absolute; top: 0; inset-inline: var(--row-bleed); border-top: 1px dashed var(--color-border); pointer-events: none; }
+/* Rows on the card's rounded top or bottom edge follow its corners. */
+.list-card > ul:first-child > :is(li:has(> .row-link), li:has(> div > div > .row-link)):first-child { border-top-left-radius: calc(var(--radius-lg) - 1px); border-top-right-radius: calc(var(--radius-lg) - 1px); }
+.list-card > ul:last-child > :is(li:has(> .row-link), li:has(> div > div > .row-link)):last-child { border-bottom-left-radius: calc(var(--radius-lg) - 1px); border-bottom-right-radius: calc(var(--radius-lg) - 1px); }
 @media (hover: hover) {
   a.tile:hover, button.tile:hover { border-color: var(--text-muted); }
   a.tile:hover > img { transform: scale(1.05); }
-  li:has(> .row-link:hover) { background-color: color-mix(in srgb, var(--text) 6%, transparent); }
+  li:has(> .row-link:hover), li:has(> div > div > .row-link:hover) { background-color: color-mix(in srgb, var(--text) 6%, transparent); }
   .row-link:hover .avatar { border-color: var(--accent); }
 }
 a.tile:active, button.tile:active, .row-link:active { transform: scale(0.985); }
 /* Phones have no hover, so pressing is the feedback: a pressed row shades like a hovered one. */
-li:has(> .row-link:active) { background-color: color-mix(in srgb, var(--text) 8%, transparent); }
+li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-color: color-mix(in srgb, var(--text) 8%, transparent); }
 /* Menu options ease their shade as the pointer or arrow keys move, and dip when tapped. */
 .menu-opt { transition: background-color 120ms var(--ease), transform 120ms var(--ease); }
 .menu-opt:active { transform: scale(0.98); }

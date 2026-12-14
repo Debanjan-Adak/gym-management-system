@@ -59,7 +59,7 @@ export function ListCard({ children, empty, title, subtitle, actions, tabs, clas
     if (top.current && top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }
   return (
-    <div ref={top} className={`scroll-mt-4 rounded-[var(--radius-lg)] border bg-card px-4 lg:px-6 ${className}`}>
+    <div ref={top} className={`list-card scroll-mt-4 rounded-[var(--radius-lg)] border bg-card px-4 lg:px-6 ${className}`}>
       {(title || actions || tabs) && (
         <div className="flex flex-col gap-3 border-b border-dashed border-border pb-4 pt-4 lg:pt-5">
           {(title || actions) && (
@@ -152,8 +152,10 @@ export function ListItem({ avatar, who, action, target, date, ago, aside, unread
  * truncates, and ONE value on the right (the number the list is about, e.g. visit length or the sort metric).
  * Never wraps into a paragraph; details live on the item's own page.
  */
-export function CompactRow({ avatar, title, tag, meta, value, to, below }: {
+export function CompactRow({ avatar, title, tag, meta, value, to, below, action }: {
   avatar?: ReactNode; title: ReactNode; tag?: ReactNode; meta?: ReactNode; value?: ReactNode; to?: string; below?: ReactNode
+  /** One button for the row (Approve, Remind). It sits at the row's right end, outside the row link, never on a line of its own. */
+  action?: ReactNode
 }) {
   const body = (
     <div className="flex min-h-11 items-center gap-3">
@@ -171,11 +173,19 @@ export function CompactRow({ avatar, title, tag, meta, value, to, below }: {
   )
   return (
     <ListRow className="!py-3">
-      {to ? <Link to={to} className="row-link block rounded-md">{body}</Link> : body}
+      {action ? (
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">{to ? <Link to={to} className="row-link block rounded-md">{body}</Link> : body}</div>
+          <div className="shrink-0">{action}</div>
+        </div>
+      ) : to ? <Link to={to} className="row-link block rounded-md">{body}</Link> : body}
       {below && <div className="mt-2 flex flex-col gap-2">{below}</div>}
     </ListRow>
   )
 }
+
+/** The look of a row's one button (CompactRow `action`): a small pill that keeps its label on one line. */
+export const rowActionBtn = 'inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-sm font-semibold transition-colors duration-200 hover:bg-foreground/10'
 
 /** A small tag next to a row's name ("Inside", "Auto-closed", "Rejected"). One style everywhere. */
 export function RowTag({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'good' | 'warn' }) {
