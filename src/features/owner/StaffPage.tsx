@@ -331,17 +331,17 @@ function DaysTab({ userId, month }: { userId: string; month: string }) {
             <button type="button" onClick={() => setOpen(d)} aria-label={`Correct ${dayLabel(d.work_date)}`} className="-my-2 min-h-11 rounded-full px-3 text-sm font-semibold underline underline-offset-4 hover:bg-foreground/10">Correct</button>
           )
           return (
-            <div className="flex max-w-3xl flex-col gap-4">
-              <section aria-label="Month calendar" className="rounded-[var(--radius-lg)] border bg-card p-3 lg:p-4">
-                <div className="grid grid-cols-7 gap-1 text-center text-xs font-semibold text-muted-foreground sm:gap-2" aria-hidden="true">
+            <div className="grid gap-3 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] md:items-start lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+              <section aria-label="Month calendar" className="rounded-[var(--radius-lg)] border bg-card p-3">
+                <div className="grid grid-cols-7 gap-1 text-center text-xs font-semibold text-muted-foreground" aria-hidden="true">
                   {WEEKDAYS.map((w) => <span key={w} className="pb-1"><span className="sm:hidden">{w.slice(0, 1)}</span><span className="hidden sm:inline">{w.slice(0, 3)}</span></span>)}
                 </div>
-                <div className="grid grid-cols-7 gap-1 sm:gap-2">
+                <div className="grid grid-cols-7 gap-1">
                   {Array.from({ length: lead }, (_, k) => <span key={`b${k}`} />)}
                   {Array.from({ length: total }, (_, k) => {
                     const date = iso(k + 1)
                     const d = byDay.get(date)
-                    if (!d) return <span key={date} className="grid h-10 w-full min-w-0 place-items-center rounded-xl text-sm tabular-nums text-[var(--text-faint)] opacity-50">{k + 1}</span>
+                    if (!d) return <span key={date} className="grid h-9 w-full min-w-0 place-items-center rounded-xl text-sm tabular-nums text-[var(--text-faint)] opacity-50">{k + 1}</span>
                     const kind = KIND[kindOf(d)]
                     const on = sel?.work_date === date
                     return (
@@ -351,7 +351,7 @@ function DaysTab({ userId, month }: { userId: string; month: string }) {
                         onClick={() => setPicked(date)}
                         aria-pressed={on}
                         aria-label={`${dayLabel(date)}: ${kind.label}${d.state === 'INSIDE' ? ', at work now' : ''}`}
-                        className={`relative grid h-10 w-full min-w-0 place-items-center rounded-lg text-sm font-bold tabular-nums transition-colors hover:brightness-110 ${kind.cell} ${on ? 'outline outline-2 outline-offset-2 outline-foreground' : ''}`}
+                        className={`relative grid h-9 w-full min-w-0 place-items-center rounded-lg text-sm font-bold tabular-nums transition-colors hover:brightness-110 ${kind.cell} ${on ? 'outline outline-2 outline-offset-2 outline-foreground' : ''}`}
                       >
                         {k + 1}
                         {kindOf(d) === 'issue' && <WarningCircle size={14} weight="fill" aria-hidden="true" className="absolute left-1 top-1 text-[var(--danger)]" />}
@@ -360,7 +360,7 @@ function DaysTab({ userId, month }: { userId: string; month: string }) {
                     )
                   })}
                 </div>
-                <ul aria-label="Days by kind" className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+                <ul aria-label="Days by kind" className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs">
                   {(Object.keys(KIND) as Kind[]).filter((k) => counts.get(k)).map((k) => (
                     <li key={k} className="inline-flex items-center gap-2">
                       <span aria-hidden="true" className={`size-3 rounded-[4px] ${KIND[k].dot}`} />
@@ -370,7 +370,7 @@ function DaysTab({ userId, month }: { userId: string; month: string }) {
                 </ul>
               </section>
 
-              <div className="grid min-w-0 gap-4 md:grid-cols-2 md:items-start">
+              <div className="flex min-w-0 flex-col gap-3">
               {sel && (
                 <ListCard title={dayLabel(sel.work_date)}>
                   <CompactRow
