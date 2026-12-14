@@ -1,12 +1,13 @@
 import { SearchField } from '@/components/shared/SearchField'
 import { DotUnits } from '@/components/shared/Figure'
-import { SlidersHorizontal } from '@phosphor-icons/react'
+import { SlidersHorizontal, WhatsappLogo } from '@phosphor-icons/react'
 import { AddMemberButton } from '@/components/shared/AddMemberButton'
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Dropdown } from '@/components/shared/Dropdown'
 import { FilterTabs } from '@/components/shared/FilterTabs'
-import { Avatar, CompactRow, ListCard, RowTag, StatStrip } from '@/components/shared/ListCard'
+import { Avatar, CompactRow, ListCard, RowTag, rowActionBtn, StatStrip } from '@/components/shared/ListCard'
+import { waHref } from '@/lib/contact'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { QueryList } from '@/components/shared/QueryState'
 import { classLabel, idLabel, useFingerprintIds, useGroups, useMemberDirectory, type DirectoryRow } from '../staff/members-api'
@@ -15,7 +16,7 @@ import { formatMinutes } from './ist'
 import { shortDate } from '@/lib/short'
 
 type Sort = 'time' | 'visits' | 'name' | 'recent'
-type Tab = 'all' | 'active' | 'inactive' | 'expired' | 'blocked' | 'frozen'
+type Tab = 'all' | 'active' | 'ending' | 'inactive' | 'expired' | 'blocked' | 'frozen'
 type Visits = 'any' | 'multi' | 'inside'
 const SORTS = [
   { value: 'time', label: 'Most workout time' },
@@ -34,15 +35,55 @@ const VISITS = [
   { value: 'inside', label: 'Inside now' },
 ] as const
 
-const inTab = (m: DirectoryRow, t: Tab) =>
+/** Whole IST days from today to the plan's last day (0 = ends today); null without a plan end. */
+const daysLeft = (m: DirectoryRow) => {
+  if (!m.sub_end) return null
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
+  return Math.round((Date.parse(m.sub_end.slice(0, 10)) - Date.parse(today)) / 86_400_000)
+}
+
+/** A renewal reminder, ready to send from the owner's own WhatsApp (the app sends nothing itself). */
+function reminder(m: DirectoryRow, n: number) {
+  const first = m.full_name?.trim().split(/\s+/)[0] ?? ''
+  const when = n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`
+  return `Hi ${first}, your ${m.sub_plan ?? 'membership'} ends ${when}. Renew at the front desk to keep coming in.`
+}
+
+/** Days left as the row's figure: the dot font, warm when it is today or tomorrow. */
+function DaysLeft({ n }: { n: number }) {
+  if (n === 0) return <span className="rounded-full bg-[var(--occ-full-bg)] px-3 py-1 text-sm font-semibold text-[var(--occ-fg)]">Today</span>
+  return (
+    <span className={`dot-num whitespace-nowrap text-2xl ${n <= 1 ? 'text-[var(--occ-high-bg)]' : ''}`}>
+      {n}<span className="fig-unit">{n === 1 ? 'day' : 'days'}</span>
+    </span>
+  )
+}
+
+// Dashboard links: ?show=active | expired | inactive | blocked open that tab; ?show=ends-0-3 (4-7, 8-15) opens
+// "Ending soon" narrowed to that range of days left.
+const SHOW_TABS: Tab[] = ['active', 'inactive', 'expired', 'blocked', 'frozen']
+
+const inTab = (m: DirectoryRow, t: Tab, range: [number, number] = [0, 15]) =>
   t === 'all' ? true
+  : t === 'ending' ? m.member_class === 'ACTIVE' && (daysLeft(m) ?? -1) >= range[0] && (daysLeft(m) ?? -1) <= range[1]
   : t === 'frozen' ? m.member_class === 'ACTIVE' && m.sub_status === 'FROZEN'
   : m.member_class === t.toUpperCase()
 
 
+/** The old /owner/members/list address: same filters, now on Members. */
+export function MembersListRedirect() {
+  return <Navigate to={`/owner/members${useLocation().search}`} replace />
+}
+
 export default function MembersPage() {
   const [sort, setSort] = useState<Sort>('time')
-  const [tab, setTab] = useState<Tab>('all')
+  const [params, setParams] = useSearchParams()
+  const show = params.get('show') ?? ''
+  const ends = /^ends-(\d+)-(\d+)$/.exec(show)
+  const range: [number, number] = ends ? [Number(ends[1]), Number(ends[2])] : [0, 15]
+  const [tab, setTabState] = useState<Tab>(ends ? 'ending' : SHOW_TABS.includes(show as Tab) ? (show as Tab) : 'all')
+  // Picking a tab by hand drops the dashboard's range, so "Ending soon" then means the full 0–15 days.
+  const setTab = (t: Tab) => { setTabState(t); if (show) setParams({}, { replace: true }) }
   const [visits, setVisits] = useState<Visits>('any')
   const [group, setGroup] = useState('all')
   const [q, setQ] = useState('')
@@ -66,7 +107,7 @@ export default function MembersPage() {
   const visitOk = (m: DirectoryRow) =>
     visits === 'any' ? true : visits === 'inside' ? inside.has(m.user_id) : (statsById.get(m.user_id)?.multi_visit_days ?? 0) > 0
   const base = all.filter((m) => inGroup(m) && visitOk(m))
-  const count = (t: Tab) => base.filter((m) => inTab(m, t)).length
+  const count = (t: Tab) => base.filter((m) => inTab(m, t, range)).length
   const groupOptions = [{ value: 'all', label: 'All groups' }, ...(groups.data ?? []).map((g) => ({ value: g.id, label: g.name }))]
 
   const needle = q.trim().toLowerCase()
@@ -115,6 +156,7 @@ export default function MembersPage() {
             tabs={[
               { id: 'all', label: 'All', count: count('all') },
               { id: 'active', label: 'Active', count: count('active') },
+              { id: 'ending', label: ends ? `Ending in ${range[0]}–${range[1]} days` : 'Ending soon', count: count('ending') },
               { id: 'inactive', label: 'Inactive', count: count('inactive') },
               { id: 'expired', label: 'Expired', count: count('expired') },
               { id: 'blocked', label: 'Blocked', count: count('blocked') },
@@ -135,10 +177,12 @@ export default function MembersPage() {
 
       <QueryList query={directory} emptyTitle="No members yet">
         {() => {
-          const shown = base.filter((m) => inTab(m, tab) && matches(m))
+          const shown = base.filter((m) => inTab(m, tab, range) && matches(m))
           const s = (id: string) => statsById.get(id)
+          const ending = tab === 'ending'
           const sorted = [...shown].sort((a, b) =>
-            sort === 'time' ? (s(b.user_id)?.total_minutes ?? 0) - (s(a.user_id)?.total_minutes ?? 0)
+            ending ? (daysLeft(a) ?? 0) - (daysLeft(b) ?? 0)
+            : sort === 'time' ? (s(b.user_id)?.total_minutes ?? 0) - (s(a.user_id)?.total_minutes ?? 0)
             : sort === 'visits' ? (s(b.user_id)?.visits ?? 0) - (s(a.user_id)?.visits ?? 0)
             : sort === 'recent' ? (s(b.user_id)?.last_visit ?? '').localeCompare(s(a.user_id)?.last_visit ?? '')
             : (a.full_name ?? a.email ?? '').localeCompare(b.full_name ?? b.email ?? ''),
@@ -150,6 +194,8 @@ export default function MembersPage() {
                 const name = m.full_name ?? m.email ?? 'Member'
                 const cls = classLabel(m)
                 const v = sortValue(m)
+                const left = daysLeft(m)
+                const wa = ending && left !== null ? waHref(m.phone, reminder(m, left)) : null
                 return (
                   <CompactRow
                     key={m.user_id}
@@ -158,7 +204,13 @@ export default function MembersPage() {
                     title={name}
                     tag={inside.has(m.user_id) ? <RowTag tone="good">In gym</RowTag> : cls === 'Active' ? undefined : <RowTag tone={cls === 'Expired' || cls === 'Blocked' ? 'warn' : 'neutral'}>{cls}</RowTag>}
                     meta={[idLabel(fingerIds.data?.get(m.user_id)), m.sub_end ? `Ends ${shortDate(m.sub_end)}` : 'No plan', st?.last_visit ? `seen ${shortAgo(st.last_visit)}` : 'not seen yet'].filter(Boolean).join(' · ')}
-                    value={v && (sort === 'time' ? <span className="dot-num whitespace-nowrap text-lg"><DotUnits text={v} /></span> : <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{v}</span>)}
+                    action={wa ? (
+                      <a href={wa} target="_blank" rel="noreferrer" aria-label={`Send ${name} a renewal reminder on WhatsApp`} className={rowActionBtn}>
+                        <WhatsappLogo size={18} weight="bold" aria-hidden="true" className="shrink-0" />
+                        Remind
+                      </a>
+                    ) : undefined}
+                    value={ending && left !== null ? <DaysLeft n={left} /> : v && (sort === 'time' ? <span className="dot-num whitespace-nowrap text-lg"><DotUnits text={v} /></span> : <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{v}</span>)}
                   />
                 )
               })}

@@ -134,7 +134,8 @@ export const router = createBrowserRouter([
               { index: true, element: <Navigate to="dashboard" replace /> },
               { path: 'dashboard', lazy: async () => ({ Component: (await import('@/features/owner/DashboardPage')).default }) },
               { path: 'members', lazy: async () => ({ Component: (await import('@/features/owner/MembersPage')).default }) },
-              { path: 'members/list', lazy: async () => ({ Component: (await import('@/features/owner/MemberListPage')).default }) },
+              // The old "members by state" page is now a tab of Members; dashboard links and bookmarks keep working.
+              { path: 'members/list', lazy: async () => ({ Component: (await import('@/features/owner/MembersPage')).MembersListRedirect }) },
               { path: 'members/deleted', lazy: async () => ({ Component: (await import('@/features/owner/DeletedMembersPage')).default }) },
               { path: 'groups', lazy: async () => ({ Component: (await import('@/features/owner/GroupsPage')).default }) },
               { path: 'messages', lazy: async () => ({ Component: (await import('@/features/staff/comms/MessagesPage')).default }) },

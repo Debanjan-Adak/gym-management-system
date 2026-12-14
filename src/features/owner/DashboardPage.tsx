@@ -235,9 +235,9 @@ function EndingTile() {
     <section aria-labelledby="ending" aria-busy={counts.isPending} className={`tile col-span-2 flex flex-col p-4 lg:p-5 ${CARD} ${counts.isPending ? TILE_LOADING : ''}`}>
       <h2 id="ending" className={TILE_LABEL}>Plans ending</h2>
       <div className="mt-auto grid grid-cols-3 gap-1 pt-4">
-        <Part to="/owner/members/list?show=ends-0-3" value={c?.ends_0_3} label="0–3 days" hot loading={counts.isPending} />
-        <Part to="/owner/members/list?show=ends-4-7" value={c?.ends_4_7} label="4–7 days" loading={counts.isPending} />
-        <Part to="/owner/members/list?show=ends-8-15" value={c?.ends_8_15} label="8–15 days" loading={counts.isPending} />
+        <Part to="/owner/members?show=ends-0-3" value={c?.ends_0_3} label="0–3 days" hot loading={counts.isPending} />
+        <Part to="/owner/members?show=ends-4-7" value={c?.ends_4_7} label="4–7 days" loading={counts.isPending} />
+        <Part to="/owner/members?show=ends-8-15" value={c?.ends_8_15} label="8–15 days" loading={counts.isPending} />
       </div>
     </section>
   )
