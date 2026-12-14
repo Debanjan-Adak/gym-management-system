@@ -31,13 +31,13 @@ function CostForm({ issue }: { issue: Issue }) {
   const changed = n !== Number(issue.repair_cost)
   return (
     <form
-      className="flex min-w-0 flex-1 gap-2"
+      className="flex min-w-0 gap-2"
       onSubmit={(e) => {
         e.preventDefault()
         if (valid) save.mutate({ issueId: issue.id, cost: n })
       }}
     >
-      <input aria-label="Repair cost in rupees" placeholder="Cost (₹)" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className={`${field} h-12 min-w-0 flex-1 text-sm tabular-nums`} />
+      <input aria-label="Repair cost in rupees" placeholder="Cost (₹)" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className={`${field} h-12 w-32 text-sm tabular-nums`} />
       {valid && changed && (
         <button type="submit" disabled={save.isPending} className="h-12 shrink-0 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground disabled:opacity-50">
           {save.isPending ? 'Saving…' : 'Save'}
@@ -134,7 +134,7 @@ function Costs({ equipmentId, costs }: { equipmentId: string; costs: Cost[] }) {
   const add = useAddCost(equipmentId)
   const [adding, setAdding] = useState(false)
   return (
-    <div className="mt-6 flex flex-col gap-3">
+    <div className="flex flex-col gap-3">
       {adding && (
         <OpensHere>
           <div className="rounded-[var(--radius-lg)] border bg-card p-4">
@@ -218,30 +218,48 @@ export default function EquipmentDetailPage() {
   const img = equipmentImageUrl(e.image_path)
   const spent = issues.reduce((s, i) => s + Number(i.repair_cost ?? 0), 0) + costs.reduce((s, c) => s + Number(c.amount), 0)
 
+  const credit = photoCredit(e.image_path)
+  const openIssues = issues.filter((i) => i.status === 'OPEN' || i.status === 'IN_PROGRESS').length
+  const facts = [['Category', e.category], ['Brand', e.brand], ['Model', e.model], ['Public site', e.is_public ? 'Shown' : 'Hidden']] as const
+
   return (
     <>
-      <div className="mb-1 flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
-          {img && <img src={img} alt="" className="size-16 shrink-0 rounded-[var(--radius-md)] object-cover lg:size-20" />}
-          <h1 className="text-4xl font-black">{e.name}</h1>
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="break-words text-4xl font-black">{e.name}</h1>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <RowTag tone={e.status === 'AVAILABLE' ? 'good' : e.status === 'MAINTENANCE' ? 'warn' : 'neutral'}>{EQUIPMENT_STATUS[e.status]}</RowTag>
+            <span className="text-sm text-muted-foreground">{[e.category, e.brand].filter(Boolean).join(' · ')}</span>
+          </div>
         </div>
-        <Link to="edit" className="mt-2 inline-flex h-10 shrink-0 items-center rounded-full border px-4 text-sm font-medium hover:bg-foreground/10">Edit</Link>
+        <Link to="edit" className="mt-1 inline-flex h-10 shrink-0 items-center rounded-full border px-4 text-sm font-medium transition-colors duration-200 hover:bg-foreground/10">Edit</Link>
       </div>
-      <p className="mb-4 text-sm text-muted-foreground">{[e.category, e.brand, e.model, EQUIPMENT_STATUS[e.status], e.is_public ? 'on public site' : 'hidden from public site'].filter(Boolean).join(' · ')}</p>
-      {photoCredit(e.image_path) && (
-        <a href={photoCredit(e.image_path)!.page} target="_blank" rel="noreferrer" className="-mt-3 mb-4 block text-xs text-muted-foreground underline-offset-2 hover:underline">{photoCredit(e.image_path)!.text}</a>
-      )}
 
       <StatStrip items={[
         { label: 'Spent', value: formatINR(spent) },
-        { label: 'Open issues', value: issues.filter((i) => i.status === 'OPEN' || i.status === 'IN_PROGRESS').length },
+        { label: 'Open issues', value: openIssues },
       ]} />
 
-      <section className="tile-hero mb-6 flex flex-col rounded-[var(--radius-lg)] bg-tile-paper p-5 text-tile-paper-fg lg:p-7">
-        <h2 className="text-lg font-extrabold">What it is for</h2>
-        <p className="mt-3 text-base leading-relaxed lg:text-lg">{e.public_description ?? 'No description yet. Add one from Edit.'}</p>
-      </section>
+      {/* PC: the work (issues, costs) on the left; what the machine is (photo, description, facts) on the right.
+          Phones: the about card first, then the lists. */}
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8">
+        <aside aria-label="About this equipment" className="overflow-hidden rounded-[var(--radius-lg)] border bg-card lg:sticky lg:top-4 lg:col-start-2 lg:row-start-1">
+          {img && <img src={img} alt="" className="aspect-[4/3] w-full object-cover" />}
+          <div className="p-4 lg:p-5">
+            {credit && <a href={credit.page} target="_blank" rel="noreferrer" className="-mt-1 mb-3 block text-xs text-muted-foreground underline-offset-2 hover:underline">{credit.text}</a>}
+            <p className="text-base leading-relaxed">{e.public_description ?? <span className="text-muted-foreground">No description yet</span>}</p>
+            <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 border-t border-dashed pt-4 text-sm">
+              {facts.map(([k, v]) => (
+                <div key={k} className="contents">
+                  <dt className="text-muted-foreground">{k}</dt>
+                  <dd className="min-w-0 truncate text-right font-medium">{v || '–'}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </aside>
 
+        <div className="flex min-w-0 flex-col gap-6 lg:col-start-1 lg:row-start-1">
       <ListCard title="Issues" actions={<AddAction label="Report an issue" text="Report" onClick={() => setReporting(true)} />} empty={issues.length === 0 ? 'No issues reported for this equipment' : undefined}>
         {issues.map((i) => (
           <ListRow key={i.id}>
@@ -251,14 +269,15 @@ export default function EquipmentDetailPage() {
             </div>
             <p className="mt-0.5 truncate text-xs text-[var(--text-faint)]">Reported {shortAgo(i.created_at)}</p>
             {i.description && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{i.description}</p>}
-            <div className="mt-3 flex gap-2">
+            {/* Status and repair cost sit side by side, each as wide as it needs (they wrap on a narrow phone). */}
+            <div className="mt-3 flex flex-wrap gap-2">
               <label className="sr-only" htmlFor={`s-${i.id}`}>Issue status</label>
               <Select
                 id={`s-${i.id}`}
                 value={i.status}
                 disabled={setStatus.isPending}
                 onChange={(ev) => setStatus.mutate({ id: i.id, status: ev.target.value as IssueStatus })}
-                className={`${field} h-12 min-w-0 flex-1 text-sm`}
+                className={`${field} h-12 w-40 text-sm`}
               >
                 {Object.entries(ISSUE_STATUS).map(([v, l]) => (
                   <option key={v} value={v}>{l}</option>
@@ -271,6 +290,8 @@ export default function EquipmentDetailPage() {
       </ListCard>
 
       <Costs equipmentId={e.id} costs={costs} />
+        </div>
+      </div>
       {reporting && <ReportIssueSheet equipmentId={e.id} onClose={() => setReporting(false)} />}
     </>
   )
