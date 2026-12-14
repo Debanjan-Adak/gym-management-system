@@ -136,7 +136,7 @@ function RevenueTile() {
         label="Net revenue" value={value} note={isPending ? '' : note} loading={isPending} className={TONE.accent}
         extra={data && data.length > 1 ? <MiniLine grain={grain} points={data.map((r) => ({ bucket: String(r.bucket), net: netOf(r) }))} /> : undefined}
         aside={
-          <div className="relative z-10 flex items-center">
+          <div className="relative z-20 flex items-center">
             {change !== null && (
               <More>
                 <span className="mr-4 inline-flex items-center gap-1">

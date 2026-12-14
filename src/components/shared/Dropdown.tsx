@@ -76,7 +76,7 @@ export function Dropdown<T extends string>({
                 aria-selected={on}
                 onMouseEnter={() => setActive(i)}
                 onClick={() => pick(o.value)}
-                className={`menu-opt flex h-12 cursor-pointer items-center gap-3 whitespace-nowrap rounded-xl px-4 text-sm font-semibold ${on ? 'bg-accent text-black' : i === active ? 'bg-white/15 text-white' : 'text-white'}`}
+                className={`menu-opt flex h-12 cursor-pointer items-center gap-3 whitespace-nowrap rounded-lg px-4 text-sm font-semibold ${on ? 'bg-accent text-black' : i === active ? 'bg-white/15 text-white' : 'text-white'}`}
               >
                 <span className="flex-1">{o.label}</span>
                 {on && <Check size={16} weight="bold" aria-hidden="true" />}

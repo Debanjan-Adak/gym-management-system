@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
-import { ListCard, RowTag } from '@/components/shared/ListCard'
+import { X } from '@phosphor-icons/react'
+import { Avatar, CompactRow, IconAction, ListCard, RowTag, rowActionBtn, rowActionPrimary } from '@/components/shared/ListCard'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { QueryList } from '@/components/shared/QueryState'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -24,29 +24,33 @@ function RegistrationCard({ r, finger }: { r: Row; finger?: Finger }) {
     r.status === 'REJECTED' && r.rejection_reason,
   ].filter(Boolean).join(' · ')
   const error = decide.isError || createAccount.isError || link.isError
+  const open = rejecting || approving
 
-  return (
-    <li className="cv-auto py-4">
-      <div className="flex min-w-0 items-center gap-2">
-        <Link to={r.id} className="min-w-0 truncate font-semibold leading-snug underline decoration-dashed decoration-1 underline-offset-4">{r.full_name}</Link>
-        <RowTag tone={r.status === 'PENDING_REVIEW' ? 'warn' : r.status === 'APPROVED' ? 'good' : 'neutral'}>{REVIEW[r.status] ?? r.status}</RowTag>
-        {finger?.fingerprint_id != null && <span className="ml-auto shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums">ID {finger.fingerprint_id}</span>}
-      </div>
-      <p className="mt-0.5 truncate text-xs text-[var(--text-faint)]">{r.email ?? 'No email'} · {shortDate(r.submitted_at)}</p>
-      {status && <p className="mt-0.5 text-xs text-muted-foreground">{status}</p>}
+  // The row's one step sits at its right end (CompactRow `action`); a step that needs a form opens below the row.
+  const action = r.status === 'PENDING_REVIEW' && !open ? (
+    <div className="flex items-center gap-1">
+      <button type="button" disabled={decide.isPending} onClick={() => (r.registration_type === 'MEMBER' ? setApproving(true) : decide.mutate({ id: r.id, decision: 'APPROVE' }))} className={rowActionPrimary}>
+        Approve
+      </button>
+      <IconAction label={`Reject ${r.full_name}`} onClick={() => setRejecting(true)}><X size={20} weight="bold" /></IconAction>
+    </div>
+  ) : r.status === 'APPROVED' && r.provisioning_status === 'FAILED' ? (
+    // The account is created automatically when the reader saves the fingerprint (from the member's own form).
+    // Staff only step in when that automatic step failed.
+    <button type="button" disabled={createAccount.isPending} onClick={() => createAccount.mutate(r.id)} className={rowActionPrimary}>
+      {createAccount.isPending ? 'Creating…' : 'Retry account'}
+    </button>
+  ) : r.status === 'APPROVED' && r.provisioning_status === 'COMPLETED' && finger?.old && finger.status === 'ENROLLED' ? (
+    <button type="button" disabled={link.isPending} onClick={() => link.mutate(r.invitation_id)} className={rowActionBtn}>
+      {link.isPending ? 'Linking…' : 'Link fingerprint'}
+    </button>
+  ) : undefined
 
+  const below = (approving || rejecting || error) && (
+    <>
       {approving && <ApproveMember r={r} onCancel={() => setApproving(false)} />}
-      {r.status === 'PENDING_REVIEW' && !rejecting && !approving && (
-        <div className="mt-3 flex gap-2">
-          <button type="button" disabled={decide.isPending} onClick={() => (r.registration_type === 'MEMBER' ? setApproving(true) : decide.mutate({ id: r.id, decision: 'APPROVE' }))} className={`${btn} flex-1 bg-accent text-accent-foreground`}>
-            Approve
-          </button>
-          <button type="button" onClick={() => setRejecting(true)} className={`${btn} flex-1 border`}>Reject</button>
-        </div>
-      )}
-
       {rejecting && (
-        <OpensHere><div className="mt-3 flex flex-col gap-2">
+        <OpensHere><div className="flex flex-col gap-2">
           <label htmlFor={`why-${r.id}`} className="text-sm text-muted-foreground">Reason (the applicant is not told)</label>
           <input
             id={`why-${r.id}`}
@@ -68,23 +72,22 @@ function RegistrationCard({ r, finger }: { r: Row; finger?: Finger }) {
           </div>
         </div></OpensHere>
       )}
+      {error && <p role="alert" className="text-sm text-[var(--danger)]">That didn't work. Try again.</p>}
+    </>
+  )
 
-      {/* The account is created automatically when the reader saves the fingerprint (from the member's own form).
-          Staff only step in when that automatic step failed. */}
-      {r.status === 'APPROVED' && r.provisioning_status === 'FAILED' && (
-        <button type="button" disabled={createAccount.isPending} onClick={() => createAccount.mutate(r.id)} className={`${btn} mt-3 w-full bg-accent text-accent-foreground`}>
-          {createAccount.isPending ? 'Creating…' : 'Retry account'}
-        </button>
-      )}
-
-      {r.status === 'APPROVED' && r.provisioning_status === 'COMPLETED' && finger?.old && finger.status === 'ENROLLED' && (
-        <button type="button" disabled={link.isPending} onClick={() => link.mutate(r.invitation_id)} className={`${btn} mt-3 w-full border`}>
-          {link.isPending ? 'Linking…' : 'Link fingerprint now'}
-        </button>
-      )}
-
-      {error && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">That didn't work. Try again.</p>}
-    </li>
+  return (
+    <CompactRow
+      to={r.id}
+      avatar={<Avatar name={r.full_name} />}
+      title={r.full_name}
+      // Waiting rows sit under 'To review' already, so only decided rows carry a state tag.
+      tag={r.status === 'PENDING_REVIEW' ? undefined : <RowTag tone={r.status === 'APPROVED' ? 'good' : 'neutral'}>{REVIEW[r.status] ?? r.status}</RowTag>}
+      value={finger?.fingerprint_id != null ? <span className="whitespace-nowrap text-sm font-semibold tabular-nums">ID {finger.fingerprint_id}</span> : undefined}
+      meta={[shortDate(r.submitted_at), status || r.email].filter(Boolean).join(' · ')}
+      action={action}
+      below={below || undefined}
+    />
   )
 }
 

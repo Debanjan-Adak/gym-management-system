@@ -185,7 +185,9 @@ export function CompactRow({ avatar, title, tag, meta, value, to, below, action 
 }
 
 /** The look of a row's one button (CompactRow `action`): a small pill that keeps its label on one line. */
-export const rowActionBtn = 'inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-sm font-semibold transition-colors duration-200 hover:bg-foreground/10'
+export const rowActionBtn = 'inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-sm font-semibold transition-colors duration-200 hover:bg-foreground/10 disabled:opacity-50'
+/** The filled version (Approve, Retry): orange, turning white under the pointer. */
+export const rowActionPrimary = 'inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground transition-colors duration-200 hover:bg-foreground hover:text-background disabled:opacity-50 disabled:hover:bg-accent disabled:hover:text-accent-foreground'
 
 /** A small tag next to a row's name ("Inside", "Auto-closed", "Rejected"). One style everywhere. */
 export function RowTag({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'good' | 'warn' }) {

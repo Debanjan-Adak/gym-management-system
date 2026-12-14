@@ -159,7 +159,7 @@ export function Select({ children, value, defaultValue, onChange, className = ''
                   data-active={i === active}
                   onMouseEnter={() => setActive(i)}
                   onClick={() => commit(o.value)}
-                  className={`menu-opt flex min-h-12 cursor-pointer items-center gap-3 rounded-xl px-4 py-2 text-sm font-semibold ${on ? 'bg-accent text-black' : i === active ? 'bg-white/15 text-white' : 'text-white'}`}
+                  className={`menu-opt flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-4 py-2 text-sm font-semibold ${on ? 'bg-accent text-black' : i === active ? 'bg-white/15 text-white' : 'text-white'}`}
                 >
                   <span className="flex-1">{o.label}</span>
                   {on && <Check size={16} weight="bold" aria-hidden="true" className="shrink-0" />}
