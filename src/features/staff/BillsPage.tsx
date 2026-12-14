@@ -10,7 +10,7 @@ import { Avatar, RowTag } from '@/components/shared/ListCard'
 import { Pagination } from '@/components/shared/Pagination'
 import { QueryList } from '@/components/shared/QueryState'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
-import { SearchField } from '@/components/shared/SearchField'
+import { SearchBar, SearchField } from '@/components/shared/SearchField'
 import { formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
 import { sendBill } from './bill-share'
@@ -131,14 +131,16 @@ export default function BillsPage() {
           <p className="text-lg font-semibold tabular-nums">{formatINR(outstanding)}</p>
         </div>
       </div>
-      <div className="mb-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="mb-3">
         <FilterTabs label="Show bills" value={status} onChange={(s) => { setStatus(s); setPagination((p) => ({ ...p, pageIndex: 0 })) }} tabs={[
           { id: 'all', label: 'All', count: all.length },
           { id: 'DUE', label: 'Due', count: all.filter((b) => b.status === 'DUE').length },
           { id: 'PAID', label: 'Paid', count: all.filter((b) => b.status === 'PAID').length },
         ]} />
-        <SearchField value={q} onChange={setQ} label="Search bills" placeholder="Member, phone or bill number" className="w-full lg:max-w-xs" />
       </div>
+      <SearchBar count={shown} noun={['bill', 'bills']}>
+        <SearchField value={q} onChange={setQ} label="Search bills" placeholder="Member, phone or bill number" />
+      </SearchBar>
       <QueryList query={bills} emptyTitle="No bills yet">
         {() => (
           <div className="overflow-hidden rounded-[var(--radius-lg)] border bg-card">
@@ -167,8 +169,7 @@ export default function BillsPage() {
                 )}
               </tbody>
             </table>
-            <div className="flex flex-col items-center gap-2 border-t px-3 py-3 sm:flex-row sm:justify-between">
-              <p className="text-sm text-muted-foreground tabular-nums">{shown} {shown === 1 ? 'bill' : 'bills'}</p>
+            <div className="border-t px-3 py-3 empty:hidden">
               <Pagination page={pagination.pageIndex} count={table.getPageCount()} onPage={(p) => table.setPageIndex(p)} />
             </div>
           </div>

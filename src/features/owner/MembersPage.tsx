@@ -1,4 +1,4 @@
-import { SearchField } from '@/components/shared/SearchField'
+import { SearchBar, SearchField } from '@/components/shared/SearchField'
 import { DotUnits } from '@/components/shared/Figure'
 import { SlidersHorizontal, WhatsappLogo } from '@phosphor-icons/react'
 import { AddMemberButton } from '@/components/shared/AddMemberButton'
@@ -145,7 +145,9 @@ export default function MembersPage() {
         { label: 'Visits per day', value: avg.data?.visits_per_day ?? '–' },
       ]} />
 
-      <SearchField value={q} onChange={setQ} label="Search name or phone" className="mb-3" />
+      <SearchBar count={base.filter((m) => inTab(m, tab, range) && matches(m)).length} noun={['member', 'members']}>
+        <SearchField value={q} onChange={setQ} label="Search name or phone" />
+      </SearchBar>
 
       <div className="mb-3 flex items-stretch gap-2">
         <div className="min-w-0 flex-1">
