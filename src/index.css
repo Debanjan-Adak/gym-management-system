@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
-@import '@fontsource-variable/geist/wght.css';
+@import '@fontsource-variable/manrope/wght.css';
 @import '@fontsource-variable/archivo/wght.css';
 @import './styles/tokens.css';
 
@@ -270,6 +270,16 @@ li:has(> .row-link:active) { background-color: color-mix(in srgb, var(--text) 8%
   src: url('/fonts/doto-plain-zero.woff2') format('woff2');
   font-weight: 100 900;
   font-display: swap;
+}
+
+/* The rupee sign stays Geist's (the owner's pick): this face covers only U+20B9 and sits first in --font-body,
+   so every ₹ (in text, the dot-number tiles and the drawn member card) uses it and everything else is Manrope. */
+@font-face {
+  font-family: 'Rupee Sign';
+  src: url('@fontsource-variable/geist/files/geist-latin-ext-wght-normal.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+20B9;
 }
 
 /* Dashboard tiles: one shared minimum height (taller on PC) so neighbours always line up. */
