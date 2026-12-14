@@ -131,14 +131,13 @@ export default function BillsPage() {
           <p className="text-lg font-semibold tabular-nums">{formatINR(outstanding)}</p>
         </div>
       </div>
-      <div className="mb-3">
+      <SearchBar count={shown} noun={['bill', 'bills']} filters={
         <FilterTabs label="Show bills" value={status} onChange={(s) => { setStatus(s); setPagination((p) => ({ ...p, pageIndex: 0 })) }} tabs={[
           { id: 'all', label: 'All', count: all.length },
           { id: 'DUE', label: 'Due', count: all.filter((b) => b.status === 'DUE').length },
           { id: 'PAID', label: 'Paid', count: all.filter((b) => b.status === 'PAID').length },
         ]} />
-      </div>
-      <SearchBar count={shown} noun={['bill', 'bills']}>
+      }>
         <SearchField value={q} onChange={setQ} label="Search bills" placeholder="Member, phone or bill number" />
       </SearchBar>
       <QueryList query={bills} emptyTitle="No bills yet">

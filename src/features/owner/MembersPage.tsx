@@ -145,11 +145,9 @@ export default function MembersPage() {
         { label: 'Visits per day', value: avg.data?.visits_per_day ?? '–' },
       ]} />
 
-      <SearchBar count={base.filter((m) => inTab(m, tab, range) && matches(m)).length} noun={['member', 'members']}>
-        <SearchField value={q} onChange={setQ} label="Search name or phone" />
-      </SearchBar>
 
-      <div className="mb-3 flex items-stretch gap-2">
+      <SearchBar count={base.filter((m) => inTab(m, tab, range) && matches(m)).length} noun={['member', 'members']} filters={
+      <div className="flex items-stretch gap-2">
         <div className="min-w-0 flex-1">
           <FilterTabs
             label="Filter members"
@@ -170,6 +168,9 @@ export default function MembersPage() {
           <SlidersHorizontal size={18} aria-hidden="true" />Filters{extra > 0 && <span className="grid size-5 place-items-center rounded-full bg-accent text-xs font-bold text-accent-foreground">{extra}</span>}
         </button>
       </div>
+      }>
+        <SearchField value={q} onChange={setQ} label="Search name or phone" />
+      </SearchBar>
       <div className={`${filtersOpen ? 'grid' : 'hidden'} mb-4 grid-cols-1 gap-y-2 rounded-[var(--radius-lg)] border bg-card p-4 sm:grid-cols-2 sm:gap-x-5 lg:flex lg:flex-wrap lg:border-0 lg:bg-transparent lg:p-0`}>
         <Dropdown label="Period" value={period} options={[...PERIODS]} onChange={setPeriod} />
         <Dropdown label="Sort by" value={sort} options={[...SORTS]} onChange={setSort} />

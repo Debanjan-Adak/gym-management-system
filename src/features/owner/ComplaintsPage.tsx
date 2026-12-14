@@ -33,7 +33,8 @@ export default function OwnerComplaintsPage() {
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Complaints</h1>
-      <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <SearchBar count={shown.length} noun={['complaint', 'complaints']} filters={
+      <div className="flex flex-wrap items-center gap-3">
         <FilterTabs label="Show complaints" value={show} onChange={setShow} tabs={[
           { id: 'open', label: 'Open', count: all.filter((c) => OPEN.has(c.status)).length },
           { id: 'closed', label: 'Closed', count: all.filter((c) => !OPEN.has(c.status)).length },
@@ -44,7 +45,7 @@ export default function OwnerComplaintsPage() {
           ...Object.entries(CATEGORY_LABEL).map(([value, label]) => ({ value, label })),
         ]} />
       </div>
-      <SearchBar count={shown.length} noun={['complaint', 'complaints']}>
+      }>
         <SearchField value={q} onChange={setQ} label="Search complaints" placeholder="Title or member" />
       </SearchBar>
       <QueryList query={query} emptyTitle="No complaints yet">
