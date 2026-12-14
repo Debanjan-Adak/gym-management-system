@@ -331,7 +331,7 @@ function DaysTab({ userId, month }: { userId: string; month: string }) {
             <button type="button" onClick={() => setOpen(d)} aria-label={`Correct ${dayLabel(d.work_date)}`} className="-my-2 min-h-11 rounded-full px-3 text-sm font-semibold underline underline-offset-4 hover:bg-foreground/10">Correct</button>
           )
           return (
-            <div className="grid gap-3 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] md:items-start lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+            <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_17rem] md:items-start lg:grid-cols-[minmax(0,1fr)_20rem]">
               <section aria-label="Month calendar" className="rounded-[var(--radius-lg)] border bg-card p-3">
                 <div className="grid grid-cols-7 gap-1 text-center text-xs font-semibold text-muted-foreground" aria-hidden="true">
                   {WEEKDAYS.map((w) => <span key={w} className="pb-1"><span className="sm:hidden">{w.slice(0, 1)}</span><span className="hidden sm:inline">{w.slice(0, 3)}</span></span>)}
@@ -728,7 +728,7 @@ export function PaySlipCard({ slip, days, month, name }: { slip: Slip; days: Sta
   // An invoice: head (who, which month, PDF), a ruled table of salary and cuts, the total row, then attendance.
   const cuts = Number(slip.total_cut)
   return (
-    <section aria-labelledby="slip-title" className="mb-4 max-w-3xl overflow-hidden rounded-[var(--radius-lg)] border bg-card">
+    <section aria-labelledby="slip-title" className="mb-4 overflow-hidden rounded-[var(--radius-lg)] border bg-card">
       <header className="flex items-start justify-between gap-3 border-b p-4 lg:px-6">
         <div className="min-w-0">
           <h2 id="slip-title" className="text-lg font-extrabold">Pay slip · {monthLabel(month)}</h2>
