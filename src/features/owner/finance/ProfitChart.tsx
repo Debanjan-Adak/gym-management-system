@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { RevenueLens } from './MoneyCharts'
+import { ProfitLine } from './BentoCharts'
 import { formatINR } from '@/lib/format'
 import { toast } from '@/lib/toast'
 import { todayIst } from '../ist'
@@ -26,7 +26,7 @@ function slope(xs: number[]) {
 }
 
 /** Averages and trend use full months only, from the first month with any money in or out. */
-function stats(rows: Month[], thisMonth: string) {
+export function stats(rows: Month[], thisMonth: string) {
   const firstActive = rows.findIndex((r) => r.collected > 0 || r.expenses > 0)
   const full = firstActive < 0 ? [] : rows.slice(firstActive).filter((r) => r.month < thisMonth)
   const current = rows.find((r) => r.month === thisMonth)
@@ -124,8 +124,7 @@ export function ProfitChart({ months = 12 }: { months?: number }) {
 
   return (
     <div>
-      {/* The Corbel revenue chart: striped bars, a lens on the month in focus with its numbers above it, the average. */}
-      <RevenueLens rows={rows} />
+      <ProfitLine rows={rows} />
 
       {/* Only the figures that exist yet: no boxes of dashes waiting for more months of data. */}
       {(s.avgCollected !== null || s.trend) && (
