@@ -1,5 +1,4 @@
-import { ArrowLeft } from '@phosphor-icons/react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { HealthProfile } from '@/features/health/HealthProfile'
 import { ProgressView } from '@/features/progress/ProgressView'
@@ -14,9 +13,6 @@ export default function ClientDetailPage() {
   const client = clients.data?.find((c) => c.member_user_id === memberId)
   return (
     <>
-      <Link to="/trainer/clients" className="mb-3 inline-flex h-10 items-center gap-2 text-sm text-muted-foreground">
-        <ArrowLeft size={18} aria-hidden="true" /> Clients
-      </Link>
       {clients.isPending ? (
         <SkeletonCard className="h-32 rounded-[var(--radius-lg)]" />
       ) : !client ? (

@@ -1,13 +1,13 @@
-import { ArrowLeft, Info, PaperPlaneRight } from '@phosphor-icons/react'
+import { Info, PaperPlaneRight } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { ListSkeleton } from '@/components/shared/Skeleton'
 import { useUserId } from '@/features/member/api'
 import { formatDateTime } from '@/lib/format'
 import { useMarkChatRead, useMessages, useMyChats, useSendMessage } from './chat-api'
 
-/** One chat, live. `base` is /member/chat or /trainer/chat. */
-function ChatThread({ base }: { base: string }) {
+/** One chat, live. Back to the chat list is the layout's Back button. */
+function ChatThread() {
   const { id = '' } = useParams()
   const userId = useUserId()
   const chats = useMyChats()
@@ -43,9 +43,6 @@ function ChatThread({ base }: { base: string }) {
   return (
     <>
       <div className="mb-3 flex items-center gap-2">
-        <Link to={base} aria-label="Back to chats" className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-foreground/10">
-          <ArrowLeft size={24} aria-hidden="true" />
-        </Link>
         <h1 className="min-w-0 truncate text-2xl font-black">{chat?.other_name ?? 'Chat'}</h1>
       </div>
 
@@ -121,9 +118,9 @@ function ChatThread({ base }: { base: string }) {
 }
 
 export function MemberChatThread() {
-  return <ChatThread base="/member/chat" />
+  return <ChatThread />
 }
 
 export function TrainerChatThread() {
-  return <ChatThread base="/trainer/chat" />
+  return <ChatThread />
 }

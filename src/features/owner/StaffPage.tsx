@@ -1,6 +1,6 @@
-import { ArrowLeft, CaretLeft, CaretRight, Fingerprint } from '@phosphor-icons/react'
+import { CaretLeft, CaretRight, Fingerprint } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
 import { CheckField, Field, primaryBtn } from '@/components/shared/Field'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Avatar, CompactRow, ListCard, RowTag, StatStrip } from '@/components/shared/ListCard'
@@ -548,9 +548,6 @@ export function StaffDetailPage() {
 
   return (
     <>
-      <Link to={`/owner/team?month=${month}`} className="mb-3 inline-flex h-10 items-center gap-2 text-sm text-muted-foreground">
-        <ArrowLeft size={18} aria-hidden="true" /> Team
-      </Link>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-3xl font-black lg:text-4xl">{person?.full_name ?? person?.email ?? 'Staff'}</h1>
