@@ -217,7 +217,7 @@ export default function TrainersPage() {
                 { label: 'Trainer share', value: formatINR(total((t) => Number(t.trainer_pay))) },
               ]} />
               {/* One row per trainer; their figures, cut and clients open on their Team page. */}
-              <ListCard className="mt-4" empty={rows.some((t) => t.display_name.toLowerCase().includes(q.trim().toLowerCase())) ? undefined : 'No trainer matches'}>
+              <ListCard empty={rows.some((t) => t.display_name.toLowerCase().includes(q.trim().toLowerCase())) ? undefined : 'No trainer matches'}>
                 {rows.filter((t) => t.display_name.toLowerCase().includes(q.trim().toLowerCase())).map((t) => (
                   <CompactRow
                     key={t.trainer_user_id}

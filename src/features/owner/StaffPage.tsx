@@ -95,8 +95,14 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-4xl font-black">{role ? 'Receptionists' : 'Team'}</h1>
-        <MonthSwitch month={month} onChange={setMonth} />
+        {!role && <MonthSwitch month={month} onChange={setMonth} />}
       </div>
+      {/* Same order as Trainers: title, then period on the left and search on the right, then figures, then the list. */}
+      {role && (
+        <SearchBar count={found.length} noun={['receptionist', 'receptionists']} filters={<MonthSwitch month={month} onChange={setMonth} />}>
+          <SearchField value={q} onChange={setQ} label="Search receptionists" className="w-full" />
+        </SearchBar>
+      )}
       {!role && <StatStrip
         loading={staff.isPending}
         uniform
@@ -115,11 +121,6 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
           ...(role ? [] : [{ label: 'Trainers, 30 days', value: formatINR(brought), loading: trainerStats.isPending }]),
         ]}
       />
-      {role && (
-        <SearchBar count={found.length} noun={['receptionist', 'receptionists']}>
-          <SearchField value={q} onChange={setQ} label="Search receptionists" className="w-full" />
-        </SearchBar>
-      )}
       <QueryList query={staff} emptyTitle={role ? 'No receptionists' : 'No staff accounts'}>
         {() => (
           <ListCard empty={found.length ? undefined : 'Nobody matches'}>
@@ -134,7 +135,7 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
                   to={`/owner/team/${s.user_id}?month=${month}`}
                   avatar={<Avatar name={name} />}
                   title={name}
-                  tag={<RowTag tone={s.suspended ? 'warn' : 'neutral'}>{s.roles.map(roleName).join(', ')}{s.suspended ? ' · suspended' : ''}</RowTag>}
+                  tag={role ? (s.suspended ? <RowTag tone="warn">Suspended</RowTag> : undefined) : <RowTag tone={s.suspended ? 'warn' : 'neutral'}>{s.roles.map(roleName).join(', ')}{s.suspended ? ' · suspended' : ''}</RowTag>}
                   meta={
                     !row ? 'Set their shift and pay' :
                     [issues(row) ?? 'No late days', Number(row.total_cut) > 0 && `${formatINR(Number(row.total_cut))} cut`,
