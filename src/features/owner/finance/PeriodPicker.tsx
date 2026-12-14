@@ -1,4 +1,4 @@
-import { DateInput } from '@/components/shared/DateInput'
+import { DateRangeInput } from '@/components/shared/DateInput'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import type { usePeriod } from './period'
 
@@ -21,11 +21,7 @@ export function PeriodPicker({ period }: { period: ReturnType<typeof usePeriod> 
         ]}
       />
       {kind === 'custom' ? (
-        <div className="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:w-auto sm:grid-cols-[11rem_auto_11rem]">
-          <DateInput aria-label="From" className={dateInput} value={range.from} max={range.to} onChange={(e) => e.target.value && setCustom({ from: e.target.value })} />
-          <span aria-hidden="true" className="text-muted-foreground">–</span>
-          <DateInput aria-label="To" className={dateInput} value={range.to} min={range.from} onChange={(e) => e.target.value && setCustom({ to: e.target.value })} />
-        </div>
+        <DateRangeInput label="Period" className={`${dateInput} w-full sm:w-72`} from={range.from} to={range.to} onChange={(r) => setCustom(r)} />
       ) : (
         <p className="pl-1 text-sm font-medium tabular-nums text-muted-foreground" aria-live="polite">{label}</p>
       )}

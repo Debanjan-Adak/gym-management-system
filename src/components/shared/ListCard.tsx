@@ -221,19 +221,19 @@ export function StatStrip({ items: raw, loading = false, uniform = false }: { it
     // white sub tiles. Owner rule: green, orange and white only.
     // A bento grid, not a wrapping row: every tile the same width and height (2 across on phones, up to 4 on PC),
     // so an odd tile out keeps its size instead of stretching across the row.
-    <dl style={uniform ? ({ '--fit-sm': fitSm, '--fit-lg': fitLg, '--strip-cols': cols } as CSSProperties) : ({ '--strip-cols': cols } as CSSProperties)} className={`${uniform ? '@container' : ''} mb-4 grid grid-flow-dense grid-cols-2 gap-[var(--tile-gap)] [--strip-cap:3.5rem] lg:[--strip-cap:4.5rem] lg:grid-cols-[repeat(var(--strip-cols),minmax(0,1fr))]`}>
+    <dl style={uniform ? ({ '--fit-sm': fitSm, '--fit-lg': fitLg, '--strip-cols': cols } as CSSProperties) : ({ '--strip-cols': cols } as CSSProperties)} className={`${uniform ? '@container' : ''} mb-4 grid grid-flow-dense grid-cols-2 gap-[var(--tile-gap)] [--strip-cap:3.5rem] lg:[--strip-cap:4.5rem] md:grid-cols-[repeat(var(--strip-cols),minmax(0,1fr))]`}>
       {items.map((it, i) => (
         // A wide value (an amount like "₹12,500") gets a double-width tile on phones, so it stays the size of the counts.
         // An odd narrow tile left over takes the whole row too, so no row has a hole.
         // Loading (the whole strip or one tile): the Overview's tile skeleton, the tile in its colour with one sweep, never a dash.
-        <div key={it.label} aria-busy={loading || it.loading || undefined} className={`${loading || it.loading ? TILE_LOADING : ''} strip-tile ${uniform ? '' : '@container'} flex h-32 min-w-0 flex-col rounded-[var(--radius-lg)] p-4 lg:h-40 lg:p-5 ${dotEm(it.value) > 3 || i === lastOddNarrow ? 'col-span-2 lg:col-span-1' : ''} ${STRIP_TONE[Math.min(i, 2)]}`}>
+        <div key={it.label} aria-busy={loading || it.loading || undefined} className={`${loading || it.loading ? TILE_LOADING : ''} strip-tile ${uniform ? '' : '@container'} flex h-32 min-w-0 flex-col rounded-[var(--radius-lg)] p-4 lg:h-40 lg:p-5 ${dotEm(it.value) > 3 || i === lastOddNarrow ? 'col-span-2 md:col-span-1' : ''} ${STRIP_TONE[Math.min(i, 2)]}`}>
           <dt className={TILE_LABEL}>{it.label}</dt>
           {/* Big dot-font numbers (the app's signature). Each value is sized to fit its own box (container query),
               so "14" stays big and "1 hr 15 min" shrinks instead of overflowing; durations get small unit words. */}
           {/* Each value fits its own tile under one shared cap, so counts match each other and a long amount
               ("₹12,500") shrinks alone instead of shrinking the whole strip. marginTop inline: .dot-num's own
               margins are unlayered CSS and would beat a utility class. */}
-          <dd className={`dot-num whitespace-nowrap ${uniform ? '[font-size:var(--fit-sm)] lg:[font-size:var(--fit-lg)]' : ''}`} style={{ ...sizeOf(i), marginTop: 'auto' }}>
+          <dd className={`dot-num whitespace-nowrap ${uniform ? '[font-size:var(--fit-sm)] md:[font-size:var(--fit-lg)]' : ''}`} style={{ ...sizeOf(i), marginTop: 'auto' }}>
             {typeof it.value === 'string' ? <DotText value={it.value} /> : it.value}
           </dd>
         </div>

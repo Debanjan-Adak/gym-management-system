@@ -1,6 +1,7 @@
+import { DateRangeInput } from '@/components/shared/DateInput'
 import { DownloadSimple } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { Field, primaryBtn } from '@/components/shared/Field'
+import { primaryBtn } from '@/components/shared/Field'
 import { addDays, mondayOf, todayIst } from '@/features/owner/ist'
 import { downloadCsv } from '@/lib/csv'
 import { supabase } from '@/lib/supabase/client'
@@ -36,8 +37,10 @@ export default function ChatLogsExport() {
         Chats between trainers and members are deleted every week. Messages from last week are kept one more week. Download them here.
       </p>
       <div className="flex max-w-md flex-col gap-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-6">
-        <Field label="From" type="date" name="from" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
-        <Field label="To" type="date" name="to" value={to} min={from} max={todayIst()} onChange={(e) => setTo(e.target.value)} />
+        <div className="odl-field">
+          <span className="odl-name">Dates</span>
+          <DateRangeInput label="Dates" className="odl-input" from={from} to={to} max={todayIst()} onChange={(r) => { setFrom(r.from); setTo(r.to) }} />
+        </div>
         <button type="button" onClick={download} disabled={busy || !from || !to} className={`${primaryBtn} inline-flex items-center justify-center gap-2`}>
           <DownloadSimple size={20} aria-hidden="true" />
           {busy ? <><Spinner />Preparing…</> : 'Download CSV'}

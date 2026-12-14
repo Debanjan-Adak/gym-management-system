@@ -12,7 +12,7 @@ import { ActivityCalendar } from './ActivityCalendar'
 import { useMyAttendanceRange, useYogaOnly } from './api'
 import { relDay, shortDate, timeRange, todayIST } from './dates'
 import { addDays } from '@/features/owner/ist'
-import { DateInput } from '@/components/shared/DateInput'
+import { DateRangeInput } from '@/components/shared/DateInput'
 
 // Dates are IST 'YYYY-MM-DD' strings. A range includes both ends.
 type Preset = 'this' | 'last' | 'three' | 'custom'
@@ -89,16 +89,7 @@ export default function AttendancePage() {
         />
         {preset === 'custom' && (
           <OpensHere>
-            <div className="grid max-w-md grid-cols-2 gap-3">
-              <label className="flex flex-col gap-2 text-sm text-muted-foreground">
-                From
-                <DateInput value={range.from} max={today} onChange={(e) => edit('from', e.target.value)} className={dateInput} />
-              </label>
-              <label className="flex flex-col gap-2 text-sm text-muted-foreground">
-                To
-                <DateInput value={range.to} max={today} onChange={(e) => edit('to', e.target.value)} className={dateInput} />
-              </label>
-            </div>
+            <DateRangeInput from={range.from} to={range.to} max={today} onChange={(r) => { edit('from', r.from); edit('to', r.to) }} className={`${dateInput} w-full sm:w-72`} />
           </OpensHere>
         )}
         {!valid && <p role="alert" className="text-sm text-[var(--danger)]">The start date is after the end date.</p>}

@@ -314,7 +314,7 @@ function DaysTab({ userId, month }: { userId: string; month: string }) {
             <button type="button" onClick={() => setOpen(d)} aria-label={`Correct ${dayLabel(d.work_date)}`} className="-my-2 min-h-11 rounded-full px-3 text-sm font-semibold underline underline-offset-4 hover:bg-foreground/10">Correct</button>
           )
           return (
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start">
+            <div className="grid gap-4 md:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] md:items-start lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
               <section aria-label="Month calendar" className="rounded-[var(--radius-lg)] border bg-card p-3 lg:p-4">
                 <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted-foreground " aria-hidden="true">
                   {WEEKDAYS.map((w) => <span key={w} className="pb-1">{w.slice(0, 1)}</span>)}
@@ -324,7 +324,7 @@ function DaysTab({ userId, month }: { userId: string; month: string }) {
                   {Array.from({ length: total }, (_, k) => {
                     const date = iso(k + 1)
                     const d = byDay.get(date)
-                    if (!d) return <span key={date} className="grid aspect-square place-items-center rounded-xl text-sm tabular-nums text-[var(--text-faint)] opacity-50">{k + 1}</span>
+                    if (!d) return <span key={date} className="grid h-11 w-full min-w-0 place-items-center rounded-xl text-sm tabular-nums text-[var(--text-faint)] opacity-50">{k + 1}</span>
                     const kind = KIND[kindOf(d)]
                     const on = sel?.work_date === date
                     return (
@@ -334,7 +334,7 @@ function DaysTab({ userId, month }: { userId: string; month: string }) {
                         onClick={() => setPicked(date)}
                         aria-pressed={on}
                         aria-label={`${dayLabel(date)}: ${kind.label}${d.state === 'INSIDE' ? ', at work now' : ''}`}
-                        className={`relative grid aspect-square place-items-center rounded-xl text-sm font-semibold tabular-nums transition-colors hover:brightness-125 lg:text-base ${kind.cell} ${on ? 'ring-2 ring-foreground' : ''}`}
+                        className={`relative grid h-11 w-full min-w-0 place-items-center rounded-xl text-sm font-semibold tabular-nums transition-colors hover:brightness-125 lg:text-base ${kind.cell} ${on ? 'ring-2 ring-foreground' : ''}`}
                       >
                         {k + 1}
                         {d.override_kind && <span aria-hidden="true" className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-foreground" />}
@@ -370,8 +370,8 @@ function DaysTab({ userId, month }: { userId: string; month: string }) {
                   <CompactRow
                     key={d.work_date}
                     title={dayLabel(d.work_date)}
-                    tag={<RowTag tone="warn">{(STATE[d.state] ?? STATE.OFF).label(d)}</RowTag>}
-                    meta={dayMeta(d)}
+                    // What went wrong first, then the times: on a phone the line is cut at the end, never the cause.
+                    meta={[dayProblems(d) || (STATE[d.state] ?? STATE.OFF).label(d), d.first_in && `${clock(d.first_in)} to ${d.last_out ? clock(d.last_out) : '…'}`].filter(Boolean).join(' · ')}
                     value={correct(d)}
                   />
                 ))}
@@ -741,7 +741,7 @@ export function StaffDetailPage() {
       {fp.data && !fp.data.linked && (
         <section className="mb-4 flex flex-wrap items-center gap-3 rounded-[var(--radius-lg)] bg-tile-sand p-4 text-tile-sand-fg">
           <Fingerprint size={24} aria-hidden="true" />
-          <p className="min-w-0 flex-1 text-sm font-semibold">
+          <p className="min-w-48 flex-1 text-sm font-semibold">
             {fp.data.queued ? 'Waiting at the reader: they put their finger on it to finish.' : 'No fingerprint yet, so their in and out times can’t be recorded.'}
           </p>
           {!fp.data.queued && (

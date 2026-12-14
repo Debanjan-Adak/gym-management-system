@@ -296,3 +296,5 @@
 .odl-date-picker .odl-year:hover { background: var(--ds-color-bg-neutral-subtle-hover); }
 .odl-date-picker .odl-year:focus-visible { outline: var(--ds-focus-ring-width) solid var(--ds-color-border-focus); }
 .odl-date-picker .odl-year option { background: var(--surface); color: var(--text); }
+.odl-date-picker .odl-apply:disabled { background: var(--ds-color-bg-disabled); color: var(--ds-color-text-disabled); cursor: not-allowed; }
+.odl-date-picker .odl-fields { margin-block-end: var(--ds-space-stack-xs); }
