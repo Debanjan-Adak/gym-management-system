@@ -10,7 +10,7 @@ import { formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
 import { KIND_LABEL, METHODS, useMemberInvoices, useRecordInvoicePayment, useReopenInvoice, useUpdateInvoiceDetails, useVoidInvoice, type BillWithLines } from './billing-api'
 import { DateInput } from '@/components/shared/DateInput'
-import { InvoiceForm } from './InvoiceForm'
+import { NewBillSheet } from './NewBillFlow'
 import { sendBill } from './bill-share'
 import { actionError, type PaymentMethod } from './staff-api'
 import { buttonRow } from '@/components/shared/Field'
@@ -159,7 +159,7 @@ export function InvoicesPanel({ memberId, owner = false, printBase }: { memberId
 
   return (
     <div className="mt-4 flex flex-col gap-3">
-      {creating && <OpensHere><InvoiceForm memberId={memberId} owner={owner} onDone={() => setCreating(false)} /></OpensHere>}
+      <NewBillSheet open={creating} onClose={() => setCreating(false)} owner={owner} memberId={memberId} />
       {bills.isPending ? (
         <ListSkeleton rows={2} />
       ) : bills.isError ? (

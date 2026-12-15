@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Avatar, CompactRow, ListCard, RowTag, rowActionPrimary } from '@/components/shared/ListCard'
 import { SearchField } from '@/components/shared/SearchField'
+import { Sheet } from '@/components/shared/Sheet'
 import { shortDate } from '@/lib/short'
 import { supabase } from '@/lib/supabase/client'
 import { sendBill } from './bill-share'
 import { fetchBill } from './billing-api'
+import { useMemberDirectory } from './members-api'
 import { BillPreview } from './BillPreview'
 import { InvoiceForm, type BillDraft } from './InvoiceForm'
 
@@ -31,7 +33,7 @@ const STATUS_LABEL: Record<string, string> = { ACTIVE: 'Active', FROZEN: 'Frozen
 
 /** Bill a member, on the Bills page itself: search, see where their plan stands, say whether this is a new member or a
  *  renewal, make the bill and send it. Shared by owner and front desk. */
-export function NewBillFlow({ owner, onClose }: { owner: boolean; onClose: () => void }) {
+export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onClose: () => void; memberId?: string }) {
   const [q, setQ] = useState('')
   const [picked, setPicked] = useState<Hit | null>(null)
   const [renewing, setRenewing] = useState(true)
@@ -39,6 +41,14 @@ export function NewBillFlow({ owner, onClose }: { owner: boolean; onClose: () =>
   const hits = useMemberHits(q)
 
   const pick = (h: Hit) => { setPicked(h); setRenewing(!!h.sub_plan) }
+  // Opened from a member's own page: that member is already chosen.
+  const directory = useMemberDirectory()
+  useEffect(() => {
+    if (!memberId || picked) return
+    const m = directory.data?.find((x) => x.user_id === memberId)
+    if (m) pick({ user_id: m.user_id, full_name: m.full_name ?? m.email ?? 'Member', phone: m.phone ?? '', sub_plan: m.sub_plan ?? '', sub_end: m.sub_end ?? '', sub_status: m.sub_status ?? '' })
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [memberId, directory.data])
 
   return (
     <div>
@@ -78,7 +88,7 @@ export function NewBillFlow({ owner, onClose }: { owner: boolean; onClose: () =>
               </p>
             </div>
             {picked.sub_plan && <RowTag tone={STATUS_TONE[picked.sub_status] ?? 'neutral'}>{STATUS_LABEL[picked.sub_status] ?? picked.sub_status}</RowTag>}
-            <button type="button" onClick={() => setPicked(null)} className="shrink-0 text-sm font-medium underline-offset-4 hover:underline">Change</button>
+            {!memberId && <button type="button" onClick={() => setPicked(null)} className="shrink-0 text-sm font-medium underline-offset-4 hover:underline">Change</button>}
           </div>
 
           <fieldset className="flex flex-wrap gap-x-6 gap-y-2 px-1">
@@ -107,5 +117,14 @@ export function NewBillFlow({ owner, onClose }: { owner: boolean; onClose: () =>
         </div>
       )}
     </div>
+  )
+}
+
+/** New bill in its own window: from the Bills page (pick a member) or from a member's page (that member is chosen). */
+export function NewBillSheet({ open, onClose, owner, memberId }: { open: boolean; onClose: () => void; owner: boolean; memberId?: string }) {
+  return (
+    <Sheet open={open} onClose={onClose} title="New bill" size="xl">
+      <NewBillFlow owner={owner} onClose={onClose} memberId={memberId} />
+    </Sheet>
   )
 }

@@ -4,6 +4,7 @@ import { makePdf, type PdfBlock } from '@/lib/pdf'
 import { mediaUrl } from '@/lib/media'
 import { shareOrDownload } from '@/lib/share'
 import { supabase } from '@/lib/supabase/client'
+import { toast } from '@/lib/toast'
 import { KIND_LABEL, type BillWithLines } from './billing-api'
 
 // The gym and member details are the ones saved on the bill when it was made (billing_snapshot), as on the print page.
@@ -13,15 +14,16 @@ const day = (d: string) => new Date(`${d.slice(0, 10)}T00:00:00+05:30`).toLocale
 const money = (n: number | string) => formatINR(Number(n))
 const STATE: Record<string, string> = { PAID: 'Paid', DUE: 'Due', VOID: 'Void' }
 
-/** The gym's logo link from its public profile, or null. */
-async function gymLogoUrl() {
-  const { data } = await supabase.from('gym_public_profile').select('logo_path').maybeSingle()
-  return mediaUrl(data?.logo_path)
+/** The gym's logo link and name from its public profile (the name is used when the bill settings have none). */
+async function gymProfile() {
+  const { data } = await supabase.from('gym_public_profile').select('logo_path, gym_name').maybeSingle()
+  return { logo: mediaUrl(data?.logo_path), name: data?.gym_name ?? null }
 }
 
 /** The bill as an A4 PDF: gym, bill to, the lines, the totals and what is left to pay. */
 export async function billPdf(b: BillWithLines) {
   const s = (b.billing_snapshot ?? {}) as Snapshot
+  const gym = await gymProfile().catch(() => ({ logo: null, name: null }))
   const tax = Number(b.tax_percent)
   const left = Number(b.total) - Number(b.amount_paid)
   const totals: (string | number)[][] = [['Price', money(b.subtotal)]]
@@ -38,14 +40,14 @@ export async function billPdf(b: BillWithLines) {
     {
       kind: 'table', columns: ['Item', 'Qty', 'Price', 'Amount'],
       rows: [...b.invoice_lines].sort((x, y) => x.position - y.position).map((l) => [
-        `${l.description} (${KIND_LABEL[l.line_kind] ?? l.line_kind})`, l.quantity, money(l.unit_price), money(l.amount),
+        `${l.description} (${KIND_LABEL[l.line_kind] ?? l.line_kind})${l.period_start && l.period_end ? `, ${day(l.period_start)} to ${day(l.period_end)}` : ''}`, l.quantity, money(l.unit_price), money(l.amount),
       ]),
     },
     { kind: 'table', columns: ['', ''], rows: totals },
     ...(b.notes ? [{ kind: 'text' as const, text: `Note: ${b.notes}` }] : []),
     ...(s.invoice_footer ? [{ kind: 'text' as const, text: s.invoice_footer, muted: true }] : []),
   ]
-  return makePdf(s.business_name || 'Bill', null, blocks, { logoUrl: await gymLogoUrl().catch(() => null) })
+  return makePdf(s.business_name || gym.name || 'Bill', null, blocks, { logoUrl: gym.logo })
 }
 
 /** Saves the bill's PDF to the device. */
@@ -83,6 +85,7 @@ export async function sendBill(b: BillWithLines) {
   if (done === 'downloaded') {
     const wa = waHref(s.member_phone, text)
     if (wa) window.open(wa, '_blank', 'noopener')
+    toast({ tone: 'info', title: 'PDF saved', body: wa ? 'Attach it in the WhatsApp chat that opened.' : 'This member has no phone number saved, so no chat opened.' })
   }
   return done
 }

@@ -14,7 +14,7 @@ function draftOf(b: BillWithLines): BillDraft {
   const paid = Number(b.amount_paid)
   return {
     lines: [...b.invoice_lines].sort((x, y) => x.position - y.position).map((l) => ({
-      label: l.description, qty: Number(l.quantity), unit: Number(l.unit_price), discount: Number(l.discount_amount), amount: Number(l.amount),
+      label: l.period_start && l.period_end ? `${l.description} · ${shortDate(l.period_start)} to ${shortDate(l.period_end)}` : l.description, qty: Number(l.quantity), unit: Number(l.unit_price), discount: Number(l.discount_amount), amount: Number(l.amount),
     })),
     subtotal: Number(b.subtotal), discount: Number(b.discount_amount), tax: Number(b.tax_amount), total: Number(b.total),
     taxLabel: b.tax_label, taxPercent: Number(b.tax_percent), inclusive: b.prices_include_tax, paidNow: paid, dueOn: b.due_on,

@@ -1,24 +1,26 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
-import { CaretDown, CaretUp, CaretUpDown, DownloadSimple, PaperPlaneTilt, WhatsappLogo } from '@phosphor-icons/react'
+import { ArrowCounterClockwise, CaretDown, CaretUp, CaretUpDown, CurrencyInr, DownloadSimple, PaperPlaneTilt, PencilSimple, Printer, Prohibit, UserCircle, WhatsappLogo } from '@phosphor-icons/react'
 import {
   createColumnHelper, flexRender, getCoreRowModel, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, useReactTable,
   type SortingState,
 } from '@tanstack/react-table'
 import { FilterTabs } from '@/components/shared/FilterTabs'
-import { Amount, Avatar, CompactRow, ListCard, rowActionBtn } from '@/components/shared/ListCard'
+import { Amount, Avatar, CompactRow, ListCard } from '@/components/shared/ListCard'
 import { AddAction } from '@/components/shared/ListToolbar'
 import { Pagination } from '@/components/shared/Pagination'
 import { QueryList } from '@/components/shared/QueryState'
 import { SearchBar, SearchField } from '@/components/shared/SearchField'
 import { Sheet } from '@/components/shared/Sheet'
 import { formatINR } from '@/lib/format'
+import { normalizeIndianPhone } from '@/lib/contact'
 import { shortDate } from '@/lib/short'
+import { toast } from '@/lib/toast'
 import { downloadBill, sendBill, shareBill } from './bill-share'
 import { BillPreview } from './BillPreview'
 import { useAllInvoices, type BillWithLines } from './billing-api'
 import { BillForm, type BillMode } from './InvoicesPanel'
-import { NewBillFlow } from './NewBillFlow'
+import { NewBillSheet } from './NewBillFlow'
 import { classLabel, useMemberDirectory, type DirectoryRow } from './members-api'
 
 type Status = 'all' | 'DUE' | 'PAID' | 'VOID'
@@ -49,7 +51,7 @@ function BillActions({ b }: { b: Row }) {
   const stop = (fn: () => void) => (e: React.MouseEvent) => { e.stopPropagation(); fn() }
   return (
     <span className="flex items-center justify-end gap-2">
-      <button type="button" title="Send on WhatsApp" aria-label={`Send bill ${b.invoice_number} on WhatsApp`} onClick={stop(() => void sendBill(b))} className={round}>
+      <button type="button" title="Send on WhatsApp" aria-label={`Send bill ${b.invoice_number} on WhatsApp`} onClick={stop(() => (normalizeIndianPhone(b.phone) ? void sendBill(b) : toast({ tone: 'info', title: 'No phone number saved', body: `Add a number to ${b.name}'s details to send on WhatsApp.` })))} className={round}>
         <WhatsappLogo size={24} weight="fill" color="#25D366" aria-hidden="true" />
       </button>
       <button type="button" title="Download PDF" aria-label={`Download bill ${b.invoice_number} as PDF`} onClick={stop(() => void downloadBill(b))} className={round}>
@@ -72,25 +74,34 @@ function SortHead({ label, sorted, onClick, right }: { label: string; sorted: fa
   )
 }
 
-/** One bill opened: the bill as it was sent, and what can be done with it. Owner only: edit, void, reopen. */
-function BillDetail({ b, owner, base }: { b: Row; owner: boolean; base: string }) {
+const iconBtn = 'grid size-11 shrink-0 place-items-center rounded-full text-foreground transition-colors hover:bg-foreground/10 aria-pressed:bg-foreground/15'
+
+/** One bill opened in its own window: the bill as it was sent. What can be done with it is a row of icons at the top right
+ *  (record payment, print, open member; for the owner also edit, void, reopen). */
+function BillWindow({ b, owner, base, onClose }: { b: Row; owner: boolean; base: string; onClose: () => void }) {
   const navigate = useNavigate()
   const [mode, setMode] = useState<BillMode | null>(null)
-  const btn = `${rowActionBtn} !h-11`
+  const act = (m: BillMode, label: string, icon: ReactNode, danger = false) => (
+    <button key={m} type="button" title={label} aria-label={label} aria-pressed={mode === m} onClick={() => setMode(mode === m ? null : m)} className={`${iconBtn} ${danger ? '!text-[var(--danger)]' : ''}`}>{icon}</button>
+  )
+  const actions = (
+    <>
+      {b.status === 'DUE' && act('pay', 'Record payment', <CurrencyInr size={22} aria-hidden="true" />)}
+      {owner && b.status === 'DUE' && act('edit', 'Edit pay-by date and note', <PencilSimple size={22} aria-hidden="true" />)}
+      {owner && b.status === 'DUE' && Number(b.amount_paid) === 0 && act('void', 'Void bill', <Prohibit size={22} aria-hidden="true" />, true)}
+      {owner && b.status === 'VOID' && act('reopen', 'Reopen bill', <ArrowCounterClockwise size={22} aria-hidden="true" />)}
+      <button type="button" title="Print" aria-label="Print" onClick={() => navigate(`${base}/invoices/${b.id}/print`)} className={iconBtn}><Printer size={22} aria-hidden="true" /></button>
+      <Link to={`${base}/members/${b.member_user_id}`} title="Open member" aria-label="Open member" className={iconBtn}><UserCircle size={22} aria-hidden="true" /></Link>
+    </>
+  )
   return (
-    <div className="flex flex-col gap-3">
-      <BillPreview bill={b} />
-      <div className="flex flex-wrap gap-2">
-        {b.status === 'DUE' && <button type="button" className={btn} onClick={() => setMode('pay')}>Record payment</button>}
-        <button type="button" className={btn} onClick={() => navigate(`${base}/invoices/${b.id}/print`)}>Print</button>
-        {owner && b.status === 'DUE' && <button type="button" className={btn} onClick={() => setMode('edit')}>Edit</button>}
-        {owner && b.status === 'DUE' && Number(b.amount_paid) === 0 && <button type="button" className={`${btn} !text-[var(--danger)]`} onClick={() => setMode('void')}>Void</button>}
-        {owner && b.status === 'VOID' && <button type="button" className={btn} onClick={() => setMode('reopen')}>Reopen</button>}
-        <Link to={`${base}/members/${b.member_user_id}`} className={btn}>Open member</Link>
+    <Sheet open onClose={onClose} title={`Bill ${b.invoice_number}`} size="lg" actions={actions}>
+      <div className="flex flex-col gap-3">
+        <BillPreview bill={b} />
+        {b.status === 'VOID' && b.void_reason && <p className="text-sm text-muted-foreground">Voided: {b.void_reason}</p>}
+        {mode && <BillForm key={`${b.status}-${b.amount_paid}-${mode}`} bill={b} mode={mode} onClose={() => setMode(null)} />}
       </div>
-      {b.status === 'VOID' && b.void_reason && <p className="text-sm text-muted-foreground">Voided: {b.void_reason}</p>}
-      {mode && <BillForm key={`${b.status}-${b.amount_paid}-${mode}`} bill={b} mode={mode} onClose={() => setMode(null)} />}
-    </div>
+    </Sheet>
   )
 }
 
@@ -292,12 +303,8 @@ export default function BillsPage() {
         )}
       </QueryList>
 
-      <Sheet open={creating} onClose={() => setView({ new: null })} title="New bill" size="xl">
-        <NewBillFlow owner={owner} onClose={() => setView({ new: null })} />
-      </Sheet>
-      <Sheet open={!!open} onClose={() => setView({ bill: null })} title={open ? `Bill ${open.invoice_number}` : 'Bill'}>
-        {open && <BillDetail key={open.id} b={open} owner={owner} base={base} />}
-      </Sheet>
+      <NewBillSheet open={creating} onClose={() => setView({ new: null })} owner={owner} />
+      {open && <BillWindow key={open.id} b={open} owner={owner} base={base} onClose={() => setView({ bill: null })} />}
     </>
   )
 }

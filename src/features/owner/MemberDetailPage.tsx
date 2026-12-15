@@ -66,7 +66,7 @@ export default function MemberDetailPage({ desk = false }: { desk?: boolean }) {
           {person && <MemberGroupChips member={person} />}
           <div className="grid gap-4 lg:grid-cols-2 lg:items-start [&>*]:min-w-0">
             <div className="flex flex-col gap-4">
-              {id && <MembershipPanel memberId={id} plansHref={desk ? undefined : '/owner/plans/new'} />}
+              {id && <MembershipPanel memberId={id} owner={!desk} />}
               {id && <TrainerPanel memberId={id} />}
             </div>
             <div>{id && <PaymentsPanel memberId={id} canVerify={!desk} />}</div>

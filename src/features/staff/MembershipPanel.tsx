@@ -2,98 +2,29 @@ import { ListSkeleton } from '@/components/shared/Skeleton'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { supabase } from '@/lib/supabase/client'
-import { Link } from 'react-router'
 import { Amount, Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { PlanKindIcon } from '@/components/shared/PlanKindIcon'
 import { AddAction } from '@/components/shared/ListToolbar'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
-import { toast } from '@/lib/toast'
 import { formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
 import {
-  actionError, useActivePlans, useCancelSubscription, useFreeze, useMemberSubscriptions, useOpenFreezes, useSellMembership, useUnfreeze,
-  type PaymentMethod,
+  actionError, useCancelSubscription, useFreeze, useMemberSubscriptions, useOpenFreezes, useUnfreeze,
 } from './staff-api'
 import { Select } from '@/components/shared/Select'
 import { addDays, todayIst } from '@/features/owner/ist'
 import { buttonRow } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
+import { NewBillSheet } from './NewBillFlow'
 
 const STATUS: Record<string, string> = {
   ACTIVE: 'Active', FROZEN: 'Frozen', SCHEDULED: 'Starts soon', PENDING_PAYMENT: 'Awaiting payment', EXPIRED: 'Expired', CANCELLED: 'Cancelled',
 }
-const METHODS: { value: PaymentMethod; label: string }[] = [
-  { value: 'CASH', label: 'Cash' }, { value: 'UPI', label: 'UPI' }, { value: 'CARD', label: 'Card' },
-  { value: 'BANK_TRANSFER', label: 'Bank transfer' }, { value: 'OTHER', label: 'Other' },
-]
 const field = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-5 text-base transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:bg-foreground/5 focus:border-foreground'
 const btn = 'h-12 rounded-full px-5 text-sm font-semibold disabled:opacity-50 lg:w-fit'
 
 const dateOf = (d: string) => shortDate(d)
-
-/** Sell a new membership or renew one. A renewal starts the day after the member's current plan ends. */
-function SellForm({ memberId, plansHref, onClose }: { memberId: string; plansHref?: string; onClose: () => void }) {
-  const plans = useActivePlans()
-  const sell = useSellMembership()
-  const [planId, setPlanId] = useState('')
-  const [discount, setDiscount] = useState('')
-  const [method, setMethod] = useState<PaymentMethod>('CASH')
-  const [reference, setReference] = useState('')
-  const [notes, setNotes] = useState('')
-  const [key, setKey] = useState(() => crypto.randomUUID()) // one key per form fill, so a double tap cannot charge twice
-
-  const plan = plans.data?.find((p) => p.id === planId)
-  const off = discount.trim() === '' ? 0 : Number(discount)
-  const validOff = Number.isFinite(off) && off >= 0 && (!plan || off <= Number(plan.price))
-  const total = plan ? Number(plan.price) - (validOff ? off : 0) : 0
-
-  return (
-    <form
-      className="flex flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5"
-      onSubmit={(e) => {
-        e.preventDefault()
-        if (!plan || !validOff) return
-        sell.mutate(
-          { memberId, planId, startDate: null, discount: off, method, reference: reference.trim(), notes: notes.trim(), key },
-          { onSuccess: () => { setPlanId(''); setDiscount(''); setReference(''); setNotes(''); setKey(crypto.randomUUID()); toast({ tone: 'info', title: 'Saved', body: 'The member has been notified.' }); onClose() } },
-        )
-      }}
-    >
-      {plans.data && plans.data.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          There are no active plans to sell yet.{' '}
-          {plansHref ? <Link to={plansHref} className="font-semibold text-foreground underline">Add a plan</Link> : 'The owner adds plans.'}
-        </p>
-      )}
-      <Select aria-label="Plan" value={planId} onChange={(e) => setPlanId(e.target.value)} className={field}>
-        <option value="">Choose a plan</option>
-        {(plans.data ?? []).map((p) => (
-          <option key={p.id} value={p.id}>{p.name} · {p.duration_days} days · {formatINR(Number(p.price))}</option>
-        ))}
-      </Select>
-      <div className="grid grid-cols-2 gap-2">
-        <input aria-label="Discount in rupees" placeholder="Discount (INR)" inputMode="decimal" value={discount} onChange={(e) => setDiscount(e.target.value)} className={field} />
-        <Select aria-label="Payment method" value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)} className={field}>
-          {METHODS.map((m) => (
-            <option key={m.value} value={m.value}>{m.label}</option>
-          ))}
-        </Select>
-      </div>
-      <input aria-label="Reference or UTR" placeholder="Reference or UTR (optional)" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={100} className={field} />
-      <input aria-label="Note" placeholder="Note (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} className={field} />
-      {!validOff && <p role="alert" className="text-sm text-[var(--danger)]">The discount cannot be more than the plan price.</p>}
-      <p className="text-sm text-muted-foreground">To collect <span className="ml-1 font-semibold text-foreground tabular-nums">{plan ? formatINR(total) : '–'}</span></p>
-      <div className={buttonRow}>
-        <button type="submit" disabled={!plan || !validOff || sell.isPending} className={`${btn} bg-accent text-accent-foreground`}>
-          {sell.isPending ? <><Spinner />Saving…</> : 'Record payment'}
-        </button>
-        <button type="button" onClick={onClose} className="h-12 rounded-full border px-5 text-sm font-medium hover:bg-foreground/10">Cancel</button>
-      </div>
-      {sell.isError && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(sell.error, "Couldn't save the sale. Try again.")}</p>}
-    </form>
-  )
-}
 
 type Sub = NonNullable<ReturnType<typeof useMemberSubscriptions>['data']>[number]
 
@@ -206,7 +137,7 @@ function SubRow({ sub, resumesOn }: { sub: Sub; resumesOn?: string }) {
 }
 
 /** Everything staff do about one member's membership: sell or renew, freeze, resume, cancel. */
-export function MembershipPanel({ memberId, plansHref }: { memberId: string; plansHref?: string }) {
+export function MembershipPanel({ memberId, owner = false }: { memberId: string; owner?: boolean }) {
   const subs = useMemberSubscriptions(memberId)
   const frozenIds = (subs.data ?? []).filter((s) => s.status === 'FROZEN').map((s) => s.id)
   const freezes = useOpenFreezes(frozenIds)
@@ -215,7 +146,7 @@ export function MembershipPanel({ memberId, plansHref }: { memberId: string; pla
 
   return (
     <div className="mb-4 flex flex-col gap-3">
-      {selling && <OpensHere><SellForm memberId={memberId} plansHref={plansHref} onClose={() => setSelling(false)} /></OpensHere>}
+      <NewBillSheet open={selling} onClose={() => setSelling(false)} owner={owner} memberId={memberId} />
       {subs.isPending ? (
         <ListSkeleton rows={2} />
       ) : subs.isError ? (

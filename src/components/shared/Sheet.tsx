@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 
 /** A details panel: slides up from the bottom on phones, a centred card on PC (the .sheet styles in index.css).
  *  Escape, the scrim and the close button close it; focus goes to the close button and back to where it came from. */
-export function Sheet({ open, onClose, title, children, footer, size = 'md' }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; size?: 'md' | 'xl' }) {
+export function Sheet({ open, onClose, title, children, footer, size = 'md', actions }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; size?: 'md' | 'lg' | 'xl'; actions?: ReactNode }) {
   const close = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (!open) return
@@ -22,10 +22,11 @@ export function Sheet({ open, onClose, title, children, footer, size = 'md' }: {
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`sheet fixed inset-x-0 bottom-0 z-[61] flex max-h-[88dvh] flex-col overflow-hidden rounded-t-[var(--radius-lg)] border border-b-0 bg-background lg:inset-x-auto lg:bottom-auto lg:left-1/2 lg:top-1/2 lg:w-full ${size === 'xl' ? 'lg:max-w-5xl' : 'lg:max-w-md'} lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-[var(--radius-lg)] lg:border-b`}
+        className={`sheet fixed inset-x-0 bottom-0 z-[61] flex max-h-[88dvh] flex-col overflow-hidden rounded-t-[var(--radius-lg)] border border-b-0 bg-background lg:inset-x-auto lg:bottom-auto lg:left-1/2 lg:top-1/2 lg:w-full ${size === 'xl' ? 'lg:max-w-5xl' : size === 'lg' ? 'lg:max-w-2xl' : 'lg:max-w-md'} lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-[var(--radius-lg)] lg:border-b`}
       >
         <div className="flex items-center gap-3 border-b px-5 py-3">
           <h2 className="min-w-0 flex-1 truncate text-xl font-black">{title}</h2>
+          {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
           <button ref={close} type="button" onClick={onClose} aria-label="Close" className="grid size-12 shrink-0 place-items-center rounded-full">
             <X size={20} weight="bold" aria-hidden="true" />
           </button>
