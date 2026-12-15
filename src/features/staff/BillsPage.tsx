@@ -86,6 +86,8 @@ function BillWindow({ b, owner, base, onClose }: { b: Row; owner: boolean; base:
   )
   const actions = (
     <>
+      <BillActions b={b} />
+      <span aria-hidden="true" className="mx-1 h-6 w-px bg-border" />
       {b.status === 'DUE' && act('pay', 'Record payment', <CurrencyInr size={22} aria-hidden="true" />)}
       {owner && b.status === 'DUE' && act('edit', 'Edit pay-by date and note', <PencilSimple size={22} aria-hidden="true" />)}
       {owner && b.status === 'DUE' && Number(b.amount_paid) === 0 && act('void', 'Void bill', <Prohibit size={22} aria-hidden="true" />, true)}
