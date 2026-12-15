@@ -3,7 +3,7 @@ import { CsvButton } from '@/components/shared/ListToolbar'
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { Fingerprint, SlidersHorizontal } from '@phosphor-icons/react'
-import { Amount, Avatar, CompactRow, ListCard, RowTag, StatStrip } from '@/components/shared/ListCard'
+import { Amount, Avatar, CompactRow, ListCard, Pager, RowTag, StatStrip, usePaged } from '@/components/shared/ListCard'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { QueryList } from '@/components/shared/QueryState'
 import { Select } from '@/components/shared/Select'
@@ -171,6 +171,11 @@ function Sessions() {
   const f = useFilters()
   const [limit, setLimit] = useState(PAGE)
   const query = useSessionsRange(f.from, f.to, limit)
+  // The period before, as long as the days of this one that have happened, for the arrows on the tiles. Today alone has no fair twin.
+  const today = todayIst()
+  const days = Math.max(1, Math.round((Date.parse(f.to < today ? f.to : today) - Date.parse(f.from)) / 864e5) + 1)
+  const prevTo = addDays(f.from, -1)
+  const prevQuery = useSessionsRange(addDays(prevTo, 1 - days), prevTo, limit)
   const directory = useDirectory()
   const staff = useStaff()
   const trainerIds = useMemo(() => new Set((staff.data ?? []).filter((r) => r.role === 'TRAINER' && r.status === 'ACTIVE').map((r) => r.user_id)), [staff.data])
@@ -180,9 +185,7 @@ function Sessions() {
   const q = (f.params.get('q') ?? '').toLowerCase()
   const nameOf = (id: string) => { const p = directory.data?.get(id); return p?.full_name ?? p?.email ?? 'Member' }
 
-  const rows = useMemo(() => {
-    const ms = (s: { check_in: string; check_out: string | null }) => (s.check_out ? new Date(s.check_out).getTime() - new Date(s.check_in).getTime() : -1)
-    const list = (query.data ?? []).filter((s) => {
+  const pass = (s: { member_user_id: string; check_out: string | null; status: string }) => {
       if (who === 'trainer' && !trainerIds.has(s.member_user_id)) return false
       if (who === 'member' && trainerIds.has(s.member_user_id)) return false
       if (status === 'inside' && s.check_out) return false
@@ -193,7 +196,11 @@ function Sessions() {
         if (!`${p?.full_name ?? ''} ${p?.email ?? ''}`.toLowerCase().includes(q)) return false
       }
       return true
-    })
+  }
+
+  const rows = useMemo(() => {
+    const ms = (s: { check_in: string; check_out: string | null }) => (s.check_out ? new Date(s.check_out).getTime() - new Date(s.check_in).getTime() : -1)
+    const list = (query.data ?? []).filter(pass)
     const by: Record<string, (a: (typeof list)[0], b: (typeof list)[0]) => number> = {
       newest: (a, b) => b.check_in.localeCompare(a.check_in),
       oldest: (a, b) => a.check_in.localeCompare(b.check_in),
@@ -205,7 +212,13 @@ function Sessions() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query.data, directory.data, trainerIds, who, status, sort, q])
 
+  const prevRows = useMemo(() => (prevQuery.data ?? []).filter(pass),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [prevQuery.data, directory.data, trainerIds, who, status, q])
+
   const summary = useMemo(() => {
+    const change = (now: number, before: number) => (f.kind === 'today' || !prevQuery.data || before === 0 ? null : Math.round(((now - before) / before) * 100))
+    const people = new Set(rows.map((s) => s.member_user_id)).size
     const done = rows.filter((s) => s.check_out)
     const avg = done.length ? done.reduce((t, s) => t + (new Date(s.check_out!).getTime() - new Date(s.check_in).getTime()), 0) / done.length : null
     const perDay = new Map<string, number>()
@@ -213,12 +226,12 @@ function Sessions() {
     const busiest = [...perDay.entries()].sort((a, b) => b[1] - a[1] || b[0].localeCompare(a[0]))[0]
     const avgText = avg === null ? '–' : formatDuration('1970-01-01T00:00:00Z', new Date(avg).toISOString())
     return [
-      { label: 'Visits', value: rows.length },
-      { label: 'People', value: new Set(rows.map((s) => s.member_user_id)).size },
+      { label: 'Visits', value: rows.length, trend: change(rows.length, prevRows.length) },
+      { label: 'People', value: people, trend: change(people, new Set(prevRows.map((s) => s.member_user_id)).size) },
       { label: 'Average visit', value: avgText },
       { label: busiest ? `Busiest day · ${busiest[1]} visits` : 'Busiest day', value: busiest ? shortDay(`${busiest[0]}T12:00:00+05:30`) : '–' },
     ]
-  }, [rows])
+  }, [rows, prevRows, prevQuery.data, f.kind])
 
   const exportCsv = () =>
     downloadCsv(`visits-${f.from}-to-${f.to}.csv`, [
@@ -240,7 +253,9 @@ function Sessions() {
       {query.data && <StatStrip items={summary} />}
       <QueryList query={{ ...query, data: query.data ? rows : undefined } as typeof query} emptyTitle="No visits match" emptyHint="Try a wider date range or clear the filters.">
         {(list) => (
-          <ListCard>
+          <>
+          <VisitsTable list={list} nameOf={nameOf} isTrainer={(id) => trainerIds.has(id)} />
+          <ListCard className="lg:hidden">
             {list.map((s) => {
               const name = nameOf(s.member_user_id)
               return (
@@ -255,10 +270,45 @@ function Sessions() {
               )
             })}
           </ListCard>
+          </>
         )}
       </QueryList>
       <LoadMore shown={query.data?.length ?? 0} limit={limit} max={5000} busy={query.isFetching} onMore={() => setLimit((l) => l + PAGE)} />
     </>
+  )
+}
+
+type Visit = { id: string; member_user_id: string; check_in: string; check_out: string | null; status: string }
+
+/** PC only: the visits as a table (member, in, out, length, status). Phones keep the row list above. */
+function VisitsTable({ list, nameOf, isTrainer }: { list: Visit[]; nameOf: (id: string) => string; isTrainer: (id: string) => boolean }) {
+  const paged = usePaged(list)
+  const cols = 'grid grid-cols-[minmax(0,2.2fr)_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_7.5rem] items-center gap-4'
+  return (
+    <div className="hidden rounded-[var(--radius-lg)] border bg-card px-6 lg:block">
+      <div role="row" className={`${cols} border-b border-dashed border-border py-4 text-sm font-semibold text-muted-foreground`}>
+        <span>Member</span><span>Check-in</span><span>Check-out</span><span>Time inside</span><span>Status</span>
+      </div>
+      <ul className="divide-y divide-dashed divide-border">
+        {paged.rows.map((s) => {
+          const name = nameOf(s.member_user_id)
+          return (
+            <li key={s.id} className={`${cols} cv-auto py-3 text-base tabular-nums`}>
+              <span className="flex min-w-0 items-center gap-3">
+                <Avatar name={name} />
+                <span className="min-w-0 truncate font-bold">{name}</span>
+                {isTrainer(s.member_user_id) && <RowTag>Trainer</RowTag>}
+              </span>
+              <span>{shortTime(s.check_in)} · {shortDay(s.check_in)}</span>
+              <span className="text-[var(--text-muted)]">{s.check_out ? shortTime(s.check_out) : '–'}</span>
+              <span>{s.check_out ? formatDuration(s.check_in, s.check_out) : '–'}</span>
+              <span>{!s.check_out ? <RowTag tone="good">Inside</RowTag> : s.status === 'MANUALLY_CLOSED' ? <RowTag tone="warn">Auto-closed</RowTag> : <RowTag>Finished</RowTag>}</span>
+            </li>
+          )
+        })}
+      </ul>
+      <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
+    </div>
   )
 }
 
