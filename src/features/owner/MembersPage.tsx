@@ -156,13 +156,13 @@ export default function MembersPage() {
 
   return (
     <>
-      <div className="mb-5 flex flex-wrap items-center gap-3 [&>:last-child]:-my-1">
-        <h1 className="text-4xl font-black max-lg:mr-auto">Members</h1>
+      <div className="relative mb-5 flex flex-wrap items-center gap-3 [&>:last-child]:-my-1">
+        <h1 className="text-4xl font-black max-lg:mr-auto max-lg:max-w-[calc(100%-7rem)]">Members</h1>
         <div className="grid w-full grid-cols-2 gap-3 max-lg:order-last lg:ml-auto lg:w-[24rem]">
           <Kpi label="Average visit" value={avg.data?.avg_minutes == null ? '–' : formatMinutes(Number(avg.data.avg_minutes))} loading={avg.isPending} />
           <Kpi label="Visits per day" value={String(avg.data?.visits_per_day ?? '–')} loading={avg.isPending} />
         </div>
-        <div className="lg:hidden">{actions}</div>
+        <div className="max-lg:absolute max-lg:right-0 max-lg:top-0 lg:hidden">{actions}</div>
       </div>
 
       {/* Wide screens: the shared table toolbar. Search left, filters beside it, the add button right. */}
