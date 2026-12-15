@@ -6,7 +6,7 @@ import { makePdf, plainText } from '@/lib/pdf'
 import { shareOrDownload } from '@/lib/share'
 import { supabase } from '@/lib/supabase/client'
 import { useGuide } from '@/features/member/guide/store'
-import { asksHow, matchTask, OWNER_TASKS } from '@/features/member/guide/tasks'
+import { asksHow, isHowQuestion, matchTask, OWNER_TASKS } from '@/features/member/guide/tasks'
 
 // markr. Intelligence for the owner: a floating button on every owner page opens a chat about the gym's own figures.
 // The markr-ai Edge Function reads the figures for the chosen period and streams the answer back. Not saved (for now):
@@ -137,6 +137,12 @@ export function MarkrChat() {
     // "How do I make a bill?": light up the buttons instead of sending it to the figures.
     const task = asksHow(text) ? matchTask(text, OWNER_TASKS) : null
     if (task) { setOpen(false); window.setTimeout(() => startGuide(task), 250); return }
+    if (isHowQuestion(text)) {
+      // A how-to I have no steps for: say so, instead of letting the figures answer it with nonsense.
+      setError(null); setPrompt(text); setTables([]); setSteps([]); setStatus('done')
+      setAnswer(`I can't guide that yet. I can show you how to: ${OWNER_TASKS.map((t) => t.label.toLowerCase()).join(', ')}.`)
+      return
+    }
     const label = PERIODS.find((x) => x.id === p)!.label.toLowerCase()
     abort.current?.abort()
     const ctrl = new AbortController()
