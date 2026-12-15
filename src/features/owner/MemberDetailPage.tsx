@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
+import { FilterTabs } from '@/components/shared/FilterTabs'
 import { UnderlineTabs } from '@/components/shared/UnderlineTabs'
 import { StatStrip } from '@/components/shared/ListCard'
 import { MembershipPanel } from '../staff/MembershipPanel'
@@ -83,7 +84,7 @@ export default function MemberDetailPage({ desk = false }: { desk?: boolean }) {
       {tab === 'visits' && (
         <>
           <div className="mb-3">
-            <UnderlineTabs label="Visit views" value={vview} onChange={setVview} tabs={[{ id: 'chart', label: 'Entry chart' }, { id: 'days', label: 'Busy days' }, { id: 'list', label: 'All visits' }]} />
+            <FilterTabs label="Visit views" value={vview} onChange={setVview} tabs={[{ id: 'chart', label: 'Entry chart' }, { id: 'days', label: 'Busy days' }, { id: 'list', label: 'All visits' }]} />
           </div>
           <StatStrip items={[
             { label: 'Days visited, 90 days', value: summary.days, loading: recent.isPending },
