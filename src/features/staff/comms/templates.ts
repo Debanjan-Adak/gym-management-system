@@ -2,7 +2,9 @@
 // Each one knows who it is for, and builds the finished text for a person, so no {placeholders} are ever on screen.
 
 export type Audience = 'ending' | 'expired' | 'inactive' | 'active'
+/** `name` is empty when the message is not for one person (sent to a group, or picked inside WhatsApp). */
 type Words = { name: string; end: string; gym: string }
+const hi = (name: string) => (name ? `Hi ${name}` : 'Hi')
 export type Template = { id: string; label: string; audience: Audience; text: (w: Words) => string }
 
 /** "plan ends on 7 Dec", or a wording that still reads well when the date is not known. */
@@ -10,13 +12,13 @@ const on = (end: string) => (end ? ` on ${end}` : ' soon')
 
 const wish = (id: string, label: string, line: string): Template => ({
   id, label: `${label} wish`, audience: 'active',
-  text: ({ name, gym }) => `${line.replace('NAME', name)} – ${gym}`,
+  text: ({ name, gym }) => `${line.replace(', NAME', name ? `, ${name}` : '')} – ${gym}`,
 })
 
 export const REMINDERS: Template[] = [
-  { id: 'ending', label: 'Plan ending soon', audience: 'ending', text: ({ name, end, gym }) => `Hi ${name}, your membership at ${gym} ends${on(end)}. Renew at the front desk to keep training.` },
-  { id: 'expired', label: 'Plan expired', audience: 'expired', text: ({ name, end, gym }) => `Hi ${name}, your membership at ${gym} ended${end ? ` on ${end}` : ''}. Come by the front desk to renew.` },
-  { id: 'miss-you', label: 'We miss you', audience: 'inactive', text: ({ name, gym }) => `Hi ${name}, we have not seen you in a while at ${gym}. Come back and train with us.` },
+  { id: 'ending', label: 'Plan ending soon', audience: 'ending', text: ({ name, end, gym }) => `${hi(name)}, your membership at ${gym} ends${on(end)}. Renew at the front desk to keep training.` },
+  { id: 'expired', label: 'Plan expired', audience: 'expired', text: ({ name, end, gym }) => `${hi(name)}, your membership at ${gym} ended${end ? ` on ${end}` : ''}. Come by the front desk to renew.` },
+  { id: 'miss-you', label: 'We miss you', audience: 'inactive', text: ({ name, gym }) => `${hi(name)}, we have not seen you in a while at ${gym}. Come back and train with us.` },
 ]
 
 export const WISHES: Template[] = [

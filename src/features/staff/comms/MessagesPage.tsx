@@ -1,6 +1,5 @@
-import { Check, WhatsappLogo } from '@phosphor-icons/react'
+import { Check, Checks, WhatsappLogo } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { SelectField } from '@/components/shared/Field'
 import { Avatar, CompactRow, ListCard } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { SearchField } from '@/components/shared/SearchField'
@@ -11,7 +10,7 @@ import { todayIst } from '../../owner/ist'
 import { useMemberDirectory, type DirectoryRow } from '../members-api'
 import { REMINDERS, WISHES, type Audience } from './templates'
 
-// Pick a ready-made message, tap WhatsApp beside a name. The link opens WhatsApp with the text typed; the person
+// Pick a ready-made message, then send it from WhatsApp directly or tap Send beside a member's name. The link opens WhatsApp with the text typed; the person
 // sending taps send there. WhatsApp links reach one number at a time, and nothing is sent by the app itself.
 
 const daysLeft = (end: string, today: string) => Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000)
@@ -30,30 +29,69 @@ export default function MessagesPage() {
   const gym = useGymProfile().data?.gym_name ?? 'your gym'
   const [id, setId] = useState(REMINDERS[0].id)
   const [q, setQ] = useState('')
+  const [find, setFind] = useState('')
   // Who has had WhatsApp opened for this message, until the page is left.
   const [opened, setOpened] = useState<Set<string>>(new Set())
 
   const template = [...REMINDERS, ...WISHES].find((t) => t.id === id) ?? REMINDERS[0]
-  const textFor = (m?: DirectoryRow) => template.text({ name: m?.full_name?.split(' ')[0] || 'friend', end: endDate(m?.sub_end ?? null), gym })
+  const textFor = (m?: DirectoryRow) => template.text({ name: m?.full_name?.split(' ')[0] ?? '', end: endDate(m?.sub_end ?? null), gym })
+  const found = [...REMINDERS, ...WISHES].filter((t) => t.label.toLowerCase().includes(find.trim().toLowerCase()))
 
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Messages</h1>
 
-      <div className="flex flex-col gap-4 lg:max-w-2xl">
-        <SelectField label="Message" name="m-template" value={id} onChange={(e) => { setId(e.target.value); setOpened(new Set()) }}>
-          {[...REMINDERS, ...WISHES].map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-        </SelectField>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start">
+        <section aria-label="Choose a message" className="flex flex-col gap-2 lg:col-start-1">
+          <SearchField value={find} onChange={setFind} label="Search occasions and reminders" />
+          <ul className="flex max-h-60 flex-col gap-1 overflow-y-auto overscroll-contain rounded-[var(--radius-lg)] border bg-card p-2 lg:max-h-80">
+            {found.length === 0 && <li className="px-3 py-3 text-sm text-muted-foreground">No message by that name</li>}
+            {found.map((t) => (
+              <li key={t.id}>
+                <button
+                  type="button"
+                  aria-pressed={t.id === id}
+                  onClick={() => { setId(t.id); setOpened(new Set()) }}
+                  className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-full px-4 py-2 text-left text-base ${t.id === id ? 'bg-foreground font-semibold text-background' : 'hover:bg-foreground/10'}`}
+                >
+                  {t.label}
+                  {t.id === id && <Check size={18} weight="bold" aria-hidden="true" className="shrink-0" />}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
 
+        <section aria-label="Preview" className="flex flex-col gap-3 lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          {/* How it will look in WhatsApp. */}
+          <div className="overflow-hidden rounded-[var(--radius-lg)] border bg-[var(--wa-chat)] text-[var(--wa-text)]">
+            <div className="flex items-center gap-3 bg-[var(--wa-head)] px-4 py-3">
+              <span className="grid size-10 place-items-center rounded-full bg-[var(--wa-muted)] text-[var(--wa-chat)]"><WhatsappLogo size={22} weight="fill" aria-hidden="true" /></span>
+              <span className="min-w-0 truncate font-semibold">{gym}</span>
+            </div>
+            <div className="flex min-h-52 flex-col justify-end p-3 lg:min-h-80">
+              <div className="ml-auto max-w-[92%] rounded-2xl rounded-tr-sm bg-[var(--wa-bubble)] px-4 pb-2 pt-3">
+                <p className="whitespace-pre-wrap text-lg leading-7">{textFor()}</p>
+                <p className="mt-1 flex justify-end text-[var(--wa-tick)]"><Checks size={18} weight="bold" aria-hidden="true" /></p>
+              </div>
+            </div>
+          </div>
+          {/* wa.me without a number: WhatsApp itself asks who it goes to (a person, a group, a status). */}
+          <a href={`https://wa.me/?text=${encodeURIComponent(textFor())}`} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-accent px-6 text-base font-semibold text-accent-foreground">
+            <WhatsappLogo size={22} weight="bold" aria-hidden="true" />
+            Send on WhatsApp
+          </a>
+        </section>
+
+        <section aria-label="Send to a member" className="flex min-w-0 flex-col gap-3 lg:col-start-1">
         <QueryList query={directory} emptyTitle="No members yet" emptyHint="Members appear here once they have joined.">
           {(rows) => {
             const people = rows.filter((m) => isFor(template.audience, m, today))
             const shown = people.filter((m) => `${m.full_name ?? ''} ${m.phone ?? ''}`.toLowerCase().includes(q.trim().toLowerCase()))
             return (
               <>
-                <p className="whitespace-pre-wrap rounded-[var(--radius-lg)] bg-secondary p-4 text-base">{textFor(people[0])}</p>
                 {people.length > 10 && <SearchField value={q} onChange={setQ} label="Search name or phone" />}
-                <ListCard empty={shown.length ? undefined : people.length ? 'No one matches' : 'No one needs this message now'}>
+                <ListCard title="Send to a member" empty={shown.length ? undefined : people.length ? 'No one matches' : 'No one needs this message now'}>
                   {shown.map((m) => {
                     const done = opened.has(m.user_id)
                     return (
@@ -83,6 +121,7 @@ export default function MessagesPage() {
             )
           }}
         </QueryList>
+        </section>
       </div>
     </>
   )

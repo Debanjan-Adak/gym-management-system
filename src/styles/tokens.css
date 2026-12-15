@@ -57,6 +57,13 @@
   --group-gym: var(--occ-high-bg);
   /* markr. wordmark colour: the orange of public/icons/markr/image.png, brightened to stand out on black. */
   --markr: #ffb02e;
+  /* The WhatsApp look, used only by the message preview, the same in both themes. */
+  --wa-head: #202c33;
+  --wa-chat: #0b141a;
+  --wa-bubble: #005c4b;
+  --wa-text: #e9edef;
+  --wa-muted: #8696a0;
+  --wa-tick: #53bdeb;
 
   /* Type */
   /* One family for all text; hierarchy comes from size and weight. Figures in tiles keep the dot face. */
