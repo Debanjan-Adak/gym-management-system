@@ -123,32 +123,8 @@ export default function MembersPage() {
     return undefined
   }
 
-  return (
-    <>
-      <div className="mb-4 flex flex-wrap items-center gap-3 [&>:last-child]:-my-1">
-        <h1 className="text-4xl font-black max-lg:mr-auto">Members</h1>
-        <div className="grid w-full grid-cols-2 gap-3 max-lg:order-last lg:ml-auto lg:w-[28rem]">
-          <Kpi label="Average visit" value={avg.data?.avg_minutes == null ? '–' : formatMinutes(Number(avg.data.avg_minutes))} loading={avg.isPending} />
-          <Kpi label="Visits per day" value={String(avg.data?.visits_per_day ?? '–')} loading={avg.isPending} />
-        </div>
-        <div className="flex items-center gap-1">
-        <RowMenu label="More member pages">
-          {(close) => (
-            <>
-              <MenuItem onClick={() => { close(); navigate('/owner/groups') }}>Groups</MenuItem>
-              <MenuItem onClick={() => { close(); navigate('/owner/messages') }}>Send messages</MenuItem>
-              <MenuItem onClick={() => { close(); navigate('/owner/members/deleted') }}>Deleted members</MenuItem>
-            </>
-          )}
-        </RowMenu>
-        <AddMemberButton to="/owner/invitations?add=1" label="Add a member or trainer" />
-        </div>
-      </div>
-
-      <SearchBar count={base.filter((m) => inTab(m, tab, range) && matches(m)).length} noun={['member', 'members']} filters={
-      <div className="flex items-stretch gap-2">
-        <div className="min-w-0 flex-1">
-          <FilterTabs
+  const tabsEl = (
+  <FilterTabs
             label="Filter members"
             value={tab}
             onChange={setTab}
@@ -162,6 +138,54 @@ export default function MembersPage() {
               { id: 'frozen', label: 'Frozen', count: count('frozen') },
             ]}
           />
+  )
+
+  const actions = (
+<div className="flex items-center gap-1">
+        <RowMenu label="More member pages">
+          {(close) => (
+            <>
+              <MenuItem onClick={() => { close(); navigate('/owner/groups') }}>Groups</MenuItem>
+              <MenuItem onClick={() => { close(); navigate('/owner/messages') }}>Send messages</MenuItem>
+              <MenuItem onClick={() => { close(); navigate('/owner/members/deleted') }}>Deleted members</MenuItem>
+            </>
+          )}
+        </RowMenu>
+        <AddMemberButton to="/owner/invitations?add=1" label="Add a member or trainer" />
+        </div>
+  )
+  const count_ = base.filter((m) => inTab(m, tab, range) && matches(m)).length
+
+  return (
+    <>
+      <div className="mb-5 flex flex-wrap items-center gap-3 [&>:last-child]:-my-1">
+        <h1 className="text-4xl font-black max-lg:mr-auto">Members</h1>
+        <div className="grid w-full grid-cols-2 gap-3 max-lg:order-last lg:ml-auto lg:w-[24rem]">
+          <Kpi label="Average visit" value={avg.data?.avg_minutes == null ? '–' : formatMinutes(Number(avg.data.avg_minutes))} loading={avg.isPending} />
+          <Kpi label="Visits per day" value={String(avg.data?.visits_per_day ?? '–')} loading={avg.isPending} />
+        </div>
+        <div className="lg:hidden">{actions}</div>
+      </div>
+
+      {/* Wide screens: tabs and search on one line, then the filters on the left and the actions on the right. */}
+      <div className="hidden lg:block">
+        <SearchBar count={count_} noun={['member', 'members']} filters={tabsEl}>
+          <SearchField value={q} onChange={setQ} label="Search name or phone" />
+        </SearchBar>
+        <div className="mb-4 flex items-center justify-between gap-4">
+          <div className="flex flex-wrap gap-x-5">
+            <Dropdown label="Period" value={period} options={[...PERIODS]} onChange={setPeriod} />
+            <Dropdown label="Group" value={group} options={groupOptions} onChange={setGroup} />
+            <Dropdown label="Visits" value={visits} options={[...VISITS]} onChange={setVisits}>{visits === 'any' ? 'Any visits' : undefined}</Dropdown>
+          </div>
+          {actions}
+        </div>
+      </div>
+      <div className="lg:hidden">
+      <SearchBar count={base.filter((m) => inTab(m, tab, range) && matches(m)).length} noun={['member', 'members']} filters={
+      <div className="flex items-stretch gap-2">
+        <div className="min-w-0 flex-1">
+          {tabsEl}
         </div>
         <button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((o) => !o)} className="inline-flex h-12 shrink-0 items-center gap-2 rounded-full border border-[var(--border-strong)] px-4 text-sm font-medium lg:hidden">
           <SlidersHorizontal size={18} aria-hidden="true" />Filters{extra > 0 && <span className="grid size-5 place-items-center rounded-full bg-accent text-xs font-bold text-accent-foreground">{extra}</span>}
@@ -170,11 +194,12 @@ export default function MembersPage() {
       }>
         <SearchField value={q} onChange={setQ} label="Search name or phone" />
       </SearchBar>
-      <div className={`${filtersOpen ? 'grid' : 'hidden'} mb-4 grid-cols-1 gap-y-2 rounded-[var(--radius-lg)] border bg-card p-4 sm:grid-cols-2 sm:gap-x-5 lg:flex lg:flex-wrap lg:border-0 lg:bg-transparent lg:p-0`}>
+      <div className={`${filtersOpen ? 'grid' : 'hidden'} mb-4 grid-cols-1 gap-y-2 rounded-[var(--radius-lg)] border bg-card p-4 sm:grid-cols-2 sm:gap-x-5`}>
         <Dropdown label="Period" value={period} options={[...PERIODS]} onChange={setPeriod} />
         <Dropdown label="Sort by" value={sort} options={[...SORTS]} onChange={setSort} />
         <Dropdown label="Group" value={group} options={groupOptions} onChange={setGroup} />
         <Dropdown label="Visits" value={visits} options={[...VISITS]} onChange={setVisits}>{visits === 'any' ? 'Any visits' : undefined}</Dropdown>
+      </div>
       </div>
 
       <QueryList query={directory} emptyTitle="No members yet" emptyHint="Tap + to send a registration link.">
