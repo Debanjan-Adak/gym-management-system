@@ -7,6 +7,8 @@ import { CheckField, Field, primaryBtn, TextAreaField } from '@/components/share
 import { usePlan, useSavePlan } from './api'
 import { PlanKindIcon } from '@/components/shared/PlanKindIcon'
 import { Spinner } from '@/components/ui/spinner'
+import { PreviewCard, PreviewLayout } from '@/components/shared/PreviewLayout'
+import { formatINR } from '@/lib/format'
 
 const schema = z.object({
   name: z.string().trim().min(2, 'Add a plan name').max(80, 'Keep it under 80 characters'),
@@ -30,6 +32,7 @@ function PlanForm({ id, initial }: { id?: string; initial: Values }) {
   const save = useSavePlan(id)
   const { register, handleSubmit, formState, control, setValue } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: initial })
   const kind = useWatch({ control, name: 'kind' })
+  const live = useWatch({ control })
   const chip = 'min-h-11 rounded-full border px-4 text-sm font-semibold aria-checked:border-foreground aria-checked:bg-foreground aria-checked:text-background'
 
   const onSubmit = (v: Values) =>
@@ -42,6 +45,27 @@ function PlanForm({ id, initial }: { id?: string; initial: Values }) {
     )
 
   return (
+    <PreviewLayout
+      label="Preview of this plan"
+      preview={
+        <PreviewCard>
+          <div className="flex items-center gap-3 border-b border-dashed p-5">
+            <span className="grid size-12 shrink-0 place-items-center rounded-full bg-secondary"><PlanKindIcon kind={kind} size={24} /></span>
+            <div className="min-w-0 flex-1">
+              <h2 className="break-words text-xl font-black">{live.name || 'Plan name'}</h2>
+              <p className="text-sm text-muted-foreground">{PLAN_KINDS.find((k) => k.id === kind)?.label} · {Number(live.duration_days) || 0} days</p>
+            </div>
+            {live.is_active === false && <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-muted-foreground">Inactive</span>}
+          </div>
+          <div className="p-5">
+            <p className="text-3xl font-black tabular-nums">{formatINR(Number(live.price) || 0)}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{PLAN_KINDS.find((k) => k.id === kind)?.days}</p>
+            {kind === 'GYM' && Number(live.free_yoga_classes) > 0 && <p className="mt-3 text-sm">{Number(live.free_yoga_classes)} free yoga {Number(live.free_yoga_classes) === 1 ? 'class' : 'classes'}{live.carry_over_yoga ? ', unused ones carry over' : ''}</p>}
+            {live.description && <p className="mt-3 text-base leading-relaxed text-[var(--text-muted)]">{live.description}</p>}
+          </div>
+        </PreviewCard>
+      }
+    >
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 lg:max-w-xl" noValidate>
       <div className="flex flex-col gap-2">
         <p id="kind-l" className="text-sm text-muted-foreground">Plan for</p>
@@ -66,6 +90,7 @@ function PlanForm({ id, initial }: { id?: string; initial: Values }) {
       {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save the plan. Try again.</p>}
       <button type="submit" disabled={save.isPending} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : id ? 'Save changes' : 'Create plan'}</button>
     </form>
+    </PreviewLayout>
   )
 }
 

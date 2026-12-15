@@ -4,13 +4,15 @@ import { SkeletonCard } from '@/components/shared/Skeleton'
 import { UnderConstruction } from '@/components/shared/UnderConstruction'
 import { equipmentImageUrl } from '@/features/public/api'
 import { useEffect, useMemo, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { useNavigate, useParams } from 'react-router'
 import { z } from 'zod'
 import { CheckField, Field, primaryBtn, SelectField, TextAreaField } from '@/components/shared/Field'
 import { useEquipmentItem, useSaveEquipment } from './api'
 import { uploadEquipmentImage } from './media-api'
 import { Spinner } from '@/components/ui/spinner'
+import { PreviewLayout } from '@/components/shared/PreviewLayout'
+import { EquipmentPreview } from './EquipmentPreview'
 
 const STATUSES = { AVAILABLE: 'Available', MAINTENANCE: 'Under maintenance', RETIRED: 'Retired' } as const
 
@@ -66,7 +68,8 @@ function PhotoPicker({ current, file, onPick, onClear }: { current: string | nul
 function EquipmentForm({ id, initial, imagePath }: { id?: string; initial: Values; imagePath: string | null }) {
   const navigate = useNavigate()
   const save = useSaveEquipment(id)
-  const { register, handleSubmit, formState } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: initial })
+  const { register, handleSubmit, formState, control } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: initial })
+  const live = useWatch({ control })
   const [file, setFile] = useState<File | null>(null)
   const [keepPath, setKeepPath] = useState(imagePath)
   const [uploading, setUploading] = useState(false)
@@ -92,8 +95,14 @@ function EquipmentForm({ id, initial, imagePath }: { id?: string; initial: Value
     )
   }
   const busy = uploading || save.isPending
+  const picked = useMemo(() => (file ? URL.createObjectURL(file) : null), [file])
+  useEffect(() => () => void (picked && URL.revokeObjectURL(picked)), [picked])
 
   return (
+    <PreviewLayout
+      label="Preview of this equipment"
+      preview={<EquipmentPreview image={picked ?? equipmentImageUrl(keepPath)} name={live.name ?? ''} status={live.status ?? 'AVAILABLE'} category={live.category} brand={live.brand} model={live.model} description={live.public_description} isPublic={live.is_public ?? true} />}
+    >
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 lg:max-w-xl" noValidate>
       <PhotoPicker
         current={equipmentImageUrl(keepPath)}
@@ -126,6 +135,7 @@ function EquipmentForm({ id, initial, imagePath }: { id?: string; initial: Value
       {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save. Try again.</p>}
       <button type="submit" disabled={busy} className={primaryBtn}>{uploading ? <><Spinner />Uploading photo…</> : save.isPending ? 'Saving…' : id ? 'Save changes' : 'Add equipment'}</button>
     </form>
+    </PreviewLayout>
   )
 }
 

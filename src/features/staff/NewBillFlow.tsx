@@ -1,15 +1,14 @@
-import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Eye } from '@phosphor-icons/react'
+import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Avatar, CompactRow, ListCard, RowTag, rowActionPrimary } from '@/components/shared/ListCard'
 import { SearchField } from '@/components/shared/SearchField'
 import { Sheet } from '@/components/shared/Sheet'
 import { shortDate } from '@/lib/short'
-import { supabase } from '@/lib/supabase/client'
 import { sendBill } from './bill-share'
 import { fetchBill } from './billing-api'
-import { useMemberDirectory } from './members-api'
+import { classLabel, useMemberDirectory, type DirectoryRow } from './members-api'
 import { BillPreview } from './BillPreview'
 import { InvoiceForm, type BillDraft } from './InvoiceForm'
 
@@ -17,18 +16,20 @@ type Hit = {
   user_id: string; full_name: string; phone: string; sub_plan: string; sub_end: string; sub_status: string
 }
 
-function useMemberHits(q: string) {
-  const text = q.trim()
-  return useQuery({
-    queryKey: ['staff', 'member-search', text],
-    enabled: text.length >= 2,
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc('staff_member_search', { p_query: text })
-      if (error) throw error
-      return data as Hit[]
-    },
-  })
+type TabId = 'all' | 'active' | 'ending' | 'expired' | 'inactive'
+const TABS: { id: TabId; label: string }[] = [
+  { id: 'all', label: 'All' }, { id: 'active', label: 'Active' }, { id: 'ending', label: 'Ending soon' }, { id: 'expired', label: 'Expired' }, { id: 'inactive', label: 'Inactive' },
+]
+const daysLeft = (m: DirectoryRow) => {
+  if (!m.sub_end) return null
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+  return Math.round((Date.parse(m.sub_end.slice(0, 10)) - Date.parse(today)) / 86_400_000)
 }
+const inTab = (m: DirectoryRow, t: TabId) =>
+  t === 'all' ? true
+  : t === 'ending' ? m.member_class === 'ACTIVE' && (daysLeft(m) ?? 99) >= 0 && (daysLeft(m) ?? 99) <= 15
+  : m.member_class === t.toUpperCase()
+const toHit = (m: DirectoryRow): Hit => ({ user_id: m.user_id, full_name: m.full_name ?? m.email ?? 'Member', phone: m.phone ?? '', sub_plan: m.sub_plan ?? '', sub_end: m.sub_end ?? '', sub_status: m.sub_status ?? '' })
 
 const STATUS_TONE: Record<string, 'good' | 'warn' | 'bad' | 'neutral'> = { ACTIVE: 'good', FROZEN: 'warn', EXPIRED: 'bad' }
 const STATUS_LABEL: Record<string, string> = { ACTIVE: 'Active', FROZEN: 'Frozen', EXPIRED: 'Expired', CANCELLED: 'Cancelled' }
@@ -41,11 +42,13 @@ export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onCl
   const [renewing, setRenewing] = useState(true)
   const [draft, setDraft] = useState<BillDraft | null>(null)
   const [preview, setPreview] = useState(false)
-  const hits = useMemberHits(q)
 
   const pick = (h: Hit) => { setPicked(h); setRenewing(!!h.sub_plan) }
   // Opened from a member's own page: that member is already chosen.
   const directory = useMemberDirectory()
+  const [tab, setTab] = useState<TabId>('all')
+  const text = q.trim().toLowerCase()
+  const shown = (directory.data ?? []).filter((m) => inTab(m, tab) && (!text || `${m.full_name ?? ''} ${m.phone ?? ''} ${m.email ?? ''}`.toLowerCase().includes(text)))
   useEffect(() => {
     if (!memberId || picked) return
     const m = directory.data?.find((x) => x.user_id === memberId)
@@ -58,24 +61,26 @@ export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onCl
       {!picked ? (
         <>
           <SearchField value={q} onChange={setQ} label="Search member" placeholder="Search member by name or phone" className="mb-3" />
-          {q.trim().length < 2 ? (
-            <p className="text-sm text-muted-foreground">Type two letters of a name or phone number.</p>
-          ) : hits.isPending ? (
-            <p className="text-sm text-muted-foreground">Searching…</p>
-          ) : (hits.data ?? []).length === 0 ? (
-            <p className="text-sm text-muted-foreground">No member matches that.</p>
+          <div className="mb-3 overflow-x-auto">
+            <FilterTabs label="Show members" value={tab} onChange={setTab} tabs={TABS.map((t) => ({ id: t.id, label: t.label, count: (directory.data ?? []).filter((m) => inTab(m, t.id)).length }))} />
+          </div>
+          {directory.isPending ? (
+            <p className="text-sm text-muted-foreground">Loading members…</p>
           ) : (
-            <ListCard>
-              {(hits.data ?? []).map((h) => (
-                <CompactRow
-                  key={h.user_id}
-                  avatar={<Avatar name={h.full_name} />}
-                  title={h.full_name}
-                  tag={h.sub_plan ? <RowTag tone={STATUS_TONE[h.sub_status] ?? 'neutral'}>{STATUS_LABEL[h.sub_status] ?? h.sub_status}</RowTag> : <RowTag tone="neutral">No plan yet</RowTag>}
-                  meta={[h.phone, h.sub_plan ? `${h.sub_plan} · ends ${shortDate(h.sub_end)}` : null].filter(Boolean).join(' · ')}
-                  action={<button type="button" onClick={() => pick(h)} aria-label={`Bill ${h.full_name}`} className={rowActionPrimary}>Bill</button>}
-                />
-              ))}
+            <ListCard empty={shown.length === 0 ? 'No member matches that' : undefined}>
+              {shown.map((m) => {
+                const left = daysLeft(m)
+                return (
+                  <CompactRow
+                    key={m.user_id}
+                    avatar={<Avatar name={m.full_name} />}
+                    title={m.full_name ?? m.email ?? 'Member'}
+                    tag={<RowTag tone={m.member_class === 'ACTIVE' ? (left !== null && left <= 15 ? 'warn' : 'good') : m.member_class === 'INACTIVE' ? 'neutral' : 'bad'}>{m.member_class === 'ACTIVE' && left !== null && left <= 15 ? (left <= 0 ? 'Ends today' : `Ends in ${left}d`) : classLabel(m)}</RowTag>}
+                    meta={[m.phone, m.sub_plan ? `${m.sub_plan} · ends ${shortDate(m.sub_end)}` : 'No plan yet'].filter(Boolean).join(' · ')}
+                    action={<button type="button" onClick={() => pick(toHit(m))} aria-label={`Bill ${m.full_name ?? 'member'}`} className={rowActionPrimary}>Bill</button>}
+                  />
+                )
+              })}
             </ListCard>
           )}
         </>

@@ -77,26 +77,39 @@ function SortHead({ label, sorted, onClick, right }: { label: string; sorted: fa
 const iconBtn = 'grid size-11 shrink-0 place-items-center rounded-full text-foreground transition-colors hover:bg-foreground/10 aria-pressed:bg-foreground/15'
 
 /** One bill opened in its own window: the bill as it was sent. What can be done with it is a row of icons at the top right
- *  (record payment, print, open member; for the owner also edit, void, reopen). */
+ *  (for the owner: edit, void, reopen); sending, printing and recording a payment are labelled buttons under the bill. */
 function BillWindow({ b, owner, base, onClose }: { b: Row; owner: boolean; base: string; onClose: () => void }) {
   const navigate = useNavigate()
   const [mode, setMode] = useState<BillMode | null>(null)
   const act = (m: BillMode, label: string, icon: ReactNode, danger = false) => (
     <button key={m} type="button" title={label} aria-label={label} aria-pressed={mode === m} onClick={() => setMode(mode === m ? null : m)} className={`${iconBtn} ${danger ? '!text-[var(--danger)]' : ''}`}>{icon}</button>
   )
+  // Top right: only what changes the bill itself (owner). Everything else is a labelled button under the bill.
   const actions = (
     <>
-      <BillActions b={b} />
-      <span aria-hidden="true" className="mx-1 h-6 w-px bg-border" />
-      {b.status === 'DUE' && act('pay', 'Record payment', <CurrencyInr size={22} aria-hidden="true" />)}
       {owner && b.status === 'DUE' && act('edit', 'Edit pay-by date and note', <PencilSimple size={22} aria-hidden="true" />)}
       {owner && b.status === 'DUE' && Number(b.amount_paid) === 0 && act('void', 'Void bill', <Prohibit size={22} aria-hidden="true" />, true)}
       {owner && b.status === 'VOID' && act('reopen', 'Reopen bill', <ArrowCounterClockwise size={22} aria-hidden="true" />)}
-      <button type="button" title="Print" aria-label="Print" onClick={() => navigate(`${base}/invoices/${b.id}/print`)} className={iconBtn}><Printer size={22} aria-hidden="true" /></button>
     </>
   )
+  const pill = 'inline-flex h-11 items-center justify-center gap-2 rounded-full border px-4 text-sm font-semibold'
+  const footer = (
+    <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:justify-end">
+      <button type="button" onClick={() => (normalizeIndianPhone(b.phone) ? void sendBill(b) : toast({ tone: 'info', title: 'No phone number saved', body: `Add a number to ${b.name}'s details to send on WhatsApp.` }))} className={pill}>
+        <WhatsappLogo size={20} weight="fill" aria-hidden="true" />WhatsApp
+      </button>
+      <button type="button" onClick={() => void downloadBill(b)} className={pill}><DownloadSimple size={20} aria-hidden="true" />Download</button>
+      <button type="button" onClick={() => void shareBill(b, b.email)} className={pill}><PaperPlaneTilt size={20} aria-hidden="true" />Send</button>
+      <button type="button" onClick={() => navigate(`${base}/invoices/${b.id}/print`)} className={pill}><Printer size={20} aria-hidden="true" />Print</button>
+      {b.status === 'DUE' && (
+        <button type="button" aria-pressed={mode === 'pay'} onClick={() => setMode(mode === 'pay' ? null : 'pay')} className="col-span-2 inline-flex h-11 items-center justify-center gap-2 rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground sm:order-last">
+          <CurrencyInr size={20} aria-hidden="true" />Record payment
+        </button>
+      )}
+    </div>
+  )
   return (
-    <Sheet open onClose={onClose} title={`Bill ${b.invoice_number}`} size="lg" actions={actions}>
+    <Sheet open onClose={onClose} title={`Bill ${b.invoice_number}`} size="lg" actions={actions} footer={footer}>
       <div className="flex flex-col gap-3">
         <BillPreview bill={b} />
         {b.status === 'VOID' && b.void_reason && <p className="text-sm text-muted-foreground">Voided: {b.void_reason}</p>}
