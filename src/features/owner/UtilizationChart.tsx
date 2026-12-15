@@ -30,7 +30,7 @@ export function BusyHoursTile({ className = '' }: { className?: string }) {
   const top = step * 3
 
   return (
-    <section data-still className={`${TILE} relative ${className}`}>
+    <section data-still className={`${TILE} relative lg:px-6 lg:py-[22px] ${className}`}>
       <Link to="/owner/attendance" aria-label="Busy hours. Open attendance" className="absolute inset-0 z-10 rounded-[var(--radius-lg)]" />
       <div className="flex items-center justify-between gap-3">
         <h2 className={TILE_LABEL}>Busy hours</h2>
