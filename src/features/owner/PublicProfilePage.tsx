@@ -1,9 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { SkeletonCard } from '@/components/shared/Skeleton'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 import { Field, primaryBtn, TextAreaField } from '@/components/shared/Field'
 import { TILE_LABEL } from '@/components/shared/StatTile'
+import { PreviewCard, PreviewLayout } from '@/components/shared/PreviewLayout'
 import { gymLogoUrl, useGymProfile } from '@/features/public/api'
 import { usePublicProfileEdit, useSavePublicProfile } from './api'
 import { useRemoveGymLogo, useUploadGymLogo } from './media-api'
@@ -29,8 +30,11 @@ const box = 'flex flex-col gap-4 rounded-[var(--radius-lg)] border bg-card p-4 l
 
 function ProfileForm({ initial }: { initial: Values }) {
   const save = useSavePublicProfile()
-  const { register, handleSubmit, formState } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: initial })
+  const { register, handleSubmit, formState, control } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: initial })
   const e = formState.errors
+  const live = useWatch({ control })
+  const { data: gym } = useGymProfile()
+  const logo = gymLogoUrl(gym)
 
   const onSubmit = (v: Values) =>
     save.mutate({
@@ -45,8 +49,31 @@ function ProfileForm({ initial }: { initial: Values }) {
       website_url: nz(v.website_url),
     })
 
+  const place = [live.address, live.city, live.state, live.postal_code].map((x) => x?.trim()).filter(Boolean).join(', ')
+  const preview = (
+    <PreviewCard>
+      <div className="flex items-center gap-4 border-b p-5">
+        <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-black text-white ring-2 ring-[var(--success)]">
+          {logo ? <img src={logo} alt="" className="size-full object-cover" /> : <span className="font-heading text-2xl font-black">{(live.gym_name || 'G').charAt(0)}</span>}
+        </span>
+        <p className="min-w-0 break-words text-2xl font-black leading-tight">{live.gym_name?.trim() || 'Your gym'}</p>
+      </div>
+      <div className="flex flex-col gap-4 p-5 text-sm">
+        <p className={live.description?.trim() ? 'whitespace-pre-line' : 'text-muted-foreground'}>{live.description?.trim() || 'What you write about the gym shows here.'}</p>
+        <dl className="grid gap-3">
+          {place && <div><dt className="text-muted-foreground">Address</dt><dd className="font-semibold">{place}</dd></div>}
+          {live.public_phone?.trim() && <div><dt className="text-muted-foreground">Phone</dt><dd className="font-semibold tabular-nums">{live.public_phone}</dd></div>}
+          {live.public_email?.trim() && <div><dt className="text-muted-foreground">Email</dt><dd className="break-all font-semibold">{live.public_email}</dd></div>}
+          {live.website_url?.trim() && <div><dt className="text-muted-foreground">Website</dt><dd className="break-all font-semibold">{live.website_url}</dd></div>}
+        </dl>
+      </div>
+    </PreviewCard>
+  )
+
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="grid gap-[var(--tile-gap)] lg:grid-cols-2 lg:items-start [&>*]:min-w-0" noValidate>
+    <PreviewLayout label="Preview of the public profile" preview={preview}>
+    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 lg:max-w-xl [&>*]:min-w-0" noValidate>
+      <LogoSection />
       <section className={box}>
       <h2 className={TILE_LABEL}>The gym</h2>
       <Field label="Gym name" error={e.gym_name?.message} {...register('gym_name')} />
@@ -69,12 +96,13 @@ function ProfileForm({ initial }: { initial: Values }) {
       </div>
       <Field label="Website (optional)" type="url" inputMode="url" error={e.website_url?.message} {...register('website_url')} />
       </section>
-      <div className="flex flex-col gap-3 lg:col-span-2">
+      <div className="flex flex-col gap-3">
       {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save. Try again.</p>}
       {save.isSuccess && <p role="status" className="text-sm font-semibold text-[var(--success)]">Saved</p>}
       <button type="submit" disabled={save.isPending} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : 'Save changes'}</button>
       </div>
     </form>
+    </PreviewLayout>
   )
 }
 
@@ -87,15 +115,16 @@ function LogoSection() {
   const busy = upload.isPending || remove.isPending
 
   return (
-    <section className="mb-[var(--tile-gap)] flex flex-col items-center text-center">
-      <span className="rounded-full p-1 ring-2 ring-[var(--success)]">
-        <span className="grid size-24 place-items-center overflow-hidden rounded-full bg-black text-white lg:size-28">
-          {url ? <img src={url} alt="Gym logo" className="size-full object-cover" /> : <span className="font-heading text-4xl font-black">{gym?.gym_name.charAt(0) ?? 'G'}</span>}
-        </span>
+    <section className={`${box} !flex-row flex-wrap items-center`}>
+      <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-black text-white ring-2 ring-[var(--success)]">
+        {url ? <img src={url} alt="Gym logo" className="size-full object-cover" /> : <span className="font-heading text-2xl font-black">{gym?.gym_name.charAt(0) ?? 'G'}</span>}
       </span>
-      <p className="mt-3 max-w-full break-words text-2xl font-black leading-tight lg:text-3xl">{gym?.gym_name}</p>
-      <div className="mt-3 flex flex-wrap justify-center gap-2">
-        <label className={`inline-flex h-12 cursor-pointer items-center gap-2 rounded-full bg-white px-5 text-sm font-bold text-black hover:bg-[var(--success)] ${busy ? 'pointer-events-none opacity-60' : ''}`}>
+      <div className="min-w-0 flex-1">
+        <h2 className={TILE_LABEL}>Logo</h2>
+        <p className="text-sm text-muted-foreground">Shown in the side menu and on the public page.</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <label className={`inline-flex h-12 cursor-pointer items-center gap-2 rounded-full border px-5 text-sm font-semibold hover:bg-foreground/10 ${busy ? 'pointer-events-none opacity-60' : ''}`}>
           {upload.isPending ? <><Spinner />Uploading…</> : url ? 'Change logo' : 'Add logo'}
           <input
             type="file"
@@ -110,12 +139,12 @@ function LogoSection() {
           />
         </label>
         {url && (
-          <button type="button" disabled={busy} onClick={() => remove.mutate()} className="h-12 rounded-full px-5 text-sm font-bold text-[var(--danger)] hover:bg-[var(--danger)]/10">
+          <button type="button" disabled={busy} onClick={() => remove.mutate()} className="h-12 rounded-full px-5 text-sm font-semibold text-[var(--danger)] hover:bg-[var(--danger)]/10">
             Remove
           </button>
         )}
       </div>
-      {(upload.isError || remove.isError) && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">Couldn't save the logo. Try again.</p>}
+      {(upload.isError || remove.isError) && <p role="alert" className="basis-full text-sm text-[var(--danger)]">Couldn't save the logo. Try again.</p>}
     </section>
   )
 }
@@ -142,10 +171,7 @@ export default function PublicProfilePage() {
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Public profile</h1>
-      <div className="lg:max-w-5xl">
-        <LogoSection />
-        <ProfileForm initial={initial} />
-      </div>
+      <ProfileForm initial={initial} />
     </>
   )
 }

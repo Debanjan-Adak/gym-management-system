@@ -1,9 +1,11 @@
 import { useState } from 'react'
-import { CaretLeft, CaretRight, Check } from '@phosphor-icons/react'
-import { CheckField, Field, primaryBtn, buttonRow } from '@/components/shared/Field'
+import { Check } from '@phosphor-icons/react'
+import { CheckField, Field, primaryBtn } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
 import { CompactRow, ListCard } from '@/components/shared/ListCard'
-import { OpensHere } from '@/components/shared/OpensHere'
+import { DateNav } from '@/components/shared/DateNav'
+import { PreviewLayout } from '@/components/shared/PreviewLayout'
+import { Sheet } from '@/components/shared/Sheet'
 import { shortDate } from '@/lib/short'
 import { actionError } from '../staff/staff-api'
 import { useClosureActions, useClosures } from './closures-api'
@@ -82,19 +84,36 @@ export default function ClosuresPage() {
   const toggleSeveral = (on: boolean) => { setSeveral(on); if (!on && chosen.length > 1) clear() }
   const heading = sorted.length === 1 ? dayFmt.format(utc(sorted[0])) : `${sorted.length} days chosen`
 
+  const closedList = (
+          <ListCard title={`Closed in ${monthFmt.format(new Date(Date.UTC(ym.y, ym.m, 1)))}`} empty={closed.size === 0 ? 'No closed days' : undefined}>
+            {[...closed.entries()].map(([d, r]) => (
+              <CompactRow
+                key={d}
+                title={`${new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'UTC' })} ${shortDate(d)}`}
+                meta={r ?? undefined}
+                value={<button type="button" onClick={() => { setSeveral(false); setChosen([d]); setReason(r ?? '') }} className="-my-2 min-h-11 rounded-full px-3 text-sm font-semibold underline underline-offset-4 hover:bg-foreground/10">Change</button>}
+              />
+            ))}
+          </ListCard>
+  )
+
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Holidays and closed days</h1>
       <WeeklyClosed />
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+      <PreviewLayout label="Closed days this month" preview={closedList}>
         <section aria-labelledby="month-title" className="rounded-[var(--radius-lg)] border bg-card p-3 sm:p-4 lg:p-5">
           <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <div className="flex items-center gap-1">
-              <button type="button" aria-label="Previous month" onClick={() => move(-1)} className="grid size-11 place-items-center rounded-full hover:bg-foreground/10"><CaretLeft size={20} aria-hidden="true" /></button>
-              <h2 id="month-title" aria-live="polite" className="min-w-40 text-center text-xl font-extrabold tabular-nums">{monthFmt.format(new Date(Date.UTC(ym.y, ym.m, 1)))}</h2>
-              <button type="button" aria-label="Next month" onClick={() => move(1)} className="grid size-11 place-items-center rounded-full hover:bg-foreground/10"><CaretRight size={20} aria-hidden="true" /></button>
-            </div>
+            <h2 id="month-title" className="sr-only">{monthFmt.format(new Date(Date.UTC(ym.y, ym.m, 1)))}</h2>
+            <DateNav
+              unit="month"
+              label={monthFmt.format(new Date(Date.UTC(ym.y, ym.m, 1)))}
+              onPrev={() => move(-1)}
+              onNext={() => move(1)}
+              className="!ml-0"
+              pick={{ value: iso(ym.y, ym.m, 1), onPick: (d) => { clear(); setYm({ y: Number(d.slice(0, 4)), m: Number(d.slice(5, 7)) - 1 }) } }}
+            />
             <div className="ml-auto"><CheckField label="Select several days" checked={several} onChange={(e) => toggleSeveral(e.target.checked)} /></div>
           </div>
 
@@ -141,54 +160,33 @@ export default function ClosuresPage() {
             <li className="inline-flex items-center gap-2"><span aria-hidden="true" className="size-4 rounded-[5px] border border-dashed border-[var(--border)]" />Closed every week</li>
             <li className="inline-flex items-center gap-2"><span aria-hidden="true" className="size-4 rounded-[5px] ring-2 ring-accent" />Chosen</li>
           </ul>
+          <p className="mt-3 text-sm text-muted-foreground">{several ? 'Tap the days to close, then save them together.' : 'Tap a day to close it or open it again.'}</p>
           {closures.isError && <p role="alert" className="mt-3 text-sm">Couldn&apos;t load closed days. <button onClick={() => closures.refetch()} className="underline">Try again</button></p>}
         </section>
 
-        <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-6">
-          {sorted.length > 0 ? (
-            <OpensHere><section aria-label="Chosen days" className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
-              <div className="flex items-start justify-between gap-3">
-                <h2 className="text-lg font-extrabold">{heading}</h2>
-                <button type="button" onClick={clear} className="-mr-2 -mt-1 min-h-11 rounded-full px-3 text-sm font-semibold text-muted-foreground hover:bg-foreground/10">Clear</button>
-              </div>
-              <p className="mb-3 text-sm text-muted-foreground">
-                {sorted.length > 1
-                  ? `${sorted.map((d) => Number(d.slice(8))).join(', ')} · ${closedIn.length ? `${closedIn.length} already closed` : 'all open now'}`
-                  : closed.has(sorted[0]) ? 'Closed on this day.' : 'Open on this day.'}
-              </p>
-              <div className="mb-3">
-                <Field label="Reason (optional)" name="closure-reason" placeholder="For example Diwali" maxLength={120} value={reason} onChange={(e) => setReason(e.target.value)} />
-              </div>
-              <div className={buttonRow}>
-                <button type="button" disabled={mark.isPending} onClick={() => mark.mutate({ dates: sorted, reason }, { onSuccess: clear })} className={primaryBtn}>
-                  {mark.isPending ? <><Spinner />Saving…</> : closedIn.length === sorted.length ? 'Save reason' : sorted.length > 1 ? `Close ${sorted.length} days` : 'Mark closed'}
-                </button>
-                {closedIn.length > 0 && (
-                  <button type="button" disabled={unmark.isPending} onClick={() => unmark.mutate(closedIn, { onSuccess: clear })} className="h-12 rounded-full border px-6 text-base font-medium hover:bg-foreground/10">
-                    {closedIn.length > 1 ? `Open ${closedIn.length} days again` : 'Open again'}
-                  </button>
-                )}
-              </div>
-              {err && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">{actionError(err, "Couldn't save. Try again.")}</p>}
-            </section></OpensHere>
-          ) : (
-            <p className="rounded-[var(--radius-lg)] border border-dashed p-4 text-sm text-muted-foreground">
-              {several ? 'Tap the days to close, then save them together.' : 'Tap a day to close it or open it again.'}
-            </p>
-          )}
+      </PreviewLayout>
 
-          <ListCard title={`Closed in ${monthFmt.format(new Date(Date.UTC(ym.y, ym.m, 1)))}`} empty={closed.size === 0 ? 'No closed days' : undefined}>
-            {[...closed.entries()].map(([d, r]) => (
-              <CompactRow
-                key={d}
-                title={`${new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'UTC' })} ${shortDate(d)}`}
-                meta={r ?? undefined}
-                value={<button type="button" onClick={() => { setSeveral(false); setChosen([d]); setReason(r ?? '') }} className="-my-2 min-h-11 rounded-full px-3 text-sm font-semibold underline underline-offset-4 hover:bg-foreground/10">Change</button>}
-              />
-            ))}
-          </ListCard>
-        </div>
-      </div>
+      <Sheet open={sorted.length > 0} onClose={clear} title={heading}>
+        <section aria-label="Chosen days" className="flex flex-col gap-4">
+          <p className="text-sm text-muted-foreground">
+            {sorted.length > 1
+              ? `${sorted.map((d) => Number(d.slice(8))).join(', ')} · ${closedIn.length ? `${closedIn.length} already closed` : 'all open now'}`
+              : closed.has(sorted[0]) ? 'Closed on this day.' : 'Open on this day.'}
+          </p>
+          <Field label="Reason (optional)" name="closure-reason" placeholder="For example Diwali" maxLength={120} value={reason} onChange={(e) => setReason(e.target.value)} />
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" disabled={mark.isPending} onClick={() => mark.mutate({ dates: sorted, reason }, { onSuccess: clear })} className={primaryBtn}>
+              {mark.isPending ? <><Spinner />Saving…</> : closedIn.length === sorted.length ? 'Save reason' : sorted.length > 1 ? `Close ${sorted.length} days` : 'Mark closed'}
+            </button>
+            {closedIn.length > 0 && (
+              <button type="button" disabled={unmark.isPending} onClick={() => unmark.mutate(closedIn, { onSuccess: clear })} className="h-12 rounded-full border px-6 text-base font-medium hover:bg-foreground/10 disabled:opacity-50">
+                {closedIn.length > 1 ? `Open ${closedIn.length} days again` : 'Open again'}
+              </button>
+            )}
+          </div>
+          {err && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(err, "Couldn't save. Try again.")}</p>}
+        </section>
+      </Sheet>
     </>
   )
 }
