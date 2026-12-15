@@ -11,7 +11,7 @@ export function SectionTabs({ sections }: { sections: Section[] }) {
   if (!section) return null
   return (
     <nav aria-label={section.title} className="-mx-4 mb-4 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:px-0">
-      <div className="flex w-max gap-1">
+      <div className="flex w-max gap-1 max-lg:mx-auto">
         {section.items.map((i) => (
           <NavLink
             key={i.to}

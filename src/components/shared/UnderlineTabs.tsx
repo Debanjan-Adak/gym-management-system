@@ -13,7 +13,7 @@ export function UnderlineTabs<T extends string>({
             role="tab"
             aria-selected={on}
             onClick={() => onChange(t.id)}
-            className={`-mb-px flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap border-b-[3px] px-3 text-sm transition-colors ${on ? 'border-accent font-semibold text-foreground' : 'border-transparent font-medium text-muted-foreground hover:text-foreground'}`}
+            className={`-mb-px flex max-lg:first:ml-auto max-lg:last:mr-auto h-11 shrink-0 items-center gap-1.5 whitespace-nowrap border-b-[3px] px-3 text-sm transition-colors ${on ? 'border-accent font-semibold text-foreground' : 'border-transparent font-medium text-muted-foreground hover:text-foreground'}`}
           >
             {t.label}
             {t.count !== undefined && <span className="tabular-nums">{t.count}</span>}
