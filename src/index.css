@@ -114,6 +114,12 @@
   button:not(:disabled):active {
     transform: scale(0.97);
   }
+  /* Links and tabs that look like buttons answer the pointer the same way. */
+  a.rounded-full:not(.tile), [role='tab'], summary { transition: background-color var(--dur) var(--ease), filter var(--dur) var(--ease), transform var(--dur) var(--ease); }
+  @media (hover: hover) {
+    a.rounded-full:not(.tile):hover, [role='tab']:not([aria-selected='true']):hover, summary:hover { filter: brightness(1.12); background-color: color-mix(in srgb, var(--text) 8%, transparent); }
+  }
+  a.rounded-full:not(.tile):active, [role='tab']:active { transform: scale(0.97); }
   @media (prefers-reduced-motion: reduce) {
     button:not(:disabled):active { transform: none; }
   }

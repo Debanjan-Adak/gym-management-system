@@ -19,10 +19,11 @@ const json = (data: unknown, status = 200) => Response.json(data, { status, head
 
 const SYSTEM = `You split a meal description into foods. Reply with ONLY a JSON array, no other text.
 Each item: {"name": "<common English food name, singular, no brand>", "grams": <number>}.
-Use typical cooked weights when the person gives a count or a bowl: 1 roti or chapati 40, 1 paratha 80, 1 cup cooked rice 150, 1 bowl dal 200, 1 bowl sabzi 150, 1 egg 50, 1 banana 120, 1 apple 150, 1 glass milk 250, 1 idli 40, 1 dosa 100, 1 slice bread 30, 1 tbsp ghee 14, 1 scoop whey 30. If they give grams, use them. At most 10 items.`;
+Use typical cooked weights when the person gives a count or a bowl: 1 roti or chapati 40, 1 paratha 80, 1 cup cooked rice 150, 1 bowl dal 200, 1 bowl sabzi 150, 1 egg 50, 1 banana 120, 1 apple 150, 1 glass milk 250, 1 idli 40, 1 dosa 100, 1 slice bread 30, 1 tbsp ghee 14, 1 tsp sugar 4, 1 tbsp 15, 1 tsp 5, 1 cup 240, 1 scoop whey 30. If they give grams, use them. At most 10 items.`;
 
-type Food = { id: string; name: string; kcal: number; protein_g: number; carbs_g: number; fat_g: number };
-const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 2);
+type Food = { id: string; name: string; aliases?: string[]; kcal: number; protein_g: number; carbs_g: number; fat_g: number };
+const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 2)
+  .map((w) => (w.length > 3 && /s$/.test(w) && !/ss$/.test(w) ? w.replace(/(ie)?s$/, (m) => (m === "ies" ? "y" : "")) : w));
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -54,6 +55,11 @@ Deno.serve(async (req) => {
     const match = raw.match(/\[[\s\S]*\]/);
     let asked: { name: string; grams: number }[] = [];
     try { asked = JSON.parse(match?.[0] ?? "[]"); } catch { asked = []; }
+    // The model sometimes returns nothing useful: fall back to splitting the sentence on commas and "and".
+    if (!Array.isArray(asked) || asked.length === 0) {
+      asked = text.split(/,|\band\b|\+/i).map((p) => p.trim()).filter(Boolean).slice(0, 10)
+        .map((p) => ({ name: p.replace(/^\d+(\.\d+)?\s*(x|pcs?|pieces?)?\s*/i, "") || p, grams: 100 }));
+    }
     asked = asked
       .filter((a) => a && typeof a.name === "string" && Number(a.grams) > 0)
       .slice(0, 10)
@@ -63,10 +69,10 @@ Deno.serve(async (req) => {
     for (const a of asked) {
       const ws = words(a.name);
       if (ws.length === 0) { items.push({ asked: a.name, grams: a.grams, food: null, alternatives: [] }); continue; }
-      const { data } = await db.from("foods").select("id, name, kcal, protein_g, carbs_g, fat_g").eq("is_active", true)
-        .or(ws.map((w) => `name.ilike.%${w.replace(/[%,()]/g, "")}%`).join(",")).limit(40);
+      const { data } = await db.from("foods").select("id, name, aliases, kcal, protein_g, carbs_g, fat_g").eq("is_active", true)
+        .or(ws.map((w) => { const c = w.replace(/[%,()]/g, ""); return `name.ilike.%${c}%,aliases.cs.{${c}}`; }).join(",")).limit(40);
       const scored = ((data ?? []) as Food[])
-        .map((f) => { const n = f.name.toLowerCase(); return { f, s: ws.filter((w) => n.includes(w)).length * 100 - n.length }; })
+        .map((f) => { const n = `${f.name} ${(f.aliases ?? []).join(" ")}`.toLowerCase(); return { f, s: ws.filter((w) => n.includes(w)).length * 100 - f.name.length }; })
         .sort((x, y) => y.s - x.s);
       const top = scored.slice(0, 4).map((x) => x.f);
       items.push({ asked: a.name, grams: a.grams, food: top[0] ?? null, alternatives: top.slice(1) });
