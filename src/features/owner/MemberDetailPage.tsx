@@ -24,9 +24,9 @@ type Tab = (typeof TABS)[number]['id']
 
 /** One member, split into tabs (kept in the URL) so the phone page is one screen of one topic at a time:
  *  Profile (details, groups, plan, trainer), Health (the health form), Money (bills, payments), Visits (how often, which days, the week). */
-export default function MemberDetailPage() {
+export default function MemberDetailPage({ desk = false }: { desk?: boolean }) {
   const { id } = useParams()
-  const directory = useMemberDirectory(true)
+  const directory = useMemberDirectory(!desk)
   const person = id ? directory.data?.find((m) => m.user_id === id) : undefined
   const thisWeek = mondayOf(todayIst())
   const [vview, setVview] = useState<'chart' | 'days' | 'list'>('chart')
@@ -54,8 +54,8 @@ export default function MemberDetailPage() {
 
   return (
     <>
-      {person ? <MemberHeader member={person} menu={<MemberAdminMenu a={admin} />} /> : <h1 className="mb-4 text-3xl font-black lg:text-4xl">Member</h1>}
-      {person && <MemberAdminPanel a={admin} />}
+      {person ? <MemberHeader member={person} menu={desk ? undefined : <MemberAdminMenu a={admin} />} /> : <h1 className="mb-4 text-3xl font-black lg:text-4xl">Member</h1>}
+      {person && !desk && <MemberAdminPanel a={admin} />}
 
       <div className="sticky top-0 z-10 -mx-4 mb-4 bg-background px-4 py-2 lg:static lg:mx-0 lg:px-0">
         <FilterTabs label="Member sections" tabs={[...TABS]} value={tab} onChange={setTab} />
@@ -65,18 +65,18 @@ export default function MemberDetailPage() {
         <>
           {person && <MemberGroupChips member={person} />}
           <div className="grid gap-4 lg:grid-cols-2 lg:items-start [&>*]:min-w-0">
-            <div>{id && <MembershipPanel memberId={id} plansHref="/owner/plans/new" />}</div>
+            <div>{id && <MembershipPanel memberId={id} plansHref={desk ? undefined : '/owner/plans/new'} />}</div>
             <div>{id && <TrainerPanel memberId={id} />}</div>
           </div>
         </>
       )}
 
-      {tab === 'health' && id && <HealthProfile memberId={id} self={false} canEditTests />}
+      {tab === 'health' && id && <HealthProfile memberId={id} self={false} canEditTests={!desk} />}
 
       {tab === 'money' && id && (
         <div className="grid gap-4 lg:grid-cols-2 lg:items-start [&>*]:min-w-0">
-          <div><InvoicesPanel memberId={id} owner printBase="/owner/invoices" /></div>
-          <div><PaymentsPanel memberId={id} canVerify /></div>
+          <div><InvoicesPanel memberId={id} owner={!desk} printBase={desk ? '/reception/invoices' : '/owner/invoices'} /></div>
+          <div><PaymentsPanel memberId={id} canVerify={!desk} /></div>
         </div>
       )}
 

@@ -3,7 +3,7 @@ import { StatGridSkeleton } from '@/components/shared/Skeleton'
 import { AddMemberButton } from '@/components/shared/AddMemberButton'
 import { ChatText, ClockCountdown, CurrencyInr, QrCode, Megaphone, Plus, Receipt, SignOut, SlidersHorizontal } from '@phosphor-icons/react'
 import { useDeferredValue, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link } from 'react-router'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Dropdown } from '@/components/shared/Dropdown'
 import { primaryBtn } from '@/components/shared/Field'
@@ -15,16 +15,11 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm'
 import { formatDuration } from '@/lib/format'
 import { shortDate, shortTime } from '@/lib/short'
-import { MembershipPanel } from '../staff/MembershipPanel'
-import { PaymentsPanel } from '../staff/PaymentsPanel'
-import { InvoicesPanel } from '../staff/InvoicesPanel'
-import { TrainerPanel } from '../staff/TrainerPanel'
-import { ContactButtons } from '../staff/comms/ContactButtons'
-import { MemberDetailsPanel } from '../staff/MemberDetailsPanel'
 import { QuickTile } from '@/components/shared/QuickTile'
 import { ClipboardText, Users, UserPlus, Wallet } from '@phosphor-icons/react'
-import { classLabel, idLabel, useFingerprintIds, useMemberDirectory } from '../staff/members-api'
+import { idLabel, useFingerprintIds } from '../staff/members-api'
 import { addDays, todayIst } from '../owner/ist'
+import MemberDetailPage from '../owner/MemberDetailPage'
 import { useDesk, useMemberSearch } from './reception-api'
 
 const SUB: Record<string, string> = { ACTIVE: 'Active', FROZEN: 'Frozen', SCHEDULED: 'Starts soon', EXPIRED: 'Expired' }
@@ -193,35 +188,9 @@ export function ReceptionMembersPage() {
 }
 
 /** One member for the front desk: sell or renew, freeze, cancel, payments and refunds. */
+/** The front desk sees the same member page as the owner (profile, health, money, visits), minus the owner-only actions. */
 export function ReceptionMemberPage() {
-  const { id } = useParams()
-  const directory = useMemberDirectory()
-  const me = directory.data?.find((m) => m.user_id === id)
-  const [tab, setTab] = useState<'profile' | 'money'>('profile')
-  return (
-    <>
-      <h1 className="text-4xl font-black">{me?.full_name ?? me?.email ?? 'Member'}</h1>
-      <p className="mb-4 mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-        {me && <RowTag>{classLabel(me)}</RowTag>}
-        {me?.email}
-      </p>
-      {me && <div className="mb-4"><ContactButtons phone={me.phone} /></div>}
-      {/* The member at a glance (same tiles as the owner's page), then one topic at a time. */}
-      <div className="mb-4"><FilterTabs label="Member sections" value={tab} onChange={setTab} tabs={[{ id: 'profile', label: 'Profile' }, { id: 'money', label: 'Money' }]} /></div>
-      {tab === 'profile' && (
-        <div className="grid gap-4 lg:grid-cols-2 lg:items-start [&>*]:min-w-0">
-          <div>{me && <MemberDetailsPanel memberId={me.user_id} details={{ fullName: me.full_name, phone: me.phone, dob: me.date_of_birth, avatarPath: me.avatar_path }} />}</div>
-          <div>{id && <MembershipPanel memberId={id} />}{id && <TrainerPanel memberId={id} />}</div>
-        </div>
-      )}
-      {tab === 'money' && id && (
-        <div className="grid gap-4 lg:grid-cols-2 lg:items-start [&>*]:min-w-0">
-          <div><InvoicesPanel memberId={id} printBase="/reception/invoices" /></div>
-          <div><PaymentsPanel memberId={id} canVerify={false} /></div>
-        </div>
-      )}
-    </>
-  )
+  return <MemberDetailPage desk />
 }
 
 export { ReceptionPaymentsPage } from './ReceptionPayments'
