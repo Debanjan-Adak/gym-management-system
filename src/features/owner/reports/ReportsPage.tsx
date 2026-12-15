@@ -3,6 +3,7 @@ import { ControlsSlot } from './ReportControls'
 import { useSearchParams } from 'react-router'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { CustomReport } from './CustomReport'
+import { OverviewReport } from './OverviewReport'
 import { AdmissionsReport, CollectionReport, DailyReport, RetentionReport, RevenueReport } from './StandardReports'
 
 // The Dues report is built separately. If ./DuesReport.tsx exists it gets a tab; if not, the tab is left out.
@@ -12,9 +13,10 @@ const DuesReport = duesLoader
   ? lazy(() => duesLoader().then((m) => ({ default: (m.DuesReport ?? m.default) as ComponentType })))
   : null
 
-type Report = 'daily' | 'collection' | 'revenue' | 'retention' | 'admissions' | 'dues' | 'custom'
+type Report = 'overview' | 'daily' | 'collection' | 'revenue' | 'retention' | 'admissions' | 'dues' | 'custom'
 
 const TABS: { id: Report; label: string }[] = [
+  { id: 'overview', label: 'Overview' },
   { id: 'daily', label: 'Daily' },
   { id: 'collection', label: 'Collection' },
   { id: 'revenue', label: 'Revenue' },
@@ -27,7 +29,7 @@ const TABS: { id: Report; label: string }[] = [
 export default function ReportsPage() {
   const [params, setParams] = useSearchParams()
   const raw = params.get('report') as Report | null
-  const report: Report = raw && TABS.some((t) => t.id === raw) ? raw : 'daily'
+  const report: Report = raw && TABS.some((t) => t.id === raw) ? raw : 'overview'
   // Changing report clears the other report's range and filters.
   const pick = (r: Report) => setParams({ report: r }, { replace: true })
   const [slot, setSlot] = useState<HTMLDivElement | null>(null)
@@ -42,6 +44,7 @@ export default function ReportsPage() {
         <div ref={setSlot} className="flex flex-wrap items-center gap-3 [&>*]:mb-0" />
       </div>
       <ControlsSlot.Provider value={slot}>
+      {report === 'overview' && <OverviewReport />}
       {report === 'daily' && <DailyReport />}
       {report === 'collection' && <CollectionReport />}
       {report === 'revenue' && <RevenueReport />}
