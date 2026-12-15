@@ -1,7 +1,7 @@
 import { CaretDown, CaretUp, CaretUpDown, WhatsappLogo } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { Avatar, Pager, RowTag, rowActionBtn, usePaged } from '@/components/shared/ListCard'
+import { Avatar, Pager, rowActionBtn, usePaged } from '@/components/shared/ListCard'
 import { shortDate } from '@/lib/short'
 import { classLabel, idLabel, type DirectoryRow } from '../staff/members-api'
 import { formatMinutes } from './ist'
@@ -49,10 +49,10 @@ export function MembersTable({ rows, stats, inside, fingerIds, daysLeft, remind,
     </th>
   )
   return (
-    <div className="hidden overflow-hidden rounded-[var(--radius-lg)] border bg-card lg:block">
+    <div className="hidden lg:block">
       <table className="w-full text-left text-[0.9375rem]">
         <caption className="sr-only">Members</caption>
-        <thead className="bg-secondary text-[0.8125rem] text-muted-foreground">
+        <thead className="text-[0.8125rem] text-muted-foreground">
           <tr>
             <Th k="name">Member</Th><th scope="col" className="px-3 py-3 font-semibold">Phone</th>
             <Th k="plan">Plan</Th><Th k="ends">Ends</Th><Th k="seen">Last visit</Th>
@@ -67,25 +67,27 @@ export function MembersTable({ rows, stats, inside, fingerIds, daysLeft, remind,
             const left = daysLeft(m)
             const wa = left !== null && left <= 7 ? remind(m, left) : null
             const id = idLabel(fingerIds?.get(m.user_id))
+            const dot = inside.has(m.user_id) || cls === 'Active' ? (left !== null && left <= 7 && !inside.has(m.user_id) ? 'bg-[var(--warning,#f5b400)]' : 'bg-[var(--success)]') : cls === 'Expired' || cls === 'Blocked' ? 'bg-[var(--danger)]' : 'bg-muted-foreground'
             return (
-              <tr key={m.user_id} className="border-t border-dashed hover:bg-foreground/5">
-                <td className="py-2.5 pl-4 pr-3">
+              <tr key={m.user_id} className="border-t hover:bg-foreground/5">
+                <td className="py-4 pl-4 pr-3">
                   <Link to={m.user_id} className="flex items-center gap-3">
-                    <Avatar name={name} path={m.avatar_path} />
-                    <span className="min-w-0"><span className="block truncate font-semibold">{name}</span>{id && <span className="block text-xs text-muted-foreground">{id}</span>}</span>
+                    <span className="relative">
+                      <Avatar name={name} path={m.avatar_path} />
+                      <span aria-hidden="true" className={`absolute bottom-0 right-0 size-3 rounded-full border-2 border-background ${dot}`} />
+                    </span>
+                    <span className="min-w-0"><span className="block truncate font-bold">{name}</span><span className="block truncate text-sm text-muted-foreground">{m.email ?? id}</span></span>
                   </Link>
                 </td>
-                <td className="px-3 py-2.5 tabular-nums">{m.phone ? <a href={`tel:${m.phone}`} className="hover:underline">{m.phone}</a> : <span className="text-muted-foreground">Not saved</span>}</td>
-                <td className="px-3 py-2.5">{m.sub_plan ?? <span className="text-muted-foreground">No plan</span>}</td>
-                <td className="px-3 py-2.5 tabular-nums">{m.sub_end ? shortDate(m.sub_end) : '–'}</td>
-                <td className="px-3 py-2.5 text-muted-foreground">{st?.last_visit ? ago(st.last_visit) : 'Not yet'}</td>
-                <td className="px-3 py-2.5 text-right font-semibold tabular-nums">{st?.visits ?? 0}</td>
-                <td className="px-3 py-2.5 text-right tabular-nums">{formatMinutes(st?.total_minutes ?? 0)}</td>
-                <td className="py-2.5 pl-3 pr-4">
+                <td className="px-3 py-4 tabular-nums">{m.phone ? <a href={`tel:${m.phone}`} className="hover:underline">{m.phone}</a> : <span className="text-muted-foreground">Not saved</span>}</td>
+                <td className="px-3 py-4">{m.sub_plan ?? <span className="text-muted-foreground">No plan</span>}</td>
+                <td className="px-3 py-4 tabular-nums">{m.sub_end ? shortDate(m.sub_end) : '–'}</td>
+                <td className="px-3 py-4 text-muted-foreground">{st?.last_visit ? ago(st.last_visit) : 'Not yet'}</td>
+                <td className="px-3 py-4 text-right font-semibold tabular-nums">{st?.visits ?? 0}</td>
+                <td className="px-3 py-4 text-right tabular-nums">{formatMinutes(st?.total_minutes ?? 0)}</td>
+                <td className="py-4 pl-3 pr-4">
                   <span className="flex items-center gap-2">
-                    {inside.has(m.user_id) ? <RowTag tone="good">In gym</RowTag>
-                      : cls === 'Active' ? (left !== null && left <= 7 ? <RowTag tone="warn">Ending in {left}d</RowTag> : <RowTag tone="good">Active</RowTag>)
-                      : <RowTag tone={cls === 'Expired' || cls === 'Blocked' ? 'bad' : cls === 'Frozen' ? 'info' : 'neutral'}>{cls}</RowTag>}
+                    <span className="text-muted-foreground">{inside.has(m.user_id) ? 'In gym' : cls === 'Active' && left !== null && left <= 7 ? `Ending in ${left}d` : cls}</span>
                     {wa && (
                       <a href={wa} target="_blank" rel="noreferrer" aria-label={`Send ${name} a renewal reminder on WhatsApp`} className={rowActionBtn}>
                         <WhatsappLogo size={18} weight="bold" aria-hidden="true" />Remind
