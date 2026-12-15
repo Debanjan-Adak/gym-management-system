@@ -221,7 +221,7 @@ export default function MembersPage() {
           )
           return (
             <>
-            <MembersTable hidden={hiddenCols} rows={sorted} stats={statsById} inside={inside} fingerIds={fingerIds.data} daysLeft={daysLeft} ago={shortAgo} remind={(m, n) => waHref(m.phone, reminder(m, n))} />
+            <MembersTable empty={needle ? 'No one matches that search' : 'No members match this filter'} hidden={hiddenCols} rows={sorted} stats={statsById} inside={inside} fingerIds={fingerIds.data} daysLeft={daysLeft} ago={shortAgo} remind={(m, n) => waHref(m.phone, reminder(m, n))} />
             <div className="lg:hidden"><ListCard empty={sorted.length === 0 ? (needle ? 'No one matches that search' : 'No members match this filter') : undefined}>
               {sorted.map((m) => {
                 const st = s(m.user_id)
@@ -252,7 +252,6 @@ export default function MembersPage() {
                 )
               })}
             </ListCard></div>
-            {sorted.length === 0 && <p className="hidden rounded-[var(--radius-lg)] border bg-card py-10 text-center text-sm text-muted-foreground lg:block">{needle ? 'No one matches that search' : 'No members match this filter'}</p>}
             </>
           )
         }}

@@ -13,8 +13,9 @@ type Key = 'name' | 'plan' | 'ends' | 'seen' | 'visits' | 'time' | 'status'
 type Stat = { visits: number; total_minutes: number; last_visit: string | null }
 
 /** Members as a table on wide screens: a column per fact, a sort button on every header, tags for status. Narrower screens keep the rows. */
-export function MembersTable({ rows, stats, inside, fingerIds, daysLeft, remind, ago, hidden }: {
+export function MembersTable({ rows, stats, inside, fingerIds, daysLeft, remind, ago, hidden, empty = 'No members here' }: {
   hidden?: Set<string>
+  empty?: string
   rows: DirectoryRow[]
   stats: Map<string, Stat>
   inside: Set<string>
@@ -104,7 +105,7 @@ export function MembersTable({ rows, stats, inside, fingerIds, daysLeft, remind,
                 </TableRow>
               )
             })}
-            {sorted.length === 0 && <TableRow><TableCell colSpan={8} className="h-24 text-center text-muted-foreground">No members here</TableCell></TableRow>}
+            {sorted.length === 0 && <TableRow><TableCell colSpan={8} className="h-24 text-center text-muted-foreground">{empty}</TableCell></TableRow>}
           </TableBody>
         </Table>
       </div>
