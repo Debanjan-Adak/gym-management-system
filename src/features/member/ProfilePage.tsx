@@ -1,4 +1,5 @@
 import { CaretDown, Lock, SignOut } from '@phosphor-icons/react'
+import { dangerBtn } from '@/components/shared/Field'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm'
@@ -43,7 +44,7 @@ export default function ProfilePage() {
           </details>
 
           {/* Quiet on purpose: the orange is for the one primary action on a screen, and leaving is not it. */}
-          <button onClick={signOut} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-[var(--danger)] lg:w-fit px-6 text-base font-semibold text-[var(--danger)] transition-colors duration-200 hover:bg-[var(--danger)]/10">
+          <button onClick={signOut} className={dangerBtn}>
             <SignOut size={20} aria-hidden="true" />
             Log out
           </button>

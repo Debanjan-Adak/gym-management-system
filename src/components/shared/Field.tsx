@@ -55,8 +55,16 @@ export function Field({ label, error, id, ref, ...rest }: Props) {
 // Capped at 28rem so on PC a pair stays compact instead of spanning a wide form; each button fills its cell.
 export const buttonRow = 'grid w-full max-w-md grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2 [&>*]:!w-full'
 
+// The reference's buttons: the one main action is a tall, bold, full-width pill on phones (h-14); on PC it keeps its own width.
 export const primaryBtn =
-  'h-12 rounded-full bg-accent px-6 text-base font-semibold text-accent-foreground disabled:opacity-50 lg:w-fit'
+  'h-14 rounded-full bg-accent px-6 text-base font-bold text-accent-foreground disabled:opacity-50 max-lg:w-full lg:h-12 lg:w-fit lg:font-semibold'
+
+/** Leaving or deleting: the reference's Logout, red words on a soft red fill, full width, with its icon. */
+export const dangerBtn =
+  'inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[color-mix(in_oklab,var(--danger)_14%,transparent)] px-6 text-base font-bold text-[var(--danger)] transition-colors duration-200 hover:bg-[color-mix(in_oklab,var(--danger)_24%,transparent)] lg:h-12 lg:w-fit lg:font-semibold'
+
+/** A quiet action in words, in the accent colour: the reference's "Change", "+ Add discount" and "View all". */
+export const textAction = 'inline-flex min-h-11 items-center rounded-full px-3 text-sm font-bold text-accent hover:bg-accent/10'
 
 export function TextAreaField({ label, error, id, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; error?: string }) {
   const fieldId = id ?? rest.name

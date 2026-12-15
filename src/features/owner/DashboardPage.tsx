@@ -8,6 +8,7 @@ import { Dropdown } from '@/components/shared/Dropdown'
 import { Block } from '@/components/shared/Skeleton'
 import { Figure } from '@/components/shared/Figure'
 import { QuickTile } from '@/components/shared/QuickTile'
+import { textAction } from '@/components/shared/Field'
 import { Amount, Avatar, CompactRow, ListCard, ListItem, RowTag } from '@/components/shared/ListCard'
 import { StatTile, TILE, TILE_LABEL, TILE_LOADING, TILE_NOTE, TileFoot, TONE } from '@/components/shared/StatTile'
 import { QueryList } from '@/components/shared/QueryState'
@@ -309,7 +310,7 @@ function MembersAtRisk() {
           <ListCard
             title="Members at risk"
             subtitle={`${risky.length} ${risky.length === 1 ? 'plan ends' : 'plans end'} within 7 days`}
-            actions={<Link to="/owner/members?show=ends-0-3" className="rounded-full px-3 py-2 text-sm font-semibold hover:bg-foreground/10">View all</Link>}
+            actions={<Link to="/owner/members?show=ends-0-3" className={textAction}>View all</Link>}
             pageSize={5}
           >
             {risky.map((m) => (

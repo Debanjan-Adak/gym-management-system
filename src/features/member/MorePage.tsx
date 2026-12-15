@@ -1,5 +1,5 @@
 import { AppleLogo, Bell, ChartLineUp, ChatCircle, ChatCircleText, Gauge, IdentificationCard, PersonSimpleRun, SignOut, UserCircle, UsersThree } from '@phosphor-icons/react'
-import { primaryBtn } from '@/components/shared/Field'
+import { dangerBtn } from '@/components/shared/Field'
 import { RowLink } from '@/components/shared/RowLink'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useYogaOnly } from './api'
@@ -33,7 +33,7 @@ export default function MorePage() {
           </li>
         ))}
       </ul>
-      <button onClick={signOut} className={`${primaryBtn} mt-6 inline-flex w-full items-center justify-center gap-2`}>
+      <button onClick={signOut} className={`${dangerBtn} mt-6 lg:w-full`}>
         <SignOut size={20} aria-hidden="true" />
         Log out
       </button>

@@ -31,7 +31,7 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
           </button>
         </div>
         <div className="flex-1 overflow-y-auto p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">{children}</div>
-        {footer && <div className="flex justify-end gap-2 border-t px-5 py-3">{footer}</div>}
+        {footer && <div className="flex flex-col-reverse gap-2 border-t px-5 py-3 sm:flex-row sm:justify-end [&>*]:max-sm:!w-full">{footer}</div>}
       </div>
     </>,
     document.body,

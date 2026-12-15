@@ -1,5 +1,5 @@
 import { CalendarX, ChartBar, ChatText, ClockCountdown, Fingerprint, Gear, Lock, Megaphone, PersonSimpleRun, QrCode, Receipt, SignOut, Storefront, Ticket, Wrench } from '@phosphor-icons/react'
-import { primaryBtn } from '@/components/shared/Field'
+import { dangerBtn } from '@/components/shared/Field'
 import { RowLink } from '@/components/shared/RowLink'
 import { useAuth } from '@/features/auth/AuthProvider'
 
@@ -53,7 +53,7 @@ export default function OwnerMorePage() {
           </section>
         ))}
       </div>
-      <button onClick={signOut} className={`${primaryBtn} mt-8 inline-flex w-full lg:px-8 items-center justify-center gap-2`}>
+      <button onClick={signOut} className={`${dangerBtn} mt-8 lg:w-full`}>
         <SignOut size={20} aria-hidden="true" />
         Log out
       </button>
