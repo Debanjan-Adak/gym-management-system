@@ -1,12 +1,11 @@
 import { SearchBar, SearchField } from '@/components/shared/SearchField'
-import { DotUnits } from '@/components/shared/Figure'
 import { SlidersHorizontal, WhatsappLogo } from '@phosphor-icons/react'
 import { AddMemberButton } from '@/components/shared/AddMemberButton'
 import { useMemo, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Dropdown } from '@/components/shared/Dropdown'
 import { FilterTabs } from '@/components/shared/FilterTabs'
-import { Avatar, CompactRow, ListCard, RowTag, rowActionBtn, StatStrip } from '@/components/shared/ListCard'
+import { Amount, Avatar, CompactRow, ListCard, RowTag, rowActionBtn, StatStrip } from '@/components/shared/ListCard'
 import { waHref } from '@/lib/contact'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { QueryList } from '@/components/shared/QueryState'
@@ -53,7 +52,7 @@ function reminder(m: DirectoryRow, n: number) {
 function DaysLeft({ n }: { n: number }) {
   if (n === 0) return <span className="rounded-full bg-[var(--occ-full-bg)] px-3 py-1 text-sm font-semibold text-[var(--occ-fg)]">Today</span>
   return (
-    <span className={`dot-num whitespace-nowrap text-2xl ${n <= 1 ? 'text-[var(--occ-high-bg)]' : ''}`}>
+    <span className={`dot-num whitespace-nowrap text-[2rem] lg:text-[2.75rem] ${n <= 1 ? 'text-[var(--occ-high-bg)]' : ''}`}>
       {n}<span className="fig-unit">{n === 1 ? 'day' : 'days'}</span>
     </span>
   )
@@ -213,7 +212,7 @@ export default function MembersPage() {
                         Remind
                       </a>
                     ) : undefined}
-                    value={ending && left !== null ? <DaysLeft n={left} /> : v && (sort === 'time' ? <span className="dot-num whitespace-nowrap text-2xl"><DotUnits text={v} /></span> : <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{v}</span>)}
+                    value={ending && left !== null ? <DaysLeft n={left} /> : v && <Amount value={v} />}
                   />
                 )
               })}

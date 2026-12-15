@@ -1,6 +1,6 @@
 import { ListSkeleton } from '@/components/shared/Skeleton'
 import { useState } from 'react'
-import { CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
+import { Amount, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { formatINR } from '@/lib/format'
@@ -87,7 +87,7 @@ function PayRow({ p, canVerify }: { p: Pay; canVerify: boolean }) {
       meta={[shortDate(when), shortAgo(when), p.provider_reference].filter(Boolean).join(' · ')}
       value={
         <span className="flex items-center gap-1">
-          <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{formatINR(Number(p.amount))}</span>
+          <Amount value={formatINR(Number(p.amount))} />
           {canRefund && (
             <RowMenu label="Payment actions">
               {(close) => <MenuItem onClick={() => { close(); setRefunding(true) }}>Request refund</MenuItem>}

@@ -1,5 +1,5 @@
 import { AddMemberButton } from '@/components/shared/AddMemberButton'
-import { Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
+import { Amount, Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { PlanKindIcon } from '@/components/shared/PlanKindIcon'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { QueryList } from '@/components/shared/QueryState'
@@ -31,7 +31,7 @@ export function PlansPage() {
                 title={p.name}
                 tag={p.is_active ? undefined : <RowTag>Inactive</RowTag>}
                 meta={[{ GYM: 'Gym', YOGA: 'Yoga', GYM_YOGA: 'Gym + Yoga' }[p.kind] ?? p.kind, formatDays(p.duration_days), p.free_yoga_classes ? `${p.free_yoga_classes} free yoga` : null].filter(Boolean).join(' · ')}
-                value={<span className="whitespace-nowrap text-sm font-semibold tabular-nums">{formatINR(p.price)}</span>}
+                value={<Amount value={formatINR(p.price)} />}
               />
             ))}
           </ListCard>

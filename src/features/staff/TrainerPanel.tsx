@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { CompactRow, ListCard } from '@/components/shared/ListCard'
+import { Amount, CompactRow, ListCard } from '@/components/shared/ListCard'
 import { AddAction } from '@/components/shared/ListToolbar'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
@@ -126,7 +126,7 @@ export function TrainerPanel({ memberId }: { memberId: string }) {
               meta={`Since ${shortDate(l.started_on)}${hasFee ? '' : ' · no training fee'}`}
               value={
                 <span className="flex items-center gap-1">
-                  {hasFee && <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{formatINR(Number(l.monthly_fee))}/mo</span>}
+                  {hasFee && <Amount value={formatINR(Number(l.monthly_fee))} suffix="/mo" />}
                   <RowMenu label={`Actions for ${nm}`}>
                     {(close) => (
                       <MenuItem danger disabled={end.isPending} onClick={() => { close(); if (window.confirm(`Remove ${nm} as this member's trainer?`)) end.mutate(l.id) }}>Remove trainer</MenuItem>

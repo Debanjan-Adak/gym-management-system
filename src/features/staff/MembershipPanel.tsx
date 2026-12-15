@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { supabase } from '@/lib/supabase/client'
 import { Link } from 'react-router'
-import { Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
+import { Amount, Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { PlanKindIcon } from '@/components/shared/PlanKindIcon'
 import { AddAction } from '@/components/shared/ListToolbar'
 import { OpensHere } from '@/components/shared/OpensHere'
@@ -139,7 +139,7 @@ function SubRow({ sub, resumesOn }: { sub: Sub; resumesOn?: string }) {
       meta={meta}
       value={
         <span className="flex items-center gap-1">
-          <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{formatINR(Number(sub.final_amount ?? 0))}</span>
+          <Amount value={formatINR(Number(sub.final_amount ?? 0))} />
           {live && (
             <RowMenu label={`Actions for ${sub.plan_name_snapshot}`}>
               {(close) => (

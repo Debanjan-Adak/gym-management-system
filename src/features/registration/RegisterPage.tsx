@@ -1,3 +1,4 @@
+import { Amount } from '@/components/shared/ListCard'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
@@ -311,7 +312,7 @@ export default function RegisterPage() {
                         <span className="block text-sm text-muted-foreground">{p.duration_days} days{p.free_yoga_classes ? ` · ${p.free_yoga_classes} free yoga classes` : ''}</span>
                         </span>
                       </span>
-                      <span className="shrink-0 font-semibold tabular-nums">{formatINR(Number(p.price))}</span>
+                      <Amount value={formatINR(Number(p.price))} />
                     </button>
                   ))}
               </div>

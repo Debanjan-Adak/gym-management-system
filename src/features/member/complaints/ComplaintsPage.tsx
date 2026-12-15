@@ -14,7 +14,7 @@ export default function ComplaintsPage() {
         <Link
           to="new"
           aria-label="New complaint"
-          className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground"
+          className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-[var(--markr)] text-[var(--occ-fg)]"
         >
           <Plus size={24} weight="bold" aria-hidden="true" />
         </Link>

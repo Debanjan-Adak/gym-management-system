@@ -1,6 +1,6 @@
 import { CalendarBlank } from '@phosphor-icons/react'
 import { useQuery } from '@tanstack/react-query'
-import { Avatar, CompactRow, ListCard } from '@/components/shared/ListCard'
+import { Amount, Avatar, CompactRow, ListCard } from '@/components/shared/ListCard'
 import { formatDuration } from '@/lib/format'
 import { supabase } from '@/lib/supabase/client'
 import { useUserId } from './api'
@@ -40,7 +40,7 @@ export function UpcomingSessions() {
             avatar={<Avatar><CalendarBlank size={22} /></Avatar>}
             title="Training session"
             meta={`${['today', 'tomorrow'].includes(relDay(s.starts_at)) ? relDay(s.starts_at).replace(/^./, (c) => c.toUpperCase()) : shortDate(s.starts_at)}, ${timeRange(s.starts_at, s.ends_at)}`}
-            value={<span className="text-sm font-semibold tabular-nums">{formatDuration(s.starts_at, s.ends_at)}</span>}
+            value={<Amount value={formatDuration(s.starts_at, s.ends_at)} />}
           />
         ))}
       </ListCard>

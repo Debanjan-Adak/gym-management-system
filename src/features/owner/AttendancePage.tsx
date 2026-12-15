@@ -1,10 +1,9 @@
 import { SearchField } from '@/components/shared/SearchField'
-import { DotUnits } from '@/components/shared/Figure'
 import { CsvButton } from '@/components/shared/ListToolbar'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Fingerprint, SlidersHorizontal } from '@phosphor-icons/react'
-import { Avatar, CompactRow, ListCard, RowTag, StatStrip } from '@/components/shared/ListCard'
+import { Amount, Avatar, CompactRow, ListCard, RowTag, StatStrip } from '@/components/shared/ListCard'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { QueryList } from '@/components/shared/QueryState'
 import { Select } from '@/components/shared/Select'
@@ -251,7 +250,7 @@ function Sessions() {
                   title={name}
                   tag={!s.check_out ? <RowTag tone="good">Inside</RowTag> : s.status === 'MANUALLY_CLOSED' ? <RowTag tone="warn">Auto-closed</RowTag> : trainerIds.has(s.member_user_id) ? <RowTag>Trainer</RowTag> : undefined}
                   meta={`${timeRange(s.check_in, s.check_out)} · ${shortDay(s.check_in)}`}
-                  value={s.check_out ? <span className="dot-num whitespace-nowrap text-lg"><DotUnits text={formatDuration(s.check_in, s.check_out)} /></span> : undefined}
+                  value={s.check_out ? <Amount value={formatDuration(s.check_in, s.check_out)} /> : undefined}
                 />
               )
             })}

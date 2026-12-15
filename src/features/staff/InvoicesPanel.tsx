@@ -1,7 +1,7 @@
 import { ListSkeleton } from '@/components/shared/Skeleton'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
+import { Amount, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { AddAction } from '@/components/shared/ListToolbar'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
@@ -99,7 +99,7 @@ function BillRow({ b, owner, printBase }: { b: BillWithLines; owner: boolean; pr
       meta={meta}
       value={
         <span className="flex items-center gap-1">
-          <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{formatINR(Number(b.total))}</span>
+          <Amount value={formatINR(Number(b.total))} />
           <RowMenu label={`Actions for bill ${b.invoice_number}`}>
             {(close) => (
               <>

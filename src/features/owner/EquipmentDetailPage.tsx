@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { CompactRow, ListCard, ListRow, RowTag, StatStrip } from '@/components/shared/ListCard'
+import { Amount, CompactRow, ListCard, ListRow, RowTag, StatStrip } from '@/components/shared/ListCard'
 import { AddAction } from '@/components/shared/ListToolbar'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
@@ -117,7 +117,7 @@ function CostRow({ c }: { c: Cost }) {
       meta={[shortDate(c.incurred_on), c.note].filter(Boolean).join(' · ')}
       value={
         <span className="flex items-center gap-1">
-          <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{formatINR(Number(c.amount))}</span>
+          <Amount value={formatINR(Number(c.amount))} />
           <RowMenu label={`Actions for ${kind} cost`}>
             {(close) => (
               <>

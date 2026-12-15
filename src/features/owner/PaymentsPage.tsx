@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { Sheet } from '@/components/shared/Sheet'
 import { ListSkeleton } from '@/components/shared/Skeleton'
-import { Pager, usePaged } from '@/components/shared/ListCard'
+import { Amount, Pager, usePaged } from '@/components/shared/ListCard'
 import { CsvIconAction } from '@/components/shared/ListToolbar'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Avatar, CompactRow, ListCard } from '@/components/shared/ListCard'
@@ -203,7 +203,7 @@ function Payments({ range, label }: { range: Range; label: string }) {
                     <span className="block truncate text-sm text-[var(--text-muted)]">{shortDate(p.paid_at ?? p.created_at)} · {METHOD[p.payment_method] ?? p.payment_method}</span>
                   </span>
                   <span className="text-right">
-                    <b className="block font-semibold tabular-nums">{formatINR(p.amount)}</b>
+                    <Amount value={formatINR(p.amount)} />
                     <StatusDot s={p.status} />
                   </span>
                 </button>
@@ -251,7 +251,7 @@ function Movement({ grain }: { grain: Grain }) {
                 key={m.bucket}
                 title={bucketLabel(m.bucket, grain)}
                 meta={`${m.new_members} new · ${m.renewals} renewed · ${m.ended} ended · ${m.churned} not renewed`}
-                value={<span className="whitespace-nowrap text-sm font-semibold tabular-nums">{m.churn_rate === null ? '–' : `${m.churn_rate}% churn`}</span>}
+                value={<Amount value={m.churn_rate === null ? '–' : `${m.churn_rate}%`} suffix="churn" />}
               />
             ))}
           </ListCard>

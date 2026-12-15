@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { CheckField, Field, primaryBtn } from '@/components/shared/Field'
 import { FilterTabs } from '@/components/shared/FilterTabs'
-import { Avatar, CompactRow, ListCard, RowTag, rowActionBtn, StatStrip } from '@/components/shared/ListCard'
+import { Amount, Avatar, CompactRow, ListCard, RowTag, rowActionBtn, StatStrip } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { Sheet } from '@/components/shared/Sheet'
 import { SkeletonCard } from '@/components/shared/Skeleton'
@@ -141,7 +141,7 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
                     [issues(row) ?? 'No late days', Number(row.total_cut) > 0 && `${formatINR(Number(row.total_cut))} cut`,
                      t && `brought in ${formatINR(Number(t.membership_revenue) + Number(t.pt_fee_monthly))}`].filter(Boolean).join(' · ')
                   }
-                  value={row ? <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{formatINR(Number(row.net_pay))}</span> : undefined}
+                  value={row ? <Amount value={formatINR(Number(row.net_pay))} /> : undefined}
                 />
               )
             })}

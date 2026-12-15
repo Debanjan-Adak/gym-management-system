@@ -62,8 +62,8 @@
   /* One family for all text; hierarchy comes from size and weight. Figures in tiles keep the dot face. */
   --font-display: var(--font-body);
   --font-dot: 'Doto Plain Zero', 'Geist Mono', monospace; /* dot-matrix, for numbers and status tags only */
-  --font-body: 'Geist Variable', system-ui, sans-serif;
-  --font-aux: 'Satoshi', var(--font-body); /* the line beside a page title */
+  --font-body: 'Satoshi', 'Geist Variable', system-ui, sans-serif; /* to go back to Geist, drop 'Satoshi' */
+  --font-aux: var(--font-body); /* the line beside a page title */
 
   /* Shape */
   --radius-sm: 4px;

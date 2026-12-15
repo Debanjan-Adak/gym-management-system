@@ -8,9 +8,8 @@ import { Link, useParams } from 'react-router'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Dropdown } from '@/components/shared/Dropdown'
 import { primaryBtn } from '@/components/shared/Field'
-import { DotUnits } from '@/components/shared/Figure'
 import { StatTile, TONE } from '@/components/shared/StatTile'
-import { Avatar, CompactRow, ListCard, RowTag, StatStrip } from '@/components/shared/ListCard'
+import { Amount, Avatar, CompactRow, ListCard, RowTag, StatStrip } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { RowLink } from '@/components/shared/RowLink'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -65,7 +64,7 @@ export function DeskPage() {
                   avatar={<Avatar name={s.name} />}
                   title={s.name}
                   meta={`In since ${shortTime(s.check_in)}`}
-                  value={<span className="dot-num whitespace-nowrap text-lg"><DotUnits text={formatDuration(s.check_in, new Date().toISOString())} /></span>}
+                  value={<Amount value={formatDuration(s.check_in, new Date().toISOString())} />}
                 />
               ))}
             </ListCard>
@@ -81,7 +80,7 @@ export function DeskPage() {
                   title={s.name}
                   meta={`${s.plan_name_snapshot}, ends ${shortDate(s.end_date)}`}
                   // Ends today or tomorrow: the warm tag; later in the week: plain.
-                  value={n <= 1 ? <RowTag tone="warn">{n <= 0 ? 'Today' : '1 day'}</RowTag> : <span className={val}>{n} days</span>}
+                  value={n <= 1 ? <RowTag tone="warn">{n <= 0 ? 'Today' : '1 day'}</RowTag> : <Amount value={`${n} days`} />}
                 />
               )
             })}
@@ -128,7 +127,7 @@ export function ReceptionMembersPage() {
     <>
       <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
         <h1 className="text-4xl font-black">Members</h1>
-        <Link to="/reception/invitations" aria-label="New member" className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
+        <Link to="/reception/invitations" aria-label="New member" className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-[var(--markr)] text-[var(--occ-fg)]">
           <Plus size={22} weight="bold" aria-hidden="true" />
         </Link>
       </div>
@@ -254,7 +253,7 @@ export function ReceptionPaymentsPage() {
                 avatar={<Avatar name={r.payment_method.replace('_', ' ')} />}
                 title={methodLabel(r.payment_method)}
                 meta={`${r.payments} ${r.payments === 1 ? 'payment' : 'payments'}${Number(r.refunded) > 0 ? ` · ${formatINR(Number(r.refunded))} refunded` : ''}`}
-                value={<span className={val}>{formatINR(Number(r.net))}</span>}
+                value={<Amount value={formatINR(Number(r.net))} />}
               />
             ))}
           </ListCard>
@@ -270,7 +269,7 @@ export function ReceptionPaymentsPage() {
               title={p.name}
               tag={p.status === 'SUCCESS' ? undefined : <RowTag tone={p.status === 'PENDING' ? 'neutral' : 'warn'}>{p.status === 'PENDING' ? 'Pending' : 'Failed'}</RowTag>}
               meta={`${shortDate(p.paid_at ?? p.created_at)} · ${methodLabel(p.payment_method)}`}
-              value={<span className={val}>{formatINR(Number(p.amount))}</span>}
+              value={<Amount value={formatINR(Number(p.amount))} />}
             />
           ))}
         </ListCard>

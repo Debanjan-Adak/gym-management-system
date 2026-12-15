@@ -1,5 +1,5 @@
 import { CalendarBlank, CaretLeft, CaretRight } from '@phosphor-icons/react'
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 
 // The app's date fields: a field-styled button that opens the calendar of the OpenDesigner date-range-picker
@@ -40,32 +40,37 @@ export const rangeLabel = (from: string, to: string) => {
 /** Opening, placing (under the button, or above when there is no room) and closing the pop-up. */
 function usePopover(trigger: RefObject<HTMLButtonElement | null>, panel: RefObject<HTMLDivElement | null>) {
   const [open, setOpen] = useState(false)
-  const [box, setBox] = useState({ left: 0, top: 0, above: false, width: 352 })
-  const show = () => {
-    const r = trigger.current!.getBoundingClientRect()
+  const [box, setBox] = useState({ left: 0, top: 0, width: 352 })
+  // Under the button, else above it, else as low as still shows all of it: the panel is never cut off by the screen.
+  const place = useCallback(() => {
+    if (!trigger.current) return
+    const r = trigger.current.getBoundingClientRect()
     const width = Math.min(352, window.innerWidth - 16)
-    const above = window.innerHeight - r.bottom < 440 && r.top > window.innerHeight - r.bottom
-    setBox({ left: Math.max(8, Math.min(r.left, window.innerWidth - width - 8)), top: above ? r.top - 6 : r.bottom + 6, above, width })
-    setOpen(true)
-  }
+    const height = Math.min(panel.current?.offsetHeight || 470, window.innerHeight - 16)
+    let top = r.bottom + 6
+    if (top + height > window.innerHeight - 8) top = r.top - 6 - height >= 8 ? r.top - 6 - height : window.innerHeight - 8 - height
+    setBox({ left: Math.max(8, Math.min(r.left, window.innerWidth - width - 8)), top: Math.max(8, top), width })
+  }, [panel, trigger])
+  const show = () => { place(); setOpen(true) }
+  // Placed again once it is on screen and its real height is known.
+  useLayoutEffect(() => { if (open) place() }, [open, place])
   const close = (refocus = true) => { setOpen(false); if (refocus) trigger.current?.focus() }
-  // Close on a tap outside, or when the page behind scrolls or resizes (the panel is placed once, from the button).
+  // Close on a tap outside; follow the button when the page scrolls or resizes.
   useEffect(() => {
     if (!open) return
     const down = (e: PointerEvent) => {
       if (!panel.current?.contains(e.target as Node) && !trigger.current?.contains(e.target as Node)) setOpen(false)
     }
-    const away = (e: Event) => { if (!panel.current?.contains(e.target as Node)) setOpen(false) }
     document.addEventListener('pointerdown', down)
-    window.addEventListener('scroll', away, true)
-    window.addEventListener('resize', away)
+    window.addEventListener('scroll', place, true)
+    window.addEventListener('resize', place)
     return () => {
       document.removeEventListener('pointerdown', down)
-      window.removeEventListener('scroll', away, true)
-      window.removeEventListener('resize', away)
+      window.removeEventListener('scroll', place, true)
+      window.removeEventListener('resize', place)
     }
-  }, [open, panel, trigger])
-  const style = { left: box.left, width: box.width, ...(box.above ? { bottom: window.innerHeight - box.top } : { top: box.top }) }
+  }, [open, panel, trigger, place])
+  const style = { left: box.left, top: box.top, width: box.width, maxHeight: window.innerHeight - 16, overflowY: 'auto' as const }
   return { open, show, close, style }
 }
 

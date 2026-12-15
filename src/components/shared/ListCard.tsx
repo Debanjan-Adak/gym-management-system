@@ -109,6 +109,17 @@ export function Avatar({ name, children }: { name?: string | null; children?: Re
   )
 }
 
+/** The number a list row is about (money, a duration, a count), one style in every list: the dot figure, as tall as
+ *  the name and the line under it together. `suffix` is a small word after it ("/mo"). */
+export function Amount({ value, suffix }: { value: string; suffix?: string }) {
+  return (
+    <span className="amount dot-num whitespace-nowrap text-[2rem] lg:text-[2.75rem]">
+      <DotText value={value} />
+      {suffix && <span className="ml-1 font-[family-name:var(--font-body)] text-sm font-semibold text-muted-foreground">{suffix}</span>}
+    </span>
+  )
+}
+
 export function ListRow({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <li className={`cv-auto py-4 ${className}`}>{children}</li>
 }
@@ -148,9 +159,9 @@ export function ListItem({ avatar, who, action, target, date, ago, aside, unread
 }
 
 /**
- * The data-list row, phone first: avatar, then the name (with an optional small tag) over ONE muted line that
- * truncates, and ONE value on the right (the number the list is about, e.g. visit length or the sort metric).
- * Never wraps into a paragraph; details live on the item's own page.
+ * The data-list row, phone first: avatar, then the name (with an optional small tag) over a muted line of at most two lines that
+ * wraps, and ONE value on the right (the number the list is about, e.g. visit length or the sort metric).
+ * Never a paragraph; details live on the item's own page.
  */
 export function CompactRow({ avatar, title, tag, meta, value, to, below, action }: {
   avatar?: ReactNode; title: ReactNode; tag?: ReactNode; meta?: ReactNode; value?: ReactNode; to?: string; below?: ReactNode
@@ -161,14 +172,14 @@ export function CompactRow({ avatar, title, tag, meta, value, to, below, action 
     <div className="flex min-h-11 items-center gap-3">
       {avatar}
       <div className="min-w-0 flex-1">
-        {/* Line 1: name + tag, value at the end. Line 2 (meta) gets the full width under both. */}
-        <div className="flex min-w-0 items-center gap-2">
-          <p className="min-w-0 truncate font-semibold leading-snug">{title}</p>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2">
+          <p className="min-w-0 break-words font-bold leading-snug">{title}</p>
           {tag}
-          {value != null && <div className="ml-auto shrink-0 pl-2 text-right">{value}</div>}
         </div>
-        {meta && <p className="mt-0.5 truncate text-sm text-[var(--text-muted)]">{meta}</p>}
+        {meta && <p className="mt-0.5 line-clamp-2 text-sm text-[var(--text-muted)]">{meta}</p>}
       </div>
+      {/* The value is its own column, centred against both lines. */}
+      {value != null && <div className="shrink-0 text-right">{value}</div>}
     </div>
   )
   return (

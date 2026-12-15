@@ -1,8 +1,7 @@
 import { SignIn } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { DotUnits } from '@/components/shared/Figure'
 import { FilterTabs } from '@/components/shared/FilterTabs'
-import { Avatar, CompactRow, ListCard, RowTag, StatStrip } from '@/components/shared/ListCard'
+import { Amount, Avatar, CompactRow, ListCard, RowTag, StatStrip } from '@/components/shared/ListCard'
 import { CsvIconAction } from '@/components/shared/ListToolbar'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { ListSkeleton } from '@/components/shared/Skeleton'
@@ -126,7 +125,7 @@ export default function AttendancePage() {
                 title={visitDay(s.check_in)}
                 tag={!s.check_out ? <RowTag tone="good">Inside</RowTag> : undefined}
                 meta={`${timeRange(s.check_in, s.check_out)}${s.status === 'MANUALLY_CLOSED' ? ' · auto-closed' : ''}`}
-                value={s.check_out ? <span className="dot-num text-lg"><DotUnits text={formatDuration(s.check_in, s.check_out)} /></span> : undefined}
+                value={s.check_out ? <Amount value={formatDuration(s.check_in, s.check_out)} /> : undefined}
               />
             ))}
           </ListCard>

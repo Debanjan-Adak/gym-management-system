@@ -149,7 +149,7 @@ export function TrainerWorkouts() {
     <>
       <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
         <h1 className="text-4xl font-black">Workouts</h1>
-        <Link to="new" aria-label="New workout" className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
+        <Link to="new" aria-label="New workout" className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-[var(--markr)] text-[var(--occ-fg)]">
           <Plus size={22} weight="bold" aria-hidden="true" />
         </Link>
       </div>

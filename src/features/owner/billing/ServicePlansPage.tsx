@@ -1,5 +1,5 @@
 import { AddMemberButton } from '@/components/shared/AddMemberButton'
-import { CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
+import { Amount, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { formatDays, formatINR } from '@/lib/format'
 import { useServicePlans } from '@/features/staff/billing-api'
@@ -23,7 +23,7 @@ export default function ServicePlansPage() {
                 title={p.name}
                 tag={p.is_active ? undefined : <RowTag>Inactive</RowTag>}
                 meta={`${p.kind === 'PERSONAL_TRAINING' ? 'Personal training' : 'Service'} · ${p.duration_days ? formatDays(p.duration_days) : 'one time'}`}
-                value={<span className="whitespace-nowrap text-sm font-semibold tabular-nums">{formatINR(Number(p.price))}</span>}
+                value={<Amount value={formatINR(Number(p.price))} />}
               />
             ))}
           </ListCard>

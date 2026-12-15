@@ -1,7 +1,7 @@
 import { AddAction, CsvIconAction, EmptyAdd } from '@/components/shared/ListToolbar'
 import { Wrench } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { Avatar, CompactRow, ListCard } from '@/components/shared/ListCard'
+import { Amount, Avatar, CompactRow, ListCard } from '@/components/shared/ListCard'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { QueryList } from '@/components/shared/QueryState'
@@ -124,7 +124,7 @@ function Row({ e }: { e: ExpenseRow }) {
       meta={meta}
       value={
         <span className="flex items-center gap-1">
-          <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{formatINR(e.amount)}</span>
+          <Amount value={formatINR(e.amount)} />
           {menu}
         </span>
       }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Field, primaryBtn } from '@/components/shared/Field'
-import { CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
+import { Amount, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { AddAction } from '@/components/shared/ListToolbar'
 import { QueryList } from '@/components/shared/QueryState'
 import { Sheet } from '@/components/shared/Sheet'
@@ -83,7 +83,7 @@ export default function FoodsPage() {
                   title={f.name}
                   tag={f.is_active ? undefined : <RowTag>Hidden</RowTag>}
                   meta={`P ${Number(f.protein_g)} · C ${Number(f.carbs_g)} · F ${Number(f.fat_g)} g`}
-                  value={<span className="whitespace-nowrap text-sm font-semibold tabular-nums">{Number(f.kcal)} kcal</span>}
+                  value={<Amount value={String(Number(f.kcal))} suffix="kcal" />}
                 />
               </button>
             ))}

@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
-import { DotUnits } from '@/components/shared/Figure'
 import { FilterTabs } from '@/components/shared/FilterTabs'
-import { CompactRow, ListCard, RowTag, StatStrip } from '@/components/shared/ListCard'
+import { Amount, CompactRow, ListCard, RowTag, StatStrip } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { formatDuration } from '@/lib/format'
 import { shortDate, shortTime } from '@/lib/short'
@@ -128,7 +127,7 @@ export default function MemberDetailPage() {
                       title={`${new Date(v.check_in).toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'Asia/Kolkata' })} ${shortDate(v.check_in)}`}
                       tag={!v.check_out ? <RowTag tone="good">Inside now</RowTag> : v.status === 'MANUALLY_CLOSED' ? <RowTag tone="warn">Auto-closed</RowTag> : undefined}
                       meta={v.check_out ? `${shortTime(v.check_in)} to ${shortTime(v.check_out)}` : `In at ${shortTime(v.check_in)}`}
-                      value={v.check_out ? <span className="dot-num whitespace-nowrap text-lg"><DotUnits text={formatDuration(v.check_in, v.check_out)} /></span> : undefined}
+                      value={v.check_out ? <Amount value={formatDuration(v.check_in, v.check_out)} /> : undefined}
                     />
                   ))}
                 </ListCard>

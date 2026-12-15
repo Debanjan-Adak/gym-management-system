@@ -1,5 +1,5 @@
 import { Money } from '@phosphor-icons/react'
-import { Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
+import { Amount, Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { formatINR } from '@/lib/format'
 import { useMyPayments } from './api'
@@ -26,7 +26,7 @@ export default function MembershipPage() {
                   title={METHOD[p.payment_method] ?? p.payment_method.replace(/_/g, ' ').toLowerCase()}
                   tag={p.status === 'SUCCESS' ? undefined : <RowTag tone="warn">{p.status === 'PENDING' ? 'Pending' : 'Failed'}</RowTag>}
                   meta={shortDate(p.paid_at ?? p.created_at)}
-                  value={<span className="text-sm font-semibold tabular-nums">{formatINR(p.amount)}</span>}
+                  value={<Amount value={formatINR(p.amount)} />}
                 />
               ))}
             </ListCard>

@@ -3,7 +3,7 @@ import { Plus } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 import { useState } from 'react'
 import { Dropdown } from '@/components/shared/Dropdown'
-import { CompactRow, ListCard, ListRow, Avatar, StatStrip } from '@/components/shared/ListCard'
+import { Amount, CompactRow, ListCard, ListRow, Avatar, StatStrip } from '@/components/shared/ListCard'
 import { AddAction } from '@/components/shared/ListToolbar'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
@@ -133,7 +133,7 @@ function Clients({ trainerId }: { trainerId: string }) {
               meta={`Since ${shortDate(l.started_on)}`}
               value={
                 <span className="flex items-center gap-1">
-                  <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{formatINR(Number(l.monthly_fee))}/mo</span>
+                  <Amount value={formatINR(Number(l.monthly_fee))} suffix="/mo" />
                   <RowMenu label={`Actions for ${name(l.member_user_id)}`}>
                     {(close) => (
                       <>
@@ -194,7 +194,7 @@ export default function TrainersPage() {
     <>
       <div className="mb-4 flex items-center justify-between gap-3">
         <h1 className="text-4xl font-black">Trainers</h1>
-        <Link to="/owner/invitations?type=trainer&add=1" aria-label="Add a trainer" className="inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-accent pl-3 pr-4 text-sm font-semibold text-accent-foreground hover:brightness-110 max-[399px]:px-0">
+        <Link to="/owner/invitations?type=trainer&add=1" aria-label="Add a trainer" className="inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[var(--markr)] pl-3 pr-4 text-sm font-semibold text-[var(--occ-fg)] hover:brightness-110 max-[399px]:px-0">
           <Plus size={18} weight="bold" aria-hidden="true" />
           <span className="max-[399px]:sr-only">Add trainer</span>
         </Link>
@@ -225,7 +225,7 @@ export default function TrainersPage() {
                     avatar={<Avatar name={t.display_name} />}
                     title={t.display_name}
                     meta={`${t.active_clients} ${t.active_clients === 1 ? 'client' : 'clients'} · ${t.client_visits} visits · ${t.margin_percent}% your cut`}
-                    value={<span className="whitespace-nowrap text-sm font-semibold tabular-nums">{formatINR(Number(t.owner_cut))}</span>}
+                    value={<Amount value={formatINR(Number(t.owner_cut))} />}
                   />
                 ))}
               </ListCard>

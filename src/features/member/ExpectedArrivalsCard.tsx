@@ -1,5 +1,5 @@
 import { Clock } from '@phosphor-icons/react'
-import { Avatar, CompactRow, ListCard } from '@/components/shared/ListCard'
+import { Amount, Avatar, CompactRow, ListCard } from '@/components/shared/ListCard'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useExpectedArrivals } from './api'
 
@@ -21,7 +21,7 @@ export function ExpectedArrivalsCard() {
             avatar={<Avatar><Clock size={22} /></Avatar>}
             title={hourFmt.format(new Date(r.hour_start))}
             meta="Planned arrivals"
-            value={<span className="text-sm font-semibold tabular-nums">{r.planned_count}</span>}
+            value={<Amount value={String(r.planned_count)} />}
           />
         ))}
       </ListCard>

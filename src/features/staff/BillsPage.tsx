@@ -6,7 +6,7 @@ import {
   type SortingState,
 } from '@tanstack/react-table'
 import { FilterTabs } from '@/components/shared/FilterTabs'
-import { Avatar, RowTag } from '@/components/shared/ListCard'
+import { Amount, Avatar, RowTag } from '@/components/shared/ListCard'
 import { Pagination } from '@/components/shared/Pagination'
 import { QueryList } from '@/components/shared/QueryState'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
@@ -78,7 +78,7 @@ export default function BillsPage() {
     col.accessor((b) => Number(b.total), {
       id: 'total',
       header: ({ column }) => <div className="flex justify-end"><SortHead label="Total" right sorted={column.getIsSorted()} onClick={column.getToggleSortingHandler()!} /></div>,
-      cell: (c) => <span className="block whitespace-nowrap text-right text-sm font-semibold tabular-nums">{formatINR(c.getValue())}</span>,
+      cell: (c) => <span className="block text-right"><Amount value={formatINR(c.getValue())} /></span>,
     }),
     col.display({
       id: 'actions',
