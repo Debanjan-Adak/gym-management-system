@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { CheckField, Field, primaryBtn } from '@/components/shared/Field'
 import { FilterTabs } from '@/components/shared/FilterTabs'
-import { Amount, Avatar, CompactRow, ListCard, RowTag, rowActionBtn, StatStrip } from '@/components/shared/ListCard'
+import { Amount, Avatar, CompactRow, ListCard, Pager, RowTag, rowActionBtn, StatStrip, usePaged } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { Sheet } from '@/components/shared/Sheet'
 import { SkeletonCard } from '@/components/shared/Skeleton'
@@ -104,6 +104,63 @@ function StaffToday({ people, names, phones }: { people: { user_id: string; role
   )
 }
 
+/** Every staff day in the month: who, when they came in and went out, how long, and how it ended. A table on PC (like the
+ *  reference's attendance screen), the usual rows on phones. Newest day first. */
+function StaffAttendance({ people, names, phones, month }: { people: { user_id: string; roles: string[] }[]; names: Map<string, string>; phones: Map<string, string | null>; month: string }) {
+  const scans = useStaffScans(people.map((x) => x.user_id), month)
+  const roles = new Map(people.map((x) => [x.user_id, x.roles.map(roleName).join(', ')]))
+  const days = scansByDay(scans.data ?? []).map((g) => {
+    const ins = g.scans.map((x) => x.check_in).sort()
+    const open = g.scans.some((x) => !x.check_out)
+    const outs = g.scans.flatMap((x) => (x.check_out ? [x.check_out] : [])).sort()
+    const auto = g.scans.some((x) => x.status === 'MANUALLY_CLOSED')
+    return { ...g, first: ins[0], last: open ? null : outs[outs.length - 1] ?? null, mins: minutesIn(g.scans), open, auto }
+  })
+  const paged = usePaged(days)
+  const cols = 'grid grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_7.5rem] items-center gap-4'
+  const label = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
+  const status = (d: (typeof days)[number]) => (d.open ? <RowTag tone="good">Inside</RowTag> : d.auto ? <RowTag tone="warn">Auto-closed</RowTag> : <RowTag tone="good">Present</RowTag>)
+  return (
+    <QueryList query={scans} emptyTitle="No staff scans this month" emptyHint="Ins and outs appear here once staff use the fingerprint reader.">
+      {() => (
+        <>
+          <div className="hidden rounded-[var(--radius-lg)] border bg-card px-6 lg:block">
+            <div role="row" className={`${cols} border-b border-dashed border-border py-4 text-sm font-semibold text-muted-foreground`}>
+              <span>Staff</span><span>Role</span><span>Date</span><span>Check-in</span><span>Check-out</span><span>Status</span>
+            </div>
+            <ul className="divide-y divide-dashed divide-border">
+              {paged.rows.map((d) => (
+                <li key={`${d.date}-${d.user_id}`} className={`${cols} cv-auto py-3 text-base tabular-nums`}>
+                  <span className="flex min-w-0 items-center gap-3"><Avatar name={names.get(d.user_id)} /><span className="min-w-0 truncate font-bold">{names.get(d.user_id) ?? 'Staff'}</span></span>
+                  <span className="truncate text-[var(--text-muted)]">{roles.get(d.user_id)}</span>
+                  <span>{label(d.date)}</span>
+                  <span>{clock(d.first)}</span>
+                  <span className="text-[var(--text-muted)]">{d.last ? `${clock(d.last)}${d.mins ? ` · ${hm(d.mins)}` : ''}` : '–'}</span>
+                  <span>{status(d)}</span>
+                </li>
+              ))}
+            </ul>
+            <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
+          </div>
+          <ListCard className="lg:hidden">
+            {days.map((d) => (
+              <CompactRow
+                key={`${d.date}-${d.user_id}`}
+                to={`/owner/team/${d.user_id}`}
+                avatar={<Avatar name={names.get(d.user_id)} />}
+                title={names.get(d.user_id) ?? 'Staff'}
+                phone={phones.get(d.user_id) ?? null}
+                tag={status(d)}
+                meta={`${label(d.date)} · ${clock(d.first)} to ${d.last ? clock(d.last) : 'now'}${d.mins ? ` · ${hm(d.mins)}` : ''}`}
+              />
+            ))}
+          </ListCard>
+        </>
+      )}
+    </QueryList>
+  )
+}
+
 const ROSTER_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 /** "Morning" before noon, "Evening" from 3pm, "Day" between: the way a roster reads at a glance. */
 const shiftName = (start: string) => { const h = Number(start.slice(0, 2)); return h < 12 ? 'Morning' : h >= 15 ? 'Evening' : 'Day' }
@@ -156,6 +213,9 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
   const payroll = usePayroll(month)
   const trainerStats = useTrainerStats(30)
   const [q, setQ] = useState('')
+  const [params, setParams] = useSearchParams()
+  const view = params.get('view') === 'attendance' ? 'attendance' : 'pay'
+  const setView = (v: 'pay' | 'attendance') => setParams((p) => { const n = new URLSearchParams(p); if (v === 'pay') n.delete('view'); else n.set('view', v); return n }, { replace: true })
 
   const people = useMemo(() => {
     const byId = new Map<string, { user_id: string; roles: string[]; suspended: boolean }>()
@@ -182,6 +242,22 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
         <h1 className="text-4xl font-black">{role ? 'Receptionists' : 'Team'}</h1>
         {!role && <MonthSwitch month={month} onChange={setMonth} />}
       </div>
+      <div className="mb-4">
+        <FilterTabs label="Team views" value={view} onChange={setView} tabs={[{ id: 'pay', label: 'Pay' }, { id: 'attendance', label: 'Attendance' }]} />
+      </div>
+      {view === 'attendance' ? (
+        <>
+      {people.length > 0 && (
+        <StaffToday phones={new Map(people.map((x) => [x.user_id, directory.data?.get(x.user_id)?.phone ?? null]))} people={people} names={new Map(people.map((x) => { const d = directory.data?.get(x.user_id); return [x.user_id, d?.full_name ?? d?.email ?? 'Staff'] }))} />
+      )}
+      {people.length > 0 && (
+        <ShiftRoster people={people} names={new Map(people.map((x) => { const d = directory.data?.get(x.user_id); return [x.user_id, d?.full_name ?? d?.email ?? 'Staff'] }))} />
+      )}
+
+          {people.length > 0 && <StaffAttendance month={month} people={people} names={new Map(people.map((x) => { const d = directory.data?.get(x.user_id); return [x.user_id, d?.full_name ?? d?.email ?? 'Staff'] }))} phones={new Map(people.map((x) => [x.user_id, directory.data?.get(x.user_id)?.phone ?? null]))} />}
+        </>
+      ) : (
+        <>
       {/* Same order as Trainers: title, then period on the left and search on the right, then figures, then the list. */}
       {role && (
         <SearchBar count={found.length} noun={['receptionist', 'receptionists']} filters={<MonthSwitch month={month} onChange={setMonth} />}>
@@ -206,12 +282,6 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
           ...(role ? [] : [{ label: 'Trainers, 30 days', value: formatINR(brought), loading: trainerStats.isPending }]),
         ]}
       />
-      {people.length > 0 && (
-        <StaffToday phones={new Map(people.map((x) => [x.user_id, directory.data?.get(x.user_id)?.phone ?? null]))} people={people} names={new Map(people.map((x) => { const d = directory.data?.get(x.user_id); return [x.user_id, d?.full_name ?? d?.email ?? 'Staff'] }))} />
-      )}
-      {people.length > 0 && (
-        <ShiftRoster people={people} names={new Map(people.map((x) => { const d = directory.data?.get(x.user_id); return [x.user_id, d?.full_name ?? d?.email ?? 'Staff'] }))} />
-      )}
       <QueryList query={staff} emptyTitle={role ? 'No receptionists' : 'No staff accounts'}>
         {() => (
           <ListCard empty={found.length ? undefined : 'Nobody matches'}>
@@ -240,14 +310,8 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
           </ListCard>
         )}
       </QueryList>
-      {people.length > 0 && (
-        <div className="mt-6">
-          <ScansList
-            userIds={people.map((x) => x.user_id)}
-            month={month}
-            names={new Map(people.map((x) => { const d = directory.data?.get(x.user_id); return [x.user_id, d?.full_name ?? d?.email ?? 'Staff'] }))}
-          />
-        </div>
+
+        </>
       )}
     </>
   )
