@@ -2,7 +2,8 @@ import { ArrowDown, ArrowUp, Barbell, ClipboardText, Fingerprint, UserPlus, Wall
 import { MarkrTile } from './MarkrAnalysis'
 import { AddMemberButton } from '@/components/shared/AddMemberButton'
 import { Spark } from '@/components/shared/TileCharts'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { useIsFetching } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { Dropdown } from '@/components/shared/Dropdown'
 import { Block } from '@/components/shared/Skeleton'
@@ -332,6 +333,26 @@ function MembersAtRisk() {
   )
 }
 
+/** The overview in outline: the real grid's placements, every tile one flat block of the same colour. */
+function DashboardSkeleton() {
+  const b = 'rounded-[var(--radius-lg)] min-h-32 lg:min-h-40'
+  return (
+    <div role="status" aria-busy="true" aria-label="Loading the overview" className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
+      <Block className={`${b} row-start-1`} />
+      <Block className={`${b} col-span-2 row-start-2 lg:col-start-2 lg:row-start-1`} i={1} />
+      <Block className={`${b} col-start-2 row-start-1 lg:col-start-4`} i={2} />
+      <Block className={`${b} col-span-2 row-start-3 min-h-64 lg:col-span-3 lg:row-span-2 lg:row-start-2`} i={3} />
+      <Block className={`${b} row-start-4 lg:col-start-4 lg:row-start-2`} i={4} />
+      <Block className={b} i={5} />
+      <Block className={`${b} col-span-2`} i={6} />
+      <Block className={b} i={7} />
+      <Block className={b} i={8} />
+      <Block className={`${b} col-span-2`} i={9} />
+      <Block className={`${b} col-span-2`} i={10} />
+    </div>
+  )
+}
+
 export default function OwnerDashboardPage() {
   const overview = useOverview()
   const complaints = useAllComplaints()
@@ -339,9 +360,22 @@ export default function OwnerDashboardPage() {
   const arrivals = useExpectedArrivals()
   const planned = arrivals.data?.reduce((sum, r) => sum + r.planned_count, 0)
   const o = overview.data
+  // Every tile fetches its own data. The page stays mounted (hidden) so they all fetch at once, and shows one
+  // outline until the last has answered, so the tiles appear together.
+  const fetching = useIsFetching()
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    if (!overview.isPending && fetching === 0) setReady(true)
+  }, [overview.isPending, fetching])
+  useEffect(() => {
+    const t = setTimeout(() => setReady(true), 8000)
+    return () => clearTimeout(t)
+  }, [])
 
   return (
     <>
+      {!ready && <><h1 className="mb-4 text-4xl font-black">Overview</h1><DashboardSkeleton /></>}
+      <div className={ready ? '' : 'hidden'} aria-hidden={!ready}>
       <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
         <h1 className="text-4xl font-black">Overview</h1>
         <AddMemberButton to="/owner/invitations?add=1" label="Add a member or trainer" />
@@ -412,6 +446,7 @@ export default function OwnerDashboardPage() {
           </ListCard>
         )}
       </QueryList>
+      </div>
     </>
   )
 }

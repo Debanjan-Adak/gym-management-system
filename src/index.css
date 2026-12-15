@@ -166,7 +166,7 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
 /* A loading tile is one placeholder the size and shape of the whole tile (with the sweep from .skeleton), not a
    tile with a grey number in it. It keeps its own fill (a yellow tile loads yellow); its content keeps the size but is
    not drawn. */
-.tile-loading { pointer-events: none; }
+.tile-loading { pointer-events: none; background-color: var(--surface-2) !important; border-color: transparent !important; }
 .tile-loading > * { visibility: hidden; }
 /* Tile grids (lib/hover-grid.ts): the hovered tile's column widens and the others give way. Smooth, no bounce. */
 /* Ease-out quint over 600ms: starts gently and settles slowly, so the reflow glides instead of snapping. */
