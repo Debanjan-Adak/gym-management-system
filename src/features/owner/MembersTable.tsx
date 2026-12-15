@@ -2,7 +2,6 @@ import { CaretDown, CaretUp, CaretUpDown, WhatsappLogo } from '@phosphor-icons/r
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { Avatar, Pager, RowTag, rowActionBtn, usePaged } from '@/components/shared/ListCard'
-import { ContactIcons } from '@/components/shared/ContactIcons'
 import { shortDate } from '@/lib/short'
 import { classLabel, idLabel, type DirectoryRow } from '../staff/members-api'
 import { formatMinutes } from './ist'
@@ -55,7 +54,7 @@ export function MembersTable({ rows, stats, inside, fingerIds, daysLeft, remind,
         <caption className="sr-only">Members</caption>
         <thead className="bg-secondary text-[0.8125rem] text-muted-foreground">
           <tr>
-            <Th k="name">Member</Th><th scope="col" className="px-3 py-3 font-semibold">Contact</th>
+            <Th k="name">Member</Th><th scope="col" className="px-3 py-3 font-semibold">Phone</th>
             <Th k="plan">Plan</Th><Th k="ends">Ends</Th><Th k="seen">Last visit</Th>
             <Th k="visits" right>Visits</Th><Th k="time" right>Time</Th><Th k="status">Status</Th>
           </tr>
@@ -76,7 +75,7 @@ export function MembersTable({ rows, stats, inside, fingerIds, daysLeft, remind,
                     <span className="min-w-0"><span className="block truncate font-semibold">{name}</span>{id && <span className="block text-xs text-muted-foreground">{id}</span>}</span>
                   </Link>
                 </td>
-                <td className="px-3 py-2.5"><ContactIcons phone={m.phone ?? null} name={name} /></td>
+                <td className="px-3 py-2.5 tabular-nums">{m.phone ? <a href={`tel:${m.phone}`} className="hover:underline">{m.phone}</a> : <span className="text-muted-foreground">Not saved</span>}</td>
                 <td className="px-3 py-2.5">{m.sub_plan ?? <span className="text-muted-foreground">No plan</span>}</td>
                 <td className="px-3 py-2.5 tabular-nums">{m.sub_end ? shortDate(m.sub_end) : '–'}</td>
                 <td className="px-3 py-2.5 text-muted-foreground">{st?.last_visit ? ago(st.last_visit) : 'Not yet'}</td>
