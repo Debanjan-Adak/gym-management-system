@@ -25,7 +25,7 @@ function Header({ open, onToggle, label }: { open: boolean; onToggle: () => void
         onClick={onToggle}
         aria-label={open ? 'Close' : label}
         aria-expanded={open}
-        className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-[var(--markr)] text-[var(--occ-fg)]"
+        className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground"
       >
         {open ? <X size={24} weight="bold" aria-hidden="true" /> : <Plus size={24} weight="bold" aria-hidden="true" />}
       </button>

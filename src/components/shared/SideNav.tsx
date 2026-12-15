@@ -36,9 +36,10 @@ function RailLink({ to, label: text, Icon, badge }: NavItem) {
 export function SideNav({
   brand, logoUrl, items, more, onSignOut,
 }: { brand: string; logoUrl?: string | null; items: NavItem[]; more: NavItem[]; onSignOut: () => void }) {
-  // The menu belongs to the page it was opened on, so navigating away closes it with no effect needed.
+  // The menu belongs to the page it was opened on. Leaving that page forgets it, so coming back never reopens it.
   const { pathname } = useLocation()
   const [openOn, setOpenOn] = useState<string | null>(null)
+  if (openOn !== null && openOn !== pathname) setOpenOn(null)
   const open = openOn === pathname
   const setOpen = (v: boolean | ((o: boolean) => boolean)) => setOpenOn((prev) => ((typeof v === 'function' ? v(prev === pathname) : v) ? pathname : null))
   const ref = useRef<HTMLElement>(null)
@@ -100,7 +101,7 @@ export function SideNav({
             {more.map(({ to, label: text, Icon, tone }, n) => (
               <Fragment key={to}>
               {n > 0 && tone !== more[n - 1].tone && <div className="my-1 border-t" />}
-              <NavLink to={to} role="menuitem" className={`flex items-center gap-3 rounded-lg px-3 text-sm hover:bg-foreground/10 ${more.length > 8 ? 'h-10' : 'h-12'}`}>
+              <NavLink to={to} role="menuitem" onClick={() => setOpenOn(null)} className={`flex items-center gap-3 rounded-lg px-3 text-sm hover:bg-foreground/10 ${more.length > 8 ? 'h-10' : 'h-12'}`}>
                 {tone ? (
                   <span className="grid size-7 shrink-0 place-items-center rounded-full text-[var(--occ-fg)]" style={{ backgroundColor: `var(${tone})` }}>
                     <Icon size={16} aria-hidden="true" />

@@ -127,7 +127,7 @@ export function ReceptionMembersPage() {
     <>
       <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
         <h1 className="text-4xl font-black">Members</h1>
-        <Link to="/reception/invitations" aria-label="New member" className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-[var(--markr)] text-[var(--occ-fg)]">
+        <Link to="/reception/invitations" aria-label="New member" className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
           <Plus size={22} weight="bold" aria-hidden="true" />
         </Link>
       </div>

@@ -109,11 +109,11 @@ export function Avatar({ name, children }: { name?: string | null; children?: Re
   )
 }
 
-/** The number a list row is about (money, a duration, a count), one style in every list: the dot figure, as tall as
- *  the name and the line under it together. `suffix` is a small word after it ("/mo"). */
+/** The number a list row is about (money, a duration, a count), one style in every list: the dot figure, centred against
+ *  the name and the line under it. `suffix` is a small word after it ("/mo"). */
 export function Amount({ value, suffix }: { value: string; suffix?: string }) {
   return (
-    <span className="amount dot-num whitespace-nowrap text-[2rem] lg:text-[2.75rem]">
+    <span className="amount dot-num whitespace-nowrap text-[1.375rem] lg:text-[1.625rem]">
       <DotText value={value} />
       {suffix && <span className="ml-1 font-[family-name:var(--font-body)] text-sm font-semibold text-muted-foreground">{suffix}</span>}
     </span>

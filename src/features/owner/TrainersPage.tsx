@@ -194,7 +194,7 @@ export default function TrainersPage() {
     <>
       <div className="mb-4 flex items-center justify-between gap-3">
         <h1 className="text-4xl font-black">Trainers</h1>
-        <Link to="/owner/invitations?type=trainer&add=1" aria-label="Add a trainer" className="inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[var(--markr)] pl-3 pr-4 text-sm font-semibold text-[var(--occ-fg)] hover:brightness-110 max-[399px]:px-0">
+        <Link to="/owner/invitations?type=trainer&add=1" aria-label="Add a trainer" className="inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-accent pl-3 pr-4 text-sm font-semibold text-accent-foreground hover:brightness-110 max-[399px]:px-0">
           <Plus size={18} weight="bold" aria-hidden="true" />
           <span className="max-[399px]:sr-only">Add trainer</span>
         </Link>

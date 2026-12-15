@@ -52,7 +52,7 @@ function reminder(m: DirectoryRow, n: number) {
 function DaysLeft({ n }: { n: number }) {
   if (n === 0) return <span className="rounded-full bg-[var(--occ-full-bg)] px-3 py-1 text-sm font-semibold text-[var(--occ-fg)]">Today</span>
   return (
-    <span className={`dot-num whitespace-nowrap text-[2rem] lg:text-[2.75rem] ${n <= 1 ? 'text-[var(--occ-high-bg)]' : ''}`}>
+    <span className={`dot-num whitespace-nowrap text-[1.375rem] lg:text-[1.625rem] ${n <= 1 ? 'text-[var(--occ-high-bg)]' : ''}`}>
       {n}<span className="fig-unit">{n === 1 ? 'day' : 'days'}</span>
     </span>
   )
