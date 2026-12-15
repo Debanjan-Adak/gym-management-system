@@ -48,7 +48,30 @@ export async function billPdf(b: BillWithLines) {
   return makePdf(s.business_name || 'Bill', null, blocks, { logoUrl: await gymLogoUrl().catch(() => null) })
 }
 
-/** Sends the bill to the member: the phone's share sheet with the PDF (pick WhatsApp); on a PC the PDF downloads and
+/** Saves the bill's PDF to the device. */
+export async function downloadBill(b: BillWithLines) {
+  const url = URL.createObjectURL(await billPdf(b))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `${b.invoice_number}.pdf`
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  URL.revokeObjectURL(url)
+}
+
+/** Sends the bill by e-mail or any app: the phone's share sheet with the PDF (pick Gmail); on a PC the PDF downloads and a
+ *  mail draft to the member opens, so the file can be attached. No e-mail leaves our server. */
+export async function shareBill(b: BillWithLines, email?: string | null) {
+  const s = (b.billing_snapshot ?? {}) as Snapshot
+  const subject = `Bill ${b.invoice_number} from ${s.business_name || 'the gym'}`
+  const body = `Hi ${s.member_name?.trim().split(/\s+/)[0] ?? ''}, your bill ${b.invoice_number} for ${money(b.total)} is attached.`
+  const done = await shareOrDownload(await billPdf(b), `${b.invoice_number}.pdf`, { title: subject, text: body })
+  if (done === 'downloaded' && email) window.open(`mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`, '_self')
+  return done
+}
+
+/** Sends the bill to the member on WhatsApp: the phone's share sheet with the PDF (pick WhatsApp); on a PC the PDF downloads and
  *  WhatsApp opens on the member's number with a short note, so the file can be attached there. */
 export async function sendBill(b: BillWithLines) {
   const s = (b.billing_snapshot ?? {}) as Snapshot

@@ -41,12 +41,7 @@ export function NewBillFlow({ owner, onClose }: { owner: boolean; onClose: () =>
   const pick = (h: Hit) => { setPicked(h); setRenewing(!!h.sub_plan) }
 
   return (
-    <section aria-label="New bill" className="mb-6 rounded-[var(--radius-lg)] border bg-secondary/30 p-4 lg:p-5">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="text-xl font-extrabold leading-none">New bill</h2>
-        <button type="button" onClick={onClose} className="inline-flex h-10 items-center rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10">Close</button>
-      </div>
-
+    <div>
       {!picked ? (
         <>
           <SearchField value={q} onChange={setQ} label="Search member" placeholder="Search member by name or phone" className="mb-3" />
@@ -72,7 +67,7 @@ export function NewBillFlow({ owner, onClose }: { owner: boolean; onClose: () =>
           )}
         </>
       ) : (
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,34rem)_minmax(0,28rem)]">
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
          <div className="flex flex-col gap-3">
           <div className="flex items-center gap-3 rounded-[var(--radius-lg)] border bg-card p-4">
             <Avatar name={picked.full_name} />
@@ -111,6 +106,6 @@ export function NewBillFlow({ owner, onClose }: { owner: boolean; onClose: () =>
          </div>
         </div>
       )}
-    </section>
+    </div>
   )
 }

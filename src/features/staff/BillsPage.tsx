@@ -1,20 +1,21 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
-import { CaretDown, CaretUp, CaretUpDown, Gear } from '@phosphor-icons/react'
+import { CaretDown, CaretUp, CaretUpDown, DownloadSimple, Gear, PaperPlaneTilt, WhatsappLogo } from '@phosphor-icons/react'
 import {
   createColumnHelper, flexRender, getCoreRowModel, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, useReactTable,
   type SortingState,
 } from '@tanstack/react-table'
 import { FilterTabs } from '@/components/shared/FilterTabs'
-import { Amount, Avatar, RowTag, rowActionBtn } from '@/components/shared/ListCard'
+import { Amount, Avatar, CompactRow, ListCard, rowActionBtn } from '@/components/shared/ListCard'
 import { AddAction } from '@/components/shared/ListToolbar'
-import { OpensHere } from '@/components/shared/OpensHere'
 import { Pagination } from '@/components/shared/Pagination'
 import { QueryList } from '@/components/shared/QueryState'
 import { SearchBar, SearchField } from '@/components/shared/SearchField'
+import { Sheet } from '@/components/shared/Sheet'
+import { BillSettingsBody } from '@/features/owner/billing/BillingSettingsPage'
 import { formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
-import { sendBill } from './bill-share'
+import { downloadBill, sendBill, shareBill } from './bill-share'
 import { BillPreview } from './BillPreview'
 import { useAllInvoices, type BillWithLines } from './billing-api'
 import { BillForm, type BillMode } from './InvoicesPanel'
@@ -29,7 +30,7 @@ const left = (b: BillWithLines) => (b.status === 'DUE' ? Number(b.total) - Numbe
 /** A bill with its member's details, so one search box can match anything about either. */
 type Row = BillWithLines & { name: string; email: string; phone: string; plan: string; planEnd: string; planState: string }
 
-/** Every way a date might be typed: 7 Dec, 07 Dec 2026, Dec, 2026-12-07. */
+/** Every way a date might be typed: 7 Dec, 07 Dec 2026, December 2026, 2026-12-07. */
 const dateWords = (iso: string | null | undefined) => {
   if (!iso) return ''
   const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`)
@@ -37,13 +38,35 @@ const dateWords = (iso: string | null | undefined) => {
   return `${iso.slice(0, 10)} ${f({ day: 'numeric', month: 'short' })} ${f({ day: '2-digit', month: 'short', year: 'numeric' })} ${f({ month: 'long', year: 'numeric' })}`
 }
 
+/** The state as one plain phrase, the way the members table writes it. */
+const stateText = (b: BillWithLines) => (b.status === 'DUE' && Number(b.amount_paid) > 0 ? `${formatINR(left(b))} left` : (STATUS_LABEL[b.status] ?? b.status))
+const dotOf = (b: BillWithLines) => (b.status === 'PAID' ? 'bg-[var(--success)]' : b.status === 'DUE' ? 'bg-[var(--warning,#f5b400)]' : 'bg-muted-foreground')
+
 const col = createColumnHelper<Row>()
-const head = 'text-sm font-bold text-foreground'
+const round = 'grid size-10 shrink-0 place-items-center rounded-full bg-white text-black shadow-[0_0_0_1px_rgba(0,0,0,0.12)] transition-[transform,background-color] duration-200 hover:bg-[#e7e7e7] active:scale-95 motion-reduce:active:scale-100'
+
+/** Download, WhatsApp and Send for one bill. WhatsApp and Send open the phone's share sheet where there is one. */
+function BillActions({ b }: { b: Row }) {
+  const stop = (fn: () => void) => (e: React.MouseEvent) => { e.stopPropagation(); fn() }
+  return (
+    <span className="flex items-center justify-end gap-2">
+      <button type="button" title="Send on WhatsApp" aria-label={`Send bill ${b.invoice_number} on WhatsApp`} onClick={stop(() => void sendBill(b))} className={round}>
+        <WhatsappLogo size={24} weight="fill" color="#25D366" aria-hidden="true" />
+      </button>
+      <button type="button" title="Download PDF" aria-label={`Download bill ${b.invoice_number} as PDF`} onClick={stop(() => void downloadBill(b))} className={round}>
+        <DownloadSimple size={20} weight="bold" aria-hidden="true" />
+      </button>
+      <button type="button" title="Send by e-mail or another app" aria-label={`Send bill ${b.invoice_number} by e-mail or another app`} onClick={stop(() => void shareBill(b, b.email))} className={round}>
+        <PaperPlaneTilt size={20} weight="fill" aria-hidden="true" />
+      </button>
+    </span>
+  )
+}
 
 function SortHead({ label, sorted, onClick, right }: { label: string; sorted: false | 'asc' | 'desc'; onClick: (e: unknown) => void; right?: boolean }) {
   const Icon = sorted === 'asc' ? CaretUp : sorted === 'desc' ? CaretDown : CaretUpDown
   return (
-    <button type="button" onClick={onClick} className={`-mx-1 inline-flex items-center gap-1 rounded-md px-1 ${head} hover:text-muted-foreground ${right ? 'flex-row-reverse' : ''}`}>
+    <button type="button" onClick={onClick} className={`-mx-1 inline-flex items-center gap-1 rounded-md px-1 font-bold hover:text-muted-foreground ${right ? 'flex-row-reverse' : ''}`}>
       {label}
       <Icon size={14} aria-hidden="true" className={sorted ? '' : 'opacity-50'} />
     </button>
@@ -51,37 +74,29 @@ function SortHead({ label, sorted, onClick, right }: { label: string; sorted: fa
 }
 
 /** One bill opened: the bill as it was sent, and what can be done with it. Owner only: edit, void, reopen. */
-function BillDetail({ b, owner, base, onClose }: { b: Row; owner: boolean; base: string; onClose: () => void }) {
+function BillDetail({ b, owner, base }: { b: Row; owner: boolean; base: string }) {
   const navigate = useNavigate()
   const [mode, setMode] = useState<BillMode | null>(null)
-  const unpaid = Number(b.amount_paid) === 0
   const btn = `${rowActionBtn} !h-11`
   return (
-    <OpensHere>
-      <aside aria-label={`Bill ${b.invoice_number}`} className="flex flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-4">
-        <div className="flex items-center justify-between gap-3">
-          <p className="min-w-0 truncate font-bold">{b.invoice_number}</p>
-          <button type="button" onClick={onClose} className="shrink-0 text-sm font-medium underline-offset-4 hover:underline">Close</button>
-        </div>
-        <BillPreview bill={b} />
-        <div className="flex flex-wrap gap-2">
-          {b.status === 'DUE' && <button type="button" className={btn} onClick={() => setMode('pay')}>Record payment</button>}
-          <button type="button" className={btn} onClick={() => void sendBill(b)}>Send</button>
-          <button type="button" className={btn} onClick={() => navigate(`${base}/invoices/${b.id}/print`)}>Print</button>
-          {owner && b.status === 'DUE' && <button type="button" className={btn} onClick={() => setMode('edit')}>Edit</button>}
-          {owner && b.status === 'DUE' && unpaid && <button type="button" className={`${btn} !text-[var(--danger)]`} onClick={() => setMode('void')}>Void</button>}
-          {owner && b.status === 'VOID' && <button type="button" className={btn} onClick={() => setMode('reopen')}>Reopen</button>}
-          <Link to={`${base}/members/${b.member_user_id}`} className={btn}>Open member</Link>
-        </div>
-        {b.status === 'VOID' && b.void_reason && <p className="text-sm text-muted-foreground">Voided: {b.void_reason}</p>}
-        {mode && <BillForm key={`${b.status}-${b.amount_paid}-${mode}`} bill={b} mode={mode} onClose={() => setMode(null)} />}
-      </aside>
-    </OpensHere>
+    <div className="flex flex-col gap-3">
+      <BillPreview bill={b} />
+      <div className="flex flex-wrap gap-2">
+        {b.status === 'DUE' && <button type="button" className={btn} onClick={() => setMode('pay')}>Record payment</button>}
+        <button type="button" className={btn} onClick={() => navigate(`${base}/invoices/${b.id}/print`)}>Print</button>
+        {owner && b.status === 'DUE' && <button type="button" className={btn} onClick={() => setMode('edit')}>Edit</button>}
+        {owner && b.status === 'DUE' && Number(b.amount_paid) === 0 && <button type="button" className={`${btn} !text-[var(--danger)]`} onClick={() => setMode('void')}>Void</button>}
+        {owner && b.status === 'VOID' && <button type="button" className={btn} onClick={() => setMode('reopen')}>Reopen</button>}
+        <Link to={`${base}/members/${b.member_user_id}`} className={btn}>Open member</Link>
+      </div>
+      {b.status === 'VOID' && b.void_reason && <p className="text-sm text-muted-foreground">Voided: {b.void_reason}</p>}
+      {mode && <BillForm key={`${b.status}-${b.amount_paid}-${mode}`} bill={b} mode={mode} onClose={() => setMode(null)} />}
+    </div>
   )
 }
 
-/** Every bill in one table, with one search box for anything about the bill or its member. Making a bill and opening one
- *  both happen on this page. Shared by owner and front desk. */
+/** Every bill in one table, with one search box for anything about the bill or its member. A bill, a new bill and the bill
+ *  settings each open in their own window on this page. Shared by owner and front desk. */
 export default function BillsPage() {
   const base = useLocation().pathname.startsWith('/reception') ? '/reception' : '/owner'
   const owner = base === '/owner'
@@ -89,6 +104,7 @@ export default function BillsPage() {
   const directory = useMemberDirectory()
   const [params, setParams] = useSearchParams()
   const creating = params.get('new') === '1'
+  const settingsOpen = owner && params.get('settings') === '1'
   const openId = params.get('bill')
   const [status, setStatus] = useState<Status>('all')
   const [q, setQ] = useState('')
@@ -117,56 +133,18 @@ export default function BillsPage() {
     })
   }, [bills.data, directory.data])
 
-  const all = rows
-  const data = useMemo(() => (status === 'all' ? all : all.filter((b) => b.status === status)), [all, status])
-  const outstanding = all.reduce((s, b) => s + left(b), 0)
-  const open = openId ? all.find((b) => b.id === openId) ?? null : null
+  const data = useMemo(() => (status === 'all' ? rows : rows.filter((b) => b.status === status)), [rows, status])
+  const outstanding = rows.reduce((s, b) => s + left(b), 0)
+  const open = openId ? rows.find((b) => b.id === openId) ?? null : null
 
   const columns = useMemo(() => [
-    col.accessor('name', {
-      header: ({ column }) => <SortHead label="Member" sorted={column.getIsSorted()} onClick={column.getToggleSortingHandler()!} />,
-      cell: ({ row }) => (
-        <span className="flex min-w-0 items-center gap-3">
-          <Avatar name={row.original.name} />
-          <span className="min-w-0">
-            <span className="block truncate text-sm font-semibold">{row.original.name}</span>
-            <span className="block truncate text-xs text-muted-foreground">{row.original.email || row.original.phone}</span>
-          </span>
-        </span>
-      ),
-    }),
-    col.accessor('phone', { header: () => <span className={head}>Phone</span>, enableSorting: false, cell: (c) => <span className="text-sm tabular-nums">{c.getValue() || '–'}</span> }),
-    col.accessor('planEnd', {
-      id: 'planEnd',
-      header: ({ column }) => <SortHead label="Plan ends" sorted={column.getIsSorted()} onClick={column.getToggleSortingHandler()!} />,
-      cell: ({ row }) => (
-        <span className="block text-sm">
-          {row.original.planEnd ? <span className="tabular-nums">{shortDate(row.original.planEnd)}</span> : <span className="text-muted-foreground">No plan</span>}
-          {row.original.plan && <span className="block truncate text-xs text-muted-foreground">{row.original.plan}</span>}
-        </span>
-      ),
-    }),
-    col.accessor('issued_on', {
-      header: ({ column }) => <SortHead label="Bill" sorted={column.getIsSorted()} onClick={column.getToggleSortingHandler()!} />,
-      cell: ({ row }) => (
-        <span className="block text-sm">
-          <span className="whitespace-nowrap font-mono text-xs">{row.original.invoice_number}</span>
-          <span className="block text-xs text-muted-foreground tabular-nums">{shortDate(row.original.issued_on)}</span>
-        </span>
-      ),
-    }),
-    col.accessor('status', {
-      header: () => <span className={head}>State</span>, enableSorting: false,
-      cell: ({ row }) => {
-        const b = row.original
-        return <RowTag tone={b.status === 'PAID' ? 'good' : b.status === 'DUE' ? 'warn' : 'neutral'}>{b.status === 'DUE' && Number(b.amount_paid) > 0 ? `${formatINR(left(b))} left` : (STATUS_LABEL[b.status] ?? b.status)}</RowTag>
-      },
-    }),
-    col.accessor((b) => Number(b.total), {
-      id: 'total',
-      header: ({ column }) => <div className="flex justify-end"><SortHead label="Total" right sorted={column.getIsSorted()} onClick={column.getToggleSortingHandler()!} /></div>,
-      cell: (c) => <span className="block text-right"><Amount value={formatINR(c.getValue())} /></span>,
-    }),
+    col.accessor('name', { id: 'name', header: ({ column }) => <SortHead label="Member" sorted={column.getIsSorted()} onClick={column.getToggleSortingHandler()!} /> }),
+    col.accessor('phone', { id: 'phone', enableSorting: false, header: () => 'Phone' }),
+    col.accessor('planEnd', { id: 'planEnd', header: ({ column }) => <SortHead label="Plan ends" sorted={column.getIsSorted()} onClick={column.getToggleSortingHandler()!} /> }),
+    col.accessor('issued_on', { id: 'issued_on', header: ({ column }) => <SortHead label="Bill" sorted={column.getIsSorted()} onClick={column.getToggleSortingHandler()!} /> }),
+    col.accessor('status', { id: 'status', enableSorting: false, header: () => 'State' }),
+    col.accessor((b) => Number(b.total), { id: 'total', header: ({ column }) => <div className="flex justify-end"><SortHead label="Total" right sorted={column.getIsSorted()} onClick={column.getToggleSortingHandler()!} /></div> }),
+    col.display({ id: 'actions', header: () => <span className="block text-right">Send</span> }),
   ], [])
 
   const table = useReactTable({
@@ -193,8 +171,33 @@ export default function BillsPage() {
     autoResetPageIndex: true,
   })
   const shown = table.getFilteredRowModel().rows.length
-  // Phone and plan columns come in from tablet and desktop width; on phones the name carries the email.
-  const hide = (id: string) => (id === 'phone' ? 'hidden lg:table-cell' : id === 'planEnd' ? 'hidden sm:table-cell' : '')
+  const pageRows = table.getRowModel().rows.map((r) => r.original)
+  const openBill = (id: string) => setView({ bill: id, new: null, settings: null })
+
+  const cell = (b: Row, id: string): ReactNode => {
+    switch (id) {
+      case 'name':
+        return (
+          <span className="flex min-w-0 items-center gap-3">
+            <span className="relative">
+              <Avatar name={b.name} />
+              <span aria-hidden="true" className={`absolute bottom-0 right-0 size-3 rounded-full border-2 border-background ${dotOf(b)}`} />
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate font-bold">{b.name}</span>
+              <span className="block truncate text-sm text-muted-foreground">{b.email || b.phone}</span>
+            </span>
+          </span>
+        )
+      case 'phone': return b.phone ? <span className="tabular-nums">{b.phone}</span> : <span className="text-muted-foreground">Not saved</span>
+      case 'planEnd': return b.planEnd ? <span className="block"><span className="tabular-nums">{shortDate(b.planEnd)}</span><span className="block truncate text-sm text-muted-foreground">{b.plan}</span></span> : <span className="text-muted-foreground">No plan</span>
+      case 'issued_on': return <span className="block"><span className="whitespace-nowrap font-mono text-sm">{b.invoice_number}</span><span className="block text-sm text-muted-foreground tabular-nums">{shortDate(b.issued_on)}</span></span>
+      case 'status': return <span className="whitespace-nowrap text-muted-foreground">{stateText(b)}</span>
+      case 'total': return <span className="block text-right"><Amount value={formatINR(Number(b.total))} /></span>
+      default: return <BillActions b={b} />
+    }
+  }
+  const hide = (id: string) => (id === 'phone' ? 'max-xl:hidden' : '')
 
   return (
     <>
@@ -206,22 +209,20 @@ export default function BillsPage() {
             <p className="text-lg font-semibold tabular-nums">{formatINR(outstanding)}</p>
           </div>
           {owner && (
-            <Link to="/owner/billing" aria-label="Bill settings" title="What prints on bills" className="grid size-11 place-items-center rounded-full border hover:bg-foreground/10">
+            <button type="button" aria-label="Bill settings" title="What prints on bills" onClick={() => setView({ settings: '1', new: null, bill: null })} className="grid size-11 place-items-center rounded-full border hover:bg-foreground/10">
               <Gear size={20} aria-hidden="true" />
-            </Link>
+            </button>
           )}
-          <AddAction label="New bill" text="New bill" onClick={() => setView({ new: '1', bill: null })} />
+          <AddAction label="New bill" text="New bill" onClick={() => setView({ new: '1', bill: null, settings: null })} />
         </div>
       </div>
 
-      {creating && <OpensHere><NewBillFlow owner={owner} onClose={() => setView({ new: null })} /></OpensHere>}
-
       <SearchBar count={shown} noun={['bill', 'bills']} filters={
         <FilterTabs label="Show bills" value={status} onChange={(s) => { setStatus(s); setPagination((p) => ({ ...p, pageIndex: 0 })) }} tabs={[
-          { id: 'all', label: 'All', count: all.length },
-          { id: 'DUE', label: 'Due', count: all.filter((b) => b.status === 'DUE').length },
-          { id: 'PAID', label: 'Paid', count: all.filter((b) => b.status === 'PAID').length },
-          { id: 'VOID', label: 'Void', count: all.filter((b) => b.status === 'VOID').length },
+          { id: 'all', label: 'All', count: rows.length },
+          { id: 'DUE', label: 'Due', count: rows.filter((b) => b.status === 'DUE').length },
+          { id: 'PAID', label: 'Paid', count: rows.filter((b) => b.status === 'PAID').length },
+          { id: 'VOID', label: 'Void', count: rows.filter((b) => b.status === 'VOID').length },
         ]} />
       }>
         <SearchField value={q} onChange={setQ} label="Search bills" placeholder="Name, email, plan end…" />
@@ -229,14 +230,16 @@ export default function BillsPage() {
 
       <QueryList query={bills} emptyTitle="No bills yet">
         {() => (
-          <div className={open ? 'grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_26rem]' : ''}>
-            <div className="min-w-0 overflow-hidden rounded-[var(--radius-lg)] border bg-card">
-              <table className="w-full text-left">
-                <thead className="border-b bg-secondary/60">
+          <>
+            {/* Desktop and tablet: one rounded row per bill, the same look as the members table. */}
+            <div className="hidden md:block">
+              <table className="w-full border-separate border-spacing-y-2 text-left text-[0.9375rem]">
+                <caption className="sr-only">Bills</caption>
+                <thead className="text-base text-foreground">
                   {table.getHeaderGroups().map((g) => (
                     <tr key={g.id}>
                       {g.headers.map((h) => (
-                        <th key={h.id} className={`h-11 whitespace-nowrap px-3 first:pl-4 last:pr-4 ${h.column.id === 'total' ? 'w-28' : ''} ${h.column.id === 'status' ? 'w-32' : ''} ${hide(h.column.id)}`}>
+                        <th key={h.id} scope="col" className={`whitespace-nowrap px-3 py-3 font-bold first:pl-4 last:pr-4 ${hide(h.column.id)}`}>
                           {h.isPlaceholder ? null : flexRender(h.column.columnDef.header, h.getContext())}
                         </th>
                       ))}
@@ -249,39 +252,63 @@ export default function BillsPage() {
                     return (
                       <tr
                         key={r.id}
-                        onClick={() => setView({ bill: on ? null : r.original.id, new: null })}
-                        className={`cursor-pointer border-t transition-colors ${on ? 'bg-secondary' : 'hover:bg-foreground/5'}`}
+                        onClick={() => openBill(r.original.id)}
+                        className={`group cursor-pointer [&>td]:bg-card [&>td:first-child]:rounded-l-3xl [&>td:last-child]:rounded-r-3xl hover:[&>td]:bg-secondary ${on ? '[&>td]:!bg-secondary' : ''}`}
                       >
-                        {r.getVisibleCells().map((c, i) => (
-                          <td key={c.id} className={`px-3 py-3 first:pl-4 last:pr-4 ${hide(c.column.id)}`}>
+                        {table.getVisibleLeafColumns().map((c, i) => (
+                          <td key={c.id} className={`px-3 py-3.5 first:pl-4 last:pr-4 ${c.id === 'total' ? 'w-28' : ''} ${hide(c.id)}`}>
                             {i === 0 ? (
-                              <button type="button" aria-expanded={on} aria-label={`Open bill ${r.original.invoice_number} for ${r.original.name}`} className="block w-full min-w-0 text-left">
-                                {flexRender(c.column.columnDef.cell, c.getContext())}
-                              </button>
-                            ) : flexRender(c.column.columnDef.cell, c.getContext())}
+                              <button type="button" aria-label={`Open bill ${r.original.invoice_number} for ${r.original.name}`} className="block w-full min-w-0 text-left">{cell(r.original, c.id)}</button>
+                            ) : cell(r.original, c.id)}
                           </td>
                         ))}
                       </tr>
                     )
                   })}
                   {shown === 0 && (
-                    <tr><td colSpan={columns.length} className="h-24 text-center text-sm text-muted-foreground">{q ? 'No bill matches that search' : 'No bills here'}</td></tr>
+                    <tr><td colSpan={columns.length} className="h-24 rounded-3xl bg-card text-center text-sm text-muted-foreground">{q ? 'No bill matches that search' : 'No bills here'}</td></tr>
                   )}
                 </tbody>
               </table>
-              <Pagination
-                page={pagination.pageIndex}
-                count={table.getPageCount()}
-                total={table.getFilteredRowModel().rows.length}
-                pageSize={pagination.pageSize}
-                onPage={(p) => table.setPageIndex(p)}
-                onPageSize={(n) => table.setPagination({ pageIndex: 0, pageSize: n })}
-              />
             </div>
-            {open && <BillDetail key={open.id} b={open} owner={owner} base={base} onClose={() => setView({ bill: null })} />}
-          </div>
+
+            {/* Phones: one row per bill with the three send icons under it. */}
+            <div className="md:hidden">
+              <ListCard empty={q ? 'No bill matches that search' : 'No bills here'} pageSize={0}>
+                {pageRows.map((b) => (
+                  <CompactRow
+                    key={b.id}
+                    avatar={<Avatar name={b.name} />}
+                    title={<button type="button" onClick={() => openBill(b.id)} className="text-left">{b.name}</button>}
+                    meta={`${b.invoice_number} · ${shortDate(b.issued_on)} · ${stateText(b)}`}
+                    value={<Amount value={formatINR(Number(b.total))} />}
+                    below={<BillActions b={b} />}
+                  />
+                ))}
+              </ListCard>
+            </div>
+
+            <Pagination
+              page={pagination.pageIndex}
+              count={table.getPageCount()}
+              total={table.getFilteredRowModel().rows.length}
+              pageSize={pagination.pageSize}
+              onPage={(p) => table.setPageIndex(p)}
+              onPageSize={(n) => table.setPagination({ pageIndex: 0, pageSize: n })}
+            />
+          </>
         )}
       </QueryList>
+
+      <Sheet open={creating} onClose={() => setView({ new: null })} title="New bill" size="xl">
+        <NewBillFlow owner={owner} onClose={() => setView({ new: null })} />
+      </Sheet>
+      <Sheet open={!!open} onClose={() => setView({ bill: null })} title={open ? `Bill ${open.invoice_number}` : 'Bill'}>
+        {open && <BillDetail key={open.id} b={open} owner={owner} base={base} />}
+      </Sheet>
+      <Sheet open={settingsOpen} onClose={() => setView({ settings: null })} title="Bill settings">
+        <BillSettingsBody />
+      </Sheet>
     </>
   )
 }

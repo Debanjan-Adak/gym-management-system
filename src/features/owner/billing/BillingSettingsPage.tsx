@@ -84,22 +84,27 @@ const toValues = (s: BillingSettings): Values => ({
   auto_renewal_invoices: s.auto_renewal_invoices, renewal_invoice_days_before: s.renewal_invoice_days_before, auto_pt_invoices: s.auto_pt_invoices,
 })
 
-export default function BillingSettingsPage() {
+/** The bill settings form with its own loading and error states; shown in a window on the Bills page. */
+export function BillSettingsBody() {
   const settings = useBillingSettings()
+  return settings.isPending ? (
+    <SkeletonCard className="h-96 rounded-[var(--radius-lg)]" />
+  ) : settings.isError || !settings.data ? (
+    <p role="alert">Couldn&apos;t load billing settings. <button onClick={() => settings.refetch()} className="underline">Try again</button></p>
+  ) : (
+    <SettingsForm
+      key={settings.data.updated_at}
+      initial={toValues(settings.data)}
+      nextNumber={`${settings.data.invoice_prefix}-${String(settings.data.next_invoice_number).padStart(5, '0')}`}
+    />
+  )
+}
+
+export default function BillingSettingsPage() {
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Bill settings</h1>
-      {settings.isPending ? (
-        <SkeletonCard className="h-96 rounded-[var(--radius-lg)]" />
-      ) : settings.isError || !settings.data ? (
-        <p role="alert">Couldn&apos;t load billing settings. <button onClick={() => settings.refetch()} className="underline">Try again</button></p>
-      ) : (
-        <SettingsForm
-          key={settings.data.updated_at}
-          initial={toValues(settings.data)}
-          nextNumber={`${settings.data.invoice_prefix}-${String(settings.data.next_invoice_number).padStart(5, '0')}`}
-        />
-      )}
+      <BillSettingsBody />
     </>
   )
 }
