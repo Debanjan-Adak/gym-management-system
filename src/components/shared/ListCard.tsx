@@ -214,7 +214,7 @@ export const rowActionPrimary = 'inline-flex h-10 items-center gap-2 whitespace-
  *  red = expired / blocked / failed, blue = frozen / scheduled, grey = anything else. `warn` is the yellow one. */
 export type Tone = 'neutral' | 'good' | 'warn' | 'bad' | 'info'
 export function RowTag({ children, tone = 'neutral' }: { children: ReactNode; tone?: Tone }) {
-  const t = tone === 'good' ? 'bg-[var(--success)] text-black' : tone === 'warn' ? 'bg-[var(--occ-mid-bg)] text-black' : tone === 'bad' ? 'bg-[var(--occ-full-bg)] text-black' : tone === 'info' ? 'bg-[var(--info)] text-black' : 'bg-secondary text-muted-foreground'
+  const t = tone === 'good' ? 'bg-[var(--success)] text-black' : tone === 'warn' ? 'bg-[var(--occ-mid-bg)] text-black' : tone === 'bad' ? 'bg-[var(--occ-full-bg)] text-black' : tone === 'info' ? 'bg-[var(--info)] text-black' : 'bg-foreground text-background'
   return <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold leading-4 ${t}`}>{children}</span>
 }
 
