@@ -103,13 +103,13 @@ export function Avatar({ children, big }: { name?: string | null; children?: Rea
   )
 }
 
-/** The number a list row is about (money, a duration, a count), one style in every list: the dot figure, centred against
- *  the name and the line under it. `suffix` is a small word after it ("/mo"). */
+/** The number a list row is about (money, a duration, a count), one style in every list: plain bold numerals, centred
+ *  against the name and the line under it. `suffix` is a small word after it ("/mo"). The dot font stays on the big tiles. */
 export function Amount({ value, suffix }: { value: string; suffix?: string }) {
   return (
-    <span className="amount dot-num whitespace-nowrap text-[1.375rem] lg:text-[1.625rem]">
-      <DotText value={value} />
-      {suffix && <span className="ml-1 font-[family-name:var(--font-body)] text-sm font-semibold text-muted-foreground">{suffix}</span>}
+    <span className="amount whitespace-nowrap text-lg font-extrabold tabular-nums lg:text-xl">
+      {value}
+      {suffix && <span className="ml-1 text-sm font-semibold text-muted-foreground">{suffix}</span>}
     </span>
   )
 }
