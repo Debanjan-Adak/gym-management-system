@@ -6,11 +6,11 @@ import {
   type SortingState,
 } from '@tanstack/react-table'
 import { Amount, Avatar, CompactRow, ListCard } from '@/components/shared/ListCard'
-import { Dropdown } from '@/components/shared/Dropdown'
+import { DataPagination, DataToolbar } from '@/components/shared/DataTable'
+import { BillStateTag, TABLE_FRAME } from '@/components/shared/StatusTag'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { AddAction } from '@/components/shared/ListToolbar'
-import { Pagination } from '@/components/shared/Pagination'
 import { QueryList } from '@/components/shared/QueryState'
-import { SearchBar, SearchField } from '@/components/shared/SearchField'
 import { Sheet } from '@/components/shared/Sheet'
 import { formatINR } from '@/lib/format'
 import { normalizeIndianPhone } from '@/lib/contact'
@@ -215,7 +215,7 @@ export default function BillsPage() {
       case 'phone': return b.phone ? <span className="tabular-nums">{b.phone}</span> : <span className="text-muted-foreground">Not saved</span>
       case 'planEnd': return b.planEnd ? <span className="block"><span className="tabular-nums">{shortDate(b.planEnd)}</span><span className="block truncate text-sm text-muted-foreground">{b.plan}</span></span> : <span className="text-muted-foreground">No plan</span>
       case 'issued_on': return <span className="block"><span className="whitespace-nowrap font-mono text-sm">{b.invoice_number}</span><span className="block text-sm text-muted-foreground tabular-nums">{shortDate(b.issued_on)}</span></span>
-      case 'status': return <span className="whitespace-nowrap text-muted-foreground">{stateText(b)}</span>
+      case 'status': return <BillStateTag status={b.status} label={stateText(b)} />
       case 'total': return <span className="block text-right"><Amount value={formatINR(Number(b.total))} /></span>
       default: return <BillActions b={b} />
     }
@@ -235,59 +235,57 @@ export default function BillsPage() {
         </div>
       </div>
 
-      <SearchBar count={shown} noun={['bill', 'bills']} filters={
-        <Dropdown label="Status" value={status} onChange={(s) => { setStatus(s); setPagination((p) => ({ ...p, pageIndex: 0 })) }} options={[
-          { value: 'all', label: `All (${rows.length})` },
-          { value: 'DUE', label: `Due (${rows.filter((b) => b.status === 'DUE').length})` },
-          { value: 'PAID', label: `Paid (${rows.filter((b) => b.status === 'PAID').length})` },
-          { value: 'VOID', label: `Void (${rows.filter((b) => b.status === 'VOID').length})` },
-        ]} />
-      }>
-        <SearchField value={q} onChange={setQ} label="Search bills" placeholder="Name, email, plan end…" />
-      </SearchBar>
+      <DataToolbar
+        search={q}
+        onSearch={setQ}
+        placeholder="Search name, email, plan end…"
+        status={{ value: status, onChange: (v) => { setStatus(v as Status); setPagination((p) => ({ ...p, pageIndex: 0 })) }, options: [
+          { value: 'all', label: 'All', count: rows.length },
+          { value: 'DUE', label: 'Due', count: rows.filter((b) => b.status === 'DUE').length },
+          { value: 'PAID', label: 'Paid', count: rows.filter((b) => b.status === 'PAID').length },
+          { value: 'VOID', label: 'Void', count: rows.filter((b) => b.status === 'VOID').length },
+        ] }}
+        columns={[['phone', 'Phone'], ['planEnd', 'Plan ends'], ['issued_on', 'Bill'], ['status', 'State'], ['total', 'Total']].map(([id, label]) => ({ id, label, visible: table.getColumn(id)?.getIsVisible() ?? true, onToggle: (v: boolean) => table.getColumn(id)?.toggleVisibility(v) }))}
+        action={<p className="text-xs text-muted-foreground"><span className="font-semibold tabular-nums text-foreground">{shown}</span> {shown === 1 ? 'bill' : 'bills'}</p>}
+      />
 
       <QueryList query={bills} emptyTitle="No bills yet">
         {() => (
           <>
-            {/* Desktop and tablet: one rounded row per bill, the same look as the members table. */}
+            {/* Desktop and tablet: the shared table, the same frame as every other table. */}
             <div className="hidden md:block">
-              <table className="w-full border-separate border-spacing-y-2 text-left text-[0.9375rem]">
-                <caption className="sr-only">Bills</caption>
-                <thead className="text-base text-foreground">
-                  {table.getHeaderGroups().map((g) => (
-                    <tr key={g.id}>
-                      {g.headers.map((h) => (
-                        <th key={h.id} scope="col" className={`whitespace-nowrap px-3 py-3 font-bold first:pl-4 last:pr-4 ${hide(h.column.id)}`}>
-                          {h.isPlaceholder ? null : flexRender(h.column.columnDef.header, h.getContext())}
-                        </th>
-                      ))}
-                    </tr>
-                  ))}
-                </thead>
-                <tbody>
-                  {table.getRowModel().rows.map((r) => {
-                    const on = r.original.id === openId
-                    return (
-                      <tr
-                        key={r.id}
-                        onClick={() => openBill(r.original.id)}
-                        className={`group cursor-pointer [&>td]:bg-card [&>td:first-child]:rounded-l-3xl [&>td:last-child]:rounded-r-3xl hover:[&>td]:bg-secondary ${on ? '[&>td]:!bg-secondary' : ''}`}
-                      >
-                        {table.getVisibleLeafColumns().map((c, i) => (
-                          <td key={c.id} className={`px-3 py-3.5 first:pl-4 last:pr-4 ${c.id === 'total' ? 'w-28' : ''} ${hide(c.id)}`}>
-                            {i === 0 ? (
-                              <button type="button" aria-label={`Open bill ${r.original.invoice_number} for ${r.original.name}`} className="block w-full min-w-0 text-left">{cell(r.original, c.id)}</button>
-                            ) : cell(r.original, c.id)}
-                          </td>
+              <div className={TABLE_FRAME}>
+                <Table>
+                  <caption className="sr-only">Bills</caption>
+                  <TableHeader>
+                    {table.getHeaderGroups().map((g) => (
+                      <TableRow key={g.id} className="hover:bg-transparent">
+                        {g.headers.map((h) => (
+                          <TableHead key={h.id} className={`h-11 whitespace-nowrap ${hide(h.column.id)}`}>
+                            {h.isPlaceholder ? null : flexRender(h.column.columnDef.header, h.getContext())}
+                          </TableHead>
                         ))}
-                      </tr>
-                    )
-                  })}
-                  {shown === 0 && (
-                    <tr><td colSpan={columns.length} className="h-24 rounded-3xl bg-card text-center text-sm text-muted-foreground">{q ? 'No bill matches that search' : 'No bills here'}</td></tr>
-                  )}
-                </tbody>
-              </table>
+                      </TableRow>
+                    ))}
+                  </TableHeader>
+                  <TableBody>
+                    {table.getRowModel().rows.map((r) => (
+                      <TableRow key={r.id} onClick={() => openBill(r.original.id)} data-state={r.original.id === openId ? 'selected' : undefined} className="cursor-pointer">
+                        {r.getVisibleCells().map((c, i) => (
+                          <TableCell key={c.id} className={`${c.column.id === 'total' ? 'w-28' : ''} ${hide(c.column.id)}`}>
+                            {i === 0 ? (
+                              <button type="button" aria-label={`Open bill ${r.original.invoice_number} for ${r.original.name}`} className="block w-full min-w-0 text-left">{cell(r.original, c.column.id)}</button>
+                            ) : cell(r.original, c.column.id)}
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    ))}
+                    {shown === 0 && (
+                      <TableRow><TableCell colSpan={columns.length} className="h-24 text-center text-muted-foreground">{q ? 'No bill matches that search' : 'No bills here'}</TableCell></TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
             </div>
 
             {/* Phones: one row per bill with the three send icons under it. */}
@@ -306,11 +304,10 @@ export default function BillsPage() {
               </ListCard>
             </div>
 
-            <Pagination
+            <DataPagination
               page={pagination.pageIndex}
-              count={table.getPageCount()}
-              total={table.getFilteredRowModel().rows.length}
               pageSize={pagination.pageSize}
+              total={table.getFilteredRowModel().rows.length}
               onPage={(p) => table.setPageIndex(p)}
               onPageSize={(n) => table.setPagination({ pageIndex: 0, pageSize: n })}
             />

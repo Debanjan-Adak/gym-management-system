@@ -1,10 +1,9 @@
-import { SearchField } from '@/components/shared/SearchField'
+import { DataToolbar } from '@/components/shared/DataTable'
 import { StatGridSkeleton } from '@/components/shared/Skeleton'
 import { AddMemberButton } from '@/components/shared/AddMemberButton'
-import { ChatText, ClockCountdown, CurrencyInr, QrCode, Megaphone, Plus, Receipt, SignOut, SlidersHorizontal } from '@phosphor-icons/react'
+import { ChatText, ClockCountdown, CurrencyInr, QrCode, Megaphone, Plus, Receipt, SignOut } from '@phosphor-icons/react'
 import { useDeferredValue, useState } from 'react'
 import { Link } from 'react-router'
-import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Dropdown } from '@/components/shared/Dropdown'
 import { primaryBtn } from '@/components/shared/Field'
 import { StatTile, TONE } from '@/components/shared/StatTile'
@@ -110,7 +109,6 @@ export function ReceptionMembersPage() {
   const [text, setText] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [sort, setSort] = useState<Sort>('name')
-  const [filtersOpen, setFiltersOpen] = useState(false)
   const [today] = useState(todayIst)
   const query = useDeferredValue(text.trim())
   const search = useMemberSearch(query)
@@ -125,7 +123,6 @@ export function ReceptionMembersPage() {
     : m.inside
   const all = search.data ?? []
   const count = (f: Filter) => all.filter((m) => matches(m, f)).length
-  const extra = sort !== 'name' ? 1 : 0
 
   return (
     <>
@@ -135,29 +132,19 @@ export function ReceptionMembersPage() {
           <Plus size={22} weight="bold" aria-hidden="true" />
         </Link>
       </div>
-      <SearchField value={text} onChange={setText} label="Search members" placeholder="Search name, email or phone" className="mb-3" />
-      <div className="mb-3 flex items-stretch gap-2">
-        <div className="min-w-0 flex-1">
-          <FilterTabs
-            label="Filter members"
-            value={filter}
-            onChange={setFilter}
-            tabs={[
-              { id: 'all', label: 'All', count: all.length },
-              { id: 'ending', label: 'Ending soon', count: count('ending') },
-              { id: 'expired', label: 'Expired', count: count('expired') },
-              { id: 'noplan', label: 'No plan', count: count('noplan') },
-              { id: 'inside', label: 'Inside', count: count('inside') },
-            ]}
-          />
-        </div>
-        <button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((o) => !o)} className="inline-flex h-12 shrink-0 items-center gap-2 rounded-full border border-[var(--border-strong)] px-4 text-sm font-medium lg:hidden">
-          <SlidersHorizontal size={18} aria-hidden="true" />Filters{extra > 0 && <span className="grid size-5 place-items-center rounded-full bg-accent text-xs font-bold text-accent-foreground">{extra}</span>}
-        </button>
-      </div>
-      <div className={`${filtersOpen ? 'grid' : 'hidden'} mb-4 grid-cols-1 gap-y-2 rounded-[var(--radius-lg)] border bg-card p-4 sm:grid-cols-2 sm:gap-x-5 lg:flex lg:flex-wrap lg:border-0 lg:bg-transparent lg:p-0`}>
-        <Dropdown label="Sort by" value={sort} options={[...SORTS]} onChange={setSort} />
-      </div>
+      <DataToolbar
+        search={text}
+        onSearch={setText}
+        placeholder="Search name, email or phone"
+        status={{ value: filter, onChange: (v) => setFilter(v as typeof filter), options: [
+          { value: 'all', label: 'All', count: all.length },
+          { value: 'ending', label: 'Ending soon', count: count('ending') },
+          { value: 'expired', label: 'Expired', count: count('expired') },
+          { value: 'noplan', label: 'No plan', count: count('noplan') },
+          { value: 'inside', label: 'Inside', count: count('inside') },
+        ] }}
+        filters={<Dropdown label="Sort by" value={sort} options={[...SORTS]} onChange={setSort} />}
+      />
       <QueryList query={search} emptyTitle={query ? 'No member found' : 'No members yet'}>
         {(rows) => {
           const shown = rows.filter((m) => matches(m, filter)).sort((a, b) =>

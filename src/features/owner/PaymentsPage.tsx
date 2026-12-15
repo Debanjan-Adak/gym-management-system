@@ -1,4 +1,3 @@
-import { SearchField } from '@/components/shared/SearchField'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Sheet } from '@/components/shared/Sheet'
@@ -6,6 +5,10 @@ import { ListSkeleton } from '@/components/shared/Skeleton'
 import { Amount, Pager, usePaged } from '@/components/shared/ListCard'
 import { CsvIconAction } from '@/components/shared/ListToolbar'
 import { FilterTabs } from '@/components/shared/FilterTabs'
+import { DataToolbar } from '@/components/shared/DataTable'
+import { Dropdown } from '@/components/shared/Dropdown'
+import { TABLE_FRAME } from '@/components/shared/StatusTag'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { StatTile, TONE } from '@/components/shared/StatTile'
@@ -134,59 +137,47 @@ function Payments({ range, label }: { range: Range; label: string }) {
 
   return (
     <>
-      <div className="mb-3 grid gap-3">
-        <div className="flex items-center gap-2">
-          <div className="min-w-0 flex-1">
-            <FilterTabs label="Payment status" value={status} onChange={setStatus} tabs={[
-              { id: 'all', label: 'All', count: count('all') },
-              { id: 'SUCCESS', label: 'Paid', count: count('SUCCESS') },
-              { id: 'PENDING', label: 'Pending', count: count('PENDING') },
-              { id: 'FAILED', label: 'Failed', count: count('FAILED') },
-            ]} />
-          </div>
-          {shown.length > 0 && <CsvIconAction onClick={csv} />}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div role="group" aria-label="Method" className="flex flex-wrap gap-1.5">
-            {['all', ...methods].map((m) => (
-              <button key={m} type="button" aria-pressed={method === m} onClick={() => setMethod(m)}
-                className={`h-10 rounded-full px-4 text-sm font-semibold ${method === m ? 'bg-foreground text-background' : 'border'}`}>
-                {m === 'all' ? 'All methods' : METHOD[m] ?? m}
-              </button>
-            ))}
-          </div>
-          <SearchField value={q} onChange={setQ} label="Search payments" placeholder="Member or reference" className="min-w-0 flex-[1_1_14rem] lg:ml-auto lg:max-w-xs" />
-        </div>
-      </div>
+      <DataToolbar
+        search={q}
+        onSearch={setQ}
+        placeholder="Member or reference"
+        status={{ value: status, onChange: (v) => setStatus(v as typeof status), options: [
+          { value: 'all', label: 'All', count: count('all') },
+          { value: 'SUCCESS', label: 'Paid', count: count('SUCCESS') },
+          { value: 'PENDING', label: 'Pending', count: count('PENDING') },
+          { value: 'FAILED', label: 'Failed', count: count('FAILED') },
+        ] }}
+        filters={<Dropdown label="Method" value={method} onChange={setMethod} options={[{ value: 'all', label: 'All methods' }, ...methods.map((m) => ({ value: m, label: METHOD[m] ?? m }))]} />}
+        action={<><p className="text-xs text-muted-foreground"><span className="font-semibold tabular-nums text-foreground">{shown.length}</span> {shown.length === 1 ? 'payment' : 'payments'}</p>{shown.length > 0 && <CsvIconAction onClick={csv} />}</>}
+      />
 
       {shown.length === 0 ? (
         <p className="rounded-[var(--radius-lg)] border bg-card py-10 text-center text-sm text-muted-foreground">{rows.length === 0 ? `No payments for ${label}` : 'No payments match. Try another status, method or search.'}</p>
       ) : (
-        <div className="overflow-hidden rounded-[var(--radius-lg)] border bg-card">
-          {/* PC: a table. */}
-          <table className="hidden w-full text-left text-[0.9375rem] lg:table">
-            <thead className="bg-secondary text-[0.8125rem] text-muted-foreground">
-              <tr>
-                <th scope="col" className="py-3 pl-6 pr-3 font-semibold">Member</th>
-                <th scope="col" className="px-3 py-3 font-semibold">Date</th>
-                <th scope="col" className="px-3 py-3 font-semibold">Method</th>
-                <th scope="col" className="px-3 py-3 text-right font-semibold">Amount</th>
-                <th scope="col" className="py-3 pl-3 pr-6 font-semibold">Status</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div className={TABLE_FRAME}>
+          {/* PC: the shared table. */}
+          <Table className="hidden lg:table">
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>Member</TableHead>
+                <TableHead>Date</TableHead>
+                <TableHead>Method</TableHead>
+                <TableHead className="text-right">Amount</TableHead>
+                <TableHead>Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {paged.rows.map((p) => (
-                <tr key={p.id} tabIndex={0} onClick={() => setOpen(p)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(p) } }}
-                  className="pay-row cursor-pointer border-t border-dashed">
-                  <td className="py-2.5 pl-6 pr-3"><span className="flex items-center gap-3"><Avatar name={name(p.member_user_id)} /><b className="font-semibold">{name(p.member_user_id)}</b></span></td>
-                  <td className="px-3 py-2.5 text-muted-foreground">{shortDate(p.paid_at ?? p.created_at)} · {shortAgo(p.paid_at ?? p.created_at)}</td>
-                  <td className="px-3 py-2.5">{METHOD[p.payment_method] ?? p.payment_method}</td>
-                  <td className="px-3 py-2.5 text-right font-semibold tabular-nums">{formatINR(p.amount)}</td>
-                  <td className="py-2.5 pl-3 pr-6"><StatusDot s={p.status} /></td>
-                </tr>
+                <TableRow key={p.id} tabIndex={0} onClick={() => setOpen(p)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(p) } }} className="cursor-pointer">
+                  <TableCell><span className="flex items-center gap-3"><Avatar name={name(p.member_user_id)} /><b className="font-semibold">{name(p.member_user_id)}</b></span></TableCell>
+                  <TableCell className="text-muted-foreground">{shortDate(p.paid_at ?? p.created_at)} · {shortAgo(p.paid_at ?? p.created_at)}</TableCell>
+                  <TableCell>{METHOD[p.payment_method] ?? p.payment_method}</TableCell>
+                  <TableCell className="text-right font-semibold tabular-nums">{formatINR(p.amount)}</TableCell>
+                  <TableCell><StatusDot s={p.status} /></TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
           {/* Phones: the shared person row, status tag beside the name, amount under it, call and WhatsApp at the end. */}
           <ul className="divide-y divide-dashed px-4 lg:hidden">
             {paged.rows.map((p) => (

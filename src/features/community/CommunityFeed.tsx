@@ -1,8 +1,8 @@
-import { Image as ImageIcon, PaperPlaneRight, Trash, UsersThree, X } from '@phosphor-icons/react'
+import { Image as ImageIcon, PaperPlaneRight, Trash, UsersThree } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
-import { OpensHere } from '@/components/shared/OpensHere'
+import { Sheet } from '@/components/shared/Sheet'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { shortDate } from '@/features/member/dates'
 import { QueryList } from '@/components/shared/QueryState'
@@ -18,8 +18,8 @@ import { buttonRow } from '@/components/shared/Field'
 
 const smallBtn = 'h-12 w-fit rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50'
 
-/** The title, then the bar you tap to write: your initial, "What's on your mind?" and the photo icon. Opens the composer in place. */
-function Header({ open, onToggle, label }: { open: boolean; onToggle: () => void; label: string }) {
+/** The title, then the bar you tap to write: your initial, "What's on your mind?" and the photo icon. Opens the composer in a window. */
+function Header({ onToggle, label }: { onToggle: () => void; label: string }) {
   const { session } = useAuth()
   return (
     <>
@@ -27,13 +27,13 @@ function Header({ open, onToggle, label }: { open: boolean; onToggle: () => void
       <button
         type="button"
         onClick={onToggle}
-        aria-expanded={open}
-        aria-label={open ? 'Close the post form' : label}
+        aria-haspopup="dialog"
+        aria-label={label}
         className="mb-4 flex min-h-16 w-full items-center gap-3 rounded-[var(--radius-lg)] border bg-card p-3 text-left hover:bg-foreground/5"
       >
         <Avatar name={session?.user.email} />
-        <span className="min-w-0 flex-1 truncate text-muted-foreground">{open ? 'Close' : 'What’s on your mind?'}</span>
-        {open ? <X size={24} aria-hidden="true" className="shrink-0 text-muted-foreground" /> : <ImageIcon size={24} aria-hidden="true" className="shrink-0 text-muted-foreground" />}
+        <span className="min-w-0 flex-1 truncate text-muted-foreground">What’s on your mind?</span>
+        <ImageIcon size={24} aria-hidden="true" className="shrink-0 text-muted-foreground" />
       </button>
     </>
   )
@@ -204,12 +204,10 @@ export function StaffCommunityPage() {
   const pending = usePendingPosts(true)
   return (
     <>
-      <Header open={open} onToggle={() => setOpen((o) => !o)} label="New post" />
-      {open && (
-        <OpensHere><div className="mb-6">
-          <PostComposer staff onDone={() => setOpen(false)} />
-        </div></OpensHere>
-      )}
+      <Header onToggle={() => setOpen((o) => !o)} label="New post" />
+      <Sheet open={open} onClose={() => setOpen(false)} title="New post" size="lg">
+        <PostComposer staff onDone={() => setOpen(false)} />
+      </Sheet>
       <div className="mb-4 overflow-x-auto">
         <FilterTabs
           label="Show"
@@ -230,12 +228,10 @@ export function MemberCommunityPage() {
   const waiting = (mine.data ?? []).filter((p) => p.status !== 'PUBLISHED').slice(0, 5)
   return (
     <>
-      <Header open={open} onToggle={() => setOpen((o) => !o)} label="Write a post" />
-      {open && (
-        <OpensHere><div className="mb-6">
-          <PostComposer staff={false} onDone={() => setOpen(false)} />
-        </div></OpensHere>
-      )}
+      <Header onToggle={() => setOpen((o) => !o)} label="Write a post" />
+      <Sheet open={open} onClose={() => setOpen(false)} title="Write a post" size="lg">
+        <PostComposer staff={false} onDone={() => setOpen(false)} />
+      </Sheet>
       {waiting.length > 0 && (
         <ListCard title="Your posts" className="mb-6">
           {waiting.map((p) => (

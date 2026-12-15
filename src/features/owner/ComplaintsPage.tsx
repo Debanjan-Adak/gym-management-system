@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Dropdown } from '@/components/shared/Dropdown'
-import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Avatar, CompactRow, ListCard } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { SearchBar, SearchField } from '@/components/shared/SearchField'
@@ -35,10 +34,10 @@ export default function OwnerComplaintsPage() {
       <h1 className="mb-4 text-4xl font-black">Complaints</h1>
       <SearchBar count={shown.length} noun={['complaint', 'complaints']} filters={
       <div className="flex flex-wrap items-center gap-3">
-        <FilterTabs label="Show complaints" value={show} onChange={setShow} tabs={[
-          { id: 'open', label: 'Open', count: all.filter((c) => OPEN.has(c.status)).length },
-          { id: 'closed', label: 'Closed', count: all.filter((c) => !OPEN.has(c.status)).length },
-          { id: 'all', label: 'All', count: all.length },
+        <Dropdown label="Status" value={show} onChange={setShow} options={[
+          { value: 'open', label: `Open (${all.filter((c) => OPEN.has(c.status)).length})` },
+          { value: 'closed', label: `Closed (${all.filter((c) => !OPEN.has(c.status)).length})` },
+          { value: 'all', label: `All (${all.length})` },
         ]} />
         <Dropdown label="Category" value={category} onChange={setCategory} options={[
           { value: 'all', label: 'All categories' },

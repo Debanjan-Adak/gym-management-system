@@ -278,7 +278,7 @@ export function MarkrChat() {
 
       {open && createPortal(
         <>
-          <div aria-hidden="true" onClick={() => setOpen(false)} className="sheet-scrim fixed inset-0 z-[60] bg-black/50 lg:bg-black/30" />
+          <div aria-hidden="true" onClick={() => setOpen(false)} className="fixed inset-0 z-[60]" />
           <section
             ref={panel}
             role="dialog"

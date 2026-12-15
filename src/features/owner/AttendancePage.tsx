@@ -1,12 +1,14 @@
-import { SearchField } from '@/components/shared/SearchField'
 import { CsvButton } from '@/components/shared/ListToolbar'
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { Fingerprint, SlidersHorizontal } from '@phosphor-icons/react'
-import { Amount, Avatar, CompactRow, ListCard, Pager, RowTag, StatStrip, usePaged } from '@/components/shared/ListCard'
+import { Fingerprint } from '@phosphor-icons/react'
+import { Amount, Avatar, CompactRow, ListCard, RowTag, StatStrip } from '@/components/shared/ListCard'
 import { FilterTabs } from '@/components/shared/FilterTabs'
+import { DataPagination, DataToolbar } from '@/components/shared/DataTable'
+import { Dropdown } from '@/components/shared/Dropdown'
+import { TABLE_FRAME } from '@/components/shared/StatusTag'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { QueryList } from '@/components/shared/QueryState'
-import { Select } from '@/components/shared/Select'
 import { downloadCsv } from '@/lib/csv'
 import { formatDateTime, formatDuration } from '@/lib/format'
 import { useOccupancy, useTrainersPresent } from '../member/api'
@@ -96,7 +98,17 @@ function useFilters() {
 }
 type Filters = ReturnType<typeof useFilters>
 
-function SearchBox({ f, label }: { f: Filters; label: string }) {
+type Opts = readonly (readonly [string, string])[]
+function Pick({ f, k, label, opts, def }: { f: Filters; k: string; label: string; opts: Opts; def: string }) {
+  const v = f.get(k, opts.map((o) => o[0]), def)
+  return <Dropdown label={label} value={v} onChange={(id) => f.set({ [k]: id === def ? null : id })} options={opts.map(([value, l]) => ({ value, label: l }))} />
+}
+
+/** The shared table toolbar: search left, the date range and the other filters as dropdowns, the export on the right. */
+function Toolbar({ f, searchLabel, extra, secondary, onExport, exportDisabled }: {
+  f: Filters; searchLabel: string; extra: string[]; secondary: React.ReactNode; onExport: () => void; exportDisabled: boolean
+}) {
+  const active = extra.filter((k) => f.params.get(k)).length
   const urlQ = f.params.get('q') ?? ''
   const [text, setText] = useState(urlQ)
   // Wait for a pause in typing before filtering.
@@ -106,53 +118,19 @@ function SearchBox({ f, label }: { f: Filters; label: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text])
   return (
-    <SearchField value={text} onChange={setText} label={label} className="w-full lg:ml-auto lg:max-w-xs" />
-  )
-}
-
-type Opts = readonly (readonly [string, string])[]
-function Pick({ f, k, label, opts, def }: { f: Filters; k: string; label: string; opts: Opts; def: string }) {
-  const v = f.get(k, opts.map((o) => o[0]), def)
-  return (
-    <label className="flex min-w-0 flex-col gap-2 text-sm text-muted-foreground lg:w-44">
-      {label}
-      <Select aria-label={label} value={v} onChange={(e) => f.set({ [k]: e.target.value === def ? null : e.target.value })} className="h-12 w-full px-3 text-base text-foreground">
-        {opts.map(([id, l]) => <option key={id} value={id}>{l}</option>)}
-      </Select>
-    </label>
-  )
-}
-
-/** Date range and search always; the rest behind one Filters button on phones, all in one row on desktop. */
-function Toolbar({ f, searchLabel, extra, secondary, onExport, exportDisabled }: {
-  f: Filters; searchLabel: string; extra: string[]; secondary: React.ReactNode; onExport: () => void; exportDisabled: boolean
-}) {
-  const [open, setOpen] = useState(false)
-  const active = extra.filter((k) => f.params.get(k)).length
-  const exportBtn = (cls: string) => (exportDisabled ? null : <span className={cls}><CsvButton onClick={onExport} /></span>)
-  return (
-    <div className="mb-4 flex flex-col gap-3">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-        <FilterTabs label="Date range" value={f.kind} onChange={(id) => f.set({ range: id === 'week' ? null : id, from: id === 'custom' ? f.from : null, to: id === 'custom' ? f.to : null })} tabs={RANGES} />
-        <SearchBox f={f} label={searchLabel} />
-        <div className="flex gap-2 lg:hidden">
-          <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full border border-[var(--border-strong)] text-sm font-medium">
-            <SlidersHorizontal size={18} aria-hidden="true" /> Filters
-            {active > 0 && <span className="rounded-full bg-accent px-2 text-xs font-semibold text-black">{active}</span>}
-          </button>
-          {active > 0 && <button type="button" onClick={() => f.clear(extra)} className="h-12 rounded-full px-4 text-sm font-medium text-muted-foreground">Clear</button>}
-          {exportBtn('flex')}
-        </div>
-        {exportBtn('hidden lg:ml-auto lg:flex')}
-      </div>
+    <>
+      <DataToolbar
+        search={text}
+        onSearch={setText}
+        placeholder={searchLabel}
+        status={{ label: 'Date', value: f.kind, onChange: (id) => f.set({ range: id === 'week' ? null : id, from: id === 'custom' ? f.from : null, to: id === 'custom' ? f.to : null }), options: RANGES.map((r) => ({ value: r.id, label: r.label })) }}
+        filters={<>{secondary}{active > 0 && <button type="button" onClick={() => f.clear(extra)} className="h-11 rounded-full px-4 text-sm font-medium text-muted-foreground hover:text-foreground">Clear</button>}</>}
+        action={exportDisabled ? undefined : <CsvButton onClick={onExport} />}
+      />
       {f.kind === 'custom' && (
-        <div className="flex"><DateRangeInput className={`${field} w-full sm:ml-auto sm:w-72`} from={f.from} to={f.to} onChange={(r) => f.set(r)} /></div>
+        <div className="mb-3 flex"><DateRangeInput className={`${field} w-full sm:w-72`} from={f.from} to={f.to} onChange={(r) => f.set(r)} /></div>
       )}
-      <div className={`${open ? 'grid' : 'hidden'} grid-cols-2 gap-2 lg:flex lg:flex-wrap lg:items-end lg:gap-3`}>
-        {secondary}
-        {active > 0 && <button type="button" onClick={() => f.clear(extra)} className="hidden h-12 rounded-full px-4 text-sm font-medium text-muted-foreground lg:block">Clear</button>}
-      </div>
-    </div>
+    </>
   )
 }
 
@@ -255,32 +233,39 @@ type Visit = { id: string; member_user_id: string; check_in: string; check_out: 
 
 /** PC only: the visits as a table (member, in, out, length, status). Phones keep the row list above. */
 function VisitsTable({ list, nameOf, isTrainer }: { list: Visit[]; nameOf: (id: string) => string; isTrainer: (id: string) => boolean }) {
-  const paged = usePaged(list)
-  const cols = 'grid grid-cols-[minmax(0,2.2fr)_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_7.5rem] items-center gap-4'
+  const [page, setPage] = useState(0)
+  const [size, setSize] = useState(10)
+  const paged = { rows: list.slice(page * size, page * size + size) }
   return (
-    <div className="hidden rounded-[var(--radius-lg)] border bg-card px-6 lg:block">
-      <div role="row" className={`${cols} border-b border-dashed border-border py-4 text-sm font-semibold text-muted-foreground`}>
-        <span>Member</span><span>Check-in</span><span>Check-out</span><span>Time inside</span><span>Status</span>
+    <div className="hidden lg:block">
+      <div className={TABLE_FRAME}>
+        <Table>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent"><TableHead>Member</TableHead><TableHead>Check-in</TableHead><TableHead>Check-out</TableHead><TableHead>Time inside</TableHead><TableHead>Status</TableHead></TableRow>
+          </TableHeader>
+          <TableBody>
+            {paged.rows.map((s) => {
+              const name = nameOf(s.member_user_id)
+              return (
+                <TableRow key={s.id} className="tabular-nums">
+                  <TableCell>
+                    <span className="flex min-w-0 items-center gap-3">
+                      <Avatar name={name} />
+                      <span className="min-w-0 truncate font-bold">{name}</span>
+                      {isTrainer(s.member_user_id) && <RowTag>Trainer</RowTag>}
+                    </span>
+                  </TableCell>
+                  <TableCell>{shortTime(s.check_in)} · {shortDay(s.check_in)}</TableCell>
+                  <TableCell className="text-muted-foreground">{s.check_out ? shortTime(s.check_out) : '–'}</TableCell>
+                  <TableCell>{s.check_out ? formatDuration(s.check_in, s.check_out) : '–'}</TableCell>
+                  <TableCell>{!s.check_out ? <RowTag tone="good">Inside</RowTag> : s.status === 'MANUALLY_CLOSED' ? <RowTag tone="warn">Auto-closed</RowTag> : <RowTag>Finished</RowTag>}</TableCell>
+                </TableRow>
+              )
+            })}
+          </TableBody>
+        </Table>
       </div>
-      <ul className="divide-y divide-dashed divide-border">
-        {paged.rows.map((s) => {
-          const name = nameOf(s.member_user_id)
-          return (
-            <li key={s.id} className={`${cols} cv-auto py-3 text-base tabular-nums`}>
-              <span className="flex min-w-0 items-center gap-3">
-                <Avatar name={name} />
-                <span className="min-w-0 truncate font-bold">{name}</span>
-                {isTrainer(s.member_user_id) && <RowTag>Trainer</RowTag>}
-              </span>
-              <span>{shortTime(s.check_in)} · {shortDay(s.check_in)}</span>
-              <span className="text-[var(--text-muted)]">{s.check_out ? shortTime(s.check_out) : '–'}</span>
-              <span>{s.check_out ? formatDuration(s.check_in, s.check_out) : '–'}</span>
-              <span>{!s.check_out ? <RowTag tone="good">Inside</RowTag> : s.status === 'MANUALLY_CLOSED' ? <RowTag tone="warn">Auto-closed</RowTag> : <RowTag>Finished</RowTag>}</span>
-            </li>
-          )
-        })}
-      </ul>
-      <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
+      <DataPagination page={Math.min(page, Math.max(0, Math.ceil(list.length / size) - 1))} pageSize={size} total={list.length} onPage={setPage} onPageSize={(n) => { setSize(n); setPage(0) }} />
     </div>
   )
 }

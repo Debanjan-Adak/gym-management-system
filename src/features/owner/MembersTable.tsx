@@ -1,7 +1,10 @@
-import { CaretDown, CaretUp, CaretUpDown, WhatsappLogo } from '@phosphor-icons/react'
+import { WhatsappLogo } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { Avatar, Pager, rowActionBtn, usePaged } from '@/components/shared/ListCard'
+import { Avatar, rowActionBtn } from '@/components/shared/ListCard'
+import { DataPagination, SortLabel } from '@/components/shared/DataTable'
+import { MemberStatusTag, TABLE_FRAME } from '@/components/shared/StatusTag'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { shortDate } from '@/lib/short'
 import { classLabel, idLabel, type DirectoryRow } from '../staff/members-api'
 import { formatMinutes } from './ist'
@@ -10,7 +13,8 @@ type Key = 'name' | 'plan' | 'ends' | 'seen' | 'visits' | 'time' | 'status'
 type Stat = { visits: number; total_minutes: number; last_visit: string | null }
 
 /** Members as a table on wide screens: a column per fact, a sort button on every header, tags for status. Narrower screens keep the rows. */
-export function MembersTable({ rows, stats, inside, fingerIds, daysLeft, remind, ago }: {
+export function MembersTable({ rows, stats, inside, fingerIds, daysLeft, remind, ago, hidden }: {
+  hidden?: Set<string>
   rows: DirectoryRow[]
   stats: Map<string, Stat>
   inside: Set<string>
@@ -38,69 +42,73 @@ export function MembersTable({ rows, stats, inside, fingerIds, daysLeft, remind,
     return [...rows].sort(by[sort.key])
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows, sort, stats, inside])
-  const paged = usePaged(sorted)
+  const [page, setPage] = useState(0)
+  const [pageSize, setPageSize] = useState(10)
+  const pageRows = sorted.slice(page * pageSize, page * pageSize + pageSize)
   const flip = (key: Key) => setSort((s) => (s?.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: key === 'name' || key === 'plan' || key === 'status' ? 'asc' : 'desc' }))
-  const Th = ({ k, children, right }: { k: Key; children: string; right?: boolean }) => (
-    <th scope="col" aria-sort={sort?.key === k ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'} className={`px-3 py-3 font-bold ${right ? 'text-right' : ''}`}>
-      <button type="button" onClick={() => flip(k)} className={`inline-flex items-center gap-1 rounded-full px-2 py-1 hover:bg-foreground/10 ${sort?.key === k ? 'text-foreground' : ''}`}>
-        {children}
-        {sort?.key === k ? (sort.dir === 'asc' ? <CaretUp size={14} weight="bold" aria-hidden="true" /> : <CaretDown size={14} weight="bold" aria-hidden="true" />) : <CaretUpDown size={14} aria-hidden="true" />}
-      </button>
-    </th>
-  )
+  const show = (id: Key | 'phone') => !hidden?.has(id)
+  const Th = ({ k, children, right }: { k: Key; children: string; right?: boolean }) =>
+    !show(k) ? null : (
+      <TableHead aria-sort={sort?.key === k ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'} className={`h-11 ${right ? 'text-right' : ''}`}>
+        <button type="button" onClick={() => flip(k)} className={`inline-flex w-full items-center gap-2 ${right ? 'justify-end' : ''}`}><SortLabel label={children} sorted={sort?.key === k ? sort.dir : false} /></button>
+      </TableHead>
+    )
   return (
     <div className="hidden lg:block">
-      <table className="w-full border-separate border-spacing-y-2 text-left text-[0.9375rem]">
-        <caption className="sr-only">Members</caption>
-        <thead className="text-base font-bold text-foreground">
-          <tr>
-            <Th k="name">Member</Th><th scope="col" className="px-3 py-3 font-bold">Phone</th>
-            <Th k="plan">Plan</Th><Th k="ends">Ends</Th><Th k="seen">Last visit</Th>
-            <Th k="visits" right>Visits</Th><Th k="time" right>Time</Th><Th k="status">Status</Th>
-          </tr>
-        </thead>
-        <tbody>
-          {paged.rows.map((m) => {
-            const st = stats.get(m.user_id)
-            const name = m.full_name ?? m.email ?? 'Member'
-            const cls = classLabel(m)
-            const left = daysLeft(m)
-            const wa = left !== null && left <= 7 ? remind(m, left) : null
-            const id = idLabel(fingerIds?.get(m.user_id))
-            const dot = inside.has(m.user_id) || cls === 'Active' ? (left !== null && left <= 7 && !inside.has(m.user_id) ? 'bg-[var(--warning,#f5b400)]' : 'bg-[var(--success)]') : cls === 'Expired' || cls === 'Blocked' ? 'bg-[var(--danger)]' : 'bg-muted-foreground'
-            return (
-              <tr key={m.user_id} className="group [&>td]:bg-card [&>td:first-child]:rounded-l-3xl [&>td:last-child]:rounded-r-3xl hover:[&>td]:bg-secondary">
-                <td className="py-3.5 pl-4 pr-3">
-                  <Link to={m.user_id} className="flex items-center gap-3">
-                    <span className="relative">
-                      <Avatar name={name} path={m.avatar_path} />
-                      <span aria-hidden="true" className={`absolute bottom-0 right-0 size-3 rounded-full border-2 border-background ${dot}`} />
-                    </span>
-                    <span className="min-w-0"><span className="block truncate font-bold">{name}</span><span className="block truncate text-sm text-muted-foreground">{m.email ?? id}</span></span>
-                  </Link>
-                </td>
-                <td className="px-3 py-3.5 tabular-nums">{m.phone ? <a href={`tel:${m.phone}`} className="hover:underline">{m.phone}</a> : <span className="text-muted-foreground">Not saved</span>}</td>
-                <td className="px-3 py-3.5">{m.sub_plan ?? <span className="text-muted-foreground">No plan</span>}</td>
-                <td className="px-3 py-3.5 tabular-nums">{m.sub_end ? shortDate(m.sub_end) : '–'}</td>
-                <td className="px-3 py-3.5 text-muted-foreground">{st?.last_visit ? ago(st.last_visit) : 'Not yet'}</td>
-                <td className="px-3 py-3.5 text-right font-semibold tabular-nums">{st?.visits ?? 0}</td>
-                <td className="px-3 py-3.5 text-right tabular-nums">{formatMinutes(st?.total_minutes ?? 0)}</td>
-                <td className="py-3.5 pl-3 pr-4">
-                  <span className="flex items-center gap-2">
-                    <span className="text-muted-foreground">{inside.has(m.user_id) ? 'In gym' : cls === 'Active' && left !== null && left <= 7 ? `Ending in ${left}d` : cls}</span>
-                    {wa && (
-                      <a href={wa} target="_blank" rel="noreferrer" aria-label={`Send ${name} a renewal reminder on WhatsApp`} className={rowActionBtn}>
-                        <WhatsappLogo size={18} weight="bold" aria-hidden="true" />Remind
-                      </a>
-                    )}
-                  </span>
-                </td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-      <div className="px-6"><Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} /></div>
+      <div className={TABLE_FRAME}>
+        <Table>
+          <caption className="sr-only">Members</caption>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <Th k="name">Member</Th>{show('phone') && <TableHead className="h-11">Phone</TableHead>}
+              <Th k="plan">Plan</Th><Th k="ends">Ends</Th><Th k="seen">Last visit</Th>
+              <Th k="visits" right>Visits</Th><Th k="time" right>Time</Th><Th k="status">Status</Th>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {pageRows.map((m) => {
+              const st = stats.get(m.user_id)
+              const name = m.full_name ?? m.email ?? 'Member'
+              const cls = classLabel(m)
+              const left = daysLeft(m)
+              const wa = left !== null && left <= 7 ? remind(m, left) : null
+              const id = idLabel(fingerIds?.get(m.user_id))
+              return (
+                <TableRow key={m.user_id}>
+                  {show('name') && (
+                    <TableCell>
+                      <Link to={m.user_id} className="flex items-center gap-3">
+                        <Avatar name={name} path={m.avatar_path} />
+                        <span className="min-w-0"><span className="block truncate font-bold">{name}</span><span className="block truncate text-sm text-muted-foreground">{m.email ?? id}</span></span>
+                      </Link>
+                    </TableCell>
+                  )}
+                  {show('phone') && <TableCell className="tabular-nums">{m.phone ? <a href={`tel:${m.phone}`} className="hover:underline">{m.phone}</a> : <span className="text-muted-foreground">Not saved</span>}</TableCell>}
+                  {show('plan') && <TableCell>{m.sub_plan ?? <span className="text-muted-foreground">No plan</span>}</TableCell>}
+                  {show('ends') && <TableCell className="tabular-nums">{m.sub_end ? shortDate(m.sub_end) : '–'}</TableCell>}
+                  {show('seen') && <TableCell className="text-muted-foreground">{st?.last_visit ? ago(st.last_visit) : 'Not yet'}</TableCell>}
+                  {show('visits') && <TableCell className="text-right font-semibold tabular-nums">{st?.visits ?? 0}</TableCell>}
+                  {show('time') && <TableCell className="text-right tabular-nums">{formatMinutes(st?.total_minutes ?? 0)}</TableCell>}
+                  {show('status') && (
+                    <TableCell>
+                      <span className="flex items-center gap-2">
+                        <MemberStatusTag label={cls} left={left} inside={inside.has(m.user_id)} />
+                        {wa && (
+                          <a href={wa} target="_blank" rel="noreferrer" aria-label={`Send ${name} a renewal reminder on WhatsApp`} className={rowActionBtn}>
+                            <WhatsappLogo size={18} weight="regular" aria-hidden="true" />Remind
+                          </a>
+                        )}
+                      </span>
+                    </TableCell>
+                  )}
+                </TableRow>
+              )
+            })}
+            {sorted.length === 0 && <TableRow><TableCell colSpan={8} className="h-24 text-center text-muted-foreground">No members here</TableCell></TableRow>}
+          </TableBody>
+        </Table>
+      </div>
+      <DataPagination page={Math.min(page, Math.max(0, Math.ceil(sorted.length / pageSize) - 1))} pageSize={pageSize} total={sorted.length} onPage={setPage} onPageSize={(n) => { setPageSize(n); setPage(0) }} />
     </div>
   )
 }
