@@ -1,38 +1,10 @@
-import { ArrowDownRight, ArrowUpRight } from '@phosphor-icons/react'
-import { DotText } from '@/components/shared/Figure'
-import { TILE, TILE_LABEL, TILE_LOADING } from '@/components/shared/StatTile'
+import { Delta, Kpi } from '@/components/shared/KpiTile'
 import { formatINR } from '@/lib/format'
 import { useAdmissions, useCollectionByMethod, useFinanceMonthly, useRetention } from '../finance-api'
 import { todayIst } from '../ist'
 import { MethodDonut } from '../finance/MethodDonut'
 import { ProfitChart } from '../finance/ProfitChart'
 
-
-/** Change against last month: an arrow and a percent, green when up, red when down, the same on every report. */
-function Delta({ now, before, unit = '%' }: { now: number; before: number | null | undefined; unit?: string }) {
-  if (before === null || before === undefined) return <p className="text-sm font-semibold text-[var(--text-muted)]">No month before to compare</p>
-  const pct = before === 0 ? null : Math.round(((now - before) / Math.abs(before)) * 100)
-  const diff = unit === 'pp' ? Math.round((now - before) * 10) / 10 : pct
-  if (diff === null) return <p className="text-sm font-semibold text-[var(--text-muted)]">Nothing last month</p>
-  const up = diff >= 0
-  const Icon = up ? ArrowUpRight : ArrowDownRight
-  return (
-    <p className={`inline-flex items-center gap-1 text-sm font-bold tabular-nums ${up ? 'text-[var(--success)]' : 'text-[var(--danger)]'}`}>
-      <Icon size={16} weight="bold" aria-hidden="true" />
-      {up ? '+' : '−'}{Math.abs(diff)}{unit === 'pp' ? ' pts' : '%'} <span className="font-semibold text-[var(--text-muted)]">since last month</span>
-    </p>
-  )
-}
-
-function Kpi({ label, value, loading, children }: { label: string; value: string; loading: boolean; children: React.ReactNode }) {
-  return (
-    <div aria-busy={loading || undefined} className={`${TILE} ${loading ? TILE_LOADING : ''} !min-h-0 gap-1`}>
-      <p className={TILE_LABEL}>{label}</p>
-      <p className="dot-num whitespace-nowrap text-[clamp(1.75rem,8vw,2.75rem)] lg:text-[clamp(2rem,3.2vw,3.5rem)]"><DotText value={value} /></p>
-      {children}
-    </div>
-  )
-}
 
 /** The month at a glance, in the reference's order: three or four figures with their change, where the money came from, then the months. */
 export function OverviewReport() {

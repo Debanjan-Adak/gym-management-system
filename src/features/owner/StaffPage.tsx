@@ -1,5 +1,5 @@
 import { SearchBar, SearchField } from '@/components/shared/SearchField'
-import { Barbell, CheckCircle, Wallet, FilePdf, Fingerprint, Warning, Clock, Check } from '@phosphor-icons/react'
+import { CheckCircle, FilePdf, Fingerprint, Warning, Clock, Check } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { CheckField, Field, primaryBtn } from '@/components/shared/Field'
@@ -14,6 +14,7 @@ import { useDirectory, useStaff, useTrainerStats } from './api'
 import { todayIst } from './ist'
 import { useEnqueueMember } from './devices-api'
 import { DateNav } from '@/components/shared/DateNav'
+import { Delta, Kpi } from '@/components/shared/KpiTile'
 import { TrainerClientsPanel } from './TrainersPage'
 import { ContactButtons } from '@/features/staff/comms/ContactButtons'
 import {
@@ -235,6 +236,8 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
 
   const names = new Map(people.map((x) => { const d = directory.data?.get(x.user_id); return [x.user_id, d?.full_name ?? d?.email ?? 'Staff'] as const }))
   const phones = new Map(people.map((x) => [x.user_id, directory.data?.get(x.user_id)?.phone ?? null] as const))
+  const prevPay = usePayroll(shiftMonth(month, -1))
+  const sumPrev = (f: (p: PayrollRow) => number) => (prevPay.data ?? []).filter((p) => shown.has(p.user_id)).reduce((t, p) => t + f(p), 0)
   const toPay = sum((p) => Number(p.net_pay))
   const noPay = people.filter((x) => !pay.get(x.user_id)?.has_settings).length
   const monthName = monthLabel(month)
@@ -246,34 +249,23 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
         <MonthSwitch month={month} onChange={setMonth} />
       </div>
 
-      {/* The reference's "Payroll ready" card: what to pay this month first, its parts beside it. */}
-      <section aria-label={`Payroll for ${monthName}`} className="mb-4 grid gap-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:items-center lg:p-5">
-        <div className="flex items-center gap-3">
-          <span className={`grid size-14 shrink-0 place-items-center rounded-full text-black ${noPay === 0 && people.length > 0 ? 'bg-[var(--success)]' : 'bg-[var(--occ-mid-bg)]'}`}>
-            {noPay === 0 && people.length > 0 ? <CheckCircle size={32} weight="fill" aria-hidden="true" /> : <Warning size={30} weight="fill" aria-hidden="true" />}
-          </span>
-          <div className="min-w-0">
-            <p className="text-sm font-bold text-[var(--text-muted)]">{noPay === 0 && people.length > 0 ? 'Payroll ready' : `${noPay} to set up`} · {monthName}</p>
-            <p className="text-3xl font-black tabular-nums leading-tight lg:text-4xl">{payroll.isPending ? '–' : formatINR(toPay)}</p>
-            <p className="text-sm font-medium text-[var(--text-muted)]">{people.length} {people.length === 1 ? 'person' : 'people'} to pay</p>
-          </div>
-        </div>
-        <dl className={`grid grid-cols-2 gap-3 ${role ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
-          {[
-            { k: 'Salaries', v: formatINR(sum((p) => Number(p.monthly_salary))), Icon: Wallet },
-            { k: 'Cut for lateness', v: formatINR(sum((p) => Number(p.total_cut))), Icon: Clock },
-            ...(role ? [] : [{ k: 'Trainers brought in, 30 days', v: formatINR(brought), Icon: Barbell }]),
-          ].map(({ k, v, Icon }, i) => (
-            <div key={k} className={`flex min-w-0 items-center gap-3 rounded-[var(--radius-md)] bg-secondary p-3 ${i === 2 ? 'col-span-2 sm:col-span-1' : ''}`}>
-              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--success)] text-black"><Icon size={18} weight="fill" aria-hidden="true" /></span>
-              <div className="min-w-0">
-                <dt className="truncate text-xs font-bold text-[var(--text-muted)]">{k}</dt>
-                <dd className="truncate font-extrabold tabular-nums">{v}</dd>
-              </div>
-            </div>
-          ))}
-        </dl>
-      </section>
+      {/* The same tiles as the Reports overview: label, the figure, then the change since last month. */}
+      <div className={`mb-4 grid grid-cols-2 gap-[var(--tile-gap)] ${role ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
+        <Kpi label="To pay" value={payroll.isPending ? '–' : formatINR(toPay)} loading={payroll.isPending}>
+          <p className="text-sm font-semibold text-[var(--text-muted)]">{noPay === 0 && people.length > 0 ? 'Payroll ready' : `${noPay} to set up`} · {monthName}</p>
+        </Kpi>
+        <Kpi label="Salaries" value={formatINR(sum((p) => Number(p.monthly_salary)))} loading={payroll.isPending}>
+          {prevPay.data && <Delta now={sum((p) => Number(p.monthly_salary))} before={sumPrev((p) => Number(p.monthly_salary))} />}
+        </Kpi>
+        <Kpi label="Cut for lateness" value={formatINR(sum((p) => Number(p.total_cut)))} loading={payroll.isPending}>
+          {prevPay.data && <Delta lowIsGood now={sum((p) => Number(p.total_cut))} before={sumPrev((p) => Number(p.total_cut))} />}
+        </Kpi>
+        {!role && (
+          <Kpi label="Trainers brought in" value={formatINR(brought)} loading={trainerStats.isPending}>
+            <p className="text-sm font-semibold text-[var(--text-muted)]">Last 30 days</p>
+          </Kpi>
+        )}
+      </div>
 
       <div className="mb-4 max-w-full overflow-x-auto">
         <FilterTabs label="Team views" value={view} onChange={setView} tabs={[
