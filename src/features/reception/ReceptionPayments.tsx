@@ -68,7 +68,7 @@ export function ReceptionPaymentsPage() {
   ])
 
   const Th = ({ k, children, right }: { k: Key; children: string; right?: boolean }) => (
-    <th scope="col" aria-sort={sort.key === k ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'} className={`px-3 py-3 font-semibold first:pl-6 last:pr-6 ${right ? 'text-right' : ''}`}>
+    <th scope="col" aria-sort={sort.key === k ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'} className={`px-3 py-4 font-bold first:pl-6 last:pr-6 ${right ? 'text-right' : ''}`}>
       <button type="button" onClick={() => flip(k)} className={`inline-flex items-center gap-1 rounded-full px-2 py-1 hover:bg-foreground/10 ${sort.key === k ? 'text-foreground' : ''}`}>
         {children}
         {sort.key === k ? (sort.dir === 'asc' ? <CaretUp size={14} weight="bold" aria-hidden="true" /> : <CaretDown size={14} weight="bold" aria-hidden="true" />) : <CaretUpDown size={14} aria-hidden="true" />}
@@ -129,7 +129,7 @@ export function ReceptionPaymentsPage() {
         : (
           <div className="overflow-hidden rounded-[var(--radius-lg)] border bg-card">
             <table className="hidden w-full text-left text-[0.9375rem] lg:table">
-              <thead className="bg-secondary text-[0.8125rem] text-muted-foreground">
+              <thead className="bg-secondary text-base font-bold text-foreground">
                 <tr><Th k="member">Member</Th><Th k="date">Date</Th><Th k="method">Method</Th><Th k="amount" right>Amount</Th><Th k="status">Status</Th></tr>
               </thead>
               <tbody>

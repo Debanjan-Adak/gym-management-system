@@ -41,7 +41,7 @@ export function MembersTable({ rows, stats, inside, fingerIds, daysLeft, remind,
   const paged = usePaged(sorted)
   const flip = (key: Key) => setSort((s) => (s?.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: key === 'name' || key === 'plan' || key === 'status' ? 'asc' : 'desc' }))
   const Th = ({ k, children, right }: { k: Key; children: string; right?: boolean }) => (
-    <th scope="col" aria-sort={sort?.key === k ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'} className={`px-3 py-3 font-semibold ${right ? 'text-right' : ''}`}>
+    <th scope="col" aria-sort={sort?.key === k ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'} className={`px-3 py-4 font-bold ${right ? 'text-right' : ''}`}>
       <button type="button" onClick={() => flip(k)} className={`inline-flex items-center gap-1 rounded-full px-2 py-1 hover:bg-foreground/10 ${sort?.key === k ? 'text-foreground' : ''}`}>
         {children}
         {sort?.key === k ? (sort.dir === 'asc' ? <CaretUp size={14} weight="bold" aria-hidden="true" /> : <CaretDown size={14} weight="bold" aria-hidden="true" />) : <CaretUpDown size={14} aria-hidden="true" />}
@@ -52,9 +52,9 @@ export function MembersTable({ rows, stats, inside, fingerIds, daysLeft, remind,
     <div className="hidden lg:block">
       <table className="w-full text-left text-[0.9375rem]">
         <caption className="sr-only">Members</caption>
-        <thead className="text-[0.8125rem] text-muted-foreground">
+        <thead className="text-base font-bold text-foreground">
           <tr>
-            <Th k="name">Member</Th><th scope="col" className="px-3 py-3 font-semibold">Phone</th>
+            <Th k="name">Member</Th><th scope="col" className="px-3 py-4 font-bold">Phone</th>
             <Th k="plan">Plan</Th><Th k="ends">Ends</Th><Th k="seen">Last visit</Th>
             <Th k="visits" right>Visits</Th><Th k="time" right>Time</Th><Th k="status">Status</Th>
           </tr>
