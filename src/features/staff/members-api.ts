@@ -204,39 +204,3 @@ export function useGroupActions() {
   return { create, rename, remove, add, drop }
 }
 
-// ---- Message templates ----
-
-export type TemplateKind = 'GENERAL' | 'EXPIRY_REMINDER'
-
-export function useTemplates() {
-  return useQuery({
-    queryKey: ['staff', 'templates'],
-    queryFn: async () => {
-      const { data, error } = await supabase.from('message_templates').select('id, name, kind, body, updated_at').order('name')
-      if (error) throw error
-      return data
-    },
-  })
-}
-
-export function useTemplateActions() {
-  const refresh = useRefresh()
-  const save = useMutation({
-    mutationFn: async (v: { id?: string; name: string; kind: TemplateKind; body: string }) => {
-      const row = { name: v.name.trim(), kind: v.kind, body: v.body.trim() }
-      const { error } = v.id
-        ? await supabase.from('message_templates').update(row).eq('id', v.id)
-        : await supabase.from('message_templates').insert(row)
-      if (error) throw error
-    },
-    onSuccess: refresh,
-  })
-  const remove = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from('message_templates').delete().eq('id', id)
-      if (error) throw error
-    },
-    onSuccess: refresh,
-  })
-  return { save, remove }
-}

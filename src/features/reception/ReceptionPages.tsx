@@ -2,7 +2,7 @@ import { SearchField } from '@/components/shared/SearchField'
 import { StatGridSkeleton } from '@/components/shared/Skeleton'
 import { ProfileFacts } from '@/features/staff/ProfileFacts'
 import { AddMemberButton } from '@/components/shared/AddMemberButton'
-import { ChatText, ClockCountdown, CurrencyInr, Notepad, QrCode, Megaphone, Plus, Receipt, SignOut, SlidersHorizontal } from '@phosphor-icons/react'
+import { ChatText, ClockCountdown, CurrencyInr, QrCode, Megaphone, Plus, Receipt, SignOut, SlidersHorizontal } from '@phosphor-icons/react'
 import { useDeferredValue, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { FilterTabs } from '@/components/shared/FilterTabs'
@@ -298,7 +298,6 @@ export function ReceptionMorePage() {
       <h2 className="mb-2 text-lg font-extrabold">Messages</h2>
       <ul className="mb-6 flex flex-col gap-[var(--tile-gap)]">
         <li><RowLink to="/reception/messages" label="Send messages" Icon={ChatText} tone="--group-messages" /></li>
-        <li><RowLink to="/reception/templates" label="Message templates" Icon={Notepad} tone="--group-messages" /></li>
         <li><RowLink to="/reception/community" label="Community posts" Icon={Megaphone} tone="--group-messages" /></li>
       </ul>
       <ChangePasswordForm />

@@ -37,9 +37,6 @@ const RECEPTION_SECTIONS: Section[] = [
   { title: 'Money', items: [
     { to: '/reception/payments', label: 'Payments' }, { to: '/reception/bills', label: 'Bills' }, { to: '/reception/dues', label: 'Dues' },
   ] },
-  { title: 'Messages', items: [
-    { to: '/reception/messages', label: 'Send' }, { to: '/reception/templates', label: 'Templates' },
-  ] },
 ]
 
 export default function ReceptionLayout() {

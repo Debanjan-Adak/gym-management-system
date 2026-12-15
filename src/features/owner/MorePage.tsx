@@ -17,7 +17,7 @@ const groups = [
     { to: '/owner/plans', label: 'Plans', Icon: Ticket, hint: 'Set membership, PT and service prices' },
   ] },
   { title: 'Messages', tone: '--group-messages', items: [
-    { to: '/owner/messages', label: 'Messages', Icon: ChatText, hint: 'Message members and edit templates' },
+    { to: '/owner/messages', label: 'Messages', Icon: ChatText, hint: 'Send ready-made messages on WhatsApp' },
   ] },
   { title: 'Community', tone: '--group-messages', items: [
     { to: '/owner/community', label: 'Community', Icon: Megaphone, hint: 'Post news to members' },

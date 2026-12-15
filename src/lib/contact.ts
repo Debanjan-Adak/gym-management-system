@@ -35,19 +35,3 @@ export function smsHref(phones: (string | null | undefined)[], body?: string): s
   if (!body) return base
   return `${base}${isIOS() ? '&' : '?'}body=${encodeURIComponent(body)}`
 }
-
-export type TemplateVars = {
-  name?: string | null
-  plan?: string | null
-  end_date?: string | null
-  days_left?: number | string | null
-  gym?: string | null
-}
-
-/** Replace {name} {plan} {end_date} {days_left} {gym}. Unknown or empty values become an empty string. */
-export function fillTemplate(body: string, vars: TemplateVars): string {
-  return body.replace(/\{(name|plan|end_date|days_left|gym)\}/g, (_, key: keyof TemplateVars) => {
-    const v = vars[key]
-    return v === null || v === undefined ? '' : String(v)
-  })
-}

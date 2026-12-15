@@ -60,10 +60,7 @@ export const OWNER_SECTIONS: Section[] = [
     { to: '/owner/payments', label: 'Payments' }, { to: '/owner/bills', label: 'Bills' }, { to: '/owner/dues', label: 'Dues' }, { to: '/owner/reports', label: 'Reports' },
   ] },
   { title: 'Plans', items: [{ to: '/owner/plans', label: 'Memberships' }, { to: '/owner/services', label: 'PT and services' }] },
-  { title: 'Messages', items: [
-    { to: '/owner/messages', label: 'Send' }, { to: '/owner/templates', label: 'Templates' },
-    { to: '/owner/chat-logs', label: 'Chat records' },
-  ] },
+  { title: 'Messages', items: [{ to: '/owner/messages', label: 'WhatsApp' }, { to: '/owner/chat-logs', label: 'Chat records' }] },
 ]
 
 export default function OwnerLayout() {
