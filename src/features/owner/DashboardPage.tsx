@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Barbell, Warning, WhatsappLogo } from '@phosphor-icons/react'
+import { ArrowDown, ArrowUp, Barbell, ChatCircleDots, ClipboardText, Fingerprint, Receipt, UserPlus, Wallet, Warning, WhatsappLogo, type Icon } from '@phosphor-icons/react'
 import { MarkrTile } from './MarkrAnalysis'
 import { AddMemberButton } from '@/components/shared/AddMemberButton'
 import { Spark } from '@/components/shared/TileCharts'
@@ -7,7 +7,7 @@ import { Link } from 'react-router'
 import { Dropdown } from '@/components/shared/Dropdown'
 import { Block } from '@/components/shared/Skeleton'
 import { Figure } from '@/components/shared/Figure'
-import { Avatar, ListCard, ListItem } from '@/components/shared/ListCard'
+import { Amount, Avatar, CompactRow, ListCard, ListItem, RowTag } from '@/components/shared/ListCard'
 import { StatTile, TILE, TILE_LABEL, TILE_LOADING, TILE_NOTE, TileFoot, TONE } from '@/components/shared/StatTile'
 import { QueryList } from '@/components/shared/QueryState'
 import { useGymProfile } from '@/features/public/api'
@@ -16,7 +16,7 @@ import { levelFill, LEVELS, occupancyLevel } from '@/lib/occupancy'
 import { CATEGORY_LABEL, STATUS_LABEL } from '../member/complaints/api'
 import { useExpectedArrivals } from '../member/api'
 import { useAllComplaints, useDirectory, useMovement, useOverview, useRevenueSeries, type Grain } from './api'
-import { useBirthdaysToday, useMemberCounts, useToday, whatsAppWishLink } from './dashboard-api'
+import { useBirthdaysToday, useMemberClasses, useMemberCounts, useToday, whatsAppWishLink } from './dashboard-api'
 import { BusyHoursTile } from './UtilizationChart'
 
 const dash = '–'
@@ -282,6 +282,71 @@ function BirthdaysTile() {
   )
 }
 
+/** One round button for a job the owner does every day. `count` is a badge for what is waiting. */
+function QuickAction({ to, label, icon: IconC, count }: { to: string; label: string; icon: Icon; count?: number | null }) {
+  return (
+    <Link to={to} className="group relative flex min-h-[var(--tap)] flex-col items-center gap-2 rounded-[var(--radius-md)] px-1 py-2 text-center hover:bg-foreground/5">
+      <span className="relative grid size-14 place-items-center rounded-full bg-secondary transition-colors duration-200 group-hover:bg-foreground group-hover:text-background lg:size-16">
+        <IconC size={26} weight="bold" aria-hidden="true" />
+        {!!count && (
+          <span className="absolute -right-1 -top-1 grid h-6 min-w-6 place-items-center rounded-full bg-accent px-1.5 text-xs font-bold tabular-nums text-accent-foreground">
+            <span className="sr-only">{count} waiting, </span>{count > 99 ? '99+' : count}
+          </span>
+        )}
+      </span>
+      <span className="text-sm font-semibold leading-tight">{label}</span>
+    </Link>
+  )
+}
+
+/** The jobs the owner opens most, one tap away, with a badge where something is waiting. */
+function QuickActions({ regs, complaints }: { regs: number | null | undefined; complaints: number | null | undefined }) {
+  return (
+    <section aria-label="Quick actions" className={`mb-4 grid grid-cols-3 gap-1 p-2 sm:grid-cols-6 lg:p-3 ${CARD}`}>
+      <QuickAction to="/owner/invitations?add=1" label="Add member" icon={UserPlus} />
+      <QuickAction to="/owner/registrations" label="Registrations" icon={ClipboardText} count={regs} />
+      <QuickAction to="/owner/attendance" label="Attendance" icon={Fingerprint} />
+      <QuickAction to="/owner/payments" label="Payments" icon={Wallet} />
+      <QuickAction to="/owner/dues" label="Dues" icon={Receipt} />
+      <QuickAction to="/owner/complaints" label="Complaints" icon={ChatCircleDots} count={complaints} />
+    </section>
+  )
+}
+
+/** Active members whose plan ends within a week, soonest first. Each row opens the member. */
+function MembersAtRisk() {
+  const classes = useMemberClasses()
+  const risky = (classes.data ?? []).filter((m) => m.member_class === 'ACTIVE' && m.days_left >= 0 && m.days_left <= 7).sort((a, b) => a.days_left - b.days_left)
+  return (
+    <div className="mt-8">
+      <QueryList query={classes} emptyTitle="No members at risk">
+        {() => risky.length === 0 ? (
+          <p className={`${CARD} p-5 text-sm text-muted-foreground`}>Nobody’s plan ends in the next 7 days.</p>
+        ) : (
+          <ListCard
+            title="Members at risk"
+            subtitle={`${risky.length} ${risky.length === 1 ? 'plan ends' : 'plans end'} within 7 days`}
+            actions={<Link to="/owner/members?show=ends-0-3" className="rounded-full px-3 py-2 text-sm font-semibold hover:bg-foreground/10">View all</Link>}
+            pageSize={5}
+          >
+            {risky.map((m) => (
+              <CompactRow
+                key={m.user_id}
+                to={`/owner/members/${m.user_id}`}
+                avatar={<Avatar name={m.full_name} />}
+                title={m.full_name || 'Member'}
+                tag={m.days_left <= 3 ? <RowTag tone="warn">Ends soon</RowTag> : undefined}
+                meta={`${m.plan_name} · ends ${new Date(`${m.end_date}T12:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })}`}
+                value={<Amount value={String(m.days_left)} suffix={m.days_left === 1 ? 'day' : 'days'} />}
+              />
+            ))}
+          </ListCard>
+        )}
+      </QueryList>
+    </div>
+  )
+}
+
 export default function OwnerDashboardPage() {
   const overview = useOverview()
   const complaints = useAllComplaints()
@@ -302,6 +367,8 @@ export default function OwnerDashboardPage() {
           Couldn't load the overview. <button onClick={() => overview.refetch()} className="underline">Try again</button>
         </div>
       )}
+
+      <QuickActions regs={o?.pendingRegs} complaints={o?.openComplaints} />
 
       {/* The real grid renders at once; each tile shows its own skeleton until its data arrives, so nothing jumps. */}
       {(
@@ -333,6 +400,8 @@ export default function OwnerDashboardPage() {
           <MarkrTile />
         </div>
       )}
+
+      <MembersAtRisk />
 
       <h2 className="mb-3 mt-8 text-lg font-extrabold">Latest complaints</h2>
       <QueryList query={complaints} emptyTitle="No complaints yet">

@@ -1,5 +1,5 @@
 import { SearchBar, SearchField } from '@/components/shared/SearchField'
-import { CaretLeft, CaretRight, FilePdf, Fingerprint, Warning, Clock, Check } from '@phosphor-icons/react'
+import { CaretLeft, CaretRight, CheckCircle, FilePdf, Fingerprint, Warning, Clock, Check } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { CheckField, Field, primaryBtn } from '@/components/shared/Field'
@@ -11,6 +11,7 @@ import { SkeletonCard } from '@/components/shared/Skeleton'
 import { formatINR } from '@/lib/format'
 import { isoWeekday, useClosedWeekdays } from '@/features/public/api'
 import { useDirectory, useStaff, useTrainerStats } from './api'
+import { todayIst } from './ist'
 import { useEnqueueMember } from './devices-api'
 import { TrainerClientsPanel } from './TrainersPage'
 import {
@@ -60,6 +61,46 @@ function issues(p: PayrollRow) {
     p.absent_days && `${p.absent_days} absent`,
   ].filter(Boolean)
   return parts.length ? parts.join(' · ') : null
+}
+
+/** Who has come in today: first scan time and a tick, or "Not in yet". Like the reference's staff attendance card, on real scans. */
+function StaffToday({ people, names }: { people: { user_id: string; roles: string[] }[]; names: Map<string, string> }) {
+  const today = todayIst()
+  const scans = useStaffScans(people.map((x) => x.user_id), `${today.slice(0, 7)}-01`)
+  const first = new Map<string, StaffScan>()
+  for (const g of scansByDay(scans.data ?? [])) {
+    if (g.date === today) first.set(g.user_id, g.scans.reduce((a, b) => (a.check_in <= b.check_in ? a : b)))
+  }
+  const here = people.filter((x) => first.has(x.user_id)).length
+  return (
+    <div className="mb-4">
+      <QueryList query={scans} emptyTitle="No staff scans yet">
+        {() => (
+          <ListCard title="Staff today" subtitle={`${here} of ${people.length} in`} pageSize={0}>
+            {people.map((x) => {
+              const f = first.get(x.user_id)
+              const name = names.get(x.user_id) ?? 'Staff'
+              return (
+                <CompactRow
+                  key={x.user_id}
+                  to={`/owner/team/${x.user_id}`}
+                  avatar={<Avatar name={name} />}
+                  title={name}
+                  meta={x.roles.map(roleName).join(', ')}
+                  value={f ? (
+                    <span className="inline-flex items-center gap-2 whitespace-nowrap font-semibold tabular-nums">
+                      {clock(f.check_in)}
+                      <CheckCircle size={24} weight="fill" className="text-[var(--success)]" aria-label="In" />
+                    </span>
+                  ) : <span className="whitespace-nowrap text-sm text-[var(--text-faint)]">Not in yet</span>}
+                />
+              )
+            })}
+          </ListCard>
+        )}
+      </QueryList>
+    </div>
+  )
 }
 
 /** Team dashboard: everyone's pay for the month after cuts, and what each trainer brings in. */
@@ -121,6 +162,9 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
           ...(role ? [] : [{ label: 'Trainers, 30 days', value: formatINR(brought), loading: trainerStats.isPending }]),
         ]}
       />
+      {people.length > 0 && (
+        <StaffToday people={people} names={new Map(people.map((x) => { const d = directory.data?.get(x.user_id); return [x.user_id, d?.full_name ?? d?.email ?? 'Staff'] }))} />
+      )}
       <QueryList query={staff} emptyTitle={role ? 'No receptionists' : 'No staff accounts'}>
         {() => (
           <ListCard empty={found.length ? undefined : 'Nobody matches'}>

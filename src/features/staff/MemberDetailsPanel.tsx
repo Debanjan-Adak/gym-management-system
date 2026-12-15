@@ -132,30 +132,20 @@ export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: Re
     { k: 'Address', v: card?.address ?? 'Not saved' },
   ]
   return (
-    <header className="mb-6">
-      <div className="flex items-start gap-4 lg:gap-6">
-        <MemberPhoto path={member.avatar_path} size="size-16 sm:size-20 lg:size-28" />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-2">
-            <h1 className="min-w-0 break-words text-2xl font-black leading-tight sm:text-3xl lg:text-4xl">{member.full_name ?? member.email ?? 'Member'}</h1>
-            {menu && <div className="-mr-2 shrink-0">{menu}</div>}
-          </div>
-          <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-            <RowTag>{classLabel(member)}</RowTag>
-            {member.full_name && member.email && <span className="min-w-0 [overflow-wrap:anywhere]">{member.email}</span>}
-          </p>
-          <dl className="mt-3 hidden flex-wrap gap-x-8 gap-y-2 text-sm sm:flex">
-            {facts.map((f) => (
-              <div key={f.k}>
-                <dt className="text-muted-foreground">{f.k}</dt>
-                <dd className="font-semibold tabular-nums">{f.v}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
+    <header className="mb-6 flex flex-col items-center text-center">
+      {/* The shape every profile shares: a ringed photo, the name, status chips, the facts in one card, then the actions. */}
+      <div className="relative flex w-full flex-col items-center">
+        {menu && <div className="absolute right-0 top-0 -mr-2">{menu}</div>}
+        <span className="rounded-full p-1 ring-2 ring-[var(--success)]">
+          <MemberPhoto path={member.avatar_path} size="size-24 lg:size-28" />
+        </span>
+        <h1 className="mt-3 max-w-full break-words px-10 text-2xl font-black leading-tight lg:text-4xl">{member.full_name ?? member.email ?? 'Member'}</h1>
+        {member.full_name && member.email && <p className="mt-1 max-w-full text-sm text-muted-foreground [overflow-wrap:anywhere]">{member.email}</p>}
+        <p className="mt-3 flex flex-wrap items-center justify-center gap-2">
+          <RowTag tone={member.member_class === 'ACTIVE' ? 'good' : member.member_class === 'EXPIRED' || member.member_class === 'BLOCKED' ? 'warn' : 'neutral'}>{classLabel(member)}</RowTag>
+        </p>
       </div>
-      {/* Phones: the facts go under the photo row, in two columns, so the name keeps the full width. */}
-      <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:hidden">
+      <dl className="mt-5 grid w-full grid-cols-2 gap-x-4 gap-y-3 rounded-[var(--radius-lg)] border bg-card p-4 text-left text-sm sm:grid-cols-3 lg:grid-cols-5 lg:p-5">
         {facts.map((f) => (
           <div key={f.k} className="min-w-0">
             <dt className="text-muted-foreground">{f.k}</dt>
@@ -163,7 +153,7 @@ export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: Re
           </div>
         ))}
       </dl>
-      <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+      <div className="mt-4 flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-center">
         {/* No number: the Phone fact above already says so, so no second notice here. */}
         {member.phone && <ContactButtons phone={member.phone} />}
         <button type="button" onClick={() => setEditing(true)} aria-haspopup="dialog" className="inline-flex h-12 items-center justify-center gap-2 rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10">
