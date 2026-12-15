@@ -8,12 +8,12 @@ import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Dropdown } from '@/components/shared/Dropdown'
 import { primaryBtn } from '@/components/shared/Field'
 import { StatTile, TONE } from '@/components/shared/StatTile'
-import { Amount, Avatar, CompactRow, ListCard, RowTag, StatStrip } from '@/components/shared/ListCard'
+import { Amount, Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { RowLink } from '@/components/shared/RowLink'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm'
-import { formatDuration, formatINR } from '@/lib/format'
+import { formatDuration } from '@/lib/format'
 import { shortDate, shortTime } from '@/lib/short'
 import { MembershipPanel } from '../staff/MembershipPanel'
 import { PaymentsPanel } from '../staff/PaymentsPanel'
@@ -25,10 +25,9 @@ import { QuickTile } from '@/components/shared/QuickTile'
 import { ClipboardText, Users, UserPlus, Wallet } from '@phosphor-icons/react'
 import { classLabel, idLabel, useFingerprintIds, useMemberDirectory } from '../staff/members-api'
 import { addDays, todayIst } from '../owner/ist'
-import { useDesk, useFinancialSummary, useMemberSearch, useRecentPayments } from './reception-api'
+import { useDesk, useMemberSearch } from './reception-api'
 
 const SUB: Record<string, string> = { ACTIVE: 'Active', FROZEN: 'Frozen', SCHEDULED: 'Starts soon', EXPIRED: 'Expired' }
-const methodLabel = (m: string) => { const t = m.replace('_', ' '); return t.length <= 4 ? t : t.toLowerCase().replace(/^./, (c) => c.toUpperCase()) }
 const daysTo = (day: string, today: string) => Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000)
 const val = 'whitespace-nowrap text-sm font-semibold tabular-nums'
 
@@ -225,66 +224,7 @@ export function ReceptionMemberPage() {
   )
 }
 
-const RANGES = [
-  { value: 'today', label: 'Today' },
-  { value: 'week', label: 'Last 7 days' },
-  { value: 'month', label: 'Last 30 days' },
-] as const
-
-/** Money taken at the desk: by payment method, with refunds taken off. */
-export function ReceptionPaymentsPage() {
-  const recent = useRecentPayments()
-  const [range, setRange] = useState<(typeof RANGES)[number]['value']>('today')
-  const [today] = useState(todayIst)
-  const from = range === 'today' ? today : addDays(today, range === 'week' ? -6 : -29)
-  const q = useFinancialSummary(from, today)
-  const total = (q.data ?? []).reduce((s, r) => s + Number(r.net), 0)
-  const refunded = (q.data ?? []).reduce((s, r) => s + Number(r.refunded), 0)
-  const payments = (q.data ?? []).reduce((s, r) => s + Number(r.payments), 0)
-  return (
-    <>
-      <h1 className="mb-4 text-4xl font-black">Payments</h1>
-      <div className="mb-3">
-        <Dropdown label="Period" value={range} options={[...RANGES]} onChange={setRange} />
-      </div>
-      <StatStrip loading={q.isPending} items={[
-        { label: 'Collected, after refunds', value: q.data ? formatINR(total) : '–' },
-        { label: 'Payments', value: q.data ? String(payments) : '–' },
-        ...(refunded > 0 ? [{ label: 'Refunded', value: formatINR(refunded) }] : []),
-      ]} />
-      <QueryList query={q} emptyTitle="No payments in this period">
-        {(rows) => (
-          <ListCard title="By payment method">
-            {rows.map((r) => (
-              <CompactRow
-                key={r.payment_method}
-                avatar={<Avatar name={r.payment_method.replace('_', ' ')} />}
-                title={methodLabel(r.payment_method)}
-                meta={`${r.payments} ${r.payments === 1 ? 'payment' : 'payments'}${Number(r.refunded) > 0 ? ` · ${formatINR(Number(r.refunded))} refunded` : ''}`}
-                value={<Amount value={formatINR(Number(r.net))} />}
-              />
-            ))}
-          </ListCard>
-        )}
-      </QueryList>
-      <div className="mt-4">
-        <ListCard title="Latest payments" empty={recent.data && recent.data.length === 0 ? 'No payments yet' : undefined}>
-          {(recent.data ?? []).map((p) => (
-            <CompactRow
-              key={p.id}
-              to={`/reception/members/${p.member_user_id}`}
-              avatar={<Avatar name={p.name} />}
-              title={p.name}
-              tag={p.status === 'SUCCESS' ? undefined : <RowTag tone={p.status === 'PENDING' ? 'warn' : 'bad'}>{p.status === 'PENDING' ? 'Pending' : 'Failed'}</RowTag>}
-              meta={`${shortDate(p.paid_at ?? p.created_at)} · ${methodLabel(p.payment_method)}`}
-              value={<Amount value={formatINR(Number(p.amount))} />}
-            />
-          ))}
-        </ListCard>
-      </div>
-    </>
-  )
-}
+export { ReceptionPaymentsPage } from './ReceptionPayments'
 
 export function ReceptionMorePage() {
   const { signOut, session } = useAuth()

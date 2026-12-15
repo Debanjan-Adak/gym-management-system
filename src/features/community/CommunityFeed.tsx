@@ -28,7 +28,7 @@ function Header({ open, onToggle, label }: { open: boolean; onToggle: () => void
         onClick={onToggle}
         aria-expanded={open}
         aria-label={open ? 'Close the post form' : label}
-        className="mb-4 flex min-h-16 w-full items-center gap-3 rounded-[var(--radius-lg)] border bg-card p-3 text-left hover:bg-foreground/5 lg:mx-auto lg:max-w-2xl"
+        className="mb-4 flex min-h-16 w-full items-center gap-3 rounded-[var(--radius-lg)] border bg-card p-3 text-left hover:bg-foreground/5"
       >
         <Avatar name={session?.user.email} />
         <span className="min-w-0 flex-1 truncate text-muted-foreground">{open ? 'Close' : 'What’s on your mind?'}</span>
@@ -99,7 +99,7 @@ function Feed({ staff, owner }: { staff: boolean; owner: boolean }) {
   return (
     <QueryList query={query} emptyTitle="No posts yet" emptyHint={staff ? 'Tap + to post a notice or offer.' : undefined}>
       {(rows) => (
-        <div className="mx-auto flex max-w-2xl flex-col gap-5">
+        <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-5">
           {rows.map((p) => <PostItem key={p.id} post={p} staff={staff} owner={owner} />)}
         </div>
       )}

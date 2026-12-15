@@ -84,3 +84,25 @@ export function useRecentPayments() {
   })
 }
 
+
+/** Every payment taken in a range (up to 1000), with who paid. For the front desk's payments table. */
+export function usePaymentsBetween(from: string, to: string) {
+  return useQuery({
+    queryKey: ['staff', 'payments-between', from, to],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('payments')
+        .select('id, member_user_id, amount, payment_method, status, paid_at, created_at, provider_reference')
+        .gte('created_at', `${from}T00:00:00+05:30`)
+        .lt('created_at', `${addDays(to, 1)}T00:00:00+05:30`)
+        .order('created_at', { ascending: false })
+        .limit(1000)
+      if (error) throw error
+      const ids = [...new Set(data.map((p) => p.member_user_id))]
+      const { data: people, error: e2 } = ids.length ? await supabase.from('profiles').select('id, full_name, email, phone').in('id', ids) : { data: [], error: null }
+      if (e2) throw e2
+      const byId = new Map(people.map((p) => [p.id, p]))
+      return data.map((p) => ({ ...p, name: byId.get(p.member_user_id)?.full_name ?? byId.get(p.member_user_id)?.email ?? 'Member', phone: byId.get(p.member_user_id)?.phone ?? null }))
+    },
+  })
+}

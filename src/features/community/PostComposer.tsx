@@ -57,15 +57,17 @@ export function PostComposer({ staff, onDone }: { staff: boolean; onDone?: () =>
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-6">
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-x-8 gap-y-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:grid-cols-2 lg:p-6">
+      <div className="flex flex-col gap-4">
       <SelectField label="Kind of post" {...register('postType')}>
         {(staff ? STAFF_TYPES : MEMBER_TYPES).map((t) => <option key={t} value={t}>{TYPE_LABEL[t]}</option>)}
       </SelectField>
       <Field label="Title" maxLength={120} error={formState.errors.title?.message} {...register('title')} />
       <TextAreaField label="Message (optional)" maxLength={2000} error={formState.errors.body?.message} {...register('body')} />
+      </div>
 
       {staff && (
-        <>
+        <div className="flex flex-col gap-4">
           <SelectField label="Who sees it" {...register('audience')}>
             {AUDIENCES.map((a) => <option key={a} value={a}>{AUDIENCE_LABEL[a]}</option>)}
           </SelectField>
@@ -95,11 +97,11 @@ export function PostComposer({ staff, onDone }: { staff: boolean; onDone?: () =>
               />
             </label>
           )}
-        </>
+        </div>
       )}
 
-      {serverError && <p role="alert" className="text-sm text-[var(--danger)]">{serverError}</p>}
-      <button type="submit" disabled={formState.isSubmitting} className={primaryBtn}>
+      {serverError && <p role="alert" className="text-sm text-[var(--danger)] lg:col-span-2">{serverError}</p>}
+      <button type="submit" disabled={formState.isSubmitting} className={`${primaryBtn} lg:col-span-2 lg:justify-self-end`}>
         {formState.isSubmitting ? <><Spinner />Posting…</> : staff ? 'Post now' : 'Send for review'}
       </button>
     </form>
