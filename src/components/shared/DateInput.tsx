@@ -191,9 +191,11 @@ type Props = {
   'aria-invalid'?: boolean
   'aria-describedby'?: string
   autoFocus?: boolean
+  /** Text to show on the button instead of the chosen date (for example the month). */
+  display?: string
 }
 
-export function DateInput({ value, defaultValue, onChange, onBlur, name, id, min, max, disabled, className = '', ref, autoFocus, ...aria }: Props) {
+export function DateInput({ value, defaultValue, onChange, onBlur, name, id, min, max, disabled, className = '', ref, autoFocus, display, ...aria }: Props) {
   const controlled = value !== undefined
   const [own, setOwn] = useState(defaultValue ?? '')
   const current = controlled ? value : own
@@ -225,7 +227,7 @@ export function DateInput({ value, defaultValue, onChange, onBlur, name, id, min
       <input ref={ref} type="hidden" name={name} value={current} readOnly />
       <Trigger
         trigger={trigger} open={pop.open} onToggle={toggle} className={className} id={id} disabled={disabled} autoFocus={autoFocus}
-        text={current ? label(current) : 'Choose a date'} empty={!current}
+        text={display ?? (current ? label(current) : 'Choose a date')} empty={!current && !display}
         aria-label={aria['aria-label'] ? `${aria['aria-label']}${current ? `, ${label(current)}` : ''}` : undefined}
         aria-invalid={aria['aria-invalid']} aria-describedby={aria['aria-describedby']}
       />

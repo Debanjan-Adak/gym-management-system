@@ -37,7 +37,8 @@ export const clockOf = (t: string | null) => {
 /** Previous/next month arrows and the month in a pill, at the right of its row; never past this month. */
 export function MonthSwitch({ month, onChange, className }: { month: string; onChange: (m: string) => void; className?: string }) {
   const current = monthOf()
-  return <DateNav unit="month" label={monthLabel(month)} onPrev={() => onChange(shiftMonth(month, -1))} onNext={() => onChange(shiftMonth(month, 1))} canNext={month < current} className={className} />
+  return <DateNav unit="month" label={monthLabel(month)} onPrev={() => onChange(shiftMonth(month, -1))} onNext={() => onChange(shiftMonth(month, 1))} canNext={month < current} className={className}
+    pick={{ value: month, max: todayIst(), onPick: (d) => onChange(`${d.slice(0, 7)}-01`) }} />
 }
 
 function useMonthParam() {
