@@ -3,12 +3,14 @@ import { Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCa
 import { PlanKindIcon } from '@/components/shared/PlanKindIcon'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { QueryList } from '@/components/shared/QueryState'
+import { StatTile, TILE_LABEL, TONE } from '@/components/shared/StatTile'
+import { useAuth } from '@/features/auth/AuthProvider'
 import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm'
 import { formatDays, formatINR } from '@/lib/format'
 import { CapacityForm } from './CapacityForm'
 import { useAllPlans, useGymSettings } from './api'
 
-const card = 'rounded-[var(--radius-lg)] border bg-card p-4'
+const box = 'rounded-[var(--radius-lg)] p-4 lg:p-5'
 
 export function PlansPage() {
   const query = useAllPlans()
@@ -45,38 +47,49 @@ export function SettingsPage() {
     <>
       <h1 className="mb-4 text-4xl font-black">Gym settings</h1>
       {isPending ? (
-        <SkeletonCard className="h-24 rounded-[var(--radius-lg)]" />
+        <SkeletonCard className="h-40 rounded-[var(--radius-lg)]" />
       ) : isError ? (
         <p role="alert">Couldn't load settings</p>
-      ) : !data ? (
-        <>
-          <div className="rounded-[var(--radius-lg)] border border-dashed p-5">
-            <p className="font-semibold">Capacity is not set.</p>
-          </div>
-          <CapacityForm current={null} />
-        </>
       ) : (
-        <>
-          <dl className={card}>
-            <dt className="text-xs text-muted-foreground">Maximum capacity</dt>
-            <dd className="mb-3 font-semibold">{data.max_capacity}</dd>
-            <dt className="text-xs text-muted-foreground">Time zone</dt>
-            <dd className="mb-3 font-semibold">{data.timezone}</dd>
-            <dt className="text-xs text-muted-foreground">Currency</dt>
-            <dd className="font-semibold">{data.currency_code}</dd>
-          </dl>
-          <CapacityForm key={data.max_capacity} current={data.max_capacity} />
-        </>
+        <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:max-w-3xl">
+          {data ? (
+            <>
+              <StatTile label="Capacity" value={String(data.max_capacity)} note="people at once" className={TONE.success} />
+              <section className={`flex flex-col justify-between gap-3 bg-tile-paper text-tile-paper-fg ${box}`}>
+                <h2 className={TILE_LABEL}>Region</h2>
+                <dl className="flex flex-col gap-2">
+                  <div><dt className="text-xs opacity-70">Time zone</dt><dd className="break-words font-extrabold">{data.timezone}</dd></div>
+                  <div><dt className="text-xs opacity-70">Currency</dt><dd className="font-extrabold">{data.currency_code}</dd></div>
+                </dl>
+              </section>
+            </>
+          ) : (
+            <p className="col-span-2 rounded-[var(--radius-lg)] border border-dashed p-5 font-semibold">Capacity is not set.</p>
+          )}
+          <section className={`col-span-2 border bg-card ${box}`}>
+            <h2 className={TILE_LABEL}>Change capacity</h2>
+            <CapacityForm key={data?.max_capacity ?? 'none'} current={data?.max_capacity ?? null} />
+          </section>
+        </div>
       )}
     </>
   )
 }
 
 export function AccountPage() {
+  const { session } = useAuth()
   return (
     <>
-      <h1 className="mb-4 text-4xl font-black">Account</h1>
-      <ChangePasswordForm />
+      <h1 className="mb-4 text-4xl font-black">Account and password</h1>
+      <div className="grid gap-[var(--tile-gap)] lg:max-w-3xl lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:items-start">
+        <section className={`flex min-h-32 flex-col justify-between gap-3 bg-tile-paper text-tile-paper-fg ${box}`}>
+          <h2 className={TILE_LABEL}>Signed in as</h2>
+          <p className="break-all font-extrabold">{session?.user.email}</p>
+        </section>
+        <section className={`border bg-card ${box}`}>
+          <ChangePasswordForm />
+        </section>
+      </div>
     </>
   )
 }

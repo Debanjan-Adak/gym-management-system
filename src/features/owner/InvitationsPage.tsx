@@ -53,7 +53,7 @@ export default function InvitationsPage() {
 
   return (
     <>
-      <h1 className="mb-4 text-4xl font-black">Invitations</h1>
+      <h1 className="mb-4 text-4xl font-black">Sign-ups</h1>
 
       {adding && (
       <OpensHere>

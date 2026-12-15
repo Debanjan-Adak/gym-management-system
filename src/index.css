@@ -64,20 +64,12 @@
     font-family: var(--font-display);
     letter-spacing: -0.01em;
   }
-  /* What the page does: under its title on phones, beside it on wide screens; the layout sets the text
+  /* What the page does, under its title; the layout sets the text
      (features/owner/pageSummary.ts). Sized and coloured like a tile's note. */
   .page-summary h1 {
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
-  }
-  @media (min-width: 1024px) {
-    .page-summary h1 {
-      flex-direction: row;
-      flex-wrap: wrap;
-      align-items: baseline;
-      column-gap: 0.75rem;
-    }
   }
   .page-summary h1::after {
     content: var(--page-summary, none);
@@ -315,6 +307,12 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
 }
 
 /* Doto (SIL OFL, see public/fonts/doto-OFL.txt) with the digit 0 drawn as a plain oval instead of the slashed zero. Renamed because it is a modified copy. */
+@font-face {
+  font-family: 'Satoshi';
+  src: url('/fonts/satoshi-500.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
 @font-face {
   font-family: 'Doto Plain Zero';
   src: url('/fonts/doto-plain-zero.woff2') format('woff2');

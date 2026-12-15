@@ -84,7 +84,7 @@ export default function ClosuresPage() {
 
   return (
     <>
-      <h1 className="mb-4 text-4xl font-black">Holidays / closed days</h1>
+      <h1 className="mb-4 text-4xl font-black">Holidays and closed days</h1>
       <WeeklyClosed />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">

@@ -18,7 +18,7 @@ export function SectionTabs({ sections }: { sections: Section[] }) {
             end
             replace
             className={({ isActive }) =>
-              `flex h-10 items-center whitespace-nowrap rounded-full px-4 text-sm font-medium transition-colors ${isActive ? 'bg-accent font-semibold text-accent-foreground' : 'text-muted-foreground hover:text-foreground'}`
+              `flex h-10 items-center whitespace-nowrap rounded-full px-4 text-sm font-medium transition-colors max-sm:px-2.5 ${isActive ? 'bg-accent font-semibold text-accent-foreground' : 'text-muted-foreground hover:text-foreground'}`
             }
           >
             {i.label}

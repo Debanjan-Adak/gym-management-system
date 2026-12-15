@@ -48,9 +48,11 @@
   --occ-high-bg: #ff8a3d;
   --occ-full-bg: #ff3b5c;
   --occ-fg: #0a0a0a;
-  /* More menu group colours (icon chips, black icon on top): the solid level fills, same in both themes. */
-  --group-people: var(--occ-low-bg);
-  --group-money: var(--occ-mid-bg);
+  /* More menu group colours (icon chips, black icon on top), same in both themes. Each matches the tile colour of the
+     same thing (TONE in StatTile.tsx): people paper, money green, equipment yellow. */
+  --group-people: #ecece6;
+  --group-money: var(--occ-low-bg);
+  --group-equipment: var(--occ-mid-bg);
   --group-messages: #9ec5ff; /* light blue: the one group colour not already a level fill */
   --group-gym: var(--occ-high-bg);
   /* markr. wordmark colour: the orange of public/icons/markr/image.png, brightened to stand out on black. */
@@ -61,7 +63,7 @@
   --font-display: var(--font-body);
   --font-dot: 'Doto Plain Zero', 'Geist Mono', monospace; /* dot-matrix, for numbers and status tags only */
   --font-body: 'Geist Variable', system-ui, sans-serif;
-  --font-aux: var(--font-body); /* the line beside a page title */
+  --font-aux: 'Satoshi', var(--font-body); /* the line beside a page title */
 
   /* Shape */
   --radius-sm: 4px;

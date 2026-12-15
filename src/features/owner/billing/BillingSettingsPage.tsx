@@ -88,7 +88,7 @@ export default function BillingSettingsPage() {
   const settings = useBillingSettings()
   return (
     <>
-      <h1 className="mb-4 text-4xl font-black">Billing</h1>
+      <h1 className="mb-4 text-4xl font-black">Bill settings</h1>
       {settings.isPending ? (
         <SkeletonCard className="h-96 rounded-[var(--radius-lg)]" />
       ) : settings.isError || !settings.data ? (

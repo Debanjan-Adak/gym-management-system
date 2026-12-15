@@ -37,12 +37,12 @@ const railItems: NavItem[] = [
 // Same groups and order as the phone More page; notifications live on the bell, not here.
 const railMore: NavItem[] = [
   { to: '/owner/team', label: 'Team and pay', Icon: PersonSimpleRun, tone: '--group-people' },
+  { to: '/owner/equipment', label: 'Equipment', Icon: Wrench, tone: '--group-equipment' },
   { to: '/owner/messages', label: 'Messages', Icon: ChatText, tone: '--group-messages' },
   { to: '/owner/community', label: 'Community', Icon: Megaphone, tone: '--group-messages' },
   { to: '/owner/settings', label: 'Gym settings', Icon: Gear, tone: '--group-gym' },
   { to: '/owner/public-profile', label: 'Public profile', Icon: Storefront, tone: '--group-gym' },
   { to: '/owner/closures', label: 'Holidays and closed days', Icon: CalendarX, tone: '--group-gym' },
-  { to: '/owner/equipment', label: 'Equipment', Icon: Wrench, tone: '--group-gym' },
   { to: '/owner/billing', label: 'Bill settings', Icon: Receipt, tone: '--group-gym' },
   { to: '/owner/account', label: 'Account and password', Icon: Lock, tone: '--group-gym' },
 ]
@@ -79,7 +79,7 @@ export default function OwnerLayout() {
       <SideNav brand={gym?.gym_name ?? 'Gym'} logoUrl={gymLogoUrl(gym) ?? APP_ICON} items={railItems} more={railMore} onSignOut={signOut} />
       <div className="lg:pl-[72px]">
         <MarkrBrand className="max-w-3xl lg:max-w-7xl" />
-        <div style={pageSummary(pathname)} className={`page-summary relative mx-auto min-h-dvh ${bell ? 'max-lg:[&>:first-child]:pr-14 max-lg:[&>*:has(>h1)]:pr-14' : ''} max-w-3xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 lg:max-w-7xl lg:px-12 lg:pb-16 lg:pt-10`}>
+        <div style={pageSummary(pathname)} className={`page-summary relative mx-auto min-h-dvh ${bell ? 'max-lg:[&>:first-child]:pr-14 max-lg:[&>*:has(>h1)]:pr-14 max-lg:[&>nav:first-child]:mr-14' : ''} max-w-3xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 lg:max-w-7xl lg:px-12 lg:pb-16 lg:pt-10`}>
           <BackButton tabs={tabs} />
           <SectionTabs sections={OWNER_SECTIONS} />
           <Outlet />
