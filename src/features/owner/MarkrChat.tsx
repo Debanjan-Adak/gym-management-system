@@ -61,7 +61,7 @@ export const openMarkr = () => window.dispatchEvent(new Event('markr:open'))
 
 export function MarkrChat() {
   const [open, setOpen] = useState(false)
-  const [period, setPeriod] = useState<Period>('30d')
+  const period: Period = '30d'
   const [status, setStatus] = useState<ThinkingStatus>('idle')
   const [prompt, setPrompt] = useState('')
   const [answer, setAnswer] = useState('')
@@ -209,7 +209,6 @@ export function MarkrChat() {
     setStatus('idle'); setPrompt(''); setAnswer(''); setSteps([]); setTables([]); setError(null)
   }
 
-  const busy = status === 'thinking' || status === 'answering'
 
   // The last answer as a PDF: the share sheet on phones (WhatsApp and the rest), a download elsewhere.
   const [pdfBusy, setPdfBusy] = useState(false)
@@ -239,28 +238,14 @@ export function MarkrChat() {
       )}
       {status === 'idle' && (
         <div className="flex flex-wrap gap-2">
+          {OWNER_TASKS.slice(0, 5).map((t) => (
+            <button key={t.id} type="button" onClick={() => { setOpen(false); window.setTimeout(() => startGuide(t), 250) }} className="min-h-11 rounded-full border border-accent px-3.5 text-sm font-medium hover:bg-foreground/10">{t.label}</button>
+          ))}
           {SUGGESTIONS.map((q) => (
             <button key={q} type="button" onClick={() => void ask(q)} className="min-h-11 rounded-full bg-[var(--surface-2)] px-3.5 text-sm hover:bg-foreground/10">{q}</button>
           ))}
         </div>
       )}
-      {/* Idle: full labels, wrapping. In a conversation: one short row, so the answer keeps the room. */}
-      <div role="radiogroup" aria-label="Period" className={status === 'idle' ? 'flex flex-wrap gap-2' : 'grid grid-cols-4 gap-2'}>
-        {PERIODS.map((x) => (
-          <button
-            key={x.id}
-            type="button"
-            role="radio"
-            aria-checked={period === x.id}
-            disabled={busy}
-            aria-label={x.label}
-            onClick={() => { setPeriod(x.id); void ask(x.prompt, x.id) }}
-            className="min-h-11 shrink-0 rounded-full border px-3.5 text-sm font-semibold transition-colors hover:bg-foreground/10 aria-checked:border-foreground aria-checked:bg-foreground aria-checked:text-background disabled:opacity-50"
-          >
-            {status === 'idle' ? x.label : x.short}
-          </button>
-        ))}
-      </div>
     </div>
   )
 
