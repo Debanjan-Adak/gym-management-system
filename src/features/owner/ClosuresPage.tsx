@@ -174,7 +174,7 @@ export default function ClosuresPage() {
               : closed.has(sorted[0]) ? 'Closed on this day.' : 'Open on this day.'}
           </p>
           <Field label="Reason (optional)" name="closure-reason" placeholder="For example Diwali" maxLength={120} value={reason} onChange={(e) => setReason(e.target.value)} />
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="sheet-row flex flex-wrap items-center gap-3">
             <button type="button" disabled={mark.isPending} onClick={() => mark.mutate({ dates: sorted, reason }, { onSuccess: clear })} className={primaryBtn}>
               {mark.isPending ? <><Spinner />Saving…</> : closedIn.length === sorted.length ? 'Save reason' : sorted.length > 1 ? `Close ${sorted.length} days` : 'Mark closed'}
             </button>

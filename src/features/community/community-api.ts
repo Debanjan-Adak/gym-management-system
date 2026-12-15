@@ -195,3 +195,18 @@ export function useDeleteComment() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['community', userId, 'comments'] }),
   })
 }
+
+/** Like or unlike a post (members and trainers; the database refuses anyone else). */
+export function useToggleVote() {
+  const userId = useUserId()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ postId, voted }: { postId: string; voted: boolean }) => {
+      const { error } = voted
+        ? await supabase.from('post_votes').delete().eq('post_id', postId).eq('user_id', userId)
+        : await supabase.from('post_votes').insert({ post_id: postId, user_id: userId })
+      if (error) throw error
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['community'] }),
+  })
+}

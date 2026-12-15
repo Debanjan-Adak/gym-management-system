@@ -1,16 +1,16 @@
-import { Image as ImageIcon, PaperPlaneRight, Trash, UsersThree } from '@phosphor-icons/react'
+import { Heart, Image as ImageIcon, PaperPlaneRight, Trash, UsersThree } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { Sheet } from '@/components/shared/Sheet'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
-import { shortDate } from '@/features/member/dates'
+
 import { QueryList } from '@/components/shared/QueryState'
 import { formatAgo } from '@/lib/format'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { shortDate as shortDay, shortTime } from '@/lib/short'
 import {
-  AUDIENCE_LABEL, STATUS_LABEL, TYPE_LABEL, useAddComment, useDeleteComment, useDeletePost, useFeed, useModeratePost, useMyPosts, usePendingPosts, usePostComments,
+  AUDIENCE_LABEL, TYPE_LABEL, useAddComment, useDeleteComment, useDeletePost, useFeed, useModeratePost, usePendingPosts, usePostComments, useToggleVote,
   type FeedPost, type PostComment,
 } from './community-api'
 import { PostComposer } from './PostComposer'
@@ -90,6 +90,7 @@ function Comments({ postId, comments, staff }: { postId: string; comments: PostC
 /** A post reads like a short blog entry: the photo whole (never cropped, its own blur fills the frame), then
  *  type and date, a headline, and the full text with Read more past six lines. */
 function PostItem({ post, staff, owner, comments }: { post: FeedPost; staff: boolean; owner: boolean; comments: PostComment[] }) {
+  const vote = useToggleVote()
   const moderate = useModeratePost()
   const remove = useDeletePost()
   const [more, setMore] = useState(false)
@@ -139,6 +140,19 @@ function PostItem({ post, staff, owner, comments }: { post: FeedPost; staff: boo
           <img src={post.imageUrl} alt="" loading="lazy" className="relative size-full object-contain" />
         </div>
       )}
+      <div className="px-4 pb-3 sm:px-6">
+        <button
+          type="button"
+          disabled={staff || vote.isPending}
+          aria-pressed={post.i_voted}
+          aria-label={post.i_voted ? 'Unlike this post' : 'Like this post'}
+          onClick={() => vote.mutate({ postId: post.id, voted: post.i_voted })}
+          className="-ml-3 inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold hover:bg-foreground/10 disabled:hover:bg-transparent"
+        >
+          <Heart size={22} weight={post.i_voted ? 'fill' : 'regular'} aria-hidden="true" className={post.i_voted ? 'text-[var(--danger)]' : ''} />
+          <span className="tabular-nums">{post.vote_count}</span>
+        </button>
+      </div>
       {extra && <p className="px-4 py-3 text-xs text-[var(--text-faint)] sm:px-6">{extra}</p>}
      </div>
       <Comments postId={post.id} comments={comments} staff={staff} />
@@ -221,30 +235,11 @@ export function StaffCommunityPage() {
   )
 }
 
-/** Members and trainers: read the feed, send a text post for review, see what happened to their posts. */
+/** Members and trainers: read the feed, like posts and comment. Only the gym team posts. */
 export function MemberCommunityPage() {
-  const [open, setOpen] = useState(false)
-  const mine = useMyPosts()
-  const waiting = (mine.data ?? []).filter((p) => p.status !== 'PUBLISHED').slice(0, 5)
   return (
     <>
-      <Header onToggle={() => setOpen((o) => !o)} label="Write a post" />
-      <Sheet open={open} onClose={() => setOpen(false)} title="Write a post" size="lg">
-        <PostComposer staff={false} onDone={() => setOpen(false)} />
-      </Sheet>
-      {waiting.length > 0 && (
-        <ListCard title="Your posts" className="mb-6">
-          {waiting.map((p) => (
-            <CompactRow
-              key={p.id}
-              avatar={<Avatar><UsersThree size={22} /></Avatar>}
-              title={p.title}
-              tag={<RowTag tone="warn">{STATUS_LABEL[p.status]}</RowTag>}
-              meta={shortDate(p.created_at)}
-            />
-          ))}
-        </ListCard>
-      )}
+      <h1 className="mb-4 text-4xl font-black">Community</h1>
       <Feed staff={false} owner={false} />
     </>
   )

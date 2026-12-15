@@ -110,7 +110,7 @@ export function useAllFoods() {
   })
 }
 
-export type FoodInput = Pick<Food, 'name' | 'aliases' | 'kcal' | 'protein_g' | 'carbs_g' | 'fat_g' | 'fibre_g' | 'is_active'>
+export type FoodInput = Pick<Food, 'name' | 'aliases' | 'kcal' | 'protein_g' | 'carbs_g' | 'fat_g' | 'fibre_g' | 'is_active'> & Partial<Pick<Food, 'serving_label' | 'serving_g'>>
 
 export function useSaveFood() {
   const qc = useQueryClient()
@@ -193,10 +193,10 @@ export function useLoadStarterFoods() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async () => {
-      const list = (await import('./starter-foods.json')).default as [string, number, number, number, number, number][]
+      const list = (await import('./starter-foods.json')).default as [string, number, number, number, number, number, string | null, number | null][]
       const rows = list
         .filter(([name]) => name.length <= 80)
-        .map(([name, kcal, p, c, f, fi]) => ({ name, kcal: Math.min(900, kcal), protein_g: Math.min(100, p), carbs_g: Math.min(100, c), fat_g: Math.min(100, f), fibre_g: Math.min(100, fi), aliases: [] as string[], is_active: true }))
+        .map(([name, kcal, p, c, f, fi, sl, sg]) => ({ name, serving_label: sl, serving_g: sg, kcal: Math.min(900, kcal), protein_g: Math.min(100, p), carbs_g: Math.min(100, c), fat_g: Math.min(100, f), fibre_g: Math.min(100, fi), aliases: [] as string[], is_active: true }))
       for (let i = 0; i < rows.length; i += 200) {
         const { error } = await supabase.from('foods').upsert(rows.slice(i, i + 200), { onConflict: 'name', ignoreDuplicates: true })
         if (error) throw error
@@ -206,3 +206,17 @@ export function useLoadStarterFoods() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['foods'] }),
   })
 }
+
+/** Ways to say how much: grams, the food's own serving, or a kitchen spoon or cup (about 5 g, 15 g and 240 g of a
+ *  water-like food; heavier or lighter foods are better in grams or their own serving). */
+export const HOUSEHOLD = [
+  { id: 'tsp', label: 'tsp', g: 5 },
+  { id: 'tbsp', label: 'tbsp', g: 15 },
+  { id: 'cup', label: 'cup', g: 240 },
+] as const
+export type UnitId = 'g' | 'serving' | (typeof HOUSEHOLD)[number]['id']
+export const unitsFor = (f: Pick<Food, 'serving_g' | 'serving_label'> | null): { id: UnitId; label: string; g: number }[] => [
+  { id: 'g', label: 'grams', g: 1 },
+  ...(f?.serving_g ? [{ id: 'serving' as const, label: (f.serving_label ?? '1 serving').replace(/^1\s+/, ''), g: Number(f.serving_g) }] : []),
+  ...HOUSEHOLD.map((h) => ({ id: h.id, label: h.label, g: h.g })),
+]

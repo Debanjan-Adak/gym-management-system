@@ -1,7 +1,7 @@
 import { Barbell, Coffee, Cookie, Drop, Fire, ForkKnife, Grains, MagnifyingGlass, MoonStars, Plus, Sparkle, Target as TargetIcon, Trash } from '@phosphor-icons/react'
 import { useId, useMemo, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router'
-import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { chartGrid, chartTick, chartTooltip } from '@/components/shared/chartStyle'
 import { DateNav } from '@/components/shared/DateNav'
 import { primaryBtn } from '@/components/shared/Field'
@@ -11,7 +11,8 @@ import { AddAction } from '@/components/shared/ListToolbar'
 import { Sheet } from '@/components/shared/Sheet'
 import { useUserId } from '../member/api'
 import {
-  add, MEALS, nutrientsOf, useDayLog, useFoodFinder, useFoodSearch, useLogActions, useMyTarget, useRangeLog, ZERO,
+  add, MEALS, nutrientsOf, useDayLog, useFoodFinder, useFoodSearch, useLogActions, unitsFor, useMyTarget, useRangeLog, ZERO,
+  type UnitId,
   type Food, type Found, type Meal, type Target,
 } from './nutrition-api'
 import { Spinner } from '@/components/ui/spinner'
@@ -144,7 +145,7 @@ function Finder({ meal, day, onDone }: { meal: Meal; day: string; onDone: () => 
               </li>
             ))}
           </ul>
-          <button type="button" disabled={ready.length === 0 || addMany.isPending} onClick={() => addMany.mutate(ready.map((r) => ({ meal, food_id: r.food!.id, grams: Number(r.grams) })), { onSuccess: onDone })} className={primaryBtn}>
+          <button type="button" disabled={ready.length === 0 || addMany.isPending} onClick={() => addMany.mutate(ready.map((r) => ({ meal, food_id: r.food!.id, grams: Number(r.grams) })), { onSuccess: onDone })} className={`${primaryBtn} self-end`}>
             {addMany.isPending ? <><Spinner />Adding…</> : <><Plus size={18} aria-hidden="true" />Add {ready.length} {ready.length === 1 ? 'food' : 'foods'} · {Math.round(total)} kcal</>}
           </button>
           {addMany.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn’t add. Try again.</p>}
@@ -158,14 +159,18 @@ function AddFood({ day, onDone }: { day: string; onDone: () => void }) {
   const { addEntry } = useLogActions(day)
   const [meal, setMeal] = useState<Meal>('BREAKFAST')
   const [food, setFood] = useState<Food | null>(null)
-  const [grams, setGrams] = useState('')
+  const [qty, setQty] = useState('')
+  const [unit, setUnit] = useState<UnitId>('g')
   const [key, setKey] = useState(0)
-  const n = Number(grams)
+  const units = unitsFor(food)
+  const per = units.find((u) => u.id === unit) ?? units[0]
+  const n = Math.round(Number(qty) * per.g * 10) / 10
+  const pick = (f: Food | null) => { setFood(f); setUnit(f?.serving_g ? 'serving' : 'g'); if (f?.serving_g && !qty) setQty('1') }
   const ok = !!food && Number.isFinite(n) && n > 0 && n <= 3000
   const chip = 'min-h-11 rounded-full border px-4 text-sm font-semibold aria-checked:border-foreground aria-checked:bg-foreground aria-checked:text-background'
   const submit = () => {
     if (!ok) return
-    addEntry.mutate({ meal, food_id: food!.id, grams: n }, { onSuccess: () => { setFood(null); setGrams(''); setKey((k) => k + 1); onDone() } })
+    addEntry.mutate({ meal, food_id: food!.id, grams: n }, { onSuccess: () => { setFood(null); setQty(''); setUnit('g'); setKey((k) => k + 1); onDone() } })
   }
   return (
     <section aria-label="Add food">
@@ -177,17 +182,26 @@ function AddFood({ day, onDone }: { day: string; onDone: () => void }) {
       <Finder meal={meal} day={day} onDone={onDone} />
       <p className="my-3 text-center text-xs text-muted-foreground">or pick one food</p>
       <div className="flex flex-col gap-4">
-        <FoodPicker key={key} value={food} onPick={setFood} />
-        <div className="flex flex-col gap-2">
-          <label htmlFor="grams" className="text-sm text-muted-foreground">Grams</label>
-          <input id="grams" inputMode="decimal" value={grams} onChange={(e) => setGrams(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submit()}
-            className="h-12 rounded-full border border-[var(--border-strong)] bg-background px-5 text-base tabular-nums text-foreground focus:border-foreground" />
+        <FoodPicker key={key} value={food} onPick={pick} />
+        <div className="grid grid-cols-[7rem_1fr] gap-3">
+          <div className="flex flex-col gap-2">
+            <label htmlFor="qty" className="text-sm text-muted-foreground">How much</label>
+            <input id="qty" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submit()}
+              className="h-12 rounded-full border border-[var(--border-strong)] bg-background px-5 text-base tabular-nums text-foreground focus:border-foreground" />
+          </div>
+          <div className="flex flex-col gap-2">
+            <label htmlFor="unit" className="text-sm text-muted-foreground">Measured in</label>
+            <select id="unit" value={unit} onChange={(e) => setUnit(e.target.value as UnitId)}
+              className="h-12 rounded-full border border-[var(--border-strong)] bg-background px-4 text-base text-foreground focus:border-foreground">
+              {units.map((u) => <option key={u.id} value={u.id}>{u.label}{u.id === 'g' ? '' : ` (${Math.round(u.g)} g)`}</option>)}
+            </select>
+          </div>
         </div>
-        <button type="button" onClick={submit} disabled={!ok || addEntry.isPending} className={primaryBtn}>{addEntry.isPending ? <><Spinner />Adding…</> : 'Add'}</button>
+        <button type="button" onClick={submit} disabled={!ok || addEntry.isPending} className={`${primaryBtn} self-end`}>{addEntry.isPending ? <><Spinner />Adding…</> : 'Add'}</button>
       </div>
       {food && ok && (
         <p className="mt-3 text-sm tabular-nums text-muted-foreground">
-          {(() => { const x = nutrientsOf(food, n); return `${Math.round(x.kcal)} kcal · protein ${g(x.protein_g)} · carbs ${g(x.carbs_g)} · fat ${g(x.fat_g)}` })()}
+          {(() => { const x = nutrientsOf(food, n); return `${Math.round(n)} g · ${Math.round(x.kcal)} kcal · protein ${g(x.protein_g)} · carbs ${g(x.carbs_g)} · fat ${g(x.fat_g)}` })()}
         </p>
       )}
       {addEntry.isError && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">Couldn’t add. Try again.</p>}
@@ -221,6 +235,39 @@ function TargetCard({ target, missing, loading }: { target: Target | null; missi
         <div><dt className="inline-flex items-center gap-1.5 text-muted-foreground"><Drop size={16} aria-hidden="true" />Fat</dt><dd className="font-semibold tabular-nums">{g(target.fat_g)}</dd></div>
       </dl>
       <p className="mt-4 text-xs text-muted-foreground">An estimate from your height, weight, age and activity. Not medical advice.</p>
+    </section>
+  )
+}
+
+/** Where the calories came from: protein and carbs 4 kcal a gram, fat 9. */
+function MacroSplit({ total }: { total: { protein_g: number; carbs_g: number; fat_g: number } }) {
+  const parts = [
+    { name: 'Protein', kcal: total.protein_g * 4, fill: 'var(--success)' },
+    { name: 'Carbs', kcal: total.carbs_g * 4, fill: 'var(--accent)' },
+    { name: 'Fat', kcal: total.fat_g * 9, fill: 'var(--text-muted)' },
+  ]
+  const sum = parts.reduce((t, p) => t + p.kcal, 0)
+  return (
+    <section aria-label="Where your calories came from" className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+      <h2 className="mb-3 inline-flex items-center gap-2 text-lg font-extrabold"><Grains size={20} aria-hidden="true" />Where calories came from</h2>
+      {sum === 0 ? <p className="text-sm text-muted-foreground">Log a meal to see the split.</p> : (
+        <div className="flex items-center gap-5">
+          <div className="size-32 shrink-0">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie data={parts} dataKey="kcal" innerRadius="62%" outerRadius="100%" stroke="none" isAnimationActive={false}>
+                  {parts.map((p) => <Cell key={p.name} fill={p.fill} />)}
+                </Pie>
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+          <ul className="flex flex-col gap-2 text-sm">
+            {parts.map((p) => (
+              <li key={p.name} className="flex items-center gap-2"><span aria-hidden="true" className="size-3 rounded-full" style={{ background: p.fill }} /><span className="font-semibold">{p.name}</span><span className="tabular-nums text-muted-foreground">{Math.round((p.kcal / sum) * 100)}%</span></li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   )
 }
@@ -278,6 +325,7 @@ function Summary({ range, view, target, onOpenDay }: { range: { from: string; to
         { label: 'Days logged', value: `${logged.length} of ${days.length}` },
         { label: 'Days on target', value: onTarget === null ? '–' : `${onTarget}` },
       ]} />
+      <div className="mb-4"><MacroSplit total={{ protein_g: avg('protein_g'), carbs_g: avg('carbs_g'), fat_g: avg('fat_g') }} /></div>
       <section aria-label="Calories each day" className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
         <h2 className="mb-3 inline-flex items-center gap-2 text-lg font-extrabold"><Fire size={20} aria-hidden="true" />Calories each day</h2>
         <div className="h-56">
@@ -317,7 +365,10 @@ function DayView({ day, target }: { day: string; target: Target | null }) {
   const total = rows.reduce((t, r) => (r.foods ? add(t, nutrientsOf(r.foods, Number(r.grams))) : t), ZERO)
   return (
     <>
-      <Progress total={total} target={target} />
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+        <Progress total={total} target={target} />
+        <MacroSplit total={total} />
+      </div>
       <div className="mt-4 grid gap-4 lg:grid-cols-2 lg:items-start [&>*]:min-w-0">
         {MEALS.map((m) => {
           const items = rows.filter((r) => r.meal === m.id)
