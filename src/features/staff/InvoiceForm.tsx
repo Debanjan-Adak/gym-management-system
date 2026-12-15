@@ -1,5 +1,5 @@
 import { Plus, X } from '@phosphor-icons/react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Select } from '@/components/shared/Select'
 import { formatINR } from '@/lib/format'
 import {
@@ -22,14 +22,23 @@ type Row = { id: string; kind: LineKind; pick: string; qty: string; dKind: 'FIXE
 const newRow = (kind: LineKind): Row => ({ id: crypto.randomUUID(), kind, pick: '', qty: '1', dKind: 'FIXED', dValue: '', desc: '', price: '' })
 const num = (s: string) => (s.trim() === '' ? 0 : Number(s))
 
+/** What the form holds right now, for a live preview next to it. */
+export type BillDraft = {
+  lines: { label: string; qty: number; unit: number; discount: number; amount: number }[]
+  subtotal: number; discount: number; tax: number; total: number; taxLabel: string; taxPercent: number; inclusive: boolean
+  paidNow: number; dueOn: string
+}
+
 /** Make a bill for a member: membership, PT, services (and, for the owner, any other item), each with its own ₹ or % discount.
  *  The tax preview follows the billing settings. A payment can be recorded now, in full or in part, or later. */
-export function InvoiceForm({ memberId, owner, onDone, renewing, onSaveAndSend }: {
+export function InvoiceForm({ memberId, owner, onDone, renewing, onSaveAndSend, onDraft }: {
   memberId: string; owner: boolean; onDone: () => void
   /** Set from the New bill page: true = a previous member renewing, false = a new member. Added to the bill's note. */
   renewing?: boolean
   /** Given: the form also offers "Save and send", which calls this with the new bill's id. */
   onSaveAndSend?: (billId: string) => void | Promise<void>
+  /** Called with the lines and totals as they change. */
+  onDraft?: (d: BillDraft) => void
 }) {
   const plans = useActivePlans()
   const services = useServicePlans(true)
@@ -74,6 +83,22 @@ export function InvoiceForm({ memberId, owner, onDone, renewing, onSaveAndSend }
   const pay = num(payNow)
   const payValid = Number.isFinite(pay) && pay >= 0 && pay <= totals.total
 
+  const labelOf = (r: Row) => {
+    if (r.kind === 'CUSTOM') return r.desc.trim()
+    if (r.kind === 'MEMBERSHIP') { const p = plans.data?.find((x) => x.id === r.pick); return p ? `${p.name} · ${p.duration_days} days` : '' }
+    if (r.pick.startsWith('svc:')) return services.data?.find((x) => x.id === r.pick.slice(4))?.name ?? ''
+    const t = ptFees.data?.find((x) => x.id === r.pick.slice(3))
+    return t ? `Monthly fee with ${t.trainer}` : ''
+  }
+  const draft: BillDraft = {
+    lines: priced.filter((p) => p.ready).map((p) => ({ label: labelOf(p.row), qty: p.qty, unit: p.qty ? p.gross / p.qty : 0, discount: p.discount, amount: p.amount })),
+    subtotal: totals.subtotal, discount: totals.discount, tax: totals.tax, total: totals.total,
+    taxLabel: settings.data?.tax_label ?? 'Tax', taxPercent: tax, inclusive, paidNow: payValid ? pay : 0, dueOn,
+  }
+  const sig = JSON.stringify(draft)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { onDraft?.(draft) }, [sig])
+
   const toLine = (p: (typeof priced)[number]): DraftLine => {
     const r = p.row
     const discount = num(r.dValue) ? { discount_kind: r.dKind, discount_value: num(r.dValue) } : {}
@@ -106,7 +131,7 @@ export function InvoiceForm({ memberId, owner, onDone, renewing, onSaveAndSend }
         )
       }}
     >
-      <h2 className="text-lg font-extrabold leading-none">New bill</h2>
+      <h2 className={`text-lg font-extrabold leading-none ${onDraft ? 'sr-only' : ''}`}>New bill</h2>
 
       {priced.map((p, i) => {
         const r = p.row
@@ -178,7 +203,7 @@ export function InvoiceForm({ memberId, owner, onDone, renewing, onSaveAndSend }
         </label>
       </div>
 
-      <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 rounded-md bg-secondary p-3 text-sm">
+      <dl className={`grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 rounded-md bg-secondary p-3 text-sm ${onDraft ? 'lg:hidden' : ''}`}>
         <dt className="text-muted-foreground">Price</dt><dd className="text-right">{formatINR(totals.subtotal)}</dd>
         {totals.discount > 0 && (<><dt className="text-muted-foreground">Discount</dt><dd className="text-right">− {formatINR(totals.discount)}</dd></>)}
         {tax > 0 && (

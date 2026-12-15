@@ -7,7 +7,8 @@ import { shortDate } from '@/lib/short'
 import { supabase } from '@/lib/supabase/client'
 import { sendBill } from './bill-share'
 import { fetchBill } from './billing-api'
-import { InvoiceForm } from './InvoiceForm'
+import { BillPreview } from './BillPreview'
+import { InvoiceForm, type BillDraft } from './InvoiceForm'
 
 type Hit = {
   user_id: string; full_name: string; phone: string; sub_plan: string; sub_end: string; sub_status: string
@@ -38,12 +39,13 @@ export default function NewBillPage() {
   const [q, setQ] = useState('')
   const [picked, setPicked] = useState<Hit | null>(null)
   const [renewing, setRenewing] = useState(true)
+  const [draft, setDraft] = useState<BillDraft | null>(null)
   const hits = useMemberHits(q)
 
   const pick = (h: Hit) => { setPicked(h); setRenewing(!!h.sub_plan) }
 
   return (
-    <div className="lg:max-w-2xl">
+    <div className={picked ? '' : 'lg:max-w-2xl'}>
       <h1 className="mb-4 text-4xl font-black">New bill</h1>
 
       {!picked ? (
@@ -71,7 +73,8 @@ export default function NewBillPage() {
           )}
         </>
       ) : (
-        <div className="flex flex-col gap-3">
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,34rem)_minmax(0,28rem)]">
+         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-3 rounded-[var(--radius-lg)] border bg-card p-4">
             <Avatar name={picked.full_name} />
             <div className="min-w-0 flex-1">
@@ -101,7 +104,13 @@ export default function NewBillPage() {
             renewing={renewing}
             onDone={() => navigate(`${base}/bills`)}
             onSaveAndSend={async (id) => { await sendBill(await fetchBill(id)) }}
+            onDraft={setDraft}
           />
+         </div>
+         <div className="lg:sticky lg:top-4">
+           <p className="mb-2 text-sm font-semibold text-muted-foreground">Preview of what {picked.full_name.split(' ')[0]} receives</p>
+           <BillPreview draft={draft} memberName={picked.full_name} memberPhone={picked.phone} renewing={renewing} />
+         </div>
         </div>
       )}
     </div>
