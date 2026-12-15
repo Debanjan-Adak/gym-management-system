@@ -1,4 +1,4 @@
-import {
+import { Bell,
   ChatCircleText, ChatText, CurrencyInr, DotsThreeCircle, Fingerprint, House, PersonSimpleRun, QrCode, Gear, Lock, Storefront, CalendarX, Receipt, Ticket, UsersThree, Wrench, Megaphone } from '@phosphor-icons/react'
 import { Outlet, useLocation } from 'react-router'
 import { BackButton } from '@/components/shared/BackButton'
@@ -73,7 +73,7 @@ export default function OwnerLayout() {
 
   return (
     <GestureShell>
-      <SideNav brand={gym?.gym_name ?? 'Gym'} logoUrl={gymLogoUrl(gym) ?? APP_ICON} items={railItems} more={railMore} onSignOut={signOut} />
+      <SideNav brand={gym?.gym_name ?? 'Gym'} logoUrl={gymLogoUrl(gym) ?? APP_ICON} items={[...railItems, { to: '/owner/notifications', label: 'Notifications', Icon: Bell, badge: unread > 0 }]} more={railMore} onSignOut={signOut} />
       <div className="lg:pl-[72px]">
         <MarkrBrand className="max-w-3xl lg:max-w-7xl" />
         <div style={pageSummary(pathname)} className={`page-summary relative mx-auto min-h-dvh ${bell ? 'max-lg:[&>:first-child]:pr-14 max-lg:[&>*:has(>h1)]:pr-14 max-lg:[&>nav:first-child]:mt-14' : ''} max-w-3xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 lg:max-w-7xl lg:px-12 lg:pb-16 lg:pt-10`}>
