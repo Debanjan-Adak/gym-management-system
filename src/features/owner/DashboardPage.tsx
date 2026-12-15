@@ -289,7 +289,7 @@ function QuickTile({ to, label, icon: IconC, note, tone, loading }: { to: string
     <Link to={to} aria-busy={loading} className={`${TILE} ${tone ?? ''} ${loading ? TILE_LOADING : ''}`}>
       <p className={TILE_LABEL}>{label}</p>
       <div className="mt-auto flex h-[4.5rem] items-end pt-3 lg:h-[5.5rem]">
-        <IconC size={56} weight="duotone" aria-hidden="true" />
+        <IconC size={56} weight="fill" aria-hidden="true" className={tone ? '' : 'text-[var(--success)]'} />
       </div>
       <TileFoot><p className={TILE_NOTE}>{loading ? '' : note}</p></TileFoot>
     </Link>
