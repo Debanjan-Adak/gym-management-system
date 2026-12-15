@@ -79,6 +79,19 @@ export function useShifts(userId: string | undefined) {
   })
 }
 
+/** Every weekly shift of these people at once, for the roster grid. */
+export function useAllShifts(userIds: string[]) {
+  return useQuery({
+    queryKey: [...KEY, 'all-shifts', userIds.join(',')],
+    enabled: userIds.length > 0,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('staff_shifts').select('*').in('user_id', userIds)
+      if (error) throw error
+      return data
+    },
+  })
+}
+
 export function usePaySettings(userId: string | undefined) {
   return useQuery({
     queryKey: [...KEY, 'settings', userId],

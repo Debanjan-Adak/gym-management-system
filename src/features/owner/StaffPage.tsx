@@ -16,7 +16,7 @@ import { useEnqueueMember } from './devices-api'
 import { TrainerClientsPanel } from './TrainersPage'
 import {
   monthLabel, monthOf, shiftMonth, useHasFingerprint, usePayroll, usePaySettings, useSavePay, useSaveWeek, useSetOverride,
-  scansByDay, useShifts, useStaffDays, useStaffScans, type PayrollRow, type StaffDay, type StaffScan,
+  scansByDay, useAllShifts, useShifts, useStaffDays, useStaffScans, type PayrollRow, type StaffDay, type StaffScan,
 } from './staff-api'
 import { Spinner } from '@/components/ui/spinner'
 
@@ -104,6 +104,49 @@ function StaffToday({ people, names, phones }: { people: { user_id: string; role
   )
 }
 
+const ROSTER_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+/** "Morning" before noon, "Evening" from 3pm, "Day" between: the way a roster reads at a glance. */
+const shiftName = (start: string) => { const h = Number(start.slice(0, 2)); return h < 12 ? 'Morning' : h >= 15 ? 'Evening' : 'Day' }
+
+/** The week's shifts for everyone, one row per person and one pill per day (Off when they have no shift that day). */
+function ShiftRoster({ people, names }: { people: { user_id: string }[]; names: Map<string, string> }) {
+  const shifts = useAllShifts(people.map((x) => x.user_id))
+  const by = new Map((shifts.data ?? []).map((s) => [`${s.user_id}|${s.weekday}`, s]))
+  const today = isoWeekday(todayIst())
+  return (
+    <section aria-label="Shift roster" className="mb-4 overflow-hidden rounded-[var(--radius-lg)] border bg-card px-4 lg:px-6">
+      <h2 className="pb-3 pt-4 text-lg font-extrabold lg:pt-5">Shift roster</h2>
+      <div className="overflow-x-auto pb-4">
+        <table className="w-full min-w-[34rem] border-separate border-spacing-y-1.5 text-sm">
+          <thead>
+            <tr className="text-left text-muted-foreground">
+              <th scope="col" className="w-32 pb-1 font-semibold">Staff</th>
+              {ROSTER_DAYS.map((d, i) => <th key={d} scope="col" className={`pb-1 text-center font-semibold ${i + 1 === today ? 'text-foreground' : ''}`}>{d}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {people.map((x) => (
+              <tr key={x.user_id}>
+                <th scope="row" className="max-w-32 truncate pr-2 text-left font-semibold">{names.get(x.user_id) ?? 'Staff'}</th>
+                {ROSTER_DAYS.map((d, i) => {
+                  const sh = by.get(`${x.user_id}|${i + 1}`)
+                  return (
+                    <td key={d} className="px-0.5 text-center">
+                      <span className={`inline-block w-full rounded-full border px-2 py-1 text-xs font-semibold ${sh ? 'border-[var(--success)] text-[var(--success)]' : 'border-transparent bg-secondary text-muted-foreground'}`}>
+                        {sh ? shiftName(sh.start_time) : 'Off'}
+                      </span>
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )
+}
+
 /** Team dashboard: everyone's pay for the month after cuts, and what each trainer brings in. */
 /** Team and pay. With `role`, the same page for one kind of staff (the Receptionists tab). */
 export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
@@ -165,6 +208,9 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
       />
       {people.length > 0 && (
         <StaffToday phones={new Map(people.map((x) => [x.user_id, directory.data?.get(x.user_id)?.phone ?? null]))} people={people} names={new Map(people.map((x) => { const d = directory.data?.get(x.user_id); return [x.user_id, d?.full_name ?? d?.email ?? 'Staff'] }))} />
+      )}
+      {people.length > 0 && (
+        <ShiftRoster people={people} names={new Map(people.map((x) => { const d = directory.data?.get(x.user_id); return [x.user_id, d?.full_name ?? d?.email ?? 'Staff'] }))} />
       )}
       <QueryList query={staff} emptyTitle={role ? 'No receptionists' : 'No staff accounts'}>
         {() => (

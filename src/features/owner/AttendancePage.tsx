@@ -12,7 +12,7 @@ import { formatDateTime, formatDuration } from '@/lib/format'
 import { useOccupancy, useTrainersPresent } from '../member/api'
 import { useDevices, useDirectory, useStaff } from './api'
 import { useEventLogRange, useSessionsRange } from './attendance-api'
-import { addDays, istParts, mondayOf, todayIst } from './ist'
+import { addDays, mondayOf, todayIst } from './ist'
 import { ForecastPanel } from './ForecastPanel'
 import { DateRangeInput } from '@/components/shared/DateInput'
 
@@ -171,11 +171,6 @@ function Sessions() {
   const f = useFilters()
   const [limit, setLimit] = useState(PAGE)
   const query = useSessionsRange(f.from, f.to, limit)
-  // The period before, as long as the days of this one that have happened, for the arrows on the tiles. Today alone has no fair twin.
-  const today = todayIst()
-  const days = Math.max(1, Math.round((Date.parse(f.to < today ? f.to : today) - Date.parse(f.from)) / 864e5) + 1)
-  const prevTo = addDays(f.from, -1)
-  const prevQuery = useSessionsRange(addDays(prevTo, 1 - days), prevTo, limit)
   const directory = useDirectory()
   const staff = useStaff()
   const trainerIds = useMemo(() => new Set((staff.data ?? []).filter((r) => r.role === 'TRAINER' && r.status === 'ACTIVE').map((r) => r.user_id)), [staff.data])
@@ -212,27 +207,6 @@ function Sessions() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query.data, directory.data, trainerIds, who, status, sort, q])
 
-  const prevRows = useMemo(() => (prevQuery.data ?? []).filter(pass),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [prevQuery.data, directory.data, trainerIds, who, status, q])
-
-  const summary = useMemo(() => {
-    const change = (now: number, before: number) => (f.kind === 'today' || !prevQuery.data || before === 0 ? null : Math.round(((now - before) / before) * 100))
-    const people = new Set(rows.map((s) => s.member_user_id)).size
-    const done = rows.filter((s) => s.check_out)
-    const avg = done.length ? done.reduce((t, s) => t + (new Date(s.check_out!).getTime() - new Date(s.check_in).getTime()), 0) / done.length : null
-    const perDay = new Map<string, number>()
-    for (const s of rows) { const d = istParts(s.check_in).date; perDay.set(d, (perDay.get(d) ?? 0) + 1) }
-    const busiest = [...perDay.entries()].sort((a, b) => b[1] - a[1] || b[0].localeCompare(a[0]))[0]
-    const avgText = avg === null ? '–' : formatDuration('1970-01-01T00:00:00Z', new Date(avg).toISOString())
-    return [
-      { label: 'Visits', value: rows.length, trend: change(rows.length, prevRows.length) },
-      { label: 'People', value: people, trend: change(people, new Set(prevRows.map((s) => s.member_user_id)).size) },
-      { label: 'Average visit', value: avgText },
-      { label: busiest ? `Busiest day · ${busiest[1]} visits` : 'Busiest day', value: busiest ? shortDay(`${busiest[0]}T12:00:00+05:30`) : '–' },
-    ]
-  }, [rows, prevRows, prevQuery.data, f.kind])
-
   const exportCsv = () =>
     downloadCsv(`visits-${f.from}-to-${f.to}.csv`, [
       ['Name', 'Role', 'Check in', 'Check out', 'Duration', 'Status'],
@@ -250,7 +224,6 @@ function Sessions() {
         f={f} searchLabel="Search by name" extra={EXTRA} onExport={exportCsv} exportDisabled={rows.length === 0}
         secondary={<><Pick f={f} k="who" label="Who" opts={WHO} def="all" /><Pick f={f} k="status" label="Status" opts={STATUS} def="all" /><Pick f={f} k="sort" label="Sort" opts={SORT} def="newest" /></>}
       />
-      {query.data && <StatStrip items={summary} />}
       <QueryList query={{ ...query, data: query.data ? rows : undefined } as typeof query} emptyTitle="No visits match" emptyHint="Try a wider date range or clear the filters.">
         {(list) => (
           <>
