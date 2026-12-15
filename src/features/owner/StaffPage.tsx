@@ -635,7 +635,7 @@ function ShiftTab({ userId }: { userId: string }) {
   const firstError = errors.find(Boolean)
   return (
     // Bento: the week tile on the left, the times and Save beside it on PC (under it on phones), so nothing sits empty.
-    <div className="grid gap-3 lg:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] lg:items-stretch">
+    <div className="grid gap-3">
     <section className="odl-habit-tracker" aria-labelledby="shift-title">
       <div className="odl-card h-full">
         <div className="odl-head">

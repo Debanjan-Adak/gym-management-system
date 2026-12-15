@@ -22,14 +22,14 @@ export function ContactIcons({ phone, name }: { phone: string | null | undefined
     const missing = () => toast({ tone: 'info', title: 'No phone number saved', body: name ? `Add a number to ${name}'s details to call or message them.` : 'Add a number to their details first.' })
     return (
       <span className="flex items-center gap-2">
-        <button type="button" onClick={missing} aria-label={`Call${who}: no number saved`} className={`${round} text-black`}><Phone size={24} weight="fill" aria-hidden="true" /></button>
+        <button type="button" onClick={missing} aria-label={`Call${who}: no number saved`} className={`${round} text-[#075E54]`}><Phone size={24} weight="fill" aria-hidden="true" /></button>
         <button type="button" onClick={missing} aria-label={`WhatsApp${who}: no number saved`} className={round}><WhatsappLogo size={28} weight="fill" color="#25D366" aria-hidden="true" /></button>
       </span>
     )
   }
   return (
     <span className="flex items-center gap-2">
-      <a href={`tel:${num}`} aria-label={`Call${who}`} title="Call" className={`${round} text-black hover:bg-[#e7e7e7]`}>
+      <a href={`tel:${num}`} aria-label={`Call${who}`} title="Call" className={`${round} text-[#075E54] hover:bg-[#e7e7e7]`}>
         <Phone size={24} weight="fill" aria-hidden="true" />
       </a>
       <a href={`https://wa.me/${num.replace('+', '')}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp${who}`} title="WhatsApp" className={`${round} hover:bg-[#e7e7e7]`}>
