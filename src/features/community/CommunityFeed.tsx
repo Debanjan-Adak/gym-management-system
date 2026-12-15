@@ -1,4 +1,4 @@
-import { Megaphone, Plus, UsersThree, X } from '@phosphor-icons/react'
+import { Image as ImageIcon, UsersThree, X } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
@@ -6,6 +6,7 @@ import { OpensHere } from '@/components/shared/OpensHere'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { shortDate } from '@/features/member/dates'
 import { QueryList } from '@/components/shared/QueryState'
+import { formatAgo } from '@/lib/format'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { shortDate as shortDay, shortTime } from '@/lib/short'
 import {
@@ -16,20 +17,24 @@ import { buttonRow } from '@/components/shared/Field'
 
 const smallBtn = 'h-12 w-fit rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50'
 
+/** The title, then the bar you tap to write: your initial, "What's on your mind?" and the photo icon. Opens the composer in place. */
 function Header({ open, onToggle, label }: { open: boolean; onToggle: () => void; label: string }) {
+  const { session } = useAuth()
   return (
-    <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
-      <h1 className="text-4xl font-black">Community</h1>
+    <>
+      <h1 className="mb-4 text-4xl font-black">Community</h1>
       <button
         type="button"
         onClick={onToggle}
-        aria-label={open ? 'Close' : label}
         aria-expanded={open}
-        className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground"
+        aria-label={open ? 'Close the post form' : label}
+        className="mb-4 flex min-h-16 w-full items-center gap-3 rounded-[var(--radius-lg)] border bg-card p-3 text-left hover:bg-foreground/5 lg:mx-auto lg:max-w-2xl"
       >
-        {open ? <X size={24} weight="bold" aria-hidden="true" /> : <Plus size={24} weight="bold" aria-hidden="true" />}
+        <Avatar name={session?.user.email} />
+        <span className="min-w-0 flex-1 truncate text-muted-foreground">{open ? 'Close' : 'What’s on your mind?'}</span>
+        {open ? <X size={24} aria-hidden="true" className="shrink-0 text-muted-foreground" /> : <ImageIcon size={24} aria-hidden="true" className="shrink-0 text-muted-foreground" />}
       </button>
-    </div>
+    </>
   )
 }
 
@@ -45,37 +50,31 @@ function PostItem({ post, staff, owner }: { post: FeedPost; staff: boolean; owne
   const extra = [staff ? AUDIENCE_LABEL[post.audience] : null, post.expires_at ? `disappears ${shortDay(post.expires_at)}, ${shortTime(post.expires_at)}` : null].filter(Boolean).join(' · ')
   return (
     <article className="overflow-hidden rounded-[var(--radius-lg)] border bg-card">
-      {post.imageUrl && (
-        <div className="relative aspect-[16/10] overflow-hidden bg-secondary">
-          <img src={post.imageUrl} alt="" aria-hidden="true" className="absolute inset-0 size-full scale-110 object-cover opacity-50 blur-2xl" />
-          <img src={post.imageUrl} alt="" loading="lazy" className="relative size-full object-contain" />
+      <div className="flex items-center gap-3 p-4 pb-2 sm:px-6">
+        <Avatar name={post.author_label} />
+        <div className="min-w-0 flex-1">
+          <p className="flex min-w-0 items-center gap-2">
+            <span className="truncate font-bold">{post.author_label}</span>
+            {!team && <RowTag>{TYPE_LABEL[post.post_type]}</RowTag>}
+          </p>
+          <p className="text-sm text-muted-foreground">{when ? formatAgo(when) : ''}</p>
         </div>
-      )}
-      <div className="p-4 sm:p-6">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
-            {team ? <Megaphone size={16} aria-hidden="true" /> : <UsersThree size={16} aria-hidden="true" />}
-            {TYPE_LABEL[post.post_type]}
-          </span>
-          <span aria-hidden="true">·</span>
-          <span className="min-w-0 truncate">{[post.author_label, when && shortDate(when)].filter(Boolean).join(' · ')}</span>
-          {staff && (
-            <span className="-my-2 ml-auto">
-              <RowMenu label={`Actions for ${post.title}`}>
-                {(close) => (
-                  <>
-                    <MenuItem disabled={moderate.isPending} onClick={() => { close(); moderate.mutate({ id: post.id, action: 'archive' }) }}>Take down</MenuItem>
-                    {owner && <MenuItem danger disabled={remove.isPending} onClick={() => { close(); if (window.confirm('Delete this post for good?')) remove.mutate(post.id) }}>Delete post</MenuItem>}
-                  </>
-                )}
-              </RowMenu>
-            </span>
-          )}
-        </div>
-        <h2 className="mt-2 text-balance text-2xl font-extrabold leading-tight sm:text-3xl">{post.title}</h2>
+        {staff && (
+          <RowMenu label={`Actions for ${post.title}`}>
+            {(close) => (
+              <>
+                <MenuItem disabled={moderate.isPending} onClick={() => { close(); moderate.mutate({ id: post.id, action: 'archive' }) }}>Take down</MenuItem>
+                {owner && <MenuItem danger disabled={remove.isPending} onClick={() => { close(); if (window.confirm('Delete this post for good?')) remove.mutate(post.id) }}>Delete post</MenuItem>}
+              </>
+            )}
+          </RowMenu>
+        )}
+      </div>
+      <div className="px-4 pb-3 sm:px-6">
+        <h2 className="text-balance text-lg font-extrabold leading-snug">{post.title}</h2>
         {post.body && (
           <>
-            <p className={`mt-3 whitespace-pre-wrap text-base leading-relaxed text-[var(--text-muted)] ${long && !more ? 'line-clamp-6' : ''}`}>{post.body}</p>
+            <p className={`mt-1 whitespace-pre-wrap text-base leading-relaxed text-[var(--text-muted)] ${long && !more ? 'line-clamp-6' : ''}`}>{post.body}</p>
             {long && (
               <button type="button" aria-expanded={more} onClick={() => setMore((m) => !m)} className="-ml-3 mt-1 min-h-11 rounded-full px-3 text-sm font-semibold underline underline-offset-4 hover:bg-foreground/10">
                 {more ? 'Show less' : 'Read more'}
@@ -83,8 +82,14 @@ function PostItem({ post, staff, owner }: { post: FeedPost; staff: boolean; owne
             )}
           </>
         )}
-        {extra && <p className="mt-3 text-xs text-[var(--text-faint)]">{extra}</p>}
       </div>
+      {post.imageUrl && (
+        <div className="relative aspect-[16/10] overflow-hidden bg-secondary">
+          <img src={post.imageUrl} alt="" aria-hidden="true" className="absolute inset-0 size-full scale-110 object-cover opacity-50 blur-2xl" />
+          <img src={post.imageUrl} alt="" loading="lazy" className="relative size-full object-contain" />
+        </div>
+      )}
+      {extra && <p className="px-4 py-3 text-xs text-[var(--text-faint)] sm:px-6">{extra}</p>}
     </article>
   )
 }
