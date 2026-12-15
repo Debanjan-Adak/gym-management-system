@@ -267,21 +267,28 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
         )}
       </div>
 
-      <div className="mb-4 max-w-full overflow-x-auto">
-        <FilterTabs label="Team views" value={view} onChange={setView} tabs={[
-          { id: 'staff', label: 'Staff', count: people.length },
-          { id: 'today', label: 'Today' },
-          { id: 'shifts', label: 'Shifts' },
-          { id: 'log', label: 'Attendance' },
-        ]} />
-      </div>
+      {view !== 'staff' && (
+        <div className="mb-4 max-w-full overflow-x-auto">
+          <FilterTabs label="Team views" value={view} onChange={setView} tabs={[
+            { id: 'staff', label: 'Staff', count: people.length },
+            { id: 'today', label: 'Today' },
+            { id: 'shifts', label: 'Shifts' },
+            { id: 'log', label: 'Attendance' },
+          ]} />
+        </div>
+      )}
 
       {view === 'today' && (people.length > 0 ? <StaffToday phones={phones} people={people} names={names} /> : <p className="text-sm text-muted-foreground">Nobody to show yet</p>)}
       {view === 'shifts' && (people.length > 0 ? <ShiftRoster people={people} names={names} /> : <p className="text-sm text-muted-foreground">Nobody to show yet</p>)}
       {view === 'log' && (people.length > 0 ? <StaffAttendance month={month} people={people} names={names} phones={phones} /> : <p className="text-sm text-muted-foreground">Nobody to show yet</p>)}
       {view === 'staff' && (
         <>
-          <SearchBar count={found.length} noun={role ? ['receptionist', 'receptionists'] : ['person', 'people']}>
+          <SearchBar filters={<div className="max-w-full overflow-x-auto"><FilterTabs label="Team views" value={view} onChange={setView} tabs={[
+            { id: 'staff', label: 'Staff', count: people.length },
+            { id: 'today', label: 'Today' },
+            { id: 'shifts', label: 'Shifts' },
+            { id: 'log', label: 'Attendance' },
+          ]} /></div>} count={found.length} noun={role ? ['receptionist', 'receptionists'] : ['person', 'people']}>
             <SearchField value={q} onChange={setQ} label={role ? 'Search receptionists' : 'Search the team'} className="w-full" />
           </SearchBar>
           <QueryList query={staff} emptyTitle={role ? 'No receptionists' : 'No staff accounts'}>

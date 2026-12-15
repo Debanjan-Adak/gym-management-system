@@ -1,7 +1,7 @@
 import { useExpectedArrivals } from '../member/api'
-import { StatStrip } from '@/components/shared/ListCard'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useGymSettings } from './api'
+import { ComingToday } from '../reception/ComingToday'
 
 const hourFmt = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', hour12: true, timeZone: 'Asia/Kolkata' })
 
@@ -21,12 +21,10 @@ export function ForecastPanel() {
 
   return (
     <>
-      {/* Figures at the top in one compact row, the hours as a table underneath. */}
-      <StatStrip uniform items={[
-        { label: 'Planning to come today', value: total },
-        { label: 'Busiest hour', value: peak ? hourFmt.format(new Date(peak.hour_start)) : '–' },
-        { label: 'Capacity', value: capacity ?? '–' },
-      ]} />
+      <p className="mb-3 text-sm text-muted-foreground">
+        <b className="text-foreground">{total}</b> planning to come today · busiest hour <b className="text-foreground">{peak ? hourFmt.format(new Date(peak.hour_start)) : '–'}</b> · capacity <b className="text-foreground">{capacity ?? '–'}</b>
+      </p>
+      <div className="mb-4"><ComingToday base="/owner" /></div>
       {rows.length === 0 ? (
         <p className="rounded-[var(--radius-lg)] border bg-card py-8 text-center text-sm text-muted-foreground">Nobody has said they plan to come yet</p>
       ) : (

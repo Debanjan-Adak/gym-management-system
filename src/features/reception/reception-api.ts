@@ -106,3 +106,24 @@ export function usePaymentsBetween(from: string, to: string) {
     },
   })
 }
+
+/** Members who said they plan to come today (staff may read the votes), earliest first, with their name and phone. */
+export function useComingToday() {
+  return useQuery({
+    queryKey: ['staff', 'coming-today', todayIst()],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('arrival_votes')
+        .select('id, member_user_id, expected_at')
+        .eq('arrival_date', todayIst())
+        .eq('status', 'PLANNED')
+        .order('expected_at')
+      if (error) throw error
+      const ids = [...new Set(data.map((v) => v.member_user_id))]
+      const { data: people, error: e2 } = ids.length ? await supabase.from('profiles').select('id, full_name, email, phone').in('id', ids) : { data: [], error: null }
+      if (e2) throw e2
+      const byId = new Map(people.map((p) => [p.id, p]))
+      return data.map((v) => ({ ...v, name: byId.get(v.member_user_id)?.full_name ?? byId.get(v.member_user_id)?.email ?? 'Member', phone: byId.get(v.member_user_id)?.phone ?? null }))
+    },
+  })
+}

@@ -19,6 +19,7 @@ import { QuickTile } from '@/components/shared/QuickTile'
 import { ClipboardText, Users, UserPlus, Wallet } from '@phosphor-icons/react'
 import { idLabel, useFingerprintIds } from '../staff/members-api'
 import { addDays, todayIst } from '../owner/ist'
+import { ComingToday } from './ComingToday'
 import MemberDetailPage from '../owner/MemberDetailPage'
 import { useDesk, useMemberSearch } from './reception-api'
 
@@ -71,6 +72,7 @@ export function DeskPage() {
               ))}
             </ListCard>
           </div>
+          <ComingToday base="/reception" />
           <ListCard title="Ending in the next 7 days" empty={desk.data.ending.length === 0 ? 'No memberships ending soon' : undefined}>
             {desk.data.ending.map((s) => {
               const n = daysTo(s.end_date, today)

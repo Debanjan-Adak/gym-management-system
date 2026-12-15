@@ -6,13 +6,14 @@ import { Field, primaryBtn, buttonRow } from '@/components/shared/Field'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { Sheet } from '@/components/shared/Sheet'
 import { normalizeIndianPhone } from '@/lib/contact'
-import { formatDate } from '@/lib/format'
+import { formatDate, formatINR } from '@/lib/format'
+import { shortDate } from '@/lib/short'
 import { todayIst } from '../owner/ist'
 import { classLabel, uploadMemberPhoto, useFingerprintIds, useGenderAddress, usePhotoUrl, useSetGenderAddress, useSetMemberDetails, type DirectoryRow } from './members-api'
 import { GENDER_LABEL, GenderAddressFields } from './GenderAddressFields'
 import { ContactButtons } from './comms/ContactButtons'
 import { WelcomeCardButton } from './WelcomeCard'
-import { actionError } from './staff-api'
+import { actionError, useMemberPayments } from './staff-api'
 import { Spinner } from '@/components/ui/spinner'
 
 type Details = { fullName: string | null; phone: string | null; dob: string | null; avatarPath: string | null }
@@ -124,7 +125,9 @@ export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: Re
   const [editing, setEditing] = useState(false)
   const d = detailsOf(member)
   const card = useGenderAddress(member.user_id).data
+  const last = useMemberPayments(member.user_id).data?.find((p) => p.status === 'SUCCESS')
   const facts = [
+    { k: 'Last payment', v: last ? `${formatINR(Number(last.amount))} · ${shortDate(last.paid_at ?? last.created_at)}` : 'None yet' },
     { k: 'Phone', v: member.phone ?? 'Not saved' },
     { k: 'Birthday', v: member.date_of_birth ? formatDate(`${member.date_of_birth}T00:00:00+05:30`) : 'Not saved' },
     { k: 'Fingerprint ID', v: ids?.length ? ids.join(', ') : 'Not linked' },
@@ -145,7 +148,7 @@ export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: Re
           <RowTag tone={member.sub_status === 'FROZEN' ? 'info' : member.member_class === 'ACTIVE' ? 'good' : member.member_class === 'EXPIRED' || member.member_class === 'BLOCKED' ? 'bad' : 'neutral'}>{classLabel(member)}</RowTag>
         </p>
       </div>
-      <dl className="mt-5 grid w-full grid-cols-2 gap-x-4 gap-y-3 rounded-[var(--radius-lg)] border bg-card p-4 text-left text-sm sm:grid-cols-3 lg:grid-cols-5 lg:p-5">
+      <dl className="mt-5 grid w-full grid-cols-2 gap-x-4 gap-y-3 rounded-[var(--radius-lg)] border bg-card p-4 text-left text-sm sm:grid-cols-3 lg:grid-cols-6 lg:p-5">
         {facts.map((f) => (
           <div key={f.k} className="min-w-0">
             <dt className="text-muted-foreground">{f.k}</dt>
