@@ -82,3 +82,58 @@ export function PageSkeleton() {
     </div>
   )
 }
+
+/** A data table in outline: the toolbar (search, two pills, add button), the framed table with its header and rows,
+ *  and the paging line. Same frame and row height as DataTable, so the table does not jump when it loads. */
+export function TableSkeleton({ rows = 8, cols = 5, toolbar = true, phoneList = false, label = 'Loading' }: { rows?: number; cols?: number; toolbar?: boolean; /** Phones show a card list, not a table. */ phoneList?: boolean; label?: string }) {
+  return (
+    <>
+      {phoneList && <div className="lg:hidden"><ListSkeleton rows={5} label={label} /></div>}
+    <div role="status" aria-busy="true" aria-label={label} className={phoneList ? 'max-lg:hidden' : ''}>
+      {toolbar && (
+        <div aria-hidden="true" className="mb-4 flex flex-wrap items-center gap-3">
+          <Block className="h-11 w-full rounded-full sm:w-72" />
+          <Block className="h-11 w-28 rounded-full" i={1} />
+          <Block className="h-11 w-24 rounded-full" i={2} />
+          <Block className="ml-auto size-12 rounded-full" i={3} />
+        </div>
+      )}
+      <div aria-hidden="true" className="overflow-hidden rounded-lg border border-border bg-background">
+        <div className="flex items-center gap-6 border-b border-border px-4 py-4">
+          {Array.from({ length: cols }, (_, c) => <Block key={c} className={`h-4 rounded-md ${c === 0 ? 'w-32' : 'w-16'}`} i={c} />)}
+        </div>
+        {Array.from({ length: rows }, (_, r) => (
+          <div key={r} className="flex items-center gap-6 border-b border-border px-4 py-3.5 last:border-b-0">
+            {Array.from({ length: cols }, (_, c) => <Block key={c} className={`h-4 rounded-md ${c === 0 ? 'w-32' : 'w-16'}`} i={r + c} />)}
+          </div>
+        ))}
+      </div>
+      <div aria-hidden="true" className="mt-4 flex items-center justify-between">
+        <Block className="h-10 w-40 rounded-full" />
+        <Block className="h-10 w-48 rounded-full" i={1} />
+      </div>
+    </div>
+    </>
+  )
+}
+
+/** A form page in outline: labelled fields on the left and, from desktop, the preview card in the right slot. */
+export function FormSkeleton({ fields = 4, preview = true, title = true, label = 'Loading' }: { fields?: number; preview?: boolean; title?: boolean; label?: string }) {
+  return (
+    <div role="status" aria-busy="true" aria-label={label}>
+      {title && <Block className="mb-6 h-10 w-56 rounded-md" />}
+      <div className={preview ? 'grid gap-6 lg:grid-cols-[minmax(0,1fr)_26rem]' : ''}>
+      <div aria-hidden="true" className="flex max-w-xl flex-col gap-5">
+        {Array.from({ length: fields }, (_, i) => (
+          <div key={i} className="flex flex-col gap-2">
+            <Block className="h-4 w-28 rounded-md" i={i} />
+            <Block className="h-12 w-full rounded-full" i={i + 1} />
+          </div>
+        ))}
+        <Block className="h-12 w-40 rounded-full" i={fields} />
+      </div>
+      {preview && <Block className="hidden h-72 rounded-[var(--radius-lg)] lg:block" i={2} />}
+      </div>
+    </div>
+  )
+}

@@ -1,5 +1,5 @@
 import { DataToolbar } from '@/components/shared/DataTable'
-import { StatGridSkeleton } from '@/components/shared/Skeleton'
+import { StatGridSkeleton, TableSkeleton } from '@/components/shared/Skeleton'
 import { AddMemberButton } from '@/components/shared/AddMemberButton'
 import { ChatText, ClockCountdown, CurrencyInr, QrCode, Megaphone, Plus, Receipt, SignOut } from '@phosphor-icons/react'
 import { useDeferredValue, useState } from 'react'
@@ -145,7 +145,7 @@ export function ReceptionMembersPage() {
         ] }}
         filters={<Dropdown label="Sort by" value={sort} options={[...SORTS]} onChange={setSort} />}
       />
-      <QueryList query={search} emptyTitle={query ? 'No member found' : 'No members yet'}>
+      <QueryList skeleton={<TableSkeleton toolbar={false} phoneList cols={6} />} query={search} emptyTitle={query ? 'No member found' : 'No members yet'}>
         {(rows) => {
           const shown = rows.filter((m) => matches(m, filter)).sort((a, b) =>
             sort === 'ending' ? (a.sub_end ?? '9999').localeCompare(b.sub_end ?? '9999')

@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 import { CheckField, Field, primaryBtn, TextAreaField } from '@/components/shared/Field'
-import { SkeletonCard } from '@/components/shared/Skeleton'
+import { FormSkeleton } from '@/components/shared/Skeleton'
 import { useBillingSettings, useSaveBillingSettings, type BillingSettings } from '@/features/staff/billing-api'
 import { Spinner } from '@/components/ui/spinner'
 
@@ -88,7 +88,7 @@ const toValues = (s: BillingSettings): Values => ({
 export function BillSettingsBody() {
   const settings = useBillingSettings()
   return settings.isPending ? (
-    <SkeletonCard className="h-96 rounded-[var(--radius-lg)]" />
+    <FormSkeleton fields={5} preview={false} title={false} />
   ) : settings.isError || !settings.data ? (
     <p role="alert">Couldn&apos;t load billing settings. <button onClick={() => settings.refetch()} className="underline">Try again</button></p>
   ) : (

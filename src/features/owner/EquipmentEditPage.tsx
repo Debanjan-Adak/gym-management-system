@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Camera, Sparkle } from '@phosphor-icons/react'
-import { SkeletonCard } from '@/components/shared/Skeleton'
+import { FormSkeleton } from '@/components/shared/Skeleton'
 import { UnderConstruction } from '@/components/shared/UnderConstruction'
 import { equipmentImageUrl } from '@/features/public/api'
 import { useEffect, useMemo, useState } from 'react'
@@ -143,7 +143,7 @@ export default function EquipmentEditPage() {
   const { id } = useParams()
   const item = useEquipmentItem(id)
 
-  if (id && item.isPending) return <SkeletonCard className="h-40 rounded-[var(--radius-lg)]" />
+  if (id && item.isPending) return <FormSkeleton fields={5} />
   if (id && item.isError) return <p role="alert">Couldn't load this item</p>
   if (id && !item.data) return <p>This item isn't available.</p>
 

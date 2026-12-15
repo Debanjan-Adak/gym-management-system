@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { SkeletonCard } from '@/components/shared/Skeleton'
+import { FormSkeleton } from '@/components/shared/Skeleton'
 import { useForm, useWatch } from 'react-hook-form'
 import { useNavigate, useParams } from 'react-router'
 import { z } from 'zod'
@@ -101,7 +101,7 @@ export default function PlanEditPage() {
   const { id } = useParams()
   const plan = usePlan(id)
 
-  if (id && plan.isPending) return <SkeletonCard className="h-40 rounded-[var(--radius-lg)]" />
+  if (id && plan.isPending) return <FormSkeleton fields={5} />
   if (id && plan.isError) return <p role="alert">Couldn't load this plan</p>
   if (id && !plan.data) return <p>This plan isn't available.</p>
 

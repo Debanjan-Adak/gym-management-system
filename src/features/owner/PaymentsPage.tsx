@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Sheet } from '@/components/shared/Sheet'
-import { ListSkeleton } from '@/components/shared/Skeleton'
+import { ListSkeleton, TableSkeleton } from '@/components/shared/Skeleton'
 import { Amount, Pager, usePaged } from '@/components/shared/ListCard'
 import { CsvIconAction } from '@/components/shared/ListToolbar'
 import { FilterTabs } from '@/components/shared/FilterTabs'
@@ -227,7 +227,7 @@ function Movement({ grain }: { grain: Grain }) {
     ])
   return (
     <>
-      <QueryList query={query} emptyTitle="Nothing to show yet">
+      <QueryList skeleton={<TableSkeleton toolbar={false} phoneList cols={6} />} query={query} emptyTitle="Nothing to show yet">
         {(rows) => (
           <ListCard title="By period" actions={<CsvIconAction onClick={csv} />}>
             {[...rows].reverse().map((m) => (

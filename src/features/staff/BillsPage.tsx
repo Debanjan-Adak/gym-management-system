@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
+import { TableSkeleton } from '@/components/shared/Skeleton'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { ArrowCounterClockwise, CaretDown, CaretUp, CaretUpDown, CurrencyInr, DownloadSimple, PaperPlaneTilt, PencilSimple, Printer, Prohibit, WhatsappLogo } from '@phosphor-icons/react'
 import {
@@ -249,7 +250,7 @@ export default function BillsPage() {
         action={<p className="text-xs text-muted-foreground"><span className="font-semibold tabular-nums text-foreground">{shown}</span> {shown === 1 ? 'bill' : 'bills'}</p>}
       />
 
-      <QueryList query={bills} emptyTitle="No bills yet">
+      <QueryList skeleton={<TableSkeleton toolbar={false} phoneList cols={6} />} query={bills} emptyTitle="No bills yet">
         {() => (
           <>
             {/* Desktop and tablet: the shared table, the same frame as every other table. */}

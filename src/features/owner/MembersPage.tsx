@@ -1,4 +1,5 @@
 import { SearchBar, SearchField } from '@/components/shared/SearchField'
+import { TableSkeleton } from '@/components/shared/Skeleton'
 import { SlidersHorizontal, WhatsappLogo } from '@phosphor-icons/react'
 import { AddMemberButton } from '@/components/shared/AddMemberButton'
 import { useMemo, useState } from 'react'
@@ -207,7 +208,7 @@ export default function MembersPage() {
       </div>
       </div>
 
-      <QueryList query={directory} emptyTitle="No members yet" emptyHint="Tap + to send a registration link.">
+      <QueryList skeleton={<TableSkeleton toolbar={false} phoneList cols={7} />} query={directory} emptyTitle="No members yet" emptyHint="Tap + to send a registration link.">
         {() => {
           const shown = base.filter((m) => inTab(m, tab, range) && matches(m))
           const s = (id: string) => statsById.get(id)

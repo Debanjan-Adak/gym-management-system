@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { SkeletonCard } from '@/components/shared/Skeleton'
+import { FormSkeleton } from '@/components/shared/Skeleton'
 import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 import { Field, primaryBtn, TextAreaField } from '@/components/shared/Field'
@@ -152,7 +152,7 @@ function LogoSection() {
 export default function PublicProfilePage() {
   const profile = usePublicProfileEdit()
 
-  if (profile.isPending) return <SkeletonCard className="h-40 rounded-[var(--radius-lg)]" />
+  if (profile.isPending) return <FormSkeleton fields={4} />
   if (profile.isError || !profile.data) return <p role="alert">Couldn't load the public profile</p>
 
   const d = profile.data
