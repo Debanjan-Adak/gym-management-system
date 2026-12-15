@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
+import { Avatar, CompactRow, ListCard, RowTag, rowActionPrimary } from '@/components/shared/ListCard'
 import { SearchField } from '@/components/shared/SearchField'
 import { shortDate } from '@/lib/short'
 import { supabase } from '@/lib/supabase/client'
@@ -60,14 +60,14 @@ export default function NewBillPage() {
           ) : (
             <ListCard>
               {(hits.data ?? []).map((h) => (
-                <button key={h.user_id} type="button" onClick={() => pick(h)} className="block w-full text-left">
-                  <CompactRow
-                    avatar={<Avatar name={h.full_name} />}
-                    title={h.full_name}
-                    tag={h.sub_plan ? <RowTag tone={STATUS_TONE[h.sub_status] ?? 'neutral'}>{STATUS_LABEL[h.sub_status] ?? h.sub_status}</RowTag> : <RowTag tone="neutral">No plan yet</RowTag>}
-                    meta={[h.phone, h.sub_plan ? `${h.sub_plan} · ends ${shortDate(h.sub_end)}` : null].filter(Boolean).join(' · ')}
-                  />
-                </button>
+                <CompactRow
+                  key={h.user_id}
+                  avatar={<Avatar name={h.full_name} />}
+                  title={h.full_name}
+                  tag={h.sub_plan ? <RowTag tone={STATUS_TONE[h.sub_status] ?? 'neutral'}>{STATUS_LABEL[h.sub_status] ?? h.sub_status}</RowTag> : <RowTag tone="neutral">No plan yet</RowTag>}
+                  meta={[h.phone, h.sub_plan ? `${h.sub_plan} · ends ${shortDate(h.sub_end)}` : null].filter(Boolean).join(' · ')}
+                  action={<button type="button" onClick={() => pick(h)} aria-label={`Bill ${h.full_name}`} className={rowActionPrimary}>Bill</button>}
+                />
               ))}
             </ListCard>
           )}
@@ -108,7 +108,6 @@ export default function NewBillPage() {
           />
          </div>
          <div className="lg:sticky lg:top-4">
-           <p className="mb-2 text-sm font-semibold text-muted-foreground">Preview of what {picked.full_name.split(' ')[0]} receives</p>
            <BillPreview draft={draft} memberName={picked.full_name} memberPhone={picked.phone} renewing={renewing} />
          </div>
         </div>
