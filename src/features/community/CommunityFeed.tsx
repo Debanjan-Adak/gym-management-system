@@ -1,4 +1,4 @@
-import { Image as ImageIcon, UsersThree, X } from '@phosphor-icons/react'
+import { Image as ImageIcon, PaperPlaneRight, Trash, UsersThree, X } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
@@ -10,7 +10,8 @@ import { formatAgo } from '@/lib/format'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { shortDate as shortDay, shortTime } from '@/lib/short'
 import {
-  AUDIENCE_LABEL, STATUS_LABEL, TYPE_LABEL, useDeletePost, useFeed, useModeratePost, useMyPosts, usePendingPosts, type FeedPost,
+  AUDIENCE_LABEL, STATUS_LABEL, TYPE_LABEL, useAddComment, useDeleteComment, useDeletePost, useFeed, useModeratePost, useMyPosts, usePendingPosts, usePostComments,
+  type FeedPost, type PostComment,
 } from './community-api'
 import { PostComposer } from './PostComposer'
 import { buttonRow } from '@/components/shared/Field'
@@ -38,9 +39,57 @@ function Header({ open, onToggle, label }: { open: boolean; onToggle: () => void
   )
 }
 
+/** The conversation beside a post: every comment, newest at the bottom, and one box to add yours. Your own comment can be removed; the front desk can remove any. */
+function Comments({ postId, comments, staff }: { postId: string; comments: PostComment[]; staff: boolean }) {
+  const add = useAddComment()
+  const remove = useDeleteComment()
+  const [text, setText] = useState('')
+  const send = () => {
+    const body = text.trim()
+    if (!body || add.isPending) return
+    add.mutate({ postId, body }, { onSuccess: () => setText('') })
+  }
+  return (
+    <section aria-label="Comments" className="flex min-h-0 flex-col border-t lg:border-l lg:border-t-0">
+      <h3 className="px-4 py-3 text-sm font-bold sm:px-5">{comments.length === 0 ? 'Comments' : `Comments · ${comments.length}`}</h3>
+      <ul className="flex max-h-72 min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-3 sm:px-5 lg:max-h-none">
+        {comments.length === 0 && <li className="text-sm text-muted-foreground">No comments yet. Say something.</li>}
+        {comments.map((c) => (
+          <li key={c.id} className="flex items-start gap-3">
+            <Avatar name={c.author_label} />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm"><span className="font-bold">{c.author_label}</span> <span className="whitespace-pre-wrap break-words text-[var(--text-muted)]">{c.body}</span></p>
+              <p className="text-xs text-[var(--text-faint)]">{formatAgo(c.created_at)}</p>
+            </div>
+            {(c.mine || staff) && (
+              <button type="button" aria-label="Delete this comment" disabled={remove.isPending} onClick={() => remove.mutate(c.id)} className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/10 disabled:opacity-50">
+                <Trash size={18} aria-hidden="true" />
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <form onSubmit={(e) => { e.preventDefault(); send() }} className="flex items-center gap-2 border-t p-3 sm:px-4">
+        <input
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          maxLength={500}
+          aria-label="Write a comment"
+          placeholder="Add a comment"
+          className="h-11 min-w-0 flex-1 rounded-full border bg-background px-4 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        />
+        <button type="submit" aria-label="Post comment" disabled={!text.trim() || add.isPending} className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground disabled:opacity-50">
+          <PaperPlaneRight size={18} weight="bold" aria-hidden="true" />
+        </button>
+      </form>
+      {add.isError && <p role="alert" className="px-4 pb-3 text-sm text-[var(--danger)]">The comment did not post. Try again.</p>}
+    </section>
+  )
+}
+
 /** A post reads like a short blog entry: the photo whole (never cropped, its own blur fills the frame), then
  *  type and date, a headline, and the full text with Read more past six lines. */
-function PostItem({ post, staff, owner }: { post: FeedPost; staff: boolean; owner: boolean }) {
+function PostItem({ post, staff, owner, comments }: { post: FeedPost; staff: boolean; owner: boolean; comments: PostComment[] }) {
   const moderate = useModeratePost()
   const remove = useDeletePost()
   const [more, setMore] = useState(false)
@@ -49,7 +98,8 @@ function PostItem({ post, staff, owner }: { post: FeedPost; staff: boolean; owne
   const long = (post.body?.length ?? 0) > 320 || (post.body?.split('\n').length ?? 0) > 6
   const extra = [staff ? AUDIENCE_LABEL[post.audience] : null, post.expires_at ? `disappears ${shortDay(post.expires_at)}, ${shortTime(post.expires_at)}` : null].filter(Boolean).join(' · ')
   return (
-    <article className="overflow-hidden rounded-[var(--radius-lg)] border bg-card">
+    <article className="grid overflow-hidden rounded-[var(--radius-lg)] border bg-card lg:grid-cols-[minmax(0,1fr)_22rem]">
+     <div className="min-w-0">
       <div className="flex items-center gap-3 p-4 pb-2 sm:px-6">
         <Avatar name={post.author_label} />
         <div className="min-w-0 flex-1">
@@ -90,17 +140,20 @@ function PostItem({ post, staff, owner }: { post: FeedPost; staff: boolean; owne
         </div>
       )}
       {extra && <p className="px-4 py-3 text-xs text-[var(--text-faint)] sm:px-6">{extra}</p>}
+     </div>
+      <Comments postId={post.id} comments={comments} staff={staff} />
     </article>
   )
 }
 
 function Feed({ staff, owner }: { staff: boolean; owner: boolean }) {
   const query = useFeed()
+  const comments = usePostComments((query.data ?? []).map((p) => p.id))
   return (
     <QueryList query={query} emptyTitle="No posts yet" emptyHint={staff ? 'Tap + to post a notice or offer.' : undefined}>
       {(rows) => (
-        <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-5">
-          {rows.map((p) => <PostItem key={p.id} post={p} staff={staff} owner={owner} />)}
+        <div className="flex flex-col gap-5">
+          {rows.map((p) => <PostItem key={p.id} post={p} staff={staff} owner={owner} comments={comments.data?.get(p.id) ?? []} />)}
         </div>
       )}
     </QueryList>

@@ -3530,6 +3530,25 @@ export type Database = {
           status: string
         }[]
       }
+      add_post_comment: {
+        Args: { p_post_id: string; p_body: string }
+        Returns: string
+      }
+      delete_post_comment: {
+        Args: { p_comment_id: string }
+        Returns: undefined
+      }
+      list_post_comments: {
+        Args: { p_post_ids: string[] }
+        Returns: {
+          author_label: string
+          body: string
+          created_at: string
+          id: string
+          mine: boolean
+          post_id: string
+        }[]
+      }
       list_posts: {
         Args: { p_limit?: number }
         Returns: {
