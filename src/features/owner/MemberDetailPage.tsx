@@ -84,6 +84,9 @@ export default function MemberDetailPage() {
 
       {tab === 'visits' && (
         <>
+          <div className="mb-3">
+            <FilterTabs label="Visit views" value={vview} onChange={setVview} tabs={[{ id: 'chart', label: 'Entry chart' }, { id: 'days', label: 'Busy days' }, { id: 'list', label: 'All visits' }]} />
+          </div>
           <StatStrip items={[
             { label: 'Days visited, 90 days', value: summary.days, loading: recent.isPending },
             { label: 'Visits, 90 days', value: summary.visits, loading: recent.isPending },
@@ -91,8 +94,7 @@ export default function MemberDetailPage() {
             { label: 'Trained this week', value: formatMinutes(weekMinutes), loading: week.isPending },
           ]} />
 
-          <FilterTabs label="Visit views" value={vview} onChange={setVview} tabs={[{ id: 'chart', label: 'Entry chart' }, { id: 'days', label: 'Busy days' }, { id: 'list', label: 'All visits' }]} />
-          <div className="mt-3">
+          <div>
             {vview === 'days' ? (
           <section className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5" aria-label="Which days they come">
             <h2 className="mb-3 text-lg font-extrabold">Which days they come, last 90 days</h2>
