@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Eye } from '@phosphor-icons/react'
-import { FilterTabs } from '@/components/shared/FilterTabs'
+import { Dropdown } from '@/components/shared/Dropdown'
 import { Avatar, CompactRow, ListCard, RowTag, rowActionPrimary } from '@/components/shared/ListCard'
 import { SearchField } from '@/components/shared/SearchField'
 import { Sheet } from '@/components/shared/Sheet'
@@ -61,8 +61,8 @@ export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onCl
       {!picked ? (
         <>
           <SearchField value={q} onChange={setQ} label="Search member" placeholder="Search member by name or phone" className="mb-3" />
-          <div className="mb-3 overflow-x-auto">
-            <FilterTabs label="Show members" value={tab} onChange={setTab} tabs={TABS.map((t) => ({ id: t.id, label: t.label, count: (directory.data ?? []).filter((m) => inTab(m, t.id)).length }))} />
+          <div className="mb-3">
+            <Dropdown label="Status" value={tab} onChange={setTab} options={TABS.map((t) => ({ value: t.id, label: `${t.label} (${(directory.data ?? []).filter((m) => inTab(m, t.id)).length})` }))} />
           </div>
           {directory.isPending ? (
             <p className="text-sm text-muted-foreground">Loading members…</p>

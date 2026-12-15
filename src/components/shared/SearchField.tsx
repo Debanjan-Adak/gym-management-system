@@ -26,15 +26,17 @@ export function SearchField({ value, onChange, label, placeholder = label, class
 
 /** The row above a filtered list, on one line: filter tabs on the left; search (as tall as the tabs, 48px) and the
  *  number of results on the right. Only phones too narrow for both stack them. */
-export function SearchBar({ count, noun, filters, children }: { count: number; noun: [string, string]; filters?: React.ReactNode; children: React.ReactNode }) {
+export function SearchBar({ count, noun, filters, children, actions }: { count: number; noun: [string, string]; filters?: React.ReactNode; children: React.ReactNode; actions?: React.ReactNode }) {
+  // Search on the left, then the filters, then the count and the page's one action on the right.
   return (
     <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="min-w-0 sm:w-72 sm:shrink-0">{children}</div>
       {filters && <div className="min-w-0 sm:flex-1">{filters}</div>}
       <div className="flex items-center gap-3 sm:ml-auto sm:shrink-0">
-        <div className="min-w-0 flex-1 sm:w-64 sm:flex-none">{children}</div>
         <p className="shrink-0 text-xs text-muted-foreground">
           <span className="font-semibold text-foreground tabular-nums">{count}</span> {count === 1 ? noun[0] : noun[1]}
         </p>
+        {actions}
       </div>
     </div>
   )

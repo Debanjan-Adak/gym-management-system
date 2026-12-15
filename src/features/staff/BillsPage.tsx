@@ -5,8 +5,8 @@ import {
   createColumnHelper, flexRender, getCoreRowModel, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, useReactTable,
   type SortingState,
 } from '@tanstack/react-table'
-import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Amount, Avatar, CompactRow, ListCard } from '@/components/shared/ListCard'
+import { Dropdown } from '@/components/shared/Dropdown'
 import { AddAction } from '@/components/shared/ListToolbar'
 import { Pagination } from '@/components/shared/Pagination'
 import { QueryList } from '@/components/shared/QueryState'
@@ -236,11 +236,11 @@ export default function BillsPage() {
       </div>
 
       <SearchBar count={shown} noun={['bill', 'bills']} filters={
-        <FilterTabs label="Show bills" value={status} onChange={(s) => { setStatus(s); setPagination((p) => ({ ...p, pageIndex: 0 })) }} tabs={[
-          { id: 'all', label: 'All', count: rows.length },
-          { id: 'DUE', label: 'Due', count: rows.filter((b) => b.status === 'DUE').length },
-          { id: 'PAID', label: 'Paid', count: rows.filter((b) => b.status === 'PAID').length },
-          { id: 'VOID', label: 'Void', count: rows.filter((b) => b.status === 'VOID').length },
+        <Dropdown label="Status" value={status} onChange={(s) => { setStatus(s); setPagination((p) => ({ ...p, pageIndex: 0 })) }} options={[
+          { value: 'all', label: `All (${rows.length})` },
+          { value: 'DUE', label: `Due (${rows.filter((b) => b.status === 'DUE').length})` },
+          { value: 'PAID', label: `Paid (${rows.filter((b) => b.status === 'PAID').length})` },
+          { value: 'VOID', label: `Void (${rows.filter((b) => b.status === 'VOID').length})` },
         ]} />
       }>
         <SearchField value={q} onChange={setQ} label="Search bills" placeholder="Name, email, plan end…" />

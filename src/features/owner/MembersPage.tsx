@@ -4,7 +4,6 @@ import { AddMemberButton } from '@/components/shared/AddMemberButton'
 import { useMemo, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Dropdown } from '@/components/shared/Dropdown'
-import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Amount, Avatar, CompactRow, ListCard, RowTag, rowActionBtn } from '@/components/shared/ListCard'
 import { waHref } from '@/lib/contact'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
@@ -123,21 +122,17 @@ export default function MembersPage() {
     return undefined
   }
 
+  // The status views are one dropdown with counts, next to the other filters, instead of a row of pills.
   const tabsEl = (
-  <FilterTabs
-            label="Filter members"
-            value={tab}
-            onChange={setTab}
-            tabs={[
-              { id: 'all', label: 'All', count: count('all') },
-              { id: 'active', label: 'Active', count: count('active') },
-              { id: 'ending', label: ends ? `Ending in ${range[0]}–${range[1]} days` : 'Ending soon', count: count('ending') },
-              { id: 'inactive', label: 'Inactive', count: count('inactive') },
-              { id: 'expired', label: 'Expired', count: count('expired') },
-              { id: 'blocked', label: 'Blocked', count: count('blocked') },
-              { id: 'frozen', label: 'Frozen', count: count('frozen') },
-            ]}
-          />
+    <Dropdown
+      label="Status"
+      value={tab}
+      onChange={setTab}
+      options={([
+        ['all', 'All'], ['active', 'Active'], ['ending', ends ? `Ending in ${range[0]}–${range[1]} days` : 'Ending soon'],
+        ['inactive', 'Inactive'], ['expired', 'Expired'], ['blocked', 'Blocked'], ['frozen', 'Frozen'],
+      ] as [Tab, string][]).map(([value, label]) => ({ value, label: `${label} (${count(value)})` }))}
+    />
   )
 
   const actions = (
@@ -167,21 +162,17 @@ export default function MembersPage() {
         <div className="lg:hidden">{actions}</div>
       </div>
 
-      {/* Wide screens: tabs and search on one line, then the filters on the left and the actions on the right. */}
-      <div className="hidden lg:block">
-        <div className="mb-3 flex items-center gap-3">
-          <div className="min-w-0 flex-1">{tabsEl}</div>
-          <SearchField value={q} onChange={setQ} label="Search name or phone" className="w-64 shrink-0" />
-          <AddMemberButton to="/owner/invitations?add=1" label="Add a member or trainer" />
+      {/* Wide screens: search on the left, the filters beside it, the count and the add button on the right. */}
+      <div className="mb-4 hidden items-center gap-4 lg:flex">
+        <SearchField value={q} onChange={setQ} label="Search name or phone" className="w-72 shrink-0" />
+        <div className="flex flex-wrap gap-x-5">
+          {tabsEl}
+          <Dropdown label="Period" value={period} options={[...PERIODS]} onChange={setPeriod} />
+          <Dropdown label="Group" value={group} options={groupOptions} onChange={setGroup} />
+          <Dropdown label="Visits" value={visits} options={[...VISITS]} onChange={setVisits}>{visits === 'any' ? 'Any visits' : undefined}</Dropdown>
         </div>
-        <div className="mb-4 flex items-center gap-4">
-          <div className="flex flex-wrap gap-x-5">
-            <Dropdown label="Period" value={period} options={[...PERIODS]} onChange={setPeriod} />
-            <Dropdown label="Group" value={group} options={groupOptions} onChange={setGroup} />
-            <Dropdown label="Visits" value={visits} options={[...VISITS]} onChange={setVisits}>{visits === 'any' ? 'Any visits' : undefined}</Dropdown>
-          </div>
-          <p className="ml-auto shrink-0 text-xs text-muted-foreground"><span className="font-semibold tabular-nums text-foreground">{count_}</span> {count_ === 1 ? 'member' : 'members'}</p>
-        </div>
+        <p className="ml-auto shrink-0 text-xs text-muted-foreground"><span className="font-semibold tabular-nums text-foreground">{count_}</span> {count_ === 1 ? 'member' : 'members'}</p>
+        <AddMemberButton to="/owner/invitations?add=1" label="Add a member or trainer" />
       </div>
       <div className="lg:hidden">
       <SearchBar count={base.filter((m) => inTab(m, tab, range) && matches(m)).length} noun={['member', 'members']} filters={
