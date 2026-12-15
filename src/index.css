@@ -64,6 +64,23 @@
     font-family: var(--font-display);
     letter-spacing: -0.01em;
   }
+  /* What the page does, beside its title (under it when there is no room); the layout sets the text
+     (features/owner/pageSummary.ts). */
+  .page-summary h1 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.75rem;
+  }
+  .page-summary h1::after {
+    content: var(--page-summary, none);
+    font-family: var(--font-body);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.375rem;
+    letter-spacing: normal;
+    color: var(--text-muted);
+  }
   :focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;

@@ -2,7 +2,6 @@ import { CalendarX, ChartBar, ChatText, ClockCountdown, Fingerprint, Gear, Lock,
 import { primaryBtn } from '@/components/shared/Field'
 import { RowLink } from '@/components/shared/RowLink'
 import { useAuth } from '@/features/auth/AuthProvider'
-import { HowDoI } from './HowDoI'
 
 /** Grouped by job, each group with its own icon colour (tokens in tokens.css). */
 const groups = [
@@ -39,7 +38,6 @@ export default function OwnerMorePage() {
     <>
       <h1 className="text-4xl font-black">More</h1>
       <p className="mt-1 text-sm text-muted-foreground">Signed in as {session?.user.email}</p>
-      <HowDoI />
       {/* Phones: one column of groups. PC: groups side by side, two per row. */}
       <div className="mt-4 grid gap-6 lg:grid-cols-2 lg:items-start">
         {groups.map((g) => (
