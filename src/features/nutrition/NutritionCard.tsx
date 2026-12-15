@@ -1,5 +1,5 @@
 import { Fire } from '@phosphor-icons/react'
-import { StatTile, TONE } from '@/components/shared/StatTile'
+import { FILLED, StatTile } from '@/components/shared/StatTile'
 import { useUserId } from '../member/api'
 import { add, nutrientsOf, useDayLog, useMyTarget, ZERO } from './nutrition-api'
 
@@ -19,7 +19,7 @@ export function NutritionCard() {
       value={String(Math.round(kcal))}
       loading={log.isPending}
       aside={<Fire size={20} aria-hidden="true" />}
-      className={`tile-hero ${TONE.success}`}
+      className={`tile-hero ${FILLED} bg-[var(--streak-2)]! text-[var(--occ-fg)]`}
       note={target ? `of ${target.toLocaleString('en-IN')} kcal` : 'Set your target in Nutrition'}
     />
   )
