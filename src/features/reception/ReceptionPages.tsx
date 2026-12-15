@@ -168,6 +168,7 @@ export function ReceptionMembersPage() {
                   to={m.user_id}
                   avatar={<Avatar name={m.full_name ?? m.email} />}
                   title={m.full_name ?? m.email ?? 'Member'}
+                  phone={m.phone ?? null}
                   tag={m.inside ? <RowTag tone="good">In gym</RowTag>
                     : !m.sub_status ? <RowTag>No plan</RowTag>
                     : m.sub_status === 'ACTIVE' ? undefined
