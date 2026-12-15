@@ -3367,6 +3367,10 @@ export type Database = {
           rejection_reason: string
         }[]
       }
+      move_enrollment_entry: {
+        Args: { p_entry_id: string; p_position: number }
+        Returns: undefined
+      }
       cancel_enrollment_entry: {
         Args: { p_entry_id: string }
         Returns: undefined

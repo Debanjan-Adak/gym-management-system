@@ -68,6 +68,14 @@ export function useEnqueueMember() {
   })
 }
 
+/** Put a waiting person at a place in the list: 1 is the top, a big number is the bottom. */
+export function useMoveEnrollment() {
+  return useQueueMutation(async ({ id, position }: { id: string; position: number }) => {
+    const { error } = await supabase.rpc('move_enrollment_entry', { p_entry_id: id, p_position: position })
+    if (error) throw error
+  })
+}
+
 export function useCancelEnrollment() {
   return useQueueMutation(async (entryId: string) => {
     const { error } = await supabase.rpc('cancel_enrollment_entry', { p_entry_id: entryId })

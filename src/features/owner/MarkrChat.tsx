@@ -20,7 +20,7 @@ const PERIODS: { id: Period; label: string; short: string; prompt: string }[] = 
   { id: '1y', label: 'Last year', short: '1y', prompt: 'Analyse the last year' },
 ]
 type Msg = { role: 'user' | 'assistant'; content: string }
-const SUGGESTIONS = ['Memberships ending soon', 'Unpaid dues', 'Who stopped coming', 'Busy hours', 'Payments this month', 'Staff pay']
+const SUGGESTIONS = ['Memberships ending soon', 'Unpaid dues', 'Who stopped coming']
 type Table = { id: string; title: string; columns: string[]; rows: (string | number | null)[][]; total: number }
 
 /** The rows the database returned, as they are (the AI only summarises them). */
@@ -239,11 +239,6 @@ export function MarkrChat() {
       )}
       {status === 'idle' && (
         <div className="flex flex-wrap gap-2">
-          <p className="w-full text-sm font-semibold">Show me how to</p>
-          {OWNER_TASKS.slice(0, 5).map((t) => (
-            <button key={t.id} type="button" onClick={() => { setOpen(false); window.setTimeout(() => startGuide(t), 250) }} className="min-h-11 rounded-full border border-accent px-3.5 text-sm font-medium hover:bg-foreground/10">{t.label}</button>
-          ))}
-          <p className="mt-1 w-full text-sm font-semibold">Ask about the gym</p>
           {SUGGESTIONS.map((q) => (
             <button key={q} type="button" onClick={() => void ask(q)} className="min-h-11 rounded-full bg-[var(--surface-2)] px-3.5 text-sm hover:bg-foreground/10">{q}</button>
           ))}
@@ -327,7 +322,7 @@ export function MarkrChat() {
                   showThink={false}
                   onSubmit={(text) => void ask(text)}
                   onStop={() => abort.current?.abort()}
-                  placeholder="Ask about members, payments, dues, visits…"
+                  placeholder="Ask, or say what to do: make a bill…"
                   followUpPlaceholder="Ask a follow-up"
                   composerTop={chips}
                   answerTop={<DataTables tables={tables} />}

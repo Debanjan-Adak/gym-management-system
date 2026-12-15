@@ -3,7 +3,7 @@ import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase/client'
-import { CaretDown } from '@phosphor-icons/react'
+import { CaretDown, DotsSixVertical } from '@phosphor-icons/react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useSearchParams, useLocation } from 'react-router'
@@ -21,7 +21,7 @@ import { todayIst } from './ist'
 import {
   useDeviceMappings, useDevices, useDirectory, useMembers, useRegisterDevice, useRevokeMapping, useSetMapping, useStaff,
 } from './api'
-import { useCancelEnrollment, useDeviceSettings, useEnqueueMember, useEnrollmentQueue, useSetDeviceStatus, useSetEnforcement } from './devices-api'
+import { useCancelEnrollment, useDeviceSettings, useEnqueueMember, useEnrollmentQueue, useMoveEnrollment, useSetDeviceStatus, useSetEnforcement } from './devices-api'
 import { useNow } from '@/lib/useNow'
 import { Spinner } from '@/components/ui/spinner'
 
@@ -279,6 +279,9 @@ function Waiting() {
   const queue = useEnrollmentQueue()
   const cancel = useCancelEnrollment()
   const enqueue = useEnqueueMember()
+  const move = useMoveEnrollment()
+  const [dragId, setDragId] = useState<string | null>(null)
+  const [overId, setOverId] = useState<string | null>(null)
   const members = useMembers()
   const staff = useStaff()
   const directory = useDirectory()
@@ -296,7 +299,7 @@ function Waiting() {
   if (queue.isError) return <p role="alert" className="text-sm">Couldn't load the list</p>
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-muted-foreground">Press REGISTER on the reader to take the next person.</p>
+      <p className="text-sm text-muted-foreground">Press REGISTER on the reader to take the next person. Drag a name, or use its menu, to move it up or down.</p>
       {adding && (
         <OpensHere>
         <form
@@ -326,7 +329,19 @@ function Waiting() {
       >
         {queue.data.map((q, i) => (
           <ListRow key={q.id} className="!py-2">
-            <div className="flex items-center gap-3">
+            <div
+              className={`flex items-center gap-3 rounded-lg ${overId === q.id && dragId !== q.id ? 'bg-secondary ring-2 ring-accent' : ''}`}
+              draggable={q.status === 'QUEUED'}
+              onDragStart={(e) => { setDragId(q.id); e.dataTransfer.effectAllowed = 'move' }}
+              onDragEnd={() => { setDragId(null); setOverId(null) }}
+              onDragOver={(e) => { if (dragId && q.status === 'QUEUED') { e.preventDefault(); setOverId(q.id) } }}
+              onDrop={(e) => {
+                e.preventDefault()
+                if (dragId && dragId !== q.id && q.queue_position) move.mutate({ id: dragId, position: q.queue_position })
+                setDragId(null); setOverId(null)
+              }}
+            >
+              {q.status === 'QUEUED' && <DotsSixVertical size={20} className="shrink-0 cursor-grab text-muted-foreground max-sm:hidden" aria-hidden="true" />}
               <span className="w-5 shrink-0 text-center text-sm font-semibold tabular-nums text-muted-foreground">{q.queue_position ?? i + 1}</span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{q.display_name}</p>
@@ -337,9 +352,19 @@ function Waiting() {
               <span className={`${pill} hidden bg-secondary sm:inline`}>{QUEUE_STATUS[q.status] ?? q.status}</span>
               <RowMenu label={`More for ${q.display_name}`} note={QUEUE_STATUS[q.status] ?? q.status}>
                 {(close) => (
-                  <MenuItem danger disabled={cancel.isPending} onClick={() => { close(); if (window.confirm(`Take ${q.display_name} off the list?`)) cancel.mutate(q.id) }}>
-                    Take off the list
-                  </MenuItem>
+                  <>
+                    {q.status === 'QUEUED' && q.queue_position && (
+                      <>
+                        {q.queue_position > 1 && <MenuItem onClick={() => { close(); move.mutate({ id: q.id, position: 1 }) }}>Move to the top</MenuItem>}
+                        {q.queue_position > 1 && <MenuItem onClick={() => { close(); move.mutate({ id: q.id, position: q.queue_position! - 1 }) }}>Move up one</MenuItem>}
+                        {i < queue.data.length - 1 && queue.data[i + 1].status === 'QUEUED' && <MenuItem onClick={() => { close(); move.mutate({ id: q.id, position: q.queue_position! + 1 }) }}>Move down one</MenuItem>}
+                        {i < queue.data.length - 1 && queue.data[i + 1].status === 'QUEUED' && <MenuItem onClick={() => { close(); move.mutate({ id: q.id, position: 999 }) }}>Move to the bottom</MenuItem>}
+                      </>
+                    )}
+                    <MenuItem danger disabled={cancel.isPending} onClick={() => { close(); if (window.confirm(`Take ${q.display_name} off the list?`)) cancel.mutate(q.id) }}>
+                      Take off the list
+                    </MenuItem>
+                  </>
                 )}
               </RowMenu>
             </div>
@@ -347,6 +372,7 @@ function Waiting() {
         ))}
       </ListCard>
       {cancel.isError && <p role="alert" className="text-sm text-[var(--danger)]">{serverMessage(cancel.error, "Couldn't cancel. Try again.")}</p>}
+      {move.isError && <p role="alert" className="text-sm text-[var(--danger)]">{serverMessage(move.error, "Couldn't move. Try again.")}</p>}
     </div>
   )
 }
