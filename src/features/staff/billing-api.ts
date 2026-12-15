@@ -139,6 +139,13 @@ export function useAllInvoices() {
   })
 }
 
+/** One bill with its lines, read once (to make its PDF right after it is saved). */
+export async function fetchBill(id: string) {
+  const { data, error } = await supabase.from('invoices').select('*, invoice_lines(*)').eq('id', id).single()
+  if (error) throw error
+  return data as BillWithLines
+}
+
 export function useInvoice(id: string | undefined) {
   return useQuery({
     queryKey: ['billing', 'invoice', id],

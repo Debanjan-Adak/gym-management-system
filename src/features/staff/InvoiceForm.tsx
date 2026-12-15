@@ -24,7 +24,13 @@ const num = (s: string) => (s.trim() === '' ? 0 : Number(s))
 
 /** Make a bill for a member: membership, PT, services (and, for the owner, any other item), each with its own ₹ or % discount.
  *  The tax preview follows the billing settings. A payment can be recorded now, in full or in part, or later. */
-export function InvoiceForm({ memberId, owner, onDone }: { memberId: string; owner: boolean; onDone: () => void }) {
+export function InvoiceForm({ memberId, owner, onDone, renewing, onSaveAndSend }: {
+  memberId: string; owner: boolean; onDone: () => void
+  /** Set from the New bill page: true = a previous member renewing, false = a new member. Added to the bill's note. */
+  renewing?: boolean
+  /** Given: the form also offers "Save and send", which calls this with the new bill's id. */
+  onSaveAndSend?: (billId: string) => void | Promise<void>
+}) {
   const plans = useActivePlans()
   const services = useServicePlans(true)
   const ptFees = useMemberPtFees(memberId)
@@ -37,6 +43,7 @@ export function InvoiceForm({ memberId, owner, onDone }: { memberId: string; own
   const [method, setMethod] = useState<PaymentMethod>('CASH')
   const [reference, setReference] = useState('')
   const [key, setKey] = useState(() => crypto.randomUUID()) // one key per bill, so a double tap cannot bill twice
+  const [send, setSend] = useState(false)
 
   const set = (id: string, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch } : r)))
 
@@ -91,10 +98,11 @@ export function InvoiceForm({ memberId, owner, onDone }: { memberId: string; own
         if (!allReady || !payValid) return
         create.mutate(
           {
-            memberId, lines: priced.map(toLine), dueOn: dueOn || null, notes: notes.trim(), key,
+            memberId, lines: priced.map(toLine), dueOn: dueOn || null, key,
+            notes: [renewing === undefined ? '' : renewing ? 'Renewal' : 'New membership', notes.trim()].filter(Boolean).join(' · '),
             payment: pay > 0 ? { amount: pay, method, reference: reference.trim() } : null,
           },
-          { onSuccess: () => { setKey(crypto.randomUUID()); onDone() } },
+          { onSuccess: (id) => { setKey(crypto.randomUUID()); if (send) void onSaveAndSend?.(id); onDone() } },
         )
       }}
     >
@@ -196,9 +204,14 @@ export function InvoiceForm({ memberId, owner, onDone }: { memberId: string; own
       {!payValid && <p role="alert" className="text-sm text-[var(--danger)]">The amount paid cannot be more than the total.</p>}
 
       <div className={buttonRow}>
-        <button type="submit" disabled={!allReady || !payValid || create.isPending} className={`${btn} bg-accent text-accent-foreground`}>
-          {create.isPending ? <><Spinner />Saving…</> : 'Save bill'}
+        <button type="submit" onClick={() => setSend(false)} disabled={!allReady || !payValid || create.isPending} className={`${btn} bg-accent text-accent-foreground`}>
+          {create.isPending && !send ? <><Spinner />Saving…</> : 'Save bill'}
         </button>
+        {onSaveAndSend && (
+          <button type="submit" onClick={() => setSend(true)} disabled={!allReady || !payValid || create.isPending} className={`${btn} border border-foreground`}>
+            {create.isPending && send ? <><Spinner />Saving…</> : 'Save and send'}
+          </button>
+        )}
         <button type="button" onClick={onDone} className={`${btn} border`}>Close</button>
       </div>
       {create.isError && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(create.error, "Couldn't save the bill. Try again.")}</p>}

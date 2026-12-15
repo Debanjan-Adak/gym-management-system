@@ -1,7 +1,9 @@
 import { waHref } from '@/lib/contact'
 import { formatINR } from '@/lib/format'
 import { makePdf, type PdfBlock } from '@/lib/pdf'
+import { mediaUrl } from '@/lib/media'
 import { shareOrDownload } from '@/lib/share'
+import { supabase } from '@/lib/supabase/client'
 import { KIND_LABEL, type BillWithLines } from './billing-api'
 
 // The gym and member details are the ones saved on the bill when it was made (billing_snapshot), as on the print page.
@@ -11,8 +13,14 @@ const day = (d: string) => new Date(`${d.slice(0, 10)}T00:00:00+05:30`).toLocale
 const money = (n: number | string) => formatINR(Number(n))
 const STATE: Record<string, string> = { PAID: 'Paid', DUE: 'Due', VOID: 'Void' }
 
+/** The gym's logo link from its public profile, or null. */
+async function gymLogoUrl() {
+  const { data } = await supabase.from('gym_public_profile').select('logo_path').maybeSingle()
+  return mediaUrl(data?.logo_path)
+}
+
 /** The bill as an A4 PDF: gym, bill to, the lines, the totals and what is left to pay. */
-export function billPdf(b: BillWithLines) {
+export async function billPdf(b: BillWithLines) {
   const s = (b.billing_snapshot ?? {}) as Snapshot
   const tax = Number(b.tax_percent)
   const left = Number(b.total) - Number(b.amount_paid)
@@ -37,7 +45,7 @@ export function billPdf(b: BillWithLines) {
     ...(b.notes ? [{ kind: 'text' as const, text: `Note: ${b.notes}` }] : []),
     ...(s.invoice_footer ? [{ kind: 'text' as const, text: s.invoice_footer, muted: true }] : []),
   ]
-  return makePdf(s.business_name || 'Bill', null, blocks)
+  return makePdf(s.business_name || 'Bill', null, blocks, { logoUrl: await gymLogoUrl().catch(() => null) })
 }
 
 /** Sends the bill to the member: the phone's share sheet with the PDF (pick WhatsApp); on a PC the PDF downloads and

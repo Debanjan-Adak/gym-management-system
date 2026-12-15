@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-table'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Amount, Avatar, RowTag } from '@/components/shared/ListCard'
+import { AddAction } from '@/components/shared/ListToolbar'
 import { Pagination } from '@/components/shared/Pagination'
 import { QueryList } from '@/components/shared/QueryState'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
@@ -126,9 +127,12 @@ export default function BillsPage() {
     <>
       <div className="mb-4 flex items-end justify-between gap-4">
         <h1 className="text-4xl font-black">Bills</h1>
-        <div className="text-right">
-          <p className="whitespace-nowrap text-xs text-muted-foreground">Left to collect</p>
-          <p className="text-lg font-semibold tabular-nums">{formatINR(outstanding)}</p>
+        <div className="flex items-end gap-4">
+          <div className="text-right">
+            <p className="whitespace-nowrap text-xs text-muted-foreground">Left to collect</p>
+            <p className="text-lg font-semibold tabular-nums">{formatINR(outstanding)}</p>
+          </div>
+          <AddAction label="New bill" text="New bill" onClick={() => navigate(`${base}/bills/new`)} />
         </div>
       </div>
       <SearchBar count={shown} noun={['bill', 'bills']} filters={
