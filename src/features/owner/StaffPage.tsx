@@ -1,10 +1,10 @@
 import { SearchBar, SearchField } from '@/components/shared/SearchField'
-import { CheckCircle, FilePdf, Fingerprint, Warning, Clock, Check } from '@phosphor-icons/react'
+import { Barbell, CheckCircle, Wallet, FilePdf, Fingerprint, Warning, Clock, Check } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { CheckField, Field, primaryBtn } from '@/components/shared/Field'
 import { FilterTabs } from '@/components/shared/FilterTabs'
-import { Amount, Avatar, CompactRow, ListCard, Pager, RowTag, rowActionBtn, StatStrip, usePaged } from '@/components/shared/ListCard'
+import { Amount, Avatar, CompactRow, ListCard, Pager, RowTag, rowActionBtn, usePaged } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { Sheet } from '@/components/shared/Sheet'
 import { SkeletonCard } from '@/components/shared/Skeleton'
@@ -209,8 +209,10 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
   const trainerStats = useTrainerStats(30)
   const [q, setQ] = useState('')
   const [params, setParams] = useSearchParams()
-  const view = params.get('view') === 'attendance' ? 'attendance' : 'pay'
-  const setView = (v: 'pay' | 'attendance') => setParams((p) => { const n = new URLSearchParams(p); if (v === 'pay') n.delete('view'); else n.set('view', v); return n }, { replace: true })
+  type TeamView = 'staff' | 'today' | 'shifts' | 'log'
+  const raw = params.get('view')
+  const view: TeamView = raw === 'today' || raw === 'shifts' || raw === 'log' ? raw : 'staff'
+  const setView = (v: TeamView) => setParams((p) => { const n = new URLSearchParams(p); if (v === 'staff') n.delete('view'); else n.set('view', v); return n }, { replace: true })
 
   const people = useMemo(() => {
     const byId = new Map<string, { user_id: string; roles: string[]; suspended: boolean }>()
@@ -231,81 +233,93 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
   const sum = (f: (p: PayrollRow) => number) => (payroll.data ?? []).filter((p) => shown.has(p.user_id)).reduce((s, p) => s + f(p), 0)
   const brought = (trainerStats.data ?? []).reduce((s, t) => s + Number(t.membership_revenue) + Number(t.pt_fee_monthly), 0)
 
+  const names = new Map(people.map((x) => { const d = directory.data?.get(x.user_id); return [x.user_id, d?.full_name ?? d?.email ?? 'Staff'] as const }))
+  const phones = new Map(people.map((x) => [x.user_id, directory.data?.get(x.user_id)?.phone ?? null] as const))
+  const toPay = sum((p) => Number(p.net_pay))
+  const noPay = people.filter((x) => !pay.get(x.user_id)?.has_settings).length
+  const monthName = monthLabel(month)
+
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center gap-3">
         <h1 className="text-4xl font-black">{role ? 'Receptionists' : 'Team'}</h1>
-        {!role && <MonthSwitch month={month} onChange={setMonth} />}
+        <MonthSwitch month={month} onChange={setMonth} />
       </div>
-      <div className="mb-4">
-        <FilterTabs label="Team views" value={view} onChange={setView} tabs={[{ id: 'pay', label: 'Pay' }, { id: 'attendance', label: 'Attendance' }]} />
+
+      {/* The reference's "Payroll ready" card: what to pay this month first, its parts beside it. */}
+      <section aria-label={`Payroll for ${monthName}`} className="mb-4 grid gap-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:items-center lg:p-5">
+        <div className="flex items-center gap-3">
+          <span className={`grid size-14 shrink-0 place-items-center rounded-full text-black ${noPay === 0 && people.length > 0 ? 'bg-[var(--success)]' : 'bg-[var(--occ-mid-bg)]'}`}>
+            {noPay === 0 && people.length > 0 ? <CheckCircle size={32} weight="fill" aria-hidden="true" /> : <Warning size={30} weight="fill" aria-hidden="true" />}
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-[var(--text-muted)]">{noPay === 0 && people.length > 0 ? 'Payroll ready' : `${noPay} to set up`} · {monthName}</p>
+            <p className="text-3xl font-black tabular-nums leading-tight lg:text-4xl">{payroll.isPending ? '–' : formatINR(toPay)}</p>
+            <p className="text-sm font-medium text-[var(--text-muted)]">{people.length} {people.length === 1 ? 'person' : 'people'} to pay</p>
+          </div>
+        </div>
+        <dl className={`grid grid-cols-2 gap-3 ${role ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
+          {[
+            { k: 'Salaries', v: formatINR(sum((p) => Number(p.monthly_salary))), Icon: Wallet },
+            { k: 'Cut for lateness', v: formatINR(sum((p) => Number(p.total_cut))), Icon: Clock },
+            ...(role ? [] : [{ k: 'Trainers brought in, 30 days', v: formatINR(brought), Icon: Barbell }]),
+          ].map(({ k, v, Icon }, i) => (
+            <div key={k} className={`flex min-w-0 items-center gap-3 rounded-[var(--radius-md)] bg-secondary p-3 ${i === 2 ? 'col-span-2 sm:col-span-1' : ''}`}>
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--success)] text-black"><Icon size={18} weight="fill" aria-hidden="true" /></span>
+              <div className="min-w-0">
+                <dt className="truncate text-xs font-bold text-[var(--text-muted)]">{k}</dt>
+                <dd className="truncate font-extrabold tabular-nums">{v}</dd>
+              </div>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <div className="mb-4 max-w-full overflow-x-auto">
+        <FilterTabs label="Team views" value={view} onChange={setView} tabs={[
+          { id: 'staff', label: 'Staff', count: people.length },
+          { id: 'today', label: 'Today' },
+          { id: 'shifts', label: 'Shifts' },
+          { id: 'log', label: 'Attendance' },
+        ]} />
       </div>
-      {view === 'attendance' ? (
-        <>
-      {people.length > 0 && (
-        <StaffToday phones={new Map(people.map((x) => [x.user_id, directory.data?.get(x.user_id)?.phone ?? null]))} people={people} names={new Map(people.map((x) => { const d = directory.data?.get(x.user_id); return [x.user_id, d?.full_name ?? d?.email ?? 'Staff'] }))} />
-      )}
-      {people.length > 0 && (
-        <ShiftRoster people={people} names={new Map(people.map((x) => { const d = directory.data?.get(x.user_id); return [x.user_id, d?.full_name ?? d?.email ?? 'Staff'] }))} />
-      )}
 
-          {people.length > 0 && <StaffAttendance month={month} people={people} names={new Map(people.map((x) => { const d = directory.data?.get(x.user_id); return [x.user_id, d?.full_name ?? d?.email ?? 'Staff'] }))} phones={new Map(people.map((x) => [x.user_id, directory.data?.get(x.user_id)?.phone ?? null]))} />}
-        </>
-      ) : (
+      {view === 'today' && (people.length > 0 ? <StaffToday phones={phones} people={people} names={names} /> : <p className="text-sm text-muted-foreground">Nobody to show yet</p>)}
+      {view === 'shifts' && (people.length > 0 ? <ShiftRoster people={people} names={names} /> : <p className="text-sm text-muted-foreground">Nobody to show yet</p>)}
+      {view === 'log' && (people.length > 0 ? <StaffAttendance month={month} people={people} names={names} phones={phones} /> : <p className="text-sm text-muted-foreground">Nobody to show yet</p>)}
+      {view === 'staff' && (
         <>
-      {/* Same order as Trainers: title, then period on the left and search on the right, then figures, then the list. */}
-      {role && (
-        <SearchBar count={found.length} noun={['receptionist', 'receptionists']} filters={<MonthSwitch month={month} onChange={setMonth} />}>
-          <SearchField value={q} onChange={setQ} label="Search receptionists" className="w-full" />
-        </SearchBar>
-      )}
-      {!role && <StatStrip
-        loading={staff.isPending}
-        uniform
-        items={[
-          { label: 'Staff', value: people.length },
-          { label: 'Trainers', value: people.filter((x) => x.roles.includes('TRAINER')).length },
-          { label: 'Receptionists', value: people.filter((x) => x.roles.includes('RECEPTIONIST')).length },
-        ]}
-      />}
-      <StatStrip
-        loading={payroll.isPending}
-        items={[
-          { label: 'Salaries', value: formatINR(sum((p) => Number(p.monthly_salary))) },
-          { label: 'Cut for lateness', value: formatINR(sum((p) => Number(p.total_cut))) },
-          { label: 'To pay', value: formatINR(sum((p) => Number(p.net_pay))) },
-          ...(role ? [] : [{ label: 'Trainers, 30 days', value: formatINR(brought), loading: trainerStats.isPending }]),
-        ]}
-      />
-      <QueryList query={staff} emptyTitle={role ? 'No receptionists' : 'No staff accounts'}>
-        {() => (
-          <ListCard empty={found.length ? undefined : 'Nobody matches'}>
-            {found.map((s) => {
-              const p = directory.data?.get(s.user_id)
-              const row = pay.get(s.user_id)
-              const t = stats.get(s.user_id)
-              const name = p?.full_name ?? p?.email ?? 'Staff'
-              return (
-                <CompactRow
-                  key={s.user_id}
-                  to={`/owner/team/${s.user_id}?month=${month}`}
-                  avatar={<Avatar name={name} />}
-                  title={name}
-                  phone={p?.phone ?? null}
-                  tag={role ? (s.suspended ? <RowTag tone="warn">Suspended</RowTag> : undefined) : <RowTag tone={s.suspended ? 'warn' : 'neutral'}>{s.roles.map(roleName).join(', ')}{s.suspended ? ' · suspended' : ''}</RowTag>}
-                  meta={
-                    !row ? 'Set their shift and pay' :
-                    [issues(row) ?? 'No late days', Number(row.total_cut) > 0 && `${formatINR(Number(row.total_cut))} cut`,
-                     t && `brought in ${formatINR(Number(t.membership_revenue) + Number(t.pt_fee_monthly))}`].filter(Boolean).join(' · ')
-                  }
-                  value={row ? <Amount value={formatINR(Number(row.net_pay))} /> : undefined}
-                />
-              )
-            })}
-          </ListCard>
-        )}
-      </QueryList>
-
+          <SearchBar count={found.length} noun={role ? ['receptionist', 'receptionists'] : ['person', 'people']}>
+            <SearchField value={q} onChange={setQ} label={role ? 'Search receptionists' : 'Search the team'} className="w-full" />
+          </SearchBar>
+          <QueryList query={staff} emptyTitle={role ? 'No receptionists' : 'No staff accounts'}>
+            {() => (
+              <ListCard empty={found.length ? undefined : 'Nobody matches'}>
+                {found.map((s) => {
+                  const p = directory.data?.get(s.user_id)
+                  const row = pay.get(s.user_id)
+                  const t = stats.get(s.user_id)
+                  const name = p?.full_name ?? p?.email ?? 'Staff'
+                  return (
+                    <CompactRow
+                      key={s.user_id}
+                      to={`/owner/team/${s.user_id}?month=${month}`}
+                      avatar={<Avatar name={name} />}
+                      title={name}
+                      phone={p?.phone ?? null}
+                      tag={<RowTag tone={s.suspended ? 'warn' : 'info'}>{s.roles.map(roleName).join(', ')}{s.suspended ? ' · suspended' : ''}</RowTag>}
+                      meta={
+                        !row ? 'Set their shift and pay' :
+                        [issues(row) ?? 'No late days', Number(row.total_cut) > 0 && `${formatINR(Number(row.total_cut))} cut`,
+                         t && `brought in ${formatINR(Number(t.membership_revenue) + Number(t.pt_fee_monthly))}`].filter(Boolean).join(' · ')
+                      }
+                      value={row ? <Amount value={formatINR(Number(row.net_pay))} /> : undefined}
+                    />
+                  )
+                })}
+              </ListCard>
+            )}
+          </QueryList>
         </>
       )}
     </>

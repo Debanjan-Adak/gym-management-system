@@ -1,6 +1,5 @@
 import { SearchField } from '@/components/shared/SearchField'
 import { StatGridSkeleton } from '@/components/shared/Skeleton'
-import { ProfileFacts } from '@/features/staff/ProfileFacts'
 import { AddMemberButton } from '@/components/shared/AddMemberButton'
 import { ChatText, ClockCountdown, CurrencyInr, QrCode, Megaphone, Plus, Receipt, SignOut, SlidersHorizontal } from '@phosphor-icons/react'
 import { useDeferredValue, useState } from 'react'
@@ -209,7 +208,6 @@ export function ReceptionMemberPage() {
       </p>
       {me && <div className="mb-4"><ContactButtons phone={me.phone} /></div>}
       {/* The member at a glance (same tiles as the owner's page), then one topic at a time. */}
-      {me && <ProfileFacts member={me} onOpen={(t) => setTab(t === 'money' ? 'money' : 'profile')} />}
       <div className="mb-4"><FilterTabs label="Member sections" value={tab} onChange={setTab} tabs={[{ id: 'profile', label: 'Profile' }, { id: 'money', label: 'Money' }]} /></div>
       {tab === 'profile' && (
         <div className="grid gap-4 lg:grid-cols-2 lg:items-start [&>*]:min-w-0">
