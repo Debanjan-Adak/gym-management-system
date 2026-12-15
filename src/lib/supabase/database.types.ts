@@ -4243,6 +4243,14 @@ export type Database = {
         Args: { p_reference: string; p_refund_id: string; p_success: boolean }
         Returns: undefined
       }
+      reopen_invoice: {
+        Args: { p_invoice_id: string }
+        Returns: undefined
+      }
+      update_invoice_details: {
+        Args: { p_due_on: string; p_invoice_id: string; p_notes: string }
+        Returns: undefined
+      }
       void_invoice: {
         Args: { p_invoice_id: string; p_reason: string }
         Returns: undefined

@@ -220,6 +220,28 @@ export function useVoidInvoice() {
   })
 }
 
+export function useReopenInvoice() {
+  const refresh = useRefresh()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.rpc('reopen_invoice', { p_invoice_id: id })
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+}
+
+export function useUpdateInvoiceDetails() {
+  const refresh = useRefresh()
+  return useMutation({
+    mutationFn: async (v: { id: string; dueOn: string; notes: string }) => {
+      const { error } = await supabase.rpc('update_invoice_details', { p_invoice_id: v.id, p_due_on: v.dueOn, p_notes: v.notes })
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+}
+
 // ---- Reports ----
 export function useDues(kind: DueKind | null) {
   return useQuery({

@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router'
 import { Avatar, CompactRow, ListCard, RowTag, rowActionPrimary } from '@/components/shared/ListCard'
 import { SearchField } from '@/components/shared/SearchField'
 import { shortDate } from '@/lib/short'
@@ -30,12 +29,9 @@ function useMemberHits(q: string) {
 const STATUS_TONE: Record<string, 'good' | 'warn' | 'bad' | 'neutral'> = { ACTIVE: 'good', FROZEN: 'warn', EXPIRED: 'bad' }
 const STATUS_LABEL: Record<string, string> = { ACTIVE: 'Active', FROZEN: 'Frozen', EXPIRED: 'Expired', CANCELLED: 'Cancelled' }
 
-/** Bill a member: search, see where their plan stands, say whether this is a new member or a renewal, make the bill and
- *  send it. Shared by owner and front desk. */
-export default function NewBillPage() {
-  const base = useLocation().pathname.startsWith('/reception') ? '/reception' : '/owner'
-  const navigate = useNavigate()
-  const owner = base === '/owner'
+/** Bill a member, on the Bills page itself: search, see where their plan stands, say whether this is a new member or a
+ *  renewal, make the bill and send it. Shared by owner and front desk. */
+export function NewBillFlow({ owner, onClose }: { owner: boolean; onClose: () => void }) {
   const [q, setQ] = useState('')
   const [picked, setPicked] = useState<Hit | null>(null)
   const [renewing, setRenewing] = useState(true)
@@ -45,8 +41,11 @@ export default function NewBillPage() {
   const pick = (h: Hit) => { setPicked(h); setRenewing(!!h.sub_plan) }
 
   return (
-    <div className={picked ? '' : 'lg:max-w-2xl'}>
-      <h1 className="mb-4 text-4xl font-black">New bill</h1>
+    <section aria-label="New bill" className="mb-6 rounded-[var(--radius-lg)] border bg-secondary/30 p-4 lg:p-5">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="text-xl font-extrabold leading-none">New bill</h2>
+        <button type="button" onClick={onClose} className="inline-flex h-10 items-center rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10">Close</button>
+      </div>
 
       {!picked ? (
         <>
@@ -102,7 +101,7 @@ export default function NewBillPage() {
             memberId={picked.user_id}
             owner={owner}
             renewing={renewing}
-            onDone={() => navigate(`${base}/bills`)}
+            onDone={onClose}
             onSaveAndSend={async (id) => { await sendBill(await fetchBill(id)) }}
             onDraft={setDraft}
           />
@@ -112,6 +111,6 @@ export default function NewBillPage() {
          </div>
         </div>
       )}
-    </div>
+    </section>
   )
 }

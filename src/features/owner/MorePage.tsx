@@ -27,7 +27,6 @@ const groups = [
     { to: '/owner/public-profile', label: 'Public profile', Icon: Storefront, hint: 'Edit what visitors see about the gym' },
     { to: '/owner/closures', label: 'Holidays and closed days', Icon: CalendarX, hint: 'Mark the days the gym is shut' },
     { to: '/owner/equipment', label: 'Equipment', Icon: Wrench, tone: '--group-equipment', hint: 'Add machines and log repairs' },
-    { to: '/owner/billing', label: 'Bill settings', Icon: Receipt, hint: 'Change what prints on bills' },
     { to: '/owner/account', label: 'Account and password', Icon: Lock, hint: 'Change your password' },
   ] },
 ]

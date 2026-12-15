@@ -4,20 +4,40 @@ import { mediaUrl } from '@/lib/media'
 import { MarkrWord } from '@/components/shared/MarkrBrand'
 import { shortDate } from '@/lib/short'
 import { todayIst } from '@/features/owner/ist'
-import { useBillingSettings } from './billing-api'
+import { useBillingSettings, type BillWithLines } from './billing-api'
 import type { BillDraft } from './InvoiceForm'
 
-/** The bill as it will be sent, drawn as a sheet of paper and filled in live while the form changes. Gym details come
- *  from the billing settings and public profile, as on the PDF. Paper stays white on any theme: it is the document. */
-export function BillPreview({ draft, memberName, memberPhone, renewing }: {
-  draft: BillDraft | null; memberName: string; memberPhone: string; renewing: boolean
+type Snap = Partial<Record<'business_name' | 'billing_address' | 'gstin' | 'invoice_header' | 'invoice_footer' | 'member_name' | 'member_phone', string | null>>
+
+/** A saved bill as the preview's lines and totals. */
+function draftOf(b: BillWithLines): BillDraft {
+  const paid = Number(b.amount_paid)
+  return {
+    lines: [...b.invoice_lines].sort((x, y) => x.position - y.position).map((l) => ({
+      label: l.description, qty: Number(l.quantity), unit: Number(l.unit_price), discount: Number(l.discount_amount), amount: Number(l.amount),
+    })),
+    subtotal: Number(b.subtotal), discount: Number(b.discount_amount), tax: Number(b.tax_amount), total: Number(b.total),
+    taxLabel: b.tax_label, taxPercent: Number(b.tax_percent), inclusive: b.prices_include_tax, paidNow: paid, dueOn: b.due_on,
+  }
+}
+
+/** The bill as it will be sent (or, with `bill`, as it was saved), drawn as a sheet of paper. Gym details come from the
+ *  billing settings and public profile, or from the saved bill's own snapshot. Paper stays white on any theme: it is the document. */
+export function BillPreview({ draft, memberName, memberPhone, renewing, bill }: {
+  draft?: BillDraft | null; memberName?: string; memberPhone?: string; renewing?: boolean; bill?: BillWithLines
 }) {
-  const settings = useBillingSettings().data
+  const live = useBillingSettings().data
+  const snap = (bill?.billing_snapshot ?? null) as Snap | null
+  const settings = bill ? { business_name: snap?.business_name, billing_address: snap?.billing_address, gstin: snap?.gstin, invoice_header: snap?.invoice_header, invoice_footer: snap?.invoice_footer } : live
   const profile = useGymProfile().data
   const logo = mediaUrl(profile?.logo_path)
-  const d = draft
+  const d = bill ? draftOf(bill) : draft ?? null
+  memberName = bill ? snap?.member_name || 'Member' : memberName ?? ''
+  memberPhone = bill ? snap?.member_phone ?? '' : memberPhone ?? ''
+  const kind = bill ? (bill.notes?.startsWith('Renewal') ? 'Renewal' : bill.notes?.startsWith('New membership') ? 'New membership' : '') : renewing ? 'Renewal' : 'New membership'
+  const date = bill ? bill.issued_on : todayIst()
   const left = d ? Math.max(0, d.total - d.paidNow) : 0
-  const state = !d || d.total === 0 ? '' : left === 0 ? 'Paid' : 'Due'
+  const state = bill?.status === 'VOID' ? 'Void' : !d || d.total === 0 ? '' : left === 0 ? 'Paid' : 'Due'
 
   return (
     <article aria-label="Bill preview" className="rounded-[var(--radius-lg)] bg-white p-5 text-neutral-900 shadow-sm">
@@ -29,8 +49,8 @@ export function BillPreview({ draft, memberName, memberPhone, renewing }: {
           {settings?.gstin && <p className="text-xs text-neutral-500">GSTIN {settings.gstin}</p>}
         </div>
         <div className="shrink-0 text-right">
-          <p className="text-xs font-bold tracking-wide text-neutral-400">BILL</p>
-          {state && <p className={`text-sm font-bold ${state === 'Paid' ? 'text-emerald-700' : 'text-amber-700'}`}>{state}</p>}
+          <p className="text-xs font-bold tracking-wide text-neutral-400">{bill ? bill.invoice_number : 'BILL'}</p>
+          {state && <p className={`text-sm font-bold ${state === 'Paid' ? 'text-emerald-700' : state === 'Void' ? 'text-neutral-500' : 'text-amber-700'}`}>{state}</p>}
         </div>
       </header>
 
@@ -42,8 +62,8 @@ export function BillPreview({ draft, memberName, memberPhone, renewing }: {
         </div>
         <div className="text-right">
           <dt className="text-xs text-neutral-500">Date</dt>
-          <dd className="font-semibold tabular-nums">{shortDate(todayIst())}</dd>
-          <dd className="text-xs text-neutral-500">{renewing ? 'Renewal' : 'New membership'}</dd>
+          <dd className="font-semibold tabular-nums">{shortDate(date)}</dd>
+          {kind && <dd className="text-xs text-neutral-500">{kind}</dd>}
         </div>
       </dl>
 

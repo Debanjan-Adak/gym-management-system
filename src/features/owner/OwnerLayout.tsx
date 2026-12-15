@@ -1,5 +1,5 @@
 import { Bell,
-  ChatCircleText, ChatText, CurrencyInr, DotsThreeCircle, Fingerprint, House, PersonSimpleRun, QrCode, Gear, Lock, Storefront, CalendarX, Receipt, Ticket, UsersThree, Wrench, Megaphone } from '@phosphor-icons/react'
+  ChatCircleText, ChatText, CurrencyInr, DotsThreeCircle, Fingerprint, House, PersonSimpleRun, QrCode, Gear, Lock, Storefront, CalendarX, Ticket, UsersThree, Wrench, Megaphone } from '@phosphor-icons/react'
 import { Outlet, useLocation } from 'react-router'
 import { BackButton } from '@/components/shared/BackButton'
 import { BottomTabs, type Tab } from '@/components/shared/BottomTabs'
@@ -43,7 +43,6 @@ const railMore: NavItem[] = [
   { to: '/owner/settings', label: 'Gym settings', Icon: Gear, tone: '--group-gym' },
   { to: '/owner/public-profile', label: 'Public profile', Icon: Storefront, tone: '--group-gym' },
   { to: '/owner/closures', label: 'Holidays and closed days', Icon: CalendarX, tone: '--group-gym' },
-  { to: '/owner/billing', label: 'Bill settings', Icon: Receipt, tone: '--group-gym' },
   { to: '/owner/account', label: 'Account and password', Icon: Lock, tone: '--group-gym' },
 ]
 

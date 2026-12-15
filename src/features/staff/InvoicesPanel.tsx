@@ -8,7 +8,8 @@ import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { Select } from '@/components/shared/Select'
 import { formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
-import { KIND_LABEL, METHODS, useMemberInvoices, useRecordInvoicePayment, useVoidInvoice, type BillWithLines } from './billing-api'
+import { KIND_LABEL, METHODS, useMemberInvoices, useRecordInvoicePayment, useReopenInvoice, useUpdateInvoiceDetails, useVoidInvoice, type BillWithLines } from './billing-api'
+import { DateInput } from '@/components/shared/DateInput'
 import { InvoiceForm } from './InvoiceForm'
 import { sendBill } from './bill-share'
 import { actionError, type PaymentMethod } from './staff-api'
@@ -21,9 +22,14 @@ const dateOf = (d: string) => shortDate(d)
 const STATUS: Record<string, string> = { DUE: 'Due', PAID: 'Paid', VOID: 'Void' }
 
 /** The open form for one bill (record a payment, or void it). Opened from the row's menu. */
-function BillForm({ bill, mode, onClose }: { bill: BillWithLines; mode: 'pay' | 'void'; onClose: () => void }) {
+export type BillMode = 'pay' | 'void' | 'edit' | 'reopen'
+export function BillForm({ bill, mode, onClose }: { bill: BillWithLines; mode: BillMode; onClose: () => void }) {
   const pay = useRecordInvoicePayment()
   const voidIt = useVoidInvoice()
+  const reopen = useReopenInvoice()
+  const edit = useUpdateInvoiceDetails()
+  const [dueOn, setDueOn] = useState(bill.due_on)
+  const [notes, setNotes] = useState(bill.notes ?? '')
   const balance = Number(bill.total) - Number(bill.amount_paid)
   const [amount, setAmount] = useState(String(balance))
   const [method, setMethod] = useState<PaymentMethod>('CASH')
@@ -32,7 +38,7 @@ function BillForm({ bill, mode, onClose }: { bill: BillWithLines; mode: 'pay' | 
   const [key, setKey] = useState(() => crypto.randomUUID())
   const amt = Number(amount)
   const valid = Number.isFinite(amt) && amt > 0 && amt <= balance
-  const err = pay.error ?? voidIt.error
+  const err = pay.error ?? voidIt.error ?? reopen.error ?? edit.error
 
   return (
     <OpensHere>
@@ -68,11 +74,39 @@ function BillForm({ bill, mode, onClose }: { bill: BillWithLines; mode: 'pay' | 
               voidIt.mutate({ id: bill.id, reason: reason.trim() }, { onSuccess: onClose })
             }}
           >
-            <p className="text-sm">Void this bill? A membership started by it is cancelled. This cannot be undone.</p>
+            <p className="text-sm">Void this bill? A membership started by it is cancelled. The bill keeps its number, and you can reopen it later.</p>
             <input aria-label="Reason" placeholder="Reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} className={field} />
             <div className={buttonRow}>
               <button type="submit" disabled={voidIt.isPending} className={`${btn} bg-[var(--danger)] text-black`}>{voidIt.isPending ? <><Spinner />Voiding…</> : 'Void bill'}</button>
               <button type="button" onClick={onClose} className={`${btn} border`}>Keep it</button>
+            </div>
+          </form>
+        )}
+        {mode === 'reopen' && (
+          <div className="flex flex-col gap-2">
+            <p className="text-sm">Reopen this bill? It goes back to due, and a membership the void cancelled comes back.</p>
+            <div className={buttonRow}>
+              <button type="button" disabled={reopen.isPending} onClick={() => reopen.mutate(bill.id, { onSuccess: onClose })} className={`${btn} bg-accent text-accent-foreground`}>{reopen.isPending ? <><Spinner />Reopening…</> : 'Reopen bill'}</button>
+              <button type="button" onClick={onClose} className={`${btn} border`}>Back</button>
+            </div>
+          </div>
+        )}
+        {mode === 'edit' && (
+          <form
+            className="flex flex-col gap-2"
+            onSubmit={(e) => { e.preventDefault(); edit.mutate({ id: bill.id, dueOn, notes: notes.trim() }, { onSuccess: onClose }) }}
+          >
+            <label className="flex flex-col gap-2 text-sm text-muted-foreground">
+              Pay by
+              <DateInput value={dueOn} min={bill.issued_on} onChange={(e) => setDueOn(e.target.value)} className={`${field} text-foreground`} />
+            </label>
+            <label className="flex flex-col gap-2 text-sm text-muted-foreground">
+              Note
+              <input value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} placeholder="Optional" className={`${field} text-foreground`} />
+            </label>
+            <div className={buttonRow}>
+              <button type="submit" disabled={!dueOn || edit.isPending} className={`${btn} bg-accent text-accent-foreground`}>{edit.isPending ? <><Spinner />Saving…</> : 'Save changes'}</button>
+              <button type="button" onClick={onClose} className={`${btn} border`}>Back</button>
             </div>
           </form>
         )}
@@ -84,7 +118,7 @@ function BillForm({ bill, mode, onClose }: { bill: BillWithLines; mode: 'pay' | 
 
 function BillRow({ b, owner, printBase }: { b: BillWithLines; owner: boolean; printBase: string }) {
   const navigate = useNavigate()
-  const [mode, setMode] = useState<'pay' | 'void' | null>(null)
+  const [mode, setMode] = useState<BillMode | null>(null)
   const balance = Number(b.total) - Number(b.amount_paid)
   const kinds = [...new Set(b.invoice_lines.map((l) => KIND_LABEL[l.line_kind] ?? l.line_kind))].join(', ')
   const meta = [
