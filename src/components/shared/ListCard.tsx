@@ -159,12 +159,15 @@ export function ListItem({ avatar, who, action, target, date, ago, aside, unread
  * wraps, and ONE value on the right (the number the list is about, e.g. visit length or the sort metric).
  * Never a paragraph; details live on the item's own page.
  */
-export function CompactRow({ avatar, title, tag, meta, value, to, below, action, phone }: {
+export function CompactRow({ avatar, title, tag, meta, value, to, below, action, phone, onSelect, selected }: {
   avatar?: ReactNode; title: ReactNode; tag?: ReactNode; meta?: ReactNode; value?: ReactNode; to?: string; below?: ReactNode
   /** On a row that is a person: their number, for the call and WhatsApp icons at the row's right end. Pass null when there is none. */
   phone?: string | null
   /** One button for the row (Approve, Remind). It sits at the row's right end, outside the row link, never on a line of its own. */
   action?: ReactNode
+  /** The row can be picked (put a name in a preview). Pair it with `action` for any button, which sits outside the pick area. */
+  onSelect?: () => void
+  selected?: boolean
 }) {
   const body = (
     <div className="flex min-h-11 items-center gap-3">
@@ -184,11 +187,12 @@ export function CompactRow({ avatar, title, tag, meta, value, to, below, action,
       {to && !action && phone === undefined && <CaretRight size={18} weight="bold" aria-hidden="true" className="shrink-0 text-[var(--text-faint)]" />}
     </div>
   )
+  const pick = onSelect ? <button type="button" onClick={onSelect} aria-pressed={selected} className="block w-full rounded-md text-left">{body}</button> : null
   return (
-    <ListRow className="!py-3">
+    <ListRow className={`!py-3 ${selected ? 'rounded-xl bg-secondary px-3' : ''}`}>
       {action || phone !== undefined ? (
         <div className="flex items-center gap-3">
-          <div className="min-w-0 flex-1">{to ? <Link to={to} className="row-link block rounded-md">{body}</Link> : body}</div>
+          <div className="min-w-0 flex-1">{pick ?? (to ? <Link to={to} className="row-link block rounded-md">{body}</Link> : body)}</div>
           <div className="flex shrink-0 items-center gap-2">
             {action}
             {phone !== undefined && <ContactIcons phone={phone} name={typeof title === 'string' ? title : undefined} />}

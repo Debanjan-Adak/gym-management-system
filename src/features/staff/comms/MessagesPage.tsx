@@ -1,4 +1,4 @@
-import { Check, Checks, WhatsappLogo, X } from '@phosphor-icons/react'
+import { Check, Checks, WhatsappLogo } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Avatar, CompactRow, ListCard } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
@@ -32,10 +32,8 @@ export default function MessagesPage() {
   const [find, setFind] = useState('')
   // Who has had WhatsApp opened for this message, until the page is left.
   const [opened, setOpened] = useState<Set<string>>(new Set())
-  // Optional: one chosen member, so the message carries their name and goes to their number.
-  const [pick, setPick] = useState('')
+  // Optional: one chosen member from the list below. Their name goes into the preview and the send button goes to them.
   const [chosen, setChosen] = useState<DirectoryRow | null>(null)
-  const matches = pick.trim().length < 2 ? [] : (directory.data ?? []).filter((m) => m.member_class !== 'DELETED' && `${m.full_name ?? ''} ${m.phone ?? ''}`.toLowerCase().includes(pick.trim().toLowerCase())).slice(0, 5)
 
   const template = [...REMINDERS, ...WISHES].find((t) => t.id === id) ?? REMINDERS[0]
   const textFor = (m?: DirectoryRow) => template.text({ name: m?.full_name?.split(' ')[0] ?? '', end: endDate(m?.sub_end ?? null), gym })
@@ -47,30 +45,6 @@ export default function MessagesPage() {
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start">
         <section aria-label="Choose a message" className="flex flex-col gap-2 lg:col-start-1">
-          {chosen ? (
-            <div className="flex items-center gap-3 rounded-full border bg-card py-1.5 pl-2 pr-2">
-              <Avatar name={chosen.full_name} />
-              <span className="min-w-0 flex-1 truncate font-semibold">{chosen.full_name ?? chosen.phone}</span>
-              <button type="button" aria-label="Choose someone else" onClick={() => { setChosen(null); setPick('') }} className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-foreground/10"><X size={18} aria-hidden="true" /></button>
-            </div>
-          ) : (
-            <div className="relative">
-              <SearchField value={pick} onChange={setPick} label="Send to one member (optional): name or phone" />
-              {matches.length > 0 && (
-                <ul className="mt-1 flex flex-col gap-1 rounded-[var(--radius-lg)] border bg-card p-2">
-                  {matches.map((m) => (
-                    <li key={m.user_id}>
-                      <button type="button" onClick={() => { setChosen(m); setPick(''); setOpened(new Set()) }} className="flex min-h-11 w-full items-center gap-3 rounded-full px-2 text-left hover:bg-foreground/10">
-                        <Avatar name={m.full_name} />
-                        <span className="min-w-0 flex-1 truncate font-medium">{m.full_name ?? m.phone}</span>
-                        <span className="shrink-0 text-sm text-muted-foreground">{m.phone ?? 'No number'}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
           <SearchField value={find} onChange={setFind} label="Search occasions and reminders" />
           <ul className="flex max-h-60 flex-col gap-1 overflow-y-auto overscroll-contain rounded-[var(--radius-lg)] border bg-card p-2 lg:max-h-80">
             {found.length === 0 && <li className="px-3 py-3 text-sm text-muted-foreground">No message by that name</li>}
@@ -115,26 +89,32 @@ export default function MessagesPage() {
         <section aria-label="Send to a member" className="flex min-w-0 flex-col gap-3 lg:col-start-1">
         <QueryList query={directory} emptyTitle="No members yet" emptyHint="Members appear here once they have joined.">
           {(rows) => {
+            // Typing searches every member; with nothing typed, the list is who this message is for.
+            const typed = q.trim().toLowerCase()
             const people = rows.filter((m) => isFor(template.audience, m, today))
-            const shown = people.filter((m) => `${m.full_name ?? ''} ${m.phone ?? ''}`.toLowerCase().includes(q.trim().toLowerCase()))
+            const shown = typed ? rows.filter((m) => `${m.full_name ?? ''} ${m.phone ?? ''}`.toLowerCase().includes(typed)) : people
             return (
               <>
-                {people.length > 10 && <SearchField value={q} onChange={setQ} label="Search name or phone" />}
-                <ListCard title="Send to a member" empty={shown.length ? undefined : people.length ? 'No one matches' : 'No one needs this message now'}>
+                <SearchField value={q} onChange={setQ} label="Search a member by name or phone" />
+                <ListCard title="Send to a member" subtitle={chosen ? `${chosen.full_name ?? chosen.phone} is in the preview` : 'Pick a name to put it in the message'} empty={shown.length ? undefined : typed ? 'No one matches' : 'No one needs this message now'}>
                   {shown.map((m) => {
                     const done = opened.has(m.user_id)
+                    const on = chosen?.user_id === m.user_id
                     return (
                       <CompactRow
                         key={m.user_id}
                         avatar={<Avatar name={m.full_name} />}
                         title={m.full_name ?? m.phone}
-                        meta={template.audience === 'ending' ? `Ends ${endDate(m.sub_end)}` : template.audience === 'expired' && m.sub_end ? `Ended ${endDate(m.sub_end)}` : m.phone}
-                        value={!normalizeIndianPhone(m.phone) ? <span className="text-sm text-muted-foreground">No phone number</span> : (
+                        tag={on ? <Check size={16} weight="bold" aria-label="In the preview" /> : undefined}
+                        onSelect={() => setChosen(on ? null : m)}
+                        selected={on}
+                        meta={!typed && template.audience === 'ending' ? `Ends ${endDate(m.sub_end)}` : !typed && template.audience === 'expired' && m.sub_end ? `Ended ${endDate(m.sub_end)}` : m.phone}
+                        action={!normalizeIndianPhone(m.phone) ? <span className="text-sm text-muted-foreground">No phone number</span> : (
                           <a
                             href={waHref(m.phone, textFor(m)) ?? undefined}
                             target="_blank"
                             rel="noreferrer"
-                            onClick={() => setOpened((s) => new Set(s).add(m.user_id))}
+                            onClick={() => { setOpened((o) => new Set(o).add(m.user_id)) }}
                             aria-label={`${done ? 'Open again' : 'Send'} on WhatsApp to ${m.full_name ?? m.phone}`}
                             className={`inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold ${done ? 'border text-muted-foreground' : 'bg-accent text-accent-foreground'}`}
                           >
