@@ -179,10 +179,12 @@ export function CompactRow({ avatar, title, tag, meta, value, to, below, action,
           <p className="min-w-0 break-words font-bold leading-snug">{title}</p>
           {tag}
         </div>
-        {meta && <p className="mt-0.5 line-clamp-2 text-sm [overflow-wrap:anywhere] text-[var(--text-muted)]">{meta}</p>}
+        {meta && <p className={`mt-0.5 text-sm font-medium [overflow-wrap:anywhere] text-[var(--text-muted)] ${phone !== undefined ? 'line-clamp-3' : 'line-clamp-2'}`}>{meta}</p>}
+        {/* On phones the figure sits under the text, so the name and the two icons keep the width. */}
+        {phone !== undefined && value != null && <div className="mt-1 lg:hidden">{value}</div>}
       </div>
       {/* The value is its own column, centred against both lines. */}
-      {value != null && <div className="shrink-0 text-right">{value}</div>}
+      {value != null && <div className={`shrink-0 text-right ${phone !== undefined ? 'max-lg:hidden' : ''}`}>{value}</div>}
     </div>
   )
   return (
@@ -207,8 +209,11 @@ export const rowActionBtn = 'inline-flex h-10 items-center gap-2 whitespace-nowr
 export const rowActionPrimary = 'inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground transition-colors duration-200 hover:bg-foreground hover:text-background disabled:opacity-50 disabled:hover:bg-accent disabled:hover:text-accent-foreground'
 
 /** A small tag next to a row's name ("Inside", "Auto-closed", "Rejected"). One style everywhere. */
-export function RowTag({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'good' | 'warn' }) {
-  const t = tone === 'good' ? 'bg-[var(--success)] text-black' : tone === 'warn' ? 'bg-tile-sand text-tile-sand-fg' : 'bg-secondary text-muted-foreground'
+/** One colour per state, the same on every screen: green = active / in / paid, yellow = expiring soon / waiting,
+ *  red = expired / blocked / failed, blue = frozen / scheduled, grey = anything else. `warn` is the yellow one. */
+export type Tone = 'neutral' | 'good' | 'warn' | 'bad' | 'info'
+export function RowTag({ children, tone = 'neutral' }: { children: ReactNode; tone?: Tone }) {
+  const t = tone === 'good' ? 'bg-[var(--success)] text-black' : tone === 'warn' ? 'bg-[var(--occ-mid-bg)] text-black' : tone === 'bad' ? 'bg-[var(--occ-full-bg)] text-black' : tone === 'info' ? 'bg-[var(--info)] text-black' : 'bg-secondary text-muted-foreground'
   return <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold leading-4 ${t}`}>{children}</span>
 }
 

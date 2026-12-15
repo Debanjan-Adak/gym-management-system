@@ -84,7 +84,7 @@ export function TrainerClients() {
                 avatar={<Avatar name={c.full_name ?? c.email} />}
                 title={c.full_name ?? c.email ?? 'Client'}
                 phone={c.phone ?? null}
-                tag={!c.sub_status ? <RowTag>No plan</RowTag> : c.sub_status === 'ACTIVE' ? undefined : <RowTag tone={c.sub_status === 'EXPIRED' ? 'warn' : 'neutral'}>{SUB[c.sub_status] ?? c.sub_status}</RowTag>}
+                tag={!c.sub_status ? <RowTag>No plan</RowTag> : c.sub_status === 'ACTIVE' ? undefined : <RowTag tone={c.sub_status === 'EXPIRED' ? 'bad' : c.sub_status === 'FROZEN' ? 'info' : 'neutral'}>{SUB[c.sub_status] ?? c.sub_status}</RowTag>}
                 meta={`${c.last_visit ? `Seen ${shortAgo(c.last_visit)}` : 'Not seen yet'} · since ${shortDate(c.started_on)}`}
               />
             ))}

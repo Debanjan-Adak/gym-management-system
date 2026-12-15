@@ -11,7 +11,7 @@ export const TILE = 'tile flex flex-col rounded-[var(--radius-lg)] border bg-car
 // Text inside tiles has fixed sizes (not the app-wide text-sm/text-xs, which were raised): a tile never reflows.
 export const TILE_LABEL = 'flex min-h-6 min-w-0 items-center text-[0.8125rem] font-extrabold leading-tight lg:text-[1rem]'
 // Wraps to a second line rather than being cut; TileFoot keeps room for two.
-export const TILE_NOTE = 'line-clamp-2 leading-5 text-[0.875rem] text-[var(--text-muted)]'
+export const TILE_NOTE = 'line-clamp-2 leading-5 text-[0.9375rem] font-semibold text-[var(--text-muted)]'
 /** Add to any tile while its data loads: the whole tile becomes one placeholder. */
 export const TILE_LOADING = 'skeleton tile-loading'
 /** Tile colours: the member home's shades only, each with one job, used the same way on every page.

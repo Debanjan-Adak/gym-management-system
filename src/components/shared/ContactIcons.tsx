@@ -1,7 +1,7 @@
 import { Phone, WhatsappLogo } from '@phosphor-icons/react'
 import { telHref, waHref } from '@/lib/contact'
 
-const round = 'grid size-11 shrink-0 place-items-center rounded-full border transition-colors duration-200'
+const round = 'grid size-10 shrink-0 lg:size-11 place-items-center rounded-full border transition-colors duration-200'
 
 /** Call and WhatsApp as two round icon buttons, the same on every row that is a person. They open the phone's own apps;
  *  without a saved number they show greyed out so the rows still line up. */

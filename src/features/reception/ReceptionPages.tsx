@@ -172,7 +172,7 @@ export function ReceptionMembersPage() {
                   tag={m.inside ? <RowTag tone="good">In gym</RowTag>
                     : !m.sub_status ? <RowTag>No plan</RowTag>
                     : m.sub_status === 'ACTIVE' ? undefined
-                    : <RowTag tone={m.sub_status === 'EXPIRED' ? 'warn' : 'neutral'}>{SUB[m.sub_status] ?? m.sub_status}</RowTag>}
+                    : <RowTag tone={m.sub_status === 'EXPIRED' ? 'bad' : m.sub_status === 'FROZEN' ? 'info' : 'neutral'}>{SUB[m.sub_status] ?? m.sub_status}</RowTag>}
                   meta={[idLabel(fingerIds.data?.get(m.user_id)), m.sub_plan && m.sub_end ? `${m.sub_plan} · ends ${shortDate(m.sub_end)}` : (m.phone ?? m.email ?? '–')].filter(Boolean).join(' · ')}
                   value={sort === 'ending' && m.sub_end ? <span className={val}>{shortDate(m.sub_end)}</span> : undefined}
                 />
@@ -268,7 +268,7 @@ export function ReceptionPaymentsPage() {
               to={`/reception/members/${p.member_user_id}`}
               avatar={<Avatar name={p.name} />}
               title={p.name}
-              tag={p.status === 'SUCCESS' ? undefined : <RowTag tone={p.status === 'PENDING' ? 'neutral' : 'warn'}>{p.status === 'PENDING' ? 'Pending' : 'Failed'}</RowTag>}
+              tag={p.status === 'SUCCESS' ? undefined : <RowTag tone={p.status === 'PENDING' ? 'warn' : 'bad'}>{p.status === 'PENDING' ? 'Pending' : 'Failed'}</RowTag>}
               meta={`${shortDate(p.paid_at ?? p.created_at)} · ${methodLabel(p.payment_method)}`}
               value={<Amount value={formatINR(Number(p.amount))} />}
             />

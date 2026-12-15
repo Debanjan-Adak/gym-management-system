@@ -142,7 +142,7 @@ export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: Re
         <h1 className="mt-3 max-w-full break-words px-10 text-2xl font-black leading-tight lg:text-4xl">{member.full_name ?? member.email ?? 'Member'}</h1>
         {member.full_name && member.email && <p className="mt-1 max-w-full text-sm text-muted-foreground [overflow-wrap:anywhere]">{member.email}</p>}
         <p className="mt-3 flex flex-wrap items-center justify-center gap-2">
-          <RowTag tone={member.member_class === 'ACTIVE' ? 'good' : member.member_class === 'EXPIRED' || member.member_class === 'BLOCKED' ? 'warn' : 'neutral'}>{classLabel(member)}</RowTag>
+          <RowTag tone={member.sub_status === 'FROZEN' ? 'info' : member.member_class === 'ACTIVE' ? 'good' : member.member_class === 'EXPIRED' || member.member_class === 'BLOCKED' ? 'bad' : 'neutral'}>{classLabel(member)}</RowTag>
         </p>
       </div>
       <dl className="mt-5 grid w-full grid-cols-2 gap-x-4 gap-y-3 rounded-[var(--radius-lg)] border bg-card p-4 text-left text-sm sm:grid-cols-3 lg:grid-cols-5 lg:p-5">

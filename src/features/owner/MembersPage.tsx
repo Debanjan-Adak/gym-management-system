@@ -205,7 +205,9 @@ export default function MembersPage() {
                     avatar={<Avatar name={name} />}
                     title={name}
                     phone={m.phone ?? null}
-                    tag={inside.has(m.user_id) ? <RowTag tone="good">In gym</RowTag> : cls === 'Active' ? undefined : <RowTag tone={cls === 'Expired' || cls === 'Blocked' ? 'warn' : 'neutral'}>{cls}</RowTag>}
+                    tag={inside.has(m.user_id) ? <RowTag tone="good">In gym</RowTag>
+                      : cls === 'Active' ? (left !== null && left <= 7 ? <RowTag tone="warn">Expiring soon</RowTag> : <RowTag tone="good">Active</RowTag>)
+                      : <RowTag tone={cls === 'Expired' || cls === 'Blocked' ? 'bad' : cls === 'Frozen' ? 'info' : 'neutral'}>{cls}</RowTag>}
                     meta={[idLabel(fingerIds.data?.get(m.user_id)), m.sub_end ? `Ends ${shortDate(m.sub_end)}` : 'No plan', st?.last_visit ? `seen ${shortAgo(st.last_visit)}` : 'not seen yet'].filter(Boolean).join(' · ')}
                     action={wa ? (
                       <a href={wa} target="_blank" rel="noreferrer" aria-label={`Send ${name} a renewal reminder on WhatsApp`} className={rowActionBtn}>

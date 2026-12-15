@@ -332,7 +332,7 @@ function MembersAtRisk() {
                 avatar={<Avatar name={m.full_name} />}
                 title={m.full_name || 'Member'}
                 phone={m.phone || null}
-                tag={m.days_left <= 3 ? <RowTag tone="warn">Ends soon</RowTag> : undefined}
+                tag={<RowTag tone={m.days_left <= 3 ? 'bad' : 'warn'}>Expiring soon</RowTag>}
                 meta={`${m.plan_name} · ends ${new Date(`${m.end_date}T12:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })}`}
                 value={<Amount value={String(m.days_left)} suffix={m.days_left === 1 ? 'day' : 'days'} />}
               />
