@@ -211,6 +211,7 @@ export function ReceptionMorePage() {
       <h2 className="mb-2 text-lg font-extrabold">Money</h2>
       <ul className="mb-6 flex flex-col gap-[var(--tile-gap)]">
         <li><RowLink to="/reception/payments" label="Payments" Icon={CurrencyInr} tone="--group-money" /></li>
+        <li><RowLink to="/reception/bills" label="Bills" Icon={Receipt} tone="--group-money" /></li>
         <li><RowLink to="/reception/dues" label="Dues" Icon={ClockCountdown} tone="--group-money" /></li>
         <li><RowLink to="/reception/pay" label="My pay slip" Icon={Receipt} tone="--group-money" /></li>
       </ul>

@@ -297,6 +297,13 @@ function Waiting() {
 
   if (queue.isPending) return <ListSkeleton />
   if (queue.isError) return <p role="alert" className="text-sm">Couldn't load the list</p>
+  // People can be moved among those in the same state: waiting, or saved at the reader.
+  const rows = queue.data
+  const movable = (status: string) => status === 'QUEUED' || status === 'ENROLLED'
+  const group = (status: string) => rows.filter((r) => r.status === status)
+  const rank = (q: (typeof rows)[number]) => group(q.status).findIndex((r) => r.id === q.id) + 1
+  const groupSize = (q: (typeof rows)[number]) => group(q.status).length
+  const sameGroup = (id: string, q: (typeof rows)[number]) => movable(q.status) && rows.find((r) => r.id === id)?.status === q.status
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">Press REGISTER on the reader to take the next person. Drag a name, or use its menu, to move it up or down.</p>
@@ -331,17 +338,17 @@ function Waiting() {
           <ListRow key={q.id} className="!py-2">
             <div
               className={`flex items-center gap-3 rounded-lg ${overId === q.id && dragId !== q.id ? 'bg-secondary ring-2 ring-accent' : ''}`}
-              draggable={q.status === 'QUEUED'}
+              draggable={movable(q.status)}
               onDragStart={(e) => { setDragId(q.id); e.dataTransfer.effectAllowed = 'move' }}
               onDragEnd={() => { setDragId(null); setOverId(null) }}
-              onDragOver={(e) => { if (dragId && q.status === 'QUEUED') { e.preventDefault(); setOverId(q.id) } }}
+              onDragOver={(e) => { if (dragId && sameGroup(dragId, q)) { e.preventDefault(); setOverId(q.id) } }}
               onDrop={(e) => {
                 e.preventDefault()
-                if (dragId && dragId !== q.id && q.queue_position) move.mutate({ id: dragId, position: q.queue_position })
+                if (dragId && dragId !== q.id && sameGroup(dragId, q)) move.mutate({ id: dragId, position: rank(q) })
                 setDragId(null); setOverId(null)
               }}
             >
-              {q.status === 'QUEUED' && <DotsSixVertical size={20} className="shrink-0 cursor-grab text-muted-foreground max-sm:hidden" aria-hidden="true" />}
+              {movable(q.status) && <DotsSixVertical size={20} className="shrink-0 cursor-grab text-muted-foreground max-sm:hidden" aria-hidden="true" />}
               <span className="w-5 shrink-0 text-center text-sm font-semibold tabular-nums text-muted-foreground">{q.queue_position ?? i + 1}</span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{q.display_name}</p>
@@ -353,12 +360,12 @@ function Waiting() {
               <RowMenu label={`More for ${q.display_name}`} note={QUEUE_STATUS[q.status] ?? q.status}>
                 {(close) => (
                   <>
-                    {q.status === 'QUEUED' && q.queue_position && (
+                    {movable(q.status) && (
                       <>
-                        {q.queue_position > 1 && <MenuItem onClick={() => { close(); move.mutate({ id: q.id, position: 1 }) }}>Move to the top</MenuItem>}
-                        {q.queue_position > 1 && <MenuItem onClick={() => { close(); move.mutate({ id: q.id, position: q.queue_position! - 1 }) }}>Move up one</MenuItem>}
-                        {i < queue.data.length - 1 && queue.data[i + 1].status === 'QUEUED' && <MenuItem onClick={() => { close(); move.mutate({ id: q.id, position: q.queue_position! + 1 }) }}>Move down one</MenuItem>}
-                        {i < queue.data.length - 1 && queue.data[i + 1].status === 'QUEUED' && <MenuItem onClick={() => { close(); move.mutate({ id: q.id, position: 999 }) }}>Move to the bottom</MenuItem>}
+                        {rank(q) > 1 && <MenuItem onClick={() => { close(); move.mutate({ id: q.id, position: 1 }) }}>Move to the top</MenuItem>}
+                        {rank(q) > 1 && <MenuItem onClick={() => { close(); move.mutate({ id: q.id, position: rank(q) - 1 }) }}>Move up one</MenuItem>}
+                        {rank(q) < groupSize(q) && <MenuItem onClick={() => { close(); move.mutate({ id: q.id, position: rank(q) + 1 }) }}>Move down one</MenuItem>}
+                        {rank(q) < groupSize(q) && <MenuItem onClick={() => { close(); move.mutate({ id: q.id, position: 999 }) }}>Move to the bottom</MenuItem>}
                       </>
                     )}
                     <MenuItem danger disabled={cancel.isPending} onClick={() => { close(); if (window.confirm(`Take ${q.display_name} off the list?`)) cancel.mutate(q.id) }}>

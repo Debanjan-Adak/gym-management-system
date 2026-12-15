@@ -22,6 +22,7 @@ const tabs: Tab[] = [
 const railItems: NavItem[] = [
   ...tabs.slice(0, 4),
   { to: '/reception/payments', label: 'Payments', Icon: CurrencyInr },
+  { to: '/reception/bills', label: 'Bills', Icon: Receipt },
   { to: '/reception/dues', label: 'Dues', Icon: ClockCountdown },
 ]
 const railMore: NavItem[] = [
