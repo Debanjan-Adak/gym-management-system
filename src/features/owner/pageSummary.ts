@@ -26,7 +26,6 @@ const SUMMARY: Record<string, string> = {
   devices: 'Set up fingerprint readers and link fingerprints.',
   messages: 'Send a message to members.',
   templates: 'Save messages you send often.',
-  'chat-logs': 'Download chat records.',
   community: 'Post news and review posts.',
   settings: 'Set how many people the gym can hold.',
   'public-profile': 'What visitors see about your gym.',
@@ -36,6 +35,13 @@ const SUMMARY: Record<string, string> = {
   billing: 'What prints on your bills.',
   account: 'Change your password.',
   more: 'Every other page, grouped by job.',
+  notifications: 'Alerts sent to you.',
+  'plans/new': 'Create a membership plan and set its price.',
+  'plans/:id': 'Change this plan or its price.',
+  'services/new': 'Create a training plan or service.',
+  'services/:id': 'Change this plan or service.',
+  'equipment/new': 'Add a machine to your list.',
+  'equipment/:id/edit': 'Change this machine’s details.',
 }
 
 export function pageSummary(pathname: string) {
