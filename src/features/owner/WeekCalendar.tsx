@@ -11,10 +11,7 @@ import { addDays, clock12, DAY_LETTERS, DAY_NAMES, istParts, istStart, mondayOf,
 export type Visit = { id: string; check_in: string; check_out: string | null; status?: string }
 type View = 'day' | 'week' | 'month'
 
-const FIRST_HOUR = 5
-const LAST_HOUR = 23
-const HOUR_H = 40 // px per hour
-const hours = Array.from({ length: LAST_HOUR - FIRST_HOUR + 1 }, (_, i) => FIRST_HOUR + i)
+const HOUR_H = 18 // px per hour: the whole day is a small strip, not a page
 const label = (h: number) => `${h % 12 || 12}${h < 12 ? 'A' : 'P'}`
 const fmt = (d: string, o: Intl.DateTimeFormatOptions) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { ...o, timeZone: 'UTC' })
 const monthStart = (d: string) => `${d.slice(0, 7)}-01`
@@ -37,6 +34,12 @@ function TimeGrid({ days, visits, today, onPick }: { days: string[]; visits: Vis
     byDay.set(a.date, list)
   }
   const one = days.length === 1
+  // Only the hours they actually came, one either side; 6am to 10pm when there is nothing to show.
+  const hrs = visits.map((v) => Math.floor(istParts(v.check_in).minutes / 60))
+  const FIRST_HOUR = hrs.length ? Math.max(0, Math.min(...hrs) - 1) : 6
+  const LAST_HOUR = hrs.length ? Math.min(23, Math.max(...hrs, ...visits.map((v) => (v.check_out ? Math.floor(istParts(v.check_out).minutes / 60) : 0))) + 1) : 21
+  const hours = Array.from({ length: Math.max(LAST_HOUR - FIRST_HOUR + 1, 6) }, (_, i) => FIRST_HOUR + i)
+  const rowH = one ? HOUR_H + 6 : HOUR_H
   return (
     <div className="grid gap-x-px" style={{ gridTemplateColumns: `1.75rem repeat(${days.length}, minmax(0, 1fr))` }}>
       <div />
@@ -56,19 +59,19 @@ function TimeGrid({ days, visits, today, onPick }: { days: string[]; visits: Vis
           <div key={d} className="pb-2 text-center">{head}</div>
         )
       })}
-      <div className="relative" style={{ height: hours.length * HOUR_H }} aria-hidden="true">
+      <div className="relative" style={{ height: hours.length * rowH }} aria-hidden="true">
         {hours.map((h, i) => (
-          <span key={h} className="absolute right-1 -translate-y-1/2 text-xs font-semibold leading-none text-muted-foreground tabular-nums" style={{ top: i * HOUR_H }}>{label(h)}</span>
+          <span key={h} className="absolute right-1 -translate-y-1/2 text-xs font-semibold leading-none text-muted-foreground tabular-nums" style={{ top: i * rowH }}>{label(h)}</span>
         ))}
       </div>
       {days.map((d) => (
-        <div key={d} className="relative border-l border-dashed border-border" style={{ height: hours.length * HOUR_H }}>
+        <div key={d} className="relative border-l border-dashed border-border" style={{ height: hours.length * rowH }}>
           {hours.map((h, i) => (
-            <div key={h} className="absolute inset-x-0 border-t border-dashed border-border/60" style={{ top: i * HOUR_H }} />
+            <div key={h} className="absolute inset-x-0 border-t border-dashed border-border/60" style={{ top: i * rowH }} />
           ))}
           {(byDay.get(d) ?? []).map((b) => {
-            const top = ((Math.max(b.start, FIRST_HOUR * 60) - FIRST_HOUR * 60) / 60) * HOUR_H
-            const height = Math.max(((Math.min(b.end, (LAST_HOUR + 1) * 60) - Math.max(b.start, FIRST_HOUR * 60)) / 60) * HOUR_H, 8)
+            const top = ((Math.max(b.start, FIRST_HOUR * 60) - FIRST_HOUR * 60) / 60) * rowH
+            const height = Math.max(((Math.min(b.end, (hours[hours.length - 1] + 1) * 60) - Math.max(b.start, FIRST_HOUR * 60)) / 60) * rowH, 8)
             const text = height >= 34 && one ? `${clock12(b.start)} – ${b.open ? 'now' : clock12(b.end)}` : height >= 18 ? clock12(b.start).replace(' ', '').replace(':00', '') : null
             return (
               <div
@@ -102,7 +105,7 @@ function MonthGrid({ anchor, visits, today, onPick }: { anchor: string; visits: 
       <div className="mb-2 grid grid-cols-7 text-center text-xs font-semibold text-muted-foreground">
         {DAY_NAMES.map((n) => <span key={n}>{n}</span>)}
       </div>
-      <div className="grid grid-cols-7 gap-y-2">
+      <div className="grid grid-cols-7 gap-y-1">
         {Array.from({ length: lead }, (_, i) => <span key={`b${i}`} />)}
         {Array.from({ length: total }, (_, i) => {
           const d = addDays(first, i)
@@ -115,7 +118,7 @@ function MonthGrid({ anchor, visits, today, onPick }: { anchor: string; visits: 
               disabled={future}
               onClick={() => onPick(d)}
               aria-label={`${fmt(d, { day: 'numeric', month: 'long' })}${n ? `, ${n} ${n === 1 ? 'visit' : 'visits'}` : ', no visits'}`}
-              className={`mx-auto grid aspect-square w-full max-w-11 place-items-center rounded-full text-sm font-bold tabular-nums transition-colors duration-200 disabled:opacity-30 sm:text-base ${n ? 'bg-[var(--success)] text-black' : 'text-foreground hover:bg-foreground/10'} ${d === today ? 'ring-2 ring-foreground' : ''}`}
+              className={`mx-auto grid aspect-square w-full max-w-9 place-items-center rounded-full text-sm font-bold tabular-nums transition-colors duration-200 disabled:opacity-30 ${n ? 'bg-[var(--success)] text-black' : 'text-foreground hover:bg-foreground/10'} ${d === today ? 'ring-2 ring-foreground' : ''}`}
             >
               {i + 1}
             </button>
