@@ -1,5 +1,5 @@
 import {
-  AppleLogo, Barbell, Bell, CalendarCheck, ChartLineUp, ChatCircle, ChatCircleText, DotsThreeCircle, Gauge, House, IdentificationCard, PersonSimpleRun, UserCircle, UsersThree,
+  AppleLogo, Barbell, Bell, CalendarCheck, ChartLineUp, ChatCircle, ChatCircleText, DotsThreeCircle, House, IdentificationCard, PersonSimpleRun, UserCircle, UsersThree,
 } from '@phosphor-icons/react'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { BackButton } from '@/components/shared/BackButton'
@@ -31,9 +31,7 @@ const GYM_ONLY = ['/member/workouts', '/member/trainer', '/member/chat']
 // PC: the same destinations plus the ones the phone keeps behind "More", in a left rail.
 const railMore: NavItem[] = [
   { to: '/member/trainer', label: 'My trainer', Icon: PersonSimpleRun },
-  { to: '/member/nutrition', label: 'Nutrition', Icon: AppleLogo },
   { to: '/member/chat', label: 'Chat', Icon: ChatCircle },
-  { to: '/member/community', label: 'Community', Icon: UsersThree },
   { to: '/member/complaints', label: 'Complaints', Icon: ChatCircleText },
   { to: '/member/profile', label: 'Profile', Icon: UserCircle },
 ]
@@ -56,7 +54,8 @@ export default function MemberLayout() {
     { to: '/member/membership', label: 'Plan', Icon: IdentificationCard },
     { to: '/member/attendance', label: 'Attendance', Icon: CalendarCheck },
     yoga ? { to: '/member/progress', label: 'Progress', Icon: ChartLineUp } : { to: '/member/workouts', label: 'Workouts', Icon: Barbell },
-    { to: '/member/occupancy', label: 'Busy', Icon: Gauge },
+    { to: '/member/nutrition', label: 'Nutrition', Icon: AppleLogo },
+    { to: '/member/community', label: 'Community', Icon: UsersThree },
     { to: '/member/notifications', label: 'Notifications', Icon: Bell, badge: hasUnread },
   ]
 
