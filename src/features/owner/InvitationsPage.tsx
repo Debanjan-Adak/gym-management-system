@@ -6,7 +6,7 @@ import { FilterTabs } from '@/components/shared/FilterTabs'
 import { primaryBtn, SelectField } from '@/components/shared/Field'
 import { CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { AddAction, EmptyAdd } from '@/components/shared/ListToolbar'
-import { OpensHere } from '@/components/shared/OpensHere'
+import { Sheet } from '@/components/shared/Sheet'
 import { QueryList } from '@/components/shared/QueryState'
 import { appUrl } from '@/lib/app-url'
 import { shortDate, shortTime } from '@/lib/short'
@@ -55,30 +55,26 @@ export default function InvitationsPage() {
     <>
       <h1 className="mb-4 text-4xl font-black">Sign-ups</h1>
 
-      {adding && (
-      <OpensHere>
-      <form onSubmit={(e) => { e.preventDefault(); onCreate() }} className="mb-4 flex flex-col gap-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:flex-row lg:flex-wrap lg:items-end lg:gap-6 lg:p-5 [&>*]:min-w-0" noValidate>
-        {canInviteTrainer && (
-        <div className="flex flex-col gap-1.5">
-          <span className="text-sm text-muted-foreground">Joining as</span>
-          <FilterTabs label="Joining as" value={type} onChange={setType} tabs={[{ id: 'MEMBER', label: 'Member' }, { id: 'TRAINER', label: 'Trainer' }]} />
-        </div>
-        )}
-        <div className="lg:w-72">
+      <Sheet open={adding} onClose={() => setAdding(false)} title="New invitation" size="md">
+        <form onSubmit={(e) => { e.preventDefault(); onCreate() }} className="flex flex-col gap-5">
+          {canInviteTrainer && (
+            <div className="flex flex-col gap-1.5">
+              <span className="text-sm text-muted-foreground">Joining as</span>
+              <FilterTabs label="Joining as" value={type} onChange={setType} tabs={[{ id: 'MEMBER', label: 'Member' }, { id: 'TRAINER', label: 'Trainer' }]} />
+            </div>
+          )}
           <SelectField label="Link works for" value={minutes} onChange={(e) => setMinutes(e.target.value)}>
             {EXPIRY.map((e) => (
               <option key={e.v} value={e.v}>{e.l}</option>
             ))}
           </SelectField>
-        </div>
-        <div className="flex flex-col gap-3 lg:ml-auto lg:flex-row-reverse">
-          <button type="submit" disabled={create.isPending} className={`${primaryBtn} lg:px-8`}>{create.isPending ? <><Spinner />Creating…</> : 'Create link'}</button>
-          <button type="button" onClick={() => setAdding(false)} className="h-12 rounded-full border px-5 text-sm font-medium hover:bg-foreground/10 lg:px-8">Cancel</button>
-        </div>
-        {create.isError && <p role="alert" className="text-sm text-[var(--danger)] lg:basis-full">Couldn't create the invitation. Try again.</p>}
-      </form>
-      </OpensHere>
-      )}
+          {create.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't create the invitation. Try again.</p>}
+          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+            <button type="button" onClick={() => setAdding(false)} className="h-12 rounded-full border px-8 text-sm font-medium hover:bg-foreground/10">Cancel</button>
+            <button type="submit" disabled={create.isPending} className={`${primaryBtn} sm:px-8`}>{create.isPending ? <><Spinner />Creating…</> : 'Create link'}</button>
+          </div>
+        </form>
+      </Sheet>
 
       {link && (
         <section role="status" className="mb-4 rounded-[var(--radius-lg)] bg-tile-paper p-5 text-tile-paper-fg">
