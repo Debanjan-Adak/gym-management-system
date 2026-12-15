@@ -29,6 +29,7 @@ export function GuideOverlay() {
   useEffect(() => {
     if (!current) { setFound(null); return }
     const look = () => {
+      if (current.skipIf && firstVisible([current.skipIf])) return next()
       const target = document.querySelector(current.find) && firstVisible([current.find])
       if (target) return setFound({ el: target, rect: target.getBoundingClientRect(), final: true, text: current.text })
       const via = current.via && firstVisible(current.via.find)
@@ -38,7 +39,7 @@ export function GuideOverlay() {
     look()
     const id = window.setInterval(look, 150)
     return () => window.clearInterval(id)
-  }, [current])
+  }, [current, next])
 
   // Bring the control into view once when it first shows.
   const el = found?.el

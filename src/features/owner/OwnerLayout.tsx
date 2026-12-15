@@ -12,6 +12,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { APP_ICON, gymLogoUrl, useGymProfile } from '@/features/public/api'
 import { useNotifications } from '../member/api'
 import { MarkrChat } from './MarkrChat'
+import { GuideOverlay } from '@/features/member/guide/GuideOverlay'
 import { pageSummary } from './pageSummary'
 
 // Phones: bottom bar. A place has the same name here, on the PC rail and on More.
@@ -93,6 +94,7 @@ export default function OwnerLayout() {
       </div>
       <BottomTabs tabs={TABS} label="Owner" />
       <MarkrChat />
+      <GuideOverlay />
     </GestureShell>
   )
 }

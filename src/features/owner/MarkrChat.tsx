@@ -5,6 +5,8 @@ import { ThinkingPromptInput, type ThinkingStatus, type ThinkingStep } from '@/c
 import { makePdf, plainText } from '@/lib/pdf'
 import { shareOrDownload } from '@/lib/share'
 import { supabase } from '@/lib/supabase/client'
+import { useGuide } from '@/features/member/guide/store'
+import { asksHow, matchTask, OWNER_TASKS } from '@/features/member/guide/tasks'
 
 // markr. Intelligence for the owner: a floating button on every owner page opens a chat about the gym's own figures.
 // The markr-ai Edge Function reads the figures for the chosen period and streams the answer back. Not saved (for now):
@@ -130,7 +132,11 @@ export function MarkrChat() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status])
 
+  const startGuide = useGuide((g) => g.start)
   const ask = useCallback(async (text: string, p: Period = period) => {
+    // "How do I make a bill?": light up the buttons instead of sending it to the figures.
+    const task = asksHow(text) ? matchTask(text, OWNER_TASKS) : null
+    if (task) { setOpen(false); window.setTimeout(() => startGuide(task), 250); return }
     const label = PERIODS.find((x) => x.id === p)!.label.toLowerCase()
     abort.current?.abort()
     const ctrl = new AbortController()
@@ -233,6 +239,11 @@ export function MarkrChat() {
       )}
       {status === 'idle' && (
         <div className="flex flex-wrap gap-2">
+          <p className="w-full text-sm font-semibold">Show me how to</p>
+          {OWNER_TASKS.slice(0, 5).map((t) => (
+            <button key={t.id} type="button" onClick={() => { setOpen(false); window.setTimeout(() => startGuide(t), 250) }} className="min-h-11 rounded-full border border-accent px-3.5 text-sm font-medium hover:bg-foreground/10">{t.label}</button>
+          ))}
+          <p className="mt-1 w-full text-sm font-semibold">Ask about the gym</p>
           {SUGGESTIONS.map((q) => (
             <button key={q} type="button" onClick={() => void ask(q)} className="min-h-11 rounded-full bg-[var(--surface-2)] px-3.5 text-sm hover:bg-foreground/10">{q}</button>
           ))}
