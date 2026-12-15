@@ -169,16 +169,18 @@ export default function MembersPage() {
 
       {/* Wide screens: tabs and search on one line, then the filters on the left and the actions on the right. */}
       <div className="hidden lg:block">
-        <SearchBar count={count_} noun={['member', 'members']} filters={tabsEl}>
-          <SearchField value={q} onChange={setQ} label="Search name or phone" />
-        </SearchBar>
-        <div className="mb-4 flex items-center justify-between gap-4">
+        <div className="mb-3 flex items-center gap-3">
+          <div className="min-w-0 flex-1">{tabsEl}</div>
+          <SearchField value={q} onChange={setQ} label="Search name or phone" className="w-64 shrink-0" />
+          <p className="shrink-0 text-xs text-muted-foreground"><span className="font-semibold tabular-nums text-foreground">{count_}</span> {count_ === 1 ? 'member' : 'members'}</p>
+          <AddMemberButton to="/owner/invitations?add=1" label="Add a member or trainer" />
+        </div>
+        <div className="mb-4 flex items-center gap-4">
           <div className="flex flex-wrap gap-x-5">
             <Dropdown label="Period" value={period} options={[...PERIODS]} onChange={setPeriod} />
             <Dropdown label="Group" value={group} options={groupOptions} onChange={setGroup} />
             <Dropdown label="Visits" value={visits} options={[...VISITS]} onChange={setVisits}>{visits === 'any' ? 'Any visits' : undefined}</Dropdown>
           </div>
-          {actions}
         </div>
       </div>
       <div className="lg:hidden">
