@@ -48,7 +48,7 @@ export function Pager({ page, pages, total, size, onPage }: { page: number; page
 }
 
 export function ListCard({ children, empty, title, subtitle, actions, tabs, className = '', pageSize }: {
-  children: ReactNode; empty?: string; title?: string; subtitle?: ReactNode; actions?: ReactNode; tabs?: ReactNode; className?: string
+  children: ReactNode; empty?: string; title?: ReactNode; subtitle?: ReactNode; actions?: ReactNode; tabs?: ReactNode; className?: string
   /** Rows per page (default 10); 0 shows every row. */
   pageSize?: number
 }) {
