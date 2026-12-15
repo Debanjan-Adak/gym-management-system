@@ -39,6 +39,8 @@ export function matchTask(input: string, tasks: GuideTask[]) {
 // of the next step is already on screen (for example, already on the Bills page).
 const OMORE = { find: ['a[href="/owner/more"]', 'button[aria-label="More"]'], text: 'Tap More. What you are looking for is inside.' }
 const opage = (to: string, text: string, o: { more?: boolean; skipIf?: string } = {}): GuideStep => ({ find: `a[href="${to}"]`, text, via: o.more ? OMORE : undefined, skipIf: o.skipIf })
+const MEMBER_LINK = 'main a[href^="/owner/members/"]:not([href$="/deleted"]):not([href$="/list"])'
+const memberStep: GuideStep = { find: MEMBER_LINK, text: 'Tap the member.' }
 const button = (label: string, text: string): GuideStep => ({ find: `button[aria-label="${label}"], a[aria-label="${label}"]`, text })
 
 export const OWNER_TASKS: GuideTask[] = [
@@ -62,6 +64,23 @@ export const OWNER_TASKS: GuideTask[] = [
   { id: 'community', label: 'Post news to members', words: ['community', 'post', 'news', 'announcement', 'announce', 'notice'], steps: [opage('/owner/community', 'Tap Community.', { more: true })], done: 'Write a post. Members see it in their app.' },
   { id: 'public-profile', label: 'Edit what visitors see about the gym', words: ['public profile', 'website', 'about the gym', 'photos of gym', 'visitors', 'logo', 'gym name'], steps: [opage('/owner/public-profile', 'Tap Public profile.', { more: true })], done: 'The gym name, logo and details visitors see are here.' },
   { id: 'password', label: 'Change my password', words: ['password', 'account', 'login', 'log in', 'sign in'], steps: [opage('/owner/account', 'Tap Account and password.', { more: true })], done: 'Type the new password and save.' },
+  // ---- Things done on one member's page: tap Members, tap the person, then the guide says where on their page.
+  { id: 'freeze', label: 'Freeze a membership', words: ['freeze', 'frozen', 'pause', 'hold membership', 'on hold', 'travelling', 'traveling', 'unfreeze', 'resume'], steps: [opage('/owner/members', 'Tap Members.', { skipIf: MEMBER_LINK }), memberStep], done: 'Under Memberships, tap the three dots beside their plan, then Freeze. To end a freeze early, the same menu says Resume now.' },
+  { id: 'cancel-membership', label: 'Cancel a membership', words: ['cancel membership', 'cancel plan', 'stop membership', 'end membership', 'terminate', 'refund'], steps: [opage('/owner/members', 'Tap Members.', { skipIf: MEMBER_LINK }), memberStep], done: 'Under Memberships, tap the three dots beside the plan, then Cancel membership.' },
+  { id: 'edit-member', label: 'Edit a member\'s details', words: ['edit member', 'edit details', 'change phone', 'change number', 'update member', 'correct name', 'birthday', 'member details', 'change email', 'change address'], steps: [opage('/owner/members', 'Tap Members.', { skipIf: MEMBER_LINK }), memberStep], done: 'Tap Edit details under their name, change what you need and save.' },
+  { id: 'welcome-card', label: 'Print or share a welcome card', words: ['welcome card', 'card', 'id card', 'joining card'], steps: [opage('/owner/members', 'Tap Members.', { skipIf: MEMBER_LINK }), memberStep], done: 'Tap Welcome card under their name.' },
+  { id: 'member-money', label: 'See what a member has paid', words: ['paid history', 'payment history', 'what has paid', 'member payments', 'receipts of'], steps: [opage('/owner/members', 'Tap Members.', { skipIf: MEMBER_LINK }), memberStep], done: 'Tap the Money tab on their page: their payments and bills are listed there.' },
+  { id: 'member-visits', label: 'See how often a member comes', words: ['how often', 'visits of', 'member visits', 'member attendance', 'stopped coming', 'last visit'], steps: [opage('/owner/members', 'Tap Members.', { skipIf: MEMBER_LINK }), memberStep], done: 'Tap the Visits tab on their page: a chart, their busy days and every visit.' },
+  { id: 'block-member', label: 'Block or delete a member', words: ['block', 'unblock', 'ban', 'delete member', 'remove member', 'suspend'], steps: [opage('/owner/members', 'Tap Members.', { skipIf: MEMBER_LINK }), memberStep], done: 'Tap the three dots at the top right of their page: Block or Delete member. You can restore a deleted member later.' },
+  { id: 'add-trainer', label: 'Add a trainer', words: ['add trainer', 'new trainer', 'hire trainer'], steps: [opage('/owner/trainers', 'Tap Team and pay, then Trainers.', { more: true, skipIf: 'a[aria-label="Add a trainer"]' }), { find: 'a[aria-label="Add a trainer"], button[aria-label="Add a trainer"]', text: 'Tap the add button.' }], done: 'Fill in their details and send the invite.' },
+  { id: 'receptionists', label: 'Add or manage a receptionist', words: ['receptionist', 'front desk staff', 'add receptionist'], steps: [opage('/owner/team', 'Tap Team and pay.', { more: true, skipIf: 'a[href="/owner/receptionists"]' }), opage('/owner/receptionists', 'Tap Receptionists.')], done: 'Receptionists are listed here.' },
+  { id: 'pay-staff', label: 'Pay staff', words: ['pay staff', 'salary', 'pay slip', 'payslip', 'wages', 'pay trainer', 'pay receptionist'], steps: [opage('/owner/team', 'Tap Team and pay.', { more: true }), { find: 'main a[href^="/owner/team/"]', text: 'Tap the person.' }], done: 'Their pay, advances and pay slips are on this page.' },
+  { id: 'reply-complaint', label: 'Reply to a complaint', words: ['reply complaint', 'resolve complaint', 'close complaint', 'answer complaint', 'respond'], steps: [opage('/owner/complaints', 'Tap Complaints.', { skipIf: 'main a[href^="/owner/complaints/"]' }), { find: 'main a[href^="/owner/complaints/"]', text: 'Tap a complaint.' }], done: 'Write your reply and mark it resolved when it is dealt with.' },
+  { id: 'add-reader', label: 'Add a fingerprint reader', words: ['add reader', 'new reader', 'device', 'devices', 'machine offline', 'reader offline'], steps: [opage('/owner/attendance', 'Tap Attendance.', { more: true, skipIf: 'a[href="/owner/devices"]' }), opage('/owner/devices', 'Tap Fingerprint readers.')], done: 'Readers and whether they are online are listed here. Tap Add to connect a new one.' },
+  { id: 'download-report', label: 'Download a report', words: ['download report', 'export', 'csv', 'excel', 'spreadsheet', 'download', 'collections report'], steps: [opage('/owner/payments', 'Tap Money.', { skipIf: 'a[href="/owner/reports"]' }), opage('/owner/reports', 'Tap Reports.')], done: 'Pick the report and tap the download icon. It opens in Excel.' },
+  { id: 'busy-hours', label: 'See the busiest hours', words: ['busy hours', 'peak hours', 'rush hour', 'crowd', 'crowded', 'when busy', 'capacity'], steps: [opage('/owner/dashboard', 'Tap Overview.', { skipIf: 'button[aria-label^="Busy hours"], a[aria-label^="Busy hours"]' })], done: 'Busy hours and who is in the gym right now, as a count, are on the Overview.' },
+  { id: 'notifications', label: 'Read my notifications', words: ['notification', 'notifications', 'bell', 'alerts'], steps: [opage('/owner/notifications', 'Tap the bell.')], done: 'Alerts for the gym are here.' },
+  { id: 'chat-logs', label: 'Read chat records', words: ['chat log', 'chat logs', 'chat records', 'conversation records', 'member chats'], steps: [opage('/owner/chat-logs', 'Tap Chat records.', { more: true })], done: 'Chats between members and trainers are recorded here.' },
   { id: 'attendance', label: 'See who came today', words: ['attendance', 'visit', 'came', 'check in', 'checkin', 'fingerprint'], steps: [opage('/owner/attendance', 'Tap Attendance.', { more: true })], done: 'Visits are listed by day.' },
   { id: 'plans', label: 'Change plans and prices', words: ['plan', 'price', 'pricing', 'fee', 'package'], steps: [opage('/owner/plans', 'Tap Plans.', { more: true })], done: 'Open a plan to change it, or add a new one.' },
   { id: 'team', label: 'Manage staff and pay', words: ['staff', 'team', 'salary', 'trainer', 'receptionist', 'employee'], steps: [opage('/owner/team', 'Tap Team and pay.', { more: true })], done: 'Staff and their pay are here.' },
@@ -70,10 +89,11 @@ export const OWNER_TASKS: GuideTask[] = [
   { id: 'closures', label: 'Mark a holiday', words: ['holiday', 'closed', 'closure', 'off day'], steps: [opage('/owner/closures', 'Tap Holidays and closed days.', { more: true })], done: 'Add the day the gym is closed.' },
 ]
 
-/** "How do I…", "show me…", or a plain command ("add a member"): a request to be shown, not a question about the figures.
- *  "How many members came" is a question about the figures, so a bare "how" is not enough. */
+/** "How do I…", "show me…", "I want to…", or a plain command ("add a member"): a request to be shown, not a question about the
+ *  figures. "How many members came" is a question about the figures, so a bare "how" is not enough. */
+const HOW = /\b(how (do|can|to|should|would|will)|how i\b|where (do|can|is|are|to)|show me|guide me|take me|help me|teach me|walk me|i want to|i need to|i would like to|i'd like to|can i|can you|steps? to|way to|what do i do|kaise|kahan|kaha)\b/i
 export const asksHow = (input: string) =>
-  /\b(how (do|can|to|should|would)|where (do|can|is|are)|show me|guide me|take me|help me|teach me|walk me)\b/i.test(input) ||
-  /^\s*(please\s+)?(add|create|make|new|record|send|change|edit|find|mark|open|go to|cancel|void|post|invite|approve|register|download|reopen)\b/i.test(input)
-/** The part of asksHow that is certainly a how-to question (used to say "I can't guide that yet"). */
-export const isHowQuestion = (input: string) => /\b(how (do|can|to|should|would)|where (do|can)|show me how|guide me|walk me)\b/i.test(input)
+  HOW.test(input) ||
+  /^\s*(please\s+)?(add|create|make|new|record|send|change|edit|find|mark|open|go to|cancel|void|post|invite|approve|register|download|reopen|freeze|pay|print|check|see|view|update|delete|block)\b/i.test(input)
+/** The part of asksHow that is certainly a how-to question (used to offer the list when no guide matches). */
+export const isHowQuestion = (input: string) => HOW.test(input)

@@ -133,14 +133,17 @@ export function MarkrChat() {
   }, [status])
 
   const startGuide = useGuide((g) => g.start)
+  const [noMatch, setNoMatch] = useState(false)
   const ask = useCallback(async (text: string, p: Period = period) => {
     // "How do I make a bill?": light up the buttons instead of sending it to the figures.
     const task = asksHow(text) ? matchTask(text, OWNER_TASKS) : null
+    setNoMatch(false)
     if (task) { setOpen(false); window.setTimeout(() => startGuide(task), 250); return }
     if (isHowQuestion(text)) {
       // A how-to I have no steps for: say so, instead of letting the figures answer it with nonsense.
       setError(null); setPrompt(text); setTables([]); setSteps([]); setStatus('done')
-      setAnswer(`I can't guide that yet. I can show you how to: ${OWNER_TASKS.map((t) => t.label.toLowerCase()).join(', ')}.`)
+      setAnswer("I don't have steps for that exact thing. Pick the closest one and I will light up where to tap.")
+      setNoMatch(true)
       return
     }
     const label = PERIODS.find((x) => x.id === p)!.label.toLowerCase()
@@ -241,6 +244,13 @@ export function MarkrChat() {
           <span className="min-w-0 flex-1">{error}</span>
           {lastQuestion.current && <button type="button" onClick={() => void ask(lastQuestion.current!)} className="min-h-11 shrink-0 rounded-full border px-3 font-semibold text-foreground hover:bg-foreground/10">Try again</button>}
         </p>
+      )}
+      {noMatch && status === 'done' && (
+        <div className="flex max-h-52 flex-wrap gap-2 overflow-y-auto">
+          {OWNER_TASKS.map((t) => (
+            <button key={t.id} type="button" onClick={() => { setOpen(false); window.setTimeout(() => startGuide(t), 250) }} className="min-h-11 rounded-full border border-accent px-3.5 text-sm font-medium hover:bg-foreground/10">{t.label}</button>
+          ))}
+        </div>
       )}
       {status === 'idle' && (
         <div className="flex flex-wrap gap-2">
