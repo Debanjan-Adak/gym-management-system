@@ -1,6 +1,5 @@
-import { useGymProfile } from '@/features/public/api'
+import { APP_ICON, gymLogoUrl, useGymProfile } from '@/features/public/api'
 import { formatINR } from '@/lib/format'
-import { mediaUrl } from '@/lib/media'
 import { MarkrWord } from '@/components/shared/MarkrBrand'
 import { shortDate } from '@/lib/short'
 import { todayIst } from '@/features/owner/ist'
@@ -30,7 +29,7 @@ export function BillPreview({ draft, memberName, memberPhone, renewing, bill }: 
   const snap = (bill?.billing_snapshot ?? null) as Snap | null
   const settings = bill ? { business_name: snap?.business_name, billing_address: snap?.billing_address, gstin: snap?.gstin, invoice_header: snap?.invoice_header, invoice_footer: snap?.invoice_footer } : live
   const profile = useGymProfile().data
-  const logo = mediaUrl(profile?.logo_path)
+  const logo = gymLogoUrl(profile) ?? APP_ICON
   const d = bill ? draftOf(bill) : draft ?? null
   memberName = bill ? snap?.member_name || 'Member' : memberName ?? ''
   memberPhone = bill ? snap?.member_phone ?? '' : memberPhone ?? ''

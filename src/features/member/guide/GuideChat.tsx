@@ -1,4 +1,4 @@
-import { Compass, PaperPlaneRight } from '@phosphor-icons/react'
+import { CaretRight, Compass, PaperPlaneRight } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Sheet } from '@/components/shared/Sheet'
 import { useYogaOnly } from '../api'
@@ -44,19 +44,31 @@ export function GuideChat() {
           <Compass size={28} weight="fill" aria-hidden="true" />
         </button>
       )}
-      <Sheet open={open} onClose={() => setOpen(false)} title="What do you want to do?">
-        <div className="flex flex-col gap-3">
+      <Sheet open={open} onClose={() => setOpen(false)} title="Guide me">
+        <div className="flex flex-col gap-5">
+          <div className="flex items-start gap-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
+              <Compass size={22} weight="fill" aria-hidden="true" />
+            </span>
+            <div className="rounded-2xl rounded-tl-md bg-secondary px-4 py-3">
+              <p className="font-semibold">What do you want to do?</p>
+              <p className="mt-0.5 text-sm text-muted-foreground">Pick one, or type it. I light up what to tap, one step at a time.</p>
+            </div>
+          </div>
           {lines.slice(-4).map((l, i) => (
-            <p key={i} className={`max-w-[85%] rounded-2xl px-4 py-2 text-sm ${l.from === 'me' ? 'self-end bg-accent text-accent-foreground' : 'self-start bg-secondary'}`}>{l.text}</p>
+            <p key={i} className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm ${l.from === 'me' ? 'self-end rounded-br-md bg-accent text-accent-foreground' : 'self-start rounded-bl-md bg-secondary'}`}>{l.text}</p>
           ))}
-          <ul className="flex flex-wrap gap-2">
+          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {tasks.map((t) => (
               <li key={t.id}>
-                <button type="button" onClick={() => run(t)} className="min-h-11 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10">{t.label}</button>
+                <button type="button" onClick={() => run(t)} className="flex min-h-12 w-full items-center justify-between gap-2 rounded-full border bg-card px-5 text-left text-sm font-medium transition-colors hover:bg-foreground/10">
+                  {t.label}
+                  <CaretRight size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+                </button>
               </li>
             ))}
           </ul>
-          <form onSubmit={send} className="flex items-center gap-2">
+          <form onSubmit={send} className="flex items-center gap-2 border-t pt-4">
             <input
               aria-label="Say what you want to do"
               value={text}

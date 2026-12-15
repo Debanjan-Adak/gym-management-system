@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
-import { ArrowCounterClockwise, CaretDown, CaretUp, CaretUpDown, CurrencyInr, DownloadSimple, PaperPlaneTilt, PencilSimple, Printer, Prohibit, UserCircle, WhatsappLogo } from '@phosphor-icons/react'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
+import { ArrowCounterClockwise, CaretDown, CaretUp, CaretUpDown, CurrencyInr, DownloadSimple, PaperPlaneTilt, PencilSimple, Printer, Prohibit, WhatsappLogo } from '@phosphor-icons/react'
 import {
   createColumnHelper, flexRender, getCoreRowModel, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, useReactTable,
   type SortingState,
@@ -91,7 +91,6 @@ function BillWindow({ b, owner, base, onClose }: { b: Row; owner: boolean; base:
       {owner && b.status === 'DUE' && Number(b.amount_paid) === 0 && act('void', 'Void bill', <Prohibit size={22} aria-hidden="true" />, true)}
       {owner && b.status === 'VOID' && act('reopen', 'Reopen bill', <ArrowCounterClockwise size={22} aria-hidden="true" />)}
       <button type="button" title="Print" aria-label="Print" onClick={() => navigate(`${base}/invoices/${b.id}/print`)} className={iconBtn}><Printer size={22} aria-hidden="true" /></button>
-      <Link to={`${base}/members/${b.member_user_id}`} title="Open member" aria-label="Open member" className={iconBtn}><UserCircle size={22} aria-hidden="true" /></Link>
     </>
   )
   return (
