@@ -79,7 +79,7 @@ export function TrainerPanel({ memberId }: { memberId: string }) {
   return (
     <div className="mb-4 flex flex-col gap-3">
       {assigning && (
-        <OpensHere>
+        <OpensHere title="Assign a trainer" onClose={() => setAssigning(false)}>
           <form
             className="flex flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5"
             onSubmit={(e) => {

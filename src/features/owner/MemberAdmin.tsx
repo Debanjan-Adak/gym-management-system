@@ -52,7 +52,7 @@ export function MemberAdminPanel({ a }: { a: Admin }) {
       {deleted && <p className="mb-4 rounded-[var(--radius-lg)] border border-[var(--danger)] bg-card p-4 font-semibold">This member is deleted. They cannot log in.</p>}
       {blocked && <p className="mb-4 text-sm font-semibold text-[var(--danger)]">Blocked. This member cannot log in or enter.</p>}
       {step > 0 && !deleted && (
-        <OpensHere>
+        <OpensHere title="Delete member" onClose={() => setStep(0)}>
           <div className="mb-4 rounded-[var(--radius-lg)] border border-[var(--danger)] bg-card p-4">
             {step === 1 ? (
               <>

@@ -90,7 +90,7 @@ function SubRow({ sub, resumesOn }: { sub: Sub; resumesOn?: string }) {
           <>
             {sub.status === 'ACTIVE' && sub.plan_kind === 'GYM' && <YogaClasses sub={sub} />}
             {mode === 'freeze' && (
-              <OpensHere>
+              <OpensHere title="Freeze membership" onClose={() => setMode(null)}>
                 <form
                   className="flex flex-col gap-2"
                   onSubmit={(e) => {
@@ -112,7 +112,7 @@ function SubRow({ sub, resumesOn }: { sub: Sub; resumesOn?: string }) {
               </OpensHere>
             )}
             {mode === 'cancel' && (
-              <OpensHere>
+              <OpensHere title="Cancel membership" onClose={() => setMode(null)}>
                 <form
                   className="flex flex-col gap-2"
                   onSubmit={(e) => {
