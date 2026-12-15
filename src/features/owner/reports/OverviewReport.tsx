@@ -28,7 +28,7 @@ function Kpi({ label, value, loading, children }: { label: string; value: string
   return (
     <div aria-busy={loading || undefined} className={`${TILE} ${loading ? TILE_LOADING : ''} gap-2`}>
       <p className={TILE_LABEL}>{label}</p>
-      <p className="dot-num mt-auto whitespace-nowrap text-[2.75rem] lg:text-[3.5rem]"><DotText value={value} /></p>
+      <p className="dot-num mt-auto whitespace-nowrap text-[clamp(1.75rem,8vw,2.75rem)] lg:text-[clamp(2rem,3.2vw,3.5rem)]"><DotText value={value} /></p>
       {children}
     </div>
   )

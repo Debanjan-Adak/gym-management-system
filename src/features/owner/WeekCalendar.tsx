@@ -117,7 +117,7 @@ function MonthGrid({ anchor, visits, today, onPick }: { anchor: string; visits: 
               disabled={future}
               onClick={() => onPick(d)}
               aria-label={`${fmt(d, { day: 'numeric', month: 'long' })}${n ? `, ${n} ${n === 1 ? 'visit' : 'visits'}` : ', no visits'}`}
-              className={`mx-auto grid size-10 place-items-center rounded-full text-base font-bold tabular-nums transition-colors duration-200 disabled:opacity-30 sm:size-11 ${n ? 'bg-[var(--success)] text-black' : 'text-foreground hover:bg-foreground/10'} ${d === today ? 'ring-2 ring-foreground' : ''}`}
+              className={`mx-auto grid aspect-square w-full max-w-11 place-items-center rounded-full text-sm font-bold tabular-nums transition-colors duration-200 disabled:opacity-30 sm:text-base ${n ? 'bg-[var(--success)] text-black' : 'text-foreground hover:bg-foreground/10'} ${d === today ? 'ring-2 ring-foreground' : ''}`}
             >
               {i + 1}
             </button>
