@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
-import { CaretDown, CaretUp, CaretUpDown, DownloadSimple, Gear, PaperPlaneTilt, WhatsappLogo } from '@phosphor-icons/react'
+import { CaretDown, CaretUp, CaretUpDown, DownloadSimple, PaperPlaneTilt, WhatsappLogo } from '@phosphor-icons/react'
 import {
   createColumnHelper, flexRender, getCoreRowModel, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, useReactTable,
   type SortingState,
@@ -12,7 +12,6 @@ import { Pagination } from '@/components/shared/Pagination'
 import { QueryList } from '@/components/shared/QueryState'
 import { SearchBar, SearchField } from '@/components/shared/SearchField'
 import { Sheet } from '@/components/shared/Sheet'
-import { BillSettingsBody } from '@/features/owner/billing/BillingSettingsPage'
 import { formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
 import { downloadBill, sendBill, shareBill } from './bill-share'
@@ -95,8 +94,7 @@ function BillDetail({ b, owner, base }: { b: Row; owner: boolean; base: string }
   )
 }
 
-/** Every bill in one table, with one search box for anything about the bill or its member. A bill, a new bill and the bill
- *  settings each open in their own window on this page. Shared by owner and front desk. */
+/** Every bill in one table, with one search box for anything about the bill or its member. A bill and a new bill each open in their own window on this page. Shared by owner and front desk. */
 export default function BillsPage() {
   const base = useLocation().pathname.startsWith('/reception') ? '/reception' : '/owner'
   const owner = base === '/owner'
@@ -104,7 +102,6 @@ export default function BillsPage() {
   const directory = useMemberDirectory()
   const [params, setParams] = useSearchParams()
   const creating = params.get('new') === '1'
-  const settingsOpen = owner && params.get('settings') === '1'
   const openId = params.get('bill')
   const [status, setStatus] = useState<Status>('all')
   const [q, setQ] = useState('')
@@ -172,7 +169,7 @@ export default function BillsPage() {
   })
   const shown = table.getFilteredRowModel().rows.length
   const pageRows = table.getRowModel().rows.map((r) => r.original)
-  const openBill = (id: string) => setView({ bill: id, new: null, settings: null })
+  const openBill = (id: string) => setView({ bill: id, new: null })
 
   const cell = (b: Row, id: string): ReactNode => {
     switch (id) {
@@ -208,12 +205,7 @@ export default function BillsPage() {
             <p className="whitespace-nowrap text-xs text-muted-foreground">Left to collect</p>
             <p className="text-lg font-semibold tabular-nums">{formatINR(outstanding)}</p>
           </div>
-          {owner && (
-            <button type="button" aria-label="Bill settings" title="What prints on bills" onClick={() => setView({ settings: '1', new: null, bill: null })} className="grid size-11 place-items-center rounded-full border hover:bg-foreground/10">
-              <Gear size={20} aria-hidden="true" />
-            </button>
-          )}
-          <AddAction label="New bill" text="New bill" onClick={() => setView({ new: '1', bill: null, settings: null })} />
+          <AddAction label="New bill" text="New bill" onClick={() => setView({ new: '1', bill: null })} />
         </div>
       </div>
 
@@ -305,9 +297,6 @@ export default function BillsPage() {
       </Sheet>
       <Sheet open={!!open} onClose={() => setView({ bill: null })} title={open ? `Bill ${open.invoice_number}` : 'Bill'}>
         {open && <BillDetail key={open.id} b={open} owner={owner} base={base} />}
-      </Sheet>
-      <Sheet open={settingsOpen} onClose={() => setView({ settings: null })} title="Bill settings">
-        <BillSettingsBody />
       </Sheet>
     </>
   )

@@ -168,7 +168,6 @@ export const router = createBrowserRouter([
               { path: 'public-profile', lazy: async () => ({ Component: (await import('@/features/owner/PublicProfilePage')).default }) },
               { path: 'settings', lazy: async () => ({ Component: (await import('@/features/owner/SmallPages')).SettingsPage }) },
               { path: 'account', lazy: async () => ({ Component: (await import('@/features/owner/SmallPages')).AccountPage }) },
-              { path: 'billing', element: <Navigate to="/owner/bills?settings=1" replace /> },
               { path: 'services', lazy: async () => ({ Component: (await import('@/features/owner/billing/ServicePlansPage')).default }) },
               { path: 'services/new', lazy: async () => ({ Component: (await import('@/features/owner/billing/ServicePlanEditPage')).default }) },
               { path: 'services/:id', lazy: async () => ({ Component: (await import('@/features/owner/billing/ServicePlanEditPage')).default }) },
