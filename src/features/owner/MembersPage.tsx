@@ -202,7 +202,7 @@ export default function MembersPage() {
                   <CompactRow
                     key={m.user_id}
                     to={m.user_id}
-                    avatar={<Avatar name={name} />}
+                    avatar={<Avatar name={name} path={m.avatar_path} />}
                     title={name}
                     phone={m.phone ?? null}
                     tag={inside.has(m.user_id) ? <RowTag tone="good">In gym</RowTag>

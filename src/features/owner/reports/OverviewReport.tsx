@@ -26,9 +26,9 @@ function Delta({ now, before, unit = '%' }: { now: number; before: number | null
 
 function Kpi({ label, value, loading, children }: { label: string; value: string; loading: boolean; children: React.ReactNode }) {
   return (
-    <div aria-busy={loading || undefined} className={`${TILE} ${loading ? TILE_LOADING : ''} gap-2`}>
+    <div aria-busy={loading || undefined} className={`${TILE} ${loading ? TILE_LOADING : ''} !min-h-0 gap-1`}>
       <p className={TILE_LABEL}>{label}</p>
-      <p className="dot-num mt-auto whitespace-nowrap text-[clamp(1.75rem,8vw,2.75rem)] lg:text-[clamp(2rem,3.2vw,3.5rem)]"><DotText value={value} /></p>
+      <p className="dot-num whitespace-nowrap text-[clamp(1.75rem,8vw,2.75rem)] lg:text-[clamp(2rem,3.2vw,3.5rem)]"><DotText value={value} /></p>
       {children}
     </div>
   )

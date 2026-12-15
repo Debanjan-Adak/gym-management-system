@@ -1,4 +1,5 @@
 import { ArrowDownRight, ArrowUpRight, CaretLeft, CaretRight, User } from '@phosphor-icons/react'
+import { usePhotoUrl } from '@/features/staff/members-api'
 import { ContactIcons } from './ContactIcons'
 import { DotText } from './Figure'
 import { TILE_LABEL, TILE_LOADING } from './StatTile'
@@ -95,10 +96,11 @@ export function IconAction({ label, onClick, disabled, children }: { label: stri
 }
 
 /** A round profile icon (there are no profile photos yet), the same on every person row; or the icon passed in. */
-export function Avatar({ children, big }: { name?: string | null; children?: ReactNode; big?: boolean }) {
+export function Avatar({ children, big, path }: { name?: string | null; children?: ReactNode; big?: boolean; path?: string | null }) {
+  const photo = usePhotoUrl(path).data
   return (
     <span aria-hidden="true" className={`avatar grid shrink-0 place-items-center rounded-full bg-secondary text-foreground ${big ? 'size-24 lg:size-28' : 'size-11'}`}>
-      {children ?? <User size={big ? 56 : 24} weight="fill" />}
+      {children ?? (photo ? <img src={photo} alt="" className="size-full rounded-full object-cover" /> : <User size={big ? 56 : 24} weight="fill" />)}
     </span>
   )
 }
