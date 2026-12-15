@@ -28,7 +28,7 @@ export default function GroupsPage() {
       <h1 className="mb-4 text-4xl font-black">Groups</h1>
 
       {adding && (
-        <OpensHere>
+        <OpensHere title="New group" onClose={() => setAdding(false)}>
           <form
             className="mb-3 flex flex-wrap gap-2 rounded-[var(--radius-lg)] border bg-card p-4"
             onSubmit={(e) => {

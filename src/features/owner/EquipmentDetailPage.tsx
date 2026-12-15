@@ -140,7 +140,7 @@ function Costs({ equipmentId, costs }: { equipmentId: string; costs: Cost[] }) {
   return (
     <div className="flex flex-col gap-3">
       {adding && (
-        <OpensHere>
+        <OpensHere title="Add cost" onClose={() => setAdding(false)}>
           <div className="rounded-[var(--radius-lg)] border bg-card p-4">
             <CostForm2
               initial={{ kind: 'MAINTENANCE', amount: 0, date: todayStr(), note: '' }}

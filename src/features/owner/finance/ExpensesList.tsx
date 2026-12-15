@@ -146,7 +146,7 @@ export function ExpensesList({ range, label }: { range: Range; label: string }) 
   return (
     <>
       {adding && (
-        <OpensHere><div className="mb-3 rounded-[var(--radius-lg)] border bg-card px-4 lg:px-6">
+        <OpensHere title="Add expense" onClose={() => setAdding(false)}><div className="mb-3 rounded-[var(--radius-lg)] border bg-card px-4 lg:px-6">
           <ExpenseForm
             initial={{ category: '', amount: 0, date: range.to < today ? range.to : today, note: '' }}
             submitLabel="Add"

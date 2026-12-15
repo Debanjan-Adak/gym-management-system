@@ -1,10 +1,11 @@
 import { SearchField } from '@/components/shared/SearchField'
+import { OpensHere } from '@/components/shared/OpensHere'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase/client'
 import { CaretDown, DotsSixVertical } from '@phosphor-icons/react'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useSearchParams, useLocation } from 'react-router'
 import { z } from 'zod'
@@ -103,21 +104,6 @@ function serverMessage(error: unknown, fallback: string) {
   const message = (error as { message?: string } | null)?.message
   return message && !/permission|violates|syntax|function/i.test(message) ? message : fallback
 }
-
-/** Wraps a form that opens on "+ Add": scrolls it into view and puts the cursor in its first field, so it is obvious it opened. */
-function OpensHere({ children }: { children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    el.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-    // First field a person can see (custom selects keep a hidden native select for forms; skip it).
-    const fields = el.querySelectorAll<HTMLElement>('input, select, textarea, button[aria-haspopup]')
-    Array.from(fields).find((f) => f.getAttribute('aria-hidden') !== 'true' && f.tabIndex !== -1 && f.offsetParent !== null)?.focus({ preventScroll: true })
-  }, [])
-  return <div ref={ref} className="scroll-mt-24">{children}</div>
-}
-
 
 function Switch({ on, label, disabled, onChange }: { on: boolean; label: string; disabled?: boolean; onChange: (next: boolean) => void }) {
   return (
@@ -251,7 +237,7 @@ function Readers() {
   const on = live.filter((d) => d.status === 'ACTIVE').length
   return (
     <div className="flex flex-col gap-4">
-      {adding && <OpensHere><RegisterForm onDone={() => setAdding(false)} /></OpensHere>}
+      {adding && <OpensHere title="Add a reader" onClose={() => setAdding(false)}><RegisterForm onDone={() => setAdding(false)} /></OpensHere>}
       <ListCard
         title="Readers"
         subtitle={`${on} on · ${live.length - on} off`}
@@ -369,7 +355,7 @@ function Waiting() {
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">Press REGISTER on the reader to take the next person. Hold the grip to pick a name up and drop it where it should go, or use its menu.</p>
       {adding && (
-        <OpensHere>
+        <OpensHere title="Add to the queue" onClose={() => setAdding(false)}>
         <form
           className={`${formCard} flex flex-col gap-3`}
           onSubmit={(e) => {
@@ -508,7 +494,7 @@ function Linked() {
   return (
     <div className="flex flex-col gap-4">
       <SearchField value={q} onChange={setQ} label="Search name or ID" className="w-full lg:ml-auto lg:max-w-xs" />
-      {adding && <OpensHere><LinkForm onDone={() => setAdding(false)} /></OpensHere>}
+      {adding && <OpensHere title="Link a fingerprint" onClose={() => setAdding(false)}><LinkForm onDone={() => setAdding(false)} /></OpensHere>}
       <ListCard
         title="Linked fingerprints"
         subtitle={`${active.length} linked`}
