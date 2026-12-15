@@ -1,5 +1,5 @@
-import { useExpectedArrivals, useOccupancy } from '../member/api'
-import { StatTile, TONE } from '@/components/shared/StatTile'
+import { useExpectedArrivals } from '../member/api'
+import { StatStrip } from '@/components/shared/ListCard'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useGymSettings } from './api'
 
@@ -9,7 +9,6 @@ const hourFmt = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', hour12: true
 export function ForecastPanel() {
   const arrivals = useExpectedArrivals()
   const settings = useGymSettings()
-  const occupancy = useOccupancy()
   const capacity = settings.data?.max_capacity ?? null
 
   if (arrivals.isPending) return <SkeletonCard className="h-32 rounded-[var(--radius-lg)]" />
@@ -21,39 +20,48 @@ export function ForecastPanel() {
   const pct = (n: number) => (capacity ? Math.round((n / capacity) * 100) : null)
 
   return (
-    <div className="flex flex-col gap-4">
-      <StatTile
-        label="Planning to come today" value={String(total)} className={TONE.success}
-        note={`Inside now: ${occupancy.data?.current_occupancy ?? '–'}${capacity ? ` · Capacity ${capacity}` : ' · Capacity not set'}`}
-      />
-      <p className="text-sm">
-        {peak
-          ? `Busiest hour: ${hourFmt.format(new Date(peak.hour_start))} with ${peak.planned_count} planned${pct(peak.planned_count) !== null ? ` (about ${pct(peak.planned_count)}% of capacity)` : ''}.`
-          : 'Nobody has said they plan to come yet.'}
-      </p>
-
-      {rows.length > 0 && (
-        <ul className="flex flex-col gap-[var(--tile-gap)]" aria-label="Planned arrivals by hour">
-          {rows.map((r) => {
-            const p = pct(r.planned_count)
-            return (
-              <li key={r.hour_start} className="rounded-[var(--radius-lg)] border bg-card p-4">
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="font-semibold">{hourFmt.format(new Date(r.hour_start))}</span>
-                  <span className="text-sm">
-                    {r.planned_count} planned{p !== null ? ` · about ${p}% of capacity` : ''}
-                  </span>
-                </div>
-                {p !== null && (
-                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-secondary" role="presentation">
-                    <div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(100, p)}%` }} />
-                  </div>
-                )}
-              </li>
-            )
-          })}
-        </ul>
+    <>
+      {/* Figures at the top in one compact row, the hours as a table underneath. */}
+      <StatStrip uniform items={[
+        { label: 'Planning to come today', value: total },
+        { label: 'Busiest hour', value: peak ? hourFmt.format(new Date(peak.hour_start)) : '–' },
+        { label: 'Capacity', value: capacity ?? '–' },
+      ]} />
+      {rows.length === 0 ? (
+        <p className="rounded-[var(--radius-lg)] border bg-card py-8 text-center text-sm text-muted-foreground">Nobody has said they plan to come yet</p>
+      ) : (
+        <div className="overflow-x-auto rounded-[var(--radius-lg)] border bg-card">
+          <table className="w-full text-left text-[0.9375rem]">
+            <caption className="sr-only">Planned arrivals by hour</caption>
+            <thead className="bg-secondary text-[0.8125rem] text-muted-foreground">
+              <tr>
+                <th scope="col" className="py-3 pl-4 pr-3 font-semibold lg:pl-6">Hour</th>
+                <th scope="col" className="px-3 py-3 text-right font-semibold">Planned</th>
+                <th scope="col" className="py-3 pl-3 pr-4 font-semibold lg:pr-6">{capacity ? 'Of capacity' : ''}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => {
+                const p = pct(r.planned_count)
+                return (
+                  <tr key={r.hour_start} className="border-t border-dashed">
+                    <th scope="row" className="py-2.5 pl-4 pr-3 font-semibold lg:pl-6">{hourFmt.format(new Date(r.hour_start))}</th>
+                    <td className="px-3 py-2.5 text-right font-semibold tabular-nums">{r.planned_count}</td>
+                    <td className="w-1/2 py-2.5 pl-3 pr-4 lg:pr-6">
+                      {p !== null && (
+                        <span className="flex items-center gap-3">
+                          <span className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-secondary" role="presentation"><span className="block h-full rounded-full bg-[var(--success)]" style={{ width: `${Math.min(100, p)}%` }} /></span>
+                          <span className="w-10 text-right text-sm font-semibold tabular-nums">{p}%</span>
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
-    </div>
+    </>
   )
 }
