@@ -83,7 +83,7 @@ export function HealthFields({ questions, values, errors, onChange, idPrefix = '
                     aria-invalid={!!err}
                     aria-describedby={err ? errId : undefined}
                     onChange={(e) => onChange(q.key, e.target.value)}
-                    className="h-12 w-full rounded-md border border-[var(--border-strong)] bg-background pl-4 pr-20 text-base tabular-nums text-foreground transition-[border-color,background-color] duration-200 hover:bg-foreground/5 focus:border-foreground"
+                    className="h-12 w-full rounded-full border border-[var(--border-strong)] bg-background pl-4 pr-20 text-base tabular-nums text-foreground transition-[border-color,background-color] duration-200 hover:bg-foreground/5 focus:border-foreground"
                   />
                   <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-sm text-muted-foreground">{q.unit}</span>
                 </div>
@@ -121,7 +121,7 @@ export function HealthFields({ questions, values, errors, onChange, idPrefix = '
                     placeholder={q.placeholder}
                     value={str}
                     onChange={(e) => onChange(q.key, e.target.value)}
-                    className="h-12 rounded-md border border-[var(--border-strong)] bg-background px-4 text-base text-foreground placeholder:text-[var(--text-faint)] focus:border-foreground"
+                    className="h-12 rounded-full border border-[var(--border-strong)] bg-background px-5 text-base text-foreground placeholder:text-[var(--text-faint)] focus:border-foreground"
                   />
                 )}
                 <Err id={errId} text={err} />

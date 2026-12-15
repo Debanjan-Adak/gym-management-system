@@ -20,7 +20,7 @@ import { DateInput } from '@/components/shared/DateInput'
 
 const ISSUE_STATUS = { OPEN: 'Open', IN_PROGRESS: 'In progress', RESOLVED: 'Resolved', CLOSED: 'Closed' } as const
 type IssueStatus = keyof typeof ISSUE_STATUS
-const field = 'h-12 rounded-md border border-[var(--border-strong)] bg-background px-3 text-base'
+const field = 'h-12 rounded-full border border-[var(--border-strong)] bg-background px-5 text-base'
 
 type Issue = NonNullable<ReturnType<typeof useEquipmentDetail>['data']>['issues'][number]
 

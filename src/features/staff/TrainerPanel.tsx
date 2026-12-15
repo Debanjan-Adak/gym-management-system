@@ -46,7 +46,7 @@ function useRefresh() {
   return () => Promise.all([qc.invalidateQueries({ queryKey: ['staff'] }), qc.invalidateQueries({ queryKey: ['owner'] })])
 }
 
-const field = 'h-12 w-full rounded-md border border-[var(--border-strong)] bg-background px-4 text-base transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:bg-foreground/5 focus:border-foreground'
+const field = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-5 text-base transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:bg-foreground/5 focus:border-foreground'
 
 export function TrainerPanel({ memberId }: { memberId: string }) {
   const trainers = useStaffTrainers()

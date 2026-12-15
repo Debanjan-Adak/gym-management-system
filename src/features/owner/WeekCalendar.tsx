@@ -69,7 +69,7 @@ export function WeekCalendar({ weekStart, visits, onPrev, onNext, canNext }: {
                 <div
                   key={b.id}
                   title={`${clock12(b.start)} to ${b.open ? 'now' : clock12(b.end)}`}
-                  className={`absolute inset-x-0.5 overflow-hidden rounded-md px-0.5 text-xs font-medium leading-tight text-black ${b.open ? 'bg-[var(--success)]' : 'bg-accent'}`}
+                  className={`absolute inset-x-0.5 overflow-hidden rounded-sm px-0.5 text-xs font-medium leading-tight text-black ${b.open ? 'bg-[var(--success)]' : 'bg-accent'}`}
                   style={{ top, height }}
                 >
                   {height >= 16 ? clock12(b.start).replace(' ', '') : null}

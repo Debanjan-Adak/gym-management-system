@@ -79,7 +79,7 @@ export default function ComplaintDetailPage() {
           rows={3}
           maxLength={1000}
           aria-invalid={!!formState.errors.comment}
-          className="rounded-md border border-[var(--border-strong)] bg-background px-3 py-3 text-base"
+          className="rounded-full border border-[var(--border-strong)] bg-background px-5 py-3 text-base"
           {...register('comment')}
         />
         {formState.errors.comment && <p role="alert" className="text-sm text-[var(--danger)]">{formState.errors.comment.message}</p>}

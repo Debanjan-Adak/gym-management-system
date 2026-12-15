@@ -47,7 +47,7 @@ function FoodPicker({ value, onPick }: { value: Food | null; onPick: (f: Food | 
         onChange={(e) => { setText(e.target.value); setOpen(true); setActive(0); if (value) onPick(null) }}
         onKeyDown={onKey}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
-        className="h-12 rounded-md border border-[var(--border-strong)] bg-background px-4 text-base text-foreground placeholder:text-[var(--text-faint)] focus:border-foreground"
+        className="h-12 rounded-full border border-[var(--border-strong)] bg-background px-5 text-base text-foreground placeholder:text-[var(--text-faint)] focus:border-foreground"
       />
       {open && text.trim().length >= 2 && (
         <ul id={listId} role="listbox" className="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-[var(--radius-md)] border bg-card p-1 shadow-lg">
@@ -98,7 +98,7 @@ function AddFood({ day }: { day: string }) {
         <div className="flex flex-col gap-2">
           <label htmlFor="grams" className="text-sm text-muted-foreground">Grams</label>
           <input id="grams" inputMode="decimal" value={grams} onChange={(e) => setGrams(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submit()}
-            className="h-12 rounded-md border border-[var(--border-strong)] bg-background px-4 text-base tabular-nums text-foreground focus:border-foreground" />
+            className="h-12 rounded-full border border-[var(--border-strong)] bg-background px-5 text-base tabular-nums text-foreground focus:border-foreground" />
         </div>
         <button type="button" onClick={submit} disabled={!ok || addEntry.isPending} className={primaryBtn}>{addEntry.isPending ? <><Spinner />Adding…</> : 'Add'}</button>
       </div>

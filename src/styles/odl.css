@@ -176,7 +176,9 @@
   border: var(--ds-border-width-default) solid var(--ds-color-border-input); border-radius: var(--ds-radius-control); background: var(--ds-color-bg-field); color: var(--ds-color-text-primary);
   font: var(--ds-text-body-md); font-variant-numeric: tabular-nums;
   transition: border-color var(--ds-motion-duration-short) var(--ds-motion-easing-standard); }
-.odl-field textarea.odl-input { padding-block: 12px; }
+/* One-line fields are pills like every button and search box; a multi-line box takes the box corner. */
+.odl-field :is(input, button).odl-input { border-radius: var(--radius-pill); padding-inline: 1.25rem; }
+.odl-field textarea.odl-input { padding-block: 12px; border-radius: var(--radius-md); }
 .odl-field .odl-input::placeholder { color: var(--ds-color-text-tertiary); }
 .odl-field .odl-input:hover { border-color: var(--ds-color-border-strong); }
 .odl-field .odl-input:focus-visible { outline: var(--ds-focus-ring-width) solid var(--ds-color-border-focus); outline-offset: var(--ds-focus-ring-offset); border-color: var(--ds-color-border-focus); }

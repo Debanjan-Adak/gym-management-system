@@ -107,7 +107,7 @@ export default function RegistrationDetailPage() {
               ) : (
                 <div className="flex flex-col gap-2">
                   <label htmlFor="why" className="text-sm text-muted-foreground">Reason (the applicant is not told)</label>
-                  <input id="why" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} className="h-12 rounded-md border border-[var(--border-strong)] bg-background px-3 text-base" />
+                  <input id="why" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} className="h-12 rounded-full border border-[var(--border-strong)] bg-background px-5 text-base" />
                   <div className={buttonRow}>
                     <button type="button" disabled={decide.isPending || reason.trim().length < 3}
                       onClick={() => decide.mutate({ id: r.id, decision: 'REJECT', reason: reason.trim() }, { onSuccess: () => setRejecting(false) })}

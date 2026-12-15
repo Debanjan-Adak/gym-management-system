@@ -119,7 +119,7 @@ export function ScheduleSessionForm({ onClose }: { onClose?: () => void }) {
             step={900}
             value={time}
             onChange={(e) => setTime(e.target.value.slice(0, 5))}
-            className="h-12 w-40 rounded-md border border-[var(--border-strong)] bg-background px-4 text-base"
+            className="h-12 w-40 rounded-full border border-[var(--border-strong)] bg-background px-5 text-base"
           />
         )}
         <p className="text-sm font-semibold text-muted-foreground">How long?</p>

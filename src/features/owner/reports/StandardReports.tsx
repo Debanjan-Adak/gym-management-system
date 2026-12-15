@@ -16,7 +16,7 @@ import { ReportControls } from './ReportControls'
 
 const monthLong = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' })
 const METHOD: Record<string, string> = { CASH: 'Cash', UPI: 'UPI', CARD: 'Card', BANK_TRANSFER: 'Bank transfer', ONLINE_GATEWAY: 'Online', OTHER: 'Other' }
-const dateInput = 'h-12 rounded-md border border-[var(--border-strong)] bg-background px-3 text-base text-foreground'
+const dateInput = 'h-12 rounded-full border border-[var(--border-strong)] bg-background px-5 text-base text-foreground'
 
 /** One day: visits, money in, refunds, new memberships and expenses. Counts only. */
 export function DailyReport() {

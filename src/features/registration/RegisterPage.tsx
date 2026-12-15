@@ -237,7 +237,7 @@ export default function RegisterPage() {
           <Field label="Certificates and courses (optional)" placeholder="e.g. ACE Personal Trainer, First aid" error={formState.errors.qualifications?.message} {...register('qualifications')} />
           <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
             About you (optional)
-            <textarea rows={4} maxLength={600} className="rounded-md border border-[var(--border-strong)] bg-background p-3 text-base text-foreground" {...register('bio')} />
+            <textarea rows={4} maxLength={600} className="rounded-full border border-[var(--border-strong)] bg-background p-3 text-base text-foreground" {...register('bio')} />
           </label>
           {submit.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't submit. Check your details and try again.</p>}
           <button type="submit" disabled={submit.isPending} className={primaryBtn}>{submit.isPending ? <><Spinner />Sending…</> : 'Send application'}</button>
@@ -282,7 +282,7 @@ export default function RegisterPage() {
             <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
               Address
               <textarea rows={3} maxLength={300} autoComplete="street-address" aria-invalid={!!formState.errors.address}
-                className="rounded-md border border-[var(--border-strong)] bg-background p-3 text-base text-foreground" {...register('address')} />
+                className="rounded-full border border-[var(--border-strong)] bg-background p-3 text-base text-foreground" {...register('address')} />
               {formState.errors.address && <span role="alert" className="text-sm text-[var(--danger)]">{formState.errors.address.message}</span>}
             </label>
           </>

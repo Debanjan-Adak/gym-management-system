@@ -23,7 +23,7 @@ const PERIODS = [
   { value: '90', label: 'Last 90 days' },
   { value: '365', label: 'Last year' },
 ] as const
-const input = 'h-12 w-full rounded-md border border-[var(--border-strong)] bg-background px-3 text-base'
+const input = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-5 text-base'
 const btn = 'h-12 rounded-full px-5 text-sm font-semibold disabled:opacity-50 lg:w-fit'
 
 function MarginForm({ trainer }: { trainer: Trainer }) {
@@ -62,7 +62,7 @@ function FeeEditor({ linkId, fee, onDone }: { linkId: string; fee: number; onDon
       }}
     >
       <label className="sr-only" htmlFor={`f-${linkId}`}>Monthly fee in rupees</label>
-      <input id={`f-${linkId}`} inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className="h-10 w-24 rounded-md border border-[var(--border-strong)] bg-background px-2 text-base tabular-nums" />
+      <input id={`f-${linkId}`} inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className="h-10 w-24 rounded-full border border-[var(--border-strong)] bg-background px-5 text-base tabular-nums" />
       <button type="submit" disabled={!valid || n === fee || save.isPending} className="h-10 rounded-full border px-4 text-sm font-medium disabled:opacity-40">Save</button>
       <button type="button" onClick={onDone} className="h-10 rounded-full px-3 text-sm font-medium text-muted-foreground hover:bg-foreground/10">Cancel</button>
     </form>

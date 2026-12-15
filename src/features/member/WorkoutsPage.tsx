@@ -67,7 +67,7 @@ function Respond({ id }: { id: string }) {
             if (comment.trim().length >= 3) respond.mutate({ id, response: 'DISPUTED', comment: comment.trim() })
           }}
         >
-          <input aria-label="What was different" placeholder="What was different?" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={300} className="h-12 w-full rounded-md border border-[var(--border-strong)] bg-background px-4 text-base" />
+          <input aria-label="What was different" placeholder="What was different?" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={300} className="h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-5 text-base" />
           <div className={buttonRow}>
             <button type="submit" disabled={comment.trim().length < 3 || respond.isPending} className="h-10 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground disabled:opacity-50">Send</button>
             <button type="button" onClick={() => setDisputing(false)} className={btn}>Back</button>

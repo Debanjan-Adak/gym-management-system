@@ -79,7 +79,7 @@ export function TargetForm({ month, current }: { month: string; current: number 
       <div className="flex gap-2">
         <div className="relative min-w-0 flex-1">
           <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">₹</span>
-          <input id="target" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} placeholder="e.g. 200000" className="h-12 w-full rounded-md border border-[var(--border-strong)] bg-background pl-7 pr-3 text-base tabular-nums text-foreground placeholder:text-[var(--text-faint)]" />
+          <input id="target" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} placeholder="e.g. 200000" className="h-12 w-full rounded-full border border-[var(--border-strong)] bg-background pl-7 pr-3 text-base tabular-nums text-foreground placeholder:text-[var(--text-faint)]" />
         </div>
         {/* Save shows only once there is something new to save; no dimmed button sitting there. */}
         {valid && n !== current && (

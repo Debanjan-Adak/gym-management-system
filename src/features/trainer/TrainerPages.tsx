@@ -22,7 +22,7 @@ import { Select } from '@/components/shared/Select'
 import { ScheduleSessionForm } from './ScheduleSessionForm'
 import { Spinner } from '@/components/ui/spinner'
 
-const field = 'h-12 w-full rounded-md border border-[var(--border-strong)] bg-background px-4 text-base transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:bg-foreground/5 focus:border-foreground'
+const field = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-5 text-base transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:bg-foreground/5 focus:border-foreground'
 const small = 'h-10 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50'
 const SUB: Record<string, string> = { ACTIVE: 'Active', FROZEN: 'Frozen', SCHEDULED: 'Starts soon', EXPIRED: 'Expired' }
 const APPT: Record<string, string> = { SCHEDULED: 'Scheduled', COMPLETED: 'Done', CANCELLED: 'Cancelled', NO_SHOW: 'No show' }
@@ -210,7 +210,7 @@ export function NewWorkout() {
           </div>
         ))}
         <button type="button" onClick={() => setExercises((xs) => [...xs, blank()])} className={`${small} w-fit`}>Add exercise</button>
-        <textarea aria-label="Notes" placeholder="Notes for the client (optional)" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} className="rounded-md border border-[var(--border-strong)] bg-background px-4 py-3 text-base" />
+        <textarea aria-label="Notes" placeholder="Notes for the client (optional)" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} className="rounded-full border border-[var(--border-strong)] bg-background px-5 py-3 text-base" />
         {create.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn&apos;t save the workout. Try again.</p>}
         <div className={buttonRow}>
           <button type="submit" disabled={!valid || create.isPending} className="h-12 rounded-full border px-5 text-sm font-semibold disabled:opacity-50">Save draft</button>

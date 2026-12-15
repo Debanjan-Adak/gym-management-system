@@ -67,7 +67,7 @@
 
   /* Shape */
   --radius-sm: 4px;
-  --radius-md: 8px;
+  --radius-md: 16px; /* boxes inside a card; one step under the tiles */
   --radius-lg: 20px; /* bento tiles */
   --radius-pill: 9999px;
 

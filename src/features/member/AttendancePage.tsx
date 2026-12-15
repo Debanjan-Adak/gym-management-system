@@ -37,7 +37,7 @@ const visitDay = (iso: string) => {
   const r = relDay(iso)
   return r === 'today' ? 'Today' : r === 'yesterday' ? 'Yesterday' : `${new Date(iso).toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'Asia/Kolkata' })} ${shortDate(iso)}`
 }
-const dateInput = 'h-12 w-full rounded-md border border-[var(--border-strong)] bg-background px-3 text-base text-foreground hover:bg-foreground/5 focus:border-foreground'
+const dateInput = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-5 text-base text-foreground hover:bg-foreground/5 focus:border-foreground'
 
 export default function AttendancePage() {
   const [today] = useState(todayIST)

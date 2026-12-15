@@ -67,7 +67,7 @@ export function ManageComplaint({ id, status, visibility }: { id: string; status
           id="status"
           value={next}
           onChange={(e) => setNext(e.target.value as Status)}
-          className="h-12 min-w-44 flex-1 rounded-md border border-[var(--border-strong)] bg-background px-3 text-base"
+          className="h-12 min-w-44 flex-1 rounded-full border border-[var(--border-strong)] bg-background px-5 text-base"
         >
           {statuses.map((s) => (
             <option key={s} value={s}>{STATUS_LABEL[s]}</option>

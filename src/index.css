@@ -365,6 +365,9 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
   .sheet, .sheet-scrim { animation: none; }
 }
 
+/* One-line fields are pills; a multi-line box cannot be, so it takes the box corner. */
+textarea { border-radius: var(--radius-md); }
+
 /* Phones: form controls at 16px or more so iOS does not zoom on focus. */
 @media (max-width: 767px) {
   input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea {

@@ -5,7 +5,7 @@ import { mondayOf, todayIst } from '@/features/owner/ist'
 import { PARAMS, TAPE, useLogMeasurement, type Measurement, type MeasurementInput, type ParamKey } from './progress-api'
 import { Spinner } from '@/components/ui/spinner'
 
-const input = 'h-12 w-full rounded-md border border-[var(--border-strong)] bg-background px-4 text-base text-foreground transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] placeholder:text-[var(--text-faint)] hover:bg-foreground/5 focus:border-foreground disabled:opacity-50'
+const input = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-5 text-base text-foreground transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] placeholder:text-[var(--text-faint)] hover:bg-foreground/5 focus:border-foreground disabled:opacity-50'
 
 const empty = () => Object.fromEntries(PARAMS.map((p) => [p.key, ''])) as Record<ParamKey, string>
 

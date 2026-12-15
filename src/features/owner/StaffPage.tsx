@@ -457,7 +457,7 @@ function ShiftTab({ userId }: { userId: string }) {
   }
   // The habit-tracker card: the week as seven circles (tap to put a day on shift; closed days are dashed and
   // locked), then the times. One set of times for every day unless "Different times each day" is ticked.
-  const time = 'h-11 w-full min-w-0 rounded-xl border border-[var(--border-strong)] bg-background px-2.5 text-base tabular-nums'
+  const time = 'h-11 w-full min-w-0 rounded-full border border-[var(--border-strong)] bg-background px-4 text-base tabular-nums'
   const key = (d: DayForm) => `${d.start}|${d.end}|${d.hours}`
   const perDay = perDayPick ?? new Set(working.map(key)).size > 1
   const lead = working[0] ?? week[0]

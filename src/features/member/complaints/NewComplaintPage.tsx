@@ -17,7 +17,7 @@ const schema = z.object({
 })
 type Values = z.infer<typeof schema>
 
-const inputClass = 'rounded-md border border-[var(--border-strong)] bg-background px-3 text-base text-foreground'
+const inputClass = 'rounded-full border border-[var(--border-strong)] bg-background px-5 text-base text-foreground'
 
 export default function NewComplaintPage() {
   const navigate = useNavigate()
