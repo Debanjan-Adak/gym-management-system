@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Barbell, ChatCircleDots, ClipboardText, Fingerprint, Receipt, UserPlus, Wallet, Warning, WhatsappLogo, type Icon } from '@phosphor-icons/react'
+import { ArrowDown, ArrowUp, Barbell, ClipboardText, Fingerprint, UserPlus, Wallet, Warning, WhatsappLogo, type Icon } from '@phosphor-icons/react'
 import { MarkrTile } from './MarkrAnalysis'
 import { AddMemberButton } from '@/components/shared/AddMemberButton'
 import { Spark } from '@/components/shared/TileCharts'
@@ -297,17 +297,14 @@ function QuickTile({ to, label, icon: IconC, note, tone, loading }: { to: string
 }
 
 /** The jobs the owner opens most, as tiles like the rest of the Overview. */
-function QuickTools({ regs, complaints, loading }: { regs: number | null | undefined; complaints: number | null | undefined; loading: boolean }) {
+function QuickTools({ regs, loading }: { regs: number | null | undefined; loading: boolean }) {
   const r = regs ?? 0
-  const c = complaints ?? 0
   return (
-    <section aria-label="Quick tools" className="tile-grid mb-4 grid grid-cols-2 gap-[var(--tile-gap)] md:grid-cols-3 lg:grid-cols-6">
+    <section aria-label="Quick tools" className="tile-grid mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
       <QuickTile to="/owner/invitations?add=1" label="Add member" icon={UserPlus} note="Invite or sign up" tone={TONE.accent} />
       <QuickTile to="/owner/registrations" label="Registrations" icon={ClipboardText} note={r ? `${r} to review` : 'Nothing waiting'} tone={r ? TONE.sand : undefined} loading={loading} />
       <QuickTile to="/owner/attendance" label="Attendance" icon={Fingerprint} note="Visits and taps" tone={TONE.success} />
       <QuickTile to="/owner/payments" label="Payments" icon={Wallet} note="Record and verify" tone={TONE.paper} />
-      <QuickTile to="/owner/dues" label="Dues" icon={Receipt} note="Who owes what" />
-      <QuickTile to="/owner/complaints" label="Complaints" icon={ChatCircleDots} note={c ? `${c} open` : 'None open'} tone={c ? TONE.red : undefined} loading={loading} />
     </section>
   )
 }
@@ -368,7 +365,7 @@ export default function OwnerDashboardPage() {
         </div>
       )}
 
-      <QuickTools regs={o?.pendingRegs} complaints={o?.openComplaints} loading={overview.isPending} />
+      <QuickTools regs={o?.pendingRegs} loading={overview.isPending} />
 
       {/* The real grid renders at once; each tile shows its own skeleton until its data arrives, so nothing jumps. */}
       {(
