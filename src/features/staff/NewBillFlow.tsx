@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
+import { Eye } from '@phosphor-icons/react'
 import { Avatar, CompactRow, ListCard, RowTag, rowActionPrimary } from '@/components/shared/ListCard'
 import { SearchField } from '@/components/shared/SearchField'
 import { Sheet } from '@/components/shared/Sheet'
@@ -38,6 +40,7 @@ export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onCl
   const [picked, setPicked] = useState<Hit | null>(null)
   const [renewing, setRenewing] = useState(true)
   const [draft, setDraft] = useState<BillDraft | null>(null)
+  const [preview, setPreview] = useState(false)
   const hits = useMemberHits(q)
 
   const pick = (h: Hit) => { setPicked(h); setRenewing(!!h.sub_plan) }
@@ -77,8 +80,7 @@ export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onCl
           )}
         </>
       ) : (
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
-         <div className="flex flex-col gap-3">
+        <div className="flex max-w-3xl flex-col gap-3">
           <div className="flex items-center gap-3 rounded-[var(--radius-lg)] border bg-card p-4">
             <Avatar name={picked.full_name} />
             <div className="min-w-0 flex-1">
@@ -88,6 +90,7 @@ export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onCl
               </p>
             </div>
             {picked.sub_plan && <RowTag tone={STATUS_TONE[picked.sub_status] ?? 'neutral'}>{STATUS_LABEL[picked.sub_status] ?? picked.sub_status}</RowTag>}
+            <button type="button" onClick={() => setPreview(true)} aria-label="Preview the bill" className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10"><Eye size={18} weight="bold" aria-hidden="true" />Preview</button>
             {!memberId && <button type="button" onClick={() => setPicked(null)} className="shrink-0 text-sm font-medium underline-offset-4 hover:underline">Change</button>}
           </div>
 
@@ -110,21 +113,33 @@ export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onCl
             onSaveAndSend={async (id) => { await sendBill(await fetchBill(id)) }}
             onDraft={setDraft}
           />
-         </div>
-         <div className="lg:sticky lg:top-4">
-           <BillPreview draft={draft} memberName={picked.full_name} memberPhone={picked.phone} renewing={renewing} />
-         </div>
+          <Sheet open={preview} onClose={() => setPreview(false)} title="Bill preview" size="lg">
+            <BillPreview draft={draft} memberName={picked.full_name} memberPhone={picked.phone} renewing={renewing} />
+          </Sheet>
         </div>
       )}
     </div>
   )
 }
 
-/** New bill in its own window: from the Bills page (pick a member) or from a member's page (that member is chosen). */
-export function NewBillSheet({ open, onClose, owner, memberId }: { open: boolean; onClose: () => void; owner: boolean; memberId?: string }) {
+/** Where New bill lives: its own page under the Bills area of whoever is signed in. A member's page passes `member` so they are already chosen. */
+export function newBillPath(pathname: string, memberId?: string) {
+  const base = pathname.startsWith('/reception') ? '/reception' : '/owner'
+  return `${base}/bills/new${memberId ? `?member=${memberId}` : ''}`
+}
+
+/** New bill, a page of its own. The preview is the only thing that opens over it. */
+export default function NewBillPage() {
+  const { pathname } = useLocation()
+  const owner = !pathname.startsWith('/reception')
+  const [params] = useSearchParams()
+  const navigate = useNavigate()
+  const memberId = params.get('member') ?? undefined
+  const back = memberId ? `${owner ? '/owner' : '/reception'}/members/${memberId}` : `${owner ? '/owner' : '/reception'}/bills`
   return (
-    <Sheet open={open} onClose={onClose} title="New bill" size="xl">
-      <NewBillFlow owner={owner} onClose={onClose} memberId={memberId} />
-    </Sheet>
+    <>
+      <h1 className="mb-4 text-4xl font-black">New bill</h1>
+      <NewBillFlow owner={owner} onClose={() => navigate(back)} memberId={memberId} />
+    </>
   )
 }

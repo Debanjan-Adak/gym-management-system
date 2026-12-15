@@ -1,6 +1,6 @@
 import { ListSkeleton } from '@/components/shared/Skeleton'
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { Amount, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { AddAction } from '@/components/shared/ListToolbar'
 import { OpensHere } from '@/components/shared/OpensHere'
@@ -10,7 +10,7 @@ import { formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
 import { KIND_LABEL, METHODS, useMemberInvoices, useRecordInvoicePayment, useReopenInvoice, useUpdateInvoiceDetails, useVoidInvoice, type BillWithLines } from './billing-api'
 import { DateInput } from '@/components/shared/DateInput'
-import { NewBillSheet } from './NewBillFlow'
+import { newBillPath } from './NewBillFlow'
 import { sendBill } from './bill-share'
 import { actionError, type PaymentMethod } from './staff-api'
 import { buttonRow } from '@/components/shared/Field'
@@ -154,12 +154,12 @@ function BillRow({ b, owner, printBase }: { b: BillWithLines; owner: boolean; pr
 /** A member's bills, what they still owe, and the desk actions: new bill, record a (part) payment, print, void (owner). */
 export function InvoicesPanel({ memberId, owner = false, printBase }: { memberId: string; owner?: boolean; printBase: string }) {
   const bills = useMemberInvoices(memberId)
-  const [creating, setCreating] = useState(false)
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
   const owed = (bills.data ?? []).filter((b) => b.status === 'DUE').reduce((s, b) => s + Number(b.total) - Number(b.amount_paid), 0)
 
   return (
     <div className="mt-4 flex flex-col gap-3">
-      <NewBillSheet open={creating} onClose={() => setCreating(false)} owner={owner} memberId={memberId} />
       {bills.isPending ? (
         <ListSkeleton rows={2} />
       ) : bills.isError ? (
@@ -168,7 +168,7 @@ export function InvoicesPanel({ memberId, owner = false, printBase }: { memberId
         <ListCard
           title="Bills"
           subtitle={owed > 0 ? `${formatINR(owed)} left to pay` : undefined}
-          actions={!creating && <AddAction label="New bill" text="New bill" onClick={() => setCreating(true)} />}
+          actions={<AddAction label="New bill" text="New bill" onClick={() => navigate(newBillPath(pathname, memberId))} />}
           empty={bills.data.length === 0 ? 'No bills yet' : undefined}
         >
           {bills.data.map((b) => (

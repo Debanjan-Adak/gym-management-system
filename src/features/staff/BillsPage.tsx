@@ -20,7 +20,7 @@ import { downloadBill, sendBill, shareBill } from './bill-share'
 import { BillPreview } from './BillPreview'
 import { useAllInvoices, type BillWithLines } from './billing-api'
 import { BillForm, type BillMode } from './InvoicesPanel'
-import { NewBillSheet } from './NewBillFlow'
+import { newBillPath } from './NewBillFlow'
 import { classLabel, useMemberDirectory, type DirectoryRow } from './members-api'
 
 type Status = 'all' | 'DUE' | 'PAID' | 'VOID'
@@ -108,12 +108,13 @@ function BillWindow({ b, owner, base, onClose }: { b: Row; owner: boolean; base:
 
 /** Every bill in one table, with one search box for anything about the bill or its member. A bill and a new bill each open in their own window on this page. Shared by owner and front desk. */
 export default function BillsPage() {
-  const base = useLocation().pathname.startsWith('/reception') ? '/reception' : '/owner'
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const base = pathname.startsWith('/reception') ? '/reception' : '/owner'
   const owner = base === '/owner'
   const bills = useAllInvoices()
   const directory = useMemberDirectory()
   const [params, setParams] = useSearchParams()
-  const creating = params.get('new') === '1'
   const openId = params.get('bill')
   const [status, setStatus] = useState<Status>('all')
   const [q, setQ] = useState('')
@@ -217,7 +218,7 @@ export default function BillsPage() {
             <p className="whitespace-nowrap text-xs text-muted-foreground">Left to collect</p>
             <p className="text-lg font-semibold tabular-nums">{formatINR(outstanding)}</p>
           </div>
-          <AddAction label="New bill" text="New bill" onClick={() => setView({ new: '1', bill: null })} />
+          <AddAction label="New bill" text="New bill" onClick={() => navigate(newBillPath(pathname))} />
         </div>
       </div>
 
@@ -304,7 +305,6 @@ export default function BillsPage() {
         )}
       </QueryList>
 
-      <NewBillSheet open={creating} onClose={() => setView({ new: null })} owner={owner} />
       {open && <BillWindow key={open.id} b={open} owner={owner} base={base} onClose={() => setView({ bill: null })} />}
     </>
   )

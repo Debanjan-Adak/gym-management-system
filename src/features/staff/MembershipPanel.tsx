@@ -16,7 +16,8 @@ import { Select } from '@/components/shared/Select'
 import { addDays, todayIst } from '@/features/owner/ist'
 import { buttonRow } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
-import { NewBillSheet } from './NewBillFlow'
+import { useLocation, useNavigate } from 'react-router'
+import { newBillPath } from './NewBillFlow'
 
 const STATUS: Record<string, string> = {
   ACTIVE: 'Active', FROZEN: 'Frozen', SCHEDULED: 'Starts soon', PENDING_PAYMENT: 'Awaiting payment', EXPIRED: 'Expired', CANCELLED: 'Cancelled',
@@ -137,16 +138,16 @@ function SubRow({ sub, resumesOn }: { sub: Sub; resumesOn?: string }) {
 }
 
 /** Everything staff do about one member's membership: sell or renew, freeze, resume, cancel. */
-export function MembershipPanel({ memberId, owner = false }: { memberId: string; owner?: boolean }) {
+export function MembershipPanel({ memberId }: { memberId: string; owner?: boolean }) {
   const subs = useMemberSubscriptions(memberId)
   const frozenIds = (subs.data ?? []).filter((s) => s.status === 'FROZEN').map((s) => s.id)
   const freezes = useOpenFreezes(frozenIds)
 
-  const [selling, setSelling] = useState(false)
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
 
   return (
     <div className="mb-4 flex flex-col gap-3">
-      <NewBillSheet open={selling} onClose={() => setSelling(false)} owner={owner} memberId={memberId} />
       {subs.isPending ? (
         <ListSkeleton rows={2} />
       ) : subs.isError ? (
@@ -154,7 +155,7 @@ export function MembershipPanel({ memberId, owner = false }: { memberId: string;
       ) : (
         <ListCard
           title="Memberships"
-          actions={!selling && <AddAction label="Sell or renew a membership" text="Sell or renew" onClick={() => setSelling(true)} />}
+          actions={<AddAction label="Sell or renew a membership" text="Sell or renew" onClick={() => navigate(newBillPath(pathname, memberId))} />}
           empty={subs.data.length === 0 ? 'No memberships yet' : undefined}
         >
           {subs.data.map((s) => (
