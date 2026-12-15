@@ -993,20 +993,27 @@ export function StaffDetailPage() {
   return (
     <>
       {/* The shape every profile shares: ringed photo, name, role chips, Call and WhatsApp, then the month. */}
-      <header className="mb-5 flex flex-col items-center text-center">
-        <span className="rounded-full p-1 ring-2 ring-[var(--success)]">
+      <header className="mb-4 flex flex-col items-center gap-4 text-center lg:flex-row lg:text-left">
+        <span className="shrink-0 rounded-full p-1 ring-2 ring-[var(--success)]">
           <Avatar big name={person?.full_name ?? person?.email ?? 'Staff'} />
         </span>
-        <h1 className="mt-3 max-w-full break-words text-2xl font-black leading-tight lg:text-4xl">{person?.full_name ?? person?.email ?? 'Staff'}</h1>
-        {person?.full_name && person.email && <p className="mt-1 max-w-full text-sm font-medium text-[var(--text-muted)] [overflow-wrap:anywhere]">{person.email}</p>}
-        <p className="mt-3 flex flex-wrap items-center justify-center gap-2">
-          {roles.map((r) => <RowTag key={r} tone="info">{roleName(r)}</RowTag>)}
-          {fp.data && <RowTag tone={fp.data.linked ? 'good' : 'warn'}>{fp.data.linked ? 'Fingerprint set' : 'No fingerprint'}</RowTag>}
-        </p>
-        {person?.phone && <div className="mt-4 w-full sm:w-auto"><ContactButtons phone={person.phone} sms={false} /></div>}
-        <MonthSwitch month={month} onChange={setMonth} className="mt-4 justify-center" />
+        <div className="min-w-0 lg:flex-1">
+          <h1 className="max-w-full break-words text-2xl font-black leading-tight lg:text-4xl">{person?.full_name ?? person?.email ?? 'Staff'}</h1>
+          {person?.full_name && person.email && <p className="mt-1 max-w-full text-sm font-medium text-[var(--text-muted)] [overflow-wrap:anywhere]">{person.email}</p>}
+          <p className="mt-2 flex flex-wrap items-center justify-center gap-2 lg:justify-start">
+            {roles.map((r) => <RowTag key={r} tone="info">{roleName(r)}</RowTag>)}
+            {fp.data && <RowTag tone={fp.data.linked ? 'good' : 'warn'}>{fp.data.linked ? 'Fingerprint set' : 'No fingerprint'}</RowTag>}
+          </p>
+        </div>
+        <div className="flex w-full flex-col items-center gap-3 lg:w-auto lg:items-end">
+          {person?.phone && <ContactButtons phone={person.phone} sms={false} />}
+          <MonthSwitch month={month} onChange={setMonth} className="justify-center lg:ml-0" />
+        </div>
       </header>
 
+      {/* Bento: the working area (tabs and their content) on the left, the pay slip beside it on PC so nothing hides below the fold. */}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start [&>*]:min-w-0">
+        <div>
       {fp.data && !fp.data.linked && (
         <section className="mb-4 flex flex-wrap items-center gap-3 rounded-[var(--radius-lg)] bg-tile-sand p-4 text-tile-sand-fg">
           <Fingerprint size={24} aria-hidden="true" />
@@ -1022,10 +1029,19 @@ export function StaffDetailPage() {
         </section>
       )}
 
-      {payroll.isPending ? <SkeletonCard className="mb-4 h-64 rounded-[var(--radius-lg)]" />
+      <div className="sticky top-0 z-10 -mx-4 mb-4 bg-background px-4 py-2 lg:static lg:mx-0 lg:px-0">
+        <FilterTabs label="Staff sections" tabs={tabs} value={tab} onChange={setTab} />
+      </div>
+      {tab === 'days' && <DaysTab userId={id} month={month} />}
+      {tab === 'clients' && t && <div className="flex flex-col gap-4"><TrainerClientsPanel t={t} /></div>}
+      {tab === 'shift' && <ShiftTab userId={id} />}
+      {tab === 'pay' && <PayTab userId={id} />}
+        </div>
+        <aside aria-label="Pay slip" className="lg:sticky lg:top-4 lg:order-last max-lg:-order-1">
+      {payroll.isPending ? <SkeletonCard className="mb-0 h-64 rounded-[var(--radius-lg)]" />
         : row?.has_settings ? <PaySlipCard slip={row} days={days.data ?? []} month={month} name={person?.full_name ?? person?.email ?? ''} />
         : (
-          <section className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-dashed p-5">
+          <section className="mb-0 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-dashed p-5">
             <div>
               <p className="font-semibold">Pay isn’t set up</p>
               <p className="mt-1 text-sm text-muted-foreground">Add their salary and cut rules to see what to pay each month.</p>
@@ -1034,13 +1050,8 @@ export function StaffDetailPage() {
           </section>
         )}
 
-      <div className="sticky top-0 z-10 -mx-4 mb-4 bg-background px-4 py-2 lg:static lg:mx-0 lg:px-0">
-        <FilterTabs label="Staff sections" tabs={tabs} value={tab} onChange={setTab} />
+        </aside>
       </div>
-      {tab === 'days' && <DaysTab userId={id} month={month} />}
-      {tab === 'clients' && t && <div className="flex flex-col gap-4"><TrainerClientsPanel t={t} /></div>}
-      {tab === 'shift' && <ShiftTab userId={id} />}
-      {tab === 'pay' && <PayTab userId={id} />}
     </>
   )
 }

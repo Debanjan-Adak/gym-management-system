@@ -56,7 +56,7 @@ export function ManageComplaint({ id, status, visibility }: { id: string; status
   const review = useReviewShare(id)
 
   return (
-    <section aria-labelledby="manage" className="mt-5 rounded-[var(--radius-lg)] border bg-card p-4 lg:mt-0 lg:p-5">
+    <section aria-labelledby="manage" className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
       <h2 id="manage" className="text-lg font-extrabold">Manage</h2>
 
       <div className="mt-3 flex flex-col gap-2">
