@@ -61,6 +61,7 @@
   --font-display: var(--font-body);
   --font-dot: 'Doto Plain Zero', 'Geist Mono', monospace; /* dot-matrix, for numbers and status tags only */
   --font-body: 'Geist Variable', system-ui, sans-serif;
+  --font-aux: var(--font-body); /* the line beside a page title */
 
   /* Shape */
   --radius-sm: 4px;

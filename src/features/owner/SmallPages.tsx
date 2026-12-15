@@ -1,5 +1,4 @@
-import { Plus } from '@phosphor-icons/react'
-import { Link } from 'react-router'
+import { AddMemberButton } from '@/components/shared/AddMemberButton'
 import { Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { PlanKindIcon } from '@/components/shared/PlanKindIcon'
 import { SkeletonCard } from '@/components/shared/Skeleton'
@@ -17,9 +16,7 @@ export function PlansPage() {
     <>
       <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
         <h1 className="text-4xl font-black">Plans</h1>
-        <Link to="new" aria-label="New plan" className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
-          <Plus size={24} weight="bold" aria-hidden="true" />
-        </Link>
+        <AddMemberButton to="new" label="New plan" />
       </div>
       <QueryList query={query} emptyTitle="No plans yet" emptyHint="Tap + to add your first plan.">
         {(rows) => (

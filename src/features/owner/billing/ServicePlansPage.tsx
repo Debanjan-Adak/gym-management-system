@@ -1,5 +1,4 @@
-import { Plus } from '@phosphor-icons/react'
-import { Link } from 'react-router'
+import { AddMemberButton } from '@/components/shared/AddMemberButton'
 import { CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { formatDays, formatINR } from '@/lib/format'
@@ -12,9 +11,7 @@ export default function ServicePlansPage() {
     <>
       <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
         <h1 className="text-4xl font-black">PT plans & services</h1>
-        <Link to="new" aria-label="New PT plan or service" className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
-          <Plus size={24} weight="bold" aria-hidden="true" />
-        </Link>
+        <AddMemberButton to="new" label="New PT plan or service" />
       </div>
       <QueryList query={query} emptyTitle="No PT plans or services yet" emptyHint="Add one with the + button. The desk can then put it on a bill.">
         {(rows) => (

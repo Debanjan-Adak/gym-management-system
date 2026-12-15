@@ -1,5 +1,5 @@
+import { AddMemberButton } from '@/components/shared/AddMemberButton'
 import { StatGridSkeleton } from '@/components/shared/Skeleton'
-import { Plus } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 import type { ReactNode } from 'react'
 import { CompactRow, ListCard, Pager, RowTag, usePaged } from '@/components/shared/ListCard'
@@ -33,9 +33,7 @@ export default function EquipmentPage() {
     <>
       <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
         <h1 className="text-4xl font-black">Equipment</h1>
-        <Link to="new" aria-label="Add equipment" className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
-          <Plus size={24} weight="bold" aria-hidden="true" />
-        </Link>
+        <AddMemberButton to="new" label="Add equipment" />
       </div>
 
       {query.isPending ? (

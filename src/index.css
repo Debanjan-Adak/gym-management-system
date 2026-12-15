@@ -74,7 +74,7 @@
   }
   .page-summary h1::after {
     content: var(--page-summary, none);
-    font-family: var(--font-body);
+    font-family: var(--font-aux);
     font-size: 0.9375rem;
     font-weight: 500;
     line-height: 1.375rem;
