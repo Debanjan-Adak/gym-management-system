@@ -1,10 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { FilterTabs } from '@/components/shared/FilterTabs'
-import { Amount, CompactRow, ListCard, RowTag, StatStrip } from '@/components/shared/ListCard'
-import { QueryList } from '@/components/shared/QueryState'
-import { formatDuration } from '@/lib/format'
-import { shortDate, shortTime } from '@/lib/short'
+import { StatStrip } from '@/components/shared/ListCard'
 import { MembershipPanel } from '../staff/MembershipPanel'
 import { PaymentsPanel } from '../staff/PaymentsPanel'
 import { InvoicesPanel } from '../staff/InvoicesPanel'
@@ -16,7 +13,7 @@ import { useMemberDirectory } from '../staff/members-api'
 import { MemberAdminMenu, MemberAdminPanel, MemberGroupChips, useMemberAdmin } from './MemberAdmin'
 import { useMemberRecent, useMemberSessions } from './people-api'
 import { addDays, DAY_NAMES, formatMinutes, istParts, istStart, mondayOf, todayIst } from './ist'
-import { WeekCalendar } from './WeekCalendar'
+import { EntryCalendar } from './WeekCalendar'
 
 const TABS = [
   { id: 'profile', label: 'Profile' },
@@ -33,12 +30,11 @@ export default function MemberDetailPage() {
   const directory = useMemberDirectory(true)
   const person = id ? directory.data?.find((m) => m.user_id === id) : undefined
   const thisWeek = mondayOf(todayIst())
-  const [weekStart, setWeekStart] = useState(thisWeek)
   const [params, setParams] = useSearchParams()
   const tab: Tab = TABS.some((t) => t.id === params.get('tab')) ? (params.get('tab') as Tab) : 'profile'
   const setTab = (t: Tab) => setParams((p) => { p.set('tab', t); return p }, { replace: true })
 
-  const week = useMemberSessions(id, istStart(weekStart), istStart(addDays(weekStart, 7)))
+  const week = useMemberSessions(id, istStart(thisWeek), istStart(addDays(thisWeek, 7)))
   const recent = useMemberRecent(id, 90)
 
   const summary = useMemo(() => {
@@ -109,31 +105,7 @@ export default function MemberDetailPage() {
             </ul>
           </section>
 
-          <WeekCalendar
-            weekStart={weekStart}
-            visits={week.data ?? []}
-            onPrev={() => setWeekStart((w) => addDays(w, -7))}
-            onNext={() => setWeekStart((w) => addDays(w, 7))}
-            canNext={weekStart < thisWeek}
-          />
-
-          <div className="mt-2">
-            <QueryList query={week} emptyTitle="No visits this week">
-              {(rows) => (
-                <ListCard>
-                  {rows.map((v) => (
-                    <CompactRow
-                      key={v.id}
-                      title={`${new Date(v.check_in).toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'Asia/Kolkata' })} ${shortDate(v.check_in)}`}
-                      tag={!v.check_out ? <RowTag tone="good">Inside now</RowTag> : v.status === 'MANUALLY_CLOSED' ? <RowTag tone="warn">Auto-closed</RowTag> : undefined}
-                      meta={v.check_out ? `${shortTime(v.check_in)} to ${shortTime(v.check_out)}` : `In at ${shortTime(v.check_in)}`}
-                      value={v.check_out ? <Amount value={formatDuration(v.check_in, v.check_out)} /> : undefined}
-                    />
-                  ))}
-                </ListCard>
-              )}
-            </QueryList>
-          </div>
+          <EntryCalendar memberId={id} />
         </>
       )}
     </>

@@ -1,5 +1,5 @@
 import { SearchBar, SearchField } from '@/components/shared/SearchField'
-import { Plus } from '@phosphor-icons/react'
+import { ArrowsClockwise, Barbell, Footprints, IdentificationCard, Plus, UserMinus, Wallet, type Icon } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 import { useState } from 'react'
 import { Dropdown } from '@/components/shared/Dropdown'
@@ -88,7 +88,7 @@ function Clients({ trainerId }: { trainerId: string }) {
   const canAdd = !!memberId && fee.trim() !== '' && Number.isFinite(feeN) && feeN >= 0
 
   return (
-    <div className="mt-5 flex flex-col gap-3">
+    <div className="flex flex-col gap-3">
       {adding && (
         <OpensHere>
           <form
@@ -129,20 +129,21 @@ function Clients({ trainerId }: { trainerId: string }) {
           ) : (
             <CompactRow
               key={l.id}
+              to={`/owner/members/${l.member_user_id}`}
+              avatar={<Avatar name={name(l.member_user_id)} />}
               title={name(l.member_user_id)}
+              phone={directory.data?.get(l.member_user_id)?.phone ?? null}
               meta={`Since ${shortDate(l.started_on)}`}
-              value={
-                <span className="flex items-center gap-1">
-                  <Amount value={formatINR(Number(l.monthly_fee))} suffix="/mo" />
-                  <RowMenu label={`Actions for ${name(l.member_user_id)}`}>
-                    {(close) => (
-                      <>
-                        <MenuItem onClick={() => { close(); setEditing(l.id) }}>Change fee</MenuItem>
-                        <MenuItem danger disabled={end.isPending} onClick={() => { close(); if (window.confirm(`End ${name(l.member_user_id)} as a client?`)) end.mutate(l.id) }}>End as client</MenuItem>
-                      </>
-                    )}
-                  </RowMenu>
-                </span>
+              value={<Amount value={formatINR(Number(l.monthly_fee))} suffix="/mo" />}
+              action={
+                <RowMenu label={`Actions for ${name(l.member_user_id)}`}>
+                  {(close) => (
+                    <>
+                      <MenuItem onClick={() => { close(); setEditing(l.id) }}>Change fee</MenuItem>
+                      <MenuItem danger disabled={end.isPending} onClick={() => { close(); if (window.confirm(`End ${name(l.member_user_id)} as a client?`)) end.mutate(l.id) }}>End as client</MenuItem>
+                    </>
+                  )}
+                </RowMenu>
               }
             />
           ),
@@ -155,33 +156,40 @@ function Clients({ trainerId }: { trainerId: string }) {
 /** One trainer's figures, cut and clients: the Clients tab of their Team page. Figures sit in a small grid (many
  *  trainers each with many clients, so no big tiles). */
 export function TrainerClientsPanel({ t }: { t: Trainer }) {
-  const figures: [string, string | number][] = [
-    ['Clients', t.active_clients],
-    ['With a plan', t.clients_with_plan],
-    ['Renewed', t.clients_renewed],
-    ['Lapsed', t.clients_lapsed],
-    ['Client visits', t.client_visits],
-    ['Visits per client', t.avg_visits_per_client],
-    ['Membership revenue', formatINR(Number(t.membership_revenue))],
-    ['Training fees a month', formatINR(Number(t.pt_fee_monthly))],
-    ['Your share', formatINR(Number(t.owner_cut))],
-    ['Trainer share', formatINR(Number(t.trainer_pay))],
+  // Four tiles for what the owner checks first, then the rest as icon rows in one card, then the cut, then the clients.
+  const more: { k: string; v: string | number; Icon: Icon }[] = [
+    { k: 'With a plan', v: t.clients_with_plan, Icon: IdentificationCard },
+    { k: 'Renewed', v: t.clients_renewed, Icon: ArrowsClockwise },
+    { k: 'Lapsed', v: t.clients_lapsed, Icon: UserMinus },
+    { k: 'Visits per client', v: t.avg_visits_per_client, Icon: Footprints },
+    { k: 'Membership revenue', v: formatINR(Number(t.membership_revenue)), Icon: Wallet },
+    { k: 'Training fees a month', v: formatINR(Number(t.pt_fee_monthly)), Icon: Barbell },
   ]
   return (
     <>
-      <section aria-label="Last 30 days" className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-5">
-          {figures.map(([k, v]) => (
-            <div key={k} className="min-w-0">
-              <dt className="truncate text-xs text-muted-foreground">{k}</dt>
-              <dd className="text-base font-semibold tabular-nums">{v}</dd>
-            </div>
-          ))}
-        </dl>
-        <p className="mt-3 text-xs text-muted-foreground">Last 30 days · they keep {100 - Number(t.margin_percent)}% of training fees</p>
-      </section>
-      <MarginForm key={t.margin_percent} trainer={t} />
-      <Clients trainerId={t.trainer_user_id} />
+      <StatStrip uniform items={[
+        { label: 'Clients', value: t.active_clients },
+        { label: 'Client visits', value: t.client_visits },
+        { label: 'Your share', value: formatINR(Number(t.owner_cut)) },
+        { label: 'Trainer share', value: formatINR(Number(t.trainer_pay)) },
+      ]} />
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-start [&>*]:min-w-0">
+        <section aria-label="Last 30 days" className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+          <h2 className="text-lg font-extrabold">Last 30 days</h2>
+          <p className="mt-1 text-sm font-medium text-[var(--text-muted)]">They keep {100 - Number(t.margin_percent)}% of training fees</p>
+          <ul className="mt-2 divide-y divide-dashed divide-border">
+            {more.map(({ k, v, Icon }) => (
+              <li key={k} className="flex items-center gap-3 py-2.5">
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--success)] text-black"><Icon size={18} weight="fill" aria-hidden="true" /></span>
+                <span className="min-w-0 flex-1 font-semibold">{k}</span>
+                <span className="font-bold tabular-nums">{v}</span>
+              </li>
+            ))}
+          </ul>
+          <MarginForm key={t.margin_percent} trainer={t} />
+        </section>
+        <Clients trainerId={t.trainer_user_id} />
+      </div>
     </>
   )
 }

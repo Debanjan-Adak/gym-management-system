@@ -2,7 +2,7 @@ import { Phone, WhatsappLogo } from '@phosphor-icons/react'
 import { normalizeIndianPhone } from '@/lib/contact'
 import { toast } from '@/lib/toast'
 
-const round = 'grid size-10 shrink-0 place-items-center rounded-full border border-[var(--border-strong)] bg-secondary text-foreground transition-colors duration-200 lg:size-11'
+const round = 'grid size-10 shrink-0 place-items-center rounded-full border border-[var(--border-strong)] bg-white text-black transition-colors duration-200 lg:size-11'
 
 /** The number as dialable digits: Indian numbers are tidied to +91…, any other number is kept as typed (digits and a leading +). */
 function dialable(phone: string | null | undefined): string | null {
@@ -29,7 +29,7 @@ export function ContactIcons({ phone, name }: { phone: string | null | undefined
   }
   return (
     <span className="flex items-center gap-2">
-      <a href={`tel:${num}`} aria-label={`Call${who}`} title="Call" className={`${round} hover:bg-foreground hover:text-background`}>
+      <a href={`tel:${num}`} aria-label={`Call${who}`} title="Call" className={`${round} hover:bg-[var(--success)] hover:text-black`}>
         <Phone size={20} weight="bold" aria-hidden="true" />
       </a>
       <a href={`https://wa.me/${num.replace('+', '')}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp${who}`} title="WhatsApp" className={`${round} hover:bg-[var(--success)] hover:text-black`}>

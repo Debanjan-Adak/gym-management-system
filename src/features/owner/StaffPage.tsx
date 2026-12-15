@@ -14,6 +14,7 @@ import { useDirectory, useStaff, useTrainerStats } from './api'
 import { todayIst } from './ist'
 import { useEnqueueMember } from './devices-api'
 import { TrainerClientsPanel } from './TrainersPage'
+import { ContactButtons } from '@/features/staff/comms/ContactButtons'
 import {
   monthLabel, monthOf, shiftMonth, useHasFingerprint, usePayroll, usePaySettings, useSavePay, useSaveWeek, useSetOverride,
   scansByDay, useAllShifts, useShifts, useStaffDays, useStaffScans, type PayrollRow, type StaffDay, type StaffScan,
@@ -983,13 +984,20 @@ export function StaffDetailPage() {
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-black lg:text-4xl">{person?.full_name ?? person?.email ?? 'Staff'}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{roles.map(roleName).join(', ')}</p>
-        </div>
-        <MonthSwitch month={month} onChange={setMonth} />
-      </div>
+      {/* The shape every profile shares: ringed photo, name, role chips, Call and WhatsApp, then the month. */}
+      <header className="mb-5 flex flex-col items-center text-center">
+        <span className="rounded-full p-1 ring-2 ring-[var(--success)]">
+          <Avatar big name={person?.full_name ?? person?.email ?? 'Staff'} />
+        </span>
+        <h1 className="mt-3 max-w-full break-words text-2xl font-black leading-tight lg:text-4xl">{person?.full_name ?? person?.email ?? 'Staff'}</h1>
+        {person?.full_name && person.email && <p className="mt-1 max-w-full text-sm font-medium text-[var(--text-muted)] [overflow-wrap:anywhere]">{person.email}</p>}
+        <p className="mt-3 flex flex-wrap items-center justify-center gap-2">
+          {roles.map((r) => <RowTag key={r} tone="info">{roleName(r)}</RowTag>)}
+          {fp.data && <RowTag tone={fp.data.linked ? 'good' : 'warn'}>{fp.data.linked ? 'Fingerprint set' : 'No fingerprint'}</RowTag>}
+        </p>
+        {person?.phone && <div className="mt-4 w-full sm:w-auto"><ContactButtons phone={person.phone} sms={false} /></div>}
+        <div className="mt-4"><MonthSwitch month={month} onChange={setMonth} /></div>
+      </header>
 
       {fp.data && !fp.data.linked && (
         <section className="mb-4 flex flex-wrap items-center gap-3 rounded-[var(--radius-lg)] bg-tile-sand p-4 text-tile-sand-fg">

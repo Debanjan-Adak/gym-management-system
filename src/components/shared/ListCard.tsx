@@ -95,7 +95,7 @@ export function IconAction({ label, onClick, disabled, children }: { label: stri
 }
 
 /** A round avatar. With a name it shows initials (there are no profile photos yet); otherwise it shows the icon passed in. */
-export function Avatar({ name, children }: { name?: string | null; children?: ReactNode }) {
+export function Avatar({ name, children, big }: { name?: string | null; children?: ReactNode; big?: boolean }) {
   const initials = (name ?? '')
     .replace(/@.*/, '')
     .split(/[\s._-]+/)
@@ -104,8 +104,8 @@ export function Avatar({ name, children }: { name?: string | null; children?: Re
     .map((w) => w[0].toUpperCase())
     .join('')
   return (
-    <span aria-hidden="true" className="avatar grid size-11 shrink-0 place-items-center rounded-full border border-border bg-secondary">
-      {children ?? <span className="font-dot text-xl leading-none">{initials || '?'}</span>}
+    <span aria-hidden="true" className={`avatar grid shrink-0 place-items-center rounded-full border border-border bg-secondary ${big ? 'size-24 lg:size-28' : 'size-11'}`}>
+      {children ?? <span className={`font-dot leading-none ${big ? 'text-5xl' : 'text-xl'}`}>{initials || '?'}</span>}
     </span>
   )
 }
