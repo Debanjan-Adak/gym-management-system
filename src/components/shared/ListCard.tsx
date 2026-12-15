@@ -185,6 +185,8 @@ export function CompactRow({ avatar, title, tag, meta, value, to, below, action,
       </div>
       {/* The value is its own column, centred against both lines. */}
       {value != null && <div className={`shrink-0 text-right ${phone !== undefined ? 'max-lg:hidden' : ''}`}>{value}</div>}
+      {/* A row that opens a page says so with an arrow, like the reference's lists. Rows with buttons beside them skip it. */}
+      {to && !action && phone === undefined && <CaretRight size={18} weight="bold" aria-hidden="true" className="shrink-0 text-[var(--text-faint)]" />}
     </div>
   )
   return (

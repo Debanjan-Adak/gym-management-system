@@ -22,6 +22,8 @@ import { InvoicesPanel } from '../staff/InvoicesPanel'
 import { TrainerPanel } from '../staff/TrainerPanel'
 import { ContactButtons } from '../staff/comms/ContactButtons'
 import { MemberDetailsPanel } from '../staff/MemberDetailsPanel'
+import { QuickTile } from '@/components/shared/QuickTile'
+import { ClipboardText, Users, UserPlus, Wallet } from '@phosphor-icons/react'
 import { classLabel, idLabel, useFingerprintIds, useMemberDirectory } from '../staff/members-api'
 import { addDays, todayIst } from '../owner/ist'
 import { useDesk, useFinancialSummary, useMemberSearch, useRecentPayments } from './reception-api'
@@ -53,6 +55,13 @@ export function DeskPage() {
             <StatTile to="/reception/registrations" label="To review" value={desk.data.pendingRegs === null ? '–' : String(desk.data.pendingRegs)} note="New members" className={TONE.accent} />
             <StatTile to="/reception/members" label="Ending soon" value={String(desk.data.ending.length)} note="Next 7 days" className={`col-span-2 lg:col-span-1 ${TONE.paper}`} />
           </div>
+          {/* The desk's quick tools, in the same tiles as the owner's Overview. */}
+          <section aria-label="Quick tools" className="tile-grid mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
+            <QuickTile to="/reception/invitations?add=1" label="Add member" icon={UserPlus} note="Invite or sign up" tone={TONE.accent} />
+            <QuickTile to="/reception/registrations" label="Registrations" icon={ClipboardText} note={desk.data.pendingRegs ? `${desk.data.pendingRegs} to review` : 'Nothing waiting'} tone={desk.data.pendingRegs ? TONE.sand : undefined} />
+            <QuickTile to="/reception/members" label="Members" icon={Users} note="Find and renew" tone={TONE.success} />
+            <QuickTile to="/reception/pay" label="Payments" icon={Wallet} note="Record a payment" tone={TONE.paper} />
+          </section>
           {/* PC: who is inside and who is ending side by side. */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
           <div>
@@ -80,7 +89,7 @@ export function DeskPage() {
                   title={s.name}
                   meta={`${s.plan_name_snapshot}, ends ${shortDate(s.end_date)}`}
                   // Ends today or tomorrow: the warm tag; later in the week: plain.
-                  value={n <= 1 ? <RowTag tone="warn">{n <= 0 ? 'Today' : '1 day'}</RowTag> : <Amount value={`${n} days`} />}
+                  value={n <= 1 ? <RowTag tone="bad">{n <= 0 ? 'Today' : '1 day'}</RowTag> : <Amount value={`${n} days`} />}
                 />
               )
             })}
