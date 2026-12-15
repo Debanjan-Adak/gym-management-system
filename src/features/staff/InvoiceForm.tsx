@@ -151,7 +151,7 @@ export function InvoiceForm({ memberId, owner, onDone, renewing, onSaveAndSend, 
             {r.kind === 'MEMBERSHIP' && (
               <Select aria-label="Plan" value={r.pick} onChange={(e) => set(r.id, { pick: e.target.value })} className={field}>
                 <option value="">Choose a plan</option>
-                {(plans.data ?? []).map((pl) => <option key={pl.id} value={pl.id}>{pl.name} · {pl.duration_days} days · {formatINR(Number(pl.price))}</option>)}
+                {(plans.data ?? []).filter((pl) => renewing !== false || !pl.is_renewal).map((pl) => <option key={pl.id} value={pl.id}>{pl.name} · {pl.duration_days} days · {formatINR(Number(pl.price))}</option>)}
               </Select>
             )}
             {(r.kind === 'PERSONAL_TRAINING' || r.kind === 'SERVICE') && (

@@ -16,6 +16,7 @@ const schema = z.object({
   duration_days: z.number({ message: 'Enter the number of days' }).int('Use whole days').min(1, 'At least 1 day').max(3650, 'At most 3650 days'),
   price: z.number({ message: 'Enter a price' }).min(0, 'Price cannot be negative').max(1_000_000, 'Price is too high'),
   is_active: z.boolean(),
+  is_renewal: z.boolean(),
   kind: z.enum(['GYM', 'YOGA', 'GYM_YOGA']),
   free_yoga_classes: z.number({ message: 'Enter a number (0 for none)' }).int('Use whole classes').min(0, 'Cannot be negative').max(365, 'At most 365'),
   carry_over_yoga: z.boolean(),
@@ -38,7 +39,7 @@ function PlanForm({ id, initial }: { id?: string; initial: Values }) {
   const onSubmit = (v: Values) =>
     save.mutate(
       {
-        name: v.name, description: v.description || null, duration_days: v.duration_days, price: v.price, is_active: v.is_active,
+        name: v.name, description: v.description || null, duration_days: v.duration_days, price: v.price, is_active: v.is_active, is_renewal: v.is_renewal,
         kind: v.kind, free_yoga_classes: v.kind === 'GYM' ? v.free_yoga_classes : 0, carry_over_yoga: v.kind === 'GYM' && v.carry_over_yoga,
       },
       { onSuccess: () => navigate('/owner/plans', { replace: true }) },
@@ -55,6 +56,7 @@ function PlanForm({ id, initial }: { id?: string; initial: Values }) {
               <h2 className="break-words text-xl font-black">{live.name || 'Plan name'}</h2>
               <p className="text-sm text-muted-foreground">{PLAN_KINDS.find((k) => k.id === kind)?.label} · {Number(live.duration_days) || 0} days</p>
             </div>
+            {live.is_renewal && <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-muted-foreground">Renewal only</span>}
             {live.is_active === false && <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-muted-foreground">Inactive</span>}
           </div>
           <div className="p-5">
@@ -87,6 +89,7 @@ function PlanForm({ id, initial }: { id?: string; initial: Values }) {
       )}
       <TextAreaField label="Description (optional)" maxLength={500} error={formState.errors.description?.message} {...register('description')} />
       <CheckField label="Active: members can see and buy this plan" {...register('is_active')} />
+      <CheckField label="Renewal plan: only offered when a member renews, never to a new member" {...register('is_renewal')} />
       {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save the plan. Try again.</p>}
       <button type="submit" disabled={save.isPending} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : id ? 'Save changes' : 'Create plan'}</button>
     </form>
@@ -104,10 +107,10 @@ export default function PlanEditPage() {
 
   const initial: Values = plan.data
     ? {
-        name: plan.data.name, description: plan.data.description ?? '', duration_days: plan.data.duration_days, price: Number(plan.data.price), is_active: plan.data.is_active,
+        name: plan.data.name, description: plan.data.description ?? '', duration_days: plan.data.duration_days, price: Number(plan.data.price), is_active: plan.data.is_active, is_renewal: plan.data.is_renewal,
         kind: plan.data.kind as Values['kind'], free_yoga_classes: plan.data.free_yoga_classes, carry_over_yoga: plan.data.carry_over_yoga,
       }
-    : { name: '', description: '', duration_days: 30, price: 0, is_active: true, kind: 'GYM', free_yoga_classes: 0, carry_over_yoga: false }
+    : { name: '', description: '', duration_days: 30, price: 0, is_active: true, is_renewal: false, kind: 'GYM', free_yoga_classes: 0, carry_over_yoga: false }
 
   return (
     <>

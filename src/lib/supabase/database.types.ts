@@ -1695,6 +1695,7 @@ export type Database = {
           free_yoga_classes: number
           id: string
           is_active: boolean
+          is_renewal: boolean
           kind: string
           name: string
           price: number
@@ -1710,6 +1711,7 @@ export type Database = {
           free_yoga_classes?: number
           id?: string
           is_active?: boolean
+          is_renewal?: boolean
           kind?: string
           name: string
           price: number
@@ -1724,6 +1726,7 @@ export type Database = {
           free_yoga_classes?: number
           id?: string
           is_active?: boolean
+          is_renewal?: boolean
           kind?: string
           name?: string
           price?: number
