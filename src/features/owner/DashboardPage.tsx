@@ -168,7 +168,7 @@ function ActiveMembersTile({ value, loading }: { value: number | null; loading?:
         { label: 'No plan', n: counts.inactive, tone: 'bg-current/30' },
         { label: 'Blocked', n: counts.blocked, tone: 'bg-current/15' },
       ]} /> : undefined}
-      note={loading ? '' : <span className="inline-flex items-center gap-1 font-semibold">{added > 0 ? <><ArrowUp size={14} weight="bold" aria-hidden="true" />{added} new this month</> : 'None new this month'}</span>}
+      note={loading ? '' : <span className="inline-flex items-center gap-1">{added > 0 ? <><ArrowUp size={14} weight="bold" aria-hidden="true" />{added} new this month</> : 'None new this month'}</span>}
     />
   )
 }

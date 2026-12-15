@@ -176,7 +176,7 @@ export function CompactRow({ avatar, title, tag, meta, value, to, below, action 
           <p className="min-w-0 break-words font-bold leading-snug">{title}</p>
           {tag}
         </div>
-        {meta && <p className="mt-0.5 line-clamp-2 text-sm text-[var(--text-muted)]">{meta}</p>}
+        {meta && <p className="mt-0.5 line-clamp-2 text-sm [overflow-wrap:anywhere] text-[var(--text-muted)]">{meta}</p>}
       </div>
       {/* The value is its own column, centred against both lines. */}
       {value != null && <div className="shrink-0 text-right">{value}</div>}

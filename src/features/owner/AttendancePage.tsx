@@ -1,7 +1,7 @@
 import { SearchField } from '@/components/shared/SearchField'
 import { CsvButton } from '@/components/shared/ListToolbar'
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import { Fingerprint, SlidersHorizontal } from '@phosphor-icons/react'
 import { Amount, Avatar, CompactRow, ListCard, RowTag, StatStrip } from '@/components/shared/ListCard'
 import { FilterTabs } from '@/components/shared/FilterTabs'
@@ -341,9 +341,8 @@ export default function OwnerAttendancePage() {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <div>
         <h1 className="text-4xl font-black">Attendance</h1>
-        <Link to="/owner/devices" className="inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10"><Fingerprint size={18} aria-hidden="true" />Fingerprint readers</Link>
       </div>
       <div className="mt-4 lg:max-w-md">
         <StatStrip items={[{ label: 'Inside now', value: occupancy.data?.current_occupancy ?? '–', loading: occupancy.isPending }, { label: 'Trainers here', value: trainers.data ?? '–', loading: trainers.isPending }]} />

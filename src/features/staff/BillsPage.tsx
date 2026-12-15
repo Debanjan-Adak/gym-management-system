@@ -127,7 +127,7 @@ export default function BillsPage() {
       <div className="mb-4 flex items-end justify-between gap-4">
         <h1 className="text-4xl font-black">Bills</h1>
         <div className="text-right">
-          <p className="text-xs text-muted-foreground">Left to collect</p>
+          <p className="whitespace-nowrap text-xs text-muted-foreground">Left to collect</p>
           <p className="text-lg font-semibold tabular-nums">{formatINR(outstanding)}</p>
         </div>
       </div>
@@ -138,7 +138,7 @@ export default function BillsPage() {
           { id: 'PAID', label: 'Paid', count: all.filter((b) => b.status === 'PAID').length },
         ]} />
       }>
-        <SearchField value={q} onChange={setQ} label="Search bills" placeholder="Member, phone or bill number" />
+        <SearchField value={q} onChange={setQ} label="Search bills" placeholder="Search bills" />
       </SearchBar>
       <QueryList query={bills} emptyTitle="No bills yet">
         {() => (

@@ -7,9 +7,10 @@
 
 /* Map tokens to shadcn/Tailwind names so components follow the tokens. */
 @theme inline {
-  /* Satoshi's 400 and 500 read too thin here: plain text is 600 (the weight of "None new this month"). */
-  --font-weight-normal: 600;
-  --font-weight-medium: 600;
+  /* Two text weights: Satoshi's 400 reads too thin here, so plain text is 500, and names and emphasis are 700. */
+  --font-weight-normal: 500;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 700;
   /* Small text one step up for an older owner on a phone: 13px and 15px instead of Tailwind's 12px and 14px. */
   --text-xs: 0.8125rem;
   --text-xs--line-height: 1.125rem;
@@ -78,7 +79,7 @@
     content: var(--page-summary, none);
     font-family: var(--font-aux);
     font-size: 0.875rem;
-    font-weight: 600;
+    font-weight: 500;
     line-height: 1.25rem;
     letter-spacing: normal;
     color: var(--text-muted);

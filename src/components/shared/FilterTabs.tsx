@@ -48,7 +48,7 @@ export function FilterTabs<T extends string>({
             role="tab"
             aria-selected={on}
             onClick={() => onChange(t.id)}
-            className={`flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-2 text-sm font-medium transition-colors duration-300 sm:flex-none sm:gap-2 sm:px-4 ${on ? `text-background ${pill ? '' : 'bg-foreground'}` : 'text-muted-foreground hover:text-foreground'}`}
+            className={`flex h-10 min-w-0 flex-auto items-center justify-center gap-1.5 rounded-full px-2 text-sm font-medium transition-colors duration-300 sm:flex-none sm:gap-2 sm:px-4 ${on ? `text-background ${pill ? '' : 'bg-foreground'}` : 'text-muted-foreground hover:text-foreground'}`}
           >
             <span className="truncate">{t.label}</span>
             {t.count !== undefined && <span className="tabular-nums leading-none">{t.count}</span>}
