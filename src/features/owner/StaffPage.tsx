@@ -1025,11 +1025,11 @@ export function StaffDetailPage() {
         <FilterTabs label="Staff sections" tabs={tabs} value={tab} onChange={setTab} />
       </div>
       {tab === 'days' && <DaysTab userId={id} month={month} />}
-      {tab === 'clients' && t && <div className="flex flex-col gap-4"><TrainerClientsPanel t={t} /></div>}
+      {tab === 'clients' && t && <div className="flex flex-col gap-4"><TrainerClientsPanel t={t} part="main" /></div>}
       {tab === 'shift' && <ShiftTab userId={id} />}
       {tab === 'pay' && <PayTab userId={id} />}
         </div>
-        <aside aria-label="Pay slip" className="lg:sticky lg:top-4 lg:order-last max-lg:-order-1">
+        <aside aria-label="Pay slip" className="flex flex-col gap-4 lg:sticky lg:top-4 lg:order-last max-lg:-order-1">
       {payroll.isPending ? <SkeletonCard className="mb-0 h-64 rounded-[var(--radius-lg)]" />
         : row?.has_settings ? <PaySlipCard slip={row} days={days.data ?? []} month={month} name={person?.full_name ?? person?.email ?? ''} />
         : (
@@ -1042,6 +1042,7 @@ export function StaffDetailPage() {
           </section>
         )}
 
+          {tab === 'clients' && t && <TrainerClientsPanel t={t} part="side" />}
         </aside>
       </div>
     </>

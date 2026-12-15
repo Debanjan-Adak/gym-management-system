@@ -133,8 +133,7 @@ function Clients({ trainerId }: { trainerId: string }) {
               avatar={<Avatar name={name(l.member_user_id)} />}
               title={name(l.member_user_id)}
               phone={directory.data?.get(l.member_user_id)?.phone ?? null}
-              meta={`Since ${shortDate(l.started_on)}`}
-              value={<Amount value={formatINR(Number(l.monthly_fee))} suffix="/mo" />}
+              meta={`Since ${shortDate(l.started_on)} · ${formatINR(Number(l.monthly_fee))} a month`}
               action={
                 <RowMenu label={`Actions for ${name(l.member_user_id)}`}>
                   {(close) => (
@@ -155,7 +154,7 @@ function Clients({ trainerId }: { trainerId: string }) {
 
 /** One trainer's figures, cut and clients: the Clients tab of their Team page. Figures sit in a small grid (many
  *  trainers each with many clients, so no big tiles). */
-export function TrainerClientsPanel({ t }: { t: Trainer }) {
+export function TrainerClientsPanel({ t, part = 'all' }: { t: Trainer; part?: 'all' | 'main' | 'side' }) {
   // Four tiles for what the owner checks first, then the rest as icon rows in one card, then the cut, then the clients.
   const more: { k: string; v: string | number; Icon: Icon }[] = [
     { k: 'With a plan', v: t.clients_with_plan, Icon: IdentificationCard },
@@ -165,29 +164,38 @@ export function TrainerClientsPanel({ t }: { t: Trainer }) {
     { k: 'Membership revenue', v: formatINR(Number(t.membership_revenue)), Icon: Wallet },
     { k: 'Training fees a month', v: formatINR(Number(t.pt_fee_monthly)), Icon: Barbell },
   ]
+  const strip = (
+    <StatStrip uniform items={[
+      { label: 'Clients', value: t.active_clients },
+      { label: 'Client visits', value: t.client_visits },
+      { label: 'Your share', value: formatINR(Number(t.owner_cut)) },
+      { label: 'Trainer share', value: formatINR(Number(t.trainer_pay)) },
+    ]} />
+  )
+  const last30 = (
+    <section aria-label="Last 30 days" className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+      <h2 className="text-lg font-extrabold">Last 30 days</h2>
+      <p className="mt-1 text-sm font-medium text-[var(--text-muted)]">They keep {100 - Number(t.margin_percent)}% of training fees</p>
+      <ul className="mt-2 divide-y divide-dashed divide-border">
+        {more.map(({ k, v, Icon }) => (
+          <li key={k} className="flex items-center gap-3 py-2.5">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--success)] text-black"><Icon size={18} weight="fill" aria-hidden="true" /></span>
+            <span className="min-w-0 flex-1 font-semibold">{k}</span>
+            <span className="font-bold tabular-nums">{v}</span>
+          </li>
+        ))}
+      </ul>
+      <MarginForm key={t.margin_percent} trainer={t} />
+    </section>
+  )
+  // Beside the pay slip (part="side") the 30-day card fills the right column; "main" is the figures and the client list.
+  if (part === 'side') return last30
+  if (part === 'main') return <>{strip}<Clients trainerId={t.trainer_user_id} /></>
   return (
     <>
-      <StatStrip uniform items={[
-        { label: 'Clients', value: t.active_clients },
-        { label: 'Client visits', value: t.client_visits },
-        { label: 'Your share', value: formatINR(Number(t.owner_cut)) },
-        { label: 'Trainer share', value: formatINR(Number(t.trainer_pay)) },
-      ]} />
-      <div className="grid gap-4 lg:grid-cols-2 lg:items-start [&>*]:min-w-0">
-        <section aria-label="Last 30 days" className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
-          <h2 className="text-lg font-extrabold">Last 30 days</h2>
-          <p className="mt-1 text-sm font-medium text-[var(--text-muted)]">They keep {100 - Number(t.margin_percent)}% of training fees</p>
-          <ul className="mt-2 divide-y divide-dashed divide-border">
-            {more.map(({ k, v, Icon }) => (
-              <li key={k} className="flex items-center gap-3 py-2.5">
-                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--success)] text-black"><Icon size={18} weight="fill" aria-hidden="true" /></span>
-                <span className="min-w-0 flex-1 font-semibold">{k}</span>
-                <span className="font-bold tabular-nums">{v}</span>
-              </li>
-            ))}
-          </ul>
-          <MarginForm key={t.margin_percent} trainer={t} />
-        </section>
+      {strip}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start [&>*]:min-w-0">
+        {last30}
         <Clients trainerId={t.trainer_user_id} />
       </div>
     </>
