@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { StatStrip } from '@/components/shared/ListCard'
@@ -30,6 +30,7 @@ export default function MemberDetailPage() {
   const directory = useMemberDirectory(true)
   const person = id ? directory.data?.find((m) => m.user_id === id) : undefined
   const thisWeek = mondayOf(todayIst())
+  const [vview, setVview] = useState<'chart' | 'days' | 'list'>('chart')
   const [params, setParams] = useSearchParams()
   const tab: Tab = TABS.some((t) => t.id === params.get('tab')) ? (params.get('tab') as Tab) : 'profile'
   const setTab = (t: Tab) => setParams((p) => { p.set('tab', t); return p }, { replace: true })
@@ -90,7 +91,10 @@ export default function MemberDetailPage() {
             { label: 'Trained this week', value: formatMinutes(weekMinutes), loading: week.isPending },
           ]} />
 
-          <section className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5" aria-label="Which days they come">
+          <FilterTabs label="Visit views" value={vview} onChange={setVview} tabs={[{ id: 'chart', label: 'Entry chart' }, { id: 'days', label: 'Busy days' }, { id: 'list', label: 'All visits' }]} />
+          <div className="mt-3">
+            {vview === 'days' ? (
+          <section className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5" aria-label="Which days they come">
             <h2 className="mb-3 text-lg font-extrabold">Which days they come, last 90 days</h2>
             <ul className="grid grid-cols-7 gap-2">
               {summary.perDow.map((n, i) => (
@@ -105,7 +109,10 @@ export default function MemberDetailPage() {
             </ul>
           </section>
 
-          <EntryCalendar memberId={id} />
+            ) : (
+              <EntryCalendar memberId={id} mode={vview} />
+            )}
+          </div>
         </>
       )}
     </>

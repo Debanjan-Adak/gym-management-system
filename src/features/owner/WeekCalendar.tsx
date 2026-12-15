@@ -130,7 +130,7 @@ function MonthGrid({ anchor, visits, today, onPick }: { anchor: string; visits: 
 }
 
 /** A member's entry chart with the class schedule's controls: Day / Week / Month, arrows either side of the dates. */
-export function EntryCalendar({ memberId }: { memberId: string | undefined }) {
+export function EntryCalendar({ memberId, mode = 'chart' }: { memberId: string | undefined; mode?: 'chart' | 'list' }) {
   const today = todayIst()
   const [view, setView] = useState<View>('week')
   const [anchor, setAnchor] = useState(today)
@@ -153,16 +153,15 @@ export function EntryCalendar({ memberId }: { memberId: string | undefined }) {
   return (
     <section aria-label="Entry chart" className="rounded-[var(--radius-lg)] border bg-card p-3 lg:p-5">
       <div className="mb-3 flex flex-wrap items-center gap-3">
-        <h2 className="text-lg font-extrabold">Entry chart</h2>
         <FilterTabs label="View" value={view} onChange={setView} tabs={[{ id: 'day', label: 'Day' }, { id: 'week', label: 'Week' }, { id: 'month', label: 'Month' }]} />
         <DateNav unit={view} label={range} onPrev={() => setAnchor(prev)} onNext={() => setAnchor(next)} canNext={canNext} />
       </div>
 
-      {view === 'month'
+      {mode === 'chart' && (view === 'month'
         ? <MonthGrid anchor={anchor} visits={visits} today={today} onPick={open} />
-        : <TimeGrid days={days} visits={visits} today={today} onPick={view === 'week' ? open : undefined} />}
+        : <TimeGrid days={days} visits={visits} today={today} onPick={view === 'week' ? open : undefined} />)}
 
-      <div className="mt-4">
+      {mode === 'list' && <div>
         <QueryList query={q} emptyTitle={`No visits ${view === 'day' ? 'this day' : view === 'week' ? 'this week' : 'this month'}`}>
           {(rows) => (
             <ListCard pageSize={7}>
@@ -178,7 +177,7 @@ export function EntryCalendar({ memberId }: { memberId: string | undefined }) {
             </ListCard>
           )}
         </QueryList>
-      </div>
+      </div>}
     </section>
   )
 }
