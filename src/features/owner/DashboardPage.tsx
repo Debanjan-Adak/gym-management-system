@@ -282,33 +282,32 @@ function BirthdaysTile() {
   )
 }
 
-/** One round button for a job the owner does every day. `count` is a badge for what is waiting. */
-function QuickAction({ to, label, icon: IconC, count }: { to: string; label: string; icon: Icon; count?: number | null }) {
+/** A quick tool in the Overview's own tile format: label on top, a large icon, one line under it. `count` is what is waiting;
+ *  a tile with something waiting takes its attention colour (orange for sign-ups, red for complaints). */
+function QuickTile({ to, label, icon: IconC, note, tone, loading }: { to: string; label: string; icon: Icon; note: string; tone?: string; loading?: boolean }) {
   return (
-    <Link to={to} className="group relative flex min-h-[var(--tap)] flex-col items-center gap-2 rounded-[var(--radius-md)] px-1 py-2 text-center hover:bg-foreground/5">
-      <span className="relative grid size-14 place-items-center rounded-full bg-secondary transition-colors duration-200 group-hover:bg-foreground group-hover:text-background lg:size-16">
-        <IconC size={26} weight="bold" aria-hidden="true" />
-        {!!count && (
-          <span className="absolute -right-1 -top-1 grid h-6 min-w-6 place-items-center rounded-full bg-accent px-1.5 text-xs font-bold tabular-nums text-accent-foreground">
-            <span className="sr-only">{count} waiting, </span>{count > 99 ? '99+' : count}
-          </span>
-        )}
-      </span>
-      <span className="text-sm font-semibold leading-tight">{label}</span>
+    <Link to={to} aria-busy={loading} className={`${TILE} ${tone ?? ''} ${loading ? TILE_LOADING : ''}`}>
+      <p className={TILE_LABEL}>{label}</p>
+      <div className="mt-auto flex h-[4.5rem] items-end pt-3 lg:h-[5.5rem]">
+        <IconC size={56} weight="duotone" aria-hidden="true" />
+      </div>
+      <TileFoot><p className={TILE_NOTE}>{loading ? '' : note}</p></TileFoot>
     </Link>
   )
 }
 
-/** The jobs the owner opens most, one tap away, with a badge where something is waiting. */
-function QuickActions({ regs, complaints }: { regs: number | null | undefined; complaints: number | null | undefined }) {
+/** The jobs the owner opens most, as tiles like the rest of the Overview. */
+function QuickTools({ regs, complaints, loading }: { regs: number | null | undefined; complaints: number | null | undefined; loading: boolean }) {
+  const r = regs ?? 0
+  const c = complaints ?? 0
   return (
-    <section aria-label="Quick actions" className={`mb-4 grid grid-cols-3 gap-1 p-2 sm:grid-cols-6 lg:p-3 ${CARD}`}>
-      <QuickAction to="/owner/invitations?add=1" label="Add member" icon={UserPlus} />
-      <QuickAction to="/owner/registrations" label="Registrations" icon={ClipboardText} count={regs} />
-      <QuickAction to="/owner/attendance" label="Attendance" icon={Fingerprint} />
-      <QuickAction to="/owner/payments" label="Payments" icon={Wallet} />
-      <QuickAction to="/owner/dues" label="Dues" icon={Receipt} />
-      <QuickAction to="/owner/complaints" label="Complaints" icon={ChatCircleDots} count={complaints} />
+    <section aria-label="Quick tools" className="tile-grid mb-4 grid grid-cols-2 gap-[var(--tile-gap)] md:grid-cols-3 lg:grid-cols-6">
+      <QuickTile to="/owner/invitations?add=1" label="Add member" icon={UserPlus} note="Invite or sign up" tone={TONE.accent} />
+      <QuickTile to="/owner/registrations" label="Registrations" icon={ClipboardText} note={r ? `${r} to review` : 'Nothing waiting'} tone={r ? TONE.sand : undefined} loading={loading} />
+      <QuickTile to="/owner/attendance" label="Attendance" icon={Fingerprint} note="Visits and taps" tone={TONE.success} />
+      <QuickTile to="/owner/payments" label="Payments" icon={Wallet} note="Record and verify" tone={TONE.paper} />
+      <QuickTile to="/owner/dues" label="Dues" icon={Receipt} note="Who owes what" />
+      <QuickTile to="/owner/complaints" label="Complaints" icon={ChatCircleDots} note={c ? `${c} open` : 'None open'} tone={c ? TONE.red : undefined} loading={loading} />
     </section>
   )
 }
@@ -335,6 +334,7 @@ function MembersAtRisk() {
                 to={`/owner/members/${m.user_id}`}
                 avatar={<Avatar name={m.full_name} />}
                 title={m.full_name || 'Member'}
+                phone={m.phone || null}
                 tag={m.days_left <= 3 ? <RowTag tone="warn">Ends soon</RowTag> : undefined}
                 meta={`${m.plan_name} · ends ${new Date(`${m.end_date}T12:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })}`}
                 value={<Amount value={String(m.days_left)} suffix={m.days_left === 1 ? 'day' : 'days'} />}
@@ -368,7 +368,7 @@ export default function OwnerDashboardPage() {
         </div>
       )}
 
-      <QuickActions regs={o?.pendingRegs} complaints={o?.openComplaints} />
+      <QuickTools regs={o?.pendingRegs} complaints={o?.openComplaints} loading={overview.isPending} />
 
       {/* The real grid renders at once; each tile shows its own skeleton until its data arrives, so nothing jumps. */}
       {(

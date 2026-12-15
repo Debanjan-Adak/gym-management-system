@@ -189,6 +189,7 @@ export function TrainerClientsPanel({ t }: { t: Trainer }) {
 export default function TrainersPage() {
   const [period, setPeriod] = useState<(typeof PERIODS)[number]['value']>('30')
   const query = useTrainerStats(Number(period))
+  const directory = useDirectory()
   const [q, setQ] = useState('')
   return (
     <>
@@ -224,6 +225,7 @@ export default function TrainersPage() {
                     to={`/owner/team/${t.trainer_user_id}?tab=clients`}
                     avatar={<Avatar name={t.display_name} />}
                     title={t.display_name}
+                    phone={directory.data?.get(t.trainer_user_id)?.phone ?? null}
                     meta={`${t.active_clients} ${t.active_clients === 1 ? 'client' : 'clients'} · ${t.client_visits} visits · ${t.margin_percent}% your cut`}
                     value={<Amount value={formatINR(Number(t.owner_cut))} />}
                   />

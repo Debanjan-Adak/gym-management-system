@@ -3,7 +3,11 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import { NavLink, useLocation } from 'react-router'
 
 /** `tone`: a colour token for the icon chip in the More menu, so the pages of one group share a colour. */
-export type NavItem = { to: string; label: string; Icon: Icon; badge?: boolean; tone?: string }
+export type NavItem = { to: string; label: string; Icon: Icon; badge?: boolean; tone?: string; /** Other pages that belong to this place (a sub page of it): the place stays selected on them. */ also?: string[] }
+
+/** True on the item's own page, its sub pages, and the pages it lists in `also`. */
+export const inPlace = (pathname: string, to: string, also: string[] = []) =>
+  [to, ...also].some((p) => pathname === p || pathname.startsWith(`${p}/`))
 
 // The PC navigation: a slim icon rail down the left edge that opens ONLY while the pointer is over it, to show what each icon
 // is, the way Instagram's web app does. At rest it is always collapsed. It overlays the page (the page keeps a fixed 72px gutter), so nothing shifts.
@@ -17,16 +21,18 @@ const label =
 const row =
   'flex h-12 w-full items-center gap-4 overflow-hidden rounded-lg px-3 text-left transition-colors duration-150 hover:bg-foreground/10 motion-reduce:transition-none'
 
-function RailLink({ to, label: text, Icon, badge }: NavItem) {
+function RailLink({ to, label: text, Icon, badge, also }: NavItem) {
+  const { pathname } = useLocation()
+  const on = inPlace(pathname, to, also)
   return (
     <NavLink to={to} className={`group/item ${row}`} aria-label={text}>
-      {({ isActive }) => (
+      {() => (
         <>
           <span className="relative shrink-0">
-            <Icon size={26} weight={isActive ? 'fill' : 'regular'} className="transition-transform duration-150 group-hover/item:scale-105 motion-reduce:transition-none" aria-hidden="true" />
+            <Icon size={26} weight={on ? 'fill' : 'regular'} className="transition-transform duration-150 group-hover/item:scale-105 motion-reduce:transition-none" aria-hidden="true" />
             {badge && <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-accent ring-2 ring-background" aria-hidden="true" />}
           </span>
-          <span className={`${label} ${isActive ? 'font-bold' : ''}`}>{text}</span>
+          <span className={`${label} ${on ? 'font-bold' : ''}`}>{text}</span>
         </>
       )}
     </NavLink>

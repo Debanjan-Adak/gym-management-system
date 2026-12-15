@@ -1,7 +1,8 @@
 import type { Icon } from '@phosphor-icons/react'
 import { NavLink, useLocation, useNavigate } from 'react-router'
+import { inPlace } from './SideNav'
 
-export type Tab = { to: string; label: string; Icon: Icon }
+export type Tab = { to: string; label: string; Icon: Icon; also?: string[] }
 
 /** True when the app has its own page to go back to (never leave the app). */
 const canGoBack = () => (window.history.state?.idx ?? 0) > 0
@@ -18,7 +19,9 @@ export function BottomTabs({ tabs, label, className = 'max-w-3xl' }: { tabs: Tab
       aria-label={label}
       className={`fixed inset-x-0 bottom-0 z-40 mx-auto grid grid-cols-5 border-t bg-background pb-[max(env(safe-area-inset-bottom),0.25rem)] lg:hidden ${className}`}
     >
-      {tabs.map(({ to, label: text, Icon }) => (
+      {tabs.map(({ to, label: text, Icon, also }) => {
+        const on = inPlace(pathname, to, also)
+        return (
         <NavLink
           key={to}
           to={to}
@@ -28,16 +31,17 @@ export function BottomTabs({ tabs, label, className = 'max-w-3xl' }: { tabs: Tab
             if (canGoBack()) navigate(-1)
             else navigate(tabs[0].to)
           }}
-          className={({ isActive }) => `tab-link flex min-h-16 min-w-0 flex-col items-center justify-center gap-0.5 ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}
+          className={`tab-link flex min-h-16 min-w-0 flex-col items-center justify-center gap-0.5 ${on ? 'text-foreground' : 'text-muted-foreground'}`}
         >
-          {({ isActive }) => (
+          {() => (
             <>
-              <Icon size={24} weight={isActive ? 'fill' : 'regular'} aria-hidden="true" />
-              <span className={`max-w-full truncate text-[0.6875rem] leading-4 ${isActive ? 'font-bold' : 'font-medium'}`}>{text}</span>
+              <Icon size={24} weight={on ? 'fill' : 'regular'} aria-hidden="true" />
+              <span className={`max-w-full truncate text-[0.6875rem] leading-4 ${on ? 'font-bold' : 'font-medium'}`}>{text}</span>
             </>
           )}
         </NavLink>
-      ))}
+        )
+      })}
     </nav>
   )
 }

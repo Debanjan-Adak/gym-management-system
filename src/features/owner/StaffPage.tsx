@@ -64,7 +64,7 @@ function issues(p: PayrollRow) {
 }
 
 /** Who has come in today: first scan time and a tick, or "Not in yet". Like the reference's staff attendance card, on real scans. */
-function StaffToday({ people, names }: { people: { user_id: string; roles: string[] }[]; names: Map<string, string> }) {
+function StaffToday({ people, names, phones }: { people: { user_id: string; roles: string[] }[]; names: Map<string, string>; phones: Map<string, string | null> }) {
   const today = todayIst()
   const scans = useStaffScans(people.map((x) => x.user_id), `${today.slice(0, 7)}-01`)
   const first = new Map<string, StaffScan>()
@@ -86,6 +86,7 @@ function StaffToday({ people, names }: { people: { user_id: string; roles: strin
                   to={`/owner/team/${x.user_id}`}
                   avatar={<Avatar name={name} />}
                   title={name}
+                  phone={phones.get(x.user_id) ?? null}
                   meta={x.roles.map(roleName).join(', ')}
                   value={f ? (
                     <span className="inline-flex items-center gap-2 whitespace-nowrap font-semibold tabular-nums">
@@ -163,7 +164,7 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
         ]}
       />
       {people.length > 0 && (
-        <StaffToday people={people} names={new Map(people.map((x) => { const d = directory.data?.get(x.user_id); return [x.user_id, d?.full_name ?? d?.email ?? 'Staff'] }))} />
+        <StaffToday phones={new Map(people.map((x) => [x.user_id, directory.data?.get(x.user_id)?.phone ?? null]))} people={people} names={new Map(people.map((x) => { const d = directory.data?.get(x.user_id); return [x.user_id, d?.full_name ?? d?.email ?? 'Staff'] }))} />
       )}
       <QueryList query={staff} emptyTitle={role ? 'No receptionists' : 'No staff accounts'}>
         {() => (
@@ -179,6 +180,7 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
                   to={`/owner/team/${s.user_id}?month=${month}`}
                   avatar={<Avatar name={name} />}
                   title={name}
+                  phone={p?.phone ?? null}
                   tag={role ? (s.suspended ? <RowTag tone="warn">Suspended</RowTag> : undefined) : <RowTag tone={s.suspended ? 'warn' : 'neutral'}>{s.roles.map(roleName).join(', ')}{s.suspended ? ' · suspended' : ''}</RowTag>}
                   meta={
                     !row ? 'Set their shift and pay' :

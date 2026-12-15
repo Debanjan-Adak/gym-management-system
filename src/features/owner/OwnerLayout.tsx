@@ -63,6 +63,15 @@ export const OWNER_SECTIONS: Section[] = [
   { title: 'Messages', items: [{ to: '/owner/messages', label: 'WhatsApp' }, { to: '/owner/chat-logs', label: 'Chat records' }] },
 ]
 
+/** The other pages of the same place (its tabs), so a sub page keeps its menu selected. */
+const alsoOf = (to: string) => OWNER_SECTIONS.find((s) => s.items.some((i) => i.to === to))?.items.map((i) => i.to).filter((t) => t !== to)
+const withAlso = <T extends { to: string }>(list: T[]): T[] => list.map((i) => ({ ...i, also: alsoOf(i.to) }))
+const RAIL = withAlso(railItems)
+const MORE = withAlso(railMore)
+// On phones every page that is not one of the four tabs lives under More, so More stays selected on all of them.
+const TABS = tabs.map((t, i) => i < tabs.length - 1 ? { ...t, also: alsoOf(t.to) }
+  : { ...t, also: [...railItems.slice(4), ...railMore].flatMap((i) => [i.to, ...(alsoOf(i.to) ?? [])]) })
+
 export default function OwnerLayout() {
   const { signOut } = useAuth()
   const { data: gym } = useGymProfile()
@@ -73,17 +82,17 @@ export default function OwnerLayout() {
 
   return (
     <GestureShell>
-      <SideNav brand={gym?.gym_name ?? 'Gym'} logoUrl={gymLogoUrl(gym) ?? APP_ICON} items={[...railItems, { to: '/owner/notifications', label: 'Notifications', Icon: Bell, badge: unread > 0 }]} more={railMore} onSignOut={signOut} />
+      <SideNav brand={gym?.gym_name ?? 'Gym'} logoUrl={gymLogoUrl(gym) ?? APP_ICON} items={[...RAIL, { to: '/owner/notifications', label: 'Notifications', Icon: Bell, badge: unread > 0 }]} more={MORE} onSignOut={signOut} />
       <div className="lg:pl-[72px]">
         <MarkrBrand className="max-w-3xl lg:max-w-7xl" />
         <div style={pageSummary(pathname)} className={`page-summary relative mx-auto min-h-dvh ${bell ? 'max-lg:[&>:first-child]:pr-14 max-lg:[&>*:has(>h1)]:pr-14 max-lg:[&>nav:first-child]:mt-14' : ''} max-w-3xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 lg:max-w-7xl lg:px-12 lg:pb-16 lg:pt-10`}>
-          <BackButton tabs={tabs} />
+          <BackButton tabs={TABS} />
           <SectionTabs sections={OWNER_SECTIONS} />
           <Outlet />
           {bell && <NotificationBell to="/owner/notifications" unread={unread} />}
         </div>
       </div>
-      <BottomTabs tabs={tabs} label="Owner" />
+      <BottomTabs tabs={TABS} label="Owner" />
       <MarkrChat />
     </GestureShell>
   )

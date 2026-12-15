@@ -1,4 +1,5 @@
 import { ArrowDownRight, ArrowUpRight, CaretLeft, CaretRight } from '@phosphor-icons/react'
+import { ContactIcons } from './ContactIcons'
 import { DotText } from './Figure'
 import { TILE_LABEL, TILE_LOADING } from './StatTile'
 import { Children, useRef, useState, type CSSProperties, type ReactNode } from 'react'
@@ -163,8 +164,10 @@ export function ListItem({ avatar, who, action, target, date, ago, aside, unread
  * wraps, and ONE value on the right (the number the list is about, e.g. visit length or the sort metric).
  * Never a paragraph; details live on the item's own page.
  */
-export function CompactRow({ avatar, title, tag, meta, value, to, below, action }: {
+export function CompactRow({ avatar, title, tag, meta, value, to, below, action, phone }: {
   avatar?: ReactNode; title: ReactNode; tag?: ReactNode; meta?: ReactNode; value?: ReactNode; to?: string; below?: ReactNode
+  /** On a row that is a person: their number, for the call and WhatsApp icons at the row's right end. Pass null when there is none. */
+  phone?: string | null
   /** One button for the row (Approve, Remind). It sits at the row's right end, outside the row link, never on a line of its own. */
   action?: ReactNode
 }) {
@@ -184,10 +187,13 @@ export function CompactRow({ avatar, title, tag, meta, value, to, below, action 
   )
   return (
     <ListRow className="!py-3">
-      {action ? (
+      {action || phone !== undefined ? (
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">{to ? <Link to={to} className="row-link block rounded-md">{body}</Link> : body}</div>
-          <div className="shrink-0">{action}</div>
+          <div className="flex shrink-0 items-center gap-2">
+            {action}
+            {phone !== undefined && <ContactIcons phone={phone} name={typeof title === 'string' ? title : undefined} />}
+          </div>
         </div>
       ) : to ? <Link to={to} className="row-link block rounded-md">{body}</Link> : body}
       {below && <div className="mt-2 flex flex-col gap-2">{below}</div>}
