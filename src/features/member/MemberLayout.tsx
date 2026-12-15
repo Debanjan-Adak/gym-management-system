@@ -11,6 +11,8 @@ import { SideNav, type NavItem } from '@/components/shared/SideNav'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { APP_ICON, gymLogoUrl, useGymProfile } from '@/features/public/api'
 import { useNotifications, useYogaOnly } from './api'
+import { GuideChat } from './guide/GuideChat'
+import { GuideOverlay } from './guide/GuideOverlay'
 import { useCheckInToasts } from './useCheckInToasts'
 
 // Phones: icon-only bottom bar (Regular for inactive, Fill for the selected tab; aria-label keeps each tab named).
@@ -70,6 +72,8 @@ export default function MemberLayout() {
         </div>
       </div>
       <BottomTabs tabs={navTabs} label="Member" className="max-w-md" />
+      <GuideChat />
+      <GuideOverlay />
     </GestureShell>
   )
 }
