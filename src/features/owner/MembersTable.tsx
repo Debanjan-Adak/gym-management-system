@@ -52,7 +52,7 @@ export function MembersTable({ rows, stats, inside, fingerIds, daysLeft, remind,
     <div className="hidden lg:block">
       <table className="w-full text-left text-[0.9375rem]">
         <caption className="sr-only">Members</caption>
-        <thead className="text-base font-bold text-foreground">
+        <thead className="text-base font-bold text-foreground [&_th]:bg-secondary [&_th:first-child]:rounded-l-full [&_th:last-child]:rounded-r-full [&_th:first-child]:pl-6 [&_th:last-child]:pr-6">
           <tr>
             <Th k="name">Member</Th><th scope="col" className="px-3 py-4 font-bold">Phone</th>
             <Th k="plan">Plan</Th><Th k="ends">Ends</Th><Th k="seen">Last visit</Th>
@@ -69,7 +69,7 @@ export function MembersTable({ rows, stats, inside, fingerIds, daysLeft, remind,
             const id = idLabel(fingerIds?.get(m.user_id))
             const dot = inside.has(m.user_id) || cls === 'Active' ? (left !== null && left <= 7 && !inside.has(m.user_id) ? 'bg-[var(--warning,#f5b400)]' : 'bg-[var(--success)]') : cls === 'Expired' || cls === 'Blocked' ? 'bg-[var(--danger)]' : 'bg-muted-foreground'
             return (
-              <tr key={m.user_id} className="border-t hover:bg-foreground/5">
+              <tr key={m.user_id} className="[&>td:first-child]:rounded-l-3xl [&>td:last-child]:rounded-r-3xl hover:[&>td]:bg-foreground/5">
                 <td className="py-4 pl-4 pr-3">
                   <Link to={m.user_id} className="flex items-center gap-3">
                     <span className="relative">
