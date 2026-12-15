@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Avatar, ListCard, ListRow, RowTag } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
-import { StatTile } from '@/components/shared/StatTile'
+import { StatTile, TONE } from '@/components/shared/StatTile'
 import { UnderConstruction } from '@/components/shared/UnderConstruction'
 import { supabase } from '@/lib/supabase/client'
 import { useMyAttendanceRange, useUserId } from './api'
@@ -208,7 +208,7 @@ export function WorkoutsCard() {
       loading={query.isPending}
       note={query.isError ? 'Couldn’t load' : waiting ? `${waiting} to confirm` : 'This week'}
       to="/member/workouts"
-      className="tile-hero h-full"
+      className={`tile-hero h-full ${TONE.yellow}`}
     />
   )
 }

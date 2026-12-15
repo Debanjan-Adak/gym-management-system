@@ -196,6 +196,7 @@ function EquipmentTile({ open, loading }: { open: number | null; loading?: boole
 }
 
 const CARD = 'rounded-[var(--radius-lg)] border bg-card'
+const FILLED_PAPER = `rounded-[var(--radius-lg)] ${TONE.paper}`
 // Counts inside multi-number tiles use the hero size (same as Figure's counts: 64px phone, 96px PC).
 const BIG = 'dot-num text-[4rem] lg:text-[6rem]'
 
@@ -205,7 +206,7 @@ function TodayTile() {
   const t = today.data
   const half = 'flex flex-col p-4 hover:bg-foreground/5 lg:p-5'
   return (
-    <section aria-label="Today" aria-busy={today.isPending} className={`${today.isPending ? TILE_LOADING : ''} tile col-span-2 grid grid-cols-1 divide-y overflow-hidden lg:grid-cols-2 lg:divide-x lg:divide-y-0 ${CARD}`}>
+    <section aria-label="Today" aria-busy={today.isPending} className={`${today.isPending ? TILE_LOADING : ''} tile col-span-2 grid grid-cols-1 divide-y overflow-hidden lg:grid-cols-2 lg:divide-x lg:divide-y-0 lg:divide-current/20 divide-current/20 ${FILLED_PAPER}`}>
       <Link to="/owner/attendance" className={half}>
         <p className={TILE_LABEL}>Visits today</p>
         <Figure value={t ? String(t.visits) : dash} loading={today.isPending} />
@@ -235,7 +236,7 @@ function EndingTile() {
   const counts = useMemberCounts()
   const c = counts.data
   return (
-    <section aria-labelledby="ending" aria-busy={counts.isPending} className={`tile col-span-2 flex flex-col p-4 lg:p-5 ${CARD} ${counts.isPending ? TILE_LOADING : ''}`}>
+    <section aria-labelledby="ending" aria-busy={counts.isPending} className={`tile col-span-2 flex flex-col p-4 lg:p-5 rounded-[var(--radius-lg)] ${TONE.sand} ${counts.isPending ? TILE_LOADING : ''}`}>
       <h2 id="ending" className={TILE_LABEL}>Plans ending</h2>
       <div className="mt-auto grid grid-cols-3 gap-1 pt-4">
         <Part to="/owner/members?show=ends-0-3" value={c?.ends_0_3} label="0–3 days" hot loading={counts.isPending} />
@@ -252,7 +253,7 @@ function BirthdaysTile() {
   const gym = useGymProfile().data?.gym_name ?? 'the gym'
   const rows = birthdays.data ?? []
   return (
-    <section aria-labelledby="birthdays" aria-busy={birthdays.isPending} className={`tile col-span-2 flex flex-col p-4 lg:p-5 ${CARD} ${birthdays.isPending ? TILE_LOADING : ''}`}>
+    <section aria-labelledby="birthdays" aria-busy={birthdays.isPending} className={`tile col-span-2 flex flex-col p-4 lg:p-5 rounded-[var(--radius-lg)] ${TONE.yellow} ${birthdays.isPending ? TILE_LOADING : ''}`}>
       <h2 id="birthdays" className={TILE_LABEL}>Birthdays today</h2>
       {birthdays.isError ? (
         <p className="mt-auto text-sm text-muted-foreground">Could not load</p>
