@@ -21,7 +21,7 @@ export function PlansPage() {
           <Plus size={24} weight="bold" aria-hidden="true" />
         </Link>
       </div>
-      <QueryList query={query} emptyTitle="No plans yet">
+      <QueryList query={query} emptyTitle="No plans yet" emptyHint="Tap + to add your first plan.">
         {(rows) => (
           <ListCard>
             {rows.map((p) => (

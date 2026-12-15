@@ -48,7 +48,7 @@ export default function OwnerComplaintsPage() {
       }>
         <SearchField value={q} onChange={setQ} label="Search complaints" placeholder="Title or member" />
       </SearchBar>
-      <QueryList query={query} emptyTitle="No complaints yet">
+      <QueryList query={query} emptyTitle="No complaints yet" emptyHint="Complaints that members send from their app show up here.">
         {() => (
           <ListCard empty={shown.length === 0 ? (needle ? 'No complaint matches that search' : 'No complaints here') : undefined}>
             {shown.map((c) => {

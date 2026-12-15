@@ -178,7 +178,7 @@ export default function MembersPage() {
         <Dropdown label="Visits" value={visits} options={[...VISITS]} onChange={setVisits}>{visits === 'any' ? 'Any visits' : undefined}</Dropdown>
       </div>
 
-      <QueryList query={directory} emptyTitle="No members yet">
+      <QueryList query={directory} emptyTitle="No members yet" emptyHint="Tap + to send a registration link.">
         {() => {
           const shown = base.filter((m) => inTab(m, tab, range) && matches(m))
           const s = (id: string) => statsById.get(id)

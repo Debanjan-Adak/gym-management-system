@@ -1,5 +1,5 @@
 import {
-  ChatCircleText, ChatText, CurrencyInr, DotsThreeCircle, Fingerprint, House, PersonSimpleRun, QrCode, Gear, Lock, Storefront, CalendarX, Receipt, Ticket, UsersThree, Wrench, Megaphone } from '@phosphor-icons/react'
+  ChatCircleText, ChatText, CurrencyInr, DotsThreeCircle, MagnifyingGlass, Fingerprint, House, PersonSimpleRun, QrCode, Gear, Lock, Storefront, CalendarX, Receipt, Ticket, UsersThree, Wrench, Megaphone } from '@phosphor-icons/react'
 import { Outlet, useLocation } from 'react-router'
 import { BackButton } from '@/components/shared/BackButton'
 import { BottomTabs, type Tab } from '@/components/shared/BottomTabs'
@@ -13,11 +13,11 @@ import { APP_ICON, gymLogoUrl, useGymProfile } from '@/features/public/api'
 import { useNotifications } from '../member/api'
 import { MarkrChat } from './MarkrChat'
 
-// Phones: icon-only bottom bar. Each icon keeps an aria-label.
+// Phones: bottom bar. A place has the same name here, on the PC rail and on More.
 const tabs: Tab[] = [
   { to: '/owner/dashboard', label: 'Overview', Icon: House },
   { to: '/owner/members', label: 'Members', Icon: UsersThree },
-  { to: '/owner/payments', label: 'Payments', Icon: CurrencyInr },
+  { to: '/owner/payments', label: 'Money', Icon: CurrencyInr },
   { to: '/owner/complaints', label: 'Complaints', Icon: ChatCircleText },
   { to: '/owner/more', label: 'More', Icon: DotsThreeCircle },
 ]
@@ -35,6 +35,7 @@ const railItems: NavItem[] = [
 ]
 // Same groups and order as the phone More page; notifications live on the bell, not here.
 const railMore: NavItem[] = [
+  { to: '/owner/more', label: 'How do I…?', Icon: MagnifyingGlass },
   { to: '/owner/team', label: 'Team and pay', Icon: PersonSimpleRun },
   { to: '/owner/messages', label: 'Messages', Icon: ChatText },
   { to: '/owner/community', label: 'Community', Icon: Megaphone },
@@ -43,7 +44,7 @@ const railMore: NavItem[] = [
   { to: '/owner/closures', label: 'Holidays and closed days', Icon: CalendarX },
   { to: '/owner/equipment', label: 'Equipment', Icon: Wrench },
   { to: '/owner/billing', label: 'Bill settings', Icon: Receipt },
-  { to: '/owner/account', label: 'Account', Icon: Lock },
+  { to: '/owner/account', label: 'Account and password', Icon: Lock },
 ]
 
 /** Tabs join only pages that are views or stages of one thing. Setup pages (settings, profile, closed days,

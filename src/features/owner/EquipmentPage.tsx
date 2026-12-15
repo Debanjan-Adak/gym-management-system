@@ -43,7 +43,7 @@ export default function EquipmentPage() {
       ) : query.isError ? (
         <p role="alert">Couldn&apos;t load equipment. <button onClick={() => query.refetch()} className="underline">Try again</button></p>
       ) : query.data.equipment.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No equipment added yet.</p>
+        <p className="text-sm text-muted-foreground">No equipment added yet. Tap + to add the first one.</p>
       ) : (
         <EquipmentGrid items={query.data.equipment}>{(e) => {
             const issues = openBy.get(e.id) ?? 0

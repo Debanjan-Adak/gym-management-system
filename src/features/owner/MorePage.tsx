@@ -2,33 +2,34 @@ import { CalendarX, ChartBar, ChatText, ClockCountdown, Fingerprint, Gear, Lock,
 import { primaryBtn } from '@/components/shared/Field'
 import { RowLink } from '@/components/shared/RowLink'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { HowDoI } from './HowDoI'
 
 /** Grouped by job, each group with its own icon colour (tokens in tokens.css). */
 const groups = [
   { title: 'People', tone: '--group-people', items: [
-    { to: '/owner/invitations', label: 'Sign-ups', Icon: QrCode },
-    { to: '/owner/team', label: 'Team and pay', Icon: PersonSimpleRun },
-    { to: '/owner/attendance', label: 'Attendance and readers', Icon: Fingerprint },
+    { to: '/owner/invitations', label: 'Sign-ups', Icon: QrCode, hint: 'Invite people and review new sign-ups' },
+    { to: '/owner/team', label: 'Team and pay', Icon: PersonSimpleRun, hint: 'Staff, trainers, receptionists and their pay' },
+    { to: '/owner/attendance', label: 'Attendance', Icon: Fingerprint, hint: 'Who visited, and the fingerprint readers' },
   ] },
   { title: 'Money', tone: '--group-money', items: [
-    { to: '/owner/bills', label: 'Bills', Icon: Receipt },
-    { to: '/owner/dues', label: 'Dues', Icon: ClockCountdown },
-    { to: '/owner/reports', label: 'Reports', Icon: ChartBar },
-    { to: '/owner/plans', label: 'Plans', Icon: Ticket },
+    { to: '/owner/bills', label: 'Bills', Icon: Receipt, hint: 'Make bills and record what is paid' },
+    { to: '/owner/dues', label: 'Dues', Icon: ClockCountdown, hint: 'See who owes and what ends soon' },
+    { to: '/owner/reports', label: 'Reports', Icon: ChartBar, hint: 'Download collections and dues' },
+    { to: '/owner/plans', label: 'Plans', Icon: Ticket, hint: 'Set membership, PT and service prices' },
   ] },
   { title: 'Messages', tone: '--group-messages', items: [
-    { to: '/owner/messages', label: 'Send messages', Icon: ChatText },
+    { to: '/owner/messages', label: 'Messages', Icon: ChatText, hint: 'Message members and edit templates' },
   ] },
   { title: 'Community', tone: '--group-messages', items: [
-    { to: '/owner/community', label: 'Community posts', Icon: Megaphone },
+    { to: '/owner/community', label: 'Community', Icon: Megaphone, hint: 'Post news to members' },
   ] },
   { title: 'Gym settings', tone: '--group-gym', items: [
-    { to: '/owner/settings', label: 'Gym settings', Icon: Gear },
-    { to: '/owner/public-profile', label: 'Public profile', Icon: Storefront },
-    { to: '/owner/closures', label: 'Holidays and closed days', Icon: CalendarX },
-    { to: '/owner/equipment', label: 'Equipment', Icon: Wrench },
-    { to: '/owner/billing', label: 'Bill settings', Icon: Receipt },
-    { to: '/owner/account', label: 'Account and password', Icon: Lock },
+    { to: '/owner/settings', label: 'Gym settings', Icon: Gear, hint: 'Set the most people the gym holds' },
+    { to: '/owner/public-profile', label: 'Public profile', Icon: Storefront, hint: 'Edit what visitors see about the gym' },
+    { to: '/owner/closures', label: 'Holidays and closed days', Icon: CalendarX, hint: 'Mark the days the gym is shut' },
+    { to: '/owner/equipment', label: 'Equipment', Icon: Wrench, hint: 'Add machines and log repairs' },
+    { to: '/owner/billing', label: 'Bill settings', Icon: Receipt, hint: 'Change what prints on bills' },
+    { to: '/owner/account', label: 'Account and password', Icon: Lock, hint: 'Change your password' },
   ] },
 ]
 
@@ -38,6 +39,7 @@ export default function OwnerMorePage() {
     <>
       <h1 className="text-4xl font-black">More</h1>
       <p className="mt-1 text-sm text-muted-foreground">Signed in as {session?.user.email}</p>
+      <HowDoI />
       {/* Phones: one column of groups. PC: groups side by side, two per row. */}
       <div className="mt-4 grid gap-6 lg:grid-cols-2 lg:items-start">
         {groups.map((g) => (
