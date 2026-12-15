@@ -1,7 +1,8 @@
+import { CalendarBlank, CaretLeft, CaretRight } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { addDays, clock12, DAY_LETTERS, istParts, todayIst } from './ist'
 
-export type Visit = { id: string; check_in: string; check_out: string | null }
+export type Visit = { id: string; check_in: string; check_out: string | null; status?: string }
 
 const FIRST_HOUR = 5
 const LAST_HOUR = 23
@@ -17,25 +18,33 @@ export function WeekCalendar({ weekStart, visits, onPrev, onNext, canNext }: {
   const [today] = useState(todayIst)
   const [nowMinutes] = useState(() => istParts(new Date().toISOString()).minutes)
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
-  const byDay = new Map<string, { id: string; start: number; end: number; open: boolean }[]>()
+  const byDay = new Map<string, { id: string; start: number; end: number; open: boolean; auto: boolean }[]>()
   for (const v of visits) {
     const a = istParts(v.check_in)
     const end = v.check_out ? istParts(v.check_out) : null
     // A visit that runs past midnight is cut at the end of its first day.
     const endMin = end && end.date === a.date ? end.minutes : end ? 24 * 60 : nowMinutes
     const list = byDay.get(a.date) ?? []
-    list.push({ id: v.id, start: a.minutes, end: Math.max(endMin, a.minutes + 15), open: !v.check_out })
+    list.push({ id: v.id, start: a.minutes, end: Math.max(endMin, a.minutes + 15), open: !v.check_out, auto: v.status === 'MANUALLY_CLOSED' })
     byDay.set(a.date, list)
   }
 
-  const range = `${new Date(`${weekStart}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' })} to ${new Date(`${addDays(weekStart, 6)}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' })}`
+  const fmt = (d: string, o: Intl.DateTimeFormatOptions) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { ...o, timeZone: 'UTC' })
+  const range = `${fmt(weekStart, { day: 'numeric', month: 'short' })} – ${fmt(addDays(weekStart, 6), { day: 'numeric', month: 'short', year: 'numeric' })}`
+  const arrow = 'grid size-10 place-items-center rounded-full border border-[var(--border-strong)] bg-secondary text-foreground hover:bg-foreground hover:text-background disabled:opacity-40 disabled:hover:bg-secondary disabled:hover:text-foreground'
 
   return (
     <section aria-label="Weekly visits" className="rounded-[var(--radius-lg)] border bg-card p-3 lg:p-5">
-      <div className="flex items-center justify-between gap-2 lg:mb-3">
-        <button type="button" onClick={onPrev} aria-label="Previous week" className="h-10 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10">Earlier</button>
-        <p className="tabular-nums">{range}</p>
-        <button type="button" onClick={onNext} disabled={!canNext} aria-label="Next week" className="h-10 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-40">Later</button>
+      {/* Title, then arrows either side of the week's dates in one pill, as on the class schedule. */}
+      <div className="flex flex-wrap items-center justify-between gap-3 lg:mb-3">
+        <h2 className="text-lg font-extrabold">Entry chart</h2>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={onPrev} aria-label="Previous week" className={arrow}><CaretLeft size={18} weight="bold" aria-hidden="true" /></button>
+          <p className="inline-flex h-10 items-center gap-2 rounded-full bg-secondary px-4 text-sm font-semibold tabular-nums">
+            <CalendarBlank size={18} aria-hidden="true" />{range}
+          </p>
+          <button type="button" onClick={onNext} disabled={!canNext} aria-label="Next week" className={arrow}><CaretRight size={18} weight="bold" aria-hidden="true" /></button>
+        </div>
       </div>
 
       {/* The hour grid needs PC width; on phones the visit list under it carries the week. */}
@@ -69,10 +78,10 @@ export function WeekCalendar({ weekStart, visits, onPrev, onNext, canNext }: {
                 <div
                   key={b.id}
                   title={`${clock12(b.start)} to ${b.open ? 'now' : clock12(b.end)}`}
-                  className={`absolute inset-x-0.5 overflow-hidden rounded-sm px-0.5 text-xs font-medium leading-tight text-black ${b.open ? 'bg-[var(--success)]' : 'bg-accent'}`}
+                  className={`absolute inset-x-0.5 overflow-hidden rounded-md px-1 py-0.5 text-xs font-semibold leading-tight text-black ${b.auto ? 'bg-[var(--occ-mid-bg)]' : 'bg-[var(--success)]'} ${b.open ? 'ring-2 ring-white' : ''}`}
                   style={{ top, height }}
                 >
-                  {height >= 16 ? clock12(b.start).replace(' ', '') : null}
+                  {height >= 30 ? `${clock12(b.start)}${b.open ? ' – now' : ` – ${clock12(b.end)}`}` : height >= 16 ? clock12(b.start).replace(' ', '') : null}
                 </div>
               )
             })}
