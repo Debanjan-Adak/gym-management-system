@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Dropdown } from '@/components/shared/Dropdown'
 import { FilterTabs } from '@/components/shared/FilterTabs'
-import { Amount, Avatar, CompactRow, ListCard, RowTag, rowActionBtn, StatStrip } from '@/components/shared/ListCard'
+import { Amount, Avatar, CompactRow, ListCard, RowTag, rowActionBtn } from '@/components/shared/ListCard'
 import { waHref } from '@/lib/contact'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { QueryList } from '@/components/shared/QueryState'
@@ -13,6 +13,7 @@ import { classLabel, idLabel, useFingerprintIds, useGroups, useMemberDirectory, 
 import { useGymAvgVisit, useSessions, useVisitStats } from './api'
 import { formatMinutes } from './ist'
 import { shortDate } from '@/lib/short'
+import { MembersTable } from './MembersTable'
 
 type Sort = 'time' | 'visits' | 'name' | 'recent'
 type Tab = 'all' | 'active' | 'ending' | 'inactive' | 'expired' | 'blocked' | 'frozen'
@@ -139,10 +140,9 @@ export default function MembersPage() {
         </div>
       </div>
 
-      <StatStrip loading={avg.isPending} items={[
-        { label: 'Average visit', value: avg.data?.avg_minutes == null ? '–' : formatMinutes(Number(avg.data.avg_minutes)) },
-        { label: 'Visits per day', value: avg.data?.visits_per_day ?? '–' },
-      ]} />
+      <p className="mb-3 text-sm text-muted-foreground">
+        Average visit <b className="text-foreground">{avg.data?.avg_minutes == null ? '–' : formatMinutes(Number(avg.data.avg_minutes))}</b> · <b className="text-foreground">{avg.data?.visits_per_day ?? '–'}</b> visits a day
+      </p>
 
 
       <SearchBar count={base.filter((m) => inTab(m, tab, range) && matches(m)).length} noun={['member', 'members']} filters={
@@ -190,7 +190,9 @@ export default function MembersPage() {
             : (a.full_name ?? a.email ?? '').localeCompare(b.full_name ?? b.email ?? ''),
           )
           return (
-            <ListCard empty={sorted.length === 0 ? (needle ? 'No one matches that search' : 'No members match this filter') : undefined}>
+            <>
+            <MembersTable rows={sorted} stats={statsById} inside={inside} fingerIds={fingerIds.data} daysLeft={daysLeft} ago={shortAgo} remind={(m, n) => waHref(m.phone, reminder(m, n))} />
+            <div className="lg:hidden"><ListCard empty={sorted.length === 0 ? (needle ? 'No one matches that search' : 'No members match this filter') : undefined}>
               {sorted.map((m) => {
                 const st = s(m.user_id)
                 const name = m.full_name ?? m.email ?? 'Member'
@@ -219,7 +221,9 @@ export default function MembersPage() {
                   />
                 )
               })}
-            </ListCard>
+            </ListCard></div>
+            {sorted.length === 0 && <p className="hidden rounded-[var(--radius-lg)] border bg-card py-10 text-center text-sm text-muted-foreground lg:block">{needle ? 'No one matches that search' : 'No members match this filter'}</p>}
+            </>
           )
         }}
       </QueryList>
