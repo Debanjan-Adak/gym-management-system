@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
-import { Eye } from '@phosphor-icons/react'
 import { Dropdown } from '@/components/shared/Dropdown'
+import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Avatar, CompactRow, ListCard, RowTag, rowActionPrimary } from '@/components/shared/ListCard'
 import { SearchField } from '@/components/shared/SearchField'
-import { Sheet } from '@/components/shared/Sheet'
+import { PreviewLayout } from '@/components/shared/PreviewLayout'
 import { shortDate } from '@/lib/short'
 import { sendBill } from './bill-share'
 import { fetchBill } from './billing-api'
@@ -41,7 +41,6 @@ export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onCl
   const [picked, setPicked] = useState<Hit | null>(null)
   const [renewing, setRenewing] = useState(true)
   const [draft, setDraft] = useState<BillDraft | null>(null)
-  const [preview, setPreview] = useState(false)
 
   const pick = (h: Hit) => { setPicked(h); setRenewing(!!h.sub_plan) }
   // Opened from a member's own page: that member is already chosen.
@@ -85,7 +84,7 @@ export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onCl
           )}
         </>
       ) : (
-        <div className="flex max-w-3xl flex-col gap-3">
+        <PreviewLayout label="Preview of the bill" preview={<BillPreview draft={draft} memberName={picked.full_name} memberPhone={picked.phone} renewing={renewing} />}>
           <div className="flex items-center gap-3 rounded-[var(--radius-lg)] border bg-card p-4">
             <Avatar name={picked.full_name} />
             <div className="min-w-0 flex-1">
@@ -95,19 +94,12 @@ export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onCl
               </p>
             </div>
             {picked.sub_plan && <RowTag tone={STATUS_TONE[picked.sub_status] ?? 'neutral'}>{STATUS_LABEL[picked.sub_status] ?? picked.sub_status}</RowTag>}
-            <button type="button" onClick={() => setPreview(true)} aria-label="Preview the bill" className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10"><Eye size={18} weight="bold" aria-hidden="true" />Preview</button>
             {!memberId && <button type="button" onClick={() => setPicked(null)} className="shrink-0 text-sm font-medium underline-offset-4 hover:underline">Change</button>}
           </div>
 
-          <fieldset className="flex flex-wrap gap-x-6 gap-y-2 px-1">
-            <legend className="sr-only">Who is this bill for</legend>
-            {([[false, 'New member'], [true, 'Previous active member']] as const).map(([val, label]) => (
-              <label key={label} className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium">
-                <input type="checkbox" checked={renewing === val} onChange={() => setRenewing(val)} className="size-5 accent-[var(--accent)]" />
-                {label}
-              </label>
-            ))}
-          </fieldset>
+          <div className="self-start">
+            <FilterTabs label="Who is this bill for" value={renewing ? 'renew' : 'new'} onChange={(v) => setRenewing(v === 'renew')} tabs={[{ id: 'new', label: 'New member' }, { id: 'renew', label: 'Previous active member' }]} />
+          </div>
 
           <InvoiceForm
             key={picked.user_id}
@@ -118,10 +110,7 @@ export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onCl
             onSaveAndSend={async (id) => { await sendBill(await fetchBill(id)) }}
             onDraft={setDraft}
           />
-          <Sheet open={preview} onClose={() => setPreview(false)} title="Bill preview" size="lg">
-            <BillPreview draft={draft} memberName={picked.full_name} memberPhone={picked.phone} renewing={renewing} />
-          </Sheet>
-        </div>
+        </PreviewLayout>
       )}
     </div>
   )
