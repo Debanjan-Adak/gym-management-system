@@ -46,7 +46,7 @@ function ProfileForm({ initial }: { initial: Values }) {
     })
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-[var(--tile-gap)]" noValidate>
+    <form onSubmit={handleSubmit(onSubmit)} className="grid gap-[var(--tile-gap)] lg:grid-cols-2 lg:items-start [&>*]:min-w-0" noValidate>
       <section className={box}>
       <h2 className={TILE_LABEL}>The gym</h2>
       <Field label="Gym name" error={e.gym_name?.message} {...register('gym_name')} />
@@ -55,19 +55,25 @@ function ProfileForm({ initial }: { initial: Values }) {
       <section className={box}>
       <h2 className={TILE_LABEL}>Address</h2>
       <Field label="Address (optional)" error={e.address?.message} {...register('address')} />
-      <Field label="City (optional)" error={e.city?.message} {...register('city')} />
-      <Field label="State (optional)" error={e.state?.message} {...register('state')} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="City (optional)" error={e.city?.message} {...register('city')} />
+        <Field label="State (optional)" error={e.state?.message} {...register('state')} />
+      </div>
       <Field label="Postal code (optional)" inputMode="numeric" error={e.postal_code?.message} {...register('postal_code')} />
       </section>
       <section className={box}>
       <h2 className={TILE_LABEL}>Contact</h2>
-      <Field label="Public phone (optional)" type="tel" inputMode="tel" error={e.public_phone?.message} {...register('public_phone')} />
-      <Field label="Public email (optional)" type="email" inputMode="email" error={e.public_email?.message} {...register('public_email')} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Public phone (optional)" type="tel" inputMode="tel" error={e.public_phone?.message} {...register('public_phone')} />
+        <Field label="Public email (optional)" type="email" inputMode="email" error={e.public_email?.message} {...register('public_email')} />
+      </div>
       <Field label="Website (optional)" type="url" inputMode="url" error={e.website_url?.message} {...register('website_url')} />
       </section>
+      <div className="flex flex-col gap-3 lg:col-span-2">
       {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save. Try again.</p>}
-      {save.isSuccess && <p role="status" className="text-sm text-[var(--success)]">Saved</p>}
-      <button type="submit" disabled={save.isPending} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : 'Save'}</button>
+      {save.isSuccess && <p role="status" className="text-sm font-semibold text-[var(--success)]">Saved</p>}
+      <button type="submit" disabled={save.isPending} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : 'Save changes'}</button>
+      </div>
     </form>
   )
 }
@@ -81,35 +87,35 @@ function LogoSection() {
   const busy = upload.isPending || remove.isPending
 
   return (
-    <section className="flex items-center gap-4 rounded-[var(--radius-lg)] bg-tile-paper p-4 text-tile-paper-fg lg:p-5">
-      <div className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-[var(--radius-md)] bg-black text-white">
-        {url ? <img src={url} alt="Gym logo" className="size-full object-cover" /> : <span className="font-heading text-3xl font-black">{gym?.gym_name.charAt(0) ?? 'G'}</span>}
+    <section className="mb-[var(--tile-gap)] flex flex-col items-center text-center">
+      <span className="rounded-full p-1 ring-2 ring-[var(--success)]">
+        <span className="grid size-24 place-items-center overflow-hidden rounded-full bg-black text-white lg:size-28">
+          {url ? <img src={url} alt="Gym logo" className="size-full object-cover" /> : <span className="font-heading text-4xl font-black">{gym?.gym_name.charAt(0) ?? 'G'}</span>}
+        </span>
+      </span>
+      <p className="mt-3 max-w-full break-words text-2xl font-black leading-tight lg:text-3xl">{gym?.gym_name}</p>
+      <div className="mt-3 flex flex-wrap justify-center gap-2">
+        <label className={`inline-flex h-12 cursor-pointer items-center gap-2 rounded-full bg-white px-5 text-sm font-bold text-black hover:bg-[var(--success)] ${busy ? 'pointer-events-none opacity-60' : ''}`}>
+          {upload.isPending ? <><Spinner />Uploading…</> : url ? 'Change logo' : 'Add logo'}
+          <input
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            disabled={busy}
+            onChange={(e) => {
+              const f = e.target.files?.[0]
+              e.target.value = ''
+              if (f) upload.mutate(f)
+            }}
+          />
+        </label>
+        {url && (
+          <button type="button" disabled={busy} onClick={() => remove.mutate()} className="h-12 rounded-full px-5 text-sm font-bold text-[var(--danger)] hover:bg-[var(--danger)]/10">
+            Remove
+          </button>
+        )}
       </div>
-      <div className="flex flex-col gap-2">
-        <p className="break-words text-lg font-extrabold">{gym?.gym_name}</p>
-        <div className="flex flex-wrap gap-2">
-          <label className={`flex h-12 cursor-pointer items-center rounded-full border px-4 text-sm font-medium hover:bg-current/10 ${busy ? 'pointer-events-none opacity-60' : ''}`}>
-            {upload.isPending ? <><Spinner />Uploading…</> : url ? 'Change logo' : 'Add logo'}
-            <input
-              type="file"
-              accept="image/*"
-              className="sr-only"
-              disabled={busy}
-              onChange={(e) => {
-                const f = e.target.files?.[0]
-                e.target.value = ''
-                if (f) upload.mutate(f)
-              }}
-            />
-          </label>
-          {url && (
-            <button type="button" disabled={busy} onClick={() => remove.mutate()} className="h-12 rounded-full px-4 text-sm font-medium opacity-70 hover:bg-current/10">
-              Remove
-            </button>
-          )}
-        </div>
-        {(upload.isError || remove.isError) && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save the logo. Try again.</p>}
-      </div>
+      {(upload.isError || remove.isError) && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">Couldn't save the logo. Try again.</p>}
     </section>
   )
 }
@@ -136,7 +142,7 @@ export default function PublicProfilePage() {
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Public profile</h1>
-      <div className="grid gap-[var(--tile-gap)] lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:items-start">
+      <div className="lg:max-w-5xl">
         <LogoSection />
         <ProfileForm initial={initial} />
       </div>

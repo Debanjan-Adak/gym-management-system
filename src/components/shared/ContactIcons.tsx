@@ -2,7 +2,7 @@ import { Phone, WhatsappLogo } from '@phosphor-icons/react'
 import { normalizeIndianPhone } from '@/lib/contact'
 import { toast } from '@/lib/toast'
 
-const round = 'grid size-10 shrink-0 place-items-center rounded-full border border-[var(--border-strong)] bg-white text-black transition-colors duration-200 lg:size-11'
+const round = 'grid size-11 shrink-0 place-items-center rounded-full bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.12)] transition-transform duration-200 active:scale-95 motion-reduce:active:scale-100 lg:size-12'
 
 /** The number as dialable digits: Indian numbers are tidied to +91…, any other number is kept as typed (digits and a leading +). */
 function dialable(phone: string | null | undefined): string | null {
@@ -22,18 +22,18 @@ export function ContactIcons({ phone, name }: { phone: string | null | undefined
     const missing = () => toast({ tone: 'info', title: 'No phone number saved', body: name ? `Add a number to ${name}'s details to call or message them.` : 'Add a number to their details first.' })
     return (
       <span className="flex items-center gap-2">
-        <button type="button" onClick={missing} aria-label={`Call${who}: no number saved`} className={`${round} opacity-60`}><Phone size={20} aria-hidden="true" /></button>
-        <button type="button" onClick={missing} aria-label={`WhatsApp${who}: no number saved`} className={`${round} opacity-60`}><WhatsappLogo size={20} aria-hidden="true" /></button>
+        <button type="button" onClick={missing} aria-label={`Call${who}: no number saved`} className={`${round} text-black`}><Phone size={24} weight="fill" aria-hidden="true" /></button>
+        <button type="button" onClick={missing} aria-label={`WhatsApp${who}: no number saved`} className={round}><WhatsappLogo size={28} weight="fill" color="#25D366" aria-hidden="true" /></button>
       </span>
     )
   }
   return (
     <span className="flex items-center gap-2">
-      <a href={`tel:${num}`} aria-label={`Call${who}`} title="Call" className={`${round} hover:bg-[var(--success)] hover:text-black`}>
-        <Phone size={20} weight="bold" aria-hidden="true" />
+      <a href={`tel:${num}`} aria-label={`Call${who}`} title="Call" className={`${round} text-black hover:bg-[#e7e7e7]`}>
+        <Phone size={24} weight="fill" aria-hidden="true" />
       </a>
-      <a href={`https://wa.me/${num.replace('+', '')}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp${who}`} title="WhatsApp" className={`${round} hover:bg-[var(--success)] hover:text-black`}>
-        <WhatsappLogo size={20} weight="fill" aria-hidden="true" />
+      <a href={`https://wa.me/${num.replace('+', '')}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp${who}`} title="WhatsApp" className={`${round} hover:bg-[#e7e7e7]`}>
+        <WhatsappLogo size={28} weight="fill" color="#25D366" aria-hidden="true" />
       </a>
     </span>
   )

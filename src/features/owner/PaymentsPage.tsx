@@ -6,7 +6,7 @@ import { ListSkeleton } from '@/components/shared/Skeleton'
 import { Amount, Pager, usePaged } from '@/components/shared/ListCard'
 import { CsvIconAction } from '@/components/shared/ListToolbar'
 import { FilterTabs } from '@/components/shared/FilterTabs'
-import { Avatar, CompactRow, ListCard } from '@/components/shared/ListCard'
+import { Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { StatTile, TONE } from '@/components/shared/StatTile'
 import { downloadCsv } from '@/lib/csv'
@@ -17,8 +17,9 @@ import { useFinanceMonthly, useFinanceSummary, usePaymentsInRange, type Range } 
 import { ExpensesList } from './finance/ExpensesList'
 import { PeriodPicker } from './finance/PeriodPicker'
 import { usePeriod } from './finance/period'
-import { stats, TargetForm } from './finance/ProfitChart'
-import { MethodRings, PayDots, ProfitLine, TickGauge } from './finance/BentoCharts'
+import { TargetForm } from './finance/ProfitChart'
+import { PayDots, ProfitLine, TickGauge } from './finance/BentoCharts'
+import { MethodDonut } from './finance/MethodDonut'
 import { MiniBars, Spark, TileTrend } from '@/components/shared/TileCharts'
 import { todayIst } from './ist'
 
@@ -99,16 +100,10 @@ function Accounts({ range, tab, open }: { range: Range; tab: Tab; open: (t: Tab)
 }
 
 const METHOD: Record<string, string> = { UPI: 'UPI', CASH: 'Cash', CARD: 'Card', BANK_TRANSFER: 'Bank transfer', ONLINE_GATEWAY: 'Online', OTHER: 'Other' }
-const DOT: Record<string, string> = { SUCCESS: 'var(--success)', PENDING: 'var(--warning)', FAILED: 'var(--danger)' }
 type PayRow = NonNullable<ReturnType<typeof usePaymentsInRange>['data']>[number]
 
 function StatusDot({ s }: { s: string }) {
-  return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[0.875rem] font-medium">
-      <span aria-hidden="true" className="size-2 rounded-full" style={{ background: DOT[s] ?? 'var(--text-muted)' }} />
-      {STATUS[s] ?? s}
-    </span>
-  )
+  return <RowTag tone={s === 'SUCCESS' ? 'good' : s === 'PENDING' ? 'warn' : 'bad'}>{STATUS[s] ?? s}</RowTag>
 }
 
 /** The payments in the chosen period, like the Corbel orders queue: a status switch with counts, method chips and a
@@ -192,21 +187,19 @@ function Payments({ range, label }: { range: Range; label: string }) {
               ))}
             </tbody>
           </table>
-          {/* Phones: rows. */}
+          {/* Phones: the shared person row, status tag beside the name, amount under it, call and WhatsApp at the end. */}
           <ul className="divide-y divide-dashed px-4 lg:hidden">
             {paged.rows.map((p) => (
-              <li key={p.id}>
-                <button type="button" onClick={() => setOpen(p)} className="flex w-full items-center gap-3 bg-transparent! py-3 text-left filter-none!">
-                  <Avatar name={name(p.member_user_id)} />
-                  <span className="min-w-0 flex-1">
-                    <b className="block truncate font-semibold">{name(p.member_user_id)}</b>
-                    <span className="block truncate text-sm text-[var(--text-muted)]">{shortDate(p.paid_at ?? p.created_at)} · {METHOD[p.payment_method] ?? p.payment_method}</span>
-                  </span>
-                  <span className="text-right">
-                    <Amount value={formatINR(p.amount)} />
-                    <StatusDot s={p.status} />
-                  </span>
-                </button>
+              <li key={p.id} className="[&>*]:!px-0">
+                <CompactRow
+                  to={`/owner/members/${p.member_user_id}?tab=money`}
+                  avatar={<Avatar name={name(p.member_user_id)} />}
+                  title={name(p.member_user_id)}
+                  tag={<StatusDot s={p.status} />}
+                  phone={directory.data?.get(p.member_user_id)?.phone ?? null}
+                  meta={`${shortDate(p.paid_at ?? p.created_at)} · ${METHOD[p.payment_method] ?? p.payment_method}`}
+                  value={<Amount value={formatINR(p.amount)} />}
+                />
               </li>
             ))}
           </ul>
@@ -274,8 +267,8 @@ export default function PaymentsPage() {
 
       {/* Charts as one bento block, each chart drawn in its tile's ink: the year's line and this month's target on
           top, then when and how people pay and a typical month. Lists below. */}
-      <div className="mb-6 grid gap-[var(--tile-gap)] md:grid-flow-row-dense md:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">
-        <section className={`${DARK} md:col-span-2 lg:col-span-3`}>
+      <div className="mb-6 grid gap-[var(--tile-gap)] lg:grid-cols-4 [&>*]:min-w-0">
+        <section className={`${DARK} lg:col-span-3`}>
           <h2 className="mb-2 text-lg font-extrabold">Profit by month</h2>
           <ProfitTile />
         </section>
@@ -283,17 +276,14 @@ export default function PaymentsPage() {
           <h2 className="mb-2 text-lg font-extrabold">Target this month</h2>
           <TargetCard />
         </section>
-        <section className={`${PAPER} flex flex-col md:col-span-2`}>
+        <section className={`${DARK} lg:col-span-2`}>
+          <h2 className="mb-1 text-lg font-extrabold">How people paid</h2>
+          <p className="mb-3 text-sm font-medium text-[var(--text-muted)]">{period.label}</p>
+          <PeriodPayments range={period.range} />
+        </section>
+        <section className={`${PAPER} flex flex-col lg:col-span-2`}>
           <h2 className="mb-4 text-lg font-extrabold">When people pay · {period.label}</h2>
-          <PeriodPayments range={period.range} view="dots" />
-        </section>
-        <section className={DARK}>
-          <h2 className="mb-2 text-lg font-extrabold">How people paid</h2>
-          <PeriodPayments range={period.range} view="rings" />
-        </section>
-        <section className={`${DARK} flex flex-col md:col-span-2 lg:col-span-1`}>
-          <h2 className="mb-2 text-lg font-extrabold">A typical month</h2>
-          <TypicalMonth />
+          <PayDotsFor range={period.range} />
         </section>
       </div>
 
@@ -328,30 +318,6 @@ function ProfitTile() {
   return <ProfitLine rows={q.data} />
 }
 
-/** Averages over full months: collected (the figure), net and the trend. */
-function TypicalMonth() {
-  const months = useFinanceMonthly(12).data
-  if (!months) return <div aria-busy="true" className="skeleton h-32 rounded-[var(--radius-md)]" />
-  const s = stats(months, `${todayIst().slice(0, 7)}-01`)
-  if (s.avgCollected === null) return <p className="my-auto text-sm text-muted-foreground">Shows after the first full month</p>
-  const sign = (n: number) => (n >= 0 ? '+' : '−')
-  return (
-    <>
-      <p className="dot-num whitespace-nowrap text-3xl leading-none">{formatINR(Math.round(s.avgCollected))}</p>
-      <p className="mt-1 text-[0.8125rem] text-muted-foreground">collected, on average</p>
-      <dl className="mt-auto grid gap-1 pt-4 text-[0.875rem]">
-        {s.avgNet !== null && <div className="flex justify-between gap-3 border-t pt-2"><dt className="text-muted-foreground">Net</dt><dd className="font-semibold tabular-nums">{formatINR(Math.round(s.avgNet))}</dd></div>}
-        {s.trend && (
-          <div className="flex justify-between gap-3 border-t pt-2">
-            <dt className="text-muted-foreground">Trend</dt>
-            <dd className="font-semibold tabular-nums">{s.trend.pct === null ? `${sign(s.trend.perMonth)}${formatINR(Math.abs(Math.round(s.trend.perMonth)))} a month` : `${sign(s.trend.pct)}${Math.abs(s.trend.pct).toFixed(0)}%`}</dd>
-          </div>
-        )}
-      </dl>
-    </>
-  )
-}
-
 /** The target for this month: the gauge when one is set, and the form to set, change or remove it, in one place. */
 function TargetCard() {
   const months = useFinanceMonthly(12).data
@@ -370,10 +336,20 @@ function TargetCard() {
   )
 }
 
-/** The chosen period's payments as dots (when) or rings (how). One query, shared by both tiles. */
-function PeriodPayments({ range, view }: { range: Range; view: 'dots' | 'rings' }) {
+/** The chosen period's successful payments by method, as a donut. */
+function PeriodPayments({ range }: { range: Range }) {
   const q = usePaymentsInRange(range)
   if (q.isPending) return <div aria-busy="true" className="skeleton h-40 rounded-[var(--radius-md)]" />
   if (q.isError) return <p role="alert" className="text-sm opacity-70">Couldn't load payments.</p>
-  return view === 'dots' ? <PayDots payments={q.data} /> : <MethodRings payments={q.data} />
+  const by = new Map<string, number>()
+  for (const p of q.data) if (p.status === 'SUCCESS') by.set(p.payment_method, (by.get(p.payment_method) ?? 0) + Number(p.amount))
+  return <MethodDonut slices={[...by].map(([method, amount]) => ({ method, amount }))} empty="No payments in this period" />
+}
+
+/** When in the day and week people pay, as dots. */
+function PayDotsFor({ range }: { range: Range }) {
+  const q = usePaymentsInRange(range)
+  if (q.isPending) return <div aria-busy="true" className="skeleton h-40 rounded-[var(--radius-md)]" />
+  if (q.isError) return <p role="alert" className="text-sm opacity-70">Couldn't load payments.</p>
+  return <PayDots payments={q.data} />
 }

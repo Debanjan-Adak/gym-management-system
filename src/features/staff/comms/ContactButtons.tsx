@@ -15,7 +15,7 @@ export function ContactButtons({ phone, text, sms = true }: { phone: string | nu
         Call
       </a>
       <a href={waHref(phone, text) ?? undefined} target="_blank" rel="noreferrer" className={btn}>
-        <WhatsappLogo size={18} weight="bold" aria-hidden="true" className="shrink-0" />
+        <WhatsappLogo size={20} weight="fill" aria-hidden="true" className="shrink-0 text-[#25D366]" />
         WhatsApp
       </a>
       {sms && (

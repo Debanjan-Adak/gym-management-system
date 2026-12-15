@@ -1,4 +1,4 @@
-import { ArrowDownRight, ArrowUpRight, CaretLeft, CaretRight } from '@phosphor-icons/react'
+import { ArrowDownRight, ArrowUpRight, CaretLeft, CaretRight, User } from '@phosphor-icons/react'
 import { ContactIcons } from './ContactIcons'
 import { DotText } from './Figure'
 import { TILE_LABEL, TILE_LOADING } from './StatTile'
@@ -94,18 +94,11 @@ export function IconAction({ label, onClick, disabled, children }: { label: stri
   )
 }
 
-/** A round avatar. With a name it shows initials (there are no profile photos yet); otherwise it shows the icon passed in. */
-export function Avatar({ name, children, big }: { name?: string | null; children?: ReactNode; big?: boolean }) {
-  const initials = (name ?? '')
-    .replace(/@.*/, '')
-    .split(/[\s._-]+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0].toUpperCase())
-    .join('')
+/** A round profile icon (there are no profile photos yet), the same on every person row; or the icon passed in. */
+export function Avatar({ children, big }: { name?: string | null; children?: ReactNode; big?: boolean }) {
   return (
-    <span aria-hidden="true" className={`avatar grid shrink-0 place-items-center rounded-full border border-border bg-secondary ${big ? 'size-24 lg:size-28' : 'size-11'}`}>
-      {children ?? <span className={`font-dot leading-none ${big ? 'text-5xl' : 'text-xl'}`}>{initials || '?'}</span>}
+    <span aria-hidden="true" className={`avatar grid shrink-0 place-items-center rounded-full bg-secondary text-foreground ${big ? 'size-24 lg:size-28' : 'size-11'}`}>
+      {children ?? <User size={big ? 56 : 24} weight="fill" />}
     </span>
   )
 }
