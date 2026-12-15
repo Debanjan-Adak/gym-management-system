@@ -36,15 +36,15 @@ const railItems: NavItem[] = [
 ]
 // Same groups and order as the phone More page; notifications live on the bell, not here.
 const railMore: NavItem[] = [
-  { to: '/owner/team', label: 'Team and pay', Icon: PersonSimpleRun },
-  { to: '/owner/messages', label: 'Messages', Icon: ChatText },
-  { to: '/owner/community', label: 'Community', Icon: Megaphone },
-  { to: '/owner/settings', label: 'Gym settings', Icon: Gear },
-  { to: '/owner/public-profile', label: 'Public profile', Icon: Storefront },
-  { to: '/owner/closures', label: 'Holidays and closed days', Icon: CalendarX },
-  { to: '/owner/equipment', label: 'Equipment', Icon: Wrench },
-  { to: '/owner/billing', label: 'Bill settings', Icon: Receipt },
-  { to: '/owner/account', label: 'Account and password', Icon: Lock },
+  { to: '/owner/team', label: 'Team and pay', Icon: PersonSimpleRun, tone: '--group-people' },
+  { to: '/owner/messages', label: 'Messages', Icon: ChatText, tone: '--group-messages' },
+  { to: '/owner/community', label: 'Community', Icon: Megaphone, tone: '--group-messages' },
+  { to: '/owner/settings', label: 'Gym settings', Icon: Gear, tone: '--group-gym' },
+  { to: '/owner/public-profile', label: 'Public profile', Icon: Storefront, tone: '--group-gym' },
+  { to: '/owner/closures', label: 'Holidays and closed days', Icon: CalendarX, tone: '--group-gym' },
+  { to: '/owner/equipment', label: 'Equipment', Icon: Wrench, tone: '--group-gym' },
+  { to: '/owner/billing', label: 'Bill settings', Icon: Receipt, tone: '--group-gym' },
+  { to: '/owner/account', label: 'Account and password', Icon: Lock, tone: '--group-gym' },
 ]
 
 /** Tabs join only pages that are views or stages of one thing. Setup pages (settings, profile, closed days,

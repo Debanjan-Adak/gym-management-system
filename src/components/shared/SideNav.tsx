@@ -1,8 +1,9 @@
 import { List, SignOut, type Icon } from '@phosphor-icons/react'
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { NavLink, useLocation } from 'react-router'
 
-export type NavItem = { to: string; label: string; Icon: Icon; badge?: boolean }
+/** `tone`: a colour token for the icon chip in the More menu, so the pages of one group share a colour. */
+export type NavItem = { to: string; label: string; Icon: Icon; badge?: boolean; tone?: string }
 
 // The PC navigation: a slim icon rail down the left edge that opens ONLY while the pointer is over it, to show what each icon
 // is, the way Instagram's web app does. At rest it is always collapsed. It overlays the page (the page keeps a fixed 72px gutter), so nothing shifts.
@@ -41,6 +42,8 @@ export function SideNav({
   const open = openOn === pathname
   const setOpen = (v: boolean | ((o: boolean) => boolean)) => setOpenOn((prev) => ((typeof v === 'function' ? v(prev === pathname) : v) ? pathname : null))
   const ref = useRef<HTMLElement>(null)
+  // Colour-grouped menus stack in one column so each colour stays together; long plain ones use two.
+  const columns = more.length > 8 && !more.some((i) => i.tone)
 
   useEffect(() => {
     if (!open) return
@@ -92,13 +95,22 @@ export function SideNav({
           <div
             role="menu"
             aria-label="More"
-            className={`absolute bottom-full left-0 mb-2 max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain rounded-2xl border bg-card p-2 shadow-[0_8px_32px_rgb(0_0_0/0.45)] ${more.length > 8 ? 'grid w-[460px] grid-cols-2 gap-x-1' : 'w-[220px]'}`}
+            className={`absolute bottom-full left-0 mb-2 max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain rounded-2xl border bg-card p-2 shadow-[0_8px_32px_rgb(0_0_0/0.45)] ${columns ? 'grid w-[460px] grid-cols-2 gap-x-1' : 'w-[264px]'}`}
           >
-            {more.map(({ to, label: text, Icon }) => (
-              <NavLink key={to} to={to} role="menuitem" className={`flex items-center gap-3 rounded-lg px-3 text-sm hover:bg-foreground/10 ${more.length > 8 ? 'h-10' : 'h-12'}`}>
-                <Icon size={20} aria-hidden="true" className="shrink-0" />
+            {more.map(({ to, label: text, Icon, tone }, n) => (
+              <Fragment key={to}>
+              {n > 0 && tone !== more[n - 1].tone && <div className="my-1 border-t" />}
+              <NavLink to={to} role="menuitem" className={`flex items-center gap-3 rounded-lg px-3 text-sm hover:bg-foreground/10 ${more.length > 8 ? 'h-10' : 'h-12'}`}>
+                {tone ? (
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full text-[var(--occ-fg)]" style={{ backgroundColor: `var(${tone})` }}>
+                    <Icon size={16} aria-hidden="true" />
+                  </span>
+                ) : (
+                  <Icon size={20} aria-hidden="true" className="shrink-0" />
+                )}
                 <span className="truncate">{text}</span>
               </NavLink>
+              </Fragment>
             ))}
             <div className="col-span-2 my-1 border-t" />
             <button type="button" role="menuitem" onClick={onSignOut} className="col-span-2 flex h-12 w-full items-center gap-3 rounded-lg px-3 text-left text-sm hover:bg-foreground/10">

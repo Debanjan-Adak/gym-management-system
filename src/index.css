@@ -64,20 +64,27 @@
     font-family: var(--font-display);
     letter-spacing: -0.01em;
   }
-  /* What the page does, beside its title (under it when there is no room); the layout sets the text
-     (features/owner/pageSummary.ts). */
+  /* What the page does: under its title on phones, beside it on wide screens; the layout sets the text
+     (features/owner/pageSummary.ts). Sized and coloured like a tile's note. */
   .page-summary h1 {
     display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.25rem 0.75rem;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  @media (min-width: 1024px) {
+    .page-summary h1 {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: baseline;
+      column-gap: 0.75rem;
+    }
   }
   .page-summary h1::after {
     content: var(--page-summary, none);
     font-family: var(--font-aux);
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
     font-weight: 500;
-    line-height: 1.375rem;
+    line-height: 1.25rem;
     letter-spacing: normal;
     color: var(--text-muted);
   }
