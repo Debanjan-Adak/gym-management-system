@@ -1,6 +1,6 @@
 import { DateNav } from '@/components/shared/DateNav'
 import { useState } from 'react'
-import { FilterTabs } from '@/components/shared/FilterTabs'
+import { UnderlineTabs } from '@/components/shared/UnderlineTabs'
 import { Amount, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { formatDuration } from '@/lib/format'
@@ -156,7 +156,7 @@ export function EntryCalendar({ memberId, mode = 'chart' }: { memberId: string |
   return (
     <section aria-label="Entry chart" className="rounded-[var(--radius-lg)] border bg-card p-3 lg:p-5">
       <div className="mb-3 flex flex-wrap items-center gap-3">
-        <FilterTabs label="View" value={view} onChange={setView} tabs={[{ id: 'day', label: 'Day' }, { id: 'week', label: 'Week' }, { id: 'month', label: 'Month' }]} />
+        <UnderlineTabs label="View" className="!mx-0 !px-0 border-b-0" value={view} onChange={setView} tabs={[{ id: 'day', label: 'Day' }, { id: 'week', label: 'Week' }, { id: 'month', label: 'Month' }]} />
         <DateNav unit={view} label={range} onPrev={() => setAnchor(prev)} onNext={() => setAnchor(next)} canNext={canNext} />
       </div>
 

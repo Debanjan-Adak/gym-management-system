@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
-import { FilterTabs } from '@/components/shared/FilterTabs'
+import { UnderlineTabs } from '@/components/shared/UnderlineTabs'
 import { StatStrip } from '@/components/shared/ListCard'
 import { MembershipPanel } from '../staff/MembershipPanel'
 import { PaymentsPanel } from '../staff/PaymentsPanel'
@@ -58,7 +58,7 @@ export default function MemberDetailPage({ desk = false }: { desk?: boolean }) {
       {person && !desk && <MemberAdminPanel a={admin} />}
 
       <div className="sticky top-0 z-10 -mx-4 mb-4 bg-background px-4 py-2 lg:static lg:mx-0 lg:px-0">
-        <FilterTabs label="Member sections" tabs={[...TABS]} value={tab} onChange={setTab} />
+        <UnderlineTabs label="Member sections" tabs={[...TABS]} value={tab} onChange={setTab} />
       </div>
 
       {tab === 'profile' && (
@@ -83,7 +83,7 @@ export default function MemberDetailPage({ desk = false }: { desk?: boolean }) {
       {tab === 'visits' && (
         <>
           <div className="mb-3">
-            <FilterTabs label="Visit views" value={vview} onChange={setVview} tabs={[{ id: 'chart', label: 'Entry chart' }, { id: 'days', label: 'Busy days' }, { id: 'list', label: 'All visits' }]} />
+            <UnderlineTabs label="Visit views" value={vview} onChange={setVview} tabs={[{ id: 'chart', label: 'Entry chart' }, { id: 'days', label: 'Busy days' }, { id: 'list', label: 'All visits' }]} />
           </div>
           <StatStrip items={[
             { label: 'Days visited, 90 days', value: summary.days, loading: recent.isPending },
