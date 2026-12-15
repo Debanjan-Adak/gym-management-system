@@ -34,19 +34,24 @@ export function usePeriod() {
   const today = todayIst()
   const raw = params.get('period') as PeriodKind | null
   const kind: PeriodKind = raw && KINDS.includes(raw) ? raw : 'month'
+  // `back` counts whole weeks or months before this one, so the arrows can step through past periods.
+  const backRaw = Number(params.get('back'))
+  const back = kind !== 'custom' && Number.isInteger(backRaw) && backRaw > 0 ? backRaw : 0
   let range: Range
   if (kind === 'week') {
-    const mon = mondayOf(today)
+    const mon = addDays(mondayOf(today), -7 * back)
     range = { from: mon, to: addDays(mon, 6) }
   } else if (kind === 'month') {
-    const first = `${today.slice(0, 7)}-01`
+    const d = new Date(`${today.slice(0, 7)}-01T00:00:00Z`)
+    d.setUTCMonth(d.getUTCMonth() - back)
+    const first = d.toISOString().slice(0, 10)
     range = { from: first, to: monthEnd(first) }
   } else {
     const from = isDate(params.get('from')) ? params.get('from')! : addDays(today, -29)
     const toRaw = isDate(params.get('to')) ? params.get('to')! : today
     range = { from, to: toRaw < from ? from : toRaw }
   }
-  const label = rangeLabel(range, kind !== 'week')
+  const label = rangeLabel(range, kind !== 'week' || back > 0)
   const update = (patch: Record<string, string | null>) =>
     setParams(
       (p) => {
@@ -60,7 +65,8 @@ export function usePeriod() {
       { replace: true },
     )
   const setKind = (k: PeriodKind) =>
-    update(k === 'custom' ? { period: k, from: range.from, to: range.to } : { period: k, from: null, to: null })
+    update(k === 'custom' ? { period: k, from: range.from, to: range.to, back: null } : { period: k, from: null, to: null, back: null })
   const setCustom = (r: Partial<Range>) => update({ period: 'custom', from: r.from ?? range.from, to: r.to ?? range.to })
-  return { kind, range, label, setKind, setCustom, params, update }
+  const step = (n: number) => update({ back: back + n > 0 ? String(back + n) : null })
+  return { kind, range, label, setKind, setCustom, params, update, back, step }
 }

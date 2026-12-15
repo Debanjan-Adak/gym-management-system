@@ -88,7 +88,7 @@ export default function AttendancePage() {
         />
         {preset === 'custom' && (
           <OpensHere>
-            <DateRangeInput from={range.from} to={range.to} max={today} onChange={(r) => { edit('from', r.from); edit('to', r.to) }} className={`${dateInput} w-full sm:w-72`} />
+            <DateRangeInput from={range.from} to={range.to} max={today} onChange={(r) => { edit('from', r.from); edit('to', r.to) }} className={`${dateInput} w-full sm:ml-auto sm:w-72`} />
           </OpensHere>
         )}
         {!valid && <p role="alert" className="text-sm text-[var(--danger)]">The start date is after the end date.</p>}

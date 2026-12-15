@@ -41,7 +41,7 @@ export default function ReportsPage() {
         <div className="max-w-full overflow-x-auto">
           <FilterTabs label="Report" value={report} onChange={pick} tabs={TABS} />
         </div>
-        <div ref={setSlot} className="flex flex-wrap items-center gap-3 [&>*]:mb-0" />
+        <div ref={setSlot} className="ml-auto flex flex-wrap items-center justify-end gap-3 [&>*]:mb-0" />
       </div>
       <ControlsSlot.Provider value={slot}>
       {report === 'overview' && <OverviewReport />}

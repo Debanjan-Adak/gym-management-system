@@ -146,7 +146,7 @@ function Toolbar({ f, searchLabel, extra, secondary, onExport, exportDisabled }:
         {exportBtn('hidden lg:ml-auto lg:flex')}
       </div>
       {f.kind === 'custom' && (
-        <DateRangeInput className={`${field} w-full sm:w-72`} from={f.from} to={f.to} onChange={(r) => f.set(r)} />
+        <div className="flex"><DateRangeInput className={`${field} w-full sm:ml-auto sm:w-72`} from={f.from} to={f.to} onChange={(r) => f.set(r)} /></div>
       )}
       <div className={`${open ? 'grid' : 'hidden'} grid-cols-2 gap-2 lg:flex lg:flex-wrap lg:items-end lg:gap-3`}>
         {secondary}

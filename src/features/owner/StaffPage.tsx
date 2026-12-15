@@ -1,5 +1,5 @@
 import { SearchBar, SearchField } from '@/components/shared/SearchField'
-import { CaretLeft, CaretRight, CheckCircle, FilePdf, Fingerprint, Warning, Clock, Check } from '@phosphor-icons/react'
+import { CheckCircle, FilePdf, Fingerprint, Warning, Clock, Check } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { CheckField, Field, primaryBtn } from '@/components/shared/Field'
@@ -13,6 +13,7 @@ import { isoWeekday, useClosedWeekdays } from '@/features/public/api'
 import { useDirectory, useStaff, useTrainerStats } from './api'
 import { todayIst } from './ist'
 import { useEnqueueMember } from './devices-api'
+import { DateNav } from '@/components/shared/DateNav'
 import { TrainerClientsPanel } from './TrainersPage'
 import { ContactButtons } from '@/features/staff/comms/ContactButtons'
 import {
@@ -32,17 +33,10 @@ export const clockOf = (t: string | null) => {
   return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h >= 12 ? 'pm' : 'am'}`
 }
 
-/** Previous/next month buttons around the month name; never past this month. */
-export function MonthSwitch({ month, onChange }: { month: string; onChange: (m: string) => void }) {
+/** Previous/next month arrows and the month in a pill, at the right of its row; never past this month. */
+export function MonthSwitch({ month, onChange, className }: { month: string; onChange: (m: string) => void; className?: string }) {
   const current = monthOf()
-  const btn = 'grid size-11 place-items-center rounded-full border hover:bg-foreground/10 disabled:opacity-30'
-  return (
-    <div className="flex items-center gap-2">
-      <button type="button" aria-label="Previous month" onClick={() => onChange(shiftMonth(month, -1))} className={btn}><CaretLeft size={18} aria-hidden="true" /></button>
-      <span className="min-w-36 text-center font-semibold tabular-nums">{monthLabel(month)}</span>
-      <button type="button" aria-label="Next month" disabled={month >= current} onClick={() => onChange(shiftMonth(month, 1))} className={btn}><CaretRight size={18} aria-hidden="true" /></button>
-    </div>
-  )
+  return <DateNav unit="month" label={monthLabel(month)} onPrev={() => onChange(shiftMonth(month, -1))} onNext={() => onChange(shiftMonth(month, 1))} canNext={month < current} className={className} />
 }
 
 function useMonthParam() {
@@ -996,7 +990,7 @@ export function StaffDetailPage() {
           {fp.data && <RowTag tone={fp.data.linked ? 'good' : 'warn'}>{fp.data.linked ? 'Fingerprint set' : 'No fingerprint'}</RowTag>}
         </p>
         {person?.phone && <div className="mt-4 w-full sm:w-auto"><ContactButtons phone={person.phone} sms={false} /></div>}
-        <div className="mt-4"><MonthSwitch month={month} onChange={setMonth} /></div>
+        <MonthSwitch month={month} onChange={setMonth} className="mt-4 justify-center" />
       </header>
 
       {fp.data && !fp.data.linked && (

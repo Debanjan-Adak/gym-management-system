@@ -19,7 +19,7 @@ export default function PaySlipPage() {
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Pay slip</h1>
-      <div className="mb-4"><MonthSwitch month={month} onChange={setMonth} /></div>
+      <div className="mb-4 flex"><MonthSwitch month={month} onChange={setMonth} /></div>
       {q.isPending ? <ListSkeleton rows={4} />
         : q.isError ? (
           <div role="alert" className="rounded-[var(--radius-lg)] border p-5">

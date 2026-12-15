@@ -1,4 +1,4 @@
-import { CalendarBlank, CaretLeft, CaretRight } from '@phosphor-icons/react'
+import { DateNav } from '@/components/shared/DateNav'
 import { useState } from 'react'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Amount, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
@@ -23,8 +23,6 @@ const addMonths = (d: string, n: number) => {
   x.setUTCMonth(x.getUTCMonth() + n)
   return x.toISOString().slice(0, 10)
 }
-const arrow = 'grid size-10 place-items-center rounded-full border border-[var(--border-strong)] bg-secondary text-foreground hover:bg-foreground hover:text-background disabled:opacity-40 disabled:hover:bg-secondary disabled:hover:text-foreground'
-
 /** Hour grid: one column per day, each visit a block at its time of day. */
 function TimeGrid({ days, visits, today, onPick }: { days: string[]; visits: Visit[]; today: string; onPick?: (d: string) => void }) {
   const [nowMinutes] = useState(() => istParts(new Date().toISOString()).minutes)
@@ -154,16 +152,10 @@ export function EntryCalendar({ memberId }: { memberId: string | undefined }) {
 
   return (
     <section aria-label="Entry chart" className="rounded-[var(--radius-lg)] border bg-card p-3 lg:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-3 flex flex-wrap items-center gap-3">
         <h2 className="text-lg font-extrabold">Entry chart</h2>
         <FilterTabs label="View" value={view} onChange={setView} tabs={[{ id: 'day', label: 'Day' }, { id: 'week', label: 'Week' }, { id: 'month', label: 'Month' }]} />
-      </div>
-      <div className="my-3 flex items-center justify-between gap-2">
-        <button type="button" onClick={() => setAnchor(prev)} aria-label={`Previous ${view}`} className={arrow}><CaretLeft size={18} weight="bold" aria-hidden="true" /></button>
-        <p className="inline-flex h-10 min-w-0 items-center gap-2 rounded-full bg-secondary px-4 text-sm font-semibold tabular-nums">
-          <CalendarBlank size={18} className="shrink-0" aria-hidden="true" /><span className="truncate">{range}</span>
-        </p>
-        <button type="button" onClick={() => setAnchor(next)} disabled={!canNext} aria-label={`Next ${view}`} className={arrow}><CaretRight size={18} weight="bold" aria-hidden="true" /></button>
+        <DateNav unit={view} label={range} onPrev={() => setAnchor(prev)} onNext={() => setAnchor(next)} canNext={canNext} />
       </div>
 
       {view === 'month'
