@@ -14,6 +14,7 @@ import { useGymAvgVisit, useSessions, useVisitStats } from './api'
 import { formatMinutes } from './ist'
 import { shortDate } from '@/lib/short'
 import { MembersTable } from './MembersTable'
+import { Kpi } from '@/components/shared/KpiTile'
 
 type Sort = 'time' | 'visits' | 'name' | 'recent'
 type Tab = 'all' | 'active' | 'ending' | 'inactive' | 'expired' | 'blocked' | 'frozen'
@@ -124,8 +125,12 @@ export default function MembersPage() {
 
   return (
     <>
-      <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
-        <h1 className="text-4xl font-black">Members</h1>
+      <div className="mb-4 flex flex-wrap items-center gap-3 [&>:last-child]:-my-1">
+        <h1 className="text-4xl font-black max-lg:mr-auto">Members</h1>
+        <div className="grid w-full grid-cols-2 gap-3 max-lg:order-last lg:ml-auto lg:w-[28rem]">
+          <Kpi label="Average visit" value={avg.data?.avg_minutes == null ? '–' : formatMinutes(Number(avg.data.avg_minutes))} loading={avg.isPending} />
+          <Kpi label="Visits per day" value={String(avg.data?.visits_per_day ?? '–')} loading={avg.isPending} />
+        </div>
         <div className="flex items-center gap-1">
         <RowMenu label="More member pages">
           {(close) => (
@@ -139,11 +144,6 @@ export default function MembersPage() {
         <AddMemberButton to="/owner/invitations?add=1" label="Add a member or trainer" />
         </div>
       </div>
-
-      <p className="mb-3 text-sm text-muted-foreground">
-        Average visit <b className="text-foreground">{avg.data?.avg_minutes == null ? '–' : formatMinutes(Number(avg.data.avg_minutes))}</b> · <b className="text-foreground">{avg.data?.visits_per_day ?? '–'}</b> visits a day
-      </p>
-
 
       <SearchBar count={base.filter((m) => inTab(m, tab, range) && matches(m)).length} noun={['member', 'members']} filters={
       <div className="flex items-stretch gap-2">

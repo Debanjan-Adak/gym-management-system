@@ -41,7 +41,7 @@ export function MembersTable({ rows, stats, inside, fingerIds, daysLeft, remind,
   const paged = usePaged(sorted)
   const flip = (key: Key) => setSort((s) => (s?.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: key === 'name' || key === 'plan' || key === 'status' ? 'asc' : 'desc' }))
   const Th = ({ k, children, right }: { k: Key; children: string; right?: boolean }) => (
-    <th scope="col" aria-sort={sort?.key === k ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'} className={`px-3 py-4 font-bold ${right ? 'text-right' : ''}`}>
+    <th scope="col" aria-sort={sort?.key === k ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'} className={`px-3 py-3 font-bold ${right ? 'text-right' : ''}`}>
       <button type="button" onClick={() => flip(k)} className={`inline-flex items-center gap-1 rounded-full px-2 py-1 hover:bg-foreground/10 ${sort?.key === k ? 'text-foreground' : ''}`}>
         {children}
         {sort?.key === k ? (sort.dir === 'asc' ? <CaretUp size={14} weight="bold" aria-hidden="true" /> : <CaretDown size={14} weight="bold" aria-hidden="true" />) : <CaretUpDown size={14} aria-hidden="true" />}
@@ -50,11 +50,11 @@ export function MembersTable({ rows, stats, inside, fingerIds, daysLeft, remind,
   )
   return (
     <div className="hidden lg:block">
-      <table className="w-full text-left text-[0.9375rem]">
+      <table className="w-full border-separate border-spacing-y-2 text-left text-[0.9375rem]">
         <caption className="sr-only">Members</caption>
-        <thead className="text-base font-bold text-foreground [&_th]:bg-secondary [&_th:first-child]:rounded-l-full [&_th:last-child]:rounded-r-full [&_th:first-child]:pl-6 [&_th:last-child]:pr-6">
+        <thead className="text-base font-bold text-foreground">
           <tr>
-            <Th k="name">Member</Th><th scope="col" className="px-3 py-4 font-bold">Phone</th>
+            <Th k="name">Member</Th><th scope="col" className="px-3 py-3 font-bold">Phone</th>
             <Th k="plan">Plan</Th><Th k="ends">Ends</Th><Th k="seen">Last visit</Th>
             <Th k="visits" right>Visits</Th><Th k="time" right>Time</Th><Th k="status">Status</Th>
           </tr>
@@ -69,8 +69,8 @@ export function MembersTable({ rows, stats, inside, fingerIds, daysLeft, remind,
             const id = idLabel(fingerIds?.get(m.user_id))
             const dot = inside.has(m.user_id) || cls === 'Active' ? (left !== null && left <= 7 && !inside.has(m.user_id) ? 'bg-[var(--warning,#f5b400)]' : 'bg-[var(--success)]') : cls === 'Expired' || cls === 'Blocked' ? 'bg-[var(--danger)]' : 'bg-muted-foreground'
             return (
-              <tr key={m.user_id} className="[&>td:first-child]:rounded-l-3xl [&>td:last-child]:rounded-r-3xl hover:[&>td]:bg-foreground/5">
-                <td className="py-4 pl-4 pr-3">
+              <tr key={m.user_id} className="group [&>td]:bg-card [&>td:first-child]:rounded-l-3xl [&>td:last-child]:rounded-r-3xl hover:[&>td]:bg-secondary">
+                <td className="py-3.5 pl-4 pr-3">
                   <Link to={m.user_id} className="flex items-center gap-3">
                     <span className="relative">
                       <Avatar name={name} path={m.avatar_path} />
@@ -79,13 +79,13 @@ export function MembersTable({ rows, stats, inside, fingerIds, daysLeft, remind,
                     <span className="min-w-0"><span className="block truncate font-bold">{name}</span><span className="block truncate text-sm text-muted-foreground">{m.email ?? id}</span></span>
                   </Link>
                 </td>
-                <td className="px-3 py-4 tabular-nums">{m.phone ? <a href={`tel:${m.phone}`} className="hover:underline">{m.phone}</a> : <span className="text-muted-foreground">Not saved</span>}</td>
-                <td className="px-3 py-4">{m.sub_plan ?? <span className="text-muted-foreground">No plan</span>}</td>
-                <td className="px-3 py-4 tabular-nums">{m.sub_end ? shortDate(m.sub_end) : '–'}</td>
-                <td className="px-3 py-4 text-muted-foreground">{st?.last_visit ? ago(st.last_visit) : 'Not yet'}</td>
-                <td className="px-3 py-4 text-right font-semibold tabular-nums">{st?.visits ?? 0}</td>
-                <td className="px-3 py-4 text-right tabular-nums">{formatMinutes(st?.total_minutes ?? 0)}</td>
-                <td className="py-4 pl-3 pr-4">
+                <td className="px-3 py-3.5 tabular-nums">{m.phone ? <a href={`tel:${m.phone}`} className="hover:underline">{m.phone}</a> : <span className="text-muted-foreground">Not saved</span>}</td>
+                <td className="px-3 py-3.5">{m.sub_plan ?? <span className="text-muted-foreground">No plan</span>}</td>
+                <td className="px-3 py-3.5 tabular-nums">{m.sub_end ? shortDate(m.sub_end) : '–'}</td>
+                <td className="px-3 py-3.5 text-muted-foreground">{st?.last_visit ? ago(st.last_visit) : 'Not yet'}</td>
+                <td className="px-3 py-3.5 text-right font-semibold tabular-nums">{st?.visits ?? 0}</td>
+                <td className="px-3 py-3.5 text-right tabular-nums">{formatMinutes(st?.total_minutes ?? 0)}</td>
+                <td className="py-3.5 pl-3 pr-4">
                   <span className="flex items-center gap-2">
                     <span className="text-muted-foreground">{inside.has(m.user_id) ? 'In gym' : cls === 'Active' && left !== null && left <= 7 ? `Ending in ${left}d` : cls}</span>
                     {wa && (
