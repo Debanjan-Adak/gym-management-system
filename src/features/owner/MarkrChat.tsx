@@ -5,6 +5,8 @@ import { ThinkingPromptInput, type ThinkingStatus, type ThinkingStep } from '@/c
 import { makePdf, plainText } from '@/lib/pdf'
 import { shareOrDownload } from '@/lib/share'
 import { supabase } from '@/lib/supabase/client'
+import { useGuide } from '@/features/member/guide/store'
+import { asksHow, isHowQuestion, matchTask, OWNER_TASKS, type GuideTask } from '@/features/member/guide/tasks'
 
 // markr. Intelligence for the owner: a floating button on every owner page opens a chat about the gym's own figures.
 // The markr-ai Edge Function reads the figures for the chosen period and streams the answer back. Not saved (for now):
@@ -18,8 +20,16 @@ const PERIODS: { id: Period; label: string; short: string; prompt: string }[] = 
   { id: '1y', label: 'Last year', short: '1y', prompt: 'Analyse the last year' },
 ]
 type Msg = { role: 'user' | 'assistant'; content: string }
-const SUGGESTIONS = ['Memberships ending soon', 'Unpaid dues', 'Who stopped coming', 'Busy hours', 'Payments this month', 'Staff pay']
+const SUGGESTIONS = ['Memberships ending soon', 'Unpaid dues', 'Who stopped coming']
 type Table = { id: string; title: string; columns: string[]; rows: (string | number | null)[][]; total: number }
+
+/** The steps of a guide as written text, so the chat keeps them after the highlights are gone. */
+const stepsText = (t: GuideTask) => `**${t.label}**\n\n${t.steps.map((s, i) => `${i + 1}. ${s.text}`).join('\n')}\n\n${t.done}`
+
+// The conversation is kept for the browser tab (sessionStorage), so a reload or a guide does not lose it.
+const SAVED = 'markr-chat'
+type Saved = { prompt: string; answer: string; tables: Table[]; history: Msg[] }
+const loadSaved = (): Saved | null => { try { return JSON.parse(sessionStorage.getItem(SAVED) ?? 'null') as Saved | null } catch { return null } }
 
 /** The rows the database returned, as they are (the AI only summarises them). */
 function DataTables({ tables }: { tables: Table[] }) {
@@ -59,15 +69,16 @@ export const openMarkr = () => window.dispatchEvent(new Event('markr:open'))
 
 export function MarkrChat() {
   const [open, setOpen] = useState(false)
-  const [period, setPeriod] = useState<Period>('30d')
-  const [status, setStatus] = useState<ThinkingStatus>('idle')
-  const [prompt, setPrompt] = useState('')
-  const [answer, setAnswer] = useState('')
+  const period: Period = '30d'
+  const saved = useRef(loadSaved()).current
+  const [status, setStatus] = useState<ThinkingStatus>(saved?.answer ? 'done' : 'idle')
+  const [prompt, setPrompt] = useState(saved?.prompt ?? '')
+  const [answer, setAnswer] = useState(saved?.answer ?? '')
   const [steps, setSteps] = useState<ThinkingStep[]>([])
   const [elapsed, setElapsed] = useState(0)
   const [error, setError] = useState<string | null>(null)
-  const [tables, setTables] = useState<Table[]>([])
-  const history = useRef<Msg[]>([])
+  const [tables, setTables] = useState<Table[]>(saved?.tables ?? [])
+  const history = useRef<Msg[]>(saved?.history ?? [])
   const lastQuestion = useRef<string | null>(null)
   const abort = useRef<AbortController | null>(null)
   const closeBtn = useRef<HTMLButtonElement>(null)
@@ -130,7 +141,27 @@ export function MarkrChat() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status])
 
+  const startGuide = useGuide((g) => g.start)
+  const [noMatch, setNoMatch] = useState(false)
+  // Keep a guide's steps in the chat as text, then light them up on the page.
+  const showTask = (task: GuideTask, text: string) => {
+    const written = stepsText(task)
+    history.current = [...history.current, { role: 'user', content: text }, { role: 'assistant', content: written }]
+    setError(null); setNoMatch(false); setPrompt(text); setTables([]); setSteps([]); setAnswer(written); setStatus('done')
+    setOpen(false); window.setTimeout(() => startGuide(task), 250)
+  }
   const ask = useCallback(async (text: string, p: Period = period) => {
+    // "How do I make a bill?": light up the buttons instead of sending it to the figures.
+    const task = asksHow(text) ? matchTask(text, OWNER_TASKS) : null
+    setNoMatch(false)
+    if (task) { showTask(task, text); return }
+    if (isHowQuestion(text)) {
+      // A how-to I have no steps for: say so, instead of letting the figures answer it with nonsense.
+      setError(null); setPrompt(text); setTables([]); setSteps([]); setStatus('done')
+      setAnswer("I don't have steps for that exact thing. Pick the closest one and I will light up where to tap.")
+      setNoMatch(true)
+      return
+    }
     const label = PERIODS.find((x) => x.id === p)!.label.toLowerCase()
     abort.current?.abort()
     const ctrl = new AbortController()
@@ -197,13 +228,19 @@ export function MarkrChat() {
     }
   }, [period])
 
+  // Save the finished conversation.
+  useEffect(() => {
+    if (status !== 'done') return
+    try { sessionStorage.setItem(SAVED, JSON.stringify({ prompt, answer, tables, history: history.current } satisfies Saved)) } catch { /* storage full */ }
+  }, [status, prompt, answer, tables])
+
   const reset = () => {
     abort.current?.abort()
     history.current = []
+    sessionStorage.removeItem(SAVED)
     setStatus('idle'); setPrompt(''); setAnswer(''); setSteps([]); setTables([]); setError(null)
   }
 
-  const busy = status === 'thinking' || status === 'answering'
 
   // The last answer as a PDF: the share sheet on phones (WhatsApp and the rest), a download elsewhere.
   const [pdfBusy, setPdfBusy] = useState(false)
@@ -231,30 +268,23 @@ export function MarkrChat() {
           {lastQuestion.current && <button type="button" onClick={() => void ask(lastQuestion.current!)} className="min-h-11 shrink-0 rounded-full border px-3 font-semibold text-foreground hover:bg-foreground/10">Try again</button>}
         </p>
       )}
+      {noMatch && status === 'done' && (
+        <div className="flex max-h-52 flex-wrap gap-2 overflow-y-auto">
+          {OWNER_TASKS.map((t) => (
+            <button key={t.id} type="button" onClick={() => showTask(t, t.label)} className="min-h-11 rounded-full border border-accent px-3.5 text-sm font-medium hover:bg-foreground/10">{t.label}</button>
+          ))}
+        </div>
+      )}
       {status === 'idle' && (
         <div className="flex flex-wrap gap-2">
+          {OWNER_TASKS.slice(0, 5).map((t) => (
+            <button key={t.id} type="button" onClick={() => showTask(t, t.label)} className="min-h-11 rounded-full border border-accent px-3.5 text-sm font-medium hover:bg-foreground/10">{t.label}</button>
+          ))}
           {SUGGESTIONS.map((q) => (
             <button key={q} type="button" onClick={() => void ask(q)} className="min-h-11 rounded-full bg-[var(--surface-2)] px-3.5 text-sm hover:bg-foreground/10">{q}</button>
           ))}
         </div>
       )}
-      {/* Idle: full labels, wrapping. In a conversation: one short row, so the answer keeps the room. */}
-      <div role="radiogroup" aria-label="Period" className={status === 'idle' ? 'flex flex-wrap gap-2' : 'grid grid-cols-4 gap-2'}>
-        {PERIODS.map((x) => (
-          <button
-            key={x.id}
-            type="button"
-            role="radio"
-            aria-checked={period === x.id}
-            disabled={busy}
-            aria-label={x.label}
-            onClick={() => { setPeriod(x.id); void ask(x.prompt, x.id) }}
-            className="min-h-11 shrink-0 rounded-full border px-3.5 text-sm font-semibold transition-colors hover:bg-foreground/10 aria-checked:border-foreground aria-checked:bg-foreground aria-checked:text-background disabled:opacity-50"
-          >
-            {status === 'idle' ? x.label : x.short}
-          </button>
-        ))}
-      </div>
     </div>
   )
 
@@ -271,7 +301,7 @@ export function MarkrChat() {
 
       {open && createPortal(
         <>
-          <div aria-hidden="true" onClick={() => setOpen(false)} className="sheet-scrim fixed inset-0 z-[60] bg-black/50 lg:bg-black/30" />
+          <div aria-hidden="true" onClick={() => setOpen(false)} className="fixed inset-0 z-[60]" />
           <section
             ref={panel}
             role="dialog"
@@ -316,7 +346,7 @@ export function MarkrChat() {
                   showThink={false}
                   onSubmit={(text) => void ask(text)}
                   onStop={() => abort.current?.abort()}
-                  placeholder="Ask about members, payments, dues, visits…"
+                  placeholder="Ask, or say what to do: make a bill…"
                   followUpPlaceholder="Ask a follow-up"
                   composerTop={chips}
                   answerTop={<DataTables tables={tables} />}

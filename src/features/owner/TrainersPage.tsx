@@ -90,7 +90,7 @@ function Clients({ trainerId }: { trainerId: string }) {
   return (
     <div className="flex flex-col gap-3">
       {adding && (
-        <OpensHere>
+        <OpensHere title="Add a trainer" onClose={() => setAdding(false)}>
           <form
             className="flex flex-col gap-2 rounded-[var(--radius-lg)] border bg-card p-4"
             onSubmit={(e) => {

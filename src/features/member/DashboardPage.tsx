@@ -6,6 +6,8 @@ import { InGymBanner } from './InGymBanner'
 import { MembershipCard } from './MembershipCard'
 import { OccupancyCard } from './OccupancyCard'
 import { UpcomingSessions } from './UpcomingSessions'
+import { CommunityCard } from '../community/CommunityCard'
+import { NutritionCard } from '../nutrition/NutritionCard'
 
 /** "Hi Sahil": the first name when there is one, otherwise the part of the email before the @ or a dot. */
 function useGreetingName() {
@@ -32,6 +34,9 @@ export default function DashboardPage() {
         </div>
         <div className="[&>*]:h-full"><OccupancyCard /></div>
         {(!yoga || isWeekendIST()) && <div className="[&>*]:h-full"><ArrivalVoteCard /></div>}
+        {/* Next line: calories beside the community widget (stacked on phones). */}
+        <div className="col-span-2 [&>*]:h-full lg:col-span-1 lg:col-start-1"><NutritionCard /></div>
+        <CommunityCard className="col-span-2 lg:col-span-3" />
         {/* PC: streak and workouts share the second row half and half, so the row has no empty columns. */}
         {!yoga && (
           <>

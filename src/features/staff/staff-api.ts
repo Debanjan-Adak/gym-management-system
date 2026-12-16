@@ -50,7 +50,7 @@ export function useActivePlans() {
   return useQuery({
     queryKey: ['staff', 'plans'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('membership_plans').select('id, name, duration_days, price').eq('is_active', true).order('price')
+      const { data, error } = await supabase.from('membership_plans').select('id, name, duration_days, price, is_renewal').eq('is_active', true).order('price')
       if (error) throw error
       return data
     },

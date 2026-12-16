@@ -3,12 +3,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Avatar, ListCard, ListRow, RowTag } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
-import { StatTile } from '@/components/shared/StatTile'
+import { StatTile, TONE } from '@/components/shared/StatTile'
 import { UnderConstruction } from '@/components/shared/UnderConstruction'
 import { supabase } from '@/lib/supabase/client'
 import { useMyAttendanceRange, useUserId } from './api'
-import { ActivityCard } from '@/components/ui/activity-card'
-import { DotUnits } from '@/components/shared/Figure'
 import { addDays, DAY_LETTERS, istParts, mondayOf, todayIst } from '../owner/ist'
 import { shortDate } from './dates'
 import { buttonRow } from '@/components/shared/Field'
@@ -82,14 +80,14 @@ function Respond({ id }: { id: string }) {
 // AI features are not built yet (owner decision): each shows the Under construction sticker and what it will do. No sample content.
 function Soon({ Icon, title, line }: { Icon: Icon; title: string; line: string }) {
   return (
-    <div className="flex flex-col items-start gap-3 rounded-[var(--radius-lg)] border border-dashed bg-card p-4 lg:p-5">
-      <UnderConstruction />
-      <div className="flex items-start gap-3">
-        <Icon size={22} className="mt-0.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-        <div>
+    <div className="flex items-start gap-3 rounded-[var(--radius-lg)] border border-dashed bg-card p-4 lg:p-5">
+      <Icon size={22} className="mt-0.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-extrabold leading-tight">{title}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{line}</p>
+          <UnderConstruction />
         </div>
+        <p className="mt-1 text-sm text-muted-foreground">{line}</p>
       </div>
     </div>
   )
@@ -142,54 +140,23 @@ function WorkoutRow({ w }: { w: Workout }) {
   )
 }
 
-/** Monday to Sunday of this week (IST): days in the gym, time in the gym and the trainer's workouts confirmed. */
-function WeeklySummary({ workouts }: { workouts: { session_date: string; workout_confirmations: { response: string }[] | { response: string } | null }[] }) {
-  const today = todayIst()
-  const monday = mondayOf(today)
-  const sunday = addDays(monday, 6)
-  const visits = useMyAttendanceRange(monday, sunday)
-
-  const days = new Set((visits.data ?? []).map((v) => istParts(v.check_in).date))
-  const minutes = Math.round((visits.data ?? []).reduce((sum, v) => sum + ((v.check_out ? Date.parse(v.check_out) : Date.now()) - Date.parse(v.check_in)) / 60000, 0))
-  const sent = workouts.filter((w) => w.session_date >= monday && w.session_date <= sunday)
-  const confirmed = sent.filter((w) => {
-    const c = Array.isArray(w.workout_confirmations) ? w.workout_confirmations[0] : w.workout_confirmations
-    return c?.response === 'CONFIRMED'
-  }).length
-  const time = minutes >= 60 ? `${Math.floor(minutes / 60)} hr ${String(minutes % 60).padStart(2, '0')} min` : `${minutes} min`
-
+/** The week as seven dots: filled on the days you came, today ringed. */
+function WeekCard({ days, today, monday }: { days: Set<string>; today: string; monday: string }) {
   return (
-    <ActivityCard
-      title="This week"
-      metrics={[
-        { label: 'Days in the gym', value: days.size, max: 7, unit: '/7', tone: '--occ-low-bg' },
-        { label: 'Workouts done', value: confirmed, max: Math.max(sent.length, 1), unit: sent.length ? `/${sent.length}` : undefined, tone: '--accent', note: sent.length ? undefined : 'None sent yet' },
-      ]}
-      footer={
-        <div className="flex flex-col gap-4">
-          <div className="flex items-baseline justify-between gap-4">
-            <p className="text-sm font-semibold">Time in the gym</p>
-            <p className="dot-num whitespace-nowrap text-4xl">{visits.isPending ? '–' : <DotUnits text={time} />}</p>
-          </div>
-          {/* The week as seven dots: filled on the days you came, today ringed. */}
-          <ol className="flex justify-between" aria-label={`Came in on ${days.size} of 7 days`}>
-            {DAY_LETTERS.map((d, i) => {
-              const date = addDays(monday, i)
-              const came = days.has(date)
-              return (
-                <li key={date} className="flex flex-col items-center gap-1">
-                  <span
-                    aria-hidden="true"
-                    className={`size-8 rounded-full ${came ? 'bg-[var(--occ-low-bg)]' : 'bg-secondary'} ${date === today ? 'ring-2 ring-foreground ring-offset-2 ring-offset-[var(--surface)]' : ''}`}
-                  />
-                  <span className="text-xs text-muted-foreground">{d}</span>
-                </li>
-              )
-            })}
-          </ol>
-        </div>
-      }
-    />
+    <section aria-label="This week" className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+      <h2 className="mb-4 text-lg font-extrabold">This week</h2>
+      <ol className="flex justify-between" aria-label={`Came in on ${days.size} of 7 days`}>
+        {DAY_LETTERS.map((d, i) => {
+          const date = addDays(monday, i)
+          return (
+            <li key={date} className="flex flex-col items-center gap-1.5">
+              <span aria-hidden="true" className={`size-9 rounded-full ${days.has(date) ? 'bg-[var(--occ-low-bg)]' : 'bg-secondary'} ${date === today ? 'ring-2 ring-foreground ring-offset-2 ring-offset-[var(--surface)]' : ''}`} />
+              <span className="text-xs text-muted-foreground">{d}</span>
+            </li>
+          )
+        })}
+      </ol>
+    </section>
   )
 }
 
@@ -208,26 +175,38 @@ export function WorkoutsCard() {
       loading={query.isPending}
       note={query.isError ? 'Couldn’t load' : waiting ? `${waiting} to confirm` : 'This week'}
       to="/member/workouts"
-      className="tile-hero h-full"
+      className={`tile-hero h-full ${TONE.yellow}`}
     />
   )
 }
 
 export default function WorkoutsPage() {
   const query = useMyWorkouts()
+  const today = todayIst()
+  const monday = mondayOf(today)
+  const sunday = addDays(monday, 6)
+  const visits = useMyAttendanceRange(monday, sunday)
+  const rows = query.data ?? []
+  const days = new Set((visits.data ?? []).map((v) => istParts(v.check_in).date))
+  const minutes = Math.round((visits.data ?? []).reduce((sum, v) => sum + ((v.check_out ? Date.parse(v.check_out) : Date.now()) - Date.parse(v.check_in)) / 60000, 0))
+  const time = minutes >= 60 ? `${Math.floor(minutes / 60)} hr ${String(minutes % 60).padStart(2, '0')} min` : `${minutes} min`
+  const sent = rows.filter((w) => w.session_date >= monday && w.session_date <= sunday)
+  const done = sent.filter((w) => w.workout_confirmations[0]?.response === 'CONFIRMED').length
+  const waiting = rows.filter((w) => !w.workout_confirmations[0]).length
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Workouts</h1>
-      {/* Phones: the week on top, the trainer's workouts under it. PC: side by side. */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start">
-        <WeeklySummary workouts={query.data ?? []} />
-        <QueryList query={query} emptyTitle="No workouts yet" emptyHint="Workouts your trainer sends show up here.">
-          {(rows) => (
-            <ListCard>
-              {rows.map((w) => <WorkoutRow key={w.id} w={w} />)}
-            </ListCard>
-          )}
-        </QueryList>
+      <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
+        <StatTile label="Days in the gym" value={visits.isPending ? '–' : String(days.size)} loading={visits.isPending} note="Of 7 this week" className={TONE.success} />
+        <StatTile label="Workouts done" value={String(done)} loading={query.isPending} note={sent.length ? `Of ${sent.length} sent this week` : 'None sent this week'} className={TONE.yellow} />
+        <StatTile label="Time in the gym" value={time} loading={visits.isPending} note="This week" className={TONE.sand} />
+        <StatTile label="To confirm" value={String(waiting)} loading={query.isPending} note={waiting ? 'Waiting for you' : 'All caught up'} className={waiting ? TONE.accent : TONE.paper} />
+        <div className="col-span-2 lg:col-span-4 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start lg:gap-4">
+          <div className="mb-4 lg:mb-0"><WeekCard days={days} today={today} monday={monday} /></div>
+          <QueryList query={query} emptyTitle="No workouts yet" emptyHint="Workouts your trainer sends show up here.">
+            {(list) => <ListCard>{list.map((w) => <WorkoutRow key={w.id} w={w} />)}</ListCard>}
+          </QueryList>
+        </div>
       </div>
       <ComingLater />
     </>

@@ -75,7 +75,7 @@
 }
 
 /* ─── chat-thread ─── */
-.odl-chat-thread { box-sizing: border-box; inline-size: 100%; max-inline-size: 40rem; container-type: inline-size; color: var(--ds-color-text-primary); font: var(--ds-text-body-md); text-wrap: pretty; }
+.odl-chat-thread { box-sizing: border-box; inline-size: 100%; max-inline-size: none; container-type: inline-size; color: var(--ds-color-text-primary); font: var(--ds-text-body-md); text-wrap: pretty; }
 .odl-chat-thread *, .odl-chat-thread *::before, .odl-chat-thread *::after { box-sizing: border-box; }
 /* Fills the screen above the bottom bar on phones; capped on PC. */
 .odl-chat-thread .odl-card { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr);

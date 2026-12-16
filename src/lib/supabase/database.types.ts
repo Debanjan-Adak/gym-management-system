@@ -976,6 +976,8 @@ export type Database = {
           kcal: number
           name: string
           protein_g: number
+          serving_g: number | null
+          serving_label: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -990,6 +992,8 @@ export type Database = {
           kcal: number
           name: string
           protein_g?: number
+          serving_g?: number | null
+          serving_label?: string | null
           updated_at?: string
         }
         Update: {
@@ -1003,6 +1007,8 @@ export type Database = {
           kcal?: number
           name?: string
           protein_g?: number
+          serving_g?: number | null
+          serving_label?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -1695,6 +1701,7 @@ export type Database = {
           free_yoga_classes: number
           id: string
           is_active: boolean
+          is_renewal: boolean
           kind: string
           name: string
           price: number
@@ -1710,6 +1717,7 @@ export type Database = {
           free_yoga_classes?: number
           id?: string
           is_active?: boolean
+          is_renewal?: boolean
           kind?: string
           name: string
           price: number
@@ -1724,6 +1732,7 @@ export type Database = {
           free_yoga_classes?: number
           id?: string
           is_active?: boolean
+          is_renewal?: boolean
           kind?: string
           name?: string
           price?: number
@@ -3367,6 +3376,10 @@ export type Database = {
           rejection_reason: string
         }[]
       }
+      move_enrollment_entry: {
+        Args: { p_entry_id: string; p_position: number }
+        Returns: undefined
+      }
       cancel_enrollment_entry: {
         Args: { p_entry_id: string }
         Returns: undefined
@@ -3524,6 +3537,25 @@ export type Database = {
           invitation_id: string
           linked_at: string
           status: string
+        }[]
+      }
+      add_post_comment: {
+        Args: { p_post_id: string; p_body: string }
+        Returns: string
+      }
+      delete_post_comment: {
+        Args: { p_comment_id: string }
+        Returns: undefined
+      }
+      list_post_comments: {
+        Args: { p_post_ids: string[] }
+        Returns: {
+          author_label: string
+          body: string
+          created_at: string
+          id: string
+          mine: boolean
+          post_id: string
         }[]
       }
       list_posts: {
@@ -4241,6 +4273,14 @@ export type Database = {
       }
       verify_refund: {
         Args: { p_reference: string; p_refund_id: string; p_success: boolean }
+        Returns: undefined
+      }
+      reopen_invoice: {
+        Args: { p_invoice_id: string }
+        Returns: undefined
+      }
+      update_invoice_details: {
+        Args: { p_due_on: string; p_invoice_id: string; p_notes: string }
         Returns: undefined
       }
       void_invoice: {

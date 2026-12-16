@@ -48,7 +48,7 @@ export function Pager({ page, pages, total, size, onPage }: { page: number; page
 }
 
 export function ListCard({ children, empty, title, subtitle, actions, tabs, className = '', pageSize }: {
-  children: ReactNode; empty?: string; title?: string; subtitle?: ReactNode; actions?: ReactNode; tabs?: ReactNode; className?: string
+  children: ReactNode; empty?: string; title?: ReactNode; subtitle?: ReactNode; actions?: ReactNode; tabs?: ReactNode; className?: string
   /** Rows per page (default 10); 0 shows every row. */
   pageSize?: number
 }) {
@@ -159,12 +159,15 @@ export function ListItem({ avatar, who, action, target, date, ago, aside, unread
  * wraps, and ONE value on the right (the number the list is about, e.g. visit length or the sort metric).
  * Never a paragraph; details live on the item's own page.
  */
-export function CompactRow({ avatar, title, tag, meta, value, to, below, action, phone }: {
+export function CompactRow({ avatar, title, tag, meta, value, to, below, action, phone, onSelect, selected }: {
   avatar?: ReactNode; title: ReactNode; tag?: ReactNode; meta?: ReactNode; value?: ReactNode; to?: string; below?: ReactNode
   /** On a row that is a person: their number, for the call and WhatsApp icons at the row's right end. Pass null when there is none. */
   phone?: string | null
   /** One button for the row (Approve, Remind). It sits at the row's right end, outside the row link, never on a line of its own. */
   action?: ReactNode
+  /** The row can be picked (put a name in a preview). Pair it with `action` for any button, which sits outside the pick area. */
+  onSelect?: () => void
+  selected?: boolean
 }) {
   const body = (
     <div className="flex min-h-11 items-center gap-3">
@@ -184,11 +187,12 @@ export function CompactRow({ avatar, title, tag, meta, value, to, below, action,
       {to && !action && phone === undefined && <CaretRight size={18} weight="bold" aria-hidden="true" className="shrink-0 text-[var(--text-faint)]" />}
     </div>
   )
+  const pick = onSelect ? <button type="button" onClick={onSelect} aria-pressed={selected} className="block w-full rounded-md text-left">{body}</button> : null
   return (
-    <ListRow className="!py-3">
+    <ListRow className={`!py-3 ${selected ? 'rounded-xl bg-secondary px-3' : ''}`}>
       {action || phone !== undefined ? (
         <div className="flex items-center gap-3">
-          <div className="min-w-0 flex-1">{to ? <Link to={to} className="row-link block rounded-md">{body}</Link> : body}</div>
+          <div className="min-w-0 flex-1">{pick ?? (to ? <Link to={to} className="row-link block rounded-md">{body}</Link> : body)}</div>
           <div className="flex shrink-0 items-center gap-2">
             {action}
             {phone !== undefined && <ContactIcons phone={phone} name={typeof title === 'string' ? title : undefined} />}
@@ -210,7 +214,7 @@ export const rowActionPrimary = 'inline-flex h-10 items-center gap-2 whitespace-
  *  red = expired / blocked / failed, blue = frozen / scheduled, grey = anything else. `warn` is the yellow one. */
 export type Tone = 'neutral' | 'good' | 'warn' | 'bad' | 'info'
 export function RowTag({ children, tone = 'neutral' }: { children: ReactNode; tone?: Tone }) {
-  const t = tone === 'good' ? 'bg-[var(--success)] text-black' : tone === 'warn' ? 'bg-[var(--occ-mid-bg)] text-black' : tone === 'bad' ? 'bg-[var(--occ-full-bg)] text-black' : tone === 'info' ? 'bg-[var(--info)] text-black' : 'bg-secondary text-muted-foreground'
+  const t = tone === 'good' ? 'bg-[var(--success)] text-black' : tone === 'warn' ? 'bg-[var(--occ-mid-bg)] text-black' : tone === 'bad' ? 'bg-[var(--occ-full-bg)] text-black' : tone === 'info' ? 'bg-[var(--info)] text-black' : 'bg-foreground text-background'
   return <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold leading-4 ${t}`}>{children}</span>
 }
 

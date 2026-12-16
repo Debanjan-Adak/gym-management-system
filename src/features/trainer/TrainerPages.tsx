@@ -238,7 +238,7 @@ export function TrainerSchedule() {
       </div>
       {adding && (
         <div className="mb-4 lg:max-w-xl">
-          <OpensHere><ScheduleSessionForm onClose={() => setAdding(false)} /></OpensHere>
+          <OpensHere title="Schedule a session" onClose={() => setAdding(false)}><ScheduleSessionForm onClose={() => setAdding(false)} /></OpensHere>
         </div>
       )}
       <QueryList query={appts} emptyTitle="No sessions booked" emptyHint="Tap Add to book one.">

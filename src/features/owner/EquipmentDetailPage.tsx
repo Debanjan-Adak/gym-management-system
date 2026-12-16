@@ -12,6 +12,8 @@ import { photoCredit } from '@/features/public/photo-credits'
 import { useReportIssue, useSetIssueStatus } from './api'
 import { Field, primaryBtn, TextAreaField, buttonRow } from '@/components/shared/Field'
 import { Sheet } from '@/components/shared/Sheet'
+import { EquipmentPreview } from './EquipmentPreview'
+import { PreviewLayout } from '@/components/shared/PreviewLayout'
 import { EQUIPMENT_STATUS } from './EquipmentPage'
 import { COST_KINDS, useAddCost, useDeleteCost, useEquipmentDetail, useSetRepairCost, useUpdateCost, type CostInput, type CostKind } from './people-api'
 import { Select } from '@/components/shared/Select'
@@ -138,7 +140,7 @@ function Costs({ equipmentId, costs }: { equipmentId: string; costs: Cost[] }) {
   return (
     <div className="flex flex-col gap-3">
       {adding && (
-        <OpensHere>
+        <OpensHere title="Add cost" onClose={() => setAdding(false)}>
           <div className="rounded-[var(--radius-lg)] border bg-card p-4">
             <CostForm2
               initial={{ kind: 'MAINTENANCE', amount: 0, date: todayStr(), note: '' }}
@@ -222,7 +224,6 @@ export default function EquipmentDetailPage() {
 
   const credit = photoCredit(e.image_path)
   const openIssues = issues.filter((i) => i.status === 'OPEN' || i.status === 'IN_PROGRESS').length
-  const facts = [['Category', e.category], ['Brand', e.brand], ['Model', e.model], ['Public site', e.is_public ? 'Shown' : 'Hidden']] as const
 
   return (
     <>
@@ -237,32 +238,16 @@ export default function EquipmentDetailPage() {
         <Link to="edit" className="mt-1 inline-flex h-10 shrink-0 items-center rounded-full border px-4 text-sm font-medium transition-colors duration-200 hover:bg-foreground/10">Edit</Link>
       </div>
 
-      <StatStrip items={[
-        { label: 'Spent', value: formatINR(spent) },
-        { label: 'Open issues', value: openIssues },
-      ]} />
-
-      {/* PC: the work (issues, costs) on the left; what the machine is (photo, description, facts) on the right.
-          Phones: the about card first, then the lists. */}
-      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8">
-        <aside aria-label="About this equipment" className="overflow-hidden rounded-[var(--radius-lg)] border bg-card lg:sticky lg:top-4 lg:col-start-2 lg:row-start-1">
-          {img && <img src={img} alt="" className="aspect-[4/3] w-full object-cover" />}
-          <div className="p-4 lg:p-5">
-            {credit && <a href={credit.page} target="_blank" rel="noreferrer" className="-mt-1 mb-3 block text-xs text-muted-foreground underline-offset-2 hover:underline">{credit.text}</a>}
-            <p className="text-base leading-relaxed">{e.public_description ?? <span className="text-muted-foreground">No description yet</span>}</p>
-            <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 border-t border-dashed pt-4 text-sm">
-              {facts.map(([k, v]) => (
-                <div key={k} className="contents">
-                  <dt className="text-muted-foreground">{k}</dt>
-                  <dd className="min-w-0 truncate text-right font-medium">{v || '–'}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </aside>
-
-        <div className="flex min-w-0 flex-col gap-6 lg:col-start-1 lg:row-start-1">
-      <ListCard title="Issues" actions={<AddAction label="Report an issue" text="Report" onClick={() => setReporting(true)} />} empty={issues.length === 0 ? 'No issues reported for this equipment' : undefined}>
+      <PreviewLayout
+        label="About this equipment"
+        previewFirst
+        preview={<EquipmentPreview image={img} name={e.name} status={e.status} category={e.category} brand={e.brand} model={e.model} description={e.public_description} isPublic={e.is_public} credit={credit} />}
+      >
+        <StatStrip items={[
+          { label: 'Spent', value: formatINR(spent) },
+          { label: 'Open issues', value: openIssues },
+        ]} />
+        <ListCard title="Issues" actions={<AddAction label="Report an issue" text="Report" onClick={() => setReporting(true)} />} empty={issues.length === 0 ? 'No issues reported for this equipment' : undefined}>
         {issues.map((i) => (
           <ListRow key={i.id}>
             <div className="flex min-w-0 items-center gap-2">
@@ -291,9 +276,8 @@ export default function EquipmentDetailPage() {
         ))}
       </ListCard>
 
-      <Costs equipmentId={e.id} costs={costs} />
-        </div>
-      </div>
+        <Costs equipmentId={e.id} costs={costs} />
+      </PreviewLayout>
       {reporting && <ReportIssueSheet equipmentId={e.id} onClose={() => setReporting(false)} />}
     </>
   )

@@ -152,3 +152,61 @@ export function useDeletePost() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['community', userId] }),
   })
 }
+
+export type PostComment = Database['public']['Functions']['list_post_comments']['Returns'][number]
+
+/** Comments for the posts on screen, grouped by post. Staff and members see the same thread; authors show as "Gym team" or "Member". */
+export function usePostComments(postIds: string[]) {
+  const userId = useUserId()
+  const ids = [...postIds].sort()
+  return useQuery({
+    queryKey: ['community', userId, 'comments', ids],
+    enabled: ids.length > 0,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('list_post_comments', { p_post_ids: ids })
+      if (error) throw error
+      const by = new Map<string, PostComment[]>()
+      for (const c of data) by.set(c.post_id, [...(by.get(c.post_id) ?? []), c])
+      return by
+    },
+  })
+}
+
+export function useAddComment() {
+  const userId = useUserId()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (v: { postId: string; body: string }) => {
+      const { error } = await supabase.rpc('add_post_comment', { p_post_id: v.postId, p_body: v.body })
+      if (error) throw error
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['community', userId, 'comments'] }),
+  })
+}
+
+export function useDeleteComment() {
+  const userId = useUserId()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.rpc('delete_post_comment', { p_comment_id: id })
+      if (error) throw error
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['community', userId, 'comments'] }),
+  })
+}
+
+/** Like or unlike a post (members and trainers; the database refuses anyone else). */
+export function useToggleVote() {
+  const userId = useUserId()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ postId, voted }: { postId: string; voted: boolean }) => {
+      const { error } = voted
+        ? await supabase.from('post_votes').delete().eq('post_id', postId).eq('user_id', userId)
+        : await supabase.from('post_votes').insert({ post_id: postId, user_id: userId })
+      if (error) throw error
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['community'] }),
+  })
+}

@@ -1,4 +1,3 @@
-import { CaretDown, CaretUp, CaretUpDown } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { DateRangeInput } from '@/components/shared/DateInput'
@@ -6,7 +5,9 @@ import { Dropdown } from '@/components/shared/Dropdown'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Amount, Avatar, CompactRow, ListCard, Pager, RowTag, StatStrip, usePaged } from '@/components/shared/ListCard'
 import { CsvIconAction } from '@/components/shared/ListToolbar'
-import { SearchField } from '@/components/shared/SearchField'
+import { DataToolbar, SortLabel } from '@/components/shared/DataTable'
+import { TABLE_FRAME } from '@/components/shared/StatusTag'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { ListSkeleton } from '@/components/shared/Skeleton'
 import { downloadCsv } from '@/lib/csv'
 import { formatINR } from '@/lib/format'
@@ -68,12 +69,9 @@ export function ReceptionPaymentsPage() {
   ])
 
   const Th = ({ k, children, right }: { k: Key; children: string; right?: boolean }) => (
-    <th scope="col" aria-sort={sort.key === k ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'} className={`px-3 py-4 font-bold first:pl-6 last:pr-6 ${right ? 'text-right' : ''}`}>
-      <button type="button" onClick={() => flip(k)} className={`inline-flex items-center gap-1 rounded-full px-2 py-1 hover:bg-foreground/10 ${sort.key === k ? 'text-foreground' : ''}`}>
-        {children}
-        {sort.key === k ? (sort.dir === 'asc' ? <CaretUp size={14} weight="bold" aria-hidden="true" /> : <CaretDown size={14} weight="bold" aria-hidden="true" />) : <CaretUpDown size={14} aria-hidden="true" />}
-      </button>
-    </th>
+    <TableHead aria-sort={sort.key === k ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'} className={`h-11 ${right ? 'text-right' : ''}`}>
+      <button type="button" onClick={() => flip(k)} className={`inline-flex items-center gap-2 ${right ? 'w-full justify-end' : ''}`}><SortLabel label={children} sorted={sort.key === k ? sort.dir : false} /></button>
+    </TableHead>
   )
 
   return (
@@ -93,57 +91,50 @@ export function ReceptionPaymentsPage() {
         { label: 'Refunded', value: formatINR(refunded) },
       ]} />
 
-      <div className="mb-3 grid gap-3">
-        <div className="flex items-center gap-2">
-          <div className="min-w-0 flex-1 overflow-x-auto">
-            <FilterTabs label="Payment status" value={status} onChange={setStatus} tabs={[
-              { id: 'all', label: 'All', count: count('all') }, { id: 'SUCCESS', label: 'Paid', count: count('SUCCESS') },
-              { id: 'PENDING', label: 'Pending', count: count('PENDING') }, { id: 'FAILED', label: 'Failed', count: count('FAILED') },
-            ]} />
-          </div>
-          {shown.length > 0 && <CsvIconAction onClick={csv} />}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div role="group" aria-label="Method" className="flex flex-wrap gap-1.5">
-            {['all', ...methods].map((m) => (
-              <button key={m} type="button" aria-pressed={method === m} onClick={() => setMethod(m)}
-                className={`h-10 rounded-full px-4 text-sm font-semibold ${method === m ? 'bg-foreground text-background' : 'border'}`}>
-                {m === 'all' ? 'All methods' : METHOD[m] ?? m}
-              </button>
-            ))}
-          </div>
-          <div className="lg:hidden">
-            <Dropdown label="Sort" value={`${sort.key}-${sort.dir}`} onChange={(v) => { const [key, dir] = v.split('-') as [Key, Dir]; setSort({ key, dir }) }} options={[
-              { value: 'date-desc', label: 'Newest first' }, { value: 'date-asc', label: 'Oldest first' },
-              { value: 'amount-desc', label: 'Highest amount' }, { value: 'amount-asc', label: 'Lowest amount' },
-              { value: 'member-asc', label: 'Member A to Z' }, { value: 'status-asc', label: 'Status' },
-            ]} />
-          </div>
-          <SearchField value={q} onChange={setQ} label="Search payments" placeholder="Member or reference" className="min-w-0 flex-[1_1_14rem] lg:ml-auto lg:max-w-xs" />
-        </div>
-      </div>
+      <DataToolbar
+        search={q}
+        onSearch={setQ}
+        placeholder="Member or reference"
+        status={{ value: status, onChange: (v) => setStatus(v as typeof status), options: [
+          { value: 'all', label: 'All', count: count('all') }, { value: 'SUCCESS', label: 'Paid', count: count('SUCCESS') },
+          { value: 'PENDING', label: 'Pending', count: count('PENDING') }, { value: 'FAILED', label: 'Failed', count: count('FAILED') },
+        ] }}
+        filters={
+          <>
+            <Dropdown label="Method" value={method} onChange={setMethod} options={[{ value: 'all', label: 'All methods' }, ...methods.map((m) => ({ value: m, label: METHOD[m] ?? m }))]} />
+            <div className="lg:hidden">
+              <Dropdown label="Sort" value={`${sort.key}-${sort.dir}`} onChange={(v) => { const [key, dir] = v.split('-') as [Key, Dir]; setSort({ key, dir }) }} options={[
+                { value: 'date-desc', label: 'Newest first' }, { value: 'date-asc', label: 'Oldest first' },
+                { value: 'amount-desc', label: 'Highest amount' }, { value: 'amount-asc', label: 'Lowest amount' },
+                { value: 'member-asc', label: 'Member A to Z' }, { value: 'status-asc', label: 'Status' },
+              ]} />
+            </div>
+          </>
+        }
+        action={<><p className="text-xs text-muted-foreground"><span className="font-semibold tabular-nums text-foreground">{shown.length}</span> {shown.length === 1 ? 'payment' : 'payments'}</p>{shown.length > 0 && <CsvIconAction onClick={csv} />}</>}
+      />
 
       {query.isPending ? <ListSkeleton rows={5} label="Loading payments" />
         : query.isError ? <p role="alert" className="text-sm">Couldn&apos;t load payments. <button onClick={() => query.refetch()} className="underline">Try again</button></p>
         : shown.length === 0 ? <p className="rounded-[var(--radius-lg)] border bg-card py-10 text-center text-sm text-muted-foreground">{rows.length === 0 ? 'No payments in this period' : 'No payments match. Try another status, method or search.'}</p>
         : (
-          <div className="overflow-hidden rounded-[var(--radius-lg)] border bg-card">
-            <table className="hidden w-full text-left text-[0.9375rem] lg:table">
-              <thead className="bg-secondary text-base font-bold text-foreground">
-                <tr><Th k="member">Member</Th><Th k="date">Date</Th><Th k="method">Method</Th><Th k="amount" right>Amount</Th><Th k="status">Status</Th></tr>
-              </thead>
-              <tbody>
+          <div className={TABLE_FRAME}>
+            <Table className="hidden lg:table">
+              <TableHeader>
+                <TableRow className="hover:bg-transparent"><Th k="member">Member</Th><Th k="date">Date</Th><Th k="method">Method</Th><Th k="amount" right>Amount</Th><Th k="status">Status</Th></TableRow>
+              </TableHeader>
+              <TableBody>
                 {paged.rows.map((p) => (
-                  <tr key={p.id} className="border-t border-dashed hover:bg-foreground/5">
-                    <td className="py-2.5 pl-6 pr-3"><Link to={`/reception/members/${p.member_user_id}`} className="flex items-center gap-3 font-semibold"><Avatar name={p.name} />{p.name}</Link></td>
-                    <td className="px-3 py-2.5 text-muted-foreground">{shortDate(when(p))} · {shortAgo(when(p))}</td>
-                    <td className="px-3 py-2.5">{METHOD[p.payment_method] ?? p.payment_method}</td>
-                    <td className="px-3 py-2.5 text-right font-bold tabular-nums">{formatINR(Number(p.amount))}</td>
-                    <td className="py-2.5 pl-3 pr-6"><RowTag tone={tone(p.status)}>{STATUS[p.status] ?? p.status}</RowTag></td>
-                  </tr>
+                  <TableRow key={p.id}>
+                    <TableCell><Link to={`/reception/members/${p.member_user_id}`} className="flex items-center gap-3 font-semibold"><Avatar name={p.name} />{p.name}</Link></TableCell>
+                    <TableCell className="text-muted-foreground">{shortDate(when(p))} · {shortAgo(when(p))}</TableCell>
+                    <TableCell>{METHOD[p.payment_method] ?? p.payment_method}</TableCell>
+                    <TableCell className="text-right font-bold tabular-nums">{formatINR(Number(p.amount))}</TableCell>
+                    <TableCell><RowTag tone={tone(p.status)}>{STATUS[p.status] ?? p.status}</RowTag></TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
             <div className="lg:hidden">
               <ListCard className="border-0 bg-transparent">
                 {paged.rows.map((p) => (

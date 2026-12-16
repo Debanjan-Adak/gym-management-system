@@ -7,12 +7,14 @@ type Props<T> = {
   query: UseQueryResult<T[]>
   emptyTitle: string
   emptyHint?: string
+  /** What to draw while loading; a list outline by default. */
+  skeleton?: ReactNode
   children: (rows: T[]) => ReactNode
 }
 
 // One place for the loading / error / empty states every list screen needs.
-export function QueryList<T>({ query, emptyTitle, emptyHint, children }: Props<T>) {
-  if (query.isPending) return <ListSkeleton rows={4} />
+export function QueryList<T>({ query, emptyTitle, emptyHint, skeleton, children }: Props<T>) {
+  if (query.isPending) return <>{skeleton ?? <ListSkeleton rows={4} />}</>
   if (query.isError) {
     return (
       <div role="alert" className="rounded-[var(--radius-lg)] border p-5">

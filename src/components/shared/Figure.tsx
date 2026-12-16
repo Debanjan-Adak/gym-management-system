@@ -72,11 +72,11 @@ export function Figure({ value, suffix, unit, unitBelow, fit, fitEm, loading, he
         setSize(Math.max(value.includes(':') || fit || fitEm ? 32 : 64, Math.min(cap, Math.floor(room))))
         return
       }
-      // Money: shrinks to fit its tile, never below 40px.
+      // Money: shrinks to fit its tile, never below 24px (a 360px phone has half-width tiles of about 130px inside).
       const cap = window.innerWidth >= 1024 ? 96 : 72
       const chars = Math.max(value.length, fit?.length ?? 0)
       const room = (el.clientWidth - (reserve ?? 0)) / (chars * 0.72 + (suffix ? 0.9 : 0.2))
-      setSize(Math.max(40, Math.min(cap, Math.floor(room))))
+      setSize(Math.max(24, Math.min(cap, Math.floor(room))))
     }
     measure()
     const grid = el.closest('.tile-grid')

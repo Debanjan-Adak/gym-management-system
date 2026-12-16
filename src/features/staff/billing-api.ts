@@ -139,6 +139,13 @@ export function useAllInvoices() {
   })
 }
 
+/** One bill with its lines, read once (to make its PDF right after it is saved). */
+export async function fetchBill(id: string) {
+  const { data, error } = await supabase.from('invoices').select('*, invoice_lines(*)').eq('id', id).single()
+  if (error) throw error
+  return data as BillWithLines
+}
+
 export function useInvoice(id: string | undefined) {
   return useQuery({
     queryKey: ['billing', 'invoice', id],
@@ -207,6 +214,28 @@ export function useVoidInvoice() {
   return useMutation({
     mutationFn: async ({ id, reason }: { id: string; reason: string }) => {
       const { error } = await supabase.rpc('void_invoice', { p_invoice_id: id, p_reason: reason })
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+}
+
+export function useReopenInvoice() {
+  const refresh = useRefresh()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.rpc('reopen_invoice', { p_invoice_id: id })
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+}
+
+export function useUpdateInvoiceDetails() {
+  const refresh = useRefresh()
+  return useMutation({
+    mutationFn: async (v: { id: string; dueOn: string; notes: string }) => {
+      const { error } = await supabase.rpc('update_invoice_details', { p_invoice_id: v.id, p_due_on: v.dueOn, p_notes: v.notes })
       if (error) throw error
     },
     onSuccess: refresh,

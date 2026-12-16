@@ -32,6 +32,8 @@ export default function MessagesPage() {
   const [find, setFind] = useState('')
   // Who has had WhatsApp opened for this message, until the page is left.
   const [opened, setOpened] = useState<Set<string>>(new Set())
+  // Optional: one chosen member from the list below. Their name goes into the preview and the send button goes to them.
+  const [chosen, setChosen] = useState<DirectoryRow | null>(null)
 
   const template = [...REMINDERS, ...WISHES].find((t) => t.id === id) ?? REMINDERS[0]
   const textFor = (m?: DirectoryRow) => template.text({ name: m?.full_name?.split(' ')[0] ?? '', end: endDate(m?.sub_end ?? null), gym })
@@ -67,45 +69,52 @@ export default function MessagesPage() {
           <div className="overflow-hidden rounded-[var(--radius-lg)] border bg-[var(--wa-chat)] text-[var(--wa-text)]">
             <div className="flex items-center gap-3 bg-[var(--wa-head)] px-4 py-3">
               <span className="grid size-10 place-items-center rounded-full bg-[var(--wa-muted)] text-[var(--wa-chat)]"><WhatsappLogo size={22} weight="fill" aria-hidden="true" /></span>
-              <span className="min-w-0 truncate font-semibold">{gym}</span>
+              <span className="min-w-0 truncate font-semibold">{chosen ? (chosen.full_name ?? chosen.phone) : gym}</span>
             </div>
             <div className="flex min-h-52 flex-col justify-end p-3 lg:min-h-80">
               <div className="ml-auto max-w-[92%] rounded-2xl rounded-tr-sm bg-[var(--wa-bubble)] px-4 pb-2 pt-3">
-                <p className="whitespace-pre-wrap text-lg leading-7">{textFor()}</p>
+                <p className="whitespace-pre-wrap text-lg leading-7">{textFor(chosen ?? undefined)}</p>
                 <p className="mt-1 flex justify-end text-[var(--wa-tick)]"><Checks size={18} weight="bold" aria-hidden="true" /></p>
               </div>
             </div>
           </div>
           {/* wa.me without a number: WhatsApp itself asks who it goes to (a person, a group, a status). */}
-          <a href={`https://wa.me/?text=${encodeURIComponent(textFor())}`} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-accent px-6 text-base font-semibold text-accent-foreground">
+          <a href={(chosen && waHref(chosen.phone, textFor(chosen))) || `https://wa.me/?text=${encodeURIComponent(textFor(chosen ?? undefined))}`} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-accent px-6 text-base font-semibold text-accent-foreground">
             <WhatsappLogo size={22} weight="bold" aria-hidden="true" />
-            Send on WhatsApp
+            {chosen ? `Send to ${chosen.full_name?.split(' ')[0] ?? 'member'} on WhatsApp` : 'Send on WhatsApp'}
           </a>
+          {chosen && !normalizeIndianPhone(chosen.phone) && <p className="text-sm text-muted-foreground">No phone number saved for {chosen.full_name ?? 'this member'}, so WhatsApp will ask who to send it to.</p>}
         </section>
 
         <section aria-label="Send to a member" className="flex min-w-0 flex-col gap-3 lg:col-start-1">
         <QueryList query={directory} emptyTitle="No members yet" emptyHint="Members appear here once they have joined.">
           {(rows) => {
+            // Typing searches every member; with nothing typed, the list is who this message is for.
+            const typed = q.trim().toLowerCase()
             const people = rows.filter((m) => isFor(template.audience, m, today))
-            const shown = people.filter((m) => `${m.full_name ?? ''} ${m.phone ?? ''}`.toLowerCase().includes(q.trim().toLowerCase()))
+            const shown = typed ? rows.filter((m) => `${m.full_name ?? ''} ${m.phone ?? ''}`.toLowerCase().includes(typed)) : people
             return (
               <>
-                {people.length > 10 && <SearchField value={q} onChange={setQ} label="Search name or phone" />}
-                <ListCard title="Send to a member" empty={shown.length ? undefined : people.length ? 'No one matches' : 'No one needs this message now'}>
+                <SearchField value={q} onChange={setQ} label="Search a member by name or phone" />
+                <ListCard title="Send to a member" subtitle={chosen ? `${chosen.full_name ?? chosen.phone} is in the preview` : 'Pick a name to put it in the message'} empty={shown.length ? undefined : typed ? 'No one matches' : 'No one needs this message now'}>
                   {shown.map((m) => {
                     const done = opened.has(m.user_id)
+                    const on = chosen?.user_id === m.user_id
                     return (
                       <CompactRow
                         key={m.user_id}
                         avatar={<Avatar name={m.full_name} />}
                         title={m.full_name ?? m.phone}
-                        meta={template.audience === 'ending' ? `Ends ${endDate(m.sub_end)}` : template.audience === 'expired' && m.sub_end ? `Ended ${endDate(m.sub_end)}` : m.phone}
-                        value={!normalizeIndianPhone(m.phone) ? <span className="text-sm text-muted-foreground">No phone number</span> : (
+                        tag={on ? <Check size={16} weight="bold" aria-label="In the preview" /> : undefined}
+                        onSelect={() => setChosen(on ? null : m)}
+                        selected={on}
+                        meta={!typed && template.audience === 'ending' ? `Ends ${endDate(m.sub_end)}` : !typed && template.audience === 'expired' && m.sub_end ? `Ended ${endDate(m.sub_end)}` : m.phone}
+                        action={!normalizeIndianPhone(m.phone) ? <span className="text-sm text-muted-foreground">No phone number</span> : (
                           <a
                             href={waHref(m.phone, textFor(m)) ?? undefined}
                             target="_blank"
                             rel="noreferrer"
-                            onClick={() => setOpened((s) => new Set(s).add(m.user_id))}
+                            onClick={() => { setOpened((o) => new Set(o).add(m.user_id)) }}
                             aria-label={`${done ? 'Open again' : 'Send'} on WhatsApp to ${m.full_name ?? m.phone}`}
                             className={`inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold ${done ? 'border text-muted-foreground' : 'bg-accent text-accent-foreground'}`}
                           >

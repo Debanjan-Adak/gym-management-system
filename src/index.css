@@ -114,6 +114,12 @@
   button:not(:disabled):active {
     transform: scale(0.97);
   }
+  /* Links and tabs that look like buttons answer the pointer the same way. */
+  a.rounded-full:not(.tile), [role='tab'], summary { transition: background-color var(--dur) var(--ease), filter var(--dur) var(--ease), transform var(--dur) var(--ease); }
+  @media (hover: hover) {
+    a.rounded-full:not(.tile):hover, [role='tab']:not([aria-selected='true']):hover, summary:hover { filter: brightness(1.12); background-color: color-mix(in srgb, var(--text) 8%, transparent); }
+  }
+  a.rounded-full:not(.tile):active, [role='tab']:active { transform: scale(0.97); }
   @media (prefers-reduced-motion: reduce) {
     button:not(:disabled):active { transform: none; }
   }
@@ -166,7 +172,7 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
 /* A loading tile is one placeholder the size and shape of the whole tile (with the sweep from .skeleton), not a
    tile with a grey number in it. It keeps its own fill (a yellow tile loads yellow); its content keeps the size but is
    not drawn. */
-.tile-loading { pointer-events: none; }
+.tile-loading { pointer-events: none; background-color: var(--surface-2) !important; border-color: transparent !important; }
 .tile-loading > * { visibility: hidden; }
 /* Tile grids (lib/hover-grid.ts): the hovered tile's column widens and the others give way. Smooth, no bounce. */
 /* Ease-out quint over 600ms: starts gently and settles slowly, so the reflow glides instead of snapping. */

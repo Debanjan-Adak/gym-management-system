@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 
 /** A details panel: slides up from the bottom on phones, a centred card on PC (the .sheet styles in index.css).
  *  Escape, the scrim and the close button close it; focus goes to the close button and back to where it came from. */
-export function Sheet({ open, onClose, title, children, footer }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode }) {
+export function Sheet({ open, onClose, title, children, footer, size = 'md', actions }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; size?: 'md' | 'lg' | 'xl'; actions?: ReactNode }) {
   const close = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (!open) return
@@ -22,15 +22,16 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="sheet fixed inset-x-0 bottom-0 z-[61] flex max-h-[88dvh] flex-col overflow-hidden rounded-t-[var(--radius-lg)] border border-b-0 bg-background lg:inset-x-auto lg:bottom-auto lg:left-1/2 lg:top-1/2 lg:w-full lg:max-w-md lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-[var(--radius-lg)] lg:border-b"
+        className={`sheet fixed inset-x-0 bottom-0 z-[61] flex max-h-[88dvh] flex-col overflow-hidden rounded-t-[var(--radius-lg)] border border-b-0 bg-background lg:inset-x-auto lg:bottom-auto lg:left-1/2 lg:top-1/2 lg:w-full ${size === 'xl' ? 'lg:max-w-5xl' : size === 'lg' ? 'lg:max-w-2xl' : 'lg:max-w-md'} lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-[var(--radius-lg)] lg:border-b`}
       >
         <div className="flex items-center gap-3 border-b px-5 py-3">
           <h2 className="min-w-0 flex-1 truncate text-xl font-black">{title}</h2>
+          {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
           <button ref={close} type="button" onClick={onClose} aria-label="Close" className="grid size-12 shrink-0 place-items-center rounded-full">
             <X size={20} weight="bold" aria-hidden="true" />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">{children}</div>
+        <div className="flex-1 overflow-y-auto p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] [&_.sheet-row]:ml-auto [&_.sheet-row]:justify-end">{children}</div>
         {footer && <div className="flex flex-col-reverse gap-2 border-t px-5 py-3 sm:flex-row sm:justify-end [&>*]:max-sm:!w-full">{footer}</div>}
       </div>
     </>,

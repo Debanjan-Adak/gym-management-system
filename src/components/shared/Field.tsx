@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import type { InputHTMLAttributes, Ref, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
 import { WarningCircle } from '@phosphor-icons/react'
 import { DateInput } from './DateInput'
@@ -18,7 +19,8 @@ function FieldError({ id, error }: { id?: string; error?: string }) {
 // Fields follow the OpenDesigner form-fields part (src/styles/odl.css): the name above in full contrast, the box,
 // then the error with an icon. The label wraps the control, so tapping the name focuses it.
 export function Field({ label, error, id, ref, ...rest }: Props) {
-  const fieldId = id ?? rest.name
+  const auto = useId()
+  const fieldId = id ?? rest.name ?? auto
   return (
     <div className="odl-field">
       <label htmlFor={fieldId} className="odl-lab">
@@ -53,7 +55,7 @@ export function Field({ label, error, id, ref, ...rest }: Props) {
 // Two or three buttons that belong together: side by side at equal width when they all fit, otherwise one under
 // another at full width. Never a ragged wrap where one drops below at a different width.
 // Capped at 28rem so on PC a pair stays compact instead of spanning a wide form; each button fills its cell.
-export const buttonRow = 'grid w-full max-w-md grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2 [&>*]:!w-full'
+export const buttonRow = 'sheet-row grid w-full max-w-md grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2 [&>*]:!w-full'
 
 // The reference's buttons: the one main action is a tall, bold, full-width pill on phones (h-14); on PC it keeps its own width.
 export const primaryBtn =
@@ -80,7 +82,8 @@ export function TextAreaField({ label, error, id, ...rest }: TextareaHTMLAttribu
 }
 
 export function SelectField({ label, error, id, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement> & { label: string; error?: string }) {
-  const fieldId = id ?? rest.name
+  const auto = useId()
+  const fieldId = id ?? rest.name ?? auto
   return (
     <div className="odl-field">
       <div className="odl-lab">

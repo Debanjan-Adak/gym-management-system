@@ -1,5 +1,5 @@
 import { Bell,
-  ChatCircleText, ChatText, CurrencyInr, DotsThreeCircle, Fingerprint, House, PersonSimpleRun, QrCode, Gear, Lock, Storefront, CalendarX, Receipt, Ticket, UsersThree, Wrench, Megaphone } from '@phosphor-icons/react'
+  ChatCircleText, ChatText, CurrencyInr, DotsThreeCircle, Fingerprint, House, PersonSimpleRun, QrCode, Gear, Lock, Storefront, CalendarX, Ticket, UsersThree, Wrench, Megaphone } from '@phosphor-icons/react'
 import { Outlet, useLocation } from 'react-router'
 import { BackButton } from '@/components/shared/BackButton'
 import { BottomTabs, type Tab } from '@/components/shared/BottomTabs'
@@ -12,13 +12,14 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { APP_ICON, gymLogoUrl, useGymProfile } from '@/features/public/api'
 import { useNotifications } from '../member/api'
 import { MarkrChat } from './MarkrChat'
+import { GuideOverlay } from '@/features/member/guide/GuideOverlay'
 import { pageSummary } from './pageSummary'
 
 // Phones: bottom bar. A place has the same name here, on the PC rail and on More.
 const tabs: Tab[] = [
   { to: '/owner/dashboard', label: 'Overview', Icon: House },
   { to: '/owner/members', label: 'Members', Icon: UsersThree },
-  { to: '/owner/payments', label: 'Money', Icon: CurrencyInr },
+  { to: '/owner/payments', label: 'Billing', Icon: CurrencyInr },
   { to: '/owner/complaints', label: 'Complaints', Icon: ChatCircleText },
   { to: '/owner/more', label: 'More', Icon: DotsThreeCircle },
 ]
@@ -28,7 +29,7 @@ const tabs: Tab[] = [
 const railItems: NavItem[] = [
   { to: '/owner/dashboard', label: 'Overview', Icon: House },
   { to: '/owner/members', label: 'Members', Icon: UsersThree },
-  { to: '/owner/payments', label: 'Money', Icon: CurrencyInr },
+  { to: '/owner/payments', label: 'Billing', Icon: CurrencyInr },
   { to: '/owner/complaints', label: 'Complaints', Icon: ChatCircleText },
   { to: '/owner/attendance', label: 'Attendance', Icon: Fingerprint },
   { to: '/owner/invitations', label: 'Sign-ups', Icon: QrCode },
@@ -43,7 +44,6 @@ const railMore: NavItem[] = [
   { to: '/owner/settings', label: 'Gym settings', Icon: Gear, tone: '--group-gym' },
   { to: '/owner/public-profile', label: 'Public profile', Icon: Storefront, tone: '--group-gym' },
   { to: '/owner/closures', label: 'Holidays and closed days', Icon: CalendarX, tone: '--group-gym' },
-  { to: '/owner/billing', label: 'Bill settings', Icon: Receipt, tone: '--group-gym' },
   { to: '/owner/account', label: 'Account and password', Icon: Lock, tone: '--group-gym' },
 ]
 
@@ -56,7 +56,7 @@ export const OWNER_SECTIONS: Section[] = [
   { title: 'Sign-ups', items: [{ to: '/owner/invitations', label: 'Invite' }, { to: '/owner/registrations', label: 'To review' }] },
   { title: 'Team', items: [{ to: '/owner/team', label: 'Staff and pay' }, { to: '/owner/trainers', label: 'Trainers' }, { to: '/owner/receptionists', label: 'Receptionists' }] },
   { title: 'Attendance', items: [{ to: '/owner/attendance', label: 'Visits' }, { to: '/owner/devices', label: 'Fingerprint readers' }] },
-  { title: 'Money', items: [
+  { title: 'Billing', items: [
     { to: '/owner/payments', label: 'Payments' }, { to: '/owner/bills', label: 'Bills' }, { to: '/owner/dues', label: 'Dues' }, { to: '/owner/reports', label: 'Reports' },
   ] },
   { title: 'Plans', items: [{ to: '/owner/plans', label: 'Memberships' }, { to: '/owner/services', label: 'PT and services' }] },
@@ -85,7 +85,7 @@ export default function OwnerLayout() {
       <SideNav brand={gym?.gym_name ?? 'Gym'} logoUrl={gymLogoUrl(gym) ?? APP_ICON} items={[...RAIL, { to: '/owner/notifications', label: 'Notifications', Icon: Bell, badge: unread > 0 }]} more={MORE} onSignOut={signOut} />
       <div className="lg:pl-[72px]">
         <MarkrBrand className="max-w-3xl lg:max-w-7xl" />
-        <div style={pageSummary(pathname)} className={`page-summary relative mx-auto min-h-dvh ${bell ? 'max-lg:[&>:first-child]:pr-14 max-lg:[&>*:has(>h1)]:pr-14 max-lg:[&>nav:first-child]:mt-14' : ''} max-w-3xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 lg:max-w-7xl lg:px-12 lg:pb-16 lg:pt-10`}>
+        <div style={pageSummary(pathname)} className={`page-summary relative mx-auto min-h-dvh ${bell ? 'max-lg:[&>h1:first-child]:pr-14 max-lg:[&>*:has(>h1)]:pr-14 max-lg:[&>*>*:has(>h1)]:pr-14 max-lg:[&>nav:first-child]:pr-14' : ''} max-w-3xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 lg:max-w-7xl lg:px-12 lg:pb-16 lg:pt-10`}>
           <BackButton tabs={TABS} />
           <SectionTabs sections={OWNER_SECTIONS} />
           <Outlet />
@@ -94,6 +94,7 @@ export default function OwnerLayout() {
       </div>
       <BottomTabs tabs={TABS} label="Owner" />
       <MarkrChat />
+      <GuideOverlay />
     </GestureShell>
   )
 }

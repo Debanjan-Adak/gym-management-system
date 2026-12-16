@@ -102,7 +102,7 @@ function PayRow({ p, canVerify }: { p: Pay; canVerify: boolean }) {
               <p key={r.id} className="text-xs text-muted-foreground"><span className="font-medium tabular-nums text-foreground">{formatINR(Number(r.amount))}</span> · {REFUND[r.status] ?? r.status}{r.reason ? ` · ${r.reason}` : ''}</p>
             ))}
             {pendingRefunds.map((r) => <VerifyRow key={r.id} refundId={r.id} amount={Number(r.amount)} />)}
-            {refunding && <OpensHere><RefundForm pay={p} left={left} onClose={() => setRefunding(false)} /></OpensHere>}
+            {refunding && <OpensHere title="Refund" onClose={() => setRefunding(false)}><RefundForm pay={p} left={left} onClose={() => setRefunding(false)} /></OpensHere>}
           </>
         )
       }

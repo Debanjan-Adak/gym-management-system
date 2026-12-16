@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form'
 import { useNavigate, useParams } from 'react-router'
 import { z } from 'zod'
 import { CheckField, Field, primaryBtn, SelectField, TextAreaField } from '@/components/shared/Field'
-import { SkeletonCard } from '@/components/shared/Skeleton'
+import { FormSkeleton } from '@/components/shared/Skeleton'
 import { useSaveServicePlan, useServicePlan } from '@/features/staff/billing-api'
 import { Spinner } from '@/components/ui/spinner'
 
@@ -51,7 +51,7 @@ export default function ServicePlanEditPage() {
   const { id } = useParams()
   const plan = useServicePlan(id)
 
-  if (id && plan.isPending) return <SkeletonCard className="h-40 rounded-[var(--radius-lg)]" />
+  if (id && plan.isPending) return <FormSkeleton fields={4} />
   if (id && plan.isError) return <p role="alert">Couldn&apos;t load this item</p>
   if (id && !plan.data) return <p>This item isn&apos;t available.</p>
 

@@ -4,7 +4,7 @@ import { Amount, CompactRow, ListCard, RowTag } from '@/components/shared/ListCa
 import { AddAction } from '@/components/shared/ListToolbar'
 import { QueryList } from '@/components/shared/QueryState'
 import { Sheet } from '@/components/shared/Sheet'
-import { useAllFoods, useSaveFood, type Food } from './nutrition-api'
+import { useAllFoods, useLoadStarterFoods, useSaveFood, type Food } from './nutrition-api'
 import { Spinner } from '@/components/ui/spinner'
 
 // Owner: the food table members pick from. Values are per 100 g.
@@ -68,12 +68,20 @@ function FoodSheet({ food, onClose }: { food: Food | null; onClose: () => void }
 export default function FoodsPage() {
   const foods = useAllFoods()
   const [editing, setEditing] = useState<Food | null | 'new'>(null)
+  const load = useLoadStarterFoods()
   return (
     <>
       <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
         <h1 className="text-4xl font-black">Food list</h1>
         <AddAction label="Add food" onClick={() => setEditing('new')} />
       </div>
+      {foods.data?.length === 0 && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border p-4 lg:p-5">
+          <p className="min-w-0 flex-1 text-sm text-muted-foreground">Start with about 1,000 Indian foods and dishes from the open Indian Nutrient Databank (values per 100 g). You can edit or hide any of them.</p>
+          <button type="button" onClick={() => load.mutate()} disabled={load.isPending} className={primaryBtn}>{load.isPending ? <><Spinner />Loading…</> : 'Load the starter list'}</button>
+          {load.isError && <p role="alert" className="basis-full text-sm text-[var(--danger)]">Couldn’t load the list. Try again.</p>}
+        </div>
+      )}
       <QueryList query={foods} emptyTitle="No foods yet" emptyHint="Add the foods members can log, with values per 100 g.">
         {(rows) => (
           <ListCard>

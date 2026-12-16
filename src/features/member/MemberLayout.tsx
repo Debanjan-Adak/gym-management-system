@@ -1,5 +1,5 @@
 import {
-  AppleLogo, Barbell, Bell, CalendarCheck, ChartLineUp, ChatCircle, ChatCircleText, DotsThreeCircle, Gauge, House, IdentificationCard, PersonSimpleRun, UserCircle, UsersThree,
+  AppleLogo, Barbell, Bell, CalendarCheck, ChartLineUp, ChatCircle, ChatCircleText, DotsThreeCircle, House, IdentificationCard, PersonSimpleRun, UserCircle, UsersThree,
 } from '@phosphor-icons/react'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { BackButton } from '@/components/shared/BackButton'
@@ -11,6 +11,8 @@ import { SideNav, type NavItem } from '@/components/shared/SideNav'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { APP_ICON, gymLogoUrl, useGymProfile } from '@/features/public/api'
 import { useNotifications, useYogaOnly } from './api'
+import { GuideChat } from './guide/GuideChat'
+import { GuideOverlay } from './guide/GuideOverlay'
 import { useCheckInToasts } from './useCheckInToasts'
 
 // Phones: icon-only bottom bar (Regular for inactive, Fill for the selected tab; aria-label keeps each tab named).
@@ -29,9 +31,7 @@ const GYM_ONLY = ['/member/workouts', '/member/trainer', '/member/chat']
 // PC: the same destinations plus the ones the phone keeps behind "More", in a left rail.
 const railMore: NavItem[] = [
   { to: '/member/trainer', label: 'My trainer', Icon: PersonSimpleRun },
-  { to: '/member/nutrition', label: 'Nutrition', Icon: AppleLogo },
   { to: '/member/chat', label: 'Chat', Icon: ChatCircle },
-  { to: '/member/community', label: 'Community', Icon: UsersThree },
   { to: '/member/complaints', label: 'Complaints', Icon: ChatCircleText },
   { to: '/member/profile', label: 'Profile', Icon: UserCircle },
 ]
@@ -54,7 +54,8 @@ export default function MemberLayout() {
     { to: '/member/membership', label: 'Plan', Icon: IdentificationCard },
     { to: '/member/attendance', label: 'Attendance', Icon: CalendarCheck },
     yoga ? { to: '/member/progress', label: 'Progress', Icon: ChartLineUp } : { to: '/member/workouts', label: 'Workouts', Icon: Barbell },
-    { to: '/member/occupancy', label: 'Busy', Icon: Gauge },
+    { to: '/member/nutrition', label: 'Nutrition', Icon: AppleLogo },
+    { to: '/member/community', label: 'Community', Icon: UsersThree },
     { to: '/member/notifications', label: 'Notifications', Icon: Bell, badge: hasUnread },
   ]
 
@@ -63,13 +64,15 @@ export default function MemberLayout() {
       <SideNav brand={gym?.gym_name ?? 'Gym'} logoUrl={gymLogoUrl(gym) ?? APP_ICON} items={railItems} more={more} onSignOut={signOut} />
       <div className="lg:pl-[72px]">
         <MarkrBrand className="max-w-md lg:max-w-6xl" />
-        <div className="relative mx-auto min-h-dvh max-lg:[&>:first-child]:pr-14 max-lg:[&>*:has(>h1)]:pr-14 max-w-md px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 lg:max-w-6xl lg:px-12 lg:pb-16 lg:pt-10">
+        <div className="relative mx-auto min-h-dvh max-lg:[&>h1:first-child]:pr-14 max-lg:[&>*:has(>h1)]:pr-14 max-lg:[&>*>*:has(>h1)]:pr-14 max-w-md px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 lg:max-w-6xl lg:px-12 lg:pb-16 lg:pt-10">
           <BackButton tabs={navTabs} />
           <Outlet />
           <NotificationBell to="/member/notifications" unread={unread} />
         </div>
       </div>
       <BottomTabs tabs={navTabs} label="Member" className="max-w-md" />
+      <GuideChat />
+      <GuideOverlay />
     </GestureShell>
   )
 }

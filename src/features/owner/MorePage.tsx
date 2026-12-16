@@ -10,7 +10,7 @@ const groups = [
     { to: '/owner/team', label: 'Team and pay', Icon: PersonSimpleRun, hint: 'Staff, trainers, receptionists and their pay' },
     { to: '/owner/attendance', label: 'Attendance', Icon: Fingerprint, hint: 'Who visited, and the fingerprint readers' },
   ] },
-  { title: 'Money', tone: '--group-money', items: [
+  { title: 'Billing', tone: '--group-money', items: [
     { to: '/owner/bills', label: 'Bills', Icon: Receipt, hint: 'Make bills and record what is paid' },
     { to: '/owner/dues', label: 'Dues', Icon: ClockCountdown, hint: 'See who owes and what ends soon' },
     { to: '/owner/reports', label: 'Reports', Icon: ChartBar, hint: 'Download collections and dues' },
@@ -27,7 +27,6 @@ const groups = [
     { to: '/owner/public-profile', label: 'Public profile', Icon: Storefront, hint: 'Edit what visitors see about the gym' },
     { to: '/owner/closures', label: 'Holidays and closed days', Icon: CalendarX, hint: 'Mark the days the gym is shut' },
     { to: '/owner/equipment', label: 'Equipment', Icon: Wrench, tone: '--group-equipment', hint: 'Add machines and log repairs' },
-    { to: '/owner/billing', label: 'Bill settings', Icon: Receipt, hint: 'Change what prints on bills' },
     { to: '/owner/account', label: 'Account and password', Icon: Lock, hint: 'Change your password' },
   ] },
 ]

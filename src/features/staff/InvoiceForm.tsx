@@ -1,6 +1,5 @@
 import { Plus, X } from '@phosphor-icons/react'
-import { useState } from 'react'
-import { Select } from '@/components/shared/Select'
+import { useEffect, useState } from 'react'
 import { formatINR } from '@/lib/format'
 import {
   billTotals, KIND_LABEL, lineMath, METHODS, useBillingSettings, useCreateInvoice, useMemberPtFees, useServicePlans,
@@ -8,11 +7,10 @@ import {
 } from './billing-api'
 import { actionError, useActivePlans, type PaymentMethod } from './staff-api'
 import { todayIst } from '@/features/owner/ist'
-import { buttonRow } from '@/components/shared/Field'
+import { Field, SelectField } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
 import { DateInput } from '@/components/shared/DateInput'
 
-const field = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-5 text-base transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:bg-foreground/5 focus:border-foreground'
 const btn = 'h-12 rounded-full px-5 text-sm font-semibold disabled:opacity-50 lg:w-fit'
 const small = 'inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50'
 
@@ -22,9 +20,24 @@ type Row = { id: string; kind: LineKind; pick: string; qty: string; dKind: 'FIXE
 const newRow = (kind: LineKind): Row => ({ id: crypto.randomUUID(), kind, pick: '', qty: '1', dKind: 'FIXED', dValue: '', desc: '', price: '' })
 const num = (s: string) => (s.trim() === '' ? 0 : Number(s))
 
+/** What the form holds right now, for a live preview next to it. */
+export type BillDraft = {
+  lines: { label: string; qty: number; unit: number; discount: number; amount: number }[]
+  subtotal: number; discount: number; tax: number; total: number; taxLabel: string; taxPercent: number; inclusive: boolean
+  paidNow: number; dueOn: string
+}
+
 /** Make a bill for a member: membership, PT, services (and, for the owner, any other item), each with its own ₹ or % discount.
  *  The tax preview follows the billing settings. A payment can be recorded now, in full or in part, or later. */
-export function InvoiceForm({ memberId, owner, onDone }: { memberId: string; owner: boolean; onDone: () => void }) {
+export function InvoiceForm({ memberId, owner, onDone, renewing, onSaveAndSend, onDraft }: {
+  memberId: string; owner: boolean; onDone: () => void
+  /** Set from the New bill page: true = a previous member renewing, false = a new member. Added to the bill's note. */
+  renewing?: boolean
+  /** Given: the form also offers "Save and send", which calls this with the new bill's id. */
+  onSaveAndSend?: (billId: string) => void | Promise<void>
+  /** Called with the lines and totals as they change. */
+  onDraft?: (d: BillDraft) => void
+}) {
   const plans = useActivePlans()
   const services = useServicePlans(true)
   const ptFees = useMemberPtFees(memberId)
@@ -37,6 +50,7 @@ export function InvoiceForm({ memberId, owner, onDone }: { memberId: string; own
   const [method, setMethod] = useState<PaymentMethod>('CASH')
   const [reference, setReference] = useState('')
   const [key, setKey] = useState(() => crypto.randomUUID()) // one key per bill, so a double tap cannot bill twice
+  const [send, setSend] = useState(false)
 
   const set = (id: string, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch } : r)))
 
@@ -67,6 +81,22 @@ export function InvoiceForm({ memberId, owner, onDone }: { memberId: string; own
   const pay = num(payNow)
   const payValid = Number.isFinite(pay) && pay >= 0 && pay <= totals.total
 
+  const labelOf = (r: Row) => {
+    if (r.kind === 'CUSTOM') return r.desc.trim()
+    if (r.kind === 'MEMBERSHIP') { const p = plans.data?.find((x) => x.id === r.pick); return p ? `${p.name} · ${p.duration_days} days` : '' }
+    if (r.pick.startsWith('svc:')) return services.data?.find((x) => x.id === r.pick.slice(4))?.name ?? ''
+    const t = ptFees.data?.find((x) => x.id === r.pick.slice(3))
+    return t ? `Monthly fee with ${t.trainer}` : ''
+  }
+  const draft: BillDraft = {
+    lines: priced.filter((p) => p.ready).map((p) => ({ label: labelOf(p.row), qty: p.qty, unit: p.qty ? p.gross / p.qty : 0, discount: p.discount, amount: p.amount })),
+    subtotal: totals.subtotal, discount: totals.discount, tax: totals.tax, total: totals.total,
+    taxLabel: settings.data?.tax_label ?? 'Tax', taxPercent: tax, inclusive, paidNow: payValid ? pay : 0, dueOn,
+  }
+  const sig = JSON.stringify(draft)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { onDraft?.(draft) }, [sig])
+
   const toLine = (p: (typeof priced)[number]): DraftLine => {
     const r = p.row
     const discount = num(r.dValue) ? { discount_kind: r.dKind, discount_value: num(r.dValue) } : {}
@@ -83,94 +113,101 @@ export function InvoiceForm({ memberId, owner, onDone }: { memberId: string; own
   ]
   const serviceOptions = (services.data ?? []).filter((s) => s.kind === 'SERVICE').map((s) => ({ value: `svc:${s.id}`, label: `${s.name} · ${formatINR(Number(s.price))}` }))
 
+  const planOptions = (plans.data ?? []).filter((pl) => renewing !== false || !pl.is_renewal)
+  const sectionTitle = 'text-sm font-bold text-muted-foreground'
+
   return (
     <form
-      className="flex flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5"
+      className="flex flex-col gap-6"
       onSubmit={(e) => {
         e.preventDefault()
         if (!allReady || !payValid) return
         create.mutate(
           {
-            memberId, lines: priced.map(toLine), dueOn: dueOn || null, notes: notes.trim(), key,
+            memberId, lines: priced.map(toLine), dueOn: dueOn || null, key,
+            notes: [renewing === undefined ? '' : renewing ? 'Renewal' : 'New membership', notes.trim()].filter(Boolean).join(' · '),
             payment: pay > 0 ? { amount: pay, method, reference: reference.trim() } : null,
           },
-          { onSuccess: () => { setKey(crypto.randomUUID()); onDone() } },
+          { onSuccess: (id) => { setKey(crypto.randomUUID()); if (send) void onSaveAndSend?.(id); onDone() } },
         )
       }}
     >
-      <h2 className="text-lg font-extrabold leading-none">New bill</h2>
+      <h2 className={`text-lg font-extrabold leading-none ${onDraft ? 'sr-only' : ''}`}>New bill</h2>
 
-      {priced.map((p, i) => {
-        const r = p.row
-        return (
-          <fieldset key={r.id} className="flex flex-col gap-2 rounded-md border border-dashed p-3">
-            <legend className="sr-only">Item {i + 1}</legend>
-            <div className="flex items-center gap-2">
-              <Select aria-label="Item type" value={r.kind} onChange={(e) => set(r.id, { kind: e.target.value as LineKind, pick: '' })} className={field}>
-                {kinds.map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
-              </Select>
-              {rows.length > 1 && (
-                <button type="button" aria-label="Remove item" onClick={() => setRows((rs) => rs.filter((x) => x.id !== r.id))} className="grid size-12 shrink-0 place-items-center rounded-full border hover:bg-foreground/10">
-                  <X size={18} aria-hidden="true" />
-                </button>
-              )}
-            </div>
-            {r.kind === 'MEMBERSHIP' && (
-              <Select aria-label="Plan" value={r.pick} onChange={(e) => set(r.id, { pick: e.target.value })} className={field}>
-                <option value="">Choose a plan</option>
-                {(plans.data ?? []).map((pl) => <option key={pl.id} value={pl.id}>{pl.name} · {pl.duration_days} days · {formatINR(Number(pl.price))}</option>)}
-              </Select>
-            )}
-            {(r.kind === 'PERSONAL_TRAINING' || r.kind === 'SERVICE') && (
-              (r.kind === 'PERSONAL_TRAINING' ? ptOptions : serviceOptions).length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  {r.kind === 'PERSONAL_TRAINING' ? 'No PT plans yet, and no trainer with a monthly fee for this member.' : 'No services yet.'}{' '}
-                  {owner ? 'Add them in PT plans & services.' : 'The owner adds them.'}
-                </p>
-              ) : (
-                <Select aria-label={KIND_LABEL[r.kind]} value={r.pick} onChange={(e) => set(r.id, { pick: e.target.value })} className={field}>
-                  <option value="">Choose one</option>
-                  {(r.kind === 'PERSONAL_TRAINING' ? ptOptions : serviceOptions).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                </Select>
-              )
-            )}
-            {r.kind === 'CUSTOM' && (
-              <div className="grid grid-cols-[1fr_8rem] gap-2">
-                <input aria-label="Item name" placeholder="Item name" value={r.desc} onChange={(e) => set(r.id, { desc: e.target.value })} maxLength={200} className={field} />
-                <input aria-label="Price in rupees" placeholder="Price (₹)" inputMode="decimal" value={r.price} onChange={(e) => set(r.id, { price: e.target.value })} className={field} />
+      <section aria-label="What is being billed" className="flex flex-col gap-3">
+        <h3 className={sectionTitle}>Items</h3>
+        {priced.map((p, i) => {
+          const r = p.row
+          const options = r.kind === 'PERSONAL_TRAINING' ? ptOptions : serviceOptions
+          return (
+            <fieldset key={r.id} className="flex flex-col gap-4 rounded-[var(--radius-lg)] border bg-card p-4">
+              <legend className="sr-only">Item {i + 1}</legend>
+              <div className="flex items-end gap-3">
+                <div className="min-w-0 flex-1">
+                  <SelectField label="Type" value={r.kind} onChange={(e) => set(r.id, { kind: e.target.value as LineKind, pick: '' })}>
+                    {kinds.map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
+                  </SelectField>
+                </div>
+                {rows.length > 1 && (
+                  <button type="button" aria-label="Remove item" onClick={() => setRows((rs) => rs.filter((x) => x.id !== r.id))} className="mb-px grid size-12 shrink-0 place-items-center rounded-full border hover:bg-foreground/10">
+                    <X size={18} aria-hidden="true" />
+                  </button>
+                )}
               </div>
-            )}
-            <div className="grid grid-cols-[5rem_1fr_6.5rem] gap-2">
-              <input aria-label="Quantity" inputMode="numeric" value={r.kind === 'MEMBERSHIP' ? '1' : r.qty} disabled={r.kind === 'MEMBERSHIP'} onChange={(e) => set(r.id, { qty: e.target.value })} className={`${field} disabled:opacity-50`} />
-              <input aria-label="Discount" placeholder="Discount" inputMode="decimal" value={r.dValue} onChange={(e) => set(r.id, { dValue: e.target.value })} className={field} />
-              <Select aria-label="Discount type" value={r.dKind} onChange={(e) => set(r.id, { dKind: e.target.value as 'FIXED' | 'PERCENT' })} className={field}>
-                <option value="FIXED">₹ off</option>
-                <option value="PERCENT">% off</option>
-              </Select>
-            </div>
-            {!p.valid && <p role="alert" className="text-sm text-[var(--danger)]">The discount cannot be more than the price.</p>}
-            {p.ready && <p className="text-right text-sm text-muted-foreground">{p.discount > 0 && <>{formatINR(p.gross)} − {formatINR(p.discount)} = </>}<span className="font-semibold text-foreground">{formatINR(p.amount)}</span></p>}
-          </fieldset>
-        )
-      })}
-      {rows.length < 20 && (
-        <button type="button" onClick={() => setRows((rs) => [...rs, newRow('SERVICE')])} className={`${small} self-start`}>
-          <Plus size={16} aria-hidden="true" /> Add item
-        </button>
-      )}
+              {r.kind === 'MEMBERSHIP' && (
+                <SelectField label="Plan" value={r.pick} onChange={(e) => set(r.id, { pick: e.target.value })}>
+                  <option value="">Choose a plan</option>
+                  {planOptions.map((pl) => <option key={pl.id} value={pl.id}>{pl.name} · {pl.duration_days} days · {formatINR(Number(pl.price))}</option>)}
+                </SelectField>
+              )}
+              {(r.kind === 'PERSONAL_TRAINING' || r.kind === 'SERVICE') && (
+                options.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    {r.kind === 'PERSONAL_TRAINING' ? 'No PT plans yet, and no trainer with a monthly fee for this member.' : 'No services yet.'}{' '}
+                    {owner ? 'Add them in PT plans & services.' : 'The owner adds them.'}
+                  </p>
+                ) : (
+                  <SelectField label={KIND_LABEL[r.kind]} value={r.pick} onChange={(e) => set(r.id, { pick: e.target.value })}>
+                    <option value="">Choose one</option>
+                    {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </SelectField>
+                )
+              )}
+              {r.kind === 'CUSTOM' && (
+                <div className="grid grid-cols-[1fr_8rem] gap-3">
+                  <Field label="Item name" placeholder="What is this for" value={r.desc} onChange={(e) => set(r.id, { desc: e.target.value })} maxLength={200} />
+                  <Field label="Price (₹)" inputMode="decimal" value={r.price} onChange={(e) => set(r.id, { price: e.target.value })} />
+                </div>
+              )}
+              <div className="grid grid-cols-[5rem_minmax(0,1fr)_7rem] gap-3">
+                <Field label="Qty" inputMode="numeric" value={r.kind === 'MEMBERSHIP' ? '1' : r.qty} disabled={r.kind === 'MEMBERSHIP'} onChange={(e) => set(r.id, { qty: e.target.value })} />
+                <Field label="Discount" placeholder="None" inputMode="decimal" value={r.dValue} onChange={(e) => set(r.id, { dValue: e.target.value })} />
+                <SelectField label="Off by" value={r.dKind} onChange={(e) => set(r.id, { dKind: e.target.value as 'FIXED' | 'PERCENT' })}>
+                  <option value="FIXED">₹ off</option>
+                  <option value="PERCENT">% off</option>
+                </SelectField>
+              </div>
+              {!p.valid && <p role="alert" className="text-sm text-[var(--danger)]">The discount cannot be more than the price.</p>}
+              {p.ready && <p className="text-right text-sm text-muted-foreground">{p.discount > 0 && <>{formatINR(p.gross)} − {formatINR(p.discount)} = </>}<span className="font-semibold text-foreground">{formatINR(p.amount)}</span></p>}
+            </fieldset>
+          )
+        })}
+        {rows.length < 20 && (
+          <button type="button" onClick={() => setRows((rs) => [...rs, newRow('SERVICE')])} className={`${small} self-start`}>
+            <Plus size={16} aria-hidden="true" /> Add item
+          </button>
+        )}
+      </section>
 
-      <div className="grid grid-cols-2 gap-2">
-        <label className="flex flex-col gap-2 text-sm text-muted-foreground">
-          Pay by
-          <DateInput value={dueOn} min={todayIst()} onChange={(e) => setDueOn(e.target.value)} className={`${field} text-foreground`} />
+      <section aria-label="Due date and note" className="grid gap-4 sm:grid-cols-2">
+        <label className="odl-field">
+          <span className="odl-name">Pay by</span>
+          <DateInput value={dueOn} min={todayIst()} onChange={(e) => setDueOn(e.target.value)} className="odl-input" />
         </label>
-        <label className="flex flex-col gap-2 text-sm text-muted-foreground">
-          Note
-          <input placeholder="Optional" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} className={`${field} text-foreground`} />
-        </label>
-      </div>
+        <Field label="Note" placeholder="Optional" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} />
+      </section>
 
-      <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 rounded-md bg-secondary p-3 text-sm">
+      <dl className={`grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 rounded-[var(--radius-lg)] bg-secondary p-4 text-sm ${onDraft ? 'lg:hidden' : ''}`}>
         <dt className="text-muted-foreground">Price</dt><dd className="text-right">{formatINR(totals.subtotal)}</dd>
         {totals.discount > 0 && (<><dt className="text-muted-foreground">Discount</dt><dd className="text-right">− {formatINR(totals.discount)}</dd></>)}
         {tax > 0 && (
@@ -182,24 +219,31 @@ export function InvoiceForm({ memberId, owner, onDone }: { memberId: string; own
         <dt className="font-semibold">Total</dt><dd className="text-right font-dot text-2xl leading-none">{formatINR(totals.total)}</dd>
       </dl>
 
-      <p className="text-sm font-semibold">Paid now</p>
-      <div className="grid grid-cols-2 gap-2">
-        <input aria-label="Amount paid now" placeholder={`Up to ${formatINR(totals.total)}`} inputMode="decimal" value={payNow} onChange={(e) => setPayNow(e.target.value)} className={field} />
-        <Select aria-label="Payment method" value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)} className={field}>
-          {METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
-        </Select>
-      </div>
-      {pay > 0 && <input aria-label="Reference or UTR" placeholder="Reference or UTR (optional)" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={100} className={field} />}
-      <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => setPayNow(String(totals.total))} disabled={!allReady} className={small}>Paid in full</button>
-      </div>
-      {!payValid && <p role="alert" className="text-sm text-[var(--danger)]">The amount paid cannot be more than the total.</p>}
+      <section aria-label="Payment" className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-3">
+          <h3 className={sectionTitle}>Paid now</h3>
+          <button type="button" onClick={() => setPayNow(String(totals.total))} disabled={!allReady} className="text-sm font-semibold text-accent disabled:opacity-40">Paid in full</button>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Amount" placeholder={`Up to ${formatINR(totals.total)}`} inputMode="decimal" value={payNow} onChange={(e) => setPayNow(e.target.value)} />
+          <SelectField label="Method" value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
+            {METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+          </SelectField>
+        </div>
+        {pay > 0 && <Field label="Reference or UTR" placeholder="Optional" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={100} />}
+        {!payValid && <p role="alert" className="text-sm text-[var(--danger)]">The amount paid cannot be more than the total.</p>}
+      </section>
 
-      <div className={buttonRow}>
-        <button type="submit" disabled={!allReady || !payValid || create.isPending} className={`${btn} bg-accent text-accent-foreground`}>
-          {create.isPending ? <><Spinner />Saving…</> : 'Save bill'}
+      <div className="flex flex-wrap items-center gap-3 [&>button]:max-lg:flex-1">
+        <button type="submit" onClick={() => setSend(false)} disabled={!allReady || !payValid || create.isPending} className={`${btn} bg-accent text-accent-foreground`}>
+          {create.isPending && !send ? <><Spinner />Saving…</> : 'Save bill'}
         </button>
-        <button type="button" onClick={onDone} className={`${btn} border`}>Close</button>
+        {onSaveAndSend && (
+          <button type="submit" onClick={() => setSend(true)} disabled={!allReady || !payValid || create.isPending} className={`${btn} border border-foreground`}>
+            {create.isPending && send ? <><Spinner />Saving…</> : 'Save and send'}
+          </button>
+        )}
+        <button type="button" onClick={onDone} className={`${btn} text-muted-foreground hover:text-foreground`}>Close</button>
       </div>
       {create.isError && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(create.error, "Couldn't save the bill. Try again.")}</p>}
     </form>

@@ -74,7 +74,27 @@ export function useLogActions(day: string) {
     },
     onSuccess: refresh,
   })
-  return { addEntry, remove }
+  const addMany = useMutation({
+    mutationFn: async (v: { meal: Meal; food_id: string; grams: number }[]) => {
+      const { error } = await supabase.from('nutrition_entries').insert(v.map((x) => ({ ...x, eaten_on: day })))
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+  return { addEntry, addMany, remove }
+}
+
+export type Found = { asked: string; grams: number; food: Food | null; alternatives: Food[] }
+
+/** Describe a meal in words; the food-finder function names each food with a weight and matches it to the food list. */
+export function useFoodFinder() {
+  return useMutation({
+    mutationFn: async (text: string) => {
+      const { data, error } = await supabase.functions.invoke('food-finder', { body: { text } })
+      if (error || !data?.success) throw new Error(data?.error ?? 'The food finder could not answer. Try again.')
+      return data.items as Found[]
+    },
+  })
 }
 
 // ---- Owner: the food table ---------------------------------------------------------------------------------------
@@ -90,7 +110,7 @@ export function useAllFoods() {
   })
 }
 
-export type FoodInput = Pick<Food, 'name' | 'aliases' | 'kcal' | 'protein_g' | 'carbs_g' | 'fat_g' | 'fibre_g' | 'is_active'>
+export type FoodInput = Pick<Food, 'name' | 'aliases' | 'kcal' | 'protein_g' | 'carbs_g' | 'fat_g' | 'fibre_g' | 'is_active'> & Partial<Pick<Food, 'serving_label' | 'serving_g'>>
 
 export function useSaveFood() {
   const qc = useQueryClient()
@@ -104,3 +124,99 @@ export function useSaveFood() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['foods'] }),
   })
 }
+
+// ---- Daily target (the calculator) ------------------------------------------------------------------------------
+
+export type Target = { kcal: number; protein_g: number; carbs_g: number; fat_g: number; bmr: number; tdee: number; goal: 'lose' | 'gain' | 'hold' }
+
+/** Mifflin-St Jeor resting need, scaled by daily activity, then moved by the goal. An estimate, not medical advice. */
+export function computeTarget(v: { gender: string | null; age: number; heightCm: number; weightKg: number; activity: string | null; goals: string[] }): Target {
+  const sex = v.gender === 'MALE' ? 5 : v.gender === 'FEMALE' ? -161 : -78
+  const bmr = 10 * v.weightKg + 6.25 * v.heightCm - 5 * v.age + sex
+  const factor = v.activity === 'ACTIVE' ? 1.725 : v.activity === 'MODERATE' ? 1.55 : 1.2
+  const tdee = bmr * factor
+  const lose = v.goals.includes('FAT_LOSS')
+  const gain = v.goals.includes('MUSCLE_GAIN') || v.goals.includes('WEIGHT_GAIN')
+  const goal = lose && !gain ? 'lose' : gain && !lose ? 'gain' : 'hold'
+  const kcal = Math.max(1200, Math.round(tdee + (goal === 'lose' ? -500 : goal === 'gain' ? 300 : 0)))
+  const protein_g = Math.round(v.weightKg * (goal === 'lose' ? 2 : 1.8))
+  const fat_g = Math.round((kcal * 0.25) / 9)
+  const carbs_g = Math.max(0, Math.round((kcal - protein_g * 4 - fat_g * 9) / 4))
+  return { kcal, protein_g, carbs_g, fat_g, bmr: Math.round(bmr), tdee: Math.round(tdee), goal }
+}
+
+/** The signed-in member's target from their own health profile; `missing` names what the calculator still needs. */
+export function useMyTarget(userId: string) {
+  return useQuery({
+    queryKey: ['nutrition', 'target', userId],
+    queryFn: async () => {
+      const [p, h] = await Promise.all([
+        supabase.from('profiles').select('gender, date_of_birth').eq('id', userId).maybeSingle(),
+        supabase.from('member_health_profiles').select('height_cm, weight_kg, activity, goals').eq('user_id', userId).maybeSingle(),
+      ])
+      if (p.error) throw p.error
+      if (h.error) throw h.error
+      const missing: string[] = []
+      if (!p.data?.date_of_birth) missing.push('date of birth')
+      if (!h.data?.height_cm) missing.push('height')
+      if (!h.data?.weight_kg) missing.push('weight')
+      if (missing.length) return { target: null as Target | null, missing }
+      const dob = new Date(p.data!.date_of_birth as string)
+      const age = Math.floor((Date.now() - dob.getTime()) / (365.25 * 86_400_000))
+      const goals = Array.isArray(h.data!.goals) ? (h.data!.goals as string[]) : []
+      const target = computeTarget({ gender: p.data!.gender ?? null, age, heightCm: Number(h.data!.height_cm), weightKg: Number(h.data!.weight_kg), activity: (h.data!.activity as string | null) ?? null, goals })
+      return { target, missing }
+    },
+  })
+}
+
+/** Every logged item between two days (inclusive), for the week and month views. */
+export function useRangeLog(from: string, to: string) {
+  return useQuery({
+    queryKey: ['nutrition', 'range', from, to],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('nutrition_entries')
+        .select('eaten_on, grams, foods(kcal, protein_g, carbs_g, fat_g)')
+        .gte('eaten_on', from).lte('eaten_on', to)
+        .limit(5000)
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+// ---- Owner: starter food list ------------------------------------------------------------------------------------
+
+/** Loads the bundled Indian Nutrient Databank list (per 100 g) in batches; names already in the table are skipped. */
+export function useLoadStarterFoods() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async () => {
+      const list = (await import('./starter-foods.json')).default as [string, number, number, number, number, number, string | null, number | null][]
+      const rows = list
+        .filter(([name]) => name.length <= 80)
+        .map(([name, kcal, p, c, f, fi, sl, sg]) => ({ name, serving_label: sl, serving_g: sg, kcal: Math.min(900, kcal), protein_g: Math.min(100, p), carbs_g: Math.min(100, c), fat_g: Math.min(100, f), fibre_g: Math.min(100, fi), aliases: [] as string[], is_active: true }))
+      for (let i = 0; i < rows.length; i += 200) {
+        const { error } = await supabase.from('foods').upsert(rows.slice(i, i + 200), { onConflict: 'name', ignoreDuplicates: true })
+        if (error) throw error
+      }
+      return rows.length
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['foods'] }),
+  })
+}
+
+/** Ways to say how much: grams, the food's own serving, or a kitchen spoon or cup (about 5 g, 15 g and 240 g of a
+ *  water-like food; heavier or lighter foods are better in grams or their own serving). */
+export const HOUSEHOLD = [
+  { id: 'tsp', label: 'tsp', g: 5 },
+  { id: 'tbsp', label: 'tbsp', g: 15 },
+  { id: 'cup', label: 'cup', g: 240 },
+] as const
+export type UnitId = 'g' | 'serving' | (typeof HOUSEHOLD)[number]['id']
+export const unitsFor = (f: Pick<Food, 'serving_g' | 'serving_label'> | null): { id: UnitId; label: string; g: number }[] => [
+  { id: 'g', label: 'grams', g: 1 },
+  ...(f?.serving_g ? [{ id: 'serving' as const, label: (f.serving_label ?? '1 serving').replace(/^1\s+/, ''), g: Number(f.serving_g) }] : []),
+  ...HOUSEHOLD.map((h) => ({ id: h.id, label: h.label, g: h.g })),
+]

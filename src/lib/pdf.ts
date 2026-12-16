@@ -27,8 +27,19 @@ export function plainText(md: string) {
     .trim()
 }
 
-export async function makePdf(title: string, subtitle: string | null, blocks: PdfBlock[]): Promise<Blob> {
-  const [{ jsPDF }, logo] = await Promise.all([import('jspdf'), markrImage().catch(() => null)])
+/** An image link as a data URL with its width/height ratio, for the PDF. Null when it cannot be read (no CORS, offline). */
+async function loadLogo(url: string): Promise<{ url: string; ratio: number; format: 'PNG' | 'JPEG' } | null> {
+  try {
+    const blob = await (await fetch(url)).blob()
+    const data = await new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = no; r.readAsDataURL(blob) })
+    const img = await new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = data })
+    return { url: data, ratio: img.width / img.height, format: blob.type === 'image/jpeg' ? 'JPEG' : 'PNG' }
+  } catch { return null }
+}
+
+/** opts.logoUrl: the gym's logo, drawn top right. */
+export async function makePdf(title: string, subtitle: string | null, blocks: PdfBlock[], opts: { logoUrl?: string | null } = {}): Promise<Blob> {
+  const [{ jsPDF }, logo, gymLogo] = await Promise.all([import('jspdf'), markrImage().catch(() => null), opts.logoUrl ? loadLogo(opts.logoUrl) : null])
   const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true })
   const W = doc.internal.pageSize.getWidth()
   const H = doc.internal.pageSize.getHeight()
@@ -55,6 +66,11 @@ export async function makePdf(title: string, subtitle: string | null, blocks: Pd
     y += opts.gap ?? 2
   }
 
+  if (gymLogo) {
+    const h = 16
+    const w = Math.min(h * gymLogo.ratio, 40)
+    doc.addImage(gymLogo.url, gymLogo.format, W - M - w, M, w, w / gymLogo.ratio, 'gym-logo', 'FAST')
+  }
   para(title, 18, { bold: true, gap: 1 })
   if (subtitle) para(subtitle, 10, { gray: true, gap: 4 })
 
