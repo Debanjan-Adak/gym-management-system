@@ -4,6 +4,19 @@ import { supabase } from '@/lib/supabase/client'
 // Reads and writes for the trainer area. Row-level rules decide what a trainer may do (their own clients only, drafts only
 // editable until submitted); nothing here is a security boundary.
 
+/** Which of these clients are checked in right now. Row-level rules let a trainer read only their own clients' visits. */
+export function useClientsInside(clientIds: string[]) {
+  return useQuery({
+    queryKey: ['trainer', 'inside', clientIds],
+    enabled: clientIds.length > 0,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('attendance_sessions').select('member_user_id, check_in').eq('status', 'ACTIVE').in('member_user_id', clientIds).order('check_in', { ascending: false })
+      if (error) throw error
+      return data
+    },
+  })
+}
+
 export function useMyClients() {
   return useQuery({
     queryKey: ['trainer', 'clients'],

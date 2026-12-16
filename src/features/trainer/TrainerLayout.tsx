@@ -18,8 +18,8 @@ const tabs: Tab[] = [
   { to: '/trainer/schedule', label: 'Schedule', Icon: CalendarBlank },
   { to: '/trainer/more', label: 'More', Icon: DotsThreeCircle },
 ]
-const railItems: NavItem[] = tabs.slice(0, 4)
-const railMore: NavItem[] = [{ to: '/trainer/messages', label: 'Send messages', Icon: ChatText }, { to: '/trainer/chat', label: 'Chat', Icon: ChatCircle }, { to: '/trainer/community', label: 'Community', Icon: Megaphone }, { to: '/trainer/notifications', label: 'Notifications', Icon: Bell }, { to: '/trainer/pay', label: 'My pay slip', Icon: Receipt }, { to: '/trainer/more', label: 'Account', Icon: DotsThreeCircle }]
+const railItems: NavItem[] = [...tabs.slice(0, 4), { to: '/trainer/chat', label: 'Chat', Icon: ChatCircle }, { to: '/trainer/community', label: 'Community', Icon: Megaphone }]
+const railMore: NavItem[] = [{ to: '/trainer/messages', label: 'Send messages', Icon: ChatText }, { to: '/trainer/notifications', label: 'Notifications', Icon: Bell }, { to: '/trainer/pay', label: 'My pay slip', Icon: Receipt }, { to: '/trainer/more', label: 'Account', Icon: DotsThreeCircle }]
 
 export default function TrainerLayout() {
   const { signOut } = useAuth()
