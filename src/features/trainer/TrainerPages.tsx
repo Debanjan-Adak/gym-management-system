@@ -12,10 +12,11 @@ import { OpensHere } from '@/components/shared/OpensHere'
 import { QueryList } from '@/components/shared/QueryState'
 import { RowLink } from '@/components/shared/RowLink'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { useMyProfile, useOccupancy } from '@/features/member/api'
 import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm'
 import { shortAgo, shortDate, shortTime } from '@/lib/short'
 import {
-  useAppointments, useCreateWorkout, useMyClients, useSetAppointmentStatus, useSubmitWorkout, useTrainerWorkouts,
+  useAppointments, useClientsInside, useCreateWorkout, useMyClients, useSetAppointmentStatus, useSubmitWorkout, useTrainerWorkouts,
   type Exercise,
 } from './trainer-api'
 import { Select } from '@/components/shared/Select'
@@ -46,19 +47,31 @@ export function TrainerHome() {
   const appts = useAppointments()
   const workouts = useTrainerWorkouts()
   const names = useNames()
+  const me = useMyProfile().data
+  const first = me?.full_name?.trim().split(/\s+/)[0] ?? ''
+  const occupancy = useOccupancy()
+  const inside = useClientsInside((clients.data ?? []).map((c) => c.member_user_id))
   const [todayStr] = useState(() => new Date().toDateString())
   const today = (appts.data ?? []).filter((a) => a.status === 'SCHEDULED' && new Date(a.starts_at).toDateString() === todayStr)
   const drafts = (workouts.data ?? []).filter((w) => w.status === 'DRAFT').length
   return (
     <>
       <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
-        <h1 className="text-4xl font-black">Home</h1>
+        <h1 className="text-4xl font-black">{first ? `Hi ${first}` : 'Hi'}</h1>
         <AddMemberButton to="/trainer/invitations?add=1" />
       </div>
-      <div className="tile-grid mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
-        <StatTile to="/trainer/clients" label="Clients" value={clients.data ? String(clients.data.length) : '–'} note="Active" className={TONE.paper} />
-        <StatTile to="/trainer/schedule" label="Today" value={appts.data ? String(today.length) : '–'} note="Sessions booked" className={TONE.success} />
-        <StatTile to="/trainer/workouts" label="Drafts" value={workouts.data ? String(drafts) : '–'} note="Workouts not sent yet" className={`col-span-2 lg:col-span-1 ${drafts > 0 ? TONE.accent : ''}`} />
+      <div className="tile-grid mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
+        <StatTile label="In the gym" value={occupancy.data ? String(occupancy.data.current_occupancy) : '–'} note="People now" className={TONE.success} />
+        <StatTile to="/trainer/clients" label="Clients" value={clients.data ? String(clients.data.length) : '–'} note="Active" className={TONE.accent} />
+        <StatTile to="/trainer/schedule" label="Today" value={appts.data ? String(today.length) : '–'} note="Sessions booked" className={TONE.paper} />
+        <StatTile to="/trainer/workouts" label="Drafts" value={workouts.data ? String(drafts) : '–'} note="Workouts not sent yet" className={drafts > 0 ? TONE.accent : ''} />
+      </div>
+      <div className="mb-4">
+        <ListCard title="Clients in now" empty={clients.data?.length === 0 || inside.data?.length === 0 ? 'None of your clients are in' : clients.isError || inside.isError ? "Couldn't load who is in" : undefined}>
+          {(inside.data ?? []).map((s) => (
+            <CompactRow key={s.member_user_id} to={`/trainer/clients/${s.member_user_id}`} avatar={<Avatar name={names.get(s.member_user_id)} />} title={names.get(s.member_user_id) ?? 'Client'} meta={`In since ${shortTime(s.check_in)}`} />
+          ))}
+        </ListCard>
       </div>
       <ListCard title="Today's sessions" empty={today.length === 0 ? 'Nothing booked today' : undefined}>
         {today.map((a) => (
@@ -281,12 +294,16 @@ export function TrainerMore() {
   return (
     // PC: a readable column, not rows and fields stretched across the whole screen.
     <div className="lg:max-w-2xl">
-      <h1 className="text-4xl font-black">More</h1>
-      <p className="mb-4 mt-1 text-sm text-muted-foreground">Signed in as {session?.user.email}</p>
+      {/* Own box, so the room kept for the bell applies to the title only, not the whole column. */}
+      <div>
+        <h1 className="text-4xl font-black">More</h1>
+        <p className="mb-4 mt-1 text-sm text-muted-foreground">Signed in as {session?.user.email}</p>
+      </div>
       <ul className="mb-6 flex flex-col gap-[var(--tile-gap)]">
         <li><RowLink to="/trainer/messages" label="Send messages to clients" Icon={ChatText} /></li>
-        <li><RowLink to="/trainer/chat" label="Chat with clients" Icon={ChatCircle} /></li>
-        <li><RowLink to="/trainer/community" label="Community" Icon={Megaphone} /></li>
+        {/* Phones only: the PC side rail already has these. */}
+        <li className="lg:hidden"><RowLink to="/trainer/chat" label="Chat with clients" Icon={ChatCircle} /></li>
+        <li className="lg:hidden"><RowLink to="/trainer/community" label="Community" Icon={Megaphone} /></li>
         <li><RowLink to="/trainer/pay" label="My pay slip" Icon={Receipt} /></li>
       </ul>
       <ChangePasswordForm />

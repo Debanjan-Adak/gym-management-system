@@ -142,7 +142,7 @@ export function CalendarMonth({ focus, setFocus, min, max, classOf, onPick, onHo
   )
 }
 
-function keys(focus: string, setFocus: (d: string) => void, close: () => void) {
+export function calendarKeys(focus: string, setFocus: (d: string) => void, close: () => void) {
   return (e: KeyboardEvent) => {
     const step: Record<string, () => string> = {
       ArrowLeft: () => shift(focus, -1), ArrowRight: () => shift(focus, 1), ArrowUp: () => shift(focus, -7), ArrowDown: () => shift(focus, 7),
@@ -234,7 +234,7 @@ export function DateInput({ value, defaultValue, onChange, onBlur, name, id, min
       {pop.open &&
         createPortal(
           <div ref={panel} role="dialog" aria-label={aria['aria-label'] ? `Choose ${aria['aria-label'].toLowerCase()}` : 'Choose a date'}
-            className="odl-date-range-picker odl-date-picker menu-in fixed z-[80]" style={pop.style} onKeyDown={keys(focus, setFocus, () => pop.close())}>
+            className="odl-date-range-picker odl-date-picker menu-in fixed z-[80]" style={pop.style} onKeyDown={calendarKeys(focus, setFocus, () => pop.close())}>
             <div className="odl-main">
               <CalendarMonth focus={focus} setFocus={setFocus} min={min} max={max} classOf={(d) => (d === current ? 'is-start is-end' : '')} onPick={pick} />
             </div>
@@ -294,7 +294,7 @@ export function DateRangeInput({ from, to, onChange, min, max, className = '', l
       {pop.open &&
         createPortal(
           <div ref={panel} role="dialog" aria-label={`Choose ${name.toLowerCase()}`}
-            className="odl-date-range-picker odl-date-picker menu-in fixed z-[80]" style={pop.style} onKeyDown={keys(focus, setFocus, () => pop.close())}>
+            className="odl-date-range-picker odl-date-picker menu-in fixed z-[80]" style={pop.style} onKeyDown={calendarKeys(focus, setFocus, () => pop.close())}>
             <div className="odl-main">
               <div className="odl-fields" aria-live="polite">
                 <label className={`odl-field ${end === null ? '' : 'is-active'}`}><span>From</span><output>{label(start)}</output></label>

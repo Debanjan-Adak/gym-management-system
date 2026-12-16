@@ -189,8 +189,11 @@ export function ReceptionMorePage() {
   return (
     // PC: a readable column, not rows and fields stretched across the whole screen.
     <div className="lg:max-w-2xl">
-      <h1 className="text-4xl font-black">More</h1>
-      <p className="mb-4 mt-1 text-sm text-muted-foreground">Signed in as {session?.user.email}</p>
+      {/* Own box, so the room kept for the bell applies to the title only, not the whole column. */}
+      <div>
+        <h1 className="text-4xl font-black">More</h1>
+        <p className="mb-4 mt-1 text-sm text-muted-foreground">Signed in as {session?.user.email}</p>
+      </div>
       <h2 className="mb-2 text-lg font-extrabold">People and entry</h2>
       <ul className="mb-6 flex flex-col gap-[var(--tile-gap)]">
         <li><RowLink to="/reception/invitations" label="Invite links" Icon={QrCode} tone="--group-people" /></li>
