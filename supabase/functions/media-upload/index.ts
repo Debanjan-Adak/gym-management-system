@@ -6,7 +6,7 @@
 //
 // kind            who may                                  key
 // post            the post's author, owner, front desk     posts/<post id>/<uuid>.<ext>   (R2 deletes after 1 year)
-// member          the member themself, owner, front desk   members/<member id>/<uuid>.<ext>
+// member          owner, front desk                        members/<member id>/<uuid>.<ext>
 // branding        owner                                    branding/<uuid>.<ext>
 // equipment       owner                                    equipment/<uuid>.<ext>
 //
@@ -70,7 +70,7 @@ Deno.serve(async (req) => {
         }
         case "member":
           if (!target || !UUID.test(target)) return false;
-          return target === user.id || isDesk;
+          return isDesk;
         case "branding":
         case "equipment":
           return isOwner;

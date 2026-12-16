@@ -1,19 +1,17 @@
-import { Camera, PencilSimple } from '@phosphor-icons/react'
+import { PencilSimple } from '@phosphor-icons/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Field, primaryBtn, buttonRow } from '@/components/shared/Field'
 import { formatDate } from '@/lib/format'
-import { deleteImage } from '@/lib/media'
 import { supabase } from '@/lib/supabase/client'
 import { todayIst } from '../owner/ist'
 import { GENDER_LABEL, GenderAddressFields } from '../staff/GenderAddressFields'
 import { MemberPhoto } from '../staff/MemberDetailsPanel'
-import { uploadMemberPhoto } from '../staff/members-api'
 import { actionError } from '../staff/staff-api'
 import { useUserId } from './api'
 import { Spinner } from '@/components/ui/spinner'
 
-/** The member's identity card: photo, name and email, then phone and birthday. Birthday and photo are saved through
+/** The member's identity card: photo (set at the front desk), name and email, then phone and birthday. The birthday is saved through
  *  set_my_details (profiles has no direct update); name, email and phone are changed at the front desk. */
 export function MyDetailsForm({ name, email, phone }: { name: string | null; email: string | null; phone: string | null }) {
   const userId = useUserId()
@@ -28,11 +26,9 @@ export function MyDetailsForm({ name, email, phone }: { name: string | null; ema
     },
   })
   const save = useMutation({
-    mutationFn: async ({ dob, file }: { dob: string; file: File | null }) => {
-      const path = file ? await uploadMemberPhoto(userId!, file) : (mine.data?.avatar_path ?? null)
-      const { error } = await supabase.rpc('set_my_details', { p_date_of_birth: (dob || null) as string, p_avatar_path: path as string })
+    mutationFn: async (dob: string) => {
+      const { error } = await supabase.rpc('set_my_details', { p_date_of_birth: (dob || null) as string, p_avatar_path: (mine.data?.avatar_path ?? null) as string })
       if (error) throw error
-      if (file) await deleteImage(mine.data?.avatar_path) // the replaced photo
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['member', userId, 'details'] }),
   })
@@ -48,34 +44,19 @@ export function MyDetailsForm({ name, email, phone }: { name: string | null; ema
   const [address, setAddress] = useState('')
   const [editingDob, setEditingDob] = useState(false)
   const [dob, setDob] = useState('')
-  const [photoError, setPhotoError] = useState<string | null>(null)
   const currentDob = mine.data?.date_of_birth ?? ''
 
-  // Tap the photo: pick a file and it saves straight away (the birthday stays as it is).
-  const pickPhoto = (file: File | undefined) => {
-    if (!file) return
-    setPhotoError(null)
-    save.mutate({ dob: currentDob, file })
-  }
 
   if (!mine.data && !mine.isError) return null
   return (
     <section aria-label="Your details" className="rounded-[var(--radius-lg)] border bg-card p-5 lg:p-6">
       <div className="flex items-center gap-4">
-        <label className="group relative shrink-0 cursor-pointer rounded-full focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--accent)]" aria-label="Change photo">
-          <MemberPhoto path={mine.data?.avatar_path} />
-          <span className="absolute -bottom-0.5 -right-0.5 grid size-8 place-items-center rounded-full border-2 border-[var(--surface)] bg-foreground text-background transition-colors duration-200 group-hover:bg-accent group-hover:text-accent-foreground" aria-hidden="true">
-            <Camera size={16} weight="bold" />
-          </span>
-          <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={save.isPending} onChange={(e) => pickPhoto(e.target.files?.[0])} />
-        </label>
+        <MemberPhoto path={mine.data?.avatar_path} />
         <div className="min-w-0">
           <h2 className="break-words font-heading text-2xl font-black leading-tight">{name ?? 'Your name'}</h2>
           <p className="break-all text-sm text-muted-foreground">{email ?? 'No email'}</p>
         </div>
       </div>
-      {save.isPending && !editingDob && <p className="mt-2 text-sm text-muted-foreground" aria-live="polite">Saving photo…</p>}
-      {photoError && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">{photoError}</p>}
 
       <dl className="mt-5 grid grid-cols-2 gap-x-4 border-t border-dashed pt-4">
         <div>
@@ -135,7 +116,7 @@ export function MyDetailsForm({ name, email, phone }: { name: string | null; ema
           className="mt-4 flex flex-col gap-3"
           onSubmit={(e) => {
             e.preventDefault()
-            save.mutate({ dob, file: null }, { onSuccess: () => setEditingDob(false) })
+            save.mutate(dob, { onSuccess: () => setEditingDob(false) })
           }}
         >
           <Field label="Date of birth" name="my-dob" type="date" max={todayIst()} value={dob} onChange={(e) => setDob(e.target.value)} autoFocus />

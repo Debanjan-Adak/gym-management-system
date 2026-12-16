@@ -135,7 +135,7 @@ export function ReceptionMembersPage() {
       <DataToolbar
         search={text}
         onSearch={setText}
-        placeholder="Search name, email or phone"
+        placeholder="Search name, ID, phone or email"
         status={{ value: filter, onChange: (v) => setFilter(v as typeof filter), options: [
           { value: 'all', label: 'All', count: all.length },
           { value: 'ending', label: 'Ending soon', count: count('ending') },

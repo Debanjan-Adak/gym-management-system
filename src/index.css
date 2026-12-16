@@ -418,3 +418,6 @@ h1.text-4xl { font-size: clamp(1.75rem, 10vw, 2.25rem); }
   .fill-grid > :nth-last-child(2):nth-child(4n + 1) { grid-column: span 2; }
   .fill-grid > :last-child:nth-child(4n + 3) { grid-column: span 2; }
 }
+
+/* The Back row already holds the notification bell, so the title row below it keeps its full width. */
+[data-back] ~ * { --bell-room: 0px; }

@@ -228,7 +228,7 @@ export default function BillsPage() {
       <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
         <h1 className="text-4xl font-black">Bills</h1>
         <div className="flex items-end gap-4">
-          <div className="text-right">
+          <div className="text-right max-md:hidden">
             <p className="whitespace-nowrap text-xs text-muted-foreground">Left to collect</p>
             <p className="text-lg font-semibold tabular-nums">{formatINR(outstanding)}</p>
           </div>
@@ -247,7 +247,7 @@ export default function BillsPage() {
           { value: 'VOID', label: 'Void', count: rows.filter((b) => b.status === 'VOID').length },
         ] }}
         columns={[['phone', 'Phone'], ['planEnd', 'Plan ends'], ['issued_on', 'Bill'], ['status', 'State'], ['total', 'Total']].map(([id, label]) => ({ id, label, visible: table.getColumn(id)?.getIsVisible() ?? true, onToggle: (v: boolean) => table.getColumn(id)?.toggleVisibility(v) }))}
-        action={<p className="text-xs text-muted-foreground"><span className="font-semibold tabular-nums text-foreground">{shown}</span> {shown === 1 ? 'bill' : 'bills'}</p>}
+        action={<p className="text-xs text-muted-foreground"><span className="font-semibold tabular-nums text-foreground">{shown}</span> {shown === 1 ? 'bill' : 'bills'}<span className="md:hidden"> · <span className="font-semibold tabular-nums text-foreground">{formatINR(outstanding)}</span> left to collect</span></p>}
       />
 
       <QueryList skeleton={<TableSkeleton toolbar={false} phoneList cols={6} />} query={bills} emptyTitle="No bills yet">
@@ -291,7 +291,7 @@ export default function BillsPage() {
 
             {/* Phones: one row per bill with the three send icons under it. */}
             <div className="md:hidden">
-              <ListCard empty={q ? 'No bill matches that search' : 'No bills here'} pageSize={0}>
+              <ListCard empty={shown ? undefined : q ? 'No bill matches that search' : 'No bills here'} pageSize={0}>
                 {pageRows.map((b) => (
                   <CompactRow
                     key={b.id}
