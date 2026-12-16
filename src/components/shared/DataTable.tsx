@@ -25,8 +25,8 @@ export function DataToolbar({ search, onSearch, placeholder, status, columns, fi
   const current = status?.options.find((o) => o.value === status.value)
   return (
     <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative">
+      <div className="flex flex-wrap items-center gap-3 max-md:w-full">
+        <div className="relative max-md:w-full">
           <Input
             ref={input}
             value={search}
@@ -34,7 +34,7 @@ export function DataToolbar({ search, onSearch, placeholder, status, columns, fi
             placeholder={placeholder}
             aria-label={placeholder}
             type="text"
-            className={cn('h-11 min-w-60 rounded-full ps-9', search && 'pe-9')}
+            className={cn('h-11 min-w-60 rounded-full ps-9 max-md:w-full', search && 'pe-9')}
           />
           <div className="pointer-events-none absolute inset-y-0 start-0 flex items-center justify-center ps-3 text-muted-foreground/80">
             <ListFilter size={16} strokeWidth={2} aria-hidden="true" />
@@ -73,7 +73,7 @@ export function DataToolbar({ search, onSearch, placeholder, status, columns, fi
         )}
         {columns && columns.length > 0 && (
           <DropdownMenu>
-            <DropdownMenuTrigger className={cn(buttonVariants({ variant: 'outline' }), 'h-11 rounded-full px-4')}>
+            <DropdownMenuTrigger className={cn(buttonVariants({ variant: 'outline' }), 'h-11 rounded-full px-4 max-md:hidden')}>
               <Columns3 className="-ms-1 me-2 opacity-60" size={16} strokeWidth={2} aria-hidden="true" />
               View
             </DropdownMenuTrigger>

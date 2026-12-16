@@ -118,7 +118,7 @@ function Finder({ meal, day, onDone }: { meal: Meal; day: string; onDone: () => 
       <div className="flex gap-2">
         <input id="finder" value={text} maxLength={300} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && run()} placeholder="2 rotis, a bowl of dal and a banana"
           className="h-12 min-w-0 flex-1 rounded-full border border-[var(--border-strong)] bg-background px-5 text-base text-foreground placeholder:text-[var(--text-faint)] focus:border-foreground" />
-        <button type="button" onClick={run} disabled={find.isPending || text.trim().length < 2} className={primaryBtn}>{find.isPending ? <><Spinner />Finding…</> : 'Find'}</button>
+        <button type="button" onClick={run} aria-label="Find" disabled={find.isPending || text.trim().length < 2} className="grid size-12 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground disabled:opacity-50">{find.isPending ? <Spinner /> : <MagnifyingGlass size={20} weight="bold" aria-hidden="true" />}</button>
       </div>
       {find.isError && <p role="alert" className="text-sm text-[var(--danger)]">{find.error.message}</p>}
       {find.isSuccess && rows.length === 0 && <p className="text-sm text-muted-foreground">No foods found in that. Try naming them one by one.</p>}
@@ -183,11 +183,11 @@ function AddFood({ day, onDone }: { day: string; onDone: () => void }) {
       <p className="my-3 text-center text-xs text-muted-foreground">or pick one food</p>
       <div className="flex flex-col gap-4">
         <FoodPicker key={key} value={food} onPick={pick} />
-        <div className="grid grid-cols-[7rem_1fr] gap-3">
+        <div className="grid grid-cols-2 gap-3">
           <div className="flex flex-col gap-2">
             <label htmlFor="qty" className="text-sm text-muted-foreground">How much</label>
             <input id="qty" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submit()}
-              className="h-12 rounded-full border border-[var(--border-strong)] bg-background px-5 text-base tabular-nums text-foreground focus:border-foreground" />
+              className="h-12 w-full min-w-0 rounded-full border border-[var(--border-strong)] bg-background px-5 text-base tabular-nums text-foreground focus:border-foreground" />
           </div>
           <div className="flex flex-col gap-2">
             <label htmlFor="unit" className="text-sm text-muted-foreground">Measured in</label>

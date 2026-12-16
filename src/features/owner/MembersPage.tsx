@@ -115,7 +115,7 @@ export default function MembersPage() {
   const groupOptions = [{ value: 'all', label: 'All groups' }, ...(groups.data ?? []).map((g) => ({ value: g.id, label: g.name }))]
 
   const needle = q.trim().toLowerCase()
-  const matches = (m: DirectoryRow) => !needle || `${m.full_name ?? ''} ${m.email ?? ''} ${m.phone ?? ''}`.toLowerCase().includes(needle)
+  const matches = (m: DirectoryRow) => !needle || `${m.full_name ?? ''} ${m.email ?? ''} ${m.phone ?? ''} ${idLabel(fingerIds.data?.get(m.user_id)) ?? ''}`.toLowerCase().includes(needle)
   const extra = (period !== '30' ? 1 : 0) + (sort !== 'time' ? 1 : 0) + (group !== 'all' ? 1 : 0) + (visits !== 'any' ? 1 : 0)
   // The number on the right of each row is whatever the list is sorted by.
   const sortValue = (m: DirectoryRow) => {
@@ -171,7 +171,7 @@ export default function MembersPage() {
         <DataToolbar
           search={q}
           onSearch={setQ}
-          placeholder="Search name or phone"
+          placeholder="Search name, ID, phone or email"
           status={{ value: tab, onChange: (v) => setTab(v as Tab), options: ([
             ['all', 'All'], ['active', 'Active'], ['ending', ends ? `Ending in ${range[0]}–${range[1]} days` : 'Ending soon'],
             ['inactive', 'Inactive'], ['expired', 'Expired'], ['blocked', 'Blocked'], ['frozen', 'Frozen'],
@@ -198,7 +198,7 @@ export default function MembersPage() {
         </button>
       </div>
       }>
-        <SearchField value={q} onChange={setQ} label="Search name or phone" />
+        <SearchField value={q} onChange={setQ} label="Search name, ID, phone or email" />
       </SearchBar>
       <div className={`${filtersOpen ? 'grid' : 'hidden'} mb-4 grid-cols-1 gap-y-2 rounded-[var(--radius-lg)] border bg-card p-4 sm:grid-cols-2 sm:gap-x-5`}>
         <Dropdown label="Period" value={period} options={[...PERIODS]} onChange={setPeriod} />

@@ -50,7 +50,7 @@ export default function ReceptionLayout() {
       <SideNav brand={gym?.gym_name ?? 'Gym'} logoUrl={gymLogoUrl(gym) ?? APP_ICON} items={[...railItems, { to: '/reception/notifications', label: 'Notifications', Icon: Bell, badge: unread > 0 }]} more={railMore} onSignOut={signOut} />
       <div className="lg:pl-[72px]">
         <MarkrBrand className="max-w-3xl lg:max-w-6xl" />
-        <div className="relative mx-auto min-h-dvh max-w-3xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 max-lg:[&>h1:first-child]:pr-14 max-lg:[&>*:has(>h1)]:pr-14 max-lg:[&>*>*:has(>h1)]:pr-14 lg:max-w-6xl lg:px-12 lg:pb-16 lg:pt-10">
+        <div className="relative mx-auto min-h-dvh max-w-3xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 max-lg:[&>h1:first-child]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*:has(>h1)]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*>*:has(>h1)]:pr-[var(--bell-room,3.5rem)] lg:max-w-6xl lg:px-12 lg:pb-16 lg:pt-10">
           <BackButton tabs={tabs} />
           <SectionTabs sections={RECEPTION_SECTIONS} />
           <Outlet />
