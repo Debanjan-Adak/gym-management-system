@@ -44,8 +44,8 @@ export function OverviewReport() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
-        <section aria-label="Where the money came from" className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
-          <h2 className="text-lg font-extrabold">Where the money came from</h2>
+        <section aria-label="Where the collections came from" className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+          <h2 className="text-lg font-extrabold">Where the collections came from</h2>
           <p className="mt-1 text-sm font-medium text-[var(--text-muted)]">This month, by how it was paid</p>
           <div className="mt-3"><MethodDonut slices={slices} empty="No payments this month yet" /></div>
         </section>

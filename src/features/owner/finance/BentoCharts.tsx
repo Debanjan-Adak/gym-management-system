@@ -53,7 +53,7 @@ export function ProfitLine({ rows }: { rows: Month[] }) {
   const last = data.length - 1
   const [box, w] = useWidth<HTMLDivElement>()
   const [hover, setHover] = useState<number | null>(null)
-  if (data.length === 0) return <p className="py-10 text-center text-sm opacity-70">No money in or out yet</p>
+  if (data.length === 0) return <p className="py-10 text-center text-sm opacity-70">No income or expenses yet</p>
 
   const at = hover ?? last
   const cur = data[at]
@@ -81,7 +81,7 @@ export function ProfitLine({ rows }: { rows: Month[] }) {
         </div>
         <p className="dot-num whitespace-nowrap text-3xl leading-none text-accent lg:text-4xl" aria-live="polite">{formatINR(cur.collected)}</p>
       </div>
-      <div ref={box} className="relative mt-auto">
+      <div ref={box} className="relative mt-auto w-full min-w-0" style={{ height: H }}>
         {w > 0 && (
           <svg
             width={w}
@@ -89,8 +89,8 @@ export function ProfitLine({ rows }: { rows: Month[] }) {
             viewBox={`0 0 ${w} ${H}`}
             role="img"
             tabIndex={0}
-            aria-label="Money collected by month. Use the arrow keys to read each month."
-            className="block touch-pan-y rounded-md outline-offset-2"
+            aria-label="Collections by month. Use the arrow keys to read each month."
+            className="absolute left-0 top-0 block touch-pan-y rounded-md outline-offset-2"
             onPointerMove={(e) => setHover(nearest(e.clientX, e.currentTarget.getBoundingClientRect()))}
             onPointerDown={(e) => setHover(nearest(e.clientX, e.currentTarget.getBoundingClientRect()))}
             onPointerLeave={(e) => { if (e.pointerType === 'mouse') setHover(null) }}
@@ -121,7 +121,6 @@ export function ProfitLine({ rows }: { rows: Month[] }) {
             <circle cx={x(at)} cy={y(cur.collected)} r={11} fill="var(--accent)" fillOpacity={0.22} className="pointer-events-none transition-[cx,cy] duration-300" />
           </svg>
         )}
-        {w === 0 && <div style={{ height: H }} />}
       </div>
       <div className="mt-2 flex gap-4 text-[0.75rem] opacity-80">
         <span className="inline-flex items-center gap-1.5"><i className="h-1 w-4 rounded-full bg-accent" />Collected</span>

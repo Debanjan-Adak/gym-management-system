@@ -207,7 +207,7 @@ function Payments({ range, label }: { range: Range; label: string }) {
               <div className="rounded-[var(--radius-md)] bg-secondary p-3"><dt className="text-[0.8125rem] text-muted-foreground">Status</dt><dd className="mt-1"><StatusDot s={open.status} /></dd></div>
             </div>
             <div className="rounded-[var(--radius-md)] bg-secondary p-3"><dt className="text-[0.8125rem] text-muted-foreground">Reference</dt><dd className="mt-1 break-all font-semibold">{open.provider_reference ?? 'None given'}</dd></div>
-            <Link to={`/owner/members/${open.member_user_id}?tab=money`} className="inline-flex h-12 items-center justify-center rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground">Open member's money</Link>
+            <Link to={`/owner/members/${open.member_user_id}?tab=money`} className="inline-flex h-12 items-center justify-center rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground">Open member's payments</Link>
           </dl>
         )}
       </Sheet>

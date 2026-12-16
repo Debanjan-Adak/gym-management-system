@@ -17,7 +17,7 @@ import { EntryCalendar } from './WeekCalendar'
 const TABS = [
   { id: 'profile', label: 'Profile' },
   { id: 'health', label: 'Health' },
-  { id: 'money', label: 'Money' },
+  { id: 'money', label: 'Payments' },
   { id: 'visits', label: 'Visits' },
 ] as const
 type Tab = (typeof TABS)[number]['id']

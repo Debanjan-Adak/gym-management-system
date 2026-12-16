@@ -10,7 +10,7 @@ const groups = [
     { to: '/owner/team', label: 'Team and pay', Icon: PersonSimpleRun, hint: 'Staff, trainers, receptionists and their pay' },
     { to: '/owner/attendance', label: 'Attendance', Icon: Fingerprint, hint: 'Who visited, and the fingerprint readers' },
   ] },
-  { title: 'Money', tone: '--group-money', items: [
+  { title: 'Billing', tone: '--group-money', items: [
     { to: '/owner/bills', label: 'Bills', Icon: Receipt, hint: 'Make bills and record what is paid' },
     { to: '/owner/dues', label: 'Dues', Icon: ClockCountdown, hint: 'See who owes and what ends soon' },
     { to: '/owner/reports', label: 'Reports', Icon: ChartBar, hint: 'Download collections and dues' },
