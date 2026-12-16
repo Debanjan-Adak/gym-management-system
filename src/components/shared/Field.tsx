@@ -59,7 +59,7 @@ export const buttonRow = 'sheet-row grid w-full max-w-md grid-cols-[repeat(auto-
 
 // The reference's buttons: the one main action is a tall, bold, full-width pill on phones (h-14); on PC it keeps its own width.
 export const primaryBtn =
-  'h-14 rounded-full bg-accent px-6 text-base font-bold text-accent-foreground disabled:opacity-50 max-lg:w-full lg:h-12 lg:w-fit lg:font-semibold'
+  'inline-flex h-14 items-center justify-center gap-2 rounded-full bg-accent px-6 text-base font-bold text-accent-foreground disabled:opacity-50 max-lg:w-full lg:h-12 lg:w-fit lg:font-semibold'
 
 /** Leaving or deleting: the reference's Logout, red words on a soft red fill, full width, with its icon. */
 export const dangerBtn =
