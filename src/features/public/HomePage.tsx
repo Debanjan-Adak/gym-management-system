@@ -37,7 +37,7 @@ export default function HomePage() {
         </Link>
       ))}
 
-      <section className="col-span-2 flex items-center justify-between gap-4 rounded-[var(--radius-lg)] bg-accent lg:col-span-4 p-4 text-accent-foreground">
+      <section className="col-span-2 flex items-center justify-between gap-4 rounded-[var(--radius-lg)] bg-[var(--occ-high-bg)] lg:col-span-4 p-4 text-[var(--occ-fg)]">
         <p className="font-semibold">Already a member?</p>
         <Link to="/login" className="inline-flex min-h-12 items-center rounded-full bg-black px-4 text-sm font-semibold text-white">Log in</Link>
       </section>

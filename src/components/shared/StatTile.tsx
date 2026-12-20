@@ -28,7 +28,7 @@ export const TONE = {
   paper: `${FILLED} bg-tile-paper! text-tile-paper-fg`,
   sand: `${FILLED} bg-tile-sand! text-tile-sand-fg`,
   success: `${FILLED} bg-[var(--occ-low-bg)]! text-[var(--occ-fg)]`,
-  accent: `${FILLED} bg-accent! text-accent-foreground`,
+  accent: `${FILLED} bg-[var(--occ-high-bg)]! text-[var(--occ-fg)]`,
   red: `${FILLED} bg-[var(--occ-full-bg)]! text-[var(--occ-fg)]`,
   yellow: `${FILLED} bg-[var(--occ-mid-bg)]! text-[var(--occ-fg)]`,
 } as const
