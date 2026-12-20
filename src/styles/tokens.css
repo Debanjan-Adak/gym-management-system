@@ -29,6 +29,7 @@
   --tile-sand-fg: #0a0a0a;
   --tile-lime: #bff03c; /* the reference's lime, softened; text on it is --tile-lime-fg (14:1) */
   --tile-lime-fg: #0a0a0a;
+  --tile-cyan: #8fdbe0; /* money tiles (net revenue); ink text 13:1 */
 
   /* Status */
   --success: #8bd5a6;

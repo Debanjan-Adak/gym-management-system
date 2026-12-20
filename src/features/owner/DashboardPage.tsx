@@ -137,7 +137,7 @@ function RevenueTile() {
     <section className="relative [&>.tile]:h-full">
       <Link to="/owner/payments" aria-label={`Revenue ${PERIOD_NOTE[grain].toLowerCase()}: ${value}. Open payments`} className="absolute inset-0 rounded-[var(--radius-lg)]" />
       <StatTile
-        label="Net revenue" value={value} note={isPending ? '' : note} loading={isPending} className={TONE.success}
+        label="Net revenue" value={value} note={isPending ? '' : note} loading={isPending} className={TONE.cyan}
         extra={data && data.length > 1 ? <MiniLine grain={grain} points={data.map((r) => ({ bucket: String(r.bucket), net: netOf(r) }))} /> : undefined}
         aside={
           <div className="relative z-20 flex items-center">
