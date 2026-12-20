@@ -126,8 +126,8 @@ export function ActivityCalendar() {
         <>
           <div className="mb-6">
             <div className="flex items-center gap-4">
-              <p className={`dot-num leading-none ${String(current).length > 2 ? 'text-[7rem]' : 'text-[11rem]'}`} style={{ marginBlock: 0 }}>{current}</p>
-              <Fire size={String(current).length > 2 ? 96 : 120} weight="fill" className={`shrink-0 ${current > 0 ? 'flame-flicker text-[var(--visit)]' : 'text-muted-foreground'}`} aria-hidden="true" />
+              <p className={`dot-num leading-none ${String(current).length > 2 ? 'text-[4.5rem]' : 'text-[5.5rem]'}`} style={{ marginBlock: 0 }}>{current}</p>
+              <Fire size={String(current).length > 2 ? 64 : 80} weight="fill" className={`shrink-0 ${current > 0 ? 'flame-flicker text-[var(--visit)]' : 'text-muted-foreground'}`} aria-hidden="true" />
             </div>
             <p className="mt-2 text-xl font-semibold text-muted-foreground">streak {current === 1 ? 'day' : 'days'}</p>
           </div>
@@ -158,18 +158,18 @@ export function ActivityCalendar() {
               const shut = !seen && closed(d)
               const future = d > today
               return (
-                <div key={d} className="relative grid h-12 place-items-center">
-                  {joinL && <span aria-hidden="true" className="absolute inset-y-2 left-0 w-1/2" style={{ background: 'color-mix(in srgb, var(--ref-orange) 35%, transparent)' }} />}
-                  {joinR && <span aria-hidden="true" className="absolute inset-y-2 right-0 w-1/2" style={{ background: 'color-mix(in srgb, var(--ref-orange) 35%, transparent)' }} />}
+                <div key={d} className="relative grid h-9 place-items-center">
+                  {joinL && <span aria-hidden="true" className="absolute left-0 top-1/2 h-8 w-1/2 -translate-y-1/2" style={{ background: 'color-mix(in srgb, var(--ref-orange) 35%, transparent)' }} />}
+                  {joinR && <span aria-hidden="true" className="absolute right-0 top-1/2 h-8 w-1/2 -translate-y-1/2" style={{ background: 'color-mix(in srgb, var(--ref-orange) 35%, transparent)' }} />}
                   <button
                     type="button"
                     aria-pressed={d === picked}
                     disabled={future}
                     aria-label={`${longDay(d)}: ${seen ? plural(byDay.get(d)!.length, 'visit') : shut ? 'day off' : 'no visit'}`}
                     onClick={() => setPicked(d === picked ? null : d)}
-                    className={`relative grid size-8 min-h-0 min-w-0 place-items-center rounded-full text-base before:absolute before:left-1/2 before:top-1/2 before:size-12 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[''] font-bold tabular-nums transition-transform duration-[var(--dur-press)] ease-[var(--ease-out)] active:scale-[0.97] motion-reduce:transition-none ${seen ? 'bg-[var(--ref-orange)] text-[var(--occ-fg)]' : future || shut ? 'text-muted-foreground' : ''} ${d === today ? 'ring-2 ring-[var(--ref-lilac)] ring-offset-2 ring-offset-background' : d === picked ? 'ring-2 ring-muted-foreground' : ''}`}
+                    className={`relative grid size-7 min-h-0 min-w-0 place-items-center rounded-full text-base before:absolute before:left-1/2 before:top-1/2 before:size-12 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[''] font-bold tabular-nums transition-transform duration-[var(--dur-press)] ease-[var(--ease-out)] active:scale-[0.97] motion-reduce:transition-none ${seen ? 'bg-[var(--ref-orange)] text-[var(--occ-fg)]' : future || shut ? 'text-muted-foreground' : ''} ${d === today ? 'ring-2 ring-[var(--ref-lilac)] ring-offset-2 ring-offset-background' : d === picked ? 'ring-2 ring-muted-foreground' : ''}`}
                   >
-                    {seen ? <Check size={20} weight="bold" aria-hidden="true" /> : Number(d.slice(8))}
+                    {seen ? <Check size={16} weight="bold" aria-hidden="true" /> : Number(d.slice(8))}
                   </button>
                 </div>
               )
