@@ -197,7 +197,6 @@ function EquipmentTile({ open, loading }: { open: number | null; loading?: boole
 }
 
 const CARD = 'rounded-[var(--radius-lg)] border bg-card'
-const FILLED_PAPER = `rounded-[var(--radius-lg)] ${TONE.paper}`
 // Counts inside multi-number tiles use the hero size (same as Figure's counts: 64px phone, 96px PC).
 const BIG = 'dot-num text-[4rem] lg:text-[6rem]'
 
@@ -207,7 +206,7 @@ function TodayTile() {
   const t = today.data
   const half = 'flex flex-col p-4 hover:bg-foreground/5 lg:p-4'
   return (
-    <section aria-label="Today" aria-busy={today.isPending} className={`${today.isPending ? TILE_LOADING : ''} tile col-span-2 grid grid-cols-1 divide-y overflow-hidden lg:grid-cols-2 lg:divide-x lg:divide-y-0 lg:divide-current/20 divide-current/20 ${FILLED_PAPER}`}>
+    <section aria-label="Today" aria-busy={today.isPending} className={`${today.isPending ? TILE_LOADING : ''} tile col-span-2 grid grid-cols-1 divide-y overflow-hidden lg:grid-cols-2 lg:divide-x lg:divide-y-0 lg:divide-current/20 divide-current/20 rounded-[var(--radius-lg)] ${TONE.lime}`}>
       <Link to="/owner/attendance" className={half}>
         <p className={TILE_LABEL}>Visits today</p>
         <Figure value={t ? String(t.visits) : dash} loading={today.isPending} />
