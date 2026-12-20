@@ -20,6 +20,15 @@ const STATUS_TEXT: Record<string, string> = {
   CANCELLED: 'Cancelled',
 }
 
+/** True when the membership needs attention now (ending within a week, ended, cancelled, or awaiting payment): Home puts the card at the top then. */
+export function useMembershipUrgent() {
+  const { data } = useMySubscriptions()
+  const sub = pickCurrent(data ?? [])
+  if (!sub) return false
+  const daysLeft = daysBetween(todayIST(), sub.end_date) + 1
+  return sub.status === 'EXPIRED' || sub.status === 'CANCELLED' || sub.status === 'PENDING_PAYMENT' || (sub.status === 'ACTIVE' && daysLeft <= EXPIRING_DAYS)
+}
+
 export function MembershipCard() {
   const { data, isPending, isError, refetch } = useMySubscriptions()
 
