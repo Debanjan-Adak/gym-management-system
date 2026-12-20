@@ -8,7 +8,7 @@ import { QueryList } from '@/components/shared/QueryState'
 import { actionError } from '../staff/staff-api'
 import { useGroupActions, useGroups, useMemberDirectory } from '../staff/members-api'
 
-const input = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-5 text-base transition-[border-color,background-color] duration-200 hover:bg-foreground/5 focus:border-foreground'
+const input = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base transition-[border-color,background-color] duration-[var(--dur-fast)] hover:bg-foreground/5 focus:border-foreground'
 const outline = 'h-12 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50'
 
 /** Member groups (for example "Morning batch"). Add members to a group from the member's page. */
@@ -37,7 +37,7 @@ export default function GroupsPage() {
             }}
           >
             <input aria-label="New group name" placeholder="New group name" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} className={`${input} basis-full`} />
-            <button type="submit" disabled={!name.trim() || create.isPending} className={`${primaryBtn} shrink-0`}>Add</button>
+            <button type="submit" disabled={!name.trim() || create.isPending} className={`${primaryBtn} shrink-0`}>Add group</button>
             <button type="button" onClick={() => setAdding(false)} className={outline}>Cancel</button>
           </form>
         </OpensHere>
@@ -64,7 +64,7 @@ export default function GroupsPage() {
                         }}
                       >
                         <input aria-label="Group name" maxLength={60} value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} className={`${input} basis-full`} />
-                        <button type="submit" disabled={rename.isPending} className={outline}>Save</button>
+                        <button type="submit" disabled={rename.isPending} className={outline}>Save name</button>
                         <button type="button" onClick={() => setEditing(null)} className={outline}>Cancel</button>
                       </form>
                     </OpensHere>

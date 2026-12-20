@@ -1,7 +1,7 @@
 import { DataToolbar } from '@/components/shared/DataTable'
 import { StatGridSkeleton, TableSkeleton } from '@/components/shared/Skeleton'
 import { AddMemberButton } from '@/components/shared/AddMemberButton'
-import { ChatText, ClockCountdown, CurrencyInr, QrCode, Megaphone, Plus, Receipt, SignOut } from '@phosphor-icons/react'
+import { Ranking, ChatText, ClockCountdown, CurrencyInr, QrCode, Megaphone, Plus, Receipt, SignOut } from '@phosphor-icons/react'
 import { useDeferredValue, useState } from 'react'
 import { Link } from 'react-router'
 import { Dropdown } from '@/components/shared/Dropdown'
@@ -21,6 +21,7 @@ import { addDays, todayIst } from '../owner/ist'
 import { ComingToday } from './ComingToday'
 import MemberDetailPage from '../owner/MemberDetailPage'
 import { useDesk, useMemberSearch } from './reception-api'
+import { btn } from '@/components/shared/styles'
 
 const SUB: Record<string, string> = { ACTIVE: 'Active', FROZEN: 'Frozen', SCHEDULED: 'Starts soon', EXPIRED: 'Expired' }
 const daysTo = (day: string, today: string) => Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000)
@@ -45,15 +46,15 @@ export function DeskPage() {
           <div className="tile-grid mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
             <StatTile label="In the gym now" value={desk.data.occupancy === null ? '–' : String(desk.data.occupancy)} note="Live count" className={TONE.success} />
             {/* Green: live. Orange: requests to review. White: plans ending (owner rule). */}
-            <StatTile to="/reception/registrations" label="To review" value={desk.data.pendingRegs === null ? '–' : String(desk.data.pendingRegs)} note="New members" className={TONE.accent} />
-            <StatTile to="/reception/members" label="Ending soon" value={String(desk.data.ending.length)} note="Next 7 days" className={`col-span-2 lg:col-span-1 ${TONE.paper}`} />
+            <StatTile to="/reception/registrations" label="To review" value={desk.data.pendingRegs === null ? '–' : String(desk.data.pendingRegs)} note="New members" className={TONE.coral} />
+            <StatTile to="/reception/members" label="Ending soon" value={String(desk.data.ending.length)} note="Next 7 days" className="col-span-2 lg:col-span-1" />
           </div>
           {/* The desk's quick tools, in the same tiles as the owner's Overview. */}
           <section aria-label="Quick tools" className="tile-grid mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-            <QuickTile to="/reception/invitations?add=1" label="Add member" icon={UserPlus} note="Invite or sign up" tone={TONE.accent} />
+            <QuickTile to="/reception/invitations?add=1" label="Add member" icon={UserPlus} note="Invite or sign up" tone={TONE.lilac} />
             <QuickTile to="/reception/registrations" label="Registrations" icon={ClipboardText} note={desk.data.pendingRegs ? `${desk.data.pendingRegs} to review` : 'Nothing waiting'} tone={desk.data.pendingRegs ? TONE.sand : undefined} />
-            <QuickTile to="/reception/members" label="Members" icon={Users} note="Find and renew" tone={TONE.success} />
-            <QuickTile to="/reception/pay" label="Payments" icon={Wallet} note="Record a payment" tone={TONE.paper} />
+            <QuickTile to="/reception/members" label="Members" icon={Users} note="Find and renew" tone={TONE.blue} />
+            <QuickTile to="/reception/pay" label="Payments" icon={Wallet} note="Record a payment" tone={TONE.lime} />
           </section>
           {/* PC: who is inside and who is ending side by side. */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
@@ -128,7 +129,7 @@ export function ReceptionMembersPage() {
     <>
       <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
         <h1 className="text-4xl font-black">Members</h1>
-        <Link to="/reception/invitations" aria-label="New member" className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
+        <Link to="/reception/invitations" aria-label="New member" className={btn('primary', 'icon', 'shrink-0')}>
           <Plus size={22} weight="bold" aria-hidden="true" />
         </Link>
       </div>
@@ -209,6 +210,7 @@ export function ReceptionMorePage() {
       <ul className="mb-6 flex flex-col gap-[var(--tile-gap)]">
         <li><RowLink to="/reception/messages" label="Send messages" Icon={ChatText} tone="--group-messages" /></li>
         <li><RowLink to="/reception/community" label="Community posts" Icon={Megaphone} tone="--group-messages" /></li>
+        <li><RowLink to="/reception/leaderboard" label="Leaderboard" Icon={Ranking} tone="--group-messages" /></li>
       </ul>
       <ChangePasswordForm />
       <button onClick={signOut} className={`${primaryBtn} mt-6 inline-flex w-full items-center justify-center gap-2`}>

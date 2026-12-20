@@ -16,7 +16,7 @@ import { ReportControls } from './ReportControls'
 
 const monthLong = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' })
 const METHOD: Record<string, string> = { CASH: 'Cash', UPI: 'UPI', CARD: 'Card', BANK_TRANSFER: 'Bank transfer', ONLINE_GATEWAY: 'Online', OTHER: 'Other' }
-const dateInput = 'h-12 rounded-full border border-[var(--border-strong)] bg-background px-5 text-base text-foreground'
+const dateInput = 'h-12 rounded-full border border-[var(--border-strong)] bg-background px-4 text-base text-foreground'
 
 /** One day: visits, money in, refunds, new memberships and expenses. Counts only. */
 export function DailyReport() {
@@ -34,7 +34,7 @@ export function DailyReport() {
             <p className="text-sm text-muted-foreground">Nothing for this day.</p>
           ) : (
             <>
-              <StatStrip items={[
+              <StatStrip dusk items={[
                 { label: 'Visits', value: r.visits },
                 { label: 'Members who came', value: r.members_visited },
                 { label: 'Collected', value: formatINR(r.collected) },
@@ -114,7 +114,7 @@ export function RevenueReport() {
       <ReportControls>
         <FilterTabs label="Months" value={months} onChange={setMonths} tabs={[{ id: '6', label: '6 months' }, { id: '12', label: '12 months' }, { id: '24', label: '24 months' }]} />
       </ReportControls>
-      <section className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+      <section className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4">
         <ProfitChart months={Number(months)} />
       </section>
       <Loading q={q}>{() => <ReportTable title="By month" columns={cols} rows={[...q.data!].reverse()} filename={`revenue-${months}-months-${todayIst()}.csv`} />}</Loading>

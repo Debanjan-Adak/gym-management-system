@@ -53,7 +53,7 @@ export function ProfitLine({ rows }: { rows: Month[] }) {
   const last = data.length - 1
   const [box, w] = useWidth<HTMLDivElement>()
   const [hover, setHover] = useState<number | null>(null)
-  if (data.length === 0) return <p className="py-10 text-center text-sm opacity-70">No income or expenses yet</p>
+  if (data.length === 0) return <p className="py-12 text-center text-sm opacity-70">No income or expenses yet</p>
 
   const at = hover ?? last
   const cur = data[at]
@@ -123,8 +123,8 @@ export function ProfitLine({ rows }: { rows: Month[] }) {
         )}
       </div>
       <div className="mt-2 flex gap-4 text-[0.75rem] opacity-80">
-        <span className="inline-flex items-center gap-1.5"><i className="h-1 w-4 rounded-full bg-accent" />Collected</span>
-        <span className="inline-flex items-center gap-1.5"><i className="h-0 w-4 border-t-2 border-dashed border-current opacity-60" />Net</span>
+        <span className="inline-flex items-center gap-2"><i className="h-1 w-4 rounded-full bg-accent" />Collected</span>
+        <span className="inline-flex items-center gap-2"><i className="h-0 w-4 border-t-2 border-dashed border-current opacity-60" />Net</span>
       </div>
     </div>
   )
@@ -162,7 +162,7 @@ export function TickGauge({ collected, target }: { collected: number; target: nu
         })}
         <circle cx={mx} cy={my} r={4.5} fill="none" stroke="currentColor" strokeWidth={2} />
       </svg>
-      <b className="dot-num absolute inset-x-0 bottom-0 text-center text-4xl leading-none">{Math.round(share * 100)}<span className="ml-0.5 font-[family-name:var(--font-body)] text-[0.55em] font-bold">%</span></b>
+      <b className="dot-num absolute inset-x-0 bottom-0 text-center text-4xl leading-none">{Math.round(share * 100)}<span className="ml-1 font-[family-name:var(--font-body)] text-[0.55em] font-bold">%</span></b>
       </div>
       <p className="mt-2 text-center text-[0.8125rem] opacity-70">{formatINR(collected)} of {formatINR(target)}</p>
     </div>
@@ -212,7 +212,7 @@ export function MethodRings({ payments }: { payments: { amount: number | string;
           ))}
         </svg>
         <div className="pointer-events-none absolute inset-0 grid place-content-center text-center">
-          <b className="dot-num text-3xl leading-none text-accent">{pct(parts[k].value)}<span className="ml-0.5 font-[family-name:var(--font-body)] text-[0.55em] font-bold">%</span></b>
+          <b className="dot-num text-3xl leading-none text-accent">{pct(parts[k].value)}<span className="ml-1 font-[family-name:var(--font-body)] text-[0.55em] font-bold">%</span></b>
           <small className="mt-1 text-[0.75rem] opacity-70">{parts[k].label}</small>
         </div>
       </div>
@@ -227,7 +227,7 @@ export function MethodRings({ payments }: { payments: { amount: number | string;
               onFocus={() => setFocus(i)}
               onBlur={() => setFocus(-1)}
               onClick={() => setFocus((f) => (f === i ? -1 : i))}
-              className={`flex min-h-10 w-full items-center gap-3 bg-transparent! px-0 text-left text-[0.875rem] transition-opacity duration-200 ${focus >= 0 && focus !== i ? 'opacity-40' : ''}`}
+              className={`flex min-h-10 w-full items-center gap-3 bg-transparent! px-0 text-left text-[0.875rem] transition-opacity duration-[var(--dur-fast)] ${focus >= 0 && focus !== i ? 'opacity-40' : ''}`}
             >
               <i className="h-2.5 w-6 shrink-0 rounded-full" style={{ background: colour(i) }} />
               <span className="flex-1 opacity-80">{p.label}</span>
@@ -283,7 +283,7 @@ export function PayDots({ payments }: { payments: { amount: number | string; sta
   }
   return (
     <div className="flex flex-1 flex-col">
-      <div className="grid flex-1 grid-cols-[3rem_repeat(7,minmax(0,1fr))] grid-rows-[auto_repeat(4,minmax(2.25rem,1fr))] items-center gap-1.5 lg:grid-cols-[6rem_repeat(7,minmax(0,1fr))]" onPointerLeave={() => setHot(null)}>
+      <div className="grid flex-1 grid-cols-[3rem_repeat(7,minmax(0,1fr))] grid-rows-[auto_repeat(4,minmax(2.25rem,1fr))] items-center gap-2 lg:grid-cols-[6rem_repeat(7,minmax(0,1fr))]" onPointerLeave={() => setHot(null)}>
         <span />
         {DAYS.map((d) => <span key={d} className="text-center text-[0.75rem] opacity-60">{d}</span>)}
         {grid.map((row, r) => (
@@ -305,7 +305,7 @@ export function PayDots({ payments }: { payments: { amount: number | string; sta
                   <span
                     key={ripple?.n ?? 0}
                     aria-hidden="true"
-                    className={`dot-ripple aspect-square h-[76%] max-h-12 rounded-full transition-[box-shadow] duration-200 ${on ? 'shadow-[0_0_0_2px_var(--ring-gap),0_0_0_4px_currentColor]' : ''}`}
+                    className={`dot-ripple aspect-square h-[76%] max-h-12 rounded-full transition-[box-shadow] duration-[var(--dur-fast)] ${on ? 'shadow-[0_0_0_2px_var(--ring-gap),0_0_0_4px_currentColor]' : ''}`}
                     style={{ backgroundColor: ink(level(v) === 0 ? 12 : [0, 35, 55, 78, 100][level(v)]), animationDelay: `${dist * 45}ms`, animationPlayState: ripple ? 'running' : 'paused' } as CSSProperties}
                   />
                 </button>

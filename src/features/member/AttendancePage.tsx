@@ -12,6 +12,7 @@ import { useMyAttendanceRange, useYogaOnly } from './api'
 import { relDay, shortDate, timeRange, todayIST } from './dates'
 import { addDays } from '@/features/owner/ist'
 import { DateRangeInput } from '@/components/shared/DateInput'
+import { btn } from '@/components/shared/styles'
 
 // Dates are IST 'YYYY-MM-DD' strings. A range includes both ends.
 type Preset = 'this' | 'last' | 'three' | 'custom'
@@ -37,7 +38,7 @@ const visitDay = (iso: string) => {
   const r = relDay(iso)
   return r === 'today' ? 'Today' : r === 'yesterday' ? 'Yesterday' : `${new Date(iso).toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'Asia/Kolkata' })} ${shortDate(iso)}`
 }
-const dateInput = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-5 text-base text-foreground hover:bg-foreground/5 focus:border-foreground'
+const dateInput = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base text-foreground hover:bg-foreground/5 focus:border-foreground'
 
 export default function AttendancePage() {
   const [today] = useState(todayIST)
@@ -97,9 +98,9 @@ export default function AttendancePage() {
       {!valid ? null : query.isPending ? (
         <ListSkeleton rows={4} />
       ) : query.isError ? (
-        <div role="alert" className="rounded-[var(--radius-lg)] border p-5">
+        <div role="alert" className="rounded-[var(--radius-lg)] border p-4">
           <p className="font-semibold">Couldn&apos;t load your visits</p>
-          <button onClick={() => query.refetch()} className="mt-3 rounded-full border px-5 text-sm">Try again</button>
+          <button onClick={() => query.refetch()} className={btn('secondary', 'sm', 'mt-3')}>Try again</button>
         </div>
       ) : (
         <>

@@ -4,6 +4,7 @@ import { ListSkeleton } from '@/components/shared/Skeleton'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { clock, clockOf, dayProblems, MonthSwitch, PaySlipCard, STATE } from '@/features/owner/StaffPage'
 import { monthOf, useMyPaySlip } from '@/features/owner/staff-api'
+import { btn } from '@/components/shared/styles'
 
 const dayLabel = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
 
@@ -22,9 +23,9 @@ export default function PaySlipPage() {
       <div className="mb-4 flex"><MonthSwitch month={month} onChange={setMonth} /></div>
       {q.isPending ? <ListSkeleton rows={4} />
         : q.isError ? (
-          <div role="alert" className="rounded-[var(--radius-lg)] border p-5">
+          <div role="alert" className="rounded-[var(--radius-lg)] border p-4">
             <p className="font-semibold">Couldn't load your pay</p>
-            <button onClick={() => q.refetch()} className="mt-3 rounded-full border px-5 text-sm">Try again</button>
+            <button onClick={() => q.refetch()} className={btn('secondary', 'sm', 'mt-3')}>Try again</button>
           </div>
         ) : !slip ? (
           <div className="rounded-[var(--radius-lg)] border border-dashed p-6">

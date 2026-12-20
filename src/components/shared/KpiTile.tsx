@@ -11,7 +11,7 @@ export function Delta({ now, before, unit = '%', label = 'since last month', low
   const up = diff >= 0
   const Icon = up ? ArrowUpRight : ArrowDownRight
   return (
-    <p className={`inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm font-bold leading-snug tabular-nums ${up !== lowIsGood ? 'text-[var(--success)]' : 'text-[var(--danger)]'}`}>
+    <p className={`inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold leading-snug tabular-nums ${up !== lowIsGood ? 'text-[var(--success)]' : 'text-[var(--danger)]'}`}>
       <Icon size={16} weight="bold" aria-hidden="true" />
       {up ? '+' : '−'}{Math.abs(diff)}{unit === 'pp' ? ' pts' : '%'} <span className="font-semibold text-[var(--text-muted)]">{label}</span>
     </p>

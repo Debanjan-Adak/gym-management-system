@@ -7,6 +7,7 @@ import { OwnerActionTaken } from './ComplaintAction'
 import { buttonRow } from '@/components/shared/Field'
 import { Select } from '@/components/shared/Select'
 import { Spinner } from '@/components/ui/spinner'
+import { btn } from '@/components/shared/styles'
 
 const statuses = Object.keys(STATUS_LABEL) as Status[]
 
@@ -17,9 +18,9 @@ function DeleteComplaint({ id }: { id: string }) {
   const [confirming, setConfirming] = useState(false)
 
   return (
-    <div className="mt-5 border-t pt-4">
+    <div className="mt-6 border-t pt-4">
       {!confirming ? (
-        <button type="button" onClick={() => setConfirming(true)} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-[var(--danger)] px-5 font-semibold text-[var(--danger)] lg:w-fit">
+        <button type="button" onClick={() => setConfirming(true)} className={btn('danger', 'lg', 'w-full lg:w-fit')}>
           <Trash size={20} aria-hidden="true" />
           Delete complaint
         </button>
@@ -35,11 +36,11 @@ function DeleteComplaint({ id }: { id: string }) {
               type="button"
               disabled={del.isPending}
               onClick={() => del.mutate(undefined, { onSuccess: () => navigate('/owner/complaints', { replace: true }) })}
-              className="h-12 rounded-full bg-[var(--danger)] px-5 font-semibold text-black disabled:opacity-50"
+              className={btn('dangerSolid', 'lg', 'bg-[var(--danger)] text-black')}
             >
               {del.isPending ? <><Spinner />Deleting…</> : 'Yes, delete it'}
             </button>
-            <button type="button" disabled={del.isPending} onClick={() => setConfirming(false)} className="h-12 rounded-full border px-5 font-semibold">
+            <button type="button" disabled={del.isPending} onClick={() => setConfirming(false)} className={btn('secondary', 'lg')}>
               Cancel
             </button>
           </div>
@@ -56,7 +57,7 @@ export function ManageComplaint({ id, status, visibility }: { id: string; status
   const review = useReviewShare(id)
 
   return (
-    <section aria-labelledby="manage" className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+    <section aria-labelledby="manage" className="rounded-[var(--radius-lg)] border bg-card p-4">
       <h2 id="manage" className="text-lg font-extrabold">Manage</h2>
 
       <div className="mt-3 flex flex-col gap-2">
@@ -67,7 +68,7 @@ export function ManageComplaint({ id, status, visibility }: { id: string; status
           id="status"
           value={next}
           onChange={(e) => setNext(e.target.value as Status)}
-          className="h-12 min-w-44 flex-1 rounded-full border border-[var(--border-strong)] bg-background px-5 text-base"
+          className="h-12 min-w-44 flex-1 rounded-full border border-[var(--border-strong)] bg-background px-4 text-base"
         >
           {statuses.map((s) => (
             <option key={s} value={s}>{STATUS_LABEL[s]}</option>
@@ -77,7 +78,7 @@ export function ManageComplaint({ id, status, visibility }: { id: string; status
           type="button"
           disabled={setStatus.isPending || next === status}
           onClick={() => setStatus.mutate(next)}
-          className="h-12 shrink-0 rounded-full bg-accent px-6 font-semibold text-accent-foreground disabled:opacity-50"
+          className={btn('primary', 'lg', 'shrink-0')}
         >
           {setStatus.isPending ? <><Spinner />Saving…</> : 'Save'}
         </button>
@@ -88,13 +89,13 @@ export function ManageComplaint({ id, status, visibility }: { id: string; status
       <OwnerActionTaken id={id} />
 
       {visibility === 'COMMUNITY_PENDING' && (
-        <div className="mt-5 flex flex-col gap-2 border-t pt-4">
+        <div className="mt-6 flex flex-col gap-2 border-t pt-4">
           <p className="text-sm">The member asked to share this. It would become visible to every member.</p>
           <div className={buttonRow}>
-            <button type="button" disabled={review.isPending} onClick={() => review.mutate(true)} className="h-12 rounded-full bg-primary px-5 font-semibold text-primary-foreground disabled:opacity-50">
+            <button type="button" disabled={review.isPending} onClick={() => review.mutate(true)} className={btn('primary', 'lg')}>
               Share with members
             </button>
-            <button type="button" disabled={review.isPending} onClick={() => review.mutate(false)} className="h-12 rounded-full border px-5 font-semibold disabled:opacity-50">
+            <button type="button" disabled={review.isPending} onClick={() => review.mutate(false)} className={btn('secondary', 'lg')}>
               Keep private
             </button>
           </div>

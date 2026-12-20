@@ -12,6 +12,7 @@ import { useClosureActions, useClosures } from './closures-api'
 import { isoWeekday, useClosedWeekdays } from '@/features/public/api'
 import { useSavePublicProfile } from './api'
 import { DAY_NAMES, todayIst } from './ist'
+import { btn } from '@/components/shared/styles'
 
 const monthFmt = new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 const dayFmt = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
@@ -32,7 +33,7 @@ function WeeklyClosed() {
     save.mutate({ closed_weekdays: [...next].sort() })
   }
   return (
-    <section aria-labelledby="weekly-closed" className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+    <section aria-labelledby="weekly-closed" className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4">
       <h2 id="weekly-closed" className="mb-3 text-lg font-extrabold">Closed every week</h2>
       <div className="flex flex-wrap gap-2">
         {WEEK.map((name, i) => (
@@ -42,7 +43,7 @@ function WeeklyClosed() {
             aria-pressed={current.has(i + 1)}
             disabled={save.isPending}
             onClick={() => toggle(i + 1)}
-            className="min-h-11 rounded-full border px-4 text-sm font-semibold transition-colors hover:bg-foreground/10 aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background disabled:opacity-60"
+            className={btn('secondary', 'sm', 'aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background')}
           >
             {name}
           </button>
@@ -103,7 +104,7 @@ export default function ClosuresPage() {
       <WeeklyClosed />
 
       <PreviewLayout label="Closed days this month" preview={closedList}>
-        <section aria-labelledby="month-title" className="rounded-[var(--radius-lg)] border bg-card p-3 sm:p-4 lg:p-5">
+        <section aria-labelledby="month-title" className="rounded-[var(--radius-lg)] border bg-card p-3 sm:p-4 lg:p-4">
           <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
             <h2 id="month-title" className="sr-only">{monthFmt.format(new Date(Date.UTC(ym.y, ym.m, 1)))}</h2>
             <DateNav
@@ -117,7 +118,7 @@ export default function ClosuresPage() {
             <div className="ml-auto"><CheckField label="Select several days" checked={several} onChange={(e) => toggleSeveral(e.target.checked)} /></div>
           </div>
 
-          <div role="grid" aria-labelledby="month-title" className="grid grid-cols-7 gap-1 sm:gap-1.5 lg:gap-2">
+          <div role="grid" aria-labelledby="month-title" className="grid grid-cols-7 gap-1 sm:gap-2 lg:gap-2">
             {DAY_NAMES.map((d) => <span key={d} role="columnheader" className="pb-1 text-center text-xs font-semibold text-muted-foreground sm:text-left sm:pl-2">{d}</span>)}
             {Array.from({ length: lead }, (_, i) => <span key={`x${i}`} />)}
             {Array.from({ length: days }, (_, i) => {
@@ -135,7 +136,7 @@ export default function ClosuresPage() {
                   onClick={() => pick(d)}
                   aria-selected={on}
                   aria-label={`${dayFmt.format(utc(d))}${isClosed ? `, closed${why ? `, ${why}` : ''}` : weekly ? ', closed every week' : ', open'}`}
-                  className={`relative flex h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border p-1.5 text-left transition-colors sm:h-20 sm:items-start sm:justify-between sm:p-2 lg:h-24 lg:p-2.5 ${
+                  className={`relative flex h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border p-2 text-left transition-colors sm:h-20 sm:items-start sm:justify-between sm:p-2 lg:h-24 lg:p-2 ${
                     isClosed ? 'border-[var(--danger)] bg-[color-mix(in_oklab,var(--danger)_22%,transparent)]'
                     : weekly ? 'border-dashed border-[var(--border)] bg-transparent text-muted-foreground'
                     : 'border-transparent bg-secondary hover:bg-foreground/10'
@@ -155,7 +156,7 @@ export default function ClosuresPage() {
             })}
           </div>
 
-          <ul aria-label="Key" className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+          <ul aria-label="Key" className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
             <li className="inline-flex items-center gap-2"><span aria-hidden="true" className="size-4 rounded-[5px] border border-[var(--danger)] bg-[color-mix(in_oklab,var(--danger)_22%,transparent)]" />Closed</li>
             <li className="inline-flex items-center gap-2"><span aria-hidden="true" className="size-4 rounded-[5px] border border-dashed border-[var(--border)]" />Closed every week</li>
             <li className="inline-flex items-center gap-2"><span aria-hidden="true" className="size-4 rounded-[5px] ring-2 ring-accent" />Chosen</li>
@@ -179,7 +180,7 @@ export default function ClosuresPage() {
               {mark.isPending ? <><Spinner />Saving…</> : closedIn.length === sorted.length ? 'Save reason' : sorted.length > 1 ? `Close ${sorted.length} days` : 'Mark closed'}
             </button>
             {closedIn.length > 0 && (
-              <button type="button" disabled={unmark.isPending} onClick={() => unmark.mutate(closedIn, { onSuccess: clear })} className="h-12 rounded-full border px-6 text-base font-medium hover:bg-foreground/10 disabled:opacity-50">
+              <button type="button" disabled={unmark.isPending} onClick={() => unmark.mutate(closedIn, { onSuccess: clear })} className={btn('secondary', 'lg')}>
                 {closedIn.length > 1 ? `Open ${closedIn.length} days again` : 'Open again'}
               </button>
             )}

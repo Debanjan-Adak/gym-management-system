@@ -81,7 +81,7 @@ export function ReceptionPaymentsPage() {
         <FilterTabs label="Period" value={period} onChange={setPeriod} tabs={[{ id: 'today', label: 'Today' }, { id: 'week', label: '7 days' }, { id: 'month', label: 'This month' }, { id: 'custom', label: 'Custom' }]} />
         {period === 'custom' && (
           <DateRangeInput label="Period" max={today} from={custom.from} to={custom.to} onChange={(r) => setCustom((c) => ({ from: r.from ?? c.from, to: r.to ?? c.to }))}
-            className="h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-5 text-base hover:bg-foreground/5 sm:ml-auto sm:w-72" />
+            className="h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base hover:bg-foreground/5 sm:ml-auto sm:w-72" />
         )}
       </div>
       <StatStrip uniform loading={summary.isPending} items={[
@@ -116,7 +116,7 @@ export function ReceptionPaymentsPage() {
 
       {query.isPending ? <ListSkeleton rows={5} label="Loading payments" />
         : query.isError ? <p role="alert" className="text-sm">Couldn&apos;t load payments. <button onClick={() => query.refetch()} className="underline">Try again</button></p>
-        : shown.length === 0 ? <p className="rounded-[var(--radius-lg)] border bg-card py-10 text-center text-sm text-muted-foreground">{rows.length === 0 ? 'No payments in this period' : 'No payments match. Try another status, method or search.'}</p>
+        : shown.length === 0 ? <p className="rounded-[var(--radius-lg)] border bg-card py-12 text-center text-sm text-muted-foreground">{rows.length === 0 ? 'No payments in this period' : 'No payments match. Try another status, method or search.'}</p>
         : (
           <div className={TABLE_FRAME}>
             <Table className="hidden lg:table">

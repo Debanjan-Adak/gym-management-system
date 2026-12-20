@@ -135,10 +135,10 @@ export function Select({ children, value, defaultValue, onChange, className = ''
         disabled={disabled}
         onClick={() => (open ? setOpen(false) : show())}
         onKeyDown={onKey}
-        className={`flex items-center justify-between gap-2 rounded-full border border-[var(--border-strong)] bg-background text-left transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:bg-foreground/5 focus:border-foreground disabled:opacity-50 ${className} ${placeholder ? 'text-[var(--text-faint)]' : ''}`}
+        className={`flex items-center justify-between gap-2 rounded-full border border-[var(--border-strong)] bg-background text-left transition-[border-color,background-color] duration-[var(--dur-fast)] ease-[var(--ease-in-out)] hover:bg-foreground/5 focus:border-foreground disabled:opacity-50 ${className} ${placeholder ? 'text-[var(--text-faint)]' : ''}`}
       >
         <span className="min-w-0 flex-1 truncate">{chosen?.label ?? ''}</span>
-        <CaretDown size={18} weight="bold" aria-hidden="true" className={`shrink-0 text-muted-foreground transition-transform duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] ${open ? 'rotate-180' : ''}`} />
+        <CaretDown size={18} weight="bold" aria-hidden="true" className={`shrink-0 text-muted-foreground transition-transform duration-[var(--dur-fast)] ease-[var(--ease-in-out)] ${open ? 'rotate-180' : ''}`} />
       </button>
       {open &&
         createPortal(

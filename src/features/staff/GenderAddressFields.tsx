@@ -1,3 +1,4 @@
+import { btn } from '@/components/shared/styles'
 export type Gender = 'MALE' | 'FEMALE' | 'OTHER'
 export const GENDER_LABEL: Record<string, string> = { MALE: 'Male', FEMALE: 'Female', OTHER: 'Other' }
 
@@ -8,17 +9,17 @@ export function GenderAddressFields({ gender, address, onGender, onAddress }: {
   return (
     <>
       <fieldset>
-        <legend className="mb-1.5 text-sm text-muted-foreground">Gender</legend>
+        <legend className="mb-2 text-sm text-muted-foreground">Gender</legend>
         <div role="radiogroup" aria-label="Gender" className="flex gap-2">
           {(['MALE', 'FEMALE', 'OTHER'] as const).map((v) => (
             <button key={v} type="button" role="radio" aria-checked={gender === v} onClick={() => onGender(v)}
-              className="min-h-11 flex-1 rounded-full border text-sm font-semibold aria-checked:border-foreground aria-checked:bg-foreground aria-checked:text-background">
+              className={btn('secondary', 'sm', 'flex-1 aria-checked:border-foreground aria-checked:bg-foreground aria-checked:text-background')}>
               {GENDER_LABEL[v]}
             </button>
           ))}
         </div>
       </fieldset>
-      <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+      <label className="flex flex-col gap-2 text-sm text-muted-foreground">
         Address
         <textarea rows={3} maxLength={300} value={address} onChange={(e) => onAddress(e.target.value)}
           className="rounded-full border border-[var(--border-strong)] bg-background p-3 text-base text-foreground" />

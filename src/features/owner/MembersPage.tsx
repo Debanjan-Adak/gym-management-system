@@ -16,6 +16,7 @@ import { formatMinutes } from './ist'
 import { shortDate } from '@/lib/short'
 import { MembersTable } from './MembersTable'
 import { Kpi } from '@/components/shared/KpiTile'
+import { btn, countBadge, tagCls } from '@/components/shared/styles'
 
 type Sort = 'time' | 'visits' | 'name' | 'recent'
 type Tab = 'all' | 'active' | 'ending' | 'inactive' | 'expired' | 'blocked' | 'frozen'
@@ -53,7 +54,7 @@ function reminder(m: DirectoryRow, n: number) {
 
 /** Days left as the row's figure: the dot font, warm when it is today or tomorrow. */
 function DaysLeft({ n }: { n: number }) {
-  if (n === 0) return <span className="rounded-full bg-[var(--occ-full-bg)] px-3 py-1 text-sm font-semibold text-[var(--occ-fg)]">Today</span>
+  if (n === 0) return <span className={tagCls('bad')}>Today</span>
   return (
     <span className={`dot-num whitespace-nowrap text-[1.375rem] lg:text-[1.625rem] ${n <= 1 ? 'text-[var(--occ-high-bg)]' : ''}`}>
       {n}<span className="fig-unit">{n === 1 ? 'day' : 'days'}</span>
@@ -157,7 +158,7 @@ export default function MembersPage() {
 
   return (
     <>
-      <div className="relative mb-5 flex flex-wrap items-center gap-3 [&>:last-child]:-my-1">
+      <div className="relative mb-6 flex flex-wrap items-center gap-3 [&>:last-child]:-my-1">
         <h1 className="text-4xl font-black max-lg:mr-auto max-lg:max-w-[calc(100%-7rem)]">Members</h1>
         <div className="grid w-full grid-cols-2 gap-3 max-lg:order-last lg:ml-auto lg:w-[24rem]">
           <Kpi label="Average visit" value={avg.data?.avg_minutes == null ? '–' : formatMinutes(Number(avg.data.avg_minutes))} loading={avg.isPending} />
@@ -193,14 +194,14 @@ export default function MembersPage() {
         <div className="min-w-0 flex-1">
           {tabsEl}
         </div>
-        <button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((o) => !o)} className="inline-flex h-12 shrink-0 items-center gap-2 rounded-full border border-[var(--border-strong)] px-4 text-sm font-medium lg:hidden">
-          <SlidersHorizontal size={18} aria-hidden="true" />Filters{extra > 0 && <span className="grid size-5 place-items-center rounded-full bg-accent text-xs font-bold text-accent-foreground">{extra}</span>}
+        <button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((o) => !o)} className={btn('secondary', 'lg', 'shrink-0 lg:hidden')}>
+          <SlidersHorizontal size={18} aria-hidden="true" />Filters{extra > 0 && <span className={countBadge}>{extra}</span>}
         </button>
       </div>
       }>
         <SearchField value={q} onChange={setQ} label="Search name, ID, phone or email" />
       </SearchBar>
-      <div className={`${filtersOpen ? 'grid' : 'hidden'} mb-4 grid-cols-1 gap-y-2 rounded-[var(--radius-lg)] border bg-card p-4 sm:grid-cols-2 sm:gap-x-5`}>
+      <div className={`${filtersOpen ? 'grid' : 'hidden'} mb-4 grid-cols-1 gap-y-2 rounded-[var(--radius-lg)] border bg-card p-4 sm:grid-cols-2 sm:gap-x-6`}>
         <Dropdown label="Period" value={period} options={[...PERIODS]} onChange={setPeriod} />
         <Dropdown label="Sort by" value={sort} options={[...SORTS]} onChange={setSort} />
         <Dropdown label="Group" value={group} options={groupOptions} onChange={setGroup} />

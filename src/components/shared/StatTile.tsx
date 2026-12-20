@@ -7,7 +7,7 @@ import { Figure } from './Figure'
  * the number zone (Figure: counts 64-96px, money and durations shrink to fit), and a fixed 48px footer whose
  * first line sits on one 24px row. Same padding, radius and border everywhere, so tiles line up across pages.
  */
-export const TILE = 'tile flex flex-col rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5'
+export const TILE = 'tile flex flex-col rounded-[var(--radius-lg)] border bg-card p-4'
 // Text inside tiles has fixed sizes (not the app-wide text-sm/text-xs, which were raised): a tile never reflows.
 export const TILE_LABEL = 'flex min-h-6 min-w-0 items-center text-[0.8125rem] font-extrabold leading-tight lg:text-[1rem]'
 // Wraps to a second line rather than being cut; TileFoot keeps room for two.
@@ -29,8 +29,18 @@ export const TONE = {
   sand: `${FILLED} bg-tile-sand! text-tile-sand-fg`,
   success: `${FILLED} bg-[var(--occ-low-bg)]! text-[var(--occ-fg)]`,
   accent: `${FILLED} bg-accent! text-accent-foreground`,
+  coral: `${FILLED} bg-[var(--tile-coral)]! text-[var(--occ-fg)]`,
   red: `${FILLED} bg-[var(--occ-full-bg)]! text-[var(--occ-fg)]`,
   yellow: `${FILLED} bg-[var(--occ-mid-bg)]! text-[var(--occ-fg)]`,
+  blue: `${FILLED} bg-[var(--tile-blue)]! text-[var(--occ-fg)]`,
+  lilac: `${FILLED} bg-[var(--tile-lilac)]! text-[var(--occ-fg)]`,
+  lime: `${FILLED} bg-[var(--tile-lime)]! text-[var(--tile-lime-fg)]`,
+  cyan: `${FILLED} bg-[var(--tile-cyan)]! text-[var(--occ-fg)]`,
+  duskCoral: `${FILLED} bg-[var(--dusk-coral)]! text-[var(--dusk-fg)]`,
+  duskLilac: `${FILLED} bg-[var(--dusk-lilac)]! text-[var(--dusk-fg)]`,
+  duskOlive: `${FILLED} bg-[var(--dusk-olive)]! text-[var(--dusk-fg)]`,
+  duskSteel: `${FILLED} bg-[var(--dusk-steel)]! text-[var(--dusk-fg)]`,
+  duskGreen: `${FILLED} bg-[var(--dusk-green)]! text-[var(--dusk-fg)]`,
 } as const
 
 export function TileFoot({ children }: { children?: ReactNode }) {

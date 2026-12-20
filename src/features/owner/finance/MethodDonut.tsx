@@ -24,7 +24,7 @@ export function MethodDonut({ slices, empty }: { slices: { method: string; amoun
       </div>
       <ul className="w-full min-w-0 flex-1 divide-y divide-dashed divide-border">
         {list.map((x, i) => (
-          <li key={x.method} className="flex items-center gap-3 py-2.5">
+          <li key={x.method} className="flex items-center gap-3 py-2">
             <span className="size-3 shrink-0 rounded-full" style={{ background: colour(i) }} aria-hidden="true" />
             <span className="min-w-0 flex-1 truncate font-semibold">{METHOD_LABEL[x.method] ?? x.method}</span>
             <span className="tabular-nums text-[var(--text-muted)]">{formatINR(x.amount)}</span>

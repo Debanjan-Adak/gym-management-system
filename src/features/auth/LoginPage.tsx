@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { Eye, EyeSlash, WarningCircle } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link } from 'react-router'
@@ -17,6 +18,7 @@ type Values = z.infer<typeof schema>
 
 export default function LoginPage() {
   const [failed, setFailed] = useState(false)
+  const [show, setShow] = useState(false)
   const { register, handleSubmit, formState } = useForm<Values>({ resolver: zodResolver(schema) })
 
   const onSubmit = async (v: Values) => {
@@ -27,20 +29,53 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-4">
-      <h1 className="self-center">
-        <MarkrWord className="text-5xl" />
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))]">
+      <h1 className="flex flex-1 items-center justify-center py-8">
+        <MarkrWord className="text-7xl min-[400px]:text-8xl" />
         <span className="sr-only"> Log in</span>
       </h1>
-      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
-        <Field label="Email" type="email" autoComplete="email" inputMode="email" error={formState.errors.email?.message} {...register('email')} />
-        <Field label="Password" type="password" autoComplete="current-password" error={formState.errors.password?.message} {...register('password')} />
-        {failed && <p role="alert" className="text-sm text-[var(--danger)]">Email or password is incorrect.</p>}
-        <button type="submit" disabled={formState.isSubmitting} className={`${primaryBtn} lg:w-full`}>
-          {formState.isSubmitting ? <><Spinner />Logging in…</> : 'Log in'}
-        </button>
-      </form>
-      {RESET_EMAILS_ON && <Link to="/forgot-password" className="inline-flex min-h-12 items-center text-sm text-muted-foreground underline">Forgot password?</Link>}
+
+      <div className="flex flex-col gap-6">
+        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6" noValidate>
+            <Field label="Email" type="email" autoComplete="email" inputMode="email" error={formState.errors.email?.message} {...register('email')} />
+            <div className="odl-field">
+              <label htmlFor="login-password" className="odl-lab">
+                <span className="odl-name">Password</span>
+                <span className="relative block">
+                  <input
+                    id="login-password"
+                    type={show ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    aria-invalid={!!formState.errors.password}
+                    aria-describedby={formState.errors.password ? 'login-password-err' : undefined}
+                    className="odl-input w-full !pr-14"
+                    {...register('password')}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShow((s) => !s)}
+                    aria-label={show ? 'Hide password' : 'Show password'}
+                    aria-pressed={show}
+                    className="absolute inset-y-0 right-0 grid w-12 place-items-center text-muted-foreground"
+                  >
+                    {show ? <EyeSlash size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
+                  </button>
+                </span>
+              </label>
+              {formState.errors.password && (
+                <p id="login-password-err" role="alert" className="odl-error">
+                  <WarningCircle size={16} aria-hidden="true" />
+                  <span>{formState.errors.password.message}</span>
+                </p>
+              )}
+            </div>
+            {failed && <p role="alert" className="text-sm text-[var(--danger)]">Email or password is incorrect.</p>}
+            <button type="submit" disabled={formState.isSubmitting} className={`${primaryBtn} lg:w-full`}>
+              {formState.isSubmitting ? <><Spinner />Logging in…</> : 'Log in'}
+            </button>
+          </form>
+        {RESET_EMAILS_ON && <Link to="/forgot-password" className="inline-flex min-h-12 items-center justify-center text-sm text-muted-foreground underline">Forgot password?</Link>}
+      </div>
     </main>
   )
 }

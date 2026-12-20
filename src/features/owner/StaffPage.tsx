@@ -22,6 +22,7 @@ import {
   scansByDay, useAllShifts, useShifts, useStaffDays, useStaffScans, type PayrollRow, type StaffDay, type StaffScan,
 } from './staff-api'
 import { Spinner } from '@/components/ui/spinner'
+import { btn } from '@/components/shared/styles'
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 const roleName = (r: string) => r.charAt(0) + r.slice(1).toLowerCase()
@@ -169,7 +170,7 @@ function ShiftRoster({ people, names }: { people: { user_id: string }[]; names: 
   const today = isoWeekday(todayIst())
   return (
     <section aria-label="Shift roster" className="mb-4 overflow-hidden rounded-[var(--radius-lg)] border bg-card px-4 lg:px-6">
-      <h2 className="pb-3 pt-4 text-lg font-extrabold lg:pt-5">Shift roster</h2>
+      <h2 className="pb-3 pt-4 text-lg font-extrabold lg:pt-4">Shift roster</h2>
       <div className="overflow-x-auto pb-4">
         <table className="w-full min-w-[34rem] border-separate border-spacing-y-1.5 text-sm">
           <thead>
@@ -185,7 +186,7 @@ function ShiftRoster({ people, names }: { people: { user_id: string }[]; names: 
                 {ROSTER_DAYS.map((d, i) => {
                   const sh = by.get(`${x.user_id}|${i + 1}`)
                   return (
-                    <td key={d} className="px-0.5 text-center">
+                    <td key={d} className="px-1 text-center">
                       <span className={`inline-block w-full rounded-full border px-2 py-1 text-xs font-semibold ${sh ? 'border-[var(--success)] text-[var(--success)]' : 'border-transparent bg-secondary text-muted-foreground'}`}>
                         {sh ? shiftName(sh.start_time) : 'Off'}
                       </span>
@@ -370,7 +371,7 @@ function DaySheet({ userId, day, onClose }: { userId: string; day: StaffDay; onC
       footer={
         <>
           {day.override_kind && (
-            <button type="button" disabled={save.isPending} onClick={() => save.mutate({ work_date: day.work_date, kind: null }, { onSuccess: onClose })} className="mr-auto h-12 rounded-full px-4 text-sm font-semibold text-[var(--danger)] hover:bg-[var(--danger)]/10">
+            <button type="button" disabled={save.isPending} onClick={() => save.mutate({ work_date: day.work_date, kind: null }, { onSuccess: onClose })} className={btn('danger', 'lg', 'mr-auto')}>
               Remove correction
             </button>
           )}
@@ -380,7 +381,7 @@ function DaySheet({ userId, day, onClose }: { userId: string; day: StaffDay; onC
         </>
       }
     >
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-6">
         <p className="text-sm text-muted-foreground">
           Shift {clockOf(day.shift_start)} to {clockOf(day.shift_end)}. Scanned {clock(day.first_in)} to {clock(day.last_out)}.
         </p>
@@ -404,9 +405,9 @@ function DaySheet({ userId, day, onClose }: { userId: string; day: StaffDay; onC
 /** Each in and out of one day: "6:02 am to 2:05 pm", "3:10 pm to …". */
 function ScanPairs({ scans }: { scans: StaffScan[] }) {
   return (
-    <ul className="flex flex-wrap gap-1.5" aria-label="Ins and outs">
+    <ul className="flex flex-wrap gap-2" aria-label="Ins and outs">
       {scans.map((x) => (
-        <li key={x.check_in} className="rounded-full bg-[var(--surface-2)] px-2.5 py-1 text-xs font-medium tabular-nums">
+        <li key={x.check_in} className="rounded-full bg-[var(--surface-2)] px-2 py-1 text-xs font-medium tabular-nums">
           In {clock(x.check_in)} · {x.check_out ? `out ${clock(x.check_out)}` : x.status === 'MANUALLY_CLOSED' ? 'auto-closed' : 'still in'}
         </li>
       ))}
@@ -518,7 +519,7 @@ function DaysTab({ userId, month }: { userId: string; month: string }) {
                         aria-label={`${dayLabel(date)}: ${kind.label}${d.state === 'INSIDE' ? ', at work now' : ''}`}
                         className={`relative grid h-full min-h-9 w-full min-w-0 place-items-center rounded-lg text-sm font-bold tabular-nums transition-colors hover:brightness-110 ${kind.cell} ${on ? 'outline outline-2 outline-offset-2 outline-foreground' : ''}`}
                       >
-                        <span className="inline-flex items-center gap-0.5 sm:gap-1">
+                        <span className="inline-flex items-center gap-1 sm:gap-1">
                           {k + 1}
                           {kindOf(d) === 'issue' && <Warning size={20} weight="bold" aria-hidden="true" className="size-3.5 shrink-0 text-[var(--danger)] sm:size-5" />}
                         </span>
@@ -685,7 +686,7 @@ function ShiftTab({ userId }: { userId: string }) {
 
       </div>
     </section>
-    <section aria-label="Times" className="flex flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+    <section aria-label="Times" className="flex flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-4">
         {working.length === 0 && <p className="text-sm text-muted-foreground">Tap the days they work to set their times.</p>}
         {working.length > 0 && (
           <div className="flex flex-col gap-3">
@@ -798,9 +799,9 @@ function PayTab({ userId }: { userId: string }) {
         f.absent && f.absentMode === 'FULL_DAY' ? `An absent day cuts ${formatINR(Math.round(dayPay))}.` : '',
       ].filter(Boolean).join(' ')
   return (
-    <section className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+    <section className="rounded-[var(--radius-lg)] border bg-card p-4">
       <h2 className="mb-4 text-lg font-extrabold">Pay and cuts</h2>
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2">
         <Field label="Monthly salary (₹)" inputMode="decimal" value={String(f.salary)} onChange={(e) => set('salary', e.target.value)} error={err.salary || undefined} />
         <Field label="Count from" type="date" value={String(f.from)} onChange={(e) => set('from', e.target.value)} error={err.from || undefined} />
         <Field label="Grace minutes before it counts" inputMode="numeric" value={String(f.grace)} onChange={(e) => set('grace', e.target.value)} error={err.grace || undefined} />
@@ -824,7 +825,7 @@ function PayTab({ userId }: { userId: string }) {
           ))}
         </div>
       </div>
-      <div className="mt-4 grid gap-5 sm:grid-cols-2">
+      <div className="mt-4 grid gap-6 sm:grid-cols-2">
         <Field label="Cut (%)" inputMode="decimal" value={String(f.pct)} onChange={(e) => set('pct', e.target.value)} error={err.pct || undefined} />
         {f.mode === 'FLAT_AFTER_N' && <Field label="Bad days allowed (N)" inputMode="numeric" value={String(f.n)} onChange={(e) => set('n', e.target.value)} error={err.n || undefined} />}
       </div>
@@ -1021,7 +1022,7 @@ export function StaffDetailPage() {
             {fp.data.queued ? 'Waiting at the reader: they put their finger on it to finish.' : 'No fingerprint yet, so their in and out times can’t be recorded.'}
           </p>
           {!fp.data.queued && (
-            <button type="button" disabled={enqueue.isPending} onClick={() => enqueue.mutate(id)} className="h-11 rounded-full bg-foreground px-4 text-sm font-semibold text-background">
+            <button type="button" disabled={enqueue.isPending} onClick={() => enqueue.mutate(id)} className={btn('primary', 'sm')}>
               {enqueue.isPending ? <><Spinner />Adding…</> : 'Add fingerprint'}
             </button>
           )}
@@ -1041,7 +1042,7 @@ export function StaffDetailPage() {
       {payroll.isPending ? <SkeletonCard className="mb-0 h-64 rounded-[var(--radius-lg)]" />
         : row?.has_settings ? <PaySlipCard slip={row} days={days.data ?? []} month={month} name={person?.full_name ?? person?.email ?? ''} />
         : (
-          <section className="mb-0 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-dashed p-5">
+          <section className="mb-0 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-dashed p-4">
             <div>
               <p className="font-semibold">Pay isn’t set up</p>
               <p className="mt-1 text-sm text-muted-foreground">Add their salary and cut rules to see what to pay each month.</p>

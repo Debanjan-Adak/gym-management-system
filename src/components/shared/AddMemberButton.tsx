@@ -6,10 +6,10 @@ import { Link } from 'react-router'
 export function AddMemberButton({ to, label = 'Add a member' }: { to: string; label?: string }) {
   // Phones: level with the page title, so it sits on one line with the notification bell.
   return (
-    <span className="relative size-14 shrink-0 max-lg:-mt-0.5! max-lg:size-11 max-lg:self-start">
-      <Link to={to} aria-label={label} className="group absolute right-0 top-0 z-20 flex h-14 w-max items-center max-lg:h-11 rounded-full bg-accent text-accent-foreground shadow-lg shadow-black/40 transition-transform duration-200 hover:scale-105 active:scale-95">
-        <span className="grid grid-cols-[0fr] transition-[grid-template-columns] duration-200 ease-[var(--ease)] group-hover:grid-cols-[1fr] group-focus-visible:grid-cols-[1fr] motion-reduce:transition-none">
-          <span className="overflow-hidden whitespace-nowrap text-sm font-bold"><span className="pl-5">{label}</span></span>
+    <span className="relative size-14 shrink-0 max-lg:-mt-1! max-lg:size-11 max-lg:self-start">
+      <Link to={to} aria-label={label} className="group absolute right-0 top-0 z-20 flex h-14 w-max items-center max-lg:h-11 rounded-full bg-accent text-accent-foreground shadow-lg shadow-black/40 transition-transform duration-[var(--dur-press)] hover:scale-105 motion-reduce:transition-none active:scale-[0.97]">
+        <span className="grid grid-cols-[0fr] transition-[grid-template-columns] duration-[var(--dur-fast)] ease-[var(--ease)] group-hover:grid-cols-[1fr] group-focus-visible:grid-cols-[1fr] motion-reduce:transition-none">
+          <span className="overflow-hidden whitespace-nowrap text-sm font-bold"><span className="pl-4">{label}</span></span>
         </span>
         <span className="grid size-14 shrink-0 place-items-center max-lg:size-11">
           <Plus size={26} weight="bold" aria-hidden="true" />

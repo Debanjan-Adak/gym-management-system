@@ -39,7 +39,7 @@ export function BillPreview({ draft, memberName, memberPhone, renewing, bill }: 
   const state = bill?.status === 'VOID' ? 'Void' : !d || d.total === 0 ? '' : left === 0 ? 'Paid' : 'Due'
 
   return (
-    <article aria-label="Bill preview" className="rounded-[var(--radius-lg)] bg-white p-5 text-neutral-900 shadow-sm">
+    <article aria-label="Bill preview" className="rounded-[var(--radius-lg)] bg-white p-4 text-neutral-900 shadow-sm">
       <header className="flex items-start gap-3">
         {logo && <img src={logo} alt="" className="size-12 shrink-0 rounded-md object-contain" />}
         <div className="min-w-0 flex-1">

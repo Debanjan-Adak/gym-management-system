@@ -18,7 +18,7 @@ export function CommunityCard({ className = 'col-span-2 lg:col-span-4' }: { clas
             avatar={<Avatar name={p.author_label}><UsersThree size={22} /></Avatar>}
             title={p.title}
             meta={`${p.author_label}${p.published_at ? ` · ${formatAgo(p.published_at)}` : ''}`}
-            value={<span className="inline-flex items-center gap-1.5 text-sm font-semibold tabular-nums"><Heart size={18} weight={p.i_voted ? 'fill' : 'regular'} aria-hidden="true" />{p.vote_count}</span>}
+            value={<span className="inline-flex items-center gap-2 text-sm font-semibold tabular-nums"><Heart size={18} weight={p.i_voted ? 'fill' : 'regular'} aria-hidden="true" />{p.vote_count}</span>}
           />
         ))}
       </ListCard>

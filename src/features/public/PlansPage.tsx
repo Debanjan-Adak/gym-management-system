@@ -11,7 +11,7 @@ export default function PlansPage() {
         {(plans) => (
           <ul className="flex flex-col gap-[var(--tile-gap)] pc-list">
             {plans.map((p) => (
-              <li key={p.id} className="cv-auto rounded-[var(--radius-lg)] border bg-card p-5">
+              <li key={p.id} className="cv-auto rounded-[var(--radius-lg)] border bg-card p-4">
                 <div className="flex items-baseline justify-between gap-4">
                   <h2 className="text-lg font-extrabold">{p.name}</h2>
                   <span className="text-xl font-extrabold tabular-nums">{formatINR(p.price)}</span>

@@ -5,6 +5,7 @@ import { DotText } from './Figure'
 import { TILE_LABEL, TILE_LOADING } from './StatTile'
 import { Children, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router'
+import { btn, tagCls, type Tone } from './styles'
 
 // The one list style for every list in the app, modelled on the notifications card: a single bordered card with an optional
 // header (title, small icon actions, tabs), then rows split by dashed dividers. A row is an avatar, a line of
@@ -63,7 +64,7 @@ export function ListCard({ children, empty, title, subtitle, actions, tabs, clas
   return (
     <div ref={top} className={`list-card scroll-mt-4 rounded-[var(--radius-lg)] border bg-card px-4 lg:px-6 ${className}`}>
       {(title || actions || tabs) && (
-        <div className="flex flex-col gap-3 border-b border-dashed border-border pb-4 pt-4 lg:pt-5">
+        <div className="flex flex-col gap-3 border-b border-dashed border-border pb-4 pt-4">
           {(title || actions) && (
             <div className="flex min-h-10 items-center justify-between gap-3">
               {title && (
@@ -89,7 +90,7 @@ export function ListCard({ children, empty, title, subtitle, actions, tabs, clas
 /** A small round icon button for a card header (for example "Mark all read" or "Export"). */
 export function IconAction({ label, onClick, disabled, children }: { label: string; onClick: () => void; disabled?: boolean; children: ReactNode }) {
   return (
-    <button type="button" aria-label={label} title={label} onClick={onClick} disabled={disabled} className="grid size-10 place-items-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground disabled:opacity-40">
+    <button type="button" aria-label={label} title={label} onClick={onClick} disabled={disabled} className="grid size-11 place-items-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground disabled:opacity-40">
       {children}
     </button>
   )
@@ -140,7 +141,7 @@ export function ListItem({ avatar, who, action, target, date, ago, aside, unread
             {aside ?? (unread && <span className="mt-2 size-2 shrink-0 rounded-full bg-[var(--success)]" aria-label="Unread" />)}
           </div>
           {(date || ago) && (
-            <div className="mt-0.5 flex items-center justify-between gap-2 text-xs text-[var(--text-faint)]">
+            <div className="mt-1 flex items-center justify-between gap-2 text-xs text-[var(--text-faint)]">
               <span>{date}</span>
               <span>{ago}</span>
             </div>
@@ -177,7 +178,7 @@ export function CompactRow({ avatar, title, tag, meta, value, to, below, action,
           <p className="min-w-0 break-words font-bold leading-snug">{title}</p>
           {tag}
         </div>
-        {meta && <p className={`mt-0.5 text-sm font-medium [overflow-wrap:anywhere] text-[var(--text-muted)] ${phone !== undefined ? 'line-clamp-3' : 'line-clamp-2'}`}>{meta}</p>}
+        {meta && <p className={`mt-1 text-sm font-medium [overflow-wrap:anywhere] text-[var(--text-muted)] ${phone !== undefined ? 'line-clamp-3' : 'line-clamp-2'}`}>{meta}</p>}
         {/* On phones the figure sits under the text, so the name and the two icons keep the width. */}
         {phone !== undefined && value != null && <div className="mt-1 lg:hidden">{value}</div>}
       </div>
@@ -205,34 +206,38 @@ export function CompactRow({ avatar, title, tag, meta, value, to, below, action,
 }
 
 /** The look of a row's one button (CompactRow `action`): a small pill that keeps its label on one line. */
-export const rowActionBtn = 'inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-sm font-semibold transition-colors duration-200 hover:bg-foreground/10 disabled:opacity-50'
-/** The filled version (Approve, Retry): orange, turning white under the pointer. */
-export const rowActionPrimary = 'inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground transition-colors duration-200 hover:bg-foreground hover:text-background disabled:opacity-50 disabled:hover:bg-accent disabled:hover:text-accent-foreground'
+export const rowActionBtn = btn('secondary', 'sm')
+/** The filled version (Approve, Retry): the one main action in the row. */
+export const rowActionPrimary = btn('primary', 'sm')
 
-/** A small tag next to a row's name ("Inside", "Auto-closed", "Rejected"). One style everywhere. */
-/** One colour per state, the same on every screen: green = active / in / paid, yellow = expiring soon / waiting,
+/** A small tag next to a row's name ("Inside", "Auto-closed", "Rejected"). One style everywhere (see styles.ts).
+ *  One colour per state, the same on every screen: green = active / in / paid, yellow = expiring soon / waiting,
  *  red = expired / blocked / failed, blue = frozen / scheduled, grey = anything else. `warn` is the yellow one. */
-export type Tone = 'neutral' | 'good' | 'warn' | 'bad' | 'info'
+export type { Tone }
 export function RowTag({ children, tone = 'neutral' }: { children: ReactNode; tone?: Tone }) {
-  const t = tone === 'good' ? 'bg-[var(--success)] text-black' : tone === 'warn' ? 'bg-[var(--occ-mid-bg)] text-black' : tone === 'bad' ? 'bg-[var(--occ-full-bg)] text-black' : tone === 'info' ? 'bg-[var(--info)] text-black' : 'bg-foreground text-background'
-  return <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold leading-4 ${t}`}>{children}</span>
+  return <span className={tagCls(tone)}>{children}</span>
 }
 
 /** Summary of a list as label/value pairs (big dot numbers): 2 columns on phones, one row on wide screens. Replaces run-on sentences. */
+const DUSK_TONE = [
+  'bg-[var(--dusk-green)] text-[var(--dusk-fg)]',
+  'bg-[var(--dusk-coral)] text-[var(--dusk-fg)]',
+  'bg-[var(--dusk-lilac)] text-[var(--dusk-fg)]',
+]
 const STRIP_TONE = [
   'bg-[var(--occ-low-bg)] text-[var(--occ-fg)]',
   'bg-accent text-accent-foreground',
   'bg-tile-paper text-tile-paper-fg',
 ]
 
-export function StatStrip({ items: raw, loading = false, uniform = false }: { items: { label: string; value: ReactNode; loading?: boolean; trend?: number | null }[]; loading?: boolean; uniform?: boolean }) {
+export function StatStrip({ items: raw, loading = false, uniform = false, dusk = false }: { dusk?: boolean; items: { label: string; value: ReactNode; loading?: boolean; trend?: number | null }[]; loading?: boolean; uniform?: boolean }) {
   // Summaries round durations to whole hours ("2 hr 43 min" -> "3 hr"), so they fit at full size next to counts.
   const items = raw.map((it) => ({ ...it, value: roundHours(it.value) }))
   const narrow = items.flatMap((it, i) => (dotEm(it.value) > 3 ? [] : [i]))
   const lastOddNarrow = narrow.length % 2 ? narrow[narrow.length - 1] : -1
   // uniform: every figure at the size of the one that needs the smallest, so the strip reads as one row of numbers.
   // Sized against the strip's width (the strip is the container): a tile's text width is its share of the row minus
-  // padding (p-4 on phones, p-5 on PC), and each value must fit its own tile.
+  // padding (p-4 on phones, p-4 on PC), and each value must fit its own tile.
   const wide = (i: number) => dotEm(items[i].value) > 3 || i === lastOddNarrow
   const cols = Math.min(items.length, 4)
   const em = (i: number) => (dotEm(items[i].value) / 0.98).toFixed(3)
@@ -249,7 +254,7 @@ export function StatStrip({ items: raw, loading = false, uniform = false }: { it
         // A wide value (an amount like "₹12,500") gets a double-width tile on phones, so it stays the size of the counts.
         // An odd narrow tile left over takes the whole row too, so no row has a hole.
         // Loading (the whole strip or one tile): the Overview's tile skeleton, the tile in its colour with one sweep, never a dash.
-        <div key={it.label} aria-busy={loading || it.loading || undefined} className={`${loading || it.loading ? TILE_LOADING : ''} strip-tile ${uniform ? '' : '@container'} flex h-32 min-w-0 flex-col rounded-[var(--radius-lg)] p-4 lg:h-40 lg:p-5 ${dotEm(it.value) > 3 || i === lastOddNarrow ? 'col-span-2 md:col-span-1' : ''} ${STRIP_TONE[Math.min(i, 2)]}`}>
+        <div key={it.label} aria-busy={loading || it.loading || undefined} className={`${loading || it.loading ? TILE_LOADING : ''} strip-tile ${uniform ? '' : '@container'} flex h-32 min-w-0 flex-col rounded-[var(--radius-lg)] p-4 lg:h-40 lg:p-4 ${dotEm(it.value) > 3 || i === lastOddNarrow ? 'col-span-2 md:col-span-1' : ''} ${(dusk ? DUSK_TONE : STRIP_TONE)[Math.min(i, 2)]}`}>
           <dt className={`${TILE_LABEL} justify-between gap-2`}>
             <span className="min-w-0 truncate">{it.label}</span>
             {it.trend != null && <Trend pct={it.trend} />}
@@ -273,7 +278,7 @@ function Trend({ pct }: { pct: number }) {
   const up = pct >= 0
   const Icon = up ? ArrowUpRight : ArrowDownRight
   return (
-    <span className="inline-flex shrink-0 items-center gap-0.5 text-[0.8125rem] font-bold tabular-nums leading-none lg:text-[0.9375rem]" title="Compared with the period before">
+    <span className="inline-flex shrink-0 items-center gap-1 text-[0.8125rem] font-bold tabular-nums leading-none lg:text-[0.9375rem]" title="Compared with the period before">
       <Icon size={16} weight="bold" aria-hidden="true" />
       <span className="sr-only">{up ? 'Up' : 'Down'} </span>{Math.abs(pct)}%
     </span>

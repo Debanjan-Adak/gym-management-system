@@ -1,4 +1,4 @@
-import { AppleLogo, Bell, ChartLineUp, ChatCircle, ChatCircleText, Gauge, IdentificationCard, PersonSimpleRun, SignOut, UserCircle, UsersThree } from '@phosphor-icons/react'
+import { AppleLogo, Bell, ChartLineUp, ChatCircle, ChatCircleText, Gauge, IdentificationCard, Medal, Ranking, PersonSimpleRun, SignOut, UserCircle, UsersThree } from '@phosphor-icons/react'
 import { dangerBtn } from '@/components/shared/Field'
 import { RowLink } from '@/components/shared/RowLink'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -10,6 +10,8 @@ const items = [
   { to: '/member/occupancy', label: 'How busy', Icon: Gauge },
   { to: '/member/trainer', label: 'My trainer', Icon: PersonSimpleRun },
   { to: '/member/progress', label: 'My progress', Icon: ChartLineUp },
+  { to: '/member/records', label: 'Personal records', Icon: Medal },
+  { to: '/member/leaderboard', label: 'Streak leaderboard', Icon: Ranking },
   { to: '/member/nutrition', label: 'Nutrition', Icon: AppleLogo },
   { to: '/member/chat', label: 'Chat', Icon: ChatCircle },
   { to: '/member/community', label: 'Community', Icon: UsersThree },
@@ -21,7 +23,7 @@ export default function MorePage() {
   const { signOut } = useAuth()
   // Yoga only: no trainer or chat; My progress is already a tab.
   const yoga = useYogaOnly()
-  const shown = yoga ? items.filter((i) => !['/member/trainer', '/member/chat', '/member/progress'].includes(i.to)) : items
+  const shown = yoga ? items.filter((i) => !['/member/trainer', '/member/chat', '/member/progress', '/member/leaderboard'].includes(i.to)) : items
   return (
     // PC: a readable column, not rows and fields stretched across the whole screen.
     <>

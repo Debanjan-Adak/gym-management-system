@@ -30,7 +30,7 @@ export function BusyHoursTile({ className = '' }: { className?: string }) {
   const top = step * 3
 
   return (
-    <section data-still className={`${TILE} relative lg:px-6 lg:py-[22px] ${className}`}>
+    <section data-still className={`${TILE} relative lg:px-6 lg:py-6 ${className}`}>
       <Link to="/owner/attendance" aria-label="Busy hours. Open attendance" className="absolute inset-0 z-10 rounded-[var(--radius-lg)]" />
       <div className="flex items-center justify-between gap-3">
         <h2 className={TILE_LABEL}>Busy hours</h2>
@@ -44,7 +44,7 @@ export function BusyHoursTile({ className = '' }: { className?: string }) {
       ) : isError ? (
         <p role="alert" className="mt-4 text-sm">Couldn't load the chart.</p>
       ) : active.length === 0 ? (
-        <p className="my-auto py-10 text-center text-sm">No visits recorded in the last {days} days</p>
+        <p className="my-auto py-12 text-center text-sm">No visits recorded in the last {days} days</p>
       ) : (
         <>
 
@@ -53,13 +53,13 @@ export function BusyHoursTile({ className = '' }: { className?: string }) {
               {[3, 2, 1, 0].map((k) => (
                 <span key={k} aria-hidden="true" className="absolute left-0 w-6 text-right text-[0.75rem] tabular-nums opacity-60" style={{ bottom: `${(k / 3) * 100}%`, transform: 'translateY(50%)' }}>{k * step}</span>
               ))}
-              <div className="flex flex-1 items-stretch gap-[clamp(3px,0.7vw,8px)] pl-1">
+              <div className="flex flex-1 items-stretch gap-[clamp(4px,0.7vw,8px)] pl-1">
                 {rows.map((r, i) => (
                   <span key={r.hour} className="relative flex-1 overflow-hidden rounded-full bg-[color-mix(in_oklab,currentColor_7%,transparent)]">
                     <span className="bar-fill absolute inset-0" style={{ '--d': `${i * 35}ms` } as CSSProperties}>
                       {/* A full-height pill slid down inside its track: the tween is a transform, not a height change. */}
                       <span
-                        className="bar-rise absolute inset-0 rounded-full transition-[transform,background-color] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                        className="bar-rise absolute inset-0 rounded-full transition-[transform,background-color] duration-700 ease-[var(--ease-out)]"
                         style={{ transform: `translateY(${100 - (r.people > 0 ? Math.max(8, (r.people / top) * 100) : 0)}%)`, background: r.hour === busiest.hour ? 'var(--accent)' : 'color-mix(in oklab, currentColor 32%, transparent)', animationDelay: `${i * 30}ms` }}
                       />
                     </span>
@@ -67,7 +67,7 @@ export function BusyHoursTile({ className = '' }: { className?: string }) {
                 ))}
               </div>
             </div>
-            <div aria-hidden="true" className="flex gap-[clamp(3px,0.7vw,8px)] pl-9 pt-2">
+            <div aria-hidden="true" className="flex gap-[clamp(4px,0.7vw,8px)] pl-9 pt-2">
               {rows.map((r) => (
                 <span key={r.hour} className="flex min-w-0 flex-1 justify-center whitespace-nowrap text-[0.75rem] opacity-70">{r.hour % 3 === 0 ? hourLabel(r.hour) : ''}</span>
               ))}

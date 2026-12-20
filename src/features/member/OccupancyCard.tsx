@@ -5,6 +5,7 @@ import { Figure } from '@/components/shared/Figure'
 import { TILE, TILE_LABEL, TILE_NOTE, TileFoot } from '@/components/shared/StatTile'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useGymCapacity, useOccupancy, useTrainersPresent } from './api'
+import { btn } from '@/components/shared/styles'
 
 const timeFmt = new Intl.DateTimeFormat('en-IN', { timeStyle: 'short', timeZone: 'Asia/Kolkata' })
 
@@ -21,7 +22,7 @@ function ReloadButton() {
       title="Reload"
       disabled={fetching}
       onClick={() => OCC_KEYS.forEach((k) => qc.invalidateQueries({ queryKey: [k] }))}
-      className="grid size-12 shrink-0 place-items-center rounded-full border transition-colors duration-200 hover:bg-foreground/10 disabled:cursor-default"
+      className={btn('secondary', 'icon', 'disabled:cursor-default')}
     >
       <ArrowClockwise size={20} weight="bold" aria-hidden="true" className={fetching ? 'animate-spin motion-reduce:animate-none' : ''} />
     </button>
@@ -67,7 +68,7 @@ export function OccupancyTile({ count, capacity }: { count: number; capacity: nu
     <section
       aria-label={`In the gym now: ${count} of ${capacity}, ${level.label}`}
       aria-live="polite"
-      className="tile-hero flex flex-col rounded-[var(--radius-lg)] p-4 text-[var(--occ-fg)] transition-[background-color] duration-300 lg:p-5"
+      className="tile-hero flex flex-col rounded-[var(--radius-lg)] p-4 text-[var(--occ-fg)] transition-[background-color] duration-300 lg:p-4"
       style={{ backgroundColor: levelFill(level.key) }}
     >
       <p className={`${TILE_LABEL} opacity-90`}>In the gym now</p>

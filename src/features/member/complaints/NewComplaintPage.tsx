@@ -17,7 +17,7 @@ const schema = z.object({
 })
 type Values = z.infer<typeof schema>
 
-const inputClass = 'rounded-full border border-[var(--border-strong)] bg-background px-5 text-base text-foreground'
+const inputClass = 'rounded-full border border-[var(--border-strong)] bg-background px-4 text-base text-foreground'
 
 export default function NewComplaintPage() {
   const navigate = useNavigate()
@@ -50,7 +50,7 @@ export default function NewComplaintPage() {
             rows={6}
             maxLength={2000}
             aria-invalid={!!formState.errors.description}
-            className={`py-3 ${inputClass}`}
+            className={`py-3 ${inputClass} rounded-[var(--radius-lg)]`}
             {...register('description')}
           />
           {formState.errors.description && <p role="alert" className="text-sm text-[var(--danger)]">{formState.errors.description.message}</p>}

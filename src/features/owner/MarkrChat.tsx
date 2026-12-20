@@ -7,6 +7,7 @@ import { shareOrDownload } from '@/lib/share'
 import { supabase } from '@/lib/supabase/client'
 import { useGuide } from '@/features/member/guide/store'
 import { asksHow, isHowQuestion, matchTask, OWNER_TASKS, type GuideTask } from '@/features/member/guide/tasks'
+import { btn } from '@/components/shared/styles'
 
 // markr. Intelligence for the owner: a floating button on every owner page opens a chat about the gym's own figures.
 // The markr-ai Edge Function reads the figures for the chosen period and streams the answer back. Not saved (for now):
@@ -265,23 +266,23 @@ export function MarkrChat() {
       {error && (
         <p role="alert" className="flex items-center gap-2 text-sm text-[var(--danger)]">
           <span className="min-w-0 flex-1">{error}</span>
-          {lastQuestion.current && <button type="button" onClick={() => void ask(lastQuestion.current!)} className="min-h-11 shrink-0 rounded-full border px-3 font-semibold text-foreground hover:bg-foreground/10">Try again</button>}
+          {lastQuestion.current && <button type="button" onClick={() => void ask(lastQuestion.current!)} className={btn('secondary', 'sm', 'shrink-0 text-foreground')}>Try again</button>}
         </p>
       )}
       {noMatch && status === 'done' && (
         <div className="flex max-h-52 flex-wrap gap-2 overflow-y-auto">
           {OWNER_TASKS.map((t) => (
-            <button key={t.id} type="button" onClick={() => showTask(t, t.label)} className="min-h-11 rounded-full border border-accent px-3.5 text-sm font-medium hover:bg-foreground/10">{t.label}</button>
+            <button key={t.id} type="button" onClick={() => showTask(t, t.label)} className={btn('secondary', 'sm', 'border-accent')}>{t.label}</button>
           ))}
         </div>
       )}
       {status === 'idle' && (
         <div className="flex flex-wrap gap-2">
           {OWNER_TASKS.slice(0, 5).map((t) => (
-            <button key={t.id} type="button" onClick={() => showTask(t, t.label)} className="min-h-11 rounded-full border border-accent px-3.5 text-sm font-medium hover:bg-foreground/10">{t.label}</button>
+            <button key={t.id} type="button" onClick={() => showTask(t, t.label)} className={btn('secondary', 'sm', 'border-accent')}>{t.label}</button>
           ))}
           {SUGGESTIONS.map((q) => (
-            <button key={q} type="button" onClick={() => void ask(q)} className="min-h-11 rounded-full bg-[var(--surface-2)] px-3.5 text-sm hover:bg-foreground/10">{q}</button>
+            <button key={q} type="button" onClick={() => void ask(q)} className={btn('quiet', 'sm', 'bg-[var(--surface-2)]')}>{q}</button>
           ))}
         </div>
       )}
@@ -294,7 +295,7 @@ export function MarkrChat() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Open markr. Intelligence"
-        className={`fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom)+0.75rem)] right-4 z-40 grid size-14 place-items-center rounded-full bg-accent text-accent-foreground shadow-lg shadow-black/40 transition-transform duration-200 hover:scale-105 active:scale-95 lg:bottom-6 lg:right-6 ${open ? 'pointer-events-none opacity-0' : ''}`}
+        className={`fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom)+0.75rem)] right-4 z-40 grid size-14 place-items-center rounded-full bg-accent text-accent-foreground shadow-lg shadow-black/40 transition-transform duration-[var(--dur-fast)] hover:scale-105 active:scale-95 lg:bottom-6 lg:right-6 ${open ? 'pointer-events-none opacity-0' : ''}`}
       >
         <Sparkle size={26} weight="fill" aria-hidden="true" />
       </button>
@@ -315,16 +316,16 @@ export function MarkrChat() {
               <Sparkle size={20} weight="fill" className="text-accent" aria-hidden="true" />
               <h2 className="min-w-0 flex-1 truncate text-lg font-black">markr. Intelligence</h2>
               {status === 'done' && (answer.trim() || tables.length > 0) && (
-                <button type="button" onClick={() => void sharePdf()} disabled={pdfBusy} aria-label="Share as PDF" className="grid size-11 place-items-center rounded-full hover:bg-foreground/10 disabled:opacity-50">
+                <button type="button" onClick={() => void sharePdf()} disabled={pdfBusy} aria-label="Share as PDF" className={btn('quiet', 'icon')}>
                   <FilePdf size={20} aria-hidden="true" />
                 </button>
               )}
               {status !== 'idle' && (
-                <button type="button" onClick={reset} aria-label="New chat" className="grid size-11 place-items-center rounded-full hover:bg-foreground/10">
+                <button type="button" onClick={reset} aria-label="New chat" className={btn('quiet', 'icon')}>
                   <ArrowCounterClockwise size={20} aria-hidden="true" />
                 </button>
               )}
-              <button ref={closeBtn} type="button" onClick={() => setOpen(false)} aria-label="Close" className="grid size-11 place-items-center rounded-full hover:bg-foreground/10">
+              <button ref={closeBtn} type="button" onClick={() => setOpen(false)} aria-label="Close" className={btn('quiet', 'icon')}>
                 <X size={20} weight="bold" aria-hidden="true" />
               </button>
             </header>

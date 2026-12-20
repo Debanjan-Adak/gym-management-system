@@ -42,7 +42,7 @@ export default function InvoicePrintPage() {
         </button>
       </div>
 
-      <article className="bill-sheet mx-auto flex max-w-3xl flex-col gap-5 rounded-[var(--radius-lg)] border bg-[var(--tile-paper)] p-5 text-[var(--tile-paper-fg)] lg:p-8">
+      <article className="bill-sheet mx-auto flex max-w-3xl flex-col gap-6 rounded-[var(--radius-lg)] border bg-[var(--tile-paper)] p-4 text-[var(--tile-paper-fg)] lg:p-8">
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="text-2xl font-black">{s.business_name || 'Bill'}</p>

@@ -74,7 +74,7 @@ export function DuesReport() {
         <Loading q={dues}>
           {() => (
             <>
-              {owed > 0 && <StatStrip items={[{ label: 'Left to collect', value: formatINR(owed) }]} />}
+              {owed > 0 && <StatStrip dusk items={[{ label: 'Left to collect', value: formatINR(owed) }]} />}
               <ReportTable
                 title={tab === 'PLAN' ? 'Unpaid membership bills' : 'Unpaid personal training bills'}
                 columns={dueColumns}

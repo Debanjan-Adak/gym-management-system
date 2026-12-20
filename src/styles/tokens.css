@@ -27,6 +27,9 @@
   --tile-paper-fg: #0a0a0a;
   --tile-sand: #ffd9a8;
   --tile-sand-fg: #0a0a0a;
+  --tile-lime: #bff03c; /* the reference's lime, softened; text on it is --tile-lime-fg (14:1) */
+  --tile-lime-fg: #0a0a0a;
+  --tile-cyan: #8fdbe0; /* money tiles (net revenue); ink text 13:1 */
 
   /* Status */
   --success: #8bd5a6;
@@ -46,6 +49,8 @@
   --occ-low-bg: #8bd5a6;
   --occ-mid-bg: #ffd166;
   --occ-high-bg: #ff8a3d;
+  --nav-active: #ee7f58; /* the selected tab's icon */
+  --tile-coral: #ee7f58; /* the softer orange for tiles outside the owner dashboard, sampled from design/references/ui-references/3bff38a5c8b68d71307b91aec9d37447.jpg; buttons keep --accent */
   --occ-full-bg: #ff3b5c;
   --occ-fg: #0a0a0a;
   /* More menu group colours (icon chips, black icon on top), same in both themes. Each matches the tile colour of the
@@ -53,6 +58,28 @@
   --group-people: #ecece6;
   --group-money: var(--occ-low-bg);
   --group-equipment: var(--occ-mid-bg);
+  --tile-blue: #9ec5ff; /* tiles: coming today, messages */
+  --tile-lilac: #cdbdf7; /* tiles: birthdays */
+  /* Dusk tiles (Reports and Payments): the palette's hues, muted for a dark page, as in design/references/ui-references. White text, all above 4.5:1. */
+  --dusk-coral: #8f4429;
+  --dusk-lilac: #6c6396;
+  --dusk-olive: #7d7a2e;
+  --dusk-steel: #4f6783;
+  --dusk-green: #3f7260;
+  --dusk-fg: #ffffff;
+  /* TILE PALETTE (soft fills, same in both themes except paper; text on every one is #0a0a0a and passes 4.5:1):
+       paper  --tile-paper   neutral / people        sand   --tile-sand      warm, quiet
+       coral  --occ-high-bg  gym, high occupancy     yellow --occ-mid-bg     equipment, waiting
+       green  --occ-low-bg   money, healthy          blue   --tile-blue      messages, coming today
+       lilac  --tile-lilac   birthdays, extras       lime   --tile-lime      progress, streaks
+     The loud --accent is NOT a tile fill: it is the one main-action button fill (primary button), nothing else. */
+  /* STATUS TAGS: loud solid pills with white text, identical in both themes (white on each passes 4.5:1). */
+  --status-good: #1f7a43; /* Paid, Active, In */
+  --status-warn: #b45309; /* Due, Waiting, Expiring */
+  --status-bad: #dc2626; /* Void, Overdue, Expired, Failed */
+  --status-info: #2748b8; /* Frozen, Scheduled */
+  --status-neutral: #4b5563; /* anything else */
+  --status-fg: #ffffff;
   --group-messages: #9ec5ff; /* light blue: the one group colour not already a level fill */
   --group-gym: var(--occ-high-bg);
   /* markr. wordmark colour: the orange of public/icons/markr/image.png, brightened to stand out on black. */
@@ -79,8 +106,17 @@
   --radius-pill: 9999px;
 
   /* Layout */
-  --gutter: 16px;
-  --tile-gap: 8px;
+  /* Spacing scale: the only sizes allowed. Tailwind units: 1=xs 2=sm 3=md 4=lg 6=xl 8=2xl 12=3xl 16=4xl. Checked by npm run check:spacing */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+  --space-2xl: 32px;
+  --space-3xl: 48px;
+  --space-4xl: 64px;
+  --gutter: var(--space-lg);
+  --tile-gap: var(--space-sm);
   --tile-h: 10.5rem; /* every dashboard tile is at least this tall, so a row of tiles always matches */
   --tile-h-wide: 14rem;
   --tap: 48px; /* minimum touch target */
@@ -88,9 +124,15 @@
   /* Loading placeholders: the band of light that sweeps across them */
   --skeleton-glint: rgb(255 255 255 / 0.06);
 
-  /* Motion (transform/opacity only) */
-  --dur: 160ms;
-  --ease: cubic-bezier(0.2, 0, 0, 1);
+  /* Motion (transform/opacity/colour only; all off under prefers-reduced-motion except spinners and progress) */
+  --dur-press: 150ms; /* press, hover colour */
+  --dur-fast: 200ms; /* menus, tooltips, toasts, small fades */
+  --dur-sheet: 260ms; /* sheets and dialogs */
+  --dur-page: 350ms; /* big surfaces, tiles */
+  --ease-out: cubic-bezier(0.32, 0.72, 0, 1); /* things entering or answering input */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); /* things moving on screen */
+  --dur: var(--dur-press);
+  --ease: var(--ease-out);
 
   /* Charts (validated for colour-blind separation against the surface) */
   --chart-collected: #3987e5;
@@ -110,6 +152,7 @@
   color-scheme: light;
   --skeleton-glint: rgb(255 255 255 / 0.6);
   --bg: #f4f4ef;
+  --nav-active: #c2410c; /* 5.2:1 on the light page */
   --markr: #d98200; /* the bright orange is too pale on light paper */
   --surface: #ffffff;
   --surface-2: #ecece6;
@@ -120,6 +163,12 @@
   --text-faint: #5c5c5c;
   --accent: #d9381c;
   --accent-fg: #ffffff;
+  --dusk-coral: #ee7f58;
+  --dusk-lilac: #cdbdf7;
+  --dusk-olive: #bff03c;
+  --dusk-steel: #9ec5ff;
+  --dusk-green: #8fdbe0;
+  --dusk-fg: #0a0a0a;
   --tile-paper: #0a0a0a;
   --tile-paper-fg: #ffffff;
   --success: #1f7a43;

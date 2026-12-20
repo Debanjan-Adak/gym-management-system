@@ -15,6 +15,7 @@ import { ContactButtons } from './comms/ContactButtons'
 import { WelcomeCardButton } from './WelcomeCard'
 import { actionError, useMemberPayments } from './staff-api'
 import { Spinner } from '@/components/ui/spinner'
+import { btn } from '@/components/shared/styles'
 
 type Details = { fullName: string | null; phone: string | null; dob: string | null; avatarPath: string | null }
 
@@ -75,7 +76,7 @@ function DetailsForm({ memberId, details, onDone, inSheet = false }: { memberId:
       {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
       <div className={buttonRow}>
         <button type="submit" disabled={busy} className={primaryBtn}>{busy ? <><Spinner />Saving…</> : 'Save'}</button>
-        <button type="button" onClick={onDone} className="h-12 rounded-full border px-6 text-base font-medium">Cancel</button>
+        <button type="button" onClick={onDone} className={btn('secondary', 'lg')}>Cancel</button>
       </div>
     </form>
   )
@@ -90,7 +91,7 @@ export function MemberDetailsPanel({ memberId, details }: { memberId: string; de
   const card = useGenderAddress(memberId).data
   const [editing, setEditing] = useState(false)
   return (
-    <section aria-label="Member details" className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+    <section aria-label="Member details" className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4">
       <div className="flex flex-wrap items-center gap-4">
         <MemberPhoto path={details.avatarPath} />
         <dl className="grid min-w-0 flex-1 basis-44 grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm [&_dd]:[overflow-wrap:anywhere]">
@@ -108,7 +109,7 @@ export function MemberDetailsPanel({ memberId, details }: { memberId: string; de
       </div>
       {!editing ? (
         <div className="mt-4 flex flex-wrap gap-2">
-          <button type="button" onClick={() => setEditing(true)} className="h-12 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10">Edit details</button>
+          <button type="button" onClick={() => setEditing(true)} className={btn('secondary', 'lg')}>Edit details</button>
           <WelcomeCardButton memberId={memberId} />
         </div>
       ) : (
@@ -142,13 +143,13 @@ export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: Re
         <span className="rounded-full p-1 ring-2 ring-[var(--success)]">
           <MemberPhoto path={member.avatar_path} size="size-24 lg:size-28" />
         </span>
-        <h1 className="mt-3 max-w-full break-words px-10 text-2xl font-black leading-tight lg:text-4xl">{member.full_name ?? member.email ?? 'Member'}</h1>
+        <h1 className="mt-3 max-w-full break-words px-12 text-2xl font-black leading-tight lg:text-4xl">{member.full_name ?? member.email ?? 'Member'}</h1>
         {member.full_name && member.email && <p className="mt-1 max-w-full text-sm text-muted-foreground [overflow-wrap:anywhere]">{member.email}</p>}
         <p className="mt-3 flex flex-wrap items-center justify-center gap-2">
           <RowTag tone={member.sub_status === 'FROZEN' ? 'info' : member.member_class === 'ACTIVE' ? 'good' : member.member_class === 'EXPIRED' || member.member_class === 'BLOCKED' ? 'bad' : 'neutral'}>{classLabel(member)}</RowTag>
         </p>
       </div>
-      <dl className="mt-5 grid w-full grid-cols-2 gap-x-4 gap-y-3 rounded-[var(--radius-lg)] border bg-card p-4 text-left text-sm sm:grid-cols-3 lg:grid-cols-6 lg:p-5">
+      <dl className="mt-6 grid w-full grid-cols-2 gap-x-4 gap-y-3 rounded-[var(--radius-lg)] border bg-card p-4 text-left text-sm sm:grid-cols-3 lg:grid-cols-6 lg:p-4">
         {facts.map((f) => (
           <div key={f.k} className="min-w-0">
             <dt className="text-muted-foreground">{f.k}</dt>
@@ -159,7 +160,7 @@ export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: Re
       <div className="mt-4 flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-center">
         {/* No number: the Phone fact above already says so, so no second notice here. */}
         {member.phone && <ContactButtons phone={member.phone} />}
-        <button type="button" onClick={() => setEditing(true)} aria-haspopup="dialog" className="inline-flex h-12 items-center justify-center gap-2 rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10">
+        <button type="button" onClick={() => setEditing(true)} aria-haspopup="dialog" className={btn('secondary', 'lg')}>
           <PencilSimple size={18} weight="bold" aria-hidden="true" />
           Edit details
         </button>

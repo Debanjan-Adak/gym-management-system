@@ -9,6 +9,7 @@ import { formatDate } from '@/lib/format'
 import { CATEGORY_LABEL, STATUS_LABEL, useAddComment, useComplaint, useComplaintComments } from './api'
 import { MemberActionTaken } from '@/features/owner/ComplaintAction'
 import { Spinner } from '@/components/ui/spinner'
+import { RowTag } from '@/components/shared/ListCard'
 
 const schema = z.object({ comment: z.string().trim().min(1, 'Write a message').max(1000, 'Keep it under 1000 characters') })
 type Values = z.infer<typeof schema>
@@ -39,7 +40,7 @@ export default function ComplaintDetailPage() {
     <>
       <div className="flex items-start justify-between gap-3">
         <h1 className="min-w-0 break-words text-4xl font-black">{c.title}</h1>
-        <span className="mt-2 shrink-0 rounded-full bg-secondary px-3 py-1 text-xs font-medium">{STATUS_LABEL[c.status]}</span>
+        <span className="mt-2 shrink-0"><RowTag tone={c.status === 'RESOLVED' ? 'good' : c.status === 'REJECTED' ? 'warn' : 'neutral'}>{STATUS_LABEL[c.status]}</RowTag></span>
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
         {CATEGORY_LABEL[c.category]} · {formatDate(c.created_at)}
@@ -79,12 +80,12 @@ export default function ComplaintDetailPage() {
           rows={3}
           maxLength={1000}
           aria-invalid={!!formState.errors.comment}
-          className="rounded-full border border-[var(--border-strong)] bg-background px-5 py-3 text-base"
+          className="rounded-[var(--radius-lg)] border border-[var(--border-strong)] bg-background px-4 py-3 text-base"
           {...register('comment')}
         />
         {formState.errors.comment && <p role="alert" className="text-sm text-[var(--danger)]">{formState.errors.comment.message}</p>}
         {add.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't send. Try again.</p>}
-        <button type="submit" disabled={add.isPending} className={primaryBtn}>{add.isPending ? <><Spinner />Sending…</> : 'Send'}</button>
+        <button type="submit" disabled={add.isPending} className={primaryBtn}>{add.isPending ? <><Spinner />Sending…</> : 'Send message'}</button>
       </form>
     </>
   )

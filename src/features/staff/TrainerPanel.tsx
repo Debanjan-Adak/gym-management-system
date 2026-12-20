@@ -9,8 +9,9 @@ import { formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
 import { supabase } from '@/lib/supabase/client'
 import { actionError } from './staff-api'
-import { buttonRow } from '@/components/shared/Field'
+import { buttonRow, Field } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
+import { btn } from '@/components/shared/styles'
 
 // Which trainer a member trains with. The front desk and the owner assign and end trainers here.
 
@@ -46,7 +47,7 @@ function useRefresh() {
   return () => Promise.all([qc.invalidateQueries({ queryKey: ['staff'] }), qc.invalidateQueries({ queryKey: ['owner'] })])
 }
 
-const field = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-5 text-base transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:bg-foreground/5 focus:border-foreground'
+const field = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base transition-[border-color,background-color] duration-[var(--dur-fast)] ease-[var(--ease-in-out)] hover:bg-foreground/5 focus:border-foreground'
 
 export function TrainerPanel({ memberId }: { memberId: string }) {
   const trainers = useStaffTrainers()
@@ -81,7 +82,7 @@ export function TrainerPanel({ memberId }: { memberId: string }) {
       {assigning && (
         <OpensHere title="Assign a trainer" onClose={() => setAssigning(false)}>
           <form
-            className="flex flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5"
+            className="flex flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-4"
             onSubmit={(e) => {
               e.preventDefault()
               if (trainerId && feeOk) assign.mutate({ trainerId, fee: feeN }, { onSuccess: () => { setTrainerId(''); setFee(''); setAssigning(false) } })
@@ -91,20 +92,23 @@ export function TrainerPanel({ memberId }: { memberId: string }) {
               <p className="text-sm text-muted-foreground">There are no trainer accounts yet.</p>
             ) : (
               <>
-                <Select aria-label="Trainer" value={trainerId} onChange={(e) => setTrainerId(e.target.value)} className={field}>
-                  <option value="">{free.length === 0 ? 'Every trainer is already assigned' : 'Choose a trainer'}</option>
-                  {free.map((t) => (
-                    <option key={t.user_id} value={t.user_id}>{t.display_name} · {t.active_clients} {t.active_clients === 1 ? 'client' : 'clients'}</option>
-                  ))}
-                </Select>
-                <input aria-label="Monthly personal-training fee in rupees" placeholder="Monthly fee (INR, optional)" inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} className={field} />
+                <label className="flex flex-col gap-2 text-sm">
+                  Trainer
+                  <Select value={trainerId} onChange={(e) => setTrainerId(e.target.value)} className={field}>
+                    <option value="">{free.length === 0 ? 'Every trainer is already assigned' : 'Choose a trainer'}</option>
+                    {free.map((t) => (
+                      <option key={t.user_id} value={t.user_id}>{t.display_name} · {t.active_clients} {t.active_clients === 1 ? 'client' : 'clients'}</option>
+                    ))}
+                  </Select>
+                </label>
+                <Field label="Monthly fee in rupees (optional)" inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} />
                 {!feeOk && <p role="alert" className="text-sm text-[var(--danger)]">Enter a fee of zero or more.</p>}
                 {assign.isError && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(assign.error, "Couldn't assign the trainer. Try again.")}</p>}
                 <div className={buttonRow}>
-                  <button type="submit" disabled={!trainerId || !feeOk || assign.isPending} className="h-12 rounded-full bg-accent px-6 text-base font-semibold text-accent-foreground disabled:opacity-50">
+                  <button type="submit" disabled={!trainerId || !feeOk || assign.isPending} className={btn('primary', 'lg')}>
                     {assign.isPending ? <><Spinner />Assigning…</> : 'Assign trainer'}
                   </button>
-                  <button type="button" onClick={() => setAssigning(false)} className="h-12 rounded-full border px-6 text-base font-medium hover:bg-foreground/10">Cancel</button>
+                  <button type="button" onClick={() => setAssigning(false)} className={btn('secondary', 'lg')}>Cancel</button>
                 </div>
               </>
             )}

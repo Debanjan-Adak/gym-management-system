@@ -2,7 +2,7 @@ import { Phone, WhatsappLogo } from '@phosphor-icons/react'
 import { normalizeIndianPhone } from '@/lib/contact'
 import { toast } from '@/lib/toast'
 
-const round = 'grid size-11 shrink-0 max-[359px]:size-10 place-items-center rounded-full bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.12)] transition-transform duration-200 active:scale-95 motion-reduce:active:scale-100 lg:size-12'
+const round = 'grid size-11 shrink-0 max-[359px]:size-10 place-items-center rounded-full bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.12)] transition-transform duration-[var(--dur-press)] active:scale-[0.97] motion-reduce:active:scale-100 lg:size-12'
 
 /** The number as dialable digits: Indian numbers are tidied to +91…, any other number is kept as typed (digits and a leading +). */
 function dialable(phone: string | null | undefined): string | null {

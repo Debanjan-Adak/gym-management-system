@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useSetVote, useTodayVote } from './api'
 import { Spinner } from '@/components/ui/spinner'
+import { btn } from '@/components/shared/styles'
 
 const hhmmFmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' })
 
@@ -131,7 +132,7 @@ function ArrivalSheet({ open, onClose, saved, voteId }: { open: boolean; onClose
           <span aria-hidden="true" className="mx-auto mb-2 block h-1 w-10 rounded-full bg-foreground/25 lg:hidden" />
           <div className="flex items-center justify-between gap-3">
             <h2 id="arrival-title" className="font-heading text-2xl font-black">{saved ? 'Change your time' : 'When are you coming?'}</h2>
-            <button ref={closeBtn} type="button" aria-label="Close" onClick={onClose} className="-mr-2 grid size-12 shrink-0 place-items-center rounded-full hover:bg-foreground/10">
+            <button ref={closeBtn} type="button" aria-label="Close" onClick={onClose} className={btn('quiet', 'icon', '-mr-2')}>
               <X size={22} weight="bold" aria-hidden="true" />
             </button>
           </div>
@@ -154,7 +155,7 @@ function ArrivalSheet({ open, onClose, saved, voteId }: { open: boolean; onClose
                   type="button"
                   disabled={setVote.isPending || unchanged}
                   onClick={() => save('PLANNED', hhmm)}
-                  className="h-12 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground transition-opacity duration-200 disabled:opacity-50"
+                  className={btn('primary', 'lg')}
                 >
                   {setVote.isPending ? <><Spinner />Saving…</> : unchanged ? 'Turn the wheel to change' : `I’m coming at ${shown.clock} ${shown.meridiem}`}
                 </button>
@@ -163,7 +164,7 @@ function ArrivalSheet({ open, onClose, saved, voteId }: { open: boolean; onClose
                     type="button"
                     disabled={setVote.isPending}
                     onClick={() => save('CANCELLED', saved)}
-                    className="h-12 rounded-full border px-4 text-sm font-semibold transition-colors duration-200 hover:bg-foreground/10"
+                    className={btn('secondary', 'lg')}
                   >
                     I’m not coming
                   </button>
@@ -204,7 +205,7 @@ export function ArrivalVoteCard() {
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-label={shown ? `You’re coming at ${shown.clock} ${shown.meridiem}. Change` : 'Are you coming today? Pick a time'}
-        className="tile-hero flex w-full flex-col rounded-[var(--radius-lg)] bg-accent p-4 text-left text-accent-foreground transition-[transform,filter] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:brightness-110 active:scale-[0.98] lg:p-5"
+        className="tile-hero flex w-full flex-col rounded-[var(--radius-lg)] bg-[var(--tile-coral)] p-4 text-left text-[var(--occ-fg)] transition-[transform,filter] duration-[var(--dur-page)] ease-[var(--ease-out)] hover:brightness-110 active:scale-[0.98] lg:p-4"
       >
         {/* One anatomy: label, then hours over minutes at the size of the gym count, then the footer.
             No time picked yet: three dots in the middle of the tile instead. */}

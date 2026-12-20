@@ -23,6 +23,7 @@ import { useAllInvoices, type BillWithLines } from './billing-api'
 import { BillForm, type BillMode } from './InvoicesPanel'
 import { newBillPath } from './NewBillFlow'
 import { classLabel, useMemberDirectory, type DirectoryRow } from './members-api'
+import { btn } from '@/components/shared/styles'
 
 type Status = 'all' | 'DUE' | 'PAID' | 'VOID'
 const STATUS_LABEL: Record<string, string> = { DUE: 'Due', PAID: 'Paid', VOID: 'Void' }
@@ -45,7 +46,7 @@ const stateText = (b: BillWithLines) => (b.status === 'DUE' && Number(b.amount_p
 const dotOf = (b: BillWithLines) => (b.status === 'PAID' ? 'bg-[var(--success)]' : b.status === 'DUE' ? 'bg-[var(--warning,#f5b400)]' : 'bg-muted-foreground')
 
 const col = createColumnHelper<Row>()
-const round = 'grid size-10 shrink-0 place-items-center rounded-full bg-white text-black shadow-[0_0_0_1px_rgba(0,0,0,0.12)] transition-[transform,background-color] duration-200 hover:bg-[#e7e7e7] active:scale-95 motion-reduce:active:scale-100'
+const round = 'grid size-11 shrink-0 place-items-center rounded-full bg-white text-black shadow-[0_0_0_1px_rgba(0,0,0,0.12)] transition-[transform,background-color] duration-[var(--dur-fast)] hover:bg-[#e7e7e7] active:scale-95 motion-reduce:active:scale-100'
 
 /** Download, WhatsApp and Send for one bill. WhatsApp and Send open the phone's share sheet where there is one. */
 function BillActions({ b }: { b: Row }) {
@@ -103,7 +104,7 @@ function BillWindow({ b, owner, base, onClose }: { b: Row; owner: boolean; base:
       <button type="button" onClick={() => void shareBill(b, b.email)} className={pill}><PaperPlaneTilt size={20} aria-hidden="true" />Send</button>
       <button type="button" onClick={() => navigate(`${base}/invoices/${b.id}/print`)} className={pill}><Printer size={20} aria-hidden="true" />Print</button>
       {b.status === 'DUE' && (
-        <button type="button" aria-pressed={mode === 'pay'} onClick={() => setMode(mode === 'pay' ? null : 'pay')} className="col-span-2 inline-flex h-11 items-center justify-center gap-2 rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground sm:order-last">
+        <button type="button" aria-pressed={mode === 'pay'} onClick={() => setMode(mode === 'pay' ? null : 'pay')} className={btn('primary', 'sm', 'col-span-2 sm:order-last')}>
           <CurrencyInr size={20} aria-hidden="true" />Record payment
         </button>
       )}

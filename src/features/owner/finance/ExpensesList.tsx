@@ -14,10 +14,11 @@ import { useAddExpense, useDeleteExpense, useExpenseList, useUpdateExpense, type
 import { buttonRow } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
 import { DateInput } from '@/components/shared/DateInput'
+import { btn } from '@/components/shared/styles'
 
 const PRESETS = ['Electricity', 'AC service', 'Fan', 'Cleaning', 'Software', 'Rent', 'Salary'] as const
 const SOURCE_LABEL = { EXPENSE: 'Expense', EQUIPMENT_COST: 'Equipment', REPAIR: 'Repair' } as const
-const field = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-5 text-base text-foreground'
+const field = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base text-foreground'
 const chip = (on: boolean) =>
   `h-10 rounded-full border px-4 text-sm font-medium ${on ? 'border-foreground bg-foreground text-background' : 'border-[var(--border-strong)] hover:bg-foreground/10'}`
 
@@ -73,10 +74,10 @@ function ExpenseForm({ initial, submitLabel, pending, onSubmit, onCancel }: {
         <input className={field} value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
       </label>
       <div className={buttonRow}>
-        <button type="submit" disabled={!valid || pending} className="h-12 rounded-full bg-accent px-6 text-sm font-semibold text-accent-foreground disabled:opacity-50">
+        <button type="submit" disabled={!valid || pending} className={btn('primary', 'lg')}>
           {pending ? <><Spinner />Saving…</> : submitLabel}
         </button>
-        <button type="button" onClick={onCancel} className="h-12 rounded-full border px-6 text-sm font-medium hover:bg-foreground/10">
+        <button type="button" onClick={onCancel} className={btn('secondary', 'lg')}>
           Cancel
         </button>
       </div>
@@ -95,7 +96,7 @@ function Row({ e }: { e: ExpenseRow }) {
       <li>
         <ExpenseForm
           initial={{ category: e.category, amount: e.amount, date: e.incurred_on, note: e.note ?? '' }}
-          submitLabel="Save"
+          submitLabel="Save expense"
           pending={update.isPending}
           onCancel={() => setEditing(false)}
           onSubmit={(v) => update.mutate({ id: e.id, ...v }, { onSuccess: () => setEditing(false), onError: failed })}
@@ -149,7 +150,7 @@ export function ExpensesList({ range, label }: { range: Range; label: string }) 
         <OpensHere title="Add expense" onClose={() => setAdding(false)}><div className="mb-3 rounded-[var(--radius-lg)] border bg-card px-4 lg:px-6">
           <ExpenseForm
             initial={{ category: '', amount: 0, date: range.to < today ? range.to : today, note: '' }}
-            submitLabel="Add"
+            submitLabel="Add expense"
             pending={add.isPending}
             onCancel={() => setAdding(false)}
             onSubmit={(v) => add.mutate(v, { onSuccess: () => setAdding(false), onError: failed })}

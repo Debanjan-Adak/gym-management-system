@@ -1,5 +1,4 @@
-import { Bell,
-  ChatCircleText, ChatText, CurrencyInr, DotsThreeCircle, Fingerprint, House, PersonSimpleRun, QrCode, Gear, Lock, Storefront, CalendarX, Ticket, UsersThree, Wrench, Megaphone } from '@phosphor-icons/react'
+import { Bell, CalendarX, ChartBar, ChatCircleText, ChatText, ClockCountdown, CurrencyInr, DotsThreeCircle, Fingerprint, Gear, House, Lock, Megaphone, PersonSimpleRun, QrCode, Receipt, Storefront, Ticket, UsersThree, Wrench } from '@phosphor-icons/react'
 import { Outlet, useLocation } from 'react-router'
 import { BackButton } from '@/components/shared/BackButton'
 import { BottomTabs, type Tab } from '@/components/shared/BottomTabs'
@@ -15,35 +14,34 @@ import { MarkrChat } from './MarkrChat'
 import { GuideOverlay } from '@/features/member/guide/GuideOverlay'
 import { pageSummary } from './pageSummary'
 
-// Phones: bottom bar. A place has the same name here, on the PC rail and on More.
+// Phones: four tabs; everything else is under More, in the same groups the PC rail menu uses.
 const tabs: Tab[] = [
   { to: '/owner/dashboard', label: 'Overview', Icon: House },
   { to: '/owner/members', label: 'Members', Icon: UsersThree },
   { to: '/owner/payments', label: 'Billing', Icon: CurrencyInr },
-  { to: '/owner/complaints', label: 'Complaints', Icon: ChatCircleText },
   { to: '/owner/more', label: 'More', Icon: DotsThreeCircle },
 ]
 
-// PC: the main areas in a left rail, the rest behind "More". One entry per place: pages that are parts of one job
+// PC: the same three areas in a left rail, the rest behind "More". One entry per place: pages that are parts of one job
 // (Invite and To review, Payments and Dues, ...) share a place and link each other with SectionTabs.
-const railItems: NavItem[] = [
-  { to: '/owner/dashboard', label: 'Overview', Icon: House },
-  { to: '/owner/members', label: 'Members', Icon: UsersThree },
-  { to: '/owner/payments', label: 'Billing', Icon: CurrencyInr },
-  { to: '/owner/complaints', label: 'Complaints', Icon: ChatCircleText },
-  { to: '/owner/attendance', label: 'Attendance', Icon: Fingerprint },
-  { to: '/owner/invitations', label: 'Sign-ups', Icon: QrCode },
-  { to: '/owner/plans', label: 'Plans', Icon: Ticket },
-]
-// Same groups and order as the phone More page; notifications live on the bell, not here.
+const railItems: NavItem[] = tabs.slice(0, 3)
+// Same groups and order as the phone More page (People, Billing, Talk, Gym); notifications live on the bell, not here.
+// Complaints sits in Talk: it is a conversation with members, next to Messages and Community.
 const railMore: NavItem[] = [
+  { to: '/owner/invitations', label: 'Sign-ups', Icon: QrCode, tone: '--group-people' },
   { to: '/owner/team', label: 'Team and pay', Icon: PersonSimpleRun, tone: '--group-people' },
-  { to: '/owner/equipment', label: 'Equipment', Icon: Wrench, tone: '--group-equipment' },
+  { to: '/owner/attendance', label: 'Attendance', Icon: Fingerprint, tone: '--group-people' },
+  { to: '/owner/bills', label: 'Bills', Icon: Receipt, tone: '--group-money' },
+  { to: '/owner/dues', label: 'Dues', Icon: ClockCountdown, tone: '--group-money' },
+  { to: '/owner/reports', label: 'Reports', Icon: ChartBar, tone: '--group-money' },
+  { to: '/owner/plans', label: 'Plans', Icon: Ticket, tone: '--group-money' },
+  { to: '/owner/complaints', label: 'Complaints', Icon: ChatCircleText, tone: '--group-messages' },
   { to: '/owner/messages', label: 'Messages', Icon: ChatText, tone: '--group-messages' },
   { to: '/owner/community', label: 'Community', Icon: Megaphone, tone: '--group-messages' },
   { to: '/owner/settings', label: 'Gym settings', Icon: Gear, tone: '--group-gym' },
   { to: '/owner/public-profile', label: 'Public profile', Icon: Storefront, tone: '--group-gym' },
   { to: '/owner/closures', label: 'Holidays and closed days', Icon: CalendarX, tone: '--group-gym' },
+  { to: '/owner/equipment', label: 'Equipment', Icon: Wrench, tone: '--group-equipment' },
   { to: '/owner/account', label: 'Account and password', Icon: Lock, tone: '--group-gym' },
 ]
 
@@ -68,9 +66,9 @@ const alsoOf = (to: string) => OWNER_SECTIONS.find((s) => s.items.some((i) => i.
 const withAlso = <T extends { to: string }>(list: T[]): T[] => list.map((i) => ({ ...i, also: alsoOf(i.to) }))
 const RAIL = withAlso(railItems)
 const MORE = withAlso(railMore)
-// On phones every page that is not one of the four tabs lives under More, so More stays selected on all of them.
+// On phones every page that is not one of the three tabs lives under More, so More stays selected on all of them.
 const TABS = tabs.map((t, i) => i < tabs.length - 1 ? { ...t, also: alsoOf(t.to) }
-  : { ...t, also: [...railItems.slice(4), ...railMore].flatMap((i) => [i.to, ...(alsoOf(i.to) ?? [])]) })
+  : { ...t, also: railMore.flatMap((i) => [i.to, ...(alsoOf(i.to) ?? [])]) })
 
 export default function OwnerLayout() {
   const { signOut } = useAuth()
@@ -83,9 +81,9 @@ export default function OwnerLayout() {
   return (
     <GestureShell>
       <SideNav brand={gym?.gym_name ?? 'Gym'} logoUrl={gymLogoUrl(gym) ?? APP_ICON} items={[...RAIL, { to: '/owner/notifications', label: 'Notifications', Icon: Bell, badge: unread > 0 }]} more={MORE} onSignOut={signOut} />
-      <div className="lg:pl-[72px]">
+      <div className="lg:pl-16">
         <MarkrBrand className="max-w-3xl lg:max-w-7xl" />
-        <div style={pageSummary(pathname)} className={`page-summary relative mx-auto min-h-dvh ${bell ? 'max-lg:[&>h1:first-child]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*:has(>h1)]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*>*:has(>h1)]:pr-[var(--bell-room,3.5rem)] max-lg:[&>nav:first-child]:pr-[var(--bell-room,3.5rem)]' : ''} max-w-3xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 lg:max-w-7xl lg:px-12 lg:pb-16 lg:pt-10`}>
+        <div style={pageSummary(pathname)} className={`page-summary relative mx-auto min-h-dvh ${bell ? 'max-lg:[&>h1:first-child]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*:has(>h1)]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*>*:has(>h1)]:pr-[var(--bell-room,3.5rem)] max-lg:[&>nav:first-child]:pr-[var(--bell-room,3.5rem)]' : ''} max-w-3xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 lg:max-w-7xl lg:px-12 lg:pb-16 lg:pt-12`}>
           <BackButton tabs={TABS} />
           <SectionTabs sections={OWNER_SECTIONS} />
           <Outlet />

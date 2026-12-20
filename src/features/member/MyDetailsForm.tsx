@@ -10,6 +10,7 @@ import { MemberPhoto } from '../staff/MemberDetailsPanel'
 import { actionError } from '../staff/staff-api'
 import { useUserId } from './api'
 import { Spinner } from '@/components/ui/spinner'
+import { btn } from '@/components/shared/styles'
 
 /** The member's identity card: photo (set at the front desk), name and email, then phone and birthday. The birthday is saved through
  *  set_my_details (profiles has no direct update); name, email and phone are changed at the front desk. */
@@ -49,7 +50,7 @@ export function MyDetailsForm({ name, email, phone }: { name: string | null; ema
 
   if (!mine.data && !mine.isError) return null
   return (
-    <section aria-label="Your details" className="rounded-[var(--radius-lg)] border bg-card p-5 lg:p-6">
+    <section aria-label="Your details" className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-6">
       <div className="flex items-center gap-4">
         <MemberPhoto path={mine.data?.avatar_path} />
         <div className="min-w-0">
@@ -58,7 +59,7 @@ export function MyDetailsForm({ name, email, phone }: { name: string | null; ema
         </div>
       </div>
 
-      <dl className="mt-5 grid grid-cols-2 gap-x-4 border-t border-dashed pt-4">
+      <dl className="mt-6 grid grid-cols-2 gap-x-4 border-t border-dashed pt-4">
         <div>
           <dt className="text-xs text-muted-foreground">Phone</dt>
           <dd className="mt-1 whitespace-nowrap font-semibold tabular-nums">{phone ?? 'Not set'}</dd>
@@ -70,7 +71,7 @@ export function MyDetailsForm({ name, email, phone }: { name: string | null; ema
             <button
               type="button"
               onClick={() => { setDob(currentDob); save.reset(); setEditingDob(true) }}
-              className="-mx-2 inline-flex items-center gap-1.5 rounded-md px-2 font-semibold underline decoration-dashed decoration-1 underline-offset-4 transition-colors duration-200 hover:bg-foreground/10"
+              className="-mx-2 inline-flex items-center gap-2 rounded-md px-2 font-semibold underline decoration-dashed decoration-1 underline-offset-4 transition-colors duration-[var(--dur-fast)] hover:bg-foreground/10"
             >
               {currentDob ? formatDate(`${currentDob}T00:00:00+05:30`) : 'Add birthday'}
               <PencilSimple size={14} aria-hidden="true" className="text-muted-foreground" />
@@ -83,7 +84,7 @@ export function MyDetailsForm({ name, email, phone }: { name: string | null; ema
             <button
               type="button"
               onClick={() => { setGender(mine.data?.gender ?? ''); setAddress(mine.data?.address ?? ''); saveCard.reset(); setEditingCard(true) }}
-              className="-mx-2 inline-flex items-center gap-1.5 rounded-md px-2 text-left font-semibold underline decoration-dashed decoration-1 underline-offset-4 transition-colors duration-200 hover:bg-foreground/10"
+              className="-mx-2 inline-flex items-center gap-2 rounded-md px-2 text-left font-semibold underline decoration-dashed decoration-1 underline-offset-4 transition-colors duration-[var(--dur-fast)] hover:bg-foreground/10"
             >
               {mine.data?.gender || mine.data?.address
                 ? [mine.data.gender && GENDER_LABEL[mine.data.gender], mine.data.address].filter(Boolean).join(' · ')
@@ -104,8 +105,8 @@ export function MyDetailsForm({ name, email, phone }: { name: string | null; ema
         >
           <GenderAddressFields gender={gender} address={address} onGender={setGender} onAddress={setAddress} />
           <div className={buttonRow}>
-            <button type="submit" disabled={saveCard.isPending} className={primaryBtn}>{saveCard.isPending ? <><Spinner />Saving…</> : 'Save'}</button>
-            <button type="button" onClick={() => setEditingCard(false)} className="h-12 rounded-full border px-6 text-base font-medium hover:bg-foreground/10">Cancel</button>
+            <button type="submit" disabled={saveCard.isPending} className={primaryBtn}>{saveCard.isPending ? <><Spinner />Saving…</> : 'Save details'}</button>
+            <button type="button" onClick={() => setEditingCard(false)} className={btn('secondary', 'lg')}>Cancel</button>
           </div>
           {saveCard.isError && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(saveCard.error, 'Couldn’t save. Try again.')}</p>}
         </form>
@@ -121,8 +122,8 @@ export function MyDetailsForm({ name, email, phone }: { name: string | null; ema
         >
           <Field label="Date of birth" name="my-dob" type="date" max={todayIst()} value={dob} onChange={(e) => setDob(e.target.value)} autoFocus />
           <div className={buttonRow}>
-            <button type="submit" disabled={save.isPending || dob === currentDob} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : 'Save'}</button>
-            <button type="button" onClick={() => setEditingDob(false)} className="h-12 rounded-full border px-6 text-base font-medium hover:bg-foreground/10">Cancel</button>
+            <button type="submit" disabled={save.isPending || dob === currentDob} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : 'Save birthday'}</button>
+            <button type="button" onClick={() => setEditingDob(false)} className={btn('secondary', 'lg')}>Cancel</button>
           </div>
         </form>
       )}

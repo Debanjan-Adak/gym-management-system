@@ -40,11 +40,11 @@ function VizTile({ label, figure, caption, tone = 'paper', className = '', onCli
       </span>
     </>
   )
-  const cls = `@container flex min-h-44 min-w-0 flex-col rounded-[var(--radius-lg)] p-4 text-left [--strip-cap:3.5rem] lg:min-h-52 lg:p-5 lg:[--strip-cap:4.5rem] ${TONE[tone]} ${className}`
+  const cls = `@container flex min-h-44 min-w-0 flex-col rounded-[var(--radius-lg)] p-4 text-left [--strip-cap:3.5rem] lg:min-h-52 lg:p-4 lg:[--strip-cap:4.5rem] ${TONE[tone]} ${className}`
   // Loading: the Overview's tile skeleton, the whole tile in its colour with one sweep, content hidden.
   if (loading) return <div role="status" aria-busy="true" aria-label={`Loading ${label}`} className={`${cls} ${TILE_LOADING}`}>{body}</div>
   return onClick
-    ? <button type="button" onClick={onClick} className={`${cls} min-h-0 transition-[filter,transform] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:brightness-105 active:scale-[0.99]`}>{body}</button>
+    ? <button type="button" onClick={onClick} className={`${cls} min-h-0 transition-[filter,transform] duration-[var(--dur-page)] ease-[var(--ease-out)] hover:brightness-105 active:scale-[0.99]`}>{body}</button>
     : <div className={cls}>{body}</div>
 }
 
@@ -144,7 +144,7 @@ export function ProfileFacts({ member, onOpen }: { member: DirectoryRow; onOpen?
         onClick={open('visits')}
       >
         {/* One cell a day, oldest on the left, today on the right. */}
-        <span className="grid grid-cols-[repeat(30,minmax(0,1fr))] gap-[3px]" role="img" aria-label={`In the gym on ${days.size} of the last 30 days`}>
+        <span className="grid grid-cols-[repeat(30,minmax(0,1fr))] gap-1" role="img" aria-label={`In the gym on ${days.size} of the last 30 days`}>
           {strip.map((d) => (
             <span key={d} className={`aspect-[1/2] rounded-[3px] ${days.has(d) ? 'bg-[var(--visit)]' : 'bg-current/12'}`} />
           ))}
@@ -164,14 +164,14 @@ export function ProfileFacts({ member, onOpen }: { member: DirectoryRow; onOpen?
         caption={wait(recent) ? undefined : best ? `visits on ${best}` : 'no visits'}
         onClick={open('visits')}
       >
-        <span className="grid h-16 grid-cols-7 items-end gap-1.5 lg:h-20" role="img" aria-label={perDow.map((n, i) => `${DAY_NAMES[i]} ${n}`).join(', ')}>
+        <span className="grid h-16 grid-cols-7 items-end gap-2 lg:h-20" role="img" aria-label={perDow.map((n, i) => `${DAY_NAMES[i]} ${n}`).join(', ')}>
           {perDow.map((n, i) => (
             <span key={i} className="flex h-full flex-col justify-end gap-1">
               <span className={`block rounded-[3px] ${n === top && top ? 'bg-current' : 'bg-current/25'}`} style={{ height: `${top ? Math.max(6, (n / top) * 100) : 6}%` }} />
             </span>
           ))}
         </span>
-        <span className="mt-1 grid grid-cols-7 gap-1.5 text-center text-xs font-semibold opacity-70" aria-hidden="true">
+        <span className="mt-1 grid grid-cols-7 gap-2 text-center text-xs font-semibold opacity-70" aria-hidden="true">
           {DAY_LETTERS.map((l, i) => <span key={i}>{l}</span>)}
         </span>
       </VizTile>

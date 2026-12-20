@@ -133,7 +133,7 @@ export default function NewBillPage() {
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">New bill</h1>
-      <NewBillFlow owner={owner} onClose={() => navigate(back)} memberId={memberId} />
+      <NewBillFlow owner={owner} onClose={() => navigate(back, { replace: true })} memberId={memberId} />
     </>
   )
 }

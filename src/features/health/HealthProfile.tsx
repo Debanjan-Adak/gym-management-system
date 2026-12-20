@@ -11,6 +11,7 @@ import {
   type FormValues, type HealthRow, type Question, type SectionId,
 } from './health-questions'
 import { Spinner } from '@/components/ui/spinner'
+import { btn } from '@/components/shared/styles'
 
 type Mode = { self: boolean; canEditTests: boolean }
 
@@ -31,7 +32,7 @@ function BmiTile({ row }: { row: HealthRow }) {
   const band = bmiBand(bmi)
   const pos = Math.min(100, Math.max(0, ((bmi - 15) / 20) * 100))
   return (
-    <section className={`rounded-[var(--radius-lg)] p-4 text-[var(--occ-fg)] lg:p-5 ${BMI_TONE[band.tone]}`} aria-label={`BMI ${bmi}, ${band.label}`}>
+    <section className={`rounded-[var(--radius-lg)] p-4 text-[var(--occ-fg)] lg:p-4 ${BMI_TONE[band.tone]}`} aria-label={`BMI ${bmi}, ${band.label}`}>
       <p className={TILE_LABEL}>BMI</p>
       <div className="mt-3 flex items-end justify-between gap-3">
         <span className="dot-num text-[3.5rem] leading-none lg:text-[4.5rem]">{bmi}</span>
@@ -68,7 +69,7 @@ function EditSheet({ memberId, mode, row, sectionId, onClose }: { memberId: stri
       footer={
         <>
           {save.isError && <p role="alert" className="mr-auto self-center text-sm text-[var(--danger)]">Couldn’t save. Try again.</p>}
-          <button type="button" onClick={submit} disabled={save.isPending} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : 'Save'}</button>
+          <button type="button" onClick={submit} disabled={save.isPending} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : 'Save answers'}</button>
         </>
       }
     >
@@ -107,7 +108,7 @@ function FirstFillSheet({ memberId, onClose }: { memberId: string; onClose: () =
           {(save.isError || Object.keys(errors).length > 0) && (
             <p role="alert" className="mr-auto self-center text-sm text-[var(--danger)]">{save.isError ? 'Couldn’t save. Try again.' : 'Some answers are missing'}</p>
           )}
-          <button type="button" onClick={submit} disabled={save.isPending} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : 'Save'}</button>
+          <button type="button" onClick={submit} disabled={save.isPending} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : 'Save answers'}</button>
         </>
       }
     >
@@ -128,7 +129,7 @@ export function Declaration({ checked, onChange, error }: { checked: boolean; on
   return (
     <div className="flex flex-col gap-2">
       <label className="flex gap-3 rounded-[var(--radius-lg)] border p-4 text-sm leading-6">
-        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} aria-invalid={error} className="mt-0.5 size-6 shrink-0 accent-[var(--accent)]" />
+        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} aria-invalid={error} className="mt-1 size-6 shrink-0 accent-[var(--accent)]" />
         <span>{DECLARATION}</span>
       </label>
       {error && <p role="alert" className="text-sm text-[var(--danger)]">Tick the declaration to continue</p>}
@@ -147,12 +148,12 @@ export function HealthProfile({ memberId, self, canEditTests }: { memberId: stri
   const mode = { self, canEditTests }
 
   if (q.isPending) return <SkeletonCard className="h-64 rounded-[var(--radius-lg)]" />
-  if (q.isError) return <p role="alert" className="rounded-[var(--radius-lg)] border p-5">Couldn’t load the health profile</p>
+  if (q.isError) return <p role="alert" className="rounded-[var(--radius-lg)] border p-4">Couldn’t load the health profile</p>
 
   const row = q.data
   if (!row) {
     return (
-      <section className="rounded-[var(--radius-lg)] bg-tile-sand p-5 text-tile-sand-fg lg:p-6">
+      <section className="rounded-[var(--radius-lg)] bg-tile-sand p-4 text-tile-sand-fg lg:p-6">
         <h2 className="text-2xl font-black">{self ? 'Fill in your health profile' : 'Health profile not filled'}</h2>
         <p className="mt-2 text-sm">
           {self ? 'Your medical history, lifestyle and goals help your trainer plan safe workouts. It takes about 3 minutes.' : 'The member fills this in from their profile.'}
@@ -170,7 +171,7 @@ export function HealthProfile({ memberId, self, canEditTests }: { memberId: stri
     <div className="flex flex-col gap-4">
       {flags.length > 0 && (
         <section aria-label="Health notes" className="flex gap-3 rounded-[var(--radius-lg)] bg-[var(--occ-mid-bg)] p-4 text-[var(--occ-fg)]">
-          <Warning size={22} weight="fill" aria-hidden="true" className="mt-0.5 shrink-0" />
+          <Warning size={22} weight="fill" aria-hidden="true" className="mt-1 shrink-0" />
           <div>
             <p className="font-extrabold">Check before training</p>
             <p className="mt-1 text-sm">{flags.join(' · ')}</p>
@@ -191,11 +192,11 @@ export function HealthProfile({ memberId, self, canEditTests }: { memberId: stri
           const list = sparse ? filled : items
           const missing = items.length - filled.length
           return (
-            <section key={s.id} className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5" aria-labelledby={`hs-${s.id}`}>
+            <section key={s.id} className="rounded-[var(--radius-lg)] border bg-card p-4" aria-labelledby={`hs-${s.id}`}>
               <div className="flex items-center justify-between gap-3">
                 <h2 id={`hs-${s.id}`} className="text-lg font-extrabold">{s.title}</h2>
                 {canEdit && (
-                  <button type="button" onClick={() => setEditing(s.id)} className="-mr-2 inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold hover:bg-foreground/10">
+                  <button type="button" onClick={() => setEditing(s.id)} className={btn('quiet', 'sm', '-mr-2')}>
                     <PencilSimple size={18} aria-hidden="true" /> Edit
                   </button>
                 )}
@@ -205,7 +206,7 @@ export function HealthProfile({ memberId, self, canEditTests }: { memberId: stri
                   {list.map((x) => {
                     const v = display(x, row)
                     return (
-                      <div key={x.key} className="flex flex-col gap-0.5 py-2.5 sm:flex-row sm:justify-between sm:gap-4">
+                      <div key={x.key} className="flex flex-col gap-1 py-2 sm:flex-row sm:justify-between sm:gap-4">
                         <dt className="text-sm text-muted-foreground">{x.label.replace(/ \(optional\)$/, '')}</dt>
                         <dd className={`text-sm sm:text-right ${v ? 'font-semibold' : 'text-[var(--text-faint)]'}`}>{v ?? 'Not added'}</dd>
                       </div>

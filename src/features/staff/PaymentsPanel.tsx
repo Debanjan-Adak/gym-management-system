@@ -6,13 +6,13 @@ import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { formatINR } from '@/lib/format'
 import { shortAgo, shortDate } from '@/lib/short'
 import { actionError, useInitiateRefund, useMemberPayments, useVerifyRefund } from './staff-api'
-import { buttonRow } from '@/components/shared/Field'
+import { buttonRow, Field } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
+import { btn } from '@/components/shared/styles'
 
 const STATUS: Record<string, string> = { SUCCESS: 'Paid', PENDING: 'Pending', FAILED: 'Failed' }
 const REFUND: Record<string, string> = { PENDING: 'Waiting for the owner', SUCCESS: 'Refunded', FAILED: 'Refund declined' }
-const field = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-5 text-base transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:bg-foreground/5 focus:border-foreground'
-const small = 'h-10 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50'
+const small = 'h-11 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50'
 
 type Pay = NonNullable<ReturnType<typeof useMemberPayments>['data']>[number]
 
@@ -26,20 +26,20 @@ function RefundForm({ pay, left, onClose }: { pay: Pay; left: number; onClose: (
 
   return (
     <form
-      className="flex flex-col gap-2"
+      className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault()
         if (valid) initiate.mutate({ paymentId: pay.id, amount: n, reason: reason.trim(), key }, { onSuccess: () => { setKey(crypto.randomUUID()); onClose() } })
       }}
     >
-      <input aria-label="Refund amount in rupees" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className={`${field} tabular-nums`} />
-      <input aria-label="Reason" placeholder="Reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} className={field} />
+      <Field label="Refund amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+      <Field label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
       <p className="text-xs text-[var(--text-faint)]">Up to {formatINR(left)}. The owner confirms it before it counts.</p>
       <div className={buttonRow}>
-        <button type="submit" disabled={!valid || initiate.isPending} className="h-12 rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground disabled:opacity-50">
+        <button type="submit" disabled={!valid || initiate.isPending} className={btn('primary', 'lg')}>
           {initiate.isPending ? <><Spinner />Sending…</> : 'Request refund'}
         </button>
-        <button type="button" onClick={onClose} className="h-12 rounded-full border px-5 text-sm font-medium">Back</button>
+        <button type="button" onClick={onClose} className={btn('secondary', 'lg')}>Back</button>
       </div>
       {initiate.isError && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(initiate.error, "Couldn't request the refund. Try again.")}</p>}
     </form>
@@ -52,8 +52,8 @@ function VerifyRow({ refundId, amount }: { refundId: string; amount: number }) {
     <div className="flex flex-col gap-2">
       <p className="text-sm">Confirm you refunded {formatINR(amount)}?</p>
       <div className={buttonRow}>
-        <button type="button" disabled={verify.isPending} onClick={() => verify.mutate({ id: refundId, success: true, reference: '' })} className="h-10 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground disabled:opacity-50">Confirm</button>
-        <button type="button" disabled={verify.isPending} onClick={() => verify.mutate({ id: refundId, success: false, reference: '' })} className={small}>Decline</button>
+        <button type="button" disabled={verify.isPending} onClick={() => verify.mutate({ id: refundId, success: true, reference: '' })} className={btn('primary', 'sm')}>Confirm refund</button>
+        <button type="button" disabled={verify.isPending} onClick={() => verify.mutate({ id: refundId, success: false, reference: '' })} className={small}>Decline refund</button>
       </div>
       {verify.isError && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(verify.error, "That didn't work. Try again.")}</p>}
     </div>

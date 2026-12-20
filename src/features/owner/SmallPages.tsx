@@ -10,7 +10,7 @@ import { formatDays, formatINR } from '@/lib/format'
 import { CapacityForm } from './CapacityForm'
 import { useAllPlans, useGymSettings } from './api'
 
-const box = 'rounded-[var(--radius-lg)] p-4 lg:p-5'
+const box = 'rounded-[var(--radius-lg)] p-4'
 
 export function PlansPage() {
   const query = useAllPlans()
@@ -64,7 +64,7 @@ export function SettingsPage() {
               </section>
             </>
           ) : (
-            <p className="col-span-2 rounded-[var(--radius-lg)] border border-dashed p-5 font-semibold">Capacity is not set.</p>
+            <p className="col-span-2 rounded-[var(--radius-lg)] border border-dashed p-4 font-semibold">Capacity is not set.</p>
           )}
           <section className={`col-span-2 border bg-card ${box}`}>
             <h2 className={TILE_LABEL}>Change capacity</h2>

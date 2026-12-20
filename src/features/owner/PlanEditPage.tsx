@@ -9,6 +9,7 @@ import { PlanKindIcon } from '@/components/shared/PlanKindIcon'
 import { Spinner } from '@/components/ui/spinner'
 import { PreviewCard, PreviewLayout } from '@/components/shared/PreviewLayout'
 import { formatINR } from '@/lib/format'
+import { tagCls } from '@/components/shared/styles'
 
 const schema = z.object({
   name: z.string().trim().min(2, 'Add a plan name').max(80, 'Keep it under 80 characters'),
@@ -50,16 +51,16 @@ function PlanForm({ id, initial }: { id?: string; initial: Values }) {
       label="Preview of this plan"
       preview={
         <PreviewCard>
-          <div className="flex items-center gap-3 border-b border-dashed p-5">
+          <div className="flex items-center gap-3 border-b border-dashed p-4">
             <span className="grid size-12 shrink-0 place-items-center rounded-full bg-secondary"><PlanKindIcon kind={kind} size={24} /></span>
             <div className="min-w-0 flex-1">
               <h2 className="break-words text-xl font-black">{live.name || 'Plan name'}</h2>
               <p className="text-sm text-muted-foreground">{PLAN_KINDS.find((k) => k.id === kind)?.label} · {Number(live.duration_days) || 0} days</p>
             </div>
-            {live.is_renewal && <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-muted-foreground">Renewal only</span>}
-            {live.is_active === false && <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-muted-foreground">Inactive</span>}
+            {live.is_renewal && <span className={tagCls('neutral')}>Renewal only</span>}
+            {live.is_active === false && <span className={tagCls('neutral')}>Inactive</span>}
           </div>
-          <div className="p-5">
+          <div className="p-4">
             <p className="text-3xl font-black tabular-nums">{formatINR(Number(live.price) || 0)}</p>
             <p className="mt-1 text-sm text-muted-foreground">{PLAN_KINDS.find((k) => k.id === kind)?.days}</p>
             {kind === 'GYM' && Number(live.free_yoga_classes) > 0 && <p className="mt-3 text-sm">{Number(live.free_yoga_classes)} free yoga {Number(live.free_yoga_classes) === 1 ? 'class' : 'classes'}{live.carry_over_yoga ? ', unused ones carry over' : ''}</p>}

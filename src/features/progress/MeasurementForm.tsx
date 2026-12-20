@@ -5,7 +5,7 @@ import { mondayOf, todayIst } from '@/features/owner/ist'
 import { PARAMS, TAPE, useLogMeasurement, type Measurement, type MeasurementInput, type ParamKey } from './progress-api'
 import { Spinner } from '@/components/ui/spinner'
 
-const input = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-5 text-base text-foreground transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] placeholder:text-[var(--text-faint)] hover:bg-foreground/5 focus:border-foreground disabled:opacity-50'
+const input = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base text-foreground transition-[border-color,background-color] duration-[var(--dur-fast)] ease-[var(--ease-in-out)] placeholder:text-[var(--text-faint)] hover:bg-foreground/5 focus:border-foreground disabled:opacity-50'
 
 const empty = () => Object.fromEntries(PARAMS.map((p) => [p.key, ''])) as Record<ParamKey, string>
 
@@ -36,7 +36,7 @@ export function MeasurementForm({ memberId, self, rows }: { memberId: string; se
 
   return (
     <form
-      className="flex flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5"
+      className="flex flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-4"
       onSubmit={(e) => {
         e.preventDefault()
         if (!ready) return
@@ -75,7 +75,7 @@ export function MeasurementForm({ memberId, self, rows }: { memberId: string; se
       </div>
       {log.isError && <p role="alert" className="text-sm text-[var(--danger)]">{log.error.message || "Couldn't save. Try again."}</p>}
       {saved && !log.isError && <p className="text-sm text-[var(--success)]">Saved</p>}
-      <button type="submit" disabled={!ready || log.isPending} className={primaryBtn}>{log.isPending ? <><Spinner />Saving…</> : 'Save'}</button>
+      <button type="submit" disabled={!ready || log.isPending} className={primaryBtn}>{log.isPending ? <><Spinner />Saving…</> : 'Save measurements'}</button>
     </form>
   )
 }

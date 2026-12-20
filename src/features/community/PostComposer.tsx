@@ -21,7 +21,7 @@ const STAFF_TYPES: PostType[] = ['ANNOUNCEMENT', 'OFFER', 'COMMUNITY', 'LOST_FOU
 const MEMBER_TYPES: PostType[] = ['COMMUNITY', 'LOST_FOUND']
 const AUDIENCES: Audience[] = ['ALL', 'MEMBERS', 'TRAINERS', 'PUBLIC']
 
-/** Staff post straight away with an optional photo, audience and end time. Members and trainers send text for review. */
+/** Staff post straight away with an optional photo, audience and end time. Only the gym team posts. */
 export function PostComposer({ staff, onDone }: { staff: boolean; onDone?: () => void }) {
   const create = useCreatePost()
   const [image, setImage] = useState<File | null>(null)
@@ -86,7 +86,7 @@ export function PostComposer({ staff, onDone }: { staff: boolean; onDone?: () =>
               </button>
             </div>
           ) : (
-            <label className="flex min-h-12 w-fit cursor-pointer items-center gap-2 rounded-full border px-5 text-sm font-medium hover:bg-foreground/10">
+            <label className="flex min-h-12 w-fit cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10">
               <Image size={20} aria-hidden="true" />
               Add a photo
               <input

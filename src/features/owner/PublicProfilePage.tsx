@@ -9,6 +9,7 @@ import { gymLogoUrl, useGymProfile } from '@/features/public/api'
 import { usePublicProfileEdit, useSavePublicProfile } from './api'
 import { useRemoveGymLogo, useUploadGymLogo } from './media-api'
 import { Spinner } from '@/components/ui/spinner'
+import { btn } from '@/components/shared/styles'
 
 const optionalEmail = z.string().trim().refine((v) => v === '' || z.email().safeParse(v).success, 'Enter a valid email')
 const optionalUrl = z.string().trim().refine((v) => v === '' || /^https?:\/\/\S+\.\S+/.test(v), 'Start with http:// or https://')
@@ -26,7 +27,7 @@ const schema = z.object({
 })
 type Values = z.infer<typeof schema>
 const nz = (s: string) => (s ? s : null)
-const box = 'flex flex-col gap-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5'
+const box = 'flex flex-col gap-4 rounded-[var(--radius-lg)] border bg-card p-4'
 
 function ProfileForm({ initial }: { initial: Values }) {
   const save = useSavePublicProfile()
@@ -52,13 +53,13 @@ function ProfileForm({ initial }: { initial: Values }) {
   const place = [live.address, live.city, live.state, live.postal_code].map((x) => x?.trim()).filter(Boolean).join(', ')
   const preview = (
     <PreviewCard>
-      <div className="flex items-center gap-4 border-b p-5">
+      <div className="flex items-center gap-4 border-b p-4">
         <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-black text-white ring-2 ring-[var(--success)]">
           {logo ? <img src={logo} alt="" className="size-full object-cover" /> : <span className="font-heading text-2xl font-black">{(live.gym_name || 'G').charAt(0)}</span>}
         </span>
         <p className="min-w-0 break-words text-2xl font-black leading-tight">{live.gym_name?.trim() || 'Your gym'}</p>
       </div>
-      <div className="flex flex-col gap-4 p-5 text-sm">
+      <div className="flex flex-col gap-4 p-4 text-sm">
         <p className={live.description?.trim() ? 'whitespace-pre-line' : 'text-muted-foreground'}>{live.description?.trim() || 'What you write about the gym shows here.'}</p>
         <dl className="grid gap-3">
           {place && <div><dt className="text-muted-foreground">Address</dt><dd className="font-semibold">{place}</dd></div>}
@@ -124,7 +125,7 @@ function LogoSection() {
         <p className="text-sm text-muted-foreground">Shown in the side menu and on the public page.</p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <label className={`inline-flex h-12 cursor-pointer items-center gap-2 rounded-full border px-5 text-sm font-semibold hover:bg-foreground/10 ${busy ? 'pointer-events-none opacity-60' : ''}`}>
+        <label className={`inline-flex h-12 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10 ${busy ? 'pointer-events-none opacity-60' : ''}`}>
           {upload.isPending ? <><Spinner />Uploading…</> : url ? 'Change logo' : 'Add logo'}
           <input
             type="file"
@@ -139,7 +140,7 @@ function LogoSection() {
           />
         </label>
         {url && (
-          <button type="button" disabled={busy} onClick={() => remove.mutate()} className="h-12 rounded-full px-5 text-sm font-semibold text-[var(--danger)] hover:bg-[var(--danger)]/10">
+          <button type="button" disabled={busy} onClick={() => remove.mutate()} className={btn('danger', 'lg')}>
             Remove
           </button>
         )}

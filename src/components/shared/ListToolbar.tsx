@@ -18,7 +18,7 @@ export function CsvButton({ onClick }: { onClick: () => void }) {
       onClick={onClick}
       aria-label="Download as CSV (opens in Excel)"
       title="Download as CSV (opens in Excel)"
-      className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-3 text-sm font-medium transition-colors hover:bg-foreground/10"
+      className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors hover:bg-foreground/10"
     >
       <DownloadSimple size={18} aria-hidden="true" />
       CSV

@@ -2,6 +2,7 @@ import { X } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useGuide } from './store'
+import { btn } from '@/components/shared/styles'
 
 const visible = (el: Element) => {
   const r = el.getBoundingClientRect()
@@ -73,7 +74,7 @@ export function GuideOverlay() {
     return createPortal(
       <div role="dialog" aria-label="Guide finished" className="fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[71] mx-auto flex max-w-sm flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-4 shadow-lg shadow-black/40 lg:bottom-6 lg:left-auto lg:right-6 lg:mx-0">
         <p className="font-semibold">{task.done}</p>
-        <button type="button" onClick={stop} className="h-11 rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground">Done</button>
+        <button type="button" onClick={stop} className={btn('primary', 'sm')}>Done</button>
       </div>,
       document.body,
     )
@@ -112,7 +113,7 @@ export function GuideOverlay() {
       >
         <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
           <span>{total > 1 ? `Step ${Math.min(step + 1, total)} of ${total}` : ''}</span>
-          <button type="button" onClick={stop} aria-label="Stop the guide" className="grid size-8 place-items-center rounded-full hover:bg-foreground/10">
+          <button type="button" onClick={stop} aria-label="Stop the guide" className={btn('quiet', 'icon', '!size-8')}>
             <X size={18} aria-hidden="true" />
           </button>
         </div>

@@ -7,9 +7,10 @@ import { QueryList } from '@/components/shared/QueryState'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { shortDate } from '@/lib/short'
 import { useCreateAccount, useDecideRegistration, useLinkFingerprintNow, useRegistrations } from './api'
-import { ACCOUNT, btn, FINGER, REVIEW, useFingers, type Finger } from './registration-parts'
+import { ACCOUNT, FINGER, REVIEW, useFingers, type Finger } from './registration-parts'
 import { buttonRow } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
+import { btn as btnCls } from '@/components/shared/styles'
 
 type Row = NonNullable<ReturnType<typeof useRegistrations>['data']>[number]
 
@@ -60,18 +61,18 @@ function RegistrationCard({ r, finger }: { r: Row; finger?: Finger }) {
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             maxLength={200}
-            className="h-12 rounded-full border border-[var(--border-strong)] bg-background px-5 text-base"
+            className="h-12 rounded-full border border-[var(--border-strong)] bg-background px-4 text-base"
           />
           <div className={buttonRow}>
             <button
               type="button"
               disabled={decide.isPending || reason.trim().length < 3}
               onClick={() => decide.mutate({ id: r.id, decision: 'REJECT', reason: reason.trim() }, { onSuccess: () => setRejecting(false) })}
-              className={`${btn} bg-[var(--danger)] text-black`}
+              className={btnCls('dangerSolid', 'lg', 'lg:w-fit')}
             >
               Reject
             </button>
-            <button type="button" onClick={() => setRejecting(false)} className={`${btn} border`}>Cancel</button>
+            <button type="button" onClick={() => setRejecting(false)} className={btnCls('secondary', 'lg', 'lg:w-fit')}>Cancel</button>
           </div>
         </div></OpensHere>
       )}
