@@ -292,7 +292,7 @@ function QuickTools({ regs, loading }: { regs: number | null | undefined; loadin
   return (
     <section aria-label="Quick tools" className="tile-grid mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
       <QuickTile to="/owner/invitations?add=1" label="Add member" icon={UserPlus} note="Invite or sign up" tone={TONE.refOrange} />
-      <QuickTile to="/owner/registrations" label="Registrations" icon={ClipboardText} note={r ? `${r} to review` : 'Nothing waiting'} tone={r ? TONE.refLilac : undefined} loading={loading} />
+      <QuickTile to="/owner/registrations" label="Registrations" icon={ClipboardText} note={r ? `${r} to review` : 'Nothing waiting'} tone={TONE.refLilac} loading={loading} />
       <QuickTile to="/owner/attendance" label="Attendance" icon={Fingerprint} note="Visits and taps" tone={TONE.refPink} />
       <QuickTile to="/owner/payments" label="Payments" icon={Wallet} note="Record and verify" tone={TONE.refYellow} />
     </section>
