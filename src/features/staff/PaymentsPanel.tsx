@@ -11,7 +11,7 @@ import { Spinner } from '@/components/ui/spinner'
 
 const STATUS: Record<string, string> = { SUCCESS: 'Paid', PENDING: 'Pending', FAILED: 'Failed' }
 const REFUND: Record<string, string> = { PENDING: 'Waiting for the owner', SUCCESS: 'Refunded', FAILED: 'Refund declined' }
-const field = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-5 text-base transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:bg-foreground/5 focus:border-foreground'
+const field = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:bg-foreground/5 focus:border-foreground'
 const small = 'h-10 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50'
 
 type Pay = NonNullable<ReturnType<typeof useMemberPayments>['data']>[number]
@@ -36,10 +36,10 @@ function RefundForm({ pay, left, onClose }: { pay: Pay; left: number; onClose: (
       <input aria-label="Reason" placeholder="Reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} className={field} />
       <p className="text-xs text-[var(--text-faint)]">Up to {formatINR(left)}. The owner confirms it before it counts.</p>
       <div className={buttonRow}>
-        <button type="submit" disabled={!valid || initiate.isPending} className="h-12 rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground disabled:opacity-50">
+        <button type="submit" disabled={!valid || initiate.isPending} className="h-12 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground disabled:opacity-50">
           {initiate.isPending ? <><Spinner />Sending…</> : 'Request refund'}
         </button>
-        <button type="button" onClick={onClose} className="h-12 rounded-full border px-5 text-sm font-medium">Back</button>
+        <button type="button" onClick={onClose} className="h-12 rounded-full border px-4 text-sm font-medium">Back</button>
       </div>
       {initiate.isError && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(initiate.error, "Couldn't request the refund. Try again.")}</p>}
     </form>

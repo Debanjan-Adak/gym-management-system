@@ -3,7 +3,7 @@ import { primaryBtn } from './Field'
 
 function Screen({ code, title, children }: { code: string; title: string; children: React.ReactNode }) {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 px-4 py-10">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 px-4 py-12">
       <p className="font-heading text-8xl font-black leading-none text-accent" aria-hidden="true">{code}</p>
       <h1 className="text-4xl font-black">{title}</h1>
       {children}

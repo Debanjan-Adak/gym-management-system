@@ -86,7 +86,7 @@ export function PostComposer({ staff, onDone }: { staff: boolean; onDone?: () =>
               </button>
             </div>
           ) : (
-            <label className="flex min-h-12 w-fit cursor-pointer items-center gap-2 rounded-full border px-5 text-sm font-medium hover:bg-foreground/10">
+            <label className="flex min-h-12 w-fit cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10">
               <Image size={20} aria-hidden="true" />
               Add a photo
               <input

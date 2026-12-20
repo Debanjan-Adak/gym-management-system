@@ -17,7 +17,7 @@ import { DateInput } from '@/components/shared/DateInput'
 
 const PRESETS = ['Electricity', 'AC service', 'Fan', 'Cleaning', 'Software', 'Rent', 'Salary'] as const
 const SOURCE_LABEL = { EXPENSE: 'Expense', EQUIPMENT_COST: 'Equipment', REPAIR: 'Repair' } as const
-const field = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-5 text-base text-foreground'
+const field = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base text-foreground'
 const chip = (on: boolean) =>
   `h-10 rounded-full border px-4 text-sm font-medium ${on ? 'border-foreground bg-foreground text-background' : 'border-[var(--border-strong)] hover:bg-foreground/10'}`
 

@@ -11,7 +11,7 @@ export function MarkrWord({ className = '' }: { className?: string }) {
  *  with the page column of each layout. */
 export function MarkrBrand({ className = '' }: { className?: string }) {
   return (
-    <div className={`mx-auto flex justify-end px-4 pt-3 lg:px-12 lg:pt-5 ${className}`}>
+    <div className={`mx-auto flex justify-end px-4 pt-3 lg:px-12 lg:pt-4 ${className}`}>
       <MarkrWord className="text-2xl" />
     </div>
   )

@@ -76,7 +76,7 @@ export default function FoodsPage() {
         <AddAction label="Add food" onClick={() => setEditing('new')} />
       </div>
       {foods.data?.length === 0 && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border p-4 lg:p-5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border p-4">
           <p className="min-w-0 flex-1 text-sm text-muted-foreground">Start with about 1,000 Indian foods and dishes from the open Indian Nutrient Databank (values per 100 g). You can edit or hide any of them.</p>
           <button type="button" onClick={() => load.mutate()} disabled={load.isPending} className={primaryBtn}>{load.isPending ? <><Spinner />Loading…</> : 'Load the starter list'}</button>
           {load.isError && <p role="alert" className="basis-full text-sm text-[var(--danger)]">Couldn’t load the list. Try again.</p>}

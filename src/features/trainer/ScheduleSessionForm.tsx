@@ -55,7 +55,7 @@ export function ScheduleSessionForm({ onClose }: { onClose?: () => void }) {
   if (schedule.data) {
     const booked = schedule.data.filter((r) => r.result === 'BOOKED').length
     return (
-      <div className="flex flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+      <div className="flex flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-4">
         <h2 className="text-lg font-extrabold leading-none">{booked === 1 ? '1 session booked' : `${booked} sessions booked`}</h2>
         <ul className="divide-y divide-dashed divide-border">
           {schedule.data.map((r) => (

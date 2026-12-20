@@ -79,8 +79,17 @@
   --radius-pill: 9999px;
 
   /* Layout */
-  --gutter: 16px;
-  --tile-gap: 8px;
+  /* Spacing scale: the only sizes allowed. Tailwind units: 1=xs 2=sm 3=md 4=lg 6=xl 8=2xl 12=3xl 16=4xl. Checked by npm run check:spacing */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+  --space-2xl: 32px;
+  --space-3xl: 48px;
+  --space-4xl: 64px;
+  --gutter: var(--space-lg);
+  --tile-gap: var(--space-sm);
   --tile-h: 10.5rem; /* every dashboard tile is at least this tall, so a row of tiles always matches */
   --tile-h-wide: 14rem;
   --tap: 48px; /* minimum touch target */

@@ -136,7 +136,7 @@ export function ActivityCalendar() {
       ) : query.isError ? (
         <div role="alert" className="mt-4">
           <p className="text-sm">Couldn&apos;t load your activity</p>
-          <button onClick={() => query.refetch()} className="mt-3 h-12 rounded-full border px-5 text-sm">Try again</button>
+          <button onClick={() => query.refetch()} className="mt-3 h-12 rounded-full border px-4 text-sm">Try again</button>
         </div>
       ) : (
         <>
@@ -144,7 +144,7 @@ export function ActivityCalendar() {
             {[{ label: 'Current streak', value: current }, { label: 'Max streak', value: max }].map((s) => (
               <div key={s.label} className="rounded-[var(--radius-md)] bg-[var(--surface-2)] p-3">
                 <dt className="text-sm text-muted-foreground">{s.label}</dt>
-                <dd className="mt-1 flex items-center gap-1.5">
+                <dd className="mt-1 flex items-center gap-2">
                   <Fire size={22} weight={s.value > 0 ? 'fill' : 'regular'} className={`shrink-0 ${s.value > 0 ? 'text-[var(--visit)]' : 'text-muted-foreground'}`} aria-hidden="true" />
                   <span className="dot-num text-2xl">{s.value}</span>
                   <span className="text-sm text-muted-foreground">{s.value === 1 ? 'day' : 'days'}</span>
@@ -159,14 +159,14 @@ export function ActivityCalendar() {
                 ref={grid}
                 role="group"
                 aria-label="Days in the gym, last 12 months"
-                className="grid min-w-[720px] gap-[3px] text-xs text-muted-foreground"
+                className="grid min-w-[720px] gap-1 text-xs text-muted-foreground"
                 style={{ gridTemplateColumns: `auto repeat(${WEEKS}, minmax(0, 1fr))`, gridTemplateRows: 'auto repeat(7, auto)' }}
               >
                 {months.map((m) => (
                   <span key={m.c} aria-hidden="true" className="min-w-0 overflow-hidden whitespace-nowrap leading-none" style={{ gridColumn: `${Math.min(m.c, WEEKS - 3) + 2} / span 3`, gridRow: 1 }}>{m.label}</span>
                 ))}
                 {/* Weekday labels stay put while the weeks swipe under them on a phone. */}
-                <span aria-hidden="true" className="sticky left-0 z-10 grid grid-rows-7 gap-[3px] bg-card pr-1 shadow-[3px_0_0_var(--surface)]" style={{ gridColumn: 1, gridRow: '2 / 9' }}>
+                <span aria-hidden="true" className="sticky left-0 z-10 grid grid-rows-7 gap-1 bg-card pr-1 shadow-[3px_0_0_var(--surface)]" style={{ gridColumn: 1, gridRow: '2 / 9' }}>
                   {['', 'Mon', '', 'Wed', '', 'Fri', ''].map((w, i) => <span key={i} className="self-center leading-none">{w}</span>)}
                 </span>
                 {cells.map((d, i) => {
@@ -191,8 +191,8 @@ export function ActivityCalendar() {
               </div>
             </div>
             <p className="mt-2 flex items-center gap-4 text-xs text-muted-foreground" aria-hidden="true">
-              <span className="flex items-center gap-1.5"><span className="size-3 rounded-[2px] bg-[var(--visit)]" />Visited</span>
-              <span className="flex items-center gap-1.5"><span className="size-3 rounded-[2px] shadow-[inset_0_0_0_1px_var(--border)]" />Day off</span>
+              <span className="flex items-center gap-2"><span className="size-3 rounded-[2px] bg-[var(--visit)]" />Visited</span>
+              <span className="flex items-center gap-2"><span className="size-3 rounded-[2px] shadow-[inset_0_0_0_1px_var(--border)]" />Day off</span>
             </p>
           </div>
 

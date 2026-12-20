@@ -23,7 +23,7 @@ function Transformation({ all }: { all: ReturnType<typeof series> }) {
   const dates = all.flatMap((s) => s.points.map((p) => p.date)).sort()
   const weeks = dates.length ? weeksBetween(dates[0], dates[dates.length - 1]) : 0
   return (
-    <section className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+    <section className="rounded-[var(--radius-lg)] border bg-card p-4">
       <h2 className="text-lg font-extrabold leading-none">Transformation</h2>
       <p className="mt-1 text-sm text-muted-foreground">
         {moved.length === 0 ? 'Add a second reading to see your change.' : `Since ${shortDay(dates[0])} · ${weeks} ${weeks === 1 ? 'week' : 'weeks'}`}
@@ -33,7 +33,7 @@ function Transformation({ all }: { all: ReturnType<typeof series> }) {
           {moved.map((s) => (
             <div key={s.key} className="min-w-[calc(50%-1px)] flex-1 bg-secondary px-3 py-3 sm:min-w-0">
               <dt className="text-xs text-muted-foreground">{s.label}</dt>
-              <dd className="mt-0.5 text-base font-semibold tabular-nums">{signed(s.change!, s.unit)}</dd>
+              <dd className="mt-1 text-base font-semibold tabular-nums">{signed(s.change!, s.unit)}</dd>
               <dd className="text-xs text-[var(--text-faint)] tabular-nums">{s.first.value} → {s.last.value}</dd>
             </div>
           ))}
@@ -49,9 +49,9 @@ export function ProgressView({ memberId, canAdd, self }: { memberId: string; can
   if (query.isPending) return <SkeletonCard className="h-64 rounded-[var(--radius-lg)]" />
   if (query.isError) {
     return (
-      <div role="alert" className="rounded-[var(--radius-lg)] border p-5">
+      <div role="alert" className="rounded-[var(--radius-lg)] border p-4">
         <p className="font-semibold">Couldn't load this</p>
-        <button onClick={() => query.refetch()} className="mt-3 h-10 rounded-full border px-5 text-sm">Try again</button>
+        <button onClick={() => query.refetch()} className="mt-3 h-10 rounded-full border px-4 text-sm">Try again</button>
       </div>
     )
   }
@@ -70,7 +70,7 @@ export function ProgressView({ memberId, canAdd, self }: { memberId: string; can
       )}
       {canAdd && <MeasurementForm memberId={memberId} self={self} rows={rows} />}
       {all.filter((s) => s.points.length > 0).map((s) => (
-        <section key={s.key} className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+        <section key={s.key} className="rounded-[var(--radius-lg)] border bg-card p-4">
           <div className="mb-2 flex items-baseline justify-between gap-3">
             <h2 className="text-lg font-extrabold leading-none">{s.label}</h2>
             <p className="text-sm font-semibold tabular-nums">{s.last.value} {s.unit}</p>

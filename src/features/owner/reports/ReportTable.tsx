@@ -19,7 +19,7 @@ export function ReportTable<T>({ title, columns, rows, filename, empty = 'Nothin
   const paged = usePaged(rows)
   const shown = limit ? rows.slice(0, limit) : paged.rows
   return (
-    <div className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+    <div className="rounded-[var(--radius-lg)] border bg-card p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         {title && <h2 className="text-lg font-extrabold leading-none">{title}</h2>}
         <div className="ml-auto">
@@ -78,9 +78,9 @@ export function Loading({ q, children }: { q: { isPending: boolean; isError: boo
   if (q.isPending) return <div aria-busy="true" aria-label="Loading" className="skeleton h-40 rounded-[var(--radius-lg)]" />
   if (q.isError) {
     return (
-      <div role="alert" className="rounded-[var(--radius-lg)] border p-5">
+      <div role="alert" className="rounded-[var(--radius-lg)] border p-4">
         <p className="font-semibold">Couldn't load this</p>
-        <button onClick={() => q.refetch()} className="mt-3 h-10 rounded-full border px-5 text-sm">Try again</button>
+        <button onClick={() => q.refetch()} className="mt-3 h-10 rounded-full border px-4 text-sm">Try again</button>
       </div>
     )
   }

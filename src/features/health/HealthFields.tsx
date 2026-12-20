@@ -17,7 +17,7 @@ const chip =
 
 function Label({ id, q }: { id: string; q: Question }) {
   return (
-    <div className="flex flex-col gap-0.5">
+    <div className="flex flex-col gap-1">
       <span id={id} className="text-sm text-muted-foreground">{q.label}</span>
       {q.hint && <span className="text-xs text-[var(--text-faint)]">{q.hint}</span>}
     </div>
@@ -45,7 +45,7 @@ const YES_NO = [{ value: 'no', label: 'No' }, { value: 'yes', label: 'Yes' }]
 
 export function HealthFields({ questions, values, errors, onChange, idPrefix = 'h' }: Props) {
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       {questions.map((q) => {
         if (q.showIf && !q.showIf(values)) return null
         const id = `${idPrefix}-${q.key}`
@@ -67,7 +67,7 @@ export function HealthFields({ questions, values, errors, onChange, idPrefix = '
           case 'number':
             return (
               <div key={q.key} className="flex flex-col gap-2">
-                <label htmlFor={id} className="flex flex-col gap-0.5">
+                <label htmlFor={id} className="flex flex-col gap-1">
                   <span className="text-sm text-muted-foreground">{q.label}</span>
                   {q.hint && <span className="text-xs text-[var(--text-faint)]">{q.hint}</span>}
                 </label>
@@ -121,7 +121,7 @@ export function HealthFields({ questions, values, errors, onChange, idPrefix = '
                     placeholder={q.placeholder}
                     value={str}
                     onChange={(e) => onChange(q.key, e.target.value)}
-                    className="h-12 rounded-full border border-[var(--border-strong)] bg-background px-5 text-base text-foreground placeholder:text-[var(--text-faint)] focus:border-foreground"
+                    className="h-12 rounded-full border border-[var(--border-strong)] bg-background px-4 text-base text-foreground placeholder:text-[var(--text-faint)] focus:border-foreground"
                   />
                 )}
                 <Err id={errId} text={err} />

@@ -61,7 +61,7 @@ const RANGES: { id: RangeKind; label: string }[] = [
   { id: 'custom', label: 'Custom' },
 ]
 const PAGE = 500
-const field = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-5 text-base text-foreground'
+const field = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base text-foreground'
 const isDate = (s: string | null): s is string => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s)
 
 /** Every filter lives in the address, so a refresh or shared link shows the same list. */

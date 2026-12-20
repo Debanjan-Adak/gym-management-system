@@ -36,7 +36,7 @@ export function MiniBars({ values, className = 'h-12 w-24' }: { values: number[]
   if (values.length === 0) return null
   const max = Math.max(1, ...values)
   return (
-    <span aria-hidden="true" className={`flex items-stretch gap-[3px] ${className}`}>
+    <span aria-hidden="true" className={`flex items-stretch gap-1 ${className}`}>
       {values.map((v, i) => (
         <span key={i} className="relative flex-1 overflow-hidden rounded-[4px] bg-current/10">
           <span

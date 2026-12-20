@@ -70,7 +70,7 @@ export function SideNav({
     <nav
       ref={ref}
       aria-label="Main"
-      className="group fixed inset-y-0 left-0 z-40 hidden w-[72px] flex-col border-r bg-background px-3 pb-5 pt-6 transition-[width] duration-200 ease-[var(--ease)] hover:w-[244px] motion-reduce:transition-none lg:flex"
+      className="group fixed inset-y-0 left-0 z-40 hidden w-[72px] flex-col border-r bg-background px-3 pb-4 pt-6 transition-[width] duration-200 ease-[var(--ease)] hover:w-[244px] motion-reduce:transition-none lg:flex"
     >
       {/* The gym's logo, centred in the rail; without a logo, the first letter, then the full name. */}
       {logoUrl ? (

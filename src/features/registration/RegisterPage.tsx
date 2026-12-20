@@ -70,7 +70,7 @@ const list = (s: string) => s.split(/[,\n]/).map((x) => x.trim()).filter(Boolean
 // The fingerprint ID is given by the reader after approval, so the form never asks for one.
 function FingerprintTile() {
   return (
-    <section className="rounded-[var(--radius-lg)] bg-tile-paper p-5 text-tile-paper-fg">
+    <section className="rounded-[var(--radius-lg)] bg-tile-paper p-4 text-tile-paper-fg">
       <p className="text-sm opacity-70">Your fingerprint</p>
       <p className="mt-1 text-base">After the gym approves you, put your finger on the reader at the front desk. Your account is made then.</p>
     </section>
@@ -235,7 +235,7 @@ export default function RegisterPage() {
           <Field label="Years of experience" type="number" inputMode="numeric" min={0} max={99} error={formState.errors.experience_years?.message} {...register('experience_years')} />
           <Field label="What you train" placeholder="e.g. Strength, Weight loss, Yoga" error={formState.errors.specializations?.message} {...register('specializations')} />
           <Field label="Certificates and courses (optional)" placeholder="e.g. ACE Personal Trainer, First aid" error={formState.errors.qualifications?.message} {...register('qualifications')} />
-          <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+          <label className="flex flex-col gap-2 text-sm text-muted-foreground">
             About you (optional)
             <textarea rows={4} maxLength={600} className="rounded-full border border-[var(--border-strong)] bg-background p-3 text-base text-foreground" {...register('bio')} />
           </label>
@@ -253,7 +253,7 @@ export default function RegisterPage() {
         <p className="text-sm font-semibold text-muted-foreground">New member · Step {step + 1} of {STEPS.length}</p>
         <h1 className="text-4xl font-black">{step === 0 ? 'Join the gym' : STEPS[step].title}</h1>
         {/* Progress: one segment per step. */}
-        <ol aria-label="Steps" className="mt-4 flex gap-1.5">
+        <ol aria-label="Steps" className="mt-4 flex gap-2">
           {STEPS.map((s, i) => (
             <li key={s.id} aria-current={i === step ? 'step' : undefined} className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${i <= step ? 'bg-accent' : 'bg-foreground/15'}`}>
               <span className="sr-only">{s.title}{i < step ? ', done' : ''}</span>
@@ -263,7 +263,7 @@ export default function RegisterPage() {
       </div>
       {step === 0 && <FingerprintTile />}
 
-      <form onSubmit={(e) => { e.preventDefault(); next() }} className="flex flex-col gap-5" noValidate>
+      <form onSubmit={(e) => { e.preventDefault(); next() }} className="flex flex-col gap-6" noValidate>
         {step === 0 && baseFields}
         {step === 0 && (
           <>
@@ -277,9 +277,9 @@ export default function RegisterPage() {
                   </button>
                 ))}
               </div>
-              {genderErr && <p role="alert" className="mt-1.5 text-sm text-[var(--danger)]">Pick one</p>}
+              {genderErr && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">Pick one</p>}
             </fieldset>
-            <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+            <label className="flex flex-col gap-2 text-sm text-muted-foreground">
               Address
               <textarea rows={3} maxLength={300} autoComplete="street-address" aria-invalid={!!formState.errors.address}
                 className="rounded-full border border-[var(--border-strong)] bg-background p-3 text-base text-foreground" {...register('address')} />

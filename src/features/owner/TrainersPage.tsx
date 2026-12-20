@@ -23,8 +23,8 @@ const PERIODS = [
   { value: '90', label: 'Last 90 days' },
   { value: '365', label: 'Last year' },
 ] as const
-const input = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-5 text-base'
-const btn = 'h-12 rounded-full px-5 text-sm font-semibold disabled:opacity-50 lg:w-fit'
+const input = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base'
+const btn = 'h-12 rounded-full px-4 text-sm font-semibold disabled:opacity-50 lg:w-fit'
 
 function MarginForm({ trainer }: { trainer: Trainer }) {
   const save = useSetTrainerMargin()
@@ -62,7 +62,7 @@ function FeeEditor({ linkId, fee, onDone }: { linkId: string; fee: number; onDon
       }}
     >
       <label className="sr-only" htmlFor={`f-${linkId}`}>Monthly fee in rupees</label>
-      <input id={`f-${linkId}`} inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className="h-10 w-24 rounded-full border border-[var(--border-strong)] bg-background px-5 text-base tabular-nums" />
+      <input id={`f-${linkId}`} inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className="h-10 w-24 rounded-full border border-[var(--border-strong)] bg-background px-4 text-base tabular-nums" />
       <button type="submit" disabled={!valid || n === fee || save.isPending} className="h-10 rounded-full border px-4 text-sm font-medium disabled:opacity-40">Save</button>
       <button type="button" onClick={onDone} className="h-10 rounded-full px-3 text-sm font-medium text-muted-foreground hover:bg-foreground/10">Cancel</button>
     </form>
@@ -173,12 +173,12 @@ export function TrainerClientsPanel({ t, part = 'all' }: { t: Trainer; part?: 'a
     ]} />
   )
   const last30 = (
-    <section aria-label="Last 30 days" className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+    <section aria-label="Last 30 days" className="rounded-[var(--radius-lg)] border bg-card p-4">
       <h2 className="text-lg font-extrabold">Last 30 days</h2>
       <p className="mt-1 text-sm font-medium text-[var(--text-muted)]">They keep {100 - Number(t.margin_percent)}% of training fees</p>
       <ul className="mt-2 divide-y divide-dashed divide-border">
         {more.map(({ k, v, Icon }) => (
-          <li key={k} className="flex items-center gap-3 py-2.5">
+          <li key={k} className="flex items-center gap-3 py-2">
             <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--success)] text-black"><Icon size={18} weight="fill" aria-hidden="true" /></span>
             <span className="min-w-0 flex-1 font-semibold">{k}</span>
             <span className="font-bold tabular-nums">{v}</span>
@@ -211,7 +211,7 @@ export default function TrainersPage() {
     <>
       <div className="mb-4 flex items-center justify-between gap-3">
         <h1 className="text-4xl font-black">Trainers</h1>
-        <Link to="/owner/invitations?type=trainer&add=1" aria-label="Add a trainer" className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-accent pl-3 pr-4 text-sm font-semibold text-accent-foreground hover:brightness-110 max-[399px]:pl-0 max-[399px]:pr-0">
+        <Link to="/owner/invitations?type=trainer&add=1" aria-label="Add a trainer" className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full bg-accent pl-3 pr-4 text-sm font-semibold text-accent-foreground hover:brightness-110 max-[399px]:pl-0 max-[399px]:pr-0">
           <Plus size={18} weight="bold" aria-hidden="true" />
           <span className="max-[399px]:sr-only">Add trainer</span>
         </Link>

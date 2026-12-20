@@ -13,8 +13,8 @@ export default function PublicLayout() {
   const { data: gym } = useGymProfile()
   return (
     <GestureShell>
-    <div className="mx-auto flex min-h-dvh max-w-3xl flex-col lg:max-w-5xl px-4 pb-10 pt-4">
-      <header className="flex items-center justify-between gap-3 rounded-[var(--radius-pill)] border px-5">
+    <div className="mx-auto flex min-h-dvh max-w-3xl flex-col lg:max-w-5xl px-4 pb-12 pt-4">
+      <header className="flex items-center justify-between gap-3 rounded-[var(--radius-pill)] border px-4">
         <Link to="/" className="inline-flex min-h-12 items-center font-heading text-xl font-bold">
           {gym?.gym_name ?? 'Gym'}
         </Link>
@@ -41,7 +41,7 @@ export default function PublicLayout() {
         <Outlet />
       </main>
 
-      <footer className="mt-10 text-sm text-[var(--text-faint)]">
+      <footer className="mt-12 text-sm text-[var(--text-faint)]">
         {gym && [gym.address, gym.city, gym.state].filter(Boolean).join(', ')}
       </footer>
     </div>

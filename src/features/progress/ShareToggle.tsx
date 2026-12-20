@@ -6,7 +6,7 @@ export function ShareToggle() {
   const set = useSetShareTransformation()
   const on = query.data ?? false
   return (
-    <div className="rounded-[var(--radius-lg)] border bg-card p-5">
+    <div className="rounded-[var(--radius-lg)] border bg-card p-4">
       <label className="flex min-h-12 items-center justify-between gap-4">
         <span className="text-sm">
           <span className="block font-semibold">Show my progress to new members choosing a trainer</span>

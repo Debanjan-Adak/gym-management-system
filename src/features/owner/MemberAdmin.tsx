@@ -58,7 +58,7 @@ export function MemberAdminPanel({ a }: { a: Admin }) {
               <>
                 <p className="font-semibold">Delete this member?</p>
                 <p className="mt-1 text-sm text-muted-foreground">They will not be able to log in. Their history stays, and you can restore them later from Deleted members.</p>
-                <input aria-label="Reason (optional)" placeholder="Reason (optional)" value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} className="mt-3 h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-5 text-base" />
+                <input aria-label="Reason (optional)" placeholder="Reason (optional)" value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} className="mt-3 h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base" />
                 <div className={`mt-3 ${buttonRow}`}>
                   <button type="button" onClick={() => setStep(2)} className="h-12 rounded-full bg-[var(--danger)] px-4 text-sm font-semibold text-black">Yes, continue</button>
                   <button type="button" onClick={() => setStep(0)} className={outline}>Keep</button>

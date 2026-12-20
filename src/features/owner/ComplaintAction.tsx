@@ -4,12 +4,12 @@ import { formatDate } from '@/lib/format'
 import { useComplaintAction, useRateComplaintAction, useSetComplaintAction } from './complaints-api'
 import { Spinner } from '@/components/ui/spinner'
 
-const textarea = 'rounded-full border border-[var(--border-strong)] bg-background px-5 py-3 text-base'
+const textarea = 'rounded-full border border-[var(--border-strong)] bg-background px-4 py-3 text-base'
 const RATING_WORD = ['', 'Very bad', 'Bad', 'Okay', 'Good', 'Very good']
 
 function Stars({ value, size = 20 }: { value: number; size?: number }) {
   return (
-    <span className="inline-flex gap-0.5 text-accent" aria-label={`${value} of 5 stars`} role="img">
+    <span className="inline-flex gap-1 text-accent" aria-label={`${value} of 5 stars`} role="img">
       {[1, 2, 3, 4, 5].map((n) => (
         <Star key={n} size={size} weight={n <= value ? 'fill' : 'regular'} aria-hidden="true" />
       ))}
@@ -27,7 +27,7 @@ export function OwnerActionTaken({ id }: { id: string }) {
   const changed = text.trim() !== '' && text.trim() !== (a?.action_taken ?? '')
 
   return (
-    <div className="mt-5 flex flex-col gap-2 border-t pt-4">
+    <div className="mt-6 flex flex-col gap-2 border-t pt-4">
       <label htmlFor="action-taken" className="text-sm text-muted-foreground">Action taken</label>
       <textarea
         id="action-taken"
@@ -78,7 +78,7 @@ export function MemberActionTaken({ id, mine }: { id: string; mine: boolean }) {
   const value = pick ?? 0
 
   return (
-    <section aria-labelledby="action" className="mt-5 rounded-[var(--radius-lg)] border bg-card p-4">
+    <section aria-labelledby="action" className="mt-6 rounded-[var(--radius-lg)] border bg-card p-4">
       <h2 id="action" className="text-lg font-extrabold">What the gym did</h2>
       {a.action_taken_at && <p className="text-xs text-muted-foreground">{formatDate(a.action_taken_at)}</p>}
       <p className="mt-2 whitespace-pre-wrap">{a.action_taken}</p>

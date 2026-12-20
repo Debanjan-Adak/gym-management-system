@@ -62,9 +62,9 @@ function Breakdown({ parts }: { parts: { label: string; n: number; tone: string 
       <div className="flex h-2.5 overflow-hidden rounded-full">
         {parts.map((p) => <span key={p.label} className={p.tone} style={{ width: `${(p.n / sum) * 100}%` }} />)}
       </div>
-      <ul className="mt-2 space-y-0.5 text-xs font-semibold">
+      <ul className="mt-2 space-y-1 text-xs font-semibold">
         {parts.slice(1).map((p) => (
-          <li key={p.label} className="flex items-center gap-1.5">
+          <li key={p.label} className="flex items-center gap-2">
             <span className={`size-2 rounded-full ${p.tone}`} />
             <span className="tabular-nums">{p.n}</span>
             <span className="opacity-70">{p.label.toLowerCase()}</span>
@@ -87,7 +87,7 @@ function OccupancyStat({ count, capacity, loading, planned }: { count: number | 
     <Link
       to="/owner/attendance"
       aria-label={`In the gym now: ${count} of ${capacity}, ${level.label}`}
-      className="tile flex flex-col rounded-[var(--radius-lg)] p-4 text-[var(--occ-fg)] lg:p-5"
+      className="tile flex flex-col rounded-[var(--radius-lg)] p-4 text-[var(--occ-fg)] lg:p-4"
       style={{ backgroundColor: levelFill(level.key) }}
     >
       <div className="flex h-6 items-center justify-between gap-2">
@@ -204,7 +204,7 @@ const BIG = 'dot-num text-[4rem] lg:text-[6rem]'
 function TodayTile() {
   const today = useToday()
   const t = today.data
-  const half = 'flex flex-col p-4 hover:bg-foreground/5 lg:p-5'
+  const half = 'flex flex-col p-4 hover:bg-foreground/5 lg:p-4'
   return (
     <section aria-label="Today" aria-busy={today.isPending} className={`${today.isPending ? TILE_LOADING : ''} tile col-span-2 grid grid-cols-1 divide-y overflow-hidden lg:grid-cols-2 lg:divide-x lg:divide-y-0 lg:divide-current/20 divide-current/20 ${FILLED_PAPER}`}>
       <Link to="/owner/attendance" className={half}>
@@ -226,7 +226,7 @@ function Part({ to, value, label, hot, loading }: { to: string; value: number | 
   return (
     <Link to={to} className="flex flex-col justify-end rounded-[var(--radius-md)] p-2 hover:bg-foreground/10">
       {loading ? <Block className="h-12 w-16 rounded-[var(--radius-md)] lg:h-16 lg:w-20" /> : <span className={`${BIG} ${hot && value ? 'text-accent' : ''}`}>{value ?? <span className="missing">–</span>}</span>}
-      <span className="mt-2 text-xs text-muted-foreground lg:text-sm">{label}</span>
+      <span className="mt-2 text-xs font-medium text-tile-sand-fg lg:text-sm">{label}</span>
     </Link>
   )
 }
@@ -236,7 +236,7 @@ function EndingTile() {
   const counts = useMemberCounts()
   const c = counts.data
   return (
-    <section aria-labelledby="ending" aria-busy={counts.isPending} className={`tile col-span-2 flex flex-col p-4 lg:p-5 rounded-[var(--radius-lg)] ${TONE.sand} ${counts.isPending ? TILE_LOADING : ''}`}>
+    <section aria-labelledby="ending" aria-busy={counts.isPending} className={`tile col-span-2 flex flex-col p-4 rounded-[var(--radius-lg)] ${TONE.sand} ${counts.isPending ? TILE_LOADING : ''}`}>
       <h2 id="ending" className={TILE_LABEL}>Plans ending</h2>
       <div className="mt-auto grid grid-cols-3 gap-1 pt-4">
         <Part to="/owner/members?show=ends-0-3" value={c?.ends_0_3} label="0–3 days" hot loading={counts.isPending} />
@@ -253,7 +253,7 @@ function BirthdaysTile() {
   const gym = useGymProfile().data?.gym_name ?? 'the gym'
   const rows = birthdays.data ?? []
   return (
-    <section aria-labelledby="birthdays" aria-busy={birthdays.isPending} className={`tile col-span-2 flex flex-col p-4 lg:p-5 rounded-[var(--radius-lg)] ${TONE.yellow} ${birthdays.isPending ? TILE_LOADING : ''}`}>
+    <section aria-labelledby="birthdays" aria-busy={birthdays.isPending} className={`tile col-span-2 flex flex-col p-4 rounded-[var(--radius-lg)] ${TONE.yellow} ${birthdays.isPending ? TILE_LOADING : ''}`}>
       <h2 id="birthdays" className={TILE_LABEL}>Birthdays today</h2>
       {birthdays.isError ? (
         <p className="mt-auto text-sm text-muted-foreground">Could not load</p>
@@ -307,7 +307,7 @@ function MembersAtRisk() {
     <div className="mt-8">
       <QueryList query={classes} emptyTitle="No members at risk">
         {() => risky.length === 0 ? (
-          <p className={`${CARD} p-5 text-sm text-muted-foreground`}>Nobody’s plan ends in the next 7 days.</p>
+          <p className={`${CARD} p-4 text-sm text-muted-foreground`}>Nobody’s plan ends in the next 7 days.</p>
         ) : (
           <ListCard
             title="Members at risk"

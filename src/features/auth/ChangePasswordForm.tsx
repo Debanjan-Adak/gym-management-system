@@ -58,7 +58,7 @@ export function ChangePasswordForm() {
             <p role="status" className="text-sm">A reset link is on its way to your email.</p>
           ) : (
             <>
-              <button type="button" onClick={async () => setReset(await requestPasswordReset(email))} className="rounded-full border px-5 text-sm">
+              <button type="button" onClick={async () => setReset(await requestPasswordReset(email))} className="rounded-full border px-4 text-sm">
                 Forgot it? Email me a reset link
               </button>
               {reset && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">{RESET_MESSAGES[reset]}</p>}

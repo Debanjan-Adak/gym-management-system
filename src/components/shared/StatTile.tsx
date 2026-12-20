@@ -7,7 +7,7 @@ import { Figure } from './Figure'
  * the number zone (Figure: counts 64-96px, money and durations shrink to fit), and a fixed 48px footer whose
  * first line sits on one 24px row. Same padding, radius and border everywhere, so tiles line up across pages.
  */
-export const TILE = 'tile flex flex-col rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5'
+export const TILE = 'tile flex flex-col rounded-[var(--radius-lg)] border bg-card p-4'
 // Text inside tiles has fixed sizes (not the app-wide text-sm/text-xs, which were raised): a tile never reflows.
 export const TILE_LABEL = 'flex min-h-6 min-w-0 items-center text-[0.8125rem] font-extrabold leading-tight lg:text-[1rem]'
 // Wraps to a second line rather than being cut; TileFoot keeps room for two.

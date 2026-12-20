@@ -157,7 +157,7 @@ export default function MembersPage() {
 
   return (
     <>
-      <div className="relative mb-5 flex flex-wrap items-center gap-3 [&>:last-child]:-my-1">
+      <div className="relative mb-6 flex flex-wrap items-center gap-3 [&>:last-child]:-my-1">
         <h1 className="text-4xl font-black max-lg:mr-auto max-lg:max-w-[calc(100%-7rem)]">Members</h1>
         <div className="grid w-full grid-cols-2 gap-3 max-lg:order-last lg:ml-auto lg:w-[24rem]">
           <Kpi label="Average visit" value={avg.data?.avg_minutes == null ? '–' : formatMinutes(Number(avg.data.avg_minutes))} loading={avg.isPending} />
@@ -200,7 +200,7 @@ export default function MembersPage() {
       }>
         <SearchField value={q} onChange={setQ} label="Search name, ID, phone or email" />
       </SearchBar>
-      <div className={`${filtersOpen ? 'grid' : 'hidden'} mb-4 grid-cols-1 gap-y-2 rounded-[var(--radius-lg)] border bg-card p-4 sm:grid-cols-2 sm:gap-x-5`}>
+      <div className={`${filtersOpen ? 'grid' : 'hidden'} mb-4 grid-cols-1 gap-y-2 rounded-[var(--radius-lg)] border bg-card p-4 sm:grid-cols-2 sm:gap-x-6`}>
         <Dropdown label="Period" value={period} options={[...PERIODS]} onChange={setPeriod} />
         <Dropdown label="Sort by" value={sort} options={[...SORTS]} onChange={setSort} />
         <Dropdown label="Group" value={group} options={groupOptions} onChange={setGroup} />

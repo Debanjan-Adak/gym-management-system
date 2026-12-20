@@ -31,7 +31,7 @@ export function BottomTabs({ tabs, label, className = 'max-w-3xl' }: { tabs: Tab
             if (canGoBack()) navigate(-1)
             else navigate(tabs[0].to)
           }}
-          className={`tab-link flex min-h-16 min-w-0 flex-col items-center justify-center gap-0.5 ${on ? 'text-foreground' : 'text-muted-foreground'}`}
+          className={`tab-link flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 ${on ? 'text-foreground' : 'text-muted-foreground'}`}
         >
           {() => (
             <>

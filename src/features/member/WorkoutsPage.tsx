@@ -65,7 +65,7 @@ function Respond({ id }: { id: string }) {
             if (comment.trim().length >= 3) respond.mutate({ id, response: 'DISPUTED', comment: comment.trim() })
           }}
         >
-          <input aria-label="What was different" placeholder="What was different?" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={300} className="h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-5 text-base" />
+          <input aria-label="What was different" placeholder="What was different?" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={300} className="h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base" />
           <div className={buttonRow}>
             <button type="submit" disabled={comment.trim().length < 3 || respond.isPending} className="h-10 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground disabled:opacity-50">Send</button>
             <button type="button" onClick={() => setDisputing(false)} className={btn}>Back</button>
@@ -80,8 +80,8 @@ function Respond({ id }: { id: string }) {
 // AI features are not built yet (owner decision): each shows the Under construction sticker and what it will do. No sample content.
 function Soon({ Icon, title, line }: { Icon: Icon; title: string; line: string }) {
   return (
-    <div className="flex items-start gap-3 rounded-[var(--radius-lg)] border border-dashed bg-card p-4 lg:p-5">
-      <Icon size={22} className="mt-0.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+    <div className="flex items-start gap-3 rounded-[var(--radius-lg)] border border-dashed bg-card p-4">
+      <Icon size={22} className="mt-1 shrink-0 text-muted-foreground" aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-extrabold leading-tight">{title}</h2>
@@ -120,14 +120,14 @@ function WorkoutRow({ w }: { w: Workout }) {
               <p className="min-w-0 truncate font-semibold leading-snug">{w.title ?? 'Workout'}</p>
               <RowTag tone={response === 'CONFIRMED' ? 'good' : 'warn'}>{response === 'CONFIRMED' ? 'Done' : response === 'DISPUTED' ? 'Disputed' : 'To confirm'}</RowTag>
             </div>
-            <p className="mt-0.5 truncate text-xs text-[var(--text-faint)]">{shortDate(w.session_date)} · {n} {n === 1 ? 'exercise' : 'exercises'}</p>
+            <p className="mt-1 truncate text-xs text-[var(--text-faint)]">{shortDate(w.session_date)} · {n} {n === 1 ? 'exercise' : 'exercises'}</p>
           </div>
           <CaretDown size={16} aria-hidden="true" className={`shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`} />
         </div>
       </button>
       {open && (
         <div className="mt-2 flex flex-col gap-3 pl-14">
-          <ul className="flex flex-col gap-0.5 text-sm">
+          <ul className="flex flex-col gap-1 text-sm">
             {[...w.workout_exercises].sort((a, b) => a.exercise_order - b.exercise_order).map((e) => (
               <li key={e.id}>{e.exercise_name}{e.sets ? ` · ${e.sets} x ${e.reps ?? '?'}` : ''}{e.weight_kg ? ` · ${e.weight_kg} kg` : ''}</li>
             ))}
@@ -143,13 +143,13 @@ function WorkoutRow({ w }: { w: Workout }) {
 /** The week as seven dots: filled on the days you came, today ringed. */
 function WeekCard({ days, today, monday }: { days: Set<string>; today: string; monday: string }) {
   return (
-    <section aria-label="This week" className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+    <section aria-label="This week" className="rounded-[var(--radius-lg)] border bg-card p-4">
       <h2 className="mb-4 text-lg font-extrabold">This week</h2>
       <ol className="flex justify-between" aria-label={`Came in on ${days.size} of 7 days`}>
         {DAY_LETTERS.map((d, i) => {
           const date = addDays(monday, i)
           return (
-            <li key={date} className="flex flex-col items-center gap-1.5">
+            <li key={date} className="flex flex-col items-center gap-2">
               <span aria-hidden="true" className={`size-9 rounded-full ${days.has(date) ? 'bg-[var(--occ-low-bg)]' : 'bg-secondary'} ${date === today ? 'ring-2 ring-foreground ring-offset-2 ring-offset-[var(--surface)]' : ''}`} />
               <span className="text-xs text-muted-foreground">{d}</span>
             </li>

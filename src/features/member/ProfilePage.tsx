@@ -31,14 +31,14 @@ export default function ProfilePage() {
 
           {/* The password form is long and rarely used: closed until asked for. */}
           <details className="group rounded-[var(--radius-lg)] border bg-card">
-            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-[var(--radius-lg)] px-5 font-semibold [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-[var(--radius-lg)] px-4 font-semibold [&::-webkit-details-marker]:hidden">
               <span className="flex items-center gap-3">
                 <Lock size={20} className="text-muted-foreground" aria-hidden="true" />
                 Password
               </span>
               <CaretDown size={18} className="text-muted-foreground transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
             </summary>
-            <div className="px-5 pb-5">
+            <div className="px-4 pb-4">
               <ChangePasswordForm />
             </div>
           </details>

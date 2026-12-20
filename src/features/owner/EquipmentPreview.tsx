@@ -16,7 +16,7 @@ export function EquipmentPreview({ image, name, status, category, brand, model, 
       <div className="grid aspect-[4/3] w-full place-items-center bg-secondary">
         {image ? <img src={image} alt="" className="size-full object-cover" /> : <Camera size={40} className="text-muted-foreground" aria-hidden="true" />}
       </div>
-      <div className="p-5">
+      <div className="p-4">
         {credit && <a href={credit.page} target="_blank" rel="noreferrer" className="-mt-1 mb-3 block text-xs text-muted-foreground underline-offset-2 hover:underline">{credit.text}</a>}
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="min-w-0 break-words text-xl font-black">{name || 'Equipment name'}</h2>

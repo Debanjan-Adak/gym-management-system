@@ -23,7 +23,7 @@ export function RowCardSkeleton({ i = 0 }: { i?: number }) {
   return (
     <li aria-hidden="true" className="flex gap-3 py-4">
       <Block className="size-11 shrink-0 rounded-full" i={i} />
-      <div className="flex min-w-0 flex-1 flex-col gap-3 pt-0.5">
+      <div className="flex min-w-0 flex-1 flex-col gap-3 pt-1">
         <div className="flex items-center justify-between gap-2">
           <Block className="h-4 w-40 max-w-[60%] rounded-md" i={i} />
           <Block className="h-6 w-16 shrink-0 rounded-full" i={i + 1} />
@@ -39,7 +39,7 @@ export function ListSkeleton({ rows = 4, label = 'Loading', header = false }: { 
   return (
     <div role="status" aria-busy="true" aria-label={label} className="rounded-[var(--radius-lg)] border bg-card px-4 lg:px-6">
       {header && (
-        <div aria-hidden="true" className="flex min-h-10 items-center justify-between border-b border-dashed border-border pb-4 pt-4 lg:pt-5">
+        <div aria-hidden="true" className="flex min-h-10 items-center justify-between border-b border-dashed border-border pb-4 pt-4">
           <div className="space-y-2">
             <Block className="h-4 w-28 rounded-md" />
             <Block className="h-3 w-36 rounded-md" i={1} />
@@ -76,7 +76,7 @@ export function StatGridSkeleton({ tiles = 8, label = 'Loading' }: { tiles?: num
 /** Whole-page outline before a screen's code arrives: the same page column and title size as the layouts, then a list. */
 export function PageSkeleton() {
   return (
-    <div role="status" aria-busy="true" aria-label="Loading" className="mx-auto max-w-3xl px-4 pt-4 lg:max-w-7xl lg:px-12 lg:pt-10">
+    <div role="status" aria-busy="true" aria-label="Loading" className="mx-auto max-w-3xl px-4 pt-4 lg:max-w-7xl lg:px-12 lg:pt-12">
       <Block className="mb-4 h-10 w-48 rounded-md" />
       <ListSkeleton rows={5} />
     </div>
@@ -103,7 +103,7 @@ export function TableSkeleton({ rows = 8, cols = 5, toolbar = true, phoneList = 
           {Array.from({ length: cols }, (_, c) => <Block key={c} className={`h-4 rounded-md ${c === 0 ? 'w-32' : 'w-16'}`} i={c} />)}
         </div>
         {Array.from({ length: rows }, (_, r) => (
-          <div key={r} className="flex items-center gap-6 border-b border-border px-4 py-3.5 last:border-b-0">
+          <div key={r} className="flex items-center gap-6 border-b border-border px-4 py-4 last:border-b-0">
             {Array.from({ length: cols }, (_, c) => <Block key={c} className={`h-4 rounded-md ${c === 0 ? 'w-32' : 'w-16'}`} i={r + c} />)}
           </div>
         ))}
@@ -123,7 +123,7 @@ export function FormSkeleton({ fields = 4, preview = true, title = true, label =
     <div role="status" aria-busy="true" aria-label={label}>
       {title && <Block className="mb-6 h-10 w-56 rounded-md" />}
       <div className={preview ? 'grid gap-6 lg:grid-cols-[minmax(0,1fr)_26rem]' : ''}>
-      <div aria-hidden="true" className="flex max-w-xl flex-col gap-5">
+      <div aria-hidden="true" className="flex max-w-xl flex-col gap-6">
         {Array.from({ length: fields }, (_, i) => (
           <div key={i} className="flex flex-col gap-2">
             <Block className="h-4 w-28 rounded-md" i={i} />

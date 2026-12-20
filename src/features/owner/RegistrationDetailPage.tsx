@@ -12,7 +12,7 @@ import { ACCOUNT, ApproveMember, btn, FINGER, KIND, REVIEW, useFingers } from '.
 import { buttonRow } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
 
-const box = 'rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5'
+const box = 'rounded-[var(--radius-lg)] border bg-card p-4'
 const stepTitle = 'mb-3 text-lg font-extrabold'
 
 /** One new sign-up on one screen, top to bottom: their details, approve with plan and payment, fingerprint,
@@ -35,9 +35,9 @@ export default function RegistrationDetailPage() {
   if (q.isPending) return <ListSkeleton rows={4} />
   if (q.isError) {
     return (
-      <div role="alert" className="rounded-[var(--radius-lg)] border p-5">
+      <div role="alert" className="rounded-[var(--radius-lg)] border p-4">
         <p className="font-semibold">Couldn't load this</p>
-        <button onClick={() => q.refetch()} className="mt-3 rounded-full border px-5 text-sm">Try again</button>
+        <button onClick={() => q.refetch()} className="mt-3 rounded-full border px-4 text-sm">Try again</button>
       </div>
     )
   }
@@ -107,7 +107,7 @@ export default function RegistrationDetailPage() {
               ) : (
                 <div className="flex flex-col gap-2">
                   <label htmlFor="why" className="text-sm text-muted-foreground">Reason (the applicant is not told)</label>
-                  <input id="why" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} className="h-12 rounded-full border border-[var(--border-strong)] bg-background px-5 text-base" />
+                  <input id="why" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} className="h-12 rounded-full border border-[var(--border-strong)] bg-background px-4 text-base" />
                   <div className={buttonRow}>
                     <button type="button" disabled={decide.isPending || reason.trim().length < 3}
                       onClick={() => decide.mutate({ id: r.id, decision: 'REJECT', reason: reason.trim() }, { onSuccess: () => setRejecting(false) })}

@@ -22,7 +22,7 @@ import { DateInput } from '@/components/shared/DateInput'
 
 const ISSUE_STATUS = { OPEN: 'Open', IN_PROGRESS: 'In progress', RESOLVED: 'Resolved', CLOSED: 'Closed' } as const
 type IssueStatus = keyof typeof ISSUE_STATUS
-const field = 'h-12 rounded-full border border-[var(--border-strong)] bg-background px-5 text-base'
+const field = 'h-12 rounded-full border border-[var(--border-strong)] bg-background px-4 text-base'
 
 type Issue = NonNullable<ReturnType<typeof useEquipmentDetail>['data']>['issues'][number]
 
@@ -83,10 +83,10 @@ function CostForm2({ initial, submitLabel, pending, onSubmit, onCancel }: {
       <DateInput aria-label="Date" value={date} max={todayStr()} onChange={(e) => setDate(e.target.value)} className={field} />
       <input aria-label="Note" placeholder="Note (optional)" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} className={field} />
       <div className={buttonRow}>
-        <button type="submit" disabled={!valid || pending} className="h-12 rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground disabled:opacity-50">
+        <button type="submit" disabled={!valid || pending} className="h-12 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground disabled:opacity-50">
           {pending ? <><Spinner />Saving…</> : submitLabel}
         </button>
-        {onCancel && <button type="button" onClick={onCancel} className="h-12 rounded-full border px-5 text-sm font-medium">Cancel</button>}
+        {onCancel && <button type="button" onClick={onCancel} className="h-12 rounded-full border px-4 text-sm font-medium">Cancel</button>}
       </div>
     </form>
   )
@@ -193,7 +193,7 @@ function ReportIssueSheet({ equipmentId, onClose }: { equipmentId: string; onClo
         </>
       }
     >
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-6">
         <Field label="What is wrong" maxLength={120} placeholder="e.g. Cable frayed near the pulley" value={title} onChange={(e) => setTitle(e.target.value)} error={tried && bad ? 'Write a short title' : undefined} />
         <TextAreaField label="Details (optional)" maxLength={1000} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
         <div className="flex flex-col gap-2">
@@ -254,7 +254,7 @@ export default function EquipmentDetailPage() {
               <p className="min-w-0 truncate font-semibold leading-snug">{i.title}</p>
               <RowTag tone={i.priority === 'HIGH' || i.priority === 'CRITICAL' ? 'warn' : 'neutral'}>{i.priority.toLowerCase()}</RowTag>
             </div>
-            <p className="mt-0.5 truncate text-xs text-[var(--text-faint)]">Reported {shortAgo(i.created_at)}</p>
+            <p className="mt-1 truncate text-xs text-[var(--text-faint)]">Reported {shortAgo(i.created_at)}</p>
             {i.description && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{i.description}</p>}
             {/* Status and repair cost sit side by side, each as wide as it needs (they wrap on a narrow phone). */}
             <div className="mt-3 flex flex-wrap gap-2">

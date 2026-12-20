@@ -9,16 +9,16 @@ export default function TrainerPage() {
       {isPending ? (
         <SkeletonCard className="h-36 rounded-[var(--radius-lg)]" />
       ) : isError ? (
-        <div role="alert" className="rounded-[var(--radius-lg)] border p-5">
+        <div role="alert" className="rounded-[var(--radius-lg)] border p-4">
           <p className="font-semibold">Couldn't load your trainer</p>
-          <button onClick={() => refetch()} className="mt-3 rounded-full border px-5 text-sm">Try again</button>
+          <button onClick={() => refetch()} className="mt-3 rounded-full border px-4 text-sm">Try again</button>
         </div>
       ) : !data ? (
         <div className="rounded-[var(--radius-lg)] border border-dashed p-6">
           <p className="font-semibold">No trainer assigned yet.</p>
         </div>
       ) : (
-        <section className="rounded-[var(--radius-lg)] border bg-card p-5">
+        <section className="rounded-[var(--radius-lg)] border bg-card p-4">
           <h2 className="text-2xl font-bold">{data.display_name ?? 'Your trainer'}</h2>
           {data.experience_years != null && <p className="text-sm text-muted-foreground">{data.experience_years} yrs experience</p>}
           {data.bio && <p className="mt-3 text-sm">{data.bio}</p>}

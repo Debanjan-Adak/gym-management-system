@@ -49,7 +49,7 @@ function TimeGrid({ days, visits, today, onPick }: { days: string[]; visits: Vis
         const head = (
           <>
             <span className="block text-xs font-semibold text-muted-foreground">{one ? DAY_NAMES[dow] : DAY_LETTERS[dow]}</span>
-            <span className={`mx-auto mt-0.5 grid size-8 place-items-center rounded-full font-dot text-xl leading-none ${d === today ? 'bg-[var(--success)] text-black' : ''}`}>{Number(d.slice(8))}</span>
+            <span className={`mx-auto mt-1 grid size-8 place-items-center rounded-full font-dot text-xl leading-none ${d === today ? 'bg-[var(--success)] text-black' : ''}`}>{Number(d.slice(8))}</span>
             {n > 1 && <span className="mt-1 block text-xs font-semibold leading-none text-accent">x{n}</span>}
           </>
         )
@@ -77,7 +77,7 @@ function TimeGrid({ days, visits, today, onPick }: { days: string[]; visits: Vis
               <div
                 key={b.id}
                 title={`${clock12(b.start)} to ${b.open ? 'now' : clock12(b.end)}`}
-                className={`absolute inset-x-0.5 overflow-hidden rounded-md px-1 py-0.5 text-[0.6875rem] font-bold leading-tight text-black sm:text-xs ${b.auto ? 'bg-[var(--occ-mid-bg)]' : 'bg-[var(--success)]'} ${b.open ? 'ring-2 ring-white' : ''}`}
+                className={`absolute inset-x-0.5 overflow-hidden rounded-md px-1 py-1 text-[0.6875rem] font-bold leading-tight text-black sm:text-xs ${b.auto ? 'bg-[var(--occ-mid-bg)]' : 'bg-[var(--success)]'} ${b.open ? 'ring-2 ring-white' : ''}`}
                 style={{ top, height }}
               >
                 {text}
@@ -154,7 +154,7 @@ export function EntryCalendar({ memberId, mode = 'chart' }: { memberId: string |
   const open = (d: string) => { setAnchor(d); setView('day') }
 
   return (
-    <section aria-label="Entry chart" className="rounded-[var(--radius-lg)] border bg-card p-3 lg:p-5">
+    <section aria-label="Entry chart" className="rounded-[var(--radius-lg)] border bg-card p-3 lg:p-4">
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <FilterTabs label="View" value={view} onChange={setView} tabs={[{ id: 'day', label: 'Day' }, { id: 'week', label: 'Week' }, { id: 'month', label: 'Month' }]} />
         <DateNav unit={view} label={range} onPrev={() => setAnchor(prev)} onNext={() => setAnchor(next)} canNext={canNext} />

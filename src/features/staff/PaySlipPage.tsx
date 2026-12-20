@@ -22,9 +22,9 @@ export default function PaySlipPage() {
       <div className="mb-4 flex"><MonthSwitch month={month} onChange={setMonth} /></div>
       {q.isPending ? <ListSkeleton rows={4} />
         : q.isError ? (
-          <div role="alert" className="rounded-[var(--radius-lg)] border p-5">
+          <div role="alert" className="rounded-[var(--radius-lg)] border p-4">
             <p className="font-semibold">Couldn't load your pay</p>
-            <button onClick={() => q.refetch()} className="mt-3 rounded-full border px-5 text-sm">Try again</button>
+            <button onClick={() => q.refetch()} className="mt-3 rounded-full border px-4 text-sm">Try again</button>
           </div>
         ) : !slip ? (
           <div className="rounded-[var(--radius-lg)] border border-dashed p-6">

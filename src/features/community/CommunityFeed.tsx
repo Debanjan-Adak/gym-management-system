@@ -51,8 +51,8 @@ function Comments({ postId, comments, staff }: { postId: string; comments: PostC
   }
   return (
     <section aria-label="Comments" className="flex min-h-0 flex-col border-t lg:border-l lg:border-t-0">
-      <h3 className="px-4 py-3 text-sm font-bold sm:px-5">{comments.length === 0 ? 'Comments' : `Comments · ${comments.length}`}</h3>
-      <ul className="flex max-h-72 min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-3 sm:px-5 lg:max-h-none">
+      <h3 className="px-4 py-3 text-sm font-bold sm:px-4">{comments.length === 0 ? 'Comments' : `Comments · ${comments.length}`}</h3>
+      <ul className="flex max-h-72 min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-3 sm:px-4 lg:max-h-none">
         {comments.length === 0 && <li className="text-sm text-muted-foreground">No comments yet. Say something.</li>}
         {comments.map((c) => (
           <li key={c.id} className="flex items-start gap-3">
@@ -166,7 +166,7 @@ function Feed({ staff, owner }: { staff: boolean; owner: boolean }) {
   return (
     <QueryList query={query} emptyTitle="No posts yet" emptyHint={staff ? 'Tap + to post a notice or offer.' : undefined}>
       {(rows) => (
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-6">
           {rows.map((p) => <PostItem key={p.id} post={p} staff={staff} owner={owner} comments={comments.data?.get(p.id) ?? []} />)}
         </div>
       )}

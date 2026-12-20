@@ -60,7 +60,7 @@ function RegistrationCard({ r, finger }: { r: Row; finger?: Finger }) {
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             maxLength={200}
-            className="h-12 rounded-full border border-[var(--border-strong)] bg-background px-5 text-base"
+            className="h-12 rounded-full border border-[var(--border-strong)] bg-background px-4 text-base"
           />
           <div className={buttonRow}>
             <button

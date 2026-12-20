@@ -45,23 +45,23 @@ export function GuideChat() {
         </button>
       )}
       <Sheet open={open} onClose={() => setOpen(false)} title="Guide me">
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-6">
           <div className="flex items-start gap-3">
             <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
               <Compass size={22} weight="fill" aria-hidden="true" />
             </span>
             <div className="rounded-2xl rounded-tl-md bg-secondary px-4 py-3">
               <p className="font-semibold">What do you want to do?</p>
-              <p className="mt-0.5 text-sm text-muted-foreground">Pick one, or type it. I light up what to tap, one step at a time.</p>
+              <p className="mt-1 text-sm text-muted-foreground">Pick one, or type it. I light up what to tap, one step at a time.</p>
             </div>
           </div>
           {lines.slice(-4).map((l, i) => (
-            <p key={i} className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm ${l.from === 'me' ? 'self-end rounded-br-md bg-accent text-accent-foreground' : 'self-start rounded-bl-md bg-secondary'}`}>{l.text}</p>
+            <p key={i} className={`max-w-[85%] rounded-2xl px-4 py-2 text-sm ${l.from === 'me' ? 'self-end rounded-br-md bg-accent text-accent-foreground' : 'self-start rounded-bl-md bg-secondary'}`}>{l.text}</p>
           ))}
           <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {tasks.map((t) => (
               <li key={t.id}>
-                <button type="button" onClick={() => run(t)} className="flex min-h-12 w-full items-center justify-between gap-2 rounded-full border bg-card px-5 text-left text-sm font-medium transition-colors hover:bg-foreground/10">
+                <button type="button" onClick={() => run(t)} className="flex min-h-12 w-full items-center justify-between gap-2 rounded-full border bg-card px-4 text-left text-sm font-medium transition-colors hover:bg-foreground/10">
                   {t.label}
                   <CaretRight size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
                 </button>
@@ -75,7 +75,7 @@ export function GuideChat() {
               onChange={(e) => setText(e.target.value)}
               placeholder="For example: when does my plan end"
               maxLength={120}
-              className="h-12 min-w-0 flex-1 rounded-full border bg-background px-5 text-base focus:border-foreground"
+              className="h-12 min-w-0 flex-1 rounded-full border bg-background px-4 text-base focus:border-foreground"
             />
             <button type="submit" aria-label="Send" className="grid size-12 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
               <PaperPlaneRight size={22} weight="fill" aria-hidden="true" />

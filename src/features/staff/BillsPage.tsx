@@ -103,7 +103,7 @@ function BillWindow({ b, owner, base, onClose }: { b: Row; owner: boolean; base:
       <button type="button" onClick={() => void shareBill(b, b.email)} className={pill}><PaperPlaneTilt size={20} aria-hidden="true" />Send</button>
       <button type="button" onClick={() => navigate(`${base}/invoices/${b.id}/print`)} className={pill}><Printer size={20} aria-hidden="true" />Print</button>
       {b.status === 'DUE' && (
-        <button type="button" aria-pressed={mode === 'pay'} onClick={() => setMode(mode === 'pay' ? null : 'pay')} className="col-span-2 inline-flex h-11 items-center justify-center gap-2 rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground sm:order-last">
+        <button type="button" aria-pressed={mode === 'pay'} onClick={() => setMode(mode === 'pay' ? null : 'pay')} className="col-span-2 inline-flex h-11 items-center justify-center gap-2 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground sm:order-last">
           <CurrencyInr size={20} aria-hidden="true" />Record payment
         </button>
       )}

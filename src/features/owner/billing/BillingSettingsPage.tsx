@@ -23,7 +23,7 @@ const schema = z.object({
 })
 type Values = z.infer<typeof schema>
 
-const card = 'flex flex-col gap-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5'
+const card = 'flex flex-col gap-4 rounded-[var(--radius-lg)] border bg-card p-4'
 
 function SettingsForm({ initial, nextNumber }: { initial: Values; nextNumber: string }) {
   const save = useSaveBillingSettings()

@@ -11,7 +11,7 @@ export default function EquipmentPage() {
         {(items) => (
           <ul className="grid grid-cols-1 gap-[var(--tile-gap)] sm:grid-cols-2">
             {items.map((e) => (
-              <li key={e.id} className="cv-auto rounded-[var(--radius-lg)] border bg-card p-5">
+              <li key={e.id} className="cv-auto rounded-[var(--radius-lg)] border bg-card p-4">
                 <div className="flex items-start gap-4">
                   {e.image_path && <img src={equipmentImageUrl(e.image_path)!} alt="" loading="lazy" className="size-16 shrink-0 rounded-[var(--radius-md)] object-cover" />}
                   <div className="min-w-0">

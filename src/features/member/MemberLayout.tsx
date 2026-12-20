@@ -62,9 +62,9 @@ export default function MemberLayout() {
   return (
     <GestureShell>
       <SideNav brand={gym?.gym_name ?? 'Gym'} logoUrl={gymLogoUrl(gym) ?? APP_ICON} items={railItems} more={more} onSignOut={signOut} />
-      <div className="lg:pl-[72px]">
+      <div className="lg:pl-16">
         <MarkrBrand className="max-w-md lg:max-w-6xl" />
-        <div className="relative mx-auto min-h-dvh max-lg:[&>h1:first-child]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*:has(>h1)]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*>*:has(>h1)]:pr-[var(--bell-room,3.5rem)] max-w-md px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 lg:max-w-6xl lg:px-12 lg:pb-16 lg:pt-10">
+        <div className="relative mx-auto min-h-dvh max-lg:[&>h1:first-child]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*:has(>h1)]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*>*:has(>h1)]:pr-[var(--bell-room,3.5rem)] max-w-md px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 lg:max-w-6xl lg:px-12 lg:pb-16 lg:pt-12">
           <BackButton tabs={navTabs} />
           <Outlet />
           <NotificationBell to="/member/notifications" unread={unread} />

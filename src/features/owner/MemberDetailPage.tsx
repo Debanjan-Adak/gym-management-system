@@ -94,7 +94,7 @@ export default function MemberDetailPage({ desk = false }: { desk?: boolean }) {
 
           <div>
             {vview === 'days' ? (
-          <section className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5" aria-label="Which days they come">
+          <section className="rounded-[var(--radius-lg)] border bg-card p-4" aria-label="Which days they come">
             <h2 className="mb-3 text-lg font-extrabold">Which days they come, last 90 days</h2>
             <ul className="grid grid-cols-7 gap-2">
               {summary.perDow.map((n, i) => (

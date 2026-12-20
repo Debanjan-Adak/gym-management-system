@@ -52,14 +52,14 @@ function DoorTile({ d, lastTap, refused }: { d: Device; lastTap: string | null; 
     <div
       role="status"
       aria-label={`${d.device_name}: ${word}. ${line}. Refused today: ${refusedText}.`}
-      className="tile flex flex-col rounded-[var(--radius-lg)] p-4 text-[var(--occ-fg)] lg:p-5"
+      className="tile flex flex-col rounded-[var(--radius-lg)] p-4 text-[var(--occ-fg)] lg:p-4"
       style={{ backgroundColor: levelFill(level) }}
     >
       <p className="flex h-6 items-center truncate text-sm font-extrabold leading-none opacity-90 lg:text-base">{d.device_name}</p>
       <p className="mt-2 font-dot text-5xl leading-none">{word}</p>
       <div className="mt-3 text-sm">
         <p>{line}</p>
-        <Link to="/owner/attendance?tab=log&range=today&result=rejected" className="relative mt-0.5 inline-flex min-h-6 items-center font-semibold underline underline-offset-2 before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-['']">
+        <Link to="/owner/attendance?tab=log&range=today&result=rejected" className="relative mt-1 inline-flex min-h-6 items-center font-semibold underline underline-offset-2 before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-['']">
           Refused today: {refusedText}
         </Link>
       </div>
@@ -136,7 +136,7 @@ function RegisterForm({ onDone }: { onDone: () => void }) {
         <div className="mt-3 flex flex-wrap gap-2">
           <button
             type="button"
-            className="h-10 rounded-full bg-black px-5 text-sm font-semibold text-white"
+            className="h-10 rounded-full bg-black px-4 text-sm font-semibold text-white"
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(created.secret)
@@ -148,7 +148,7 @@ function RegisterForm({ onDone }: { onDone: () => void }) {
           >
             {copied ? 'Copied' : 'Copy secret'}
           </button>
-          <button type="button" className="h-10 rounded-full border border-black px-5 text-sm font-semibold" onClick={onDone}>
+          <button type="button" className="h-10 rounded-full border border-black px-4 text-sm font-semibold" onClick={onDone}>
             I have saved it
           </button>
         </div>

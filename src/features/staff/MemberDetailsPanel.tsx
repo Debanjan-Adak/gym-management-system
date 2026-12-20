@@ -90,7 +90,7 @@ export function MemberDetailsPanel({ memberId, details }: { memberId: string; de
   const card = useGenderAddress(memberId).data
   const [editing, setEditing] = useState(false)
   return (
-    <section aria-label="Member details" className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+    <section aria-label="Member details" className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4">
       <div className="flex flex-wrap items-center gap-4">
         <MemberPhoto path={details.avatarPath} />
         <dl className="grid min-w-0 flex-1 basis-44 grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm [&_dd]:[overflow-wrap:anywhere]">
@@ -142,13 +142,13 @@ export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: Re
         <span className="rounded-full p-1 ring-2 ring-[var(--success)]">
           <MemberPhoto path={member.avatar_path} size="size-24 lg:size-28" />
         </span>
-        <h1 className="mt-3 max-w-full break-words px-10 text-2xl font-black leading-tight lg:text-4xl">{member.full_name ?? member.email ?? 'Member'}</h1>
+        <h1 className="mt-3 max-w-full break-words px-12 text-2xl font-black leading-tight lg:text-4xl">{member.full_name ?? member.email ?? 'Member'}</h1>
         {member.full_name && member.email && <p className="mt-1 max-w-full text-sm text-muted-foreground [overflow-wrap:anywhere]">{member.email}</p>}
         <p className="mt-3 flex flex-wrap items-center justify-center gap-2">
           <RowTag tone={member.sub_status === 'FROZEN' ? 'info' : member.member_class === 'ACTIVE' ? 'good' : member.member_class === 'EXPIRED' || member.member_class === 'BLOCKED' ? 'bad' : 'neutral'}>{classLabel(member)}</RowTag>
         </p>
       </div>
-      <dl className="mt-5 grid w-full grid-cols-2 gap-x-4 gap-y-3 rounded-[var(--radius-lg)] border bg-card p-4 text-left text-sm sm:grid-cols-3 lg:grid-cols-6 lg:p-5">
+      <dl className="mt-6 grid w-full grid-cols-2 gap-x-4 gap-y-3 rounded-[var(--radius-lg)] border bg-card p-4 text-left text-sm sm:grid-cols-3 lg:grid-cols-6 lg:p-4">
         {facts.map((f) => (
           <div key={f.k} className="min-w-0">
             <dt className="text-muted-foreground">{f.k}</dt>

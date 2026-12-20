@@ -74,7 +74,7 @@ function FoodPicker({ value, onPick }: { value: Food | null; onPick: (f: Food | 
         onChange={(e) => { setText(e.target.value); setOpen(true); setActive(0); if (value) onPick(null) }}
         onKeyDown={onKey}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
-        className="h-12 rounded-full border border-[var(--border-strong)] bg-background pl-12 pr-5 text-base text-foreground placeholder:text-[var(--text-faint)] focus:border-foreground"
+        className="h-12 rounded-full border border-[var(--border-strong)] bg-background pl-12 pr-4 text-base text-foreground placeholder:text-[var(--text-faint)] focus:border-foreground"
       />
       <MagnifyingGlass size={20} aria-hidden="true" className="pointer-events-none absolute bottom-3.5 left-4 text-muted-foreground" />
       {open && text.trim().length >= 2 && (
@@ -117,7 +117,7 @@ function Finder({ meal, day, onDone }: { meal: Meal; day: string; onDone: () => 
       <label htmlFor="finder" className="inline-flex items-center gap-2 text-sm font-semibold"><Sparkle size={18} weight="fill" aria-hidden="true" />Describe what you ate</label>
       <div className="flex gap-2">
         <input id="finder" value={text} maxLength={300} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && run()} placeholder="2 rotis, a bowl of dal and a banana"
-          className="h-12 min-w-0 flex-1 rounded-full border border-[var(--border-strong)] bg-background px-5 text-base text-foreground placeholder:text-[var(--text-faint)] focus:border-foreground" />
+          className="h-12 min-w-0 flex-1 rounded-full border border-[var(--border-strong)] bg-background px-4 text-base text-foreground placeholder:text-[var(--text-faint)] focus:border-foreground" />
         <button type="button" onClick={run} aria-label="Find" disabled={find.isPending || text.trim().length < 2} className="grid size-12 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground disabled:opacity-50">{find.isPending ? <Spinner /> : <MagnifyingGlass size={20} weight="bold" aria-hidden="true" />}</button>
       </div>
       {find.isError && <p role="alert" className="text-sm text-[var(--danger)]">{find.error.message}</p>}
@@ -187,7 +187,7 @@ function AddFood({ day, onDone }: { day: string; onDone: () => void }) {
           <div className="flex flex-col gap-2">
             <label htmlFor="qty" className="text-sm text-muted-foreground">How much</label>
             <input id="qty" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submit()}
-              className="h-12 w-full min-w-0 rounded-full border border-[var(--border-strong)] bg-background px-5 text-base tabular-nums text-foreground focus:border-foreground" />
+              className="h-12 w-full min-w-0 rounded-full border border-[var(--border-strong)] bg-background px-4 text-base tabular-nums text-foreground focus:border-foreground" />
           </div>
           <div className="flex flex-col gap-2">
             <label htmlFor="unit" className="text-sm text-muted-foreground">Measured in</label>
@@ -212,7 +212,7 @@ function AddFood({ day, onDone }: { day: string; onDone: () => void }) {
 
 /** What the calculator worked out for this member, or what it still needs from them. */
 function TargetCard({ target, missing, loading }: { target: Target | null; missing: string[]; loading: boolean }) {
-  const box = 'rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5'
+  const box = 'rounded-[var(--radius-lg)] border bg-card p-4'
   if (loading) return <div className={`${box} skeleton h-40`} aria-busy="true" />
   if (!target) {
     return (
@@ -230,9 +230,9 @@ function TargetCard({ target, missing, loading }: { target: Target | null; missi
       <p className="amount text-4xl font-black tabular-nums">{kc(target.kcal)} <span className="text-base font-semibold text-muted-foreground">kcal</span></p>
       <p className="mt-1 text-sm text-muted-foreground">Set {goal}. You burn about {kc(target.tdee)} kcal a day (resting {kc(target.bmr)}).</p>
       <dl className="mt-4 grid grid-cols-3 gap-3 text-sm">
-        <div><dt className="inline-flex items-center gap-1.5 text-muted-foreground"><Barbell size={16} aria-hidden="true" />Protein</dt><dd className="font-semibold tabular-nums">{g(target.protein_g)}</dd></div>
-        <div><dt className="inline-flex items-center gap-1.5 text-muted-foreground"><Grains size={16} aria-hidden="true" />Carbs</dt><dd className="font-semibold tabular-nums">{g(target.carbs_g)}</dd></div>
-        <div><dt className="inline-flex items-center gap-1.5 text-muted-foreground"><Drop size={16} aria-hidden="true" />Fat</dt><dd className="font-semibold tabular-nums">{g(target.fat_g)}</dd></div>
+        <div><dt className="inline-flex items-center gap-2 text-muted-foreground"><Barbell size={16} aria-hidden="true" />Protein</dt><dd className="font-semibold tabular-nums">{g(target.protein_g)}</dd></div>
+        <div><dt className="inline-flex items-center gap-2 text-muted-foreground"><Grains size={16} aria-hidden="true" />Carbs</dt><dd className="font-semibold tabular-nums">{g(target.carbs_g)}</dd></div>
+        <div><dt className="inline-flex items-center gap-2 text-muted-foreground"><Drop size={16} aria-hidden="true" />Fat</dt><dd className="font-semibold tabular-nums">{g(target.fat_g)}</dd></div>
       </dl>
       <p className="mt-4 text-xs text-muted-foreground">An estimate from your height, weight, age and activity. Not medical advice.</p>
     </section>
@@ -248,10 +248,10 @@ function MacroSplit({ total }: { total: { protein_g: number; carbs_g: number; fa
   ]
   const sum = parts.reduce((t, p) => t + p.kcal, 0)
   return (
-    <section aria-label="Where your calories came from" className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+    <section aria-label="Where your calories came from" className="rounded-[var(--radius-lg)] border bg-card p-4">
       <h2 className="mb-3 inline-flex items-center gap-2 text-lg font-extrabold"><Grains size={20} aria-hidden="true" />Where calories came from</h2>
       {sum === 0 ? <p className="text-sm text-muted-foreground">Log a meal to see the split.</p> : (
-        <div className="flex items-center gap-5">
+        <div className="flex items-center gap-6">
           <div className="size-32 shrink-0">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -281,13 +281,13 @@ function Progress({ total, target }: { total: ReturnType<typeof add>; target: Ta
     { label: 'Fat', v: total.fat_g, t: target?.fat_g, unit: 'g', Icon: Drop },
   ]
   return (
-    <section aria-label="Against your target" className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+    <section aria-label="Against your target" className="rounded-[var(--radius-lg)] border bg-card p-4">
       <ul className="flex flex-col gap-4">
         {rows.map((r) => {
           const pct = r.t ? Math.min(100, (r.v / r.t) * 100) : 0
           return (
             <li key={r.label}>
-              <div className="mb-1.5 flex items-baseline justify-between text-sm">
+              <div className="mb-2 flex items-baseline justify-between text-sm">
                 <span className="inline-flex items-center gap-2 font-semibold"><r.Icon size={18} aria-hidden="true" />{r.label}</span>
                 <span className="tabular-nums text-muted-foreground">{kc(r.v)}{r.t ? ` of ${kc(r.t)}` : ''} {r.unit}</span>
               </div>
@@ -326,7 +326,7 @@ function Summary({ range, view, target, onOpenDay }: { range: { from: string; to
         { label: 'Days on target', value: onTarget === null ? '–' : `${onTarget}` },
       ]} />
       <div className="mb-4"><MacroSplit total={{ protein_g: avg('protein_g'), carbs_g: avg('carbs_g'), fat_g: avg('fat_g') }} /></div>
-      <section aria-label="Calories each day" className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5">
+      <section aria-label="Calories each day" className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4">
         <h2 className="mb-3 inline-flex items-center gap-2 text-lg font-extrabold"><Fire size={20} aria-hidden="true" />Calories each day</h2>
         <div className="h-56">
           <ResponsiveContainer width="100%" height="100%">

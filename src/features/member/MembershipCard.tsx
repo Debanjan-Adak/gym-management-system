@@ -22,9 +22,9 @@ export function MembershipCard() {
   if (isPending) return <SkeletonCard className="tile-hero rounded-[var(--radius-lg)]" />
   if (isError) {
     return (
-      <div role="alert" className="rounded-[var(--radius-lg)] border p-5">
+      <div role="alert" className="rounded-[var(--radius-lg)] border p-4">
         <p className="font-semibold">Couldn’t load your membership</p>
-        <button onClick={() => refetch()} className="mt-3 rounded-full border px-5 text-sm">Try again</button>
+        <button onClick={() => refetch()} className="mt-3 rounded-full border px-4 text-sm">Try again</button>
       </div>
     )
   }
@@ -32,7 +32,7 @@ export function MembershipCard() {
   const sub = pickCurrent(data)
   if (!sub) {
     return (
-      <section className="tile-hero rounded-[var(--radius-lg)] bg-tile-sand p-5 text-tile-sand-fg lg:p-7">
+      <section className="tile-hero rounded-[var(--radius-lg)] bg-tile-sand p-4 text-tile-sand-fg lg:p-6">
         <h2 className="text-2xl font-black">No membership yet</h2>
         <p className="mt-2 text-sm">Ask at the front desk to start one</p>
       </section>
@@ -61,7 +61,7 @@ export function MembershipCard() {
     : sub.plan_kind === 'YOGA' ? ' · Sat and Sun' : ''
 
   return (
-    <section className="tile flex flex-col rounded-[var(--radius-lg)] bg-tile-paper p-4 text-tile-paper-fg lg:p-5">
+    <section className="tile flex flex-col rounded-[var(--radius-lg)] bg-tile-paper p-4 text-tile-paper-fg lg:p-4">
       <div className="flex h-6 items-center justify-between gap-3">
         <p className={`${TILE_LABEL} gap-2 opacity-90`}><PlanKindIcon kind={sub.plan_kind} size={16} />{sub.plan_name_snapshot}</p>
         <Link to="/member/card" className="-my-2 -mr-2 inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full px-3 text-sm font-semibold hover:bg-current/10">

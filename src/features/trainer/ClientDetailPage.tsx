@@ -16,7 +16,7 @@ export default function ClientDetailPage() {
       {clients.isPending ? (
         <SkeletonCard className="h-32 rounded-[var(--radius-lg)]" />
       ) : !client ? (
-        <p role="alert" className="rounded-[var(--radius-lg)] border p-5 font-semibold">This person is not your client</p>
+        <p role="alert" className="rounded-[var(--radius-lg)] border p-4 font-semibold">This person is not your client</p>
       ) : (
         <>
           <h1 className="text-4xl font-black">{client.full_name ?? client.email ?? 'Client'}</h1>

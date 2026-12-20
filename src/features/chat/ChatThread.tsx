@@ -67,7 +67,7 @@ function ChatThread() {
         ) : messages.isError ? (
           <div className="odl-log" role="alert">
             <p className="font-semibold">Couldn't load this chat</p>
-            <button onClick={() => messages.refetch()} className="mt-3 self-start border px-5 text-sm">Try again</button>
+            <button onClick={() => messages.refetch()} className="mt-3 self-start border px-4 text-sm">Try again</button>
           </div>
         ) : (
           <div className="odl-log" role="log" aria-label="Conversation" tabIndex={0}>

@@ -50,7 +50,7 @@ export default function EquipmentPage() {
               <li key={e.id}>
                 {/* With a photo, the photo fills the tile and a dark fade from the bottom keeps the name readable; the status
                     stays as its chip (and an orange ring when under repair). Without one, the plain status tile. */}
-                <Link to={e.id} className={`tile relative isolate flex h-full flex-col overflow-hidden rounded-[var(--radius-lg)] p-4 lg:p-5 ${img ? `bg-black text-white ${e.status === 'MAINTENANCE' ? 'ring-4 ring-inset ring-[var(--status-maintenance)]' : ''}` : TILE[e.status]}`}>
+                <Link to={e.id} className={`tile relative isolate flex h-full flex-col overflow-hidden rounded-[var(--radius-lg)] p-4 ${img ? `bg-black text-white ${e.status === 'MAINTENANCE' ? 'ring-4 ring-inset ring-[var(--status-maintenance)]' : ''}` : TILE[e.status]}`}>
                   {img && (
                     <>
                       <img src={img} alt="" loading="lazy" className={`absolute inset-0 -z-10 size-full object-cover ${e.status === 'RETIRED' ? 'grayscale' : ''}`} />

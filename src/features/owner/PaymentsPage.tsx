@@ -152,7 +152,7 @@ function Payments({ range, label }: { range: Range; label: string }) {
       />
 
       {shown.length === 0 ? (
-        <p className="rounded-[var(--radius-lg)] border bg-card py-10 text-center text-sm text-muted-foreground">{rows.length === 0 ? `No payments for ${label}` : 'No payments match. Try another status, method or search.'}</p>
+        <p className="rounded-[var(--radius-lg)] border bg-card py-12 text-center text-sm text-muted-foreground">{rows.length === 0 ? `No payments for ${label}` : 'No payments match. Try another status, method or search.'}</p>
       ) : (
         <div className={TABLE_FRAME}>
           {/* PC: the shared table. */}
@@ -207,7 +207,7 @@ function Payments({ range, label }: { range: Range; label: string }) {
               <div className="rounded-[var(--radius-md)] bg-secondary p-3"><dt className="text-[0.8125rem] text-muted-foreground">Status</dt><dd className="mt-1"><StatusDot s={open.status} /></dd></div>
             </div>
             <div className="rounded-[var(--radius-md)] bg-secondary p-3"><dt className="text-[0.8125rem] text-muted-foreground">Reference</dt><dd className="mt-1 break-all font-semibold">{open.provider_reference ?? 'None given'}</dd></div>
-            <Link to={`/owner/members/${open.member_user_id}?tab=money`} className="inline-flex h-12 items-center justify-center rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground">Open member's payments</Link>
+            <Link to={`/owner/members/${open.member_user_id}?tab=money`} className="inline-flex h-12 items-center justify-center rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground">Open member's payments</Link>
           </dl>
         )}
       </Sheet>
@@ -298,9 +298,9 @@ export default function PaymentsPage() {
 }
 
 // Chart tiles. --ring-gap is the tile's own fill, used for the gap inside a focus ring.
-const DARK = 'rounded-[var(--radius-lg)] border bg-card p-4 lg:p-5 [--ring-gap:var(--card)]'
-const GREEN = 'rounded-[var(--radius-lg)] bg-[var(--occ-low-bg)] p-4 text-[var(--occ-fg)] lg:p-5 [--ring-gap:var(--occ-low-bg)]'
-const PAPER = 'rounded-[var(--radius-lg)] bg-tile-paper p-4 text-tile-paper-fg lg:p-5 [--ring-gap:var(--tile-paper)]'
+const DARK = 'rounded-[var(--radius-lg)] border bg-card p-4 [--ring-gap:var(--card)]'
+const GREEN = 'rounded-[var(--radius-lg)] bg-[var(--occ-low-bg)] p-4 text-[var(--occ-fg)] lg:p-4 [--ring-gap:var(--occ-low-bg)]'
+const PAPER = 'rounded-[var(--radius-lg)] bg-tile-paper p-4 text-tile-paper-fg lg:p-4 [--ring-gap:var(--tile-paper)]'
 
 function ProfitTile() {
   const q = useFinanceMonthly(12)

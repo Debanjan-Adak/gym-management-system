@@ -271,17 +271,17 @@ export function MarkrChat() {
       {noMatch && status === 'done' && (
         <div className="flex max-h-52 flex-wrap gap-2 overflow-y-auto">
           {OWNER_TASKS.map((t) => (
-            <button key={t.id} type="button" onClick={() => showTask(t, t.label)} className="min-h-11 rounded-full border border-accent px-3.5 text-sm font-medium hover:bg-foreground/10">{t.label}</button>
+            <button key={t.id} type="button" onClick={() => showTask(t, t.label)} className="min-h-11 rounded-full border border-accent px-4 text-sm font-medium hover:bg-foreground/10">{t.label}</button>
           ))}
         </div>
       )}
       {status === 'idle' && (
         <div className="flex flex-wrap gap-2">
           {OWNER_TASKS.slice(0, 5).map((t) => (
-            <button key={t.id} type="button" onClick={() => showTask(t, t.label)} className="min-h-11 rounded-full border border-accent px-3.5 text-sm font-medium hover:bg-foreground/10">{t.label}</button>
+            <button key={t.id} type="button" onClick={() => showTask(t, t.label)} className="min-h-11 rounded-full border border-accent px-4 text-sm font-medium hover:bg-foreground/10">{t.label}</button>
           ))}
           {SUGGESTIONS.map((q) => (
-            <button key={q} type="button" onClick={() => void ask(q)} className="min-h-11 rounded-full bg-[var(--surface-2)] px-3.5 text-sm hover:bg-foreground/10">{q}</button>
+            <button key={q} type="button" onClick={() => void ask(q)} className="min-h-11 rounded-full bg-[var(--surface-2)] px-4 text-sm hover:bg-foreground/10">{q}</button>
           ))}
         </div>
       )}
