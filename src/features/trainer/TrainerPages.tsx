@@ -1,7 +1,7 @@
 import { ChatText, Barbell, CalendarBlank, CaretDown, ChatCircle, Megaphone, Plus, Receipt, SignOut } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { primaryBtn, buttonRow } from '@/components/shared/Field'
+import { primaryBtn, buttonRow, Field } from '@/components/shared/Field'
 import { DotUnits } from '@/components/shared/Figure'
 import { StatTile, TONE } from '@/components/shared/StatTile'
 import { AddMemberButton } from '@/components/shared/AddMemberButton'
@@ -24,7 +24,7 @@ import { ScheduleSessionForm } from './ScheduleSessionForm'
 import { Spinner } from '@/components/ui/spinner'
 
 const field = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:bg-foreground/5 focus:border-foreground'
-const small = 'h-10 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50'
+const small = 'h-11 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50'
 const SUB: Record<string, string> = { ACTIVE: 'Active', FROZEN: 'Frozen', SCHEDULED: 'Starts soon', EXPIRED: 'Expired' }
 const APPT: Record<string, string> = { SCHEDULED: 'Scheduled', COMPLETED: 'Done', CANCELLED: 'Cancelled', NO_SHOW: 'No show' }
 const lenOf = (a: string, b: string) => <span className="dot-num whitespace-nowrap text-lg"><DotUnits text={`${Math.round((new Date(b).getTime() - new Date(a).getTime()) / 60_000)} min`} /></span>
@@ -202,29 +202,37 @@ export function NewWorkout() {
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">New workout</h1>
-      <form className="flex flex-col gap-3 lg:max-w-xl" onSubmit={(e) => { e.preventDefault(); if (valid) save(false) }}>
-        <Select aria-label="Client" value={clientId} onChange={(e) => setClientId(e.target.value)} className={field}>
-          <option value="">Choose a client</option>
-          {(clients.data ?? []).map((c) => (
-            <option key={c.link_id} value={c.link_id}>{c.full_name ?? c.email}</option>
-          ))}
-        </Select>
-        <input aria-label="Title" placeholder="Title, for example Push day" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} className={field} />
-        <input aria-label="Date and time" type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} className={field} />
+      <form className="flex flex-col gap-4 lg:max-w-xl" onSubmit={(e) => { e.preventDefault(); if (valid) save(false) }}>
+        <label className="flex flex-col gap-2 text-sm">
+          Client
+          <Select value={clientId} onChange={(e) => setClientId(e.target.value)} className={field}>
+            <option value="">Choose a client</option>
+            {(clients.data ?? []).map((c) => (
+              <option key={c.link_id} value={c.link_id}>{c.full_name ?? c.email}</option>
+            ))}
+          </Select>
+        </label>
+        <Field label="Title" placeholder="For example, Push day" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} />
+        <label className="flex flex-col gap-2 text-sm">
+          Date and time
+          <input type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} className={field} />
+        </label>
         <h2 className="mt-2 text-lg font-extrabold">Exercises</h2>
         {exercises.map((x, i) => (
           <div key={i} className="flex flex-col gap-2 rounded-[var(--radius-lg)] border bg-card p-3">
-            <input aria-label={`Exercise ${i + 1} name`} placeholder="Exercise" value={x.exercise_name} onChange={(e) => set(i, 'exercise_name', e.target.value)} maxLength={100} className={field} />
+            <Field label={`Exercise ${i + 1}`} value={x.exercise_name} onChange={(e) => set(i, 'exercise_name', e.target.value)} maxLength={100} />
             <div className="grid grid-cols-3 gap-2">
-              <input aria-label="Sets" placeholder="Sets" inputMode="numeric" value={x.sets} onChange={(e) => set(i, 'sets', e.target.value)} className={field} />
-              <input aria-label="Reps" placeholder="Reps" value={x.reps} onChange={(e) => set(i, 'reps', e.target.value)} maxLength={20} className={field} />
-              <input aria-label="Weight in kilograms" placeholder="kg" inputMode="decimal" value={x.weight_kg} onChange={(e) => set(i, 'weight_kg', e.target.value)} className={field} />
+              <Field label="Sets" inputMode="numeric" value={x.sets} onChange={(e) => set(i, 'sets', e.target.value)} />
+              <Field label="Reps" value={x.reps} onChange={(e) => set(i, 'reps', e.target.value)} maxLength={20} />
+              <Field label="Weight (kg)" inputMode="decimal" value={x.weight_kg} onChange={(e) => set(i, 'weight_kg', e.target.value)} />
             </div>
             {exercises.length > 1 && <button type="button" onClick={() => setExercises((xs) => xs.filter((_, j) => j !== i))} className={`${small} w-fit`}>Remove</button>}
           </div>
         ))}
         <button type="button" onClick={() => setExercises((xs) => [...xs, blank()])} className={`${small} w-fit`}>Add exercise</button>
-        <textarea aria-label="Notes" placeholder="Notes for the client (optional)" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} className="rounded-full border border-[var(--border-strong)] bg-background px-4 py-3 text-base" />
+        <label className="flex flex-col gap-2 text-sm">Notes for the client (optional)
+        <textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} className="w-full rounded-[var(--radius-lg)] border border-[var(--border-strong)] bg-background px-4 py-3 text-base" />
+        </label>
         {create.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn&apos;t save the workout. Try again.</p>}
         <div className={buttonRow}>
           <button type="submit" disabled={!valid || create.isPending} className="h-12 rounded-full border px-4 text-sm font-semibold disabled:opacity-50">Save draft</button>

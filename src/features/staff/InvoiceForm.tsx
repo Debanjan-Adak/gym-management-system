@@ -12,7 +12,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { DateInput } from '@/components/shared/DateInput'
 
 const btn = 'h-12 rounded-full px-4 text-sm font-semibold disabled:opacity-50 lg:w-fit'
-const small = 'inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50'
+const small = 'inline-flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50'
 
 
 // Form state for one line. `pick` is the chosen item: a plan id, "svc:<id>" or "tc:<trainer assignment id>".

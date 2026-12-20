@@ -9,7 +9,7 @@ import { formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
 import { supabase } from '@/lib/supabase/client'
 import { actionError } from './staff-api'
-import { buttonRow } from '@/components/shared/Field'
+import { buttonRow, Field } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
 
 // Which trainer a member trains with. The front desk and the owner assign and end trainers here.
@@ -91,13 +91,16 @@ export function TrainerPanel({ memberId }: { memberId: string }) {
               <p className="text-sm text-muted-foreground">There are no trainer accounts yet.</p>
             ) : (
               <>
-                <Select aria-label="Trainer" value={trainerId} onChange={(e) => setTrainerId(e.target.value)} className={field}>
-                  <option value="">{free.length === 0 ? 'Every trainer is already assigned' : 'Choose a trainer'}</option>
-                  {free.map((t) => (
-                    <option key={t.user_id} value={t.user_id}>{t.display_name} · {t.active_clients} {t.active_clients === 1 ? 'client' : 'clients'}</option>
-                  ))}
-                </Select>
-                <input aria-label="Monthly personal-training fee in rupees" placeholder="Monthly fee (INR, optional)" inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} className={field} />
+                <label className="flex flex-col gap-2 text-sm">
+                  Trainer
+                  <Select value={trainerId} onChange={(e) => setTrainerId(e.target.value)} className={field}>
+                    <option value="">{free.length === 0 ? 'Every trainer is already assigned' : 'Choose a trainer'}</option>
+                    {free.map((t) => (
+                      <option key={t.user_id} value={t.user_id}>{t.display_name} · {t.active_clients} {t.active_clients === 1 ? 'client' : 'clients'}</option>
+                    ))}
+                  </Select>
+                </label>
+                <Field label="Monthly fee in rupees (optional)" inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} />
                 {!feeOk && <p role="alert" className="text-sm text-[var(--danger)]">Enter a fee of zero or more.</p>}
                 {assign.isError && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(assign.error, "Couldn't assign the trainer. Try again.")}</p>}
                 <div className={buttonRow}>

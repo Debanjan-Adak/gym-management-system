@@ -77,24 +77,33 @@ export function ScheduleSessionForm({ onClose }: { onClose?: () => void }) {
 
   return (
     <form
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault()
         if (ready) schedule.mutate({ linkId: chosen, days: [...days].sort(), start: time, minutes })
       }}
     >
-      <Select aria-label="Client" value={chosen} onChange={(e) => setLinkId(e.target.value)} className={field}>
-        <option value="">Choose a client</option>
-        {list.map((c) => <option key={c.link_id} value={c.link_id}>{c.full_name ?? c.email ?? 'Client'}</option>)}
-      </Select>
-      <div className="grid grid-cols-2 gap-2">
-        <Select aria-label="Start time" value={time} onChange={(e) => setTime(e.target.value)} className={field}>
-          <option value="">Time</option>
-          {TIMES.map((t) => <option key={t.v} value={t.v}>{t.l}</option>)}
+      <label className="flex flex-col gap-2 text-sm">
+        Client
+        <Select value={chosen} onChange={(e) => setLinkId(e.target.value)} className={field}>
+          <option value="">Choose a client</option>
+          {list.map((c) => <option key={c.link_id} value={c.link_id}>{c.full_name ?? c.email ?? 'Client'}</option>)}
         </Select>
-        <Select aria-label="Length" value={String(minutes)} onChange={(e) => setMinutes(Number(e.target.value))} className={field}>
-          {LENGTHS.map((m) => <option key={m} value={m}>{m} min</option>)}
-        </Select>
+      </label>
+      <div className="grid grid-cols-2 gap-4">
+        <label className="flex flex-col gap-2 text-sm">
+          Start time
+          <Select value={time} onChange={(e) => setTime(e.target.value)} className={field}>
+            <option value="">Choose a time</option>
+            {TIMES.map((t) => <option key={t.v} value={t.v}>{t.l}</option>)}
+          </Select>
+        </label>
+        <label className="flex flex-col gap-2 text-sm">
+          Length
+          <Select value={String(minutes)} onChange={(e) => setMinutes(Number(e.target.value))} className={field}>
+            {LENGTHS.map((m) => <option key={m} value={m}>{m} min</option>)}
+          </Select>
+        </label>
       </div>
 
       <div ref={calendar} className="odl-date-range-picker odl-date-picker [&_.is-closed]:line-through [&_.is-closed]:opacity-40" style={{ boxShadow: 'none' }} onKeyDown={calendarKeys(focus, setFocus, () => {})}>

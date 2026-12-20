@@ -14,7 +14,7 @@ import {
 } from './staff-api'
 import { Select } from '@/components/shared/Select'
 import { addDays, todayIst } from '@/features/owner/ist'
-import { buttonRow } from '@/components/shared/Field'
+import { buttonRow, Field } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
 import { useLocation, useNavigate } from 'react-router'
 import { newBillPath } from './NewBillFlow'
@@ -92,18 +92,21 @@ function SubRow({ sub, resumesOn }: { sub: Sub; resumesOn?: string }) {
             {mode === 'freeze' && (
               <OpensHere title="Freeze membership" onClose={() => setMode(null)}>
                 <form
-                  className="flex flex-col gap-2"
+                  className="flex flex-col gap-4"
                   onSubmit={(e) => {
                     e.preventDefault()
                     freeze.mutate({ id: sub.id, resumeOn: addDays(todayIst(), Number(days)), reason: reason.trim() }, { onSuccess: () => setMode(null) })
                   }}
                 >
-                  <Select aria-label="Freeze length" value={days} onChange={(e) => setDays(e.target.value)} className={field}>
-                    {[3, 7, 10, 14, 21, 30].map((d) => (
-                      <option key={d} value={d}>{d} days (resumes {dateOf(addDays(todayIst(), d))})</option>
-                    ))}
-                  </Select>
-                  <input aria-label="Reason" placeholder="Reason (optional)" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} className={field} />
+                  <label className="flex flex-col gap-2 text-sm">
+                    Freeze length
+                    <Select value={days} onChange={(e) => setDays(e.target.value)} className={field}>
+                      {[3, 7, 10, 14, 21, 30].map((d) => (
+                        <option key={d} value={d}>{d} days (resumes {dateOf(addDays(todayIst(), d))})</option>
+                      ))}
+                    </Select>
+                  </label>
+                  <Field label="Reason (optional)" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
                   <div className={buttonRow}>
                     <button type="submit" disabled={freeze.isPending} className={`${btn} bg-accent text-accent-foreground`}>{freeze.isPending ? <><Spinner />Freezing…</> : 'Freeze'}</button>
                     <button type="button" onClick={() => setMode(null)} className={`${btn} border`}>Back</button>
@@ -114,14 +117,14 @@ function SubRow({ sub, resumesOn }: { sub: Sub; resumesOn?: string }) {
             {mode === 'cancel' && (
               <OpensHere title="Cancel membership" onClose={() => setMode(null)}>
                 <form
-                  className="flex flex-col gap-2"
+                  className="flex flex-col gap-4"
                   onSubmit={(e) => {
                     e.preventDefault()
                     cancel.mutate({ id: sub.id, reason: reason.trim() }, { onSuccess: () => setMode(null) })
                   }}
                 >
                   <p className="text-sm">Cancel this membership? This cannot be undone.</p>
-                  <input aria-label="Reason" placeholder="Reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} className={field} />
+                  <Field label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
                   <div className={buttonRow}>
                     <button type="submit" disabled={cancel.isPending} className={`${btn} bg-[var(--danger)] text-black`}>{cancel.isPending ? <><Spinner />Cancelling…</> : 'Cancel membership'}</button>
                     <button type="button" onClick={() => setMode(null)} className={`${btn} border`}>Keep it</button>
