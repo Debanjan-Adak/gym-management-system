@@ -34,7 +34,7 @@ export function BottomTabs({ tabs, label, className = 'max-w-3xl' }: { tabs: Tab
               if (canGoBack()) navigate(-1)
               else navigate(tabs[0].to)
             }}
-            className={`tab-link flex min-h-16 min-w-0 items-center justify-center ${on ? 'text-foreground' : 'text-muted-foreground'}`}
+            className={`tab-link flex min-h-16 min-w-0 items-center justify-center ${on ? 'text-[var(--nav-active)]' : 'text-muted-foreground'}`}
           >
             {() => (
               <span className={`grid h-9 w-14 place-items-center rounded-full transition-colors duration-[var(--dur-fast)] motion-reduce:transition-none ${on ? 'bg-foreground/10' : ''}`}>

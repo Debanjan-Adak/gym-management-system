@@ -49,6 +49,7 @@
   --occ-low-bg: #8bd5a6;
   --occ-mid-bg: #ffd166;
   --occ-high-bg: #ff8a3d;
+  --nav-active: #ee7f58; /* the selected tab's icon */
   --tile-coral: #ee7f58; /* the softer orange for tiles outside the owner dashboard, sampled from design/references/ui-references/3bff38a5c8b68d71307b91aec9d37447.jpg; buttons keep --accent */
   --occ-full-bg: #ff3b5c;
   --occ-fg: #0a0a0a;
@@ -144,6 +145,7 @@
   color-scheme: light;
   --skeleton-glint: rgb(255 255 255 / 0.6);
   --bg: #f4f4ef;
+  --nav-active: #c2410c; /* 5.2:1 on the light page */
   --markr: #d98200; /* the bright orange is too pale on light paper */
   --surface: #ffffff;
   --surface-2: #ecece6;

@@ -29,7 +29,7 @@ function RailLink({ to, label: text, Icon, badge, also }: NavItem) {
       {() => (
         <>
           <span className="relative shrink-0">
-            <Icon size={26} weight="fill" className="transition-transform duration-[var(--dur-press)] group-hover/item:scale-105 motion-reduce:transition-none" aria-hidden="true" />
+            <Icon size={26} weight="fill" className={`${on ? 'text-[var(--nav-active)] ' : ''}transition-transform duration-[var(--dur-press)] group-hover/item:scale-105 motion-reduce:transition-none`} aria-hidden="true" />
             {badge && <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-accent ring-2 ring-background" aria-hidden="true" />}
           </span>
           <span className={`${label} ${on ? 'font-bold' : ''}`}>{text}</span>
