@@ -230,7 +230,6 @@ export default function MembersPage() {
               {sorted.length === 0 ? <p className="py-8 text-center text-base text-muted-foreground">{needle ? 'No one matches that search' : 'No members match this filter'}</p> : (
               <ul className="flex flex-col gap-2">
                 {sorted.map((m) => {
-                  const st = s(m.user_id)
                   const name = m.full_name ?? m.email ?? 'Member'
                   const cls = classLabel(m)
                   const v = sortValue(m)
@@ -246,9 +245,9 @@ export default function MembersPage() {
                       name={name}
                       avatarPath={m.avatar_path}
                       phone={m.phone ?? null}
-                      state={isIn ? 'In gym' : soon ? 'Expiring soon' : cls}
+                      state={isIn ? 'In gym' : soon ? 'Expiring soon' : cls === 'Active' ? '' : cls}
                       tone={isIn ? 'inside' : soon ? 'soon' : cls === 'Active' ? 'active' : cls === 'Expired' || cls === 'Blocked' ? 'gone' : 'other'}
-                      meta={[idLabel(fingerIds.data?.get(m.user_id)), m.sub_plan, m.sub_end ? `Ends ${shortDate(m.sub_end)}` : 'No plan', st?.last_visit ? `seen ${shortAgo(st.last_visit)}` : 'not seen yet'].filter(Boolean).join(' · ')}
+                      meta={[m.sub_plan, m.sub_end ? `ends ${shortDate(m.sub_end)}` : 'no plan'].filter(Boolean).join(' · ')}
                       figure={ending && left !== null ? <DaysLeft n={left} /> : v ? <Amount value={v} /> : undefined}
                       menu={(close) => (
                         <>

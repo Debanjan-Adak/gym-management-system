@@ -19,7 +19,7 @@ export function MemberCard({ to, name, avatarPath, state, tone, meta, figure, me
         <span className="min-w-0 flex-1">
           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             <span className="min-w-0 break-words text-lg font-bold leading-snug">{name}</span>
-            <RowTag tone={TAG[tone]}>{state}</RowTag>
+            {state && <RowTag tone={TAG[tone]}>{state}</RowTag>}
           </span>
           <span className="mt-1 block text-sm font-medium text-[var(--text-muted)] [overflow-wrap:anywhere]">{meta}</span>
         </span>
