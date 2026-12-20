@@ -256,6 +256,20 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
 @keyframes flame-flicker { 0%, 100% { transform: none; } 50% { transform: scale(1.04, 1.07); } }
 .flame-flicker { transform-origin: 50% 100%; animation: flame-flicker 2400ms ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .flame-flicker { animation: none; } }
+/* Leaderboard: each podium block grows up from its base (third, second, first), then its name and crown fade up;
+   the crown pops last; your own row glows once. All of it is plain fades under reduced motion. */
+@keyframes lb-rise { from { transform: scaleY(0); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes lb-fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes lb-crown { 0% { transform: scale(0.3) rotate(-20deg); } 70% { transform: scale(1.2) rotate(6deg); } 100% { transform: none; } }
+@keyframes lb-me { 0%, 100% { box-shadow: inset 0 0 0 0 transparent; } 40% { box-shadow: inset 0 0 0 2px var(--accent); } }
+.lb-rise { transform-origin: bottom; animation: lb-rise 450ms var(--ease-out) backwards; animation-delay: var(--d, 0ms); }
+.lb-fade { animation: lb-fade var(--dur-sheet) var(--ease-out) backwards; animation-delay: calc(var(--d, 0ms) + 250ms); }
+.lb-crown { animation: lb-crown 500ms var(--ease-out) backwards; animation-delay: calc(var(--d, 0ms) + 450ms); }
+.lb-me { animation: lb-me 1200ms ease-in-out 900ms 1; }
+@media (prefers-reduced-motion: reduce) {
+  .lb-rise, .lb-fade { animation-name: row-fade; animation-delay: 0ms; }
+  .lb-crown, .lb-me { animation: none; }
+}
 @keyframes page-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   a.tile:active, button.tile:active, .row-link:active, a.tile:hover > img { transform: none; }
