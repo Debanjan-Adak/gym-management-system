@@ -60,6 +60,13 @@
   --group-equipment: var(--occ-mid-bg);
   --tile-blue: #9ec5ff; /* tiles: coming today, messages */
   --tile-lilac: #cdbdf7; /* tiles: birthdays */
+  /* Dusk tiles (Reports and Payments): the palette's hues, muted for a dark page, as in design/references/ui-references. White text, all above 4.5:1. */
+  --dusk-coral: #8f4429;
+  --dusk-lilac: #6c6396;
+  --dusk-olive: #7d7a2e;
+  --dusk-steel: #4f6783;
+  --dusk-green: #3f7260;
+  --dusk-fg: #ffffff;
   /* TILE PALETTE (soft fills, same in both themes except paper; text on every one is #0a0a0a and passes 4.5:1):
        paper  --tile-paper   neutral / people        sand   --tile-sand      warm, quiet
        coral  --occ-high-bg  gym, high occupancy     yellow --occ-mid-bg     equipment, waiting
@@ -156,6 +163,12 @@
   --text-faint: #5c5c5c;
   --accent: #d9381c;
   --accent-fg: #ffffff;
+  --dusk-coral: #ee7f58;
+  --dusk-lilac: #cdbdf7;
+  --dusk-olive: #bff03c;
+  --dusk-steel: #9ec5ff;
+  --dusk-green: #8fdbe0;
+  --dusk-fg: #0a0a0a;
   --tile-paper: #0a0a0a;
   --tile-paper-fg: #ffffff;
   --success: #1f7a43;

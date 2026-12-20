@@ -36,6 +36,11 @@ export const TONE = {
   lilac: `${FILLED} bg-[var(--tile-lilac)]! text-[var(--occ-fg)]`,
   lime: `${FILLED} bg-[var(--tile-lime)]! text-[var(--tile-lime-fg)]`,
   cyan: `${FILLED} bg-[var(--tile-cyan)]! text-[var(--occ-fg)]`,
+  duskCoral: `${FILLED} bg-[var(--dusk-coral)]! text-[var(--dusk-fg)]`,
+  duskLilac: `${FILLED} bg-[var(--dusk-lilac)]! text-[var(--dusk-fg)]`,
+  duskOlive: `${FILLED} bg-[var(--dusk-olive)]! text-[var(--dusk-fg)]`,
+  duskSteel: `${FILLED} bg-[var(--dusk-steel)]! text-[var(--dusk-fg)]`,
+  duskGreen: `${FILLED} bg-[var(--dusk-green)]! text-[var(--dusk-fg)]`,
 } as const
 
 export function TileFoot({ children }: { children?: ReactNode }) {

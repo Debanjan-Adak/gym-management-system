@@ -34,7 +34,7 @@ export function DailyReport() {
             <p className="text-sm text-muted-foreground">Nothing for this day.</p>
           ) : (
             <>
-              <StatStrip items={[
+              <StatStrip dusk items={[
                 { label: 'Visits', value: r.visits },
                 { label: 'Members who came', value: r.members_visited },
                 { label: 'Collected', value: formatINR(r.collected) },
