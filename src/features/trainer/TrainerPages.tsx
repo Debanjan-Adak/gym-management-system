@@ -1,4 +1,4 @@
-import { ChatText, Barbell, CalendarBlank, CaretDown, ChatCircle, Megaphone, Plus, Receipt, SignOut } from '@phosphor-icons/react'
+import { Ranking, ChatText, Barbell, CalendarBlank, CaretDown, ChatCircle, Megaphone, Plus, Receipt, SignOut } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { primaryBtn, buttonRow, Field } from '@/components/shared/Field'
@@ -313,6 +313,7 @@ export function TrainerMore() {
         {/* Phones only: the PC side rail already has these. */}
         <li className="lg:hidden"><RowLink to="/trainer/chat" label="Chat with clients" Icon={ChatCircle} /></li>
         <li className="lg:hidden"><RowLink to="/trainer/community" label="Community" Icon={Megaphone} /></li>
+        <li><RowLink to="/trainer/leaderboard" label="Leaderboard" Icon={Ranking} /></li>
         <li><RowLink to="/trainer/pay" label="My pay slip" Icon={Receipt} /></li>
       </ul>
       <ChangePasswordForm />

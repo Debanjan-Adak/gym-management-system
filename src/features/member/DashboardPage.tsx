@@ -43,10 +43,10 @@ export default function DashboardPage() {
           <>
             <div className="[&>*]:h-full lg:col-span-2"><StreakCard /></div>
             <div className="[&>*]:h-full lg:col-span-2"><WorkoutsCard /></div>
-            <div className="col-span-2 [&>*]:h-full lg:col-span-4"><LeaderboardCard /></div>
             <UpcomingSessions />
           </>
         )}
+        <div className="col-span-2 [&>*]:h-full lg:col-span-4"><LeaderboardCard /></div>
       </div>
     </>
   )

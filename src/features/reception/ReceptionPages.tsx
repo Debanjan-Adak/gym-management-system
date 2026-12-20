@@ -1,7 +1,7 @@
 import { DataToolbar } from '@/components/shared/DataTable'
 import { StatGridSkeleton, TableSkeleton } from '@/components/shared/Skeleton'
 import { AddMemberButton } from '@/components/shared/AddMemberButton'
-import { ChatText, ClockCountdown, CurrencyInr, QrCode, Megaphone, Plus, Receipt, SignOut } from '@phosphor-icons/react'
+import { Ranking, ChatText, ClockCountdown, CurrencyInr, QrCode, Megaphone, Plus, Receipt, SignOut } from '@phosphor-icons/react'
 import { useDeferredValue, useState } from 'react'
 import { Link } from 'react-router'
 import { Dropdown } from '@/components/shared/Dropdown'
@@ -210,6 +210,7 @@ export function ReceptionMorePage() {
       <ul className="mb-6 flex flex-col gap-[var(--tile-gap)]">
         <li><RowLink to="/reception/messages" label="Send messages" Icon={ChatText} tone="--group-messages" /></li>
         <li><RowLink to="/reception/community" label="Community posts" Icon={Megaphone} tone="--group-messages" /></li>
+        <li><RowLink to="/reception/leaderboard" label="Leaderboard" Icon={Ranking} tone="--group-messages" /></li>
       </ul>
       <ChangePasswordForm />
       <button onClick={signOut} className={`${primaryBtn} mt-6 inline-flex w-full items-center justify-center gap-2`}>

@@ -206,7 +206,7 @@ function TodayTile() {
   const t = today.data
   const half = 'flex flex-col p-4 hover:bg-foreground/5 lg:p-4'
   return (
-    <section aria-label="Today" aria-busy={today.isPending} className={`${today.isPending ? TILE_LOADING : ''} tile col-span-2 grid grid-cols-1 divide-y overflow-hidden lg:grid-cols-2 lg:divide-x lg:divide-y-0 lg:divide-current/20 divide-current/20 rounded-[var(--radius-lg)] ${TONE.lime}`}>
+    <section aria-label="Today" aria-busy={today.isPending} className={`${today.isPending ? TILE_LOADING : ''} tile col-span-2 grid grid-cols-1 divide-y overflow-hidden lg:grid-cols-2 lg:divide-x lg:divide-y-0 lg:divide-current/20 divide-current/20 rounded-[var(--radius-lg)] ${TONE.paper}`}>
       <Link to="/owner/attendance" className={half}>
         <p className={TILE_LABEL}>Visits today</p>
         <Figure value={t ? String(t.visits) : dash} loading={today.isPending} />
@@ -253,7 +253,7 @@ function BirthdaysTile() {
   const gym = useGymProfile().data?.gym_name ?? 'the gym'
   const rows = birthdays.data ?? []
   return (
-    <section aria-labelledby="birthdays" aria-busy={birthdays.isPending} className={`tile col-span-2 flex flex-col p-4 rounded-[var(--radius-lg)] ${TONE.lilac} ${birthdays.isPending ? TILE_LOADING : ''}`}>
+    <section aria-labelledby="birthdays" aria-busy={birthdays.isPending} className={`tile col-span-2 flex flex-col p-4 rounded-[var(--radius-lg)] ${TONE.yellow} ${birthdays.isPending ? TILE_LOADING : ''}`}>
       <h2 id="birthdays" className={TILE_LABEL}>Birthdays today</h2>
       {birthdays.isError ? (
         <p className="mt-auto text-sm text-muted-foreground">Could not load</p>
@@ -291,10 +291,10 @@ function QuickTools({ regs, loading }: { regs: number | null | undefined; loadin
   const r = regs ?? 0
   return (
     <section aria-label="Quick tools" className="tile-grid mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-      <QuickTile to="/owner/invitations?add=1" label="Add member" icon={UserPlus} note="Invite or sign up" />
+      <QuickTile to="/owner/invitations?add=1" label="Add member" icon={UserPlus} note="Invite or sign up" tone={TONE.lilac} />
       <QuickTile to="/owner/registrations" label="Registrations" icon={ClipboardText} note={r ? `${r} to review` : 'Nothing waiting'} tone={r ? TONE.sand : undefined} loading={loading} />
-      <QuickTile to="/owner/attendance" label="Attendance" icon={Fingerprint} note="Visits and taps" />
-      <QuickTile to="/owner/payments" label="Payments" icon={Wallet} note="Record and verify" />
+      <QuickTile to="/owner/attendance" label="Attendance" icon={Fingerprint} note="Visits and taps" tone={TONE.success} />
+      <QuickTile to="/owner/payments" label="Payments" icon={Wallet} note="Record and verify" tone={TONE.paper} />
     </section>
   )
 }
@@ -411,9 +411,9 @@ export default function OwnerDashboardPage() {
           <StatTile to="/owner/complaints" label="Open complaints" value={n(o?.openComplaints ?? null)} loading={overview.isPending} className={o?.openComplaints ? TONE.red : ''} />
 
           <TodayTile />
-          <StatTile to="/owner/attendance" label="Coming today" value={planned === undefined ? dash : String(planned)} loading={arrivals.isPending} className={TONE.blue} />
+          <StatTile to="/owner/attendance" label="Coming today" value={planned === undefined ? dash : String(planned)} loading={arrivals.isPending} className={TONE.success} />
           {/* Half tiles pair up: Registrations sits beside Coming today now that Average visit moved to Members. */}
-          <StatTile to="/owner/registrations" label="Registrations to review" value={n(o?.pendingRegs ?? null)} loading={overview.isPending} className={TONE.accent} />
+          <StatTile to="/owner/registrations" label="Registrations to review" value={n(o?.pendingRegs ?? null)} loading={overview.isPending} className={TONE.blue} />
           <EndingTile />
           <BirthdaysTile />
 

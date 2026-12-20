@@ -16,7 +16,7 @@ export function LeaderboardCard() {
       value={query.isError ? '–' : me ? `#${me.rank}` : '–'}
       loading={query.isPending}
       aside={<Ranking size={20} weight="fill" aria-hidden="true" />}
-      note={query.isError ? 'Couldn’t load' : me ? `${days(me.streak_days)} in a row` : 'Come in today to join'}
+      note={query.isError ? 'Couldn’t load' : me ? `${days(me.streak_days)} in a row` : 'Not ranked yet'}
       to="/member/leaderboard"
       className={`tile-hero h-full ${TONE.lime}`}
     />
@@ -39,7 +39,7 @@ export default function LeaderboardPage() {
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Leaderboard</h1>
-      <QueryList query={query} emptyTitle="No streaks yet" emptyHint="Members on gym plans who came in today or yesterday are ranked by days in a row.">
+      <QueryList query={query} emptyTitle="No streaks yet" emptyHint="Members on gym or gym and yoga plans who came in today or yesterday are ranked by days in a row. Yoga-only plans are not ranked.">
         {(rows) => <ListCard>{rows.map((r) => <Row key={`${r.rank}-${r.display_name}-${r.is_me}`} r={r} />)}</ListCard>}
       </QueryList>
     </>

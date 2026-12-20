@@ -1,4 +1,4 @@
-import { CalendarX, ChartBar, ChatCircleText, ChatText, ClockCountdown, Fingerprint, Gear, Lock, Megaphone, PersonSimpleRun, QrCode, Receipt, SignOut, Storefront, Ticket, Wrench } from '@phosphor-icons/react'
+import { Ranking, CalendarX, ChartBar, ChatCircleText, ChatText, ClockCountdown, Fingerprint, Gear, Lock, Megaphone, PersonSimpleRun, QrCode, Receipt, SignOut, Storefront, Ticket, Wrench } from '@phosphor-icons/react'
 import { dangerBtn } from '@/components/shared/Field'
 import { RowLink } from '@/components/shared/RowLink'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -21,6 +21,7 @@ const groups = [
     { to: '/owner/complaints', label: 'Complaints', Icon: ChatCircleText, hint: 'Read and answer what members report' },
     { to: '/owner/messages', label: 'Messages', Icon: ChatText, hint: 'Send ready-made messages on WhatsApp' },
     { to: '/owner/community', label: 'Community', Icon: Megaphone, hint: 'Post news to members' },
+    { to: '/owner/leaderboard', label: 'Leaderboard', Icon: Ranking, hint: 'Members ranked by days in a row' },
   ] },
   { title: 'Gym settings', tone: '--group-gym', items: [
     { to: '/owner/settings', label: 'Gym settings', Icon: Gear, hint: 'Set the most people the gym holds' },
