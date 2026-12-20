@@ -29,19 +29,6 @@ export function useMembershipUrgent() {
   return sub.status === 'EXPIRED' || sub.status === 'CANCELLED' || sub.status === 'PENDING_PAYMENT' || (sub.status === 'ACTIVE' && daysLeft <= EXPIRING_DAYS)
 }
 
-/** How much of the plan is left, as a ring at the right of the figure (the reference's big round shape). */
-function Ring({ left, total }: { left: number; total: number }) {
-  const share = total > 0 ? Math.min(1, Math.max(0, left / total)) : 0
-  const r = 36
-  const c = 2 * Math.PI * r
-  return (
-    <svg aria-hidden="true" viewBox="0 0 96 96" className="absolute right-0 top-1/2 size-24 -translate-y-1/2 -rotate-90 lg:size-32">
-      <circle cx="48" cy="48" r={r} fill="none" stroke="currentColor" strokeOpacity="0.15" strokeWidth="12" />
-      <circle cx="48" cy="48" r={r} fill="none" stroke="currentColor" strokeWidth="12" strokeLinecap="round" strokeDasharray={`${c * share} ${c}`} />
-    </svg>
-  )
-}
-
 export function MembershipCard() {
   const { data, isPending, isError, refetch } = useMySubscriptions()
 
@@ -102,10 +89,7 @@ export function MembershipCard() {
         </Link>
       </div>
       {counting ? (
-        <div className="relative">
-          <Figure value={String(daysLeft)} unit={daysLeft === 1 ? 'day left' : 'days left'} />
-          <Ring left={daysLeft} total={sub.duration_days_snapshot} />
-        </div>
+        <Figure value={String(daysLeft)} unit={daysLeft === 1 ? 'day left' : 'days left'} />
       ) : (
         // A word, not a number: regular display type in the zone the number would use, so the tile keeps its shape.
         <div className="mt-auto flex h-[5.5rem] items-end pt-4 lg:h-[7rem]">
