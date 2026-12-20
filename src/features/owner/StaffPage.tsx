@@ -506,12 +506,12 @@ function DaysTab({ userId, month }: { userId: string; month: string }) {
                 <div className="grid grid-cols-7 gap-1 text-center text-xs font-semibold text-muted-foreground" aria-hidden="true">
                   {WEEKDAYS.map((w) => <span key={w} className="pb-1"><span className="sm:hidden">{w.slice(0, 1)}</span><span className="hidden sm:inline">{w.slice(0, 3)}</span></span>)}
                 </div>
-                <div className="grid flex-1 auto-rows-[minmax(2.75rem,1fr)] grid-cols-7 gap-1">
+                <div className="grid flex-1 auto-rows-auto grid-cols-7 gap-1">
                   {Array.from({ length: lead }, (_, k) => <span key={`b${k}`} />)}
                   {Array.from({ length: total }, (_, k) => {
                     const date = iso(k + 1)
                     const d = byDay.get(date)
-                    if (!d) return <span key={date} className="grid h-full w-full min-w-0 place-items-center rounded-xl text-sm tabular-nums text-[var(--text-faint)] opacity-50">{k + 1}</span>
+                    if (!d) return <span key={date} className="grid aspect-square min-h-11 w-full min-w-0 place-items-center rounded-full text-sm tabular-nums text-[var(--text-faint)] opacity-50">{k + 1}</span>
                     const kind = KIND[kindOf(d)]
                     const on = sel?.work_date === date
                     return (
@@ -521,7 +521,7 @@ function DaysTab({ userId, month }: { userId: string; month: string }) {
                         onClick={() => setPicked(date)}
                         aria-pressed={on}
                         aria-label={`${dayLabel(date)}: ${kind.label}${d.state === 'INSIDE' ? ', at work now' : ''}`}
-                        className={`relative grid h-full min-h-11 w-full min-w-0 place-items-center rounded-lg text-sm font-bold tabular-nums transition-colors hover:brightness-110 ${kind.cell} ${on ? 'outline outline-2 outline-offset-2 outline-foreground' : ''}`}
+                        className={`relative grid aspect-square min-h-11 w-full min-w-0 place-items-center rounded-full text-sm font-bold tabular-nums transition-colors hover:brightness-110 ${kind.cell} ${on ? 'outline outline-2 outline-offset-2 outline-foreground' : ''}`}
                       >
                         <span className="inline-flex items-center gap-1 sm:gap-1">
                           {k + 1}
@@ -535,7 +535,7 @@ function DaysTab({ userId, month }: { userId: string; month: string }) {
                 <ul aria-label="Days by kind" className="mt-auto flex pt-3 flex-wrap gap-x-3 gap-y-1 text-xs">
                   {(Object.keys(KIND) as Kind[]).filter((k) => counts.get(k)).map((k) => (
                     <li key={k} className="inline-flex items-center gap-2">
-                      {k === 'issue' ? <Warning size={16} weight="bold" aria-hidden="true" className="text-[var(--danger)]" /> : <span aria-hidden="true" className={`size-3 rounded-[4px] ${KIND[k].dot}`} />}
+                      {k === 'issue' ? <Warning size={16} weight="bold" aria-hidden="true" className="text-[var(--danger)]" /> : <span aria-hidden="true" className={`size-3 rounded-full ${KIND[k].dot}`} />}
                       {KIND[k].label}<span className="font-semibold tabular-nums">{counts.get(k)}</span>
                     </li>
                   ))}
@@ -627,22 +627,15 @@ function ShiftTab({ userId }: { userId: string }) {
   }
   // The habit-tracker card: the week as seven circles (tap to put a day on shift; closed days are dashed and
   // locked), then the times. One set of times for every day unless "Different times each day" is ticked.
-  const time = 'h-11 w-full min-w-0 rounded-full border border-[var(--border-strong)] bg-background px-4 text-base tabular-nums'
   const key = (d: DayForm) => `${d.start}|${d.end}|${d.hours}`
   const perDay = perDayPick ?? new Set(working.map(key)).size > 1
   const lead = working[0] ?? week[0]
   const setAll = (v: Partial<DayForm>) => { save.reset(); setWeek((w) => w!.map((d) => ({ ...d, ...v }))) }
   const timeInputs = (d: DayForm, name: string, apply: (v: Partial<DayForm>) => void) => (
     <>
-      <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-muted-foreground">Entry
-        <input type="time" aria-label={`${name} entry`} className={time} value={d.start} onChange={(e) => apply({ start: e.target.value, hours: e.target.value && d.end ? hoursText(Math.max(0, span(e.target.value, d.end))) : d.hours })} />
-      </label>
-      <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-muted-foreground">Exit
-        <input type="time" aria-label={`${name} exit`} className={time} value={d.end} onChange={(e) => apply({ end: e.target.value, hours: d.start && e.target.value ? hoursText(Math.max(0, span(d.start, e.target.value))) : d.hours })} />
-      </label>
-      <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-muted-foreground">Hours
-        <input inputMode="decimal" aria-label={`${name} hours needed`} className={time} value={d.hours} onChange={(e) => apply({ hours: e.target.value })} />
-      </label>
+      <Field label="Entry" type="time" aria-label={`${name} entry`} value={d.start} onChange={(e) => apply({ start: e.target.value, hours: e.target.value && d.end ? hoursText(Math.max(0, span(e.target.value, d.end))) : d.hours })} />
+      <Field label="Exit" type="time" aria-label={`${name} exit`} value={d.end} onChange={(e) => apply({ end: e.target.value, hours: d.start && e.target.value ? hoursText(Math.max(0, span(d.start, e.target.value))) : d.hours })} />
+      <Field label="Hours" inputMode="decimal" aria-label={`${name} hours needed`} value={d.hours} onChange={(e) => apply({ hours: e.target.value })} />
     </>
   )
   const firstError = errors.find(Boolean)

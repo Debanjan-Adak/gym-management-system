@@ -5,7 +5,7 @@ import { Ranking, ChatText, ClockCountdown, CurrencyInr, QrCode, Megaphone, Plus
 import { useDeferredValue, useState } from 'react'
 import { Link } from 'react-router'
 import { Dropdown } from '@/components/shared/Dropdown'
-import { primaryBtn } from '@/components/shared/Field'
+import { dangerBtn } from '@/components/shared/Field'
 import { StatTile, TONE } from '@/components/shared/StatTile'
 import { Amount, Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
@@ -48,9 +48,9 @@ export function DeskPage() {
         <>
           <div className="tile-grid mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
             <StatTile label="In the gym now" value={desk.data.occupancy === null ? '–' : String(desk.data.occupancy)} note="Live count" className={TONE.refBlue} />
-            {/* Green: live. Orange: requests to review. White: plans ending (owner rule). */}
+            {/* Pastel palette tiles, no two alike side by side. */}
             <StatTile to="/reception/registrations" label="To review" value={desk.data.pendingRegs === null ? '–' : String(desk.data.pendingRegs)} note="New members" className={TONE.refBrown} />
-            <StatTile to="/reception/members" label="Ending soon" value={String(desk.data.ending.length)} note="Next 7 days" className="col-span-2 lg:col-span-1" />
+            <StatTile to="/reception/members" label="Ending soon" value={String(desk.data.ending.length)} note="Next 7 days" className={`col-span-2 lg:col-span-1 ${TONE.refPink}`} />
           </div>
           {/* The desk's quick tools, in the same tiles as the owner's Overview. */}
           <section aria-label="Quick tools" className="tile-grid mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
@@ -216,7 +216,7 @@ export function ReceptionMorePage() {
         <li><RowLink to="/reception/leaderboard" label="Leaderboard" Icon={Ranking} tone="--group-messages" /></li>
       </ul>
       <ChangePasswordForm />
-      <button onClick={signOut} className={`${primaryBtn} mt-6 inline-flex w-full items-center justify-center gap-2`}>
+      <button onClick={signOut} className={`${dangerBtn} mt-8 inline-flex items-center justify-center gap-2 lg:w-full`}>
         <SignOut size={20} aria-hidden="true" />
         Log out
       </button>

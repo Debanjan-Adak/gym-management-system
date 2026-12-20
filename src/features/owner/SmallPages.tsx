@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { AddMemberButton } from '@/components/shared/AddMemberButton'
+import { OpensHere } from '@/components/shared/OpensHere'
 import { Amount, Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { PlanKindIcon } from '@/components/shared/PlanKindIcon'
 import { SkeletonCard } from '@/components/shared/Skeleton'
@@ -9,17 +11,20 @@ import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm'
 import { formatDays, formatINR } from '@/lib/format'
 import { CapacityForm } from './CapacityForm'
 import { useAllPlans, useGymSettings } from './api'
+import { NewPlanForm } from './PlanEditPage'
 
 const box = 'rounded-[var(--radius-lg)] p-4'
 
 export function PlansPage() {
   const query = useAllPlans()
+  const [adding, setAdding] = useState(false)
   return (
     <>
       <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
         <h1 className="text-4xl font-black">Plans</h1>
-        <AddMemberButton to="new" label="New plan" />
+        <AddMemberButton onClick={() => setAdding(true)} label="New plan" />
       </div>
+      {adding && <OpensHere title="New plan" onClose={() => setAdding(false)}><NewPlanForm onClose={() => setAdding(false)} /></OpensHere>}
       <QueryList query={query} emptyTitle="No plans yet" emptyHint="Tap + to add your first plan.">
         {(rows) => (
           <ListCard>

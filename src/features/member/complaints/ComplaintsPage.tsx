@@ -1,25 +1,23 @@
-import { ChatCircleText, Plus } from '@phosphor-icons/react'
-import { Link } from 'react-router'
+import { ChatCircleText } from '@phosphor-icons/react'
+import { useState } from 'react'
+import { AddAction } from '@/components/shared/ListToolbar'
+import { OpensHere } from '@/components/shared/OpensHere'
+import NewComplaintPage from './NewComplaintPage'
 import { Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { shortDate } from '../dates'
 import { CATEGORY_LABEL, STATUS_LABEL, useMyComplaints } from './api'
-import { btn } from '@/components/shared/styles'
 
 export default function ComplaintsPage() {
   const query = useMyComplaints()
+  const [adding, setAdding] = useState(false)
   return (
     <>
       <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
         <h1 className="text-4xl font-black">Complaints</h1>
-        <Link
-          to="new"
-          aria-label="New complaint"
-          className={btn('primary', 'icon')}
-        >
-          <Plus size={24} weight="bold" aria-hidden="true" />
-        </Link>
+        <AddAction label="New complaint" onClick={() => setAdding(true)} />
       </div>
+      {adding && <OpensHere title="New complaint" onClose={() => setAdding(false)}><NewComplaintPage /></OpensHere>}
 
       <QueryList query={query} emptyTitle="No complaints yet">
         {(rows) => (

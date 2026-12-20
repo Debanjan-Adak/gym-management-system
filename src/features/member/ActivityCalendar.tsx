@@ -68,8 +68,7 @@ export function StreakCard() {
       aside={<Fire size={20} weight={current > 0 ? 'fill' : 'regular'} className={current > 0 ? '' : 'text-muted-foreground'} aria-hidden="true" />}
       note={query.isError ? 'Couldn’t load' : `Max ${max} ${max === 1 ? 'day' : 'days'}`}
       to="/member/attendance"
-      // No streak: a plain tile. Then light orange for 1-2 days, deeper at 3-6, full orange from a week.
-      className={`tile-hero h-full ${current > 0 ? `${FILLED} text-[var(--occ-fg)] bg-[var(--ref-orange)]!` : ''}`}
+      className={`tile-hero h-full ${FILLED} text-[var(--occ-fg)] bg-[var(--ref-orange)]!`}
     />
   )
 }

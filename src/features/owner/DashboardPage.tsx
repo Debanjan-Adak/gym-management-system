@@ -267,7 +267,7 @@ function BirthdaysTile() {
               <li key={b.user_id} className="flex items-center justify-between gap-3 py-2">
                 <Link to={`/owner/members/${b.user_id}`} className="min-w-0 hover:underline">
                   <span className="block truncate font-semibold">{b.full_name ?? 'Member'}</span>
-                  {b.turns > 0 && <span className="text-xs text-muted-foreground">Turns {b.turns}</span>}
+                  {b.turns > 0 && <span className="text-xs opacity-80">Turns {b.turns}</span>}
                 </Link>
                 {wa ? (
                   <a href={wa} target="_blank" rel="noopener noreferrer" className={btn('secondary', 'lg', 'shrink-0')}>
@@ -275,7 +275,7 @@ function BirthdaysTile() {
                     Wish
                   </a>
                 ) : (
-                  <span className="shrink-0 text-xs text-[var(--text-faint)]">No phone number</span>
+                  <span className="shrink-0 text-xs opacity-80">No phone number</span>
                 )}
               </li>
             )
@@ -408,7 +408,7 @@ export default function OwnerDashboardPage() {
           <div className="row-start-4 lg:col-start-4 lg:row-start-2 [&>a]:h-full">
             <EquipmentTile open={o?.openIssues ?? null} loading={overview.isPending} />
           </div>
-          <StatTile to="/owner/complaints" label="Open complaints" value={n(o?.openComplaints ?? null)} loading={overview.isPending} className={o?.openComplaints ? TONE.red : ''} />
+          <StatTile to="/owner/complaints" label="Open complaints" value={n(o?.openComplaints ?? null)} loading={overview.isPending} className={o?.openComplaints ? TONE.red : TONE.refPink} />
 
           <TodayTile />
           <StatTile to="/owner/attendance" label="Coming today" value={planned === undefined ? dash : String(planned)} loading={arrivals.isPending} className={TONE.refYellow} />

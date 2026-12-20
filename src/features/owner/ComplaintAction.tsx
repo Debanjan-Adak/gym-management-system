@@ -4,8 +4,8 @@ import { formatDate } from '@/lib/format'
 import { useComplaintAction, useRateComplaintAction, useSetComplaintAction } from './complaints-api'
 import { Spinner } from '@/components/ui/spinner'
 import { btn } from '@/components/shared/styles'
+import { TextAreaField } from '@/components/shared/Field'
 
-const textarea = 'rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-background px-4 py-3 text-base'
 const RATING_WORD = ['', 'Very bad', 'Bad', 'Okay', 'Good', 'Very good']
 
 function Stars({ value, size = 20 }: { value: number; size?: number }) {
@@ -29,15 +29,14 @@ export function OwnerActionTaken({ id }: { id: string }) {
 
   return (
     <div className="mt-6 flex flex-col gap-2 border-t pt-4">
-      <label htmlFor="action-taken" className="text-sm text-muted-foreground">Action taken</label>
-      <textarea
+      <TextAreaField
+        label="Action taken"
         id="action-taken"
         rows={3}
         maxLength={2000}
         placeholder="What did you do about it?"
         value={text}
         onChange={(e) => setDraft(e.target.value)}
-        className={textarea}
       />
       <button
         type="button"
@@ -114,8 +113,7 @@ export function MemberActionTaken({ id, mine }: { id: string; mine: boolean }) {
             ))}
             {pick && <span className="ml-2 text-sm font-semibold">{RATING_WORD[pick]}</span>}
           </div>
-          <label htmlFor="rate-note" className="text-sm text-muted-foreground">Anything to add? (optional)</label>
-          <textarea id="rate-note" rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} className={textarea} />
+          <TextAreaField label="Anything to add? (optional)" id="rate-note" rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
           {rate.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't send your rating. Try again.</p>}
           <button type="submit" disabled={!pick || rate.isPending} className={btn('primary', 'lg')}>
             {rate.isPending ? <><Spinner />Sending…</> : 'Send rating'}

@@ -12,14 +12,12 @@ import { shortDate } from '@/lib/short'
 import { toast } from '@/lib/toast'
 import { todayIst } from '../ist'
 import { useAddExpense, useDeleteExpense, useExpenseList, useUpdateExpense, type ExpenseInput, type ExpenseRow, type Range } from '../finance-api'
-import { buttonRow } from '@/components/shared/Field'
+import { buttonRow, Field } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
-import { DateInput } from '@/components/shared/DateInput'
 import { btn } from '@/components/shared/styles'
 
 const PRESETS = ['Electricity', 'AC service', 'Fan', 'Cleaning', 'Software', 'Rent', 'Salary'] as const
 const SOURCE_LABEL = { EXPENSE: 'Expense', EQUIPMENT_COST: 'Equipment', REPAIR: 'Repair' } as const
-const field = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base text-foreground'
 const chip = (on: boolean) =>
   `h-10 rounded-full border px-4 text-sm font-medium ${on ? 'border-foreground bg-foreground text-background' : 'border-[var(--border-strong)] hover:bg-foreground/10'}`
 
@@ -55,25 +53,13 @@ function ExpenseForm({ initial, submitLabel, pending, onSubmit, onCancel }: {
         </div>
       </fieldset>
       {preset === 'Custom' && (
-        <label className="flex flex-col gap-2 text-sm text-muted-foreground">
-          Name
-          <input className={field} value={custom} maxLength={40} onChange={(e) => setCustom(e.target.value)} placeholder="For example: Water" />
-        </label>
+        <Field label="Name" value={custom} maxLength={40} onChange={(e) => setCustom(e.target.value)} placeholder="For example: Water" />
       )}
       <div className="grid grid-cols-2 gap-2">
-        <label className="flex flex-col gap-2 text-sm text-muted-foreground">
-          Amount (₹)
-          <input className={`${field} tabular-nums`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
-        </label>
-        <label className="flex flex-col gap-2 text-sm text-muted-foreground">
-          Date
-          <DateInput className={field} value={date} max={todayIst()} onChange={(e) => setDate(e.target.value)} />
-        </label>
+        <Field label="Amount (₹)" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <Field label="Date" type="date" value={date} max={todayIst()} onChange={(e) => setDate(e.target.value)} />
       </div>
-      <label className="flex flex-col gap-2 text-sm text-muted-foreground">
-        Note (optional)
-        <input className={field} value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
-      </label>
+      <Field label="Note (optional)" value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
       <div className={buttonRow}>
         <button type="submit" disabled={!valid || pending} className={btn('primary', 'lg')}>
           {pending ? <><Spinner />Saving…</> : submitLabel}

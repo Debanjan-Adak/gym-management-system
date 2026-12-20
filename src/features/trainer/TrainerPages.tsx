@@ -1,8 +1,7 @@
-import { Ranking, ChatText, Barbell, CalendarBlank, CaretDown, ChatCircle, Megaphone, Plus, Receipt, SignOut } from '@phosphor-icons/react'
+import { Ranking, ChatText, Barbell, CalendarBlank, CaretDown, ChatCircle, Megaphone, Receipt, SignOut } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
-import { Link, useNavigate } from 'react-router'
-import { primaryBtn, buttonRow, Field } from '@/components/shared/Field'
+import { dangerBtn, buttonRow, Field, SelectField, TextAreaField } from '@/components/shared/Field'
 import { DotUnits } from '@/components/shared/Figure'
 import { StatTile, TONE } from '@/components/shared/StatTile'
 import { AddMemberButton } from '@/components/shared/AddMemberButton'
@@ -20,12 +19,10 @@ import {
   useAppointments, useClientsInside, useCreateWorkout, useMyClients, useSetAppointmentStatus, useSubmitWorkout, useTrainerWorkouts,
   type Exercise,
 } from './trainer-api'
-import { Select } from '@/components/shared/Select'
 import { ScheduleSessionForm } from './ScheduleSessionForm'
 import { Spinner } from '@/components/ui/spinner'
 import { btn } from '@/components/shared/styles'
 
-const field = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base transition-[border-color,background-color] duration-[var(--dur-fast)] ease-[var(--ease-in-out)] hover:bg-foreground/5 focus:border-foreground'
 const small = 'h-11 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50'
 const SUB: Record<string, string> = { ACTIVE: 'Active', FROZEN: 'Frozen', SCHEDULED: 'Starts soon', EXPIRED: 'Expired' }
 const APPT: Record<string, string> = { SCHEDULED: 'Scheduled', COMPLETED: 'Done', CANCELLED: 'Cancelled', NO_SHOW: 'No show' }
@@ -66,7 +63,7 @@ export function TrainerHome() {
         <StatTile label="In the gym" value={occupancy.data ? String(occupancy.data.current_occupancy) : '–'} note="People now" className={TONE.refBlue} />
         <StatTile to="/trainer/clients" label="Clients" value={clients.data ? String(clients.data.length) : '–'} note="Active" className={TONE.refOrange} />
         <StatTile to="/trainer/schedule" label="Today" value={appts.data ? String(today.length) : '–'} note="Sessions booked" className={TONE.refLilac} />
-        <StatTile to="/trainer/workouts" label="Drafts" value={workouts.data ? String(drafts) : '–'} note="Workouts not sent yet" className={drafts > 0 ? TONE.refPink : ''} />
+        <StatTile to="/trainer/workouts" label="Drafts" value={workouts.data ? String(drafts) : '–'} note="Workouts not sent yet" className={TONE.refPink} />
       </div>
       <div className="mb-4">
         <ListCard title="Clients in now" empty={clients.data?.length === 0 || inside.data?.length === 0 ? 'None of your clients are in' : clients.isError || inside.isError ? "Couldn't load who is in" : undefined}>
@@ -161,14 +158,14 @@ export function TrainerWorkouts() {
   const query = useTrainerWorkouts()
   const submit = useSubmitWorkout()
   const names = useNames()
+  const [adding, setAdding] = useState(false)
   return (
     <>
       <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
         <h1 className="text-4xl font-black">Workouts</h1>
-        <Link to="new" aria-label="New workout" className={btn('primary', 'icon', 'shrink-0')}>
-          <Plus size={22} weight="bold" aria-hidden="true" />
-        </Link>
+        <AddAction label="New workout" onClick={() => setAdding(true)} />
       </div>
+      {adding && <OpensHere title="New workout" onClose={() => setAdding(false)}><NewWorkout onClose={() => setAdding(false)} /></OpensHere>}
       <QueryList query={query} emptyTitle="No workouts yet" emptyHint="Tap + to write one for a client.">
         {(rows) => (
           <ListCard>
@@ -184,10 +181,9 @@ export function TrainerWorkouts() {
 
 const blank = (): Exercise => ({ exercise_name: '', sets: '', reps: '', weight_kg: '' })
 
-export function NewWorkout() {
+export function NewWorkout({ onClose }: { onClose?: () => void } = {}) {
   const clients = useMyClients()
   const create = useCreateWorkout()
-  const navigate = useNavigate()
   const [clientId, setClientId] = useState('')
   const [title, setTitle] = useState('')
   const [date, setDate] = useState(nextSlot)
@@ -199,26 +195,19 @@ export function NewWorkout() {
   const valid = !!client && title.trim().length >= 2 && filled.length > 0
   const set = (i: number, k: keyof Exercise, v: string) => setExercises((xs) => xs.map((x, j) => (j === i ? { ...x, [k]: v } : x)))
   const save = (submit: boolean) =>
-    client && create.mutate({ linkId: client.link_id, memberId: client.member_user_id, title: title.trim(), date, notes: notes.trim(), exercises: filled, submit }, { onSuccess: () => navigate('/trainer/workouts', { replace: true }) })
+    client && create.mutate({ linkId: client.link_id, memberId: client.member_user_id, title: title.trim(), date, notes: notes.trim(), exercises: filled, submit }, { onSuccess: () => onClose?.() })
 
   return (
     <>
-      <h1 className="mb-4 text-4xl font-black">New workout</h1>
-      <form className="flex flex-col gap-4 lg:max-w-xl" onSubmit={(e) => { e.preventDefault(); if (valid) save(false) }}>
-        <label className="flex flex-col gap-2 text-sm">
-          Client
-          <Select value={clientId} onChange={(e) => setClientId(e.target.value)} className={field}>
-            <option value="">Choose a client</option>
-            {(clients.data ?? []).map((c) => (
-              <option key={c.link_id} value={c.link_id}>{c.full_name ?? c.email}</option>
-            ))}
-          </Select>
-        </label>
+      <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); if (valid) save(false) }}>
+        <SelectField label="Client" value={clientId} onChange={(e) => setClientId(e.target.value)}>
+          <option value="">Choose a client</option>
+          {(clients.data ?? []).map((c) => (
+            <option key={c.link_id} value={c.link_id}>{c.full_name ?? c.email}</option>
+          ))}
+        </SelectField>
         <Field label="Title" placeholder="For example, Push day" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} />
-        <label className="flex flex-col gap-2 text-sm">
-          Date and time
-          <input type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} className={field} />
-        </label>
+        <Field label="Date and time" type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} />
         <h2 className="mt-2 text-lg font-extrabold">Exercises</h2>
         {exercises.map((x, i) => (
           <div key={i} className="flex flex-col gap-2 rounded-[var(--radius-lg)] border bg-card p-3">
@@ -232,9 +221,7 @@ export function NewWorkout() {
           </div>
         ))}
         <button type="button" onClick={() => setExercises((xs) => [...xs, blank()])} className={`${small} w-fit`}>Add exercise</button>
-        <label className="flex flex-col gap-2 text-sm">Notes for the client (optional)
-        <textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} className="w-full rounded-[var(--radius-lg)] border border-[var(--border-strong)] bg-background px-4 py-3 text-base" />
-        </label>
+        <TextAreaField label="Notes for the client (optional)" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} />
         {create.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn&apos;t save the workout. Try again.</p>}
         <div className={buttonRow}>
           <button type="submit" disabled={!valid || create.isPending} className={btn('secondary', 'lg')}>Save draft</button>
@@ -311,16 +298,20 @@ export function TrainerMore() {
         <h1 className="text-4xl font-black">More</h1>
         <p className="mb-4 mt-1 text-sm text-muted-foreground">Signed in as {session?.user.email}</p>
       </div>
+      <h2 className="mb-2 text-lg font-extrabold">Messages</h2>
       <ul className="mb-6 flex flex-col gap-[var(--tile-gap)]">
         <li><RowLink to="/trainer/messages" label="Send messages to clients" Icon={ChatText} /></li>
         {/* Phones only: the PC side rail already has these. */}
         <li className="lg:hidden"><RowLink to="/trainer/chat" label="Chat with clients" Icon={ChatCircle} /></li>
         <li className="lg:hidden"><RowLink to="/trainer/community" label="Community" Icon={Megaphone} /></li>
         <li><RowLink to="/trainer/leaderboard" label="Leaderboard" Icon={Ranking} /></li>
+      </ul>
+      <h2 className="mb-2 text-lg font-extrabold">Billing</h2>
+      <ul className="mb-6 flex flex-col gap-[var(--tile-gap)]">
         <li><RowLink to="/trainer/pay" label="My pay slip" Icon={Receipt} /></li>
       </ul>
       <ChangePasswordForm />
-      <button onClick={signOut} className={`${primaryBtn} mt-6 inline-flex w-full items-center justify-center gap-2`}>
+      <button onClick={signOut} className={`${dangerBtn} mt-8 inline-flex items-center justify-center gap-2 lg:w-full`}>
         <SignOut size={20} aria-hidden="true" />
         Log out
       </button>

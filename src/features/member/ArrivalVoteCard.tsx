@@ -216,7 +216,7 @@ export function ArrivalVoteCard() {
               <span className="block">{shown.hh}</span>
               <span className="block">{shown.mm}</span>
             </span>
-            <span className="mb-1 whitespace-nowrap font-dot text-[1.6rem] leading-none opacity-75 lg:text-[2rem]">{shown.meridiem}</span>
+            <span className="mb-1 whitespace-nowrap text-[1.6rem] font-bold leading-none opacity-75 lg:text-[2rem]">{shown.meridiem}</span>
           </span>
         ) : (
           <span aria-hidden="true" className="flex flex-1 items-center justify-center gap-2 opacity-40">

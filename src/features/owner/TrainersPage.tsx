@@ -13,8 +13,7 @@ import { QueryList } from '@/components/shared/QueryState'
 import { formatINR } from '@/lib/format'
 import { useDirectory, useMembers, useTrainerStats } from './api'
 import { useAssignClient, useEndClient, useSetClientFee, useSetTrainerMargin, useTrainerClients } from './people-api'
-import { Select } from '@/components/shared/Select'
-import { buttonRow } from '@/components/shared/Field'
+import { buttonRow, Field, SelectField } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
 import { btn as btnCls } from '@/components/shared/styles'
 
@@ -25,7 +24,6 @@ const PERIODS = [
   { value: '90', label: 'Last 90 days' },
   { value: '365', label: 'Last year' },
 ] as const
-const input = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base'
 
 function MarginForm({ trainer }: { trainer: Trainer }) {
   const save = useSetTrainerMargin()
@@ -41,8 +39,7 @@ function MarginForm({ trainer }: { trainer: Trainer }) {
       }}
     >
       <div className="flex-1">
-        <label htmlFor={`m-${trainer.trainer_user_id}`} className="mb-1 block text-sm text-muted-foreground">Your cut of personal-training fees (%)</label>
-        <input id={`m-${trainer.trainer_user_id}`} inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className={input} />
+        <Field label="Your cut of personal-training fees (%)" id={`m-${trainer.trainer_user_id}`} inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
       </div>
       <button type="submit" disabled={!valid || save.isPending} className={btnCls('primary', 'lg', 'lg:w-fit')}>{save.isPending ? <><Spinner />Saving…</> : 'Save'}</button>
     </form>
@@ -101,14 +98,13 @@ function Clients({ trainerId }: { trainerId: string }) {
               if (canAdd) assign.mutate({ trainerId, memberId, fee: feeN }, { onSuccess: () => { setMemberId(''); setFee(''); setAdding(false) } })
             }}
           >
-            <label htmlFor={`a-${trainerId}`} className="text-sm text-muted-foreground">Add a client</label>
-            <Select id={`a-${trainerId}`} value={memberId} onChange={(e) => setMemberId(e.target.value)} className={input}>
+            <SelectField label="Add a client" id={`a-${trainerId}`} value={memberId} onChange={(e) => setMemberId(e.target.value)}>
               <option value="">Choose a member</option>
               {options.map((m) => (
                 <option key={m.user_id} value={m.user_id}>{name(m.user_id)}</option>
               ))}
-            </Select>
-            <input aria-label="Monthly personal-training fee in rupees" placeholder="Monthly fee (INR)" inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} className={input} />
+            </SelectField>
+            <Field label="Monthly fee (₹)" placeholder="Monthly fee" inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} />
             {assign.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't add the client. Try again.</p>}
             <div className={buttonRow}>
               <button type="submit" disabled={!canAdd || assign.isPending} className={btnCls('primary', 'lg', 'lg:w-fit')}>{assign.isPending ? <><Spinner />Adding…</> : 'Add client'}</button>

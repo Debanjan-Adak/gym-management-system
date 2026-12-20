@@ -158,7 +158,7 @@ function WeekCard({ days, today, monday, time, done, sent }: { days: Set<string>
           const date = addDays(monday, i)
           return (
             <li key={date} className="flex flex-col items-center gap-1">
-              <span aria-hidden="true" className={`size-9 rounded-full ${days.has(date) ? 'bg-[var(--occ-fg)]' : 'bg-black/15'} ${date === today ? 'ring-2 ring-[var(--occ-fg)] ring-offset-2 ring-offset-[var(--occ-low-bg)]' : ''}`} />
+              <span aria-hidden="true" className={`size-9 rounded-full ${days.has(date) ? 'bg-[var(--occ-fg)]' : 'bg-black/15'} ${date === today ? 'ring-2 ring-[var(--occ-fg)] ring-offset-2 ring-offset-[var(--ref-blue)]' : ''}`} />
               <span className="text-sm font-semibold">{d}</span>
             </li>
           )

@@ -30,7 +30,7 @@ export const TONE = {
   success: `${FILLED} bg-[var(--ref-blue)]! text-[var(--occ-fg)]`,
   accent: `${FILLED} bg-accent! text-accent-foreground`,
   coral: `${FILLED} bg-[var(--ref-orange)]! text-[var(--occ-fg)]`,
-  red: `${FILLED} bg-[var(--occ-full-bg)]! text-[var(--occ-fg)]`,
+  red: `${FILLED} bg-[var(--ref-red)]! text-[var(--occ-fg)]`,
   yellow: `${FILLED} bg-[var(--ref-yellow)]! text-[var(--occ-fg)]`,
   blue: `${FILLED} bg-[var(--ref-blue)]! text-[var(--occ-fg)]`,
   lilac: `${FILLED} bg-[var(--ref-lilac)]! text-[var(--occ-fg)]`,

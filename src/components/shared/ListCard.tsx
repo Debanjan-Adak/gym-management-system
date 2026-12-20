@@ -224,6 +224,9 @@ const DUSK_TONE = [
   'bg-[var(--ref-orange)] text-[var(--occ-fg)]',
   'bg-[var(--ref-lilac)] text-[var(--occ-fg)]',
   'bg-[var(--ref-pink)] text-[var(--occ-fg)]',
+  'bg-[var(--ref-yellow)] text-[var(--occ-fg)]',
+  'bg-[var(--ref-blue)] text-[var(--occ-fg)]',
+  'bg-[var(--ref-brown)] text-[var(--occ-fg)]',
 ]
 const STRIP_TONE = DUSK_TONE
 
@@ -242,8 +245,7 @@ export function StatStrip({ items: raw, loading = false, uniform = true, dusk = 
   const fitLg = `min(var(--strip-cap), ${items.map((_, i) => `calc(((100cqi - ${cols - 1} * var(--tile-gap)) / ${cols} - 2.5rem) / ${em(i)})`).join(', ')})`
   const sizeOf = (i: number) => (uniform ? {} : { fontSize: fitSize(items[i].value) })
   return (
-    // Summary strips, one tile per number. The first two are the main figures (green, then orange); the rest are
-    // white sub tiles. Owner rule: green, orange and white only.
+    // Summary strips, one tile per number, colours cycling through the palette.
     // A bento grid, not a wrapping row: every tile the same width and height (2 across on phones, up to 4 on PC),
     // so an odd tile out keeps its size instead of stretching across the row.
     <dl style={uniform ? ({ '--fit-sm': fitSm, '--fit-lg': fitLg, '--strip-cols': cols } as CSSProperties) : ({ '--strip-cols': cols } as CSSProperties)} className={`${uniform ? '@container' : ''} mb-4 grid grid-flow-dense grid-cols-2 gap-[var(--tile-gap)] [--strip-cap:3.5rem] lg:[--strip-cap:4.5rem] md:grid-cols-[repeat(var(--strip-cols),minmax(0,1fr))]`}>
@@ -251,7 +253,7 @@ export function StatStrip({ items: raw, loading = false, uniform = true, dusk = 
         // A wide value (an amount like "₹12,500") gets a double-width tile on phones, so it stays the size of the counts.
         // An odd narrow tile left over takes the whole row too, so no row has a hole.
         // Loading (the whole strip or one tile): the Overview's tile skeleton, the tile in its colour with one sweep, never a dash.
-        <div key={it.label} aria-busy={loading || it.loading || undefined} className={`${loading || it.loading ? TILE_LOADING : ''} strip-tile ${uniform ? '' : '@container'} flex h-32 min-w-0 flex-col rounded-[var(--radius-lg)] p-4 lg:h-40 lg:p-4 ${dotEm(it.value) > 3 || i === lastOddNarrow ? 'col-span-2 md:col-span-1' : ''} ${(dusk ? DUSK_TONE : STRIP_TONE)[Math.min(i, 2)]}`}>
+        <div key={it.label} aria-busy={loading || it.loading || undefined} className={`${loading || it.loading ? TILE_LOADING : ''} strip-tile ${uniform ? '' : '@container'} flex h-32 min-w-0 flex-col rounded-[var(--radius-lg)] p-4 lg:h-40 lg:p-4 ${dotEm(it.value) > 3 || i === lastOddNarrow ? 'col-span-2 md:col-span-1' : ''} ${(dusk ? DUSK_TONE : STRIP_TONE)[i % 6]}`}>
           <dt className={`${TILE_LABEL} justify-between gap-2`}>
             <span className="min-w-0 truncate">{it.label}</span>
             {it.trend != null && <Trend pct={it.trend} />}

@@ -5,7 +5,7 @@ import { Link } from 'react-router'
  *  the left to show what it adds, over the page, so nothing beside it moves. */
 export function AddMemberButton({ to, onClick, label = 'Add a member' }: { to?: string; onClick?: () => void; label?: string }) {
   // Phones: level with the page title, so it sits on one line with the notification bell.
-  const cls = 'group absolute right-0 top-0 z-20 flex h-14 w-max items-center max-lg:h-11 rounded-full bg-accent text-accent-foreground shadow-lg shadow-black/40 transition-transform duration-[var(--dur-press)] hover:scale-105 motion-reduce:transition-none active:scale-[0.97]'
+  const cls = 'group absolute right-0 top-0 z-20 flex h-14 w-max items-center max-lg:h-11 rounded-full bg-accent text-accent-foreground shadow-lg shadow-black/40 transition-transform duration-[var(--dur-press)] motion-reduce:transition-none active:scale-[0.97]'
   const inner = (
     <>
       <span className="grid grid-cols-[0fr] transition-[grid-template-columns] duration-[var(--dur-fast)] ease-[var(--ease)] group-hover:grid-cols-[1fr] group-focus-visible:grid-cols-[1fr] motion-reduce:transition-none">

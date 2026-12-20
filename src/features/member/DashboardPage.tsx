@@ -38,6 +38,7 @@ export default function DashboardPage() {
         {top === 'membership' ? membership : <div className="col-span-2 [&>*]:h-full lg:col-span-4"><StreakCard /></div>}
         {(!yoga || isWeekendIST()) && <div className="[&>*]:h-full lg:col-span-2"><ArrivalVoteCard /></div>}
         {!yoga && <div className="[&>*]:h-full lg:col-span-2"><WorkoutsCard /></div>}
+        {top === 'membership' && !yoga && <div className="col-span-2 [&>*]:h-full lg:col-span-4"><StreakCard /></div>}
         {top !== 'membership' && membership}
         {!yoga && <div className="[&>*]:h-full lg:col-span-2"><LeaderboardCard /></div>}
         <div className="col-span-1 [&>*]:h-full lg:col-span-2"><OccupancyCard /></div>
