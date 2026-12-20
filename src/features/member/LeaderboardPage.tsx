@@ -1,4 +1,5 @@
 import { Crown, Ranking } from '@phosphor-icons/react'
+import type { CSSProperties } from 'react'
 import { QueryList } from '@/components/shared/QueryState'
 import { Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { StatTile, TONE } from '@/components/shared/StatTile'
@@ -78,8 +79,8 @@ function BoardTable({ rows }: { rows: LeaderRow[] }) {
           </tr>
         </thead>
         <tbody className="divide-y">
-          {rows.map((r) => (
-            <tr key={`${r.rank}-${r.display_name}-${r.is_me}`} className={r.is_me ? 'bg-accent/10' : ''}>
+          {rows.map((r, i) => (
+            <tr key={`${r.rank}-${r.display_name}-${r.is_me}`} style={{ '--row': i } as CSSProperties} className={`row-in transition-colors duration-[var(--dur-press)] hover:bg-foreground/5 motion-reduce:transition-none ${r.is_me ? 'bg-accent/10' : ''}`}>
               <td className="px-6 py-3 text-lg font-extrabold tabular-nums">{r.rank}</td>
               <td className="px-6 py-3 text-base font-semibold">{r.display_name}{r.is_me && <span className="ml-2"><RowTag tone="info">You</RowTag></span>}</td>
               <td className="px-6 py-3 text-right text-lg font-extrabold tabular-nums">{r.streak_days}</td>

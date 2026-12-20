@@ -243,6 +243,11 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
 .pay-row:hover, .pay-row:focus-visible { background-color: color-mix(in srgb, var(--text) 6%, transparent); }
 /* A new page of a list fades in. */
 .page-in { animation: page-in var(--dur-fast) var(--ease-out) both; }
+/* Table rows arrive one after another: 50ms apart, only the first six offset, 250ms on the ease-out curve. Reduced motion: no movement, a plain fade. */
+@keyframes row-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes row-fade { from { opacity: 0; } to { opacity: 1; } }
+.row-in { animation: row-in var(--dur-sheet) var(--ease-out) backwards; animation-delay: calc(min(var(--row, 0), 5) * 50ms); }
+@media (prefers-reduced-motion: reduce) { .row-in { animation-name: row-fade; animation-delay: 0ms; } }
 @keyframes page-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   a.tile:active, button.tile:active, .row-link:active, a.tile:hover > img { transform: none; }
