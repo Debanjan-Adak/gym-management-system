@@ -89,7 +89,7 @@ export function MembershipCard() {
         </Link>
       </div>
       {counting ? (
-        <Figure value={String(daysLeft)} unit={daysLeft === 1 ? 'day left' : 'days left'} />
+        <Figure dotUnit value={String(daysLeft)} unit={daysLeft === 1 ? 'day left' : 'days left'} />
       ) : (
         // A word, not a number: regular display type in the zone the number would use, so the tile keeps its shape.
         <div className="mt-auto flex h-[5.5rem] items-end pt-4 lg:h-[7rem]">
