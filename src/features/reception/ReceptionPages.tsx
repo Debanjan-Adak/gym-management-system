@@ -14,6 +14,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm'
 import { formatDuration } from '@/lib/format'
 import { shortDate, shortTime } from '@/lib/short'
+import { PersonSheet } from '@/components/shared/PersonSheet'
 import { QuickTile } from '@/components/shared/QuickTile'
 import { ClipboardText, Users, UserPlus, Wallet } from '@phosphor-icons/react'
 import { idLabel, useFingerprintIds } from '../staff/members-api'
@@ -31,8 +32,10 @@ const val = 'whitespace-nowrap text-sm font-semibold tabular-nums'
 export function DeskPage() {
   const desk = useDesk()
   const [today] = useState(todayIst)
+  const [person, setPerson] = useState<string | null>(null)
   return (
     <>
+      <PersonSheet userId={person} base="/reception/members" onClose={() => setPerson(null)} />
       <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
         <h1 className="text-4xl font-black">Desk</h1>
         <AddMemberButton to="/reception/invitations?add=1" />
@@ -63,7 +66,7 @@ export function DeskPage() {
               {desk.data.inside.map((s) => (
                 <CompactRow
                   key={s.id}
-                  to={`/reception/members/${s.member_user_id}`}
+                  onSelect={() => setPerson(s.member_user_id)}
                   avatar={<Avatar name={s.name} />}
                   title={s.name}
                   meta={`In since ${shortTime(s.check_in)}`}

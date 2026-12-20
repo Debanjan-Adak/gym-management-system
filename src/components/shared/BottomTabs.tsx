@@ -14,6 +14,7 @@ export function BottomTabs({ tabs, label, className = 'max-w-3xl' }: { tabs: Tab
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const more = tabs[tabs.length - 1]
+  const active = tabs.findIndex((t) => inPlace(pathname, t.to, t.also))
 
   return (
     <nav
@@ -21,6 +22,8 @@ export function BottomTabs({ tabs, label, className = 'max-w-3xl' }: { tabs: Tab
       style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
       className={`fixed inset-x-0 bottom-0 z-40 mx-auto grid border-t bg-background pb-[max(env(safe-area-inset-bottom),0.25rem)] lg:hidden ${className}`}
     >
+      {/* A bar along the top edge that slides to the selected tab. */}
+      <span aria-hidden="true" className="pointer-events-none absolute left-0 top-0 h-[3px] rounded-full bg-[var(--nav-active)] transition-[transform,opacity] duration-[var(--dur-sheet)] ease-[var(--ease-out)] motion-reduce:transition-none" style={{ width: `${100 / tabs.length}%`, transform: `translateX(${Math.max(active, 0) * 100}%)`, opacity: active < 0 ? 0 : 1 }} />
       {tabs.map(({ to, label: text, Icon, also }) => {
         const on = inPlace(pathname, to, also)
         return (

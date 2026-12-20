@@ -29,13 +29,14 @@ export default function LeaderboardPage() {
   return (
     <QueryList query={query} emptyTitle="No streaks yet" emptyHint="Members on gym or gym and yoga plans who came in today or yesterday are ranked by days in a row. Yoga-only plans are not ranked.">
       {(rows) => {
-        const items = rows.map((r) => ({ userId: String(r.rank), rank: r.rank, userName: r.display_name, value: r.streak_days, displayed: true }))
+        // Ties share a rank in the data; the page lists by position so every member gets a row and a podium slot.
+        const items = rows.map((r, i) => ({ userId: String(i + 1), rank: i + 1, userName: r.display_name, value: r.streak_days, displayed: true }))
         return (
           <Board
             subtitle={`Days in a row, as of ${today}`}
             podiumRankings={items.filter((r) => r.rank <= 3)}
             rankings={items}
-            currentUserId={String(rows.find((r) => r.is_me)?.rank ?? '')}
+            currentUserId={String(rows.findIndex((r) => r.is_me) + 1 || '')}
           />
         )
       }}

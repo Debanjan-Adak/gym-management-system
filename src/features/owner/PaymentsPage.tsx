@@ -11,7 +11,8 @@ import { TABLE_FRAME } from '@/components/shared/StatusTag'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
-import { StatTile, TONE } from '@/components/shared/StatTile'
+import { TONE } from '@/components/shared/StatTile'
+import { Kpi } from '@/components/shared/KpiTile'
 import { downloadCsv } from '@/lib/csv'
 import { formatINR } from '@/lib/format'
 import { shortAgo, shortDate } from '@/lib/short'
@@ -23,7 +24,6 @@ import { usePeriod } from './finance/period'
 import { TargetForm } from './finance/ProfitChart'
 import { PayDots, ProfitLine, TickGauge } from './finance/BentoCharts'
 import { MethodDonut } from './finance/MethodDonut'
-import { MiniBars, Spark, TileTrend } from '@/components/shared/TileCharts'
 import { todayIst } from './ist'
 import { btn } from '@/components/shared/styles'
 
@@ -44,60 +44,26 @@ const dateStamp = () => new Date().toISOString().slice(0, 10)
  *  Revenue and Expenses open their lists below. */
 function Accounts({ range, tab, open }: { range: Range; tab: Tab; open: (t: Tab) => void }) {
   const { data, isError, isPending } = useFinanceSummary(range)
-  const months = useFinanceMonthly(6).data
   const v = (n: number | undefined) => (data === undefined || n === undefined ? '–' : formatINR(n))
   const revenue = v(data?.collected)
   const expenses = v(data ? data.equipment + data.other : undefined)
   const net = v(data?.net)
-  const fit = [revenue, expenses, net].reduce((a, b) => (b.length > a.length ? b : a), '')
-  const series = (k: 'collected' | 'expenses' | 'net') => (months && months.length > 1 ? months.map((m) => m[k]) : null)
-  const col = series('collected'), exp = series('expenses'), nets = series('net')
-  // Each tile chart is the last 6 months of that figure, named under it (first and current month).
-  const mon = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', timeZone: 'UTC' })
-  const trend = (node: React.ReactNode) => (months && months.length > 1 ? <TileTrend from={mon(months[0].month)} to={mon(months[months.length - 1].month)}>{node}</TileTrend> : undefined)
   return (
     <>
       {isError && <p role="alert" className="mb-2 text-sm text-muted-foreground">Couldn't load the totals.</p>}
       <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-        <StatTile
-          className={TONE.success}
-          label="Revenue"
-          value={revenue}
-          fit={fit}
-          loading={isPending}
-          open={tab === 'payments'}
-          onOpen={() => open('payments')}
-          note={data ? `${data.payments} ${data.payments === 1 ? 'payment' : 'payments'}` : undefined}
-          chart={col ? trend(<Spark values={col} />) : undefined}
-        />
-        <StatTile
-          className={TONE.coral}
-          label="Expenses"
-          value={expenses}
-          fit={fit}
-          loading={isPending}
-          open={tab === 'expenses'}
-          onOpen={() => open('expenses')}
-          note={data ? (data.equipment + data.other === 0 ? 'None yet' : data.equipment >= data.other ? 'Mostly equipment' : 'Mostly other') : undefined}
-          chart={exp ? trend(<MiniBars values={exp} className="h-10 w-[84px]" />) : undefined}
-        />
-        <StatTile
-          label="Net"
-          value={net}
-          fit={fit}
-          loading={isPending}
-          className={TONE.paper}
-          note={data ? (data.refunds > 0 ? `After ${formatINR(data.refunds)} refunds` : 'Revenue minus expenses') : undefined}
-          chart={nets ? trend(<Spark values={nets} />) : undefined}
-        />
-        <StatTile
-          label="Average payment"
-          value={data && data.payments > 0 ? formatINR(Math.round(data.collected / data.payments)) : '–'}
-          fit={fit}
-          loading={isPending}
-          className={TONE.paper}
-          note={data ? `${data.payments} in this period` : undefined}
-        />
+        <Kpi tone={TONE.duskGreen} label="Revenue" value={revenue} loading={isPending} open={tab === 'payments'} onOpen={() => open('payments')}>
+          {data && <p className="text-sm font-semibold">{data.payments} {data.payments === 1 ? 'payment' : 'payments'}</p>}
+        </Kpi>
+        <Kpi tone={TONE.duskCoral} label="Expenses" value={expenses} loading={isPending} open={tab === 'expenses'} onOpen={() => open('expenses')}>
+          {data && <p className="text-sm font-semibold">{data.equipment + data.other === 0 ? 'None yet' : data.equipment >= data.other ? 'Mostly equipment' : 'Mostly other'}</p>}
+        </Kpi>
+        <Kpi tone={TONE.duskSteel} label="Net" value={net} loading={isPending}>
+          {data && <p className="text-sm font-semibold">{data.refunds > 0 ? `After ${formatINR(data.refunds)} refunds` : 'Revenue minus expenses'}</p>}
+        </Kpi>
+        <Kpi tone={TONE.duskLilac} label="Average payment" value={data && data.payments > 0 ? formatINR(Math.round(data.collected / data.payments)) : '–'} loading={isPending}>
+          {data && <p className="text-sm font-semibold">{data.payments} in this period</p>}
+        </Kpi>
       </div>
     </>
   )

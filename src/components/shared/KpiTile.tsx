@@ -18,13 +18,17 @@ export function Delta({ now, before, unit = '%', label = 'since last month', low
   )
 }
 
-export function Kpi({ label, value, loading, children }: { label: string; value: string; loading: boolean; children?: React.ReactNode }) {
-  return (
-    <div aria-busy={loading || undefined} className={`${TILE} ${loading ? TILE_LOADING : ''} !min-h-0 gap-3`}>
+/** The report tile. `tone` fills it with one of the TONE colours; `onOpen` makes the whole tile a button (open = its list is showing). */
+export function Kpi({ label, value, loading, children, tone, onOpen, open }: { label: string; value: string; loading: boolean; children?: React.ReactNode; tone?: string; onOpen?: () => void; open?: boolean }) {
+  const cls = `${TILE} ${loading ? TILE_LOADING : ''} ${tone ?? ''} !min-h-0 gap-3 ${onOpen ? 'text-left transition-[filter] duration-[var(--dur-press)] active:brightness-95 motion-reduce:transition-none' : ''} ${open ? 'ring-2 ring-foreground' : ''}`
+  const body = (
+    <>
       <p className={TILE_LABEL}>{label}</p>
       <p className="dot-num !my-1 whitespace-nowrap leading-none text-[clamp(1.75rem,8vw,2.75rem)] lg:text-[clamp(2rem,3.2vw,3.5rem)]"><DotText value={value} /></p>
       {children}
-    </div>
+    </>
   )
+  return onOpen
+    ? <button type="button" onClick={onOpen} aria-pressed={open} aria-busy={loading || undefined} className={cls}>{body}</button>
+    : <div aria-busy={loading || undefined} className={cls}>{body}</div>
 }
-

@@ -81,9 +81,9 @@ export default function OwnerLayout() {
   return (
     <GestureShell>
       <SideNav brand={gym?.gym_name ?? 'Gym'} logoUrl={gymLogoUrl(gym) ?? APP_ICON} items={[...RAIL, { to: '/owner/notifications', label: 'Notifications', Icon: Bell, badge: unread > 0 }]} more={MORE} onSignOut={signOut} />
-      <div className="lg:pl-16">
-        <MarkrBrand className="max-w-3xl lg:max-w-7xl" />
-        <div style={pageSummary(pathname)} className={`page-summary relative mx-auto min-h-dvh ${bell ? 'max-lg:[&>h1:first-child]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*:has(>h1)]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*>*:has(>h1)]:pr-[var(--bell-room,3.5rem)] max-lg:[&>nav:first-child]:pr-[var(--bell-room,3.5rem)]' : ''} max-w-3xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 lg:max-w-7xl lg:px-12 lg:pb-16 lg:pt-12`}>
+      <div className="lg:pl-[var(--rail-room)]">
+        <MarkrBrand className="max-w-3xl lg:max-w-none" />
+        <div style={pageSummary(pathname)} className={`page-summary relative mx-auto min-h-dvh ${bell ? 'max-lg:[&>h1:first-child]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*:has(>h1)]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*>*:has(>h1)]:pr-[var(--bell-room,3.5rem)] max-lg:[&>nav:first-child]:pr-[var(--bell-room,3.5rem)]' : ''} max-w-3xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 lg:max-w-none lg:px-8 lg:pb-16 lg:pt-12`}>
           <BackButton tabs={TABS} />
           <SectionTabs sections={OWNER_SECTIONS} />
           <Outlet />

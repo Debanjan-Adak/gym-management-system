@@ -1,13 +1,15 @@
 import { SearchBar, SearchField } from '@/components/shared/SearchField'
 import { TableSkeleton } from '@/components/shared/Skeleton'
-import { SlidersHorizontal, WhatsappLogo } from '@phosphor-icons/react'
+import { SlidersHorizontal } from '@phosphor-icons/react'
 import { AddMemberButton } from '@/components/shared/AddMemberButton'
 import { useMemo, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { DataToolbar } from '@/components/shared/DataTable'
 import { Dropdown } from '@/components/shared/Dropdown'
-import { Amount, Avatar, CompactRow, ListCard, RowTag, rowActionBtn } from '@/components/shared/ListCard'
+import { Amount } from '@/components/shared/ListCard'
 import { waHref } from '@/lib/contact'
+import { MemberCard } from '@/components/shared/MemberCard'
+import { dialable } from '@/components/shared/ContactIcons'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { QueryList } from '@/components/shared/QueryState'
 import { classLabel, idLabel, useFingerprintIds, useGroups, useMemberDirectory, type DirectoryRow } from '../staff/members-api'
@@ -224,36 +226,43 @@ export default function MembersPage() {
           return (
             <>
             <MembersTable empty={needle ? 'No one matches that search' : 'No members match this filter'} hidden={hiddenCols} rows={sorted} stats={statsById} inside={inside} fingerIds={fingerIds.data} daysLeft={daysLeft} ago={shortAgo} remind={(m, n) => waHref(m.phone, reminder(m, n))} />
-            <div className="lg:hidden"><ListCard empty={sorted.length === 0 ? (needle ? 'No one matches that search' : 'No members match this filter') : undefined}>
-              {sorted.map((m) => {
-                const st = s(m.user_id)
-                const name = m.full_name ?? m.email ?? 'Member'
-                const cls = classLabel(m)
-                const v = sortValue(m)
-                const left = daysLeft(m)
-                const wa = ending && left !== null ? waHref(m.phone, reminder(m, left)) : null
-                return (
-                  <CompactRow
-                    key={m.user_id}
-                    to={m.user_id}
-                    avatar={<Avatar name={name} path={m.avatar_path} />}
-                    title={name}
-                    phone={m.phone ?? null}
-                    tag={inside.has(m.user_id) ? <RowTag tone="good">In gym</RowTag>
-                      : cls === 'Active' ? (left !== null && left <= 7 ? <RowTag tone="warn">Expiring soon</RowTag> : <RowTag tone="good">Active</RowTag>)
-                      : <RowTag tone={cls === 'Expired' || cls === 'Blocked' ? 'bad' : cls === 'Frozen' ? 'info' : 'neutral'}>{cls}</RowTag>}
-                    meta={[idLabel(fingerIds.data?.get(m.user_id)), m.sub_end ? `Ends ${shortDate(m.sub_end)}` : 'No plan', st?.last_visit ? `seen ${shortAgo(st.last_visit)}` : 'not seen yet'].filter(Boolean).join(' · ')}
-                    action={wa ? (
-                      <a href={wa} target="_blank" rel="noreferrer" aria-label={`Send ${name} a renewal reminder on WhatsApp`} className={rowActionBtn}>
-                        <WhatsappLogo size={18} weight="bold" aria-hidden="true" className="shrink-0" />
-                        Remind
-                      </a>
-                    ) : undefined}
-                    value={ending && left !== null ? <DaysLeft n={left} /> : v && <Amount value={v} />}
-                  />
-                )
-              })}
-            </ListCard></div>
+            <div className="lg:hidden">
+              {sorted.length === 0 ? <p className="py-8 text-center text-base text-muted-foreground">{needle ? 'No one matches that search' : 'No members match this filter'}</p> : (
+              <ul className="flex flex-col gap-2">
+                {sorted.map((m) => {
+                  const st = s(m.user_id)
+                  const name = m.full_name ?? m.email ?? 'Member'
+                  const cls = classLabel(m)
+                  const v = sortValue(m)
+                  const left = daysLeft(m)
+                  const num = dialable(m.phone)
+                  const wa = left !== null && left <= 7 ? waHref(m.phone, reminder(m, left)) : null
+                  const isIn = inside.has(m.user_id)
+                  const soon = cls === 'Active' && left !== null && left <= 7
+                  return (
+                    <MemberCard
+                      key={m.user_id}
+                      to={m.user_id}
+                      name={name}
+                      avatarPath={m.avatar_path}
+                      phone={m.phone ?? null}
+                      state={isIn ? 'In gym' : soon ? 'Expiring soon' : cls}
+                      tone={isIn ? 'inside' : soon ? 'soon' : cls === 'Active' ? 'active' : cls === 'Expired' || cls === 'Blocked' ? 'gone' : 'other'}
+                      meta={[idLabel(fingerIds.data?.get(m.user_id)), m.sub_plan, m.sub_end ? `Ends ${shortDate(m.sub_end)}` : 'No plan', st?.last_visit ? `seen ${shortAgo(st.last_visit)}` : 'not seen yet'].filter(Boolean).join(' · ')}
+                      figure={ending && left !== null ? <DaysLeft n={left} /> : v ? <Amount value={v} /> : undefined}
+                      menu={(close) => (
+                        <>
+                          <MenuItem onClick={() => { close(); navigate(m.user_id) }}>Open profile</MenuItem>
+                          <MenuItem disabled={!num} onClick={() => { close(); window.location.href = `tel:${num}` }}>Call</MenuItem>
+                          <MenuItem disabled={!num} onClick={() => { close(); window.open(`https://wa.me/${num?.replace('+', '')}`, '_blank', 'noopener') }}>WhatsApp</MenuItem>
+                          {wa && <MenuItem onClick={() => { close(); window.open(wa, '_blank', 'noopener') }}>Send renewal reminder</MenuItem>}
+                        </>
+                      )}
+                    />
+                  )
+                })}
+              </ul>)}
+            </div>
             </>
           )
         }}

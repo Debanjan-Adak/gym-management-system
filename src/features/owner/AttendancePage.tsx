@@ -12,6 +12,7 @@ import { QueryList } from '@/components/shared/QueryState'
 import { downloadCsv } from '@/lib/csv'
 import { formatDateTime, formatDuration } from '@/lib/format'
 import { useOccupancy, useTrainersPresent } from '../member/api'
+import { PersonSheet } from '@/components/shared/PersonSheet'
 import { useDevices, useDirectory, useStaff } from './api'
 import { useEventLogRange, useSessionsRange } from './attendance-api'
 import { addDays, mondayOf, todayIst } from './ist'
@@ -149,6 +150,7 @@ const EXTRA = ['who', 'status', 'sort']
 function Sessions() {
   const f = useFilters()
   const [limit, setLimit] = useState(PAGE)
+  const [person, setPerson] = useState<string | null>(null)
   const query = useSessionsRange(f.from, f.to, limit)
   const directory = useDirectory()
   const staff = useStaff()
@@ -206,13 +208,15 @@ function Sessions() {
       <QueryList query={{ ...query, data: query.data ? rows : undefined } as typeof query} emptyTitle="No visits match" emptyHint="Try a wider date range or clear the filters.">
         {(list) => (
           <>
-          <VisitsTable list={list} nameOf={nameOf} isTrainer={(id) => trainerIds.has(id)} />
+          <PersonSheet userId={person} base="/owner/members" onClose={() => setPerson(null)} />
+          <VisitsTable list={list} nameOf={nameOf} isTrainer={(id) => trainerIds.has(id)} onPerson={setPerson} />
           <ListCard className="lg:hidden">
             {list.map((s) => {
               const name = nameOf(s.member_user_id)
               return (
                 <CompactRow
                   key={s.id}
+                  onSelect={!s.check_out ? () => setPerson(s.member_user_id) : undefined}
                   avatar={<Avatar name={name} />}
                   title={name}
                   tag={!s.check_out ? <RowTag tone="good">Inside</RowTag> : s.status === 'MANUALLY_CLOSED' ? <RowTag tone="warn">Auto-closed</RowTag> : trainerIds.has(s.member_user_id) ? <RowTag>Trainer</RowTag> : undefined}
@@ -233,7 +237,7 @@ function Sessions() {
 type Visit = { id: string; member_user_id: string; check_in: string; check_out: string | null; status: string }
 
 /** PC only: the visits as a table (member, in, out, length, status). Phones keep the row list above. */
-function VisitsTable({ list, nameOf, isTrainer }: { list: Visit[]; nameOf: (id: string) => string; isTrainer: (id: string) => boolean }) {
+function VisitsTable({ list, nameOf, isTrainer, onPerson }: { list: Visit[]; nameOf: (id: string) => string; isTrainer: (id: string) => boolean; onPerson: (id: string) => void }) {
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(10)
   const paged = { rows: list.slice(page * size, page * size + size) }
@@ -252,7 +256,8 @@ function VisitsTable({ list, nameOf, isTrainer }: { list: Visit[]; nameOf: (id: 
                   <TableCell>
                     <span className="flex min-w-0 items-center gap-3">
                       <Avatar name={name} />
-                      <span className="min-w-0 truncate font-bold">{name}</span>
+                      {s.check_out ? <span className="min-w-0 truncate font-bold">{name}</span>
+                        : <button type="button" onClick={() => onPerson(s.member_user_id)} className="min-h-11 min-w-0 truncate text-left font-bold underline decoration-dotted underline-offset-4">{name}</button>}
                       {isTrainer(s.member_user_id) && <RowTag>Trainer</RowTag>}
                     </span>
                   </TableCell>
