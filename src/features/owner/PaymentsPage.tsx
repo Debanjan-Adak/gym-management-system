@@ -60,7 +60,7 @@ function Accounts({ range, tab, open }: { range: Range; tab: Tab; open: (t: Tab)
       {isError && <p role="alert" className="mb-2 text-sm text-muted-foreground">Couldn't load the totals.</p>}
       <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
         <StatTile
-          className={TONE.duskGreen}
+          className={TONE.success}
           label="Revenue"
           value={revenue}
           fit={fit}
@@ -71,7 +71,7 @@ function Accounts({ range, tab, open }: { range: Range; tab: Tab; open: (t: Tab)
           chart={col ? trend(<Spark values={col} />) : undefined}
         />
         <StatTile
-          className={TONE.duskCoral}
+          className={TONE.coral}
           label="Expenses"
           value={expenses}
           fit={fit}
@@ -86,7 +86,7 @@ function Accounts({ range, tab, open }: { range: Range; tab: Tab; open: (t: Tab)
           value={net}
           fit={fit}
           loading={isPending}
-          className={TONE.duskLilac}
+          className={TONE.paper}
           note={data ? (data.refunds > 0 ? `After ${formatINR(data.refunds)} refunds` : 'Revenue minus expenses') : undefined}
           chart={nets ? trend(<Spark values={nets} />) : undefined}
         />
@@ -95,7 +95,7 @@ function Accounts({ range, tab, open }: { range: Range; tab: Tab; open: (t: Tab)
           value={data && data.payments > 0 ? formatINR(Math.round(data.collected / data.payments)) : '–'}
           fit={fit}
           loading={isPending}
-          className={TONE.duskOlive}
+          className={TONE.paper}
           note={data ? `${data.payments} in this period` : undefined}
         />
       </div>
