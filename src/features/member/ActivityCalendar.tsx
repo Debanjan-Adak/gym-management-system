@@ -124,12 +124,12 @@ export function ActivityCalendar() {
         </div>
       ) : (
         <>
-          <div className="mb-6 flex items-end justify-between gap-4">
-            <div>
-              <p className="dot-num text-[6rem] leading-none">{current}</p>
-              <p className="mt-2 text-base font-semibold text-muted-foreground">{current === 1 ? 'day' : 'days'} in a row</p>
+          <div className="mb-6">
+            <div className="flex items-center justify-between gap-4">
+              <p className="dot-num text-[6rem] leading-none" style={{ marginBlock: 0 }}>{current}</p>
+              <Fire size={80} weight="fill" className={`shrink-0 ${current > 0 ? 'flame-flicker text-[var(--visit)]' : 'text-muted-foreground'}`} aria-hidden="true" />
             </div>
-            <Fire size={96} weight="fill" className={current > 0 ? 'shrink-0 text-[var(--visit)]' : 'shrink-0 text-muted-foreground'} aria-hidden="true" />
+            <p className="mt-2 text-base font-semibold text-muted-foreground">{current === 1 ? 'day' : 'days'} in a row</p>
           </div>
 
           <div className="mb-4 flex items-center justify-between">

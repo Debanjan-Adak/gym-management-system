@@ -248,6 +248,14 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
 @keyframes row-fade { from { opacity: 0; } to { opacity: 1; } }
 .row-in { animation: row-in var(--dur-sheet) var(--ease-out) backwards; animation-delay: calc(min(var(--row, 0), 5) * 50ms); }
 @media (prefers-reduced-motion: reduce) { .row-in { animation-name: row-fade; animation-delay: 0ms; } }
+/* A liked heart pops: 0.6 to 1.15 to 1 in 260ms. */
+@keyframes heart-pop { 0% { transform: scale(0.6); } 60% { transform: scale(1.15); } 100% { transform: none; } }
+.heart-pop { animation: heart-pop var(--dur-sheet) var(--ease-out); }
+@media (prefers-reduced-motion: reduce) { .heart-pop { animation: none; } }
+/* The streak flame: a slow breath, 1 to 1.04 and back, from the bottom so it stays on its line. */
+@keyframes flame-flicker { 0%, 100% { transform: none; } 50% { transform: scale(1.04, 1.07); } }
+.flame-flicker { transform-origin: 50% 100%; animation: flame-flicker 2400ms ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .flame-flicker { animation: none; } }
 @keyframes page-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   a.tile:active, button.tile:active, .row-link:active, a.tile:hover > img { transform: none; }

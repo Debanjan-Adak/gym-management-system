@@ -143,13 +143,13 @@ function PostItem({ post, staff, owner, comments }: { post: FeedPost; staff: boo
       <div className="px-4 pb-3 sm:px-6">
         <button
           type="button"
-          disabled={staff || vote.isPending}
+          disabled={staff}
           aria-pressed={post.i_voted}
           aria-label={post.i_voted ? 'Unlike this post' : 'Like this post'}
           onClick={() => vote.mutate({ postId: post.id, voted: post.i_voted })}
           className={btn('quiet', 'sm', '-ml-3 disabled:hover:bg-transparent')}
         >
-          <Heart size={22} weight={post.i_voted ? 'fill' : 'regular'} aria-hidden="true" className={post.i_voted ? 'text-[var(--danger)]' : ''} />
+          <Heart key={String(post.i_voted)} size={22} weight={post.i_voted ? 'fill' : 'regular'} aria-hidden="true" className={post.i_voted ? 'heart-pop text-[var(--danger)]' : ''} />
           <span className="tabular-nums">{post.vote_count}</span>
         </button>
       </div>

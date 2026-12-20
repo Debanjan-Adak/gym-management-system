@@ -196,10 +196,12 @@ export function useDeleteComment() {
   })
 }
 
-/** Like or unlike a post (members and trainers; the database refuses anyone else). */
+/** Like or unlike a post (members and trainers; the database refuses anyone else). The heart and count change at
+ *  once and roll back with the error if the database refuses. */
 export function useToggleVote() {
   const userId = useUserId()
   const queryClient = useQueryClient()
+  const feedKey = ['community', userId, 'feed']
   return useMutation({
     mutationFn: async ({ postId, voted }: { postId: string; voted: boolean }) => {
       const { error } = voted
@@ -207,6 +209,15 @@ export function useToggleVote() {
         : await supabase.from('post_votes').insert({ post_id: postId, user_id: userId })
       if (error) throw error
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['community'] }),
+    onMutate: async ({ postId, voted }) => {
+      await queryClient.cancelQueries({ queryKey: feedKey })
+      const before = queryClient.getQueryData<FeedPost[]>(feedKey)
+      queryClient.setQueryData<FeedPost[]>(feedKey, (old) =>
+        old?.map((p) => (p.id === postId ? { ...p, i_voted: !voted, vote_count: Math.max(0, p.vote_count + (voted ? -1 : 1)) } : p)),
+      )
+      return { before }
+    },
+    onError: (_e, _v, ctx) => { if (ctx?.before) queryClient.setQueryData(feedKey, ctx.before) },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['community'] }),
   })
 }
