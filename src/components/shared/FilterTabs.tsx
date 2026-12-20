@@ -49,7 +49,7 @@ export function FilterTabs<T extends string>({
             role="tab"
             aria-selected={on}
             onClick={() => onChange(t.id)}
-            className={`${segItem(on)} sm:flex-none ${on && !pill ? 'bg-foreground' : ''}`}
+            className={`${segItem(on)} sm:flex-none ${on && !pill ? 'bg-accent' : ''}`}
           >
             <span className="truncate">{t.label}</span>
             {t.count !== undefined && <span className="tabular-nums leading-none">{t.count}</span>}
