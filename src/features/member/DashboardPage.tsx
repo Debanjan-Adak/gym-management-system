@@ -36,12 +36,12 @@ export default function DashboardPage() {
         {!yoga && (
           <>
             <div className="[&>*]:h-full lg:col-span-2"><StreakCard /></div>
+            <div className="[&>*]:h-full lg:col-span-2"><WorkoutsCard /></div>
             <div className="[&>*]:h-full lg:col-span-2"><LeaderboardCard /></div>
           </>
         )}
         {!yoga && (
           <>
-            <div className="col-span-2 [&>*]:h-full lg:col-span-4"><WorkoutsCard /></div>
             <UpcomingSessions />
           </>
         )}

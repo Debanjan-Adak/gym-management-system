@@ -1,4 +1,4 @@
-import { Barbell, BowlFood, CaretDown, CaretLeft, CaretRight, ForkKnife, type Icon } from '@phosphor-icons/react'
+import { Barbell, BowlFood, CaretDown, CaretLeft, CaretRight, ForkKnife, Play, type Icon } from '@phosphor-icons/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { Avatar, ListCard, ListRow, RowTag } from '@/components/shared/ListCard'
@@ -243,12 +243,12 @@ export function WorkoutsCard() {
   const waiting = rows.filter((w) => !w.workout_confirmations[0]).length
   return (
     <StatTile
-      label="Workouts done"
+      label="Workouts"
       value={query.isError ? '–' : String(done)}
       loading={query.isPending}
-      note={query.isError ? 'Couldn’t load' : waiting ? `${waiting} to confirm` : 'This week'}
+      note={query.isError ? 'Couldn’t load' : <span className="inline-flex h-12 items-center gap-2 rounded-full bg-[var(--occ-fg)] px-4 text-base font-bold text-white"><Play size={18} weight="fill" aria-hidden="true" />{waiting ? `Confirm ${waiting}` : 'Open'}</span>}
       to="/member/workouts"
-      className={`tile-hero h-full ${TONE.refPink}`}
+      className={`tile-hero h-full ${TONE.refLilac}`}
     />
   )
 }
