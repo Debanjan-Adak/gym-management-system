@@ -5,6 +5,8 @@ import { RowTag } from '@/components/shared/ListCard'
 import { Field, primaryBtn, buttonRow } from '@/components/shared/Field'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { Sheet } from '@/components/shared/Sheet'
+import { FactRow, ProfileGroup, ProfileHero } from '@/components/shared/ProfileHero'
+import { daysBetween, todayIST } from '../member/dates'
 import { normalizeIndianPhone } from '@/lib/contact'
 import { formatDate, formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
@@ -119,53 +121,51 @@ export function MemberDetailsPanel({ memberId, details }: { memberId: string; de
   )
 }
 
-/** The top of a member's page: photo, name, status and the facts staff look for (phone, birthday, fingerprint ID),
- *  then call / WhatsApp / SMS and Edit. `menu` is the owner's actions menu, on the name line. */
+/** The top of a member's page: the hero tile (photo, name, status, plan, days left, Edit), then quiet groups for contact and for
+ *  plan and payments. `menu` is the owner's actions menu, in the hero's corner. */
 export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: ReactNode }) {
   const ids = useFingerprintIds().data?.get(member.user_id)
   const [editing, setEditing] = useState(false)
   const d = detailsOf(member)
   const card = useGenderAddress(member.user_id).data
   const last = useMemberPayments(member.user_id).data?.find((p) => p.status === 'SUCCESS')
-  const facts = [
-    { k: 'Last payment', v: last ? `${formatINR(Number(last.amount))} · ${shortDate(last.paid_at ?? last.created_at)}` : 'None yet' },
-    { k: 'Phone', v: member.phone ?? 'Not saved' },
-    { k: 'Birthday', v: member.date_of_birth ? formatDate(`${member.date_of_birth}T00:00:00+05:30`) : 'Not saved' },
-    { k: 'Fingerprint ID', v: ids?.length ? ids.join(', ') : 'Not linked' },
-    { k: 'Gender', v: card?.gender ? GENDER_LABEL[card.gender] : 'Not saved' },
-    { k: 'Address', v: card?.address ?? 'Not saved' },
-  ]
+  const running = member.member_class === 'ACTIVE' && member.sub_status === 'ACTIVE' && member.sub_end
+  const days = running ? daysBetween(todayIST(), member.sub_end) + 1 : null
   return (
-    <header className="mb-6 flex flex-col items-center text-center">
-      {/* The shape every profile shares: a ringed photo, the name, status chips, the facts in one card, then the actions. */}
-      <div className="relative flex w-full flex-col items-center">
-        {menu && <div className="absolute right-0 top-0 -mr-2">{menu}</div>}
-        <span className="rounded-full p-1 ring-2 ring-[var(--success)]">
-          <MemberPhoto path={member.avatar_path} size="size-24 lg:size-28" />
-        </span>
-        <h1 className="mt-3 max-w-full break-words px-12 text-2xl font-black leading-tight lg:text-4xl">{member.full_name ?? member.email ?? 'Member'}</h1>
-        {member.full_name && member.email && <p className="mt-1 max-w-full text-sm text-muted-foreground [overflow-wrap:anywhere]">{member.email}</p>}
-        <p className="mt-3 flex flex-wrap items-center justify-center gap-2">
-          <RowTag tone={member.sub_status === 'FROZEN' ? 'info' : member.member_class === 'ACTIVE' ? 'good' : member.member_class === 'EXPIRED' || member.member_class === 'BLOCKED' ? 'bad' : 'neutral'}>{classLabel(member)}</RowTag>
-        </p>
-      </div>
-      <dl className="mt-6 grid w-full grid-cols-2 gap-x-4 gap-y-3 rounded-[var(--radius-lg)] border bg-card p-4 text-left text-sm sm:grid-cols-3 lg:grid-cols-6 lg:p-4">
-        {facts.map((f) => (
-          <div key={f.k} className="min-w-0">
-            <dt className="text-muted-foreground">{f.k}</dt>
-            <dd className="truncate font-semibold tabular-nums">{f.v}</dd>
-          </div>
-        ))}
-      </dl>
-      <div className="mt-4 flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-center">
-        {/* No number: the Phone fact above already says so, so no second notice here. */}
-        {member.phone && <ContactButtons phone={member.phone} />}
-        <button type="button" onClick={() => setEditing(true)} aria-haspopup="dialog" className={btn('secondary', 'lg')}>
+    <header className="mb-6">
+      <ProfileHero
+        photo={<MemberPhoto path={member.avatar_path} />}
+        name={member.full_name ?? member.email ?? 'Member'}
+        tag={<RowTag tone={member.sub_status === 'FROZEN' ? 'info' : member.member_class === 'ACTIVE' ? 'good' : member.member_class === 'EXPIRED' || member.member_class === 'BLOCKED' ? 'bad' : 'neutral'}>{classLabel(member)}</RowTag>}
+        plan={member.sub_plan}
+        days={days}
+        word={member.sub_plan ? classLabel(member) : 'No plan'}
+        menu={menu}
+      >
+        <button type="button" onClick={() => setEditing(true)} aria-haspopup="dialog" className={btn('primary', 'lg')}>
           <PencilSimple size={18} weight="bold" aria-hidden="true" />
           Edit details
         </button>
-        <WelcomeCardButton memberId={member.user_id} />
-      </div>
+      </ProfileHero>
+
+      <ProfileGroup title="Contact">
+        <FactRow label="Phone">{member.phone ?? 'Not saved'}</FactRow>
+        {member.email && <FactRow label="Email">{member.email}</FactRow>}
+        <FactRow label="Birthday">{member.date_of_birth ? formatDate(`${member.date_of_birth}T00:00:00+05:30`) : 'Not saved'}</FactRow>
+        <FactRow label="Gender">{card?.gender ? GENDER_LABEL[card.gender] : 'Not saved'}</FactRow>
+        <FactRow label="Address">{card?.address ?? 'Not saved'}</FactRow>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {member.phone && <ContactButtons phone={member.phone} />}
+          <WelcomeCardButton memberId={member.user_id} />
+        </div>
+      </ProfileGroup>
+
+      <ProfileGroup title="Plan and payments">
+        <FactRow label="Ends">{member.sub_end ? formatDate(`${member.sub_end}T00:00:00+05:30`) : 'No plan'}</FactRow>
+        <FactRow label="Last payment">{last ? `${formatINR(Number(last.amount))} on ${shortDate(last.paid_at ?? last.created_at)}` : 'None yet'}</FactRow>
+        {ids?.length ? <FactRow label="Fingerprint ID">{ids.join(', ')}</FactRow> : null}
+      </ProfileGroup>
+
       {/* Editing opens over the page in a sheet (bottom on phones, centred on PC), so the page does not jump. */}
       <Sheet open={editing} onClose={() => setEditing(false)} title="Edit details">
         <DetailsForm memberId={member.user_id} details={d} onDone={() => setEditing(false)} inSheet />

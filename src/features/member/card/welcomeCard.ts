@@ -17,7 +17,6 @@ export type WelcomeData = {
   gym: string | null
 }
 
-const GENDER: Record<string, string> = { MALE: 'Male', FEMALE: 'Female', OTHER: 'Other' }
 const day = (d: string | null) => (d ? formatDate(`${d}T00:00:00+05:30`) : null)
 
 function loadImage(src: string) {
@@ -38,33 +37,14 @@ export async function loadWelcomeAssets(gymLogo?: string | null): Promise<Welcom
   return { gym: logo ?? (await loadImage(APP_ICON)) }
 }
 
-/** Splits text into at most `max` lines that fit `width`; the last line ends in … when cut. */
-function wrap(ctx: CanvasRenderingContext2D, s: string, width: number, max: number) {
-  const words = s.replace(/\s+/g, ' ').trim().split(' ')
-  const out: string[] = []
-  let line = ''
-  for (const w of words) {
-    const next = line ? `${line} ${w}` : w
-    if (ctx.measureText(next).width <= width) { line = next; continue }
-    if (line) out.push(line)
-    line = w
-    if (out.length === max) break
-  }
-  if (out.length < max && line) out.push(line)
-  if (out.length === max && out.join(' ').length < s.replace(/\s+/g, ' ').trim().length) {
-    let last = out[max - 1]
-    while (last && ctx.measureText(`${last}…`).width > width) last = last.slice(0, -1)
-    out[max - 1] = `${last.trimEnd()}…`
-  }
-  return out
-}
-
 export function drawWelcomeCard(canvas: HTMLCanvasElement, d: WelcomeData, img: WelcomeImages) {
   canvas.width = CARD_W
   canvas.height = CARD_H
   const ctx = canvas.getContext('2d')
   if (!ctx) return
   const t = readTokens()
+  const css = getComputedStyle(document.documentElement)
+  const ink = css.getPropertyValue('--occ-fg').trim() || '#0a0a0a'
   const P = 56
   ctx.clearRect(0, 0, CARD_W, CARD_H)
   ctx.save()
@@ -72,46 +52,48 @@ export function drawWelcomeCard(canvas: HTMLCanvasElement, d: WelcomeData, img: 
   ctx.roundRect(0, 0, CARD_W, CARD_H, 40)
   ctx.clip()
 
-  ctx.fillStyle = t.surface
+  // A membership pass: the soft lilac of the app's tiles, two round shapes behind the lower right.
+  ctx.fillStyle = css.getPropertyValue('--ref-lilac').trim() || '#c9bdf7'
   ctx.fillRect(0, 0, CARD_W, CARD_H)
-  // Accent band on the left edge.
-  ctx.fillStyle = t.accent
-  ctx.fillRect(0, 0, 14, CARD_H)
+  ctx.fillStyle = css.getPropertyValue('--ref-pink').trim() || '#f3c6df'
+  ctx.beginPath()
+  ctx.arc(CARD_W - 40, CARD_H + 20, 250, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = css.getPropertyValue('--ref-yellow').trim() || '#f4ee6c'
+  ctx.beginPath()
+  ctx.arc(CARD_W - 40, CARD_H + 20, 120, 0, Math.PI * 2)
+  ctx.fill()
 
-  // Top: gym logo and name, then the card title on the right.
-  const logo = 96
+  // Top: the gym's logo and name.
+  const logo = 88
   if (img.gym) ctx.drawImage(img.gym, P, P - 16, logo, logo)
   const gym = d.gym?.trim() || 'Gym'
   const gx = img.gym ? P + logo + 20 : P
-  const gymPx = fit(ctx, gym, 520, 38, (px) => `800 ${px}px ${t.display}`, 22)
-  text(ctx, gym, gx, P + 42, { font: `800 ${gymPx}px ${t.display}`, color: t.text })
-  text(ctx, 'MEMBER CARD', CARD_W - P, P + 38, { font: `700 24px ${t.dot}`, color: t.accent, align: 'right', spacing: 4 })
+  const gymPx = fit(ctx, gym, CARD_W - gx - P, 40, (px) => `800 ${px}px ${t.display}`, 22)
+  text(ctx, gym, gx, P + 40, { font: `800 ${gymPx}px ${t.display}`, color: ink })
 
-  // Name.
+  // Big name, then the plan as a dark pill.
   const name = d.name?.trim() || 'Member'
-  const namePx = fit(ctx, name, CARD_W - 2 * P, 60, (px) => `800 ${px}px ${t.display}`, 30)
-  text(ctx, name, P, 214, { font: `800 ${namePx}px ${t.display}`, color: t.text })
+  const namePx = fit(ctx, name, CARD_W - 2 * P, 96, (px) => `800 ${px}px ${t.display}`, 36)
+  text(ctx, name, P, 300, { font: `800 ${namePx}px ${t.display}`, color: ink })
+  const plan = d.plan?.trim() || 'No plan yet'
+  const planPx = fit(ctx, plan, CARD_W - 2 * P - 64, 32, (px) => `700 ${px}px ${t.body}`, 20)
+  ctx.font = `700 ${planPx}px ${t.body}`
+  const pill = Math.min(ctx.measureText(plan).width + 64, CARD_W - 2 * P)
+  ctx.fillStyle = ink
+  ctx.beginPath()
+  ctx.roundRect(P, 336, pill, 64, 32)
+  ctx.fill()
+  text(ctx, plan, P + 32, 336 + 42, { font: `700 ${planPx}px ${t.body}`, color: '#ffffff' })
 
-  // Facts in two columns.
-  const label = (s: string, x: number, y: number) => text(ctx, s.toUpperCase(), x, y, { font: `600 18px ${t.body}`, color: t.muted, spacing: 2 })
-  const value = (s: string, x: number, y: number, w: number) => {
-    const px = fit(ctx, s, w, 28, (n) => `600 ${n}px ${t.body}`, 18)
-    text(ctx, s, x, y, { font: `600 ${px}px ${t.body}`, color: t.text })
-  }
-  const c1 = P
-  const c2 = CARD_W / 2 + 10
-  const cw = CARD_W / 2 - P - 20
-  const start = day(d.start)
+  // Valid till, large, and the day they joined.
   const end = day(d.end)
-  label('Gender', c1, 270); value(d.gender ? (GENDER[d.gender] ?? d.gender) : '–', c1, 304, cw)
-  label('Registered on', c2, 270); value(d.registeredOn ? formatDate(d.registeredOn) : '–', c2, 304, cw)
-  label('Plan', c1, 352); value(d.plan?.trim() || 'No plan yet', c1, 386, cw)
-  label('Validity', c2, 352); value(start && end ? `${start} – ${end}` : end ? `Till ${end}` : '–', c2, 386, cw)
-
-  label('Address', c1, 434)
-  ctx.font = `500 24px ${t.body}`
-  const lines = d.address?.trim() ? wrap(ctx, d.address, CARD_W - 2 * P - 150, 2) : ['–']
-  lines.forEach((l, i) => text(ctx, l, c1, 468 + i * 32, { font: `500 24px ${t.body}`, color: t.text }))
+  text(ctx, 'Valid till', P, 470, { font: `600 24px ${t.body}`, color: ink, alpha: 0.7 })
+  text(ctx, end ?? '–', P, 530, { font: `800 56px ${t.display}`, color: ink })
+  if (d.registeredOn) {
+    text(ctx, 'Member since', 480, 470, { font: `600 24px ${t.body}`, color: ink, alpha: 0.7 })
+    text(ctx, formatDate(d.registeredOn), 480, 530, { font: `800 40px ${t.display}`, color: ink })
+  }
 
   // Bottom right: markr. (dot font, loaded by loadCardFonts).
   drawMarkr(ctx, CARD_W - P, CARD_H - P + 4, 40, 'right')
