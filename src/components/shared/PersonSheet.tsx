@@ -3,14 +3,23 @@ import { Avatar, RowTag } from '@/components/shared/ListCard'
 import { ContactIcons } from '@/components/shared/ContactIcons'
 import { Sheet } from '@/components/shared/Sheet'
 import { btn } from '@/components/shared/styles'
-import { classLabel, useMemberDirectory } from '@/features/staff/members-api'
-import { shortDate } from '@/lib/short'
+import { todayIst } from '@/features/owner/ist'
+import { classLabel, useLastVisit, useMemberDirectory } from '@/features/staff/members-api'
+import { shortAgo, shortDate } from '@/lib/short'
+
+/** "12 days left", "Ends today", "Ended 3 days ago" for a plan end date. */
+function daysLeftLabel(end: string) {
+  const n = Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${todayIst()}T00:00:00Z`)) / 86_400_000)
+  const d = (k: number) => `${k} ${k === 1 ? 'day' : 'days'}`
+  return n > 0 ? `${d(n)} left` : n === 0 ? 'Ends today' : `Ended ${d(-n)} ago`
+}
 
 /** Who someone is, opened over the page they were tapped on: contact icons first, so they can be reached straight away.
  *  `base` is the role's members path ("/owner/members"), used for the link to the full profile. */
 export function PersonSheet({ userId, base, onClose }: { userId: string | null; base: string; onClose: () => void }) {
   const directory = useMemberDirectory()
   const p = userId ? directory.data?.find((m) => m.user_id === userId) : undefined
+  const lastVisit = useLastVisit(userId)
   return (
     <Sheet open={userId !== null} onClose={onClose} title={p?.full_name ?? 'Member'}>
       {directory.isPending ? (
@@ -29,8 +38,14 @@ export function PersonSheet({ userId, base, onClose }: { userId: string | null; 
           </div>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-base">
             <dt className="text-muted-foreground">Phone</dt><dd className="break-words font-semibold">{p.phone || 'Not saved'}</dd>
-            <dt className="text-muted-foreground">Email</dt><dd className="break-all font-semibold">{p.email || 'Not saved'}</dd>
-            <dt className="text-muted-foreground">Plan</dt><dd className="font-semibold">{p.sub_plan ?? 'No plan'}{p.sub_end ? `, ends ${shortDate(p.sub_end)}` : ''}</dd>
+            <dt className="text-muted-foreground">Plan</dt>
+            <dd className="font-semibold">
+              {p.sub_plan ?? 'No plan'}
+              {p.sub_end ? `, ends ${shortDate(p.sub_end)}` : ''}
+              {p.sub_end && <span className="block text-muted-foreground">{daysLeftLabel(p.sub_end)}</span>}
+            </dd>
+            <dt className="text-muted-foreground">Last visit</dt>
+            <dd className="font-semibold">{lastVisit.isPending ? '…' : !lastVisit.data ? 'Not yet' : !lastVisit.data.check_out ? 'Inside now' : shortAgo(lastVisit.data.check_in)}</dd>
           </dl>
           <Link to={`${base}/${p.user_id}`} className={btn('secondary', 'md')}>Open full profile</Link>
         </div>

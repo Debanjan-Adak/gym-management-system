@@ -29,6 +29,24 @@ export function useMemberDirectory(includeDeleted = false) {
   })
 }
 
+/** A member's latest visit (staff may read attendance). Only runs once `userId` is set, i.e. while the quick view is open. */
+export function useLastVisit(userId: string | null) {
+  return useQuery({
+    queryKey: ['staff', 'last-visit', userId],
+    enabled: !!userId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('attendance_sessions')
+        .select('check_in, check_out')
+        .eq('member_user_id', userId!)
+        .order('check_in', { ascending: false })
+        .limit(1)
+      if (error) throw error
+      return data[0] ?? null
+    },
+  })
+}
+
 /** Active fingerprint numbers per person, from the key board (owner and front desk only; anyone else gets none). */
 export function useFingerprintIds() {
   return useQuery({
