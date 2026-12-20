@@ -1,4 +1,4 @@
-import { CaretLeft, CaretRight, Check, Fire } from '@phosphor-icons/react'
+import { CaretLeft, CaretRight, Check, Fire, Moon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { FILLED, StatTile } from '@/components/shared/StatTile'
@@ -125,11 +125,11 @@ export function ActivityCalendar() {
       ) : (
         <>
           <div className="mb-6">
-            <div className="flex items-center justify-between gap-4">
-              <p className="dot-num text-[6rem] leading-none" style={{ marginBlock: 0 }}>{current}</p>
-              <Fire size={80} weight="fill" className={`shrink-0 ${current > 0 ? 'flame-flicker text-[var(--visit)]' : 'text-muted-foreground'}`} aria-hidden="true" />
+            <div className="flex items-center gap-4">
+              <p className="dot-num text-[8rem] leading-none" style={{ marginBlock: 0 }}>{current}</p>
+              <Fire size={96} weight="fill" className={`shrink-0 ${current > 0 ? 'flame-flicker text-[var(--visit)]' : 'text-muted-foreground'}`} aria-hidden="true" />
             </div>
-            <p className="mt-2 text-base font-semibold text-muted-foreground">{current === 1 ? 'day' : 'days'} in a row</p>
+            <p className="mt-2 text-xl font-semibold text-muted-foreground">streak {current === 1 ? 'day' : 'days'}</p>
           </div>
 
           <div className="mb-4 flex items-center justify-between">
@@ -139,10 +139,13 @@ export function ActivityCalendar() {
           </div>
 
           <dl className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)]">
-            {[{ label: 'Days attended', value: attended }, { label: 'Days off', value: off }].map((t) => (
-              <div key={t.label} className="rounded-[var(--radius-lg)] border bg-card p-4">
-                <dd className="dot-num text-4xl leading-none">{t.value}</dd>
-                <dt className="mt-2 text-sm text-muted-foreground">{t.label}</dt>
+            {[{ label: 'Days practiced', value: attended, icon: <Check size={16} weight="bold" aria-hidden="true" /> }, { label: 'Days off', value: off, icon: <Moon size={16} weight="bold" aria-hidden="true" /> }].map((t) => (
+              <div key={t.label} className="flex items-center gap-3 rounded-[var(--radius-lg)] border bg-card p-4">
+                <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full border-2 border-[var(--occ-low-bg)] text-[var(--occ-low-bg)]">{t.icon}</span>
+                <div>
+                  <dd className="dot-num text-3xl leading-none">{t.value}</dd>
+                  <dt className="mt-2 text-base text-muted-foreground">{t.label}</dt>
+                </div>
               </div>
             ))}
           </dl>
@@ -159,15 +162,15 @@ export function ActivityCalendar() {
               const future = d > today
               return (
                 <div key={d} className="relative grid h-12 place-items-center">
-                  {joinL && <span aria-hidden="true" className="absolute inset-y-1 left-0 w-1/2 bg-accent/25" />}
-                  {joinR && <span aria-hidden="true" className="absolute inset-y-1 right-0 w-1/2 bg-accent/25" />}
+                  {joinL && <span aria-hidden="true" className="absolute inset-y-1 left-0 w-1/2 bg-[color-mix(in_oklab,var(--occ-low-bg)_30%,var(--background))]" />}
+                  {joinR && <span aria-hidden="true" className="absolute inset-y-1 right-0 w-1/2 bg-[color-mix(in_oklab,var(--occ-low-bg)_30%,var(--background))]" />}
                   <button
                     type="button"
                     aria-pressed={d === picked}
                     disabled={future}
                     aria-label={`${longDay(d)}: ${seen ? plural(byDay.get(d)!.length, 'visit') : shut ? 'day off' : 'no visit'}`}
                     onClick={() => setPicked(d === picked ? null : d)}
-                    className={`relative grid size-11 place-items-center rounded-full text-base font-bold tabular-nums transition-transform duration-[var(--dur-press)] ease-[var(--ease-out)] active:scale-[0.97] motion-reduce:transition-none ${seen ? 'bg-accent text-accent-foreground' : future || shut ? 'text-muted-foreground' : ''} ${d === today ? 'ring-2 ring-foreground ring-offset-2 ring-offset-background' : d === picked ? 'ring-2 ring-muted-foreground' : ''}`}
+                    className={`relative grid size-11 place-items-center rounded-full text-base font-bold tabular-nums transition-transform duration-[var(--dur-press)] ease-[var(--ease-out)] active:scale-[0.97] motion-reduce:transition-none ${seen ? 'bg-[var(--occ-low-bg)] text-[var(--occ-fg)]' : future || shut ? 'text-muted-foreground' : ''} ${d === today ? 'ring-2 ring-[var(--ref-lilac)] ring-offset-2 ring-offset-background' : d === picked ? 'ring-2 ring-muted-foreground' : ''}`}
                   >
                     {seen ? <Check size={20} weight="bold" aria-hidden="true" /> : Number(d.slice(8))}
                   </button>
@@ -201,8 +204,8 @@ export function ActivityCalendar() {
           <dl className="grid grid-cols-2 gap-[var(--tile-gap)]">
             {[{ label: 'Best streak', value: max }, { label: 'Total visits', value: days.size }].map((t) => (
               <div key={t.label} className="rounded-[var(--radius-lg)] border bg-card p-4">
-                <dd className="dot-num text-4xl leading-none">{t.value}</dd>
-                <dt className="mt-2 text-sm text-muted-foreground">{t.label}</dt>
+                <dt className="text-base text-muted-foreground">{t.label}</dt>
+                <dd className="dot-num mt-2 text-4xl leading-none">{t.value}</dd>
               </div>
             ))}
           </dl>
