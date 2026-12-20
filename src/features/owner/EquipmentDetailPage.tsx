@@ -1,10 +1,7 @@
 import { useState } from 'react'
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
-import { CaretLeft } from '@phosphor-icons/react'
-import { Link, useNavigate, useParams } from 'react-router'
-import { Amount, CompactRow, ListCard, ListRow, RowTag } from '@/components/shared/ListCard'
-import { Figure } from '@/components/shared/Figure'
-import { FILLED, StatTile, TILE, TILE_LABEL, TONE } from '@/components/shared/StatTile'
+import { Link, useParams } from 'react-router'
+import { Amount, CompactRow, ListCard, ListRow, RowTag, StatStrip } from '@/components/shared/ListCard'
 import { AddAction } from '@/components/shared/ListToolbar'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
@@ -13,12 +10,12 @@ import { formatINR } from '@/lib/format'
 import { shortAgo, shortDate } from '@/lib/short'
 import { equipmentImageUrl } from '@/features/public/api'
 import { photoCredit } from '@/features/public/photo-credits'
-import { useReportIssue, useSaveEquipment, useSetIssueStatus } from './api'
+import { useReportIssue, useSetIssueStatus } from './api'
 import { Field, primaryBtn, TextAreaField, buttonRow } from '@/components/shared/Field'
 import { Sheet } from '@/components/shared/Sheet'
 import { EquipmentPreview } from './EquipmentPreview'
 import { PreviewLayout } from '@/components/shared/PreviewLayout'
-import { EQUIPMENT_STATUS, STATUS_FILL } from './equipment-status'
+import { EQUIPMENT_STATUS } from './EquipmentPage'
 import { COST_KINDS, useAddCost, useDeleteCost, useEquipmentDetail, useSetRepairCost, useUpdateCost, type CostInput, type CostKind } from './people-api'
 import { Select } from '@/components/shared/Select'
 import { Spinner } from '@/components/ui/spinner'
@@ -145,27 +142,31 @@ function Costs({ equipmentId, costs }: { equipmentId: string; costs: Cost[] }) {
   const add = useAddCost(equipmentId)
   const [adding, setAdding] = useState(false)
   return (
-    <section aria-label="Costs" className="flex flex-col gap-3">
-      <div className="flex min-h-11 items-center justify-between gap-3">
-        <h2 className="text-lg font-extrabold">Costs</h2>
-        <AddAction label="Add cost" onClick={() => setAdding(true)} />
-      </div>
-      <Sheet open={adding} onClose={() => setAdding(false)} title="Add cost">
-        <CostForm2
-          initial={{ kind: 'MAINTENANCE', amount: 0, date: todayStr(), note: '' }}
-          submitLabel="Add cost"
-          pending={add.isPending}
-          onSubmit={(v) => add.mutate(v, { onSuccess: () => setAdding(false) })}
-          onCancel={() => setAdding(false)}
-        />
-        {add.isError && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">Couldn&apos;t add the cost. Try again.</p>}
-      </Sheet>
-      <ListCard empty={costs.length === 0 ? 'No costs entered yet' : undefined}>
+    <div className="flex flex-col gap-3">
+      {adding && (
+        <OpensHere title="Add cost" onClose={() => setAdding(false)}>
+          <div className="rounded-[var(--radius-lg)] border bg-card p-4">
+            <CostForm2
+              initial={{ kind: 'MAINTENANCE', amount: 0, date: todayStr(), note: '' }}
+              submitLabel="Add cost"
+              pending={add.isPending}
+              onSubmit={(v) => add.mutate(v, { onSuccess: () => setAdding(false) })}
+              onCancel={() => setAdding(false)}
+            />
+            {add.isError && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">Couldn&apos;t add the cost. Try again.</p>}
+          </div>
+        </OpensHere>
+      )}
+      <ListCard
+        title="Costs"
+        actions={!adding && <AddAction label="Add cost" onClick={() => setAdding(true)} />}
+        empty={costs.length === 0 ? 'No costs entered yet' : undefined}
+      >
         {costs.map((c) => (
           <CostRow key={c.id} c={c} />
         ))}
       </ListCard>
-    </section>
+    </div>
   )
 }
 
@@ -214,15 +215,12 @@ function ReportIssueSheet({ equipmentId, onClose }: { equipmentId: string; onClo
 
 export default function EquipmentDetailPage() {
   const { id } = useParams()
-  const navigate = useNavigate()
   const query = useEquipmentDetail(id)
   const setStatus = useSetIssueStatus()
-  const save = useSaveEquipment(id)
   const [reporting, setReporting] = useState(false)
-  const [askRetire, setAskRetire] = useState(false)
 
   if (query.isPending) return <SkeletonCard className="tile-hero rounded-[var(--radius-lg)]" />
-  if (query.isError || !query.data.equipment) return <p role="alert">Couldn&apos;t load this equipment. <button onClick={() => query.refetch()} className="inline-flex min-h-11 items-center underline">Try again</button></p>
+  if (query.isError || !query.data.equipment) return <p role="alert">Couldn&apos;t load this equipment. <button onClick={() => query.refetch()} className="underline">Try again</button></p>
 
   const { equipment: e, issues, costs } = query.data
   const img = equipmentImageUrl(e.image_path)
@@ -230,95 +228,57 @@ export default function EquipmentDetailPage() {
 
   const credit = photoCredit(e.image_path)
   const openIssues = issues.filter((i) => i.status === 'OPEN' || i.status === 'IN_PROGRESS').length
-  const retire = () =>
-    save.mutate(
-      { name: e.name, category: e.category, brand: e.brand, model: e.model, public_description: e.public_description, status: 'RETIRED', is_public: e.is_public, image_path: e.image_path },
-      { onSuccess: () => setAskRetire(false) },
-    )
 
   return (
     <>
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <Link to="/owner/equipment" className="-ml-3 inline-flex min-h-12 items-center gap-1 rounded-full pl-3 pr-4 text-base font-semibold text-muted-foreground hover:text-foreground">
-          <CaretLeft size={20} weight="bold" aria-hidden="true" />Equipment
-        </Link>
-        <RowMenu label={`Actions for ${e.name}`}>
-          {(close) => (
-            <>
-              <MenuItem onClick={() => { close(); navigate('edit') }}>Edit</MenuItem>
-              {e.status !== 'RETIRED' && <MenuItem danger onClick={() => { close(); setAskRetire(true) }}>Retire equipment</MenuItem>}
-            </>
-          )}
-        </RowMenu>
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="break-words text-4xl font-black">{e.name}</h1>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <RowTag tone={e.status === 'AVAILABLE' ? 'good' : e.status === 'MAINTENANCE' ? 'warn' : 'neutral'}>{EQUIPMENT_STATUS[e.status]}</RowTag>
+            <span className="text-sm text-muted-foreground">{[e.category, e.brand].filter(Boolean).join(' · ')}</span>
+          </div>
+        </div>
+        <Link to="edit" className={btn('secondary', 'sm', 'mt-1 shrink-0')}>Edit</Link>
       </div>
-      <ConfirmSheet
-        open={askRetire}
-        title={`Retire ${e.name}?`}
-        body="It moves to Retired. Its issues and costs stay. You can change the status again from Edit."
-        confirmLabel="Retire"
-        danger
-        pending={save.isPending}
-        onConfirm={retire}
-        onClose={() => setAskRetire(false)}
-      />
 
       <PreviewLayout
         label="About this equipment"
-        preview={<EquipmentPreview showTitle={false} image={img} name={e.name} status={e.status} category={e.category} brand={e.brand} model={e.model} description={e.public_description} isPublic={e.is_public} credit={credit} />}
+        previewFirst
+        preview={<EquipmentPreview image={img} name={e.name} status={e.status} category={e.category} brand={e.brand} model={e.model} description={e.public_description} isPublic={e.is_public} credit={credit} />}
       >
-        {/* The hero carries the name, the state and the key figure. The two tiles under it are quieter and never share its colour. */}
-        <div className="flex flex-col gap-[var(--tile-gap)]">
-          <div className={`${TILE} ${FILLED} text-[var(--occ-fg)] ${STATUS_FILL[e.status]} gap-4`}>
-            <span className="w-fit rounded-full bg-white/70 px-3 py-1 text-sm font-semibold text-[var(--occ-fg)]">{EQUIPMENT_STATUS[e.status]}</span>
-            <div>
-              <h1 className="break-words text-3xl font-black leading-tight lg:text-4xl">{e.name}</h1>
-              {(e.category || e.brand) && <p className="mt-1 text-base font-semibold">{[e.category, e.brand].filter(Boolean).join(' · ')}</p>}
+        <StatStrip items={[
+          { label: 'Spent', value: formatINR(spent) },
+          { label: 'Open issues', value: openIssues },
+        ]} />
+        <ListCard title="Issues" actions={<AddAction label="Report an issue" text="Report" onClick={() => setReporting(true)} />} empty={issues.length === 0 ? 'No issues reported for this equipment' : undefined}>
+        {issues.map((i) => (
+          <ListRow key={i.id}>
+            <div className="flex min-w-0 items-center gap-2">
+              <p className="min-w-0 truncate font-semibold leading-snug">{i.title}</p>
+              <RowTag tone={i.priority === 'HIGH' || i.priority === 'CRITICAL' ? 'warn' : 'neutral'}>{i.priority.toLowerCase()}</RowTag>
             </div>
-            <div>
-              <p className={TILE_LABEL}>Spent</p>
-              <Figure value={formatINR(spent)} />
+            <p className="mt-1 truncate text-xs text-[var(--text-faint)]">Reported {shortAgo(i.created_at)}</p>
+            {i.description && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{i.description}</p>}
+            {/* Status and repair cost sit side by side, each as wide as it needs (they wrap on a narrow phone). */}
+            <div className="mt-3 flex flex-wrap gap-2">
+              <label className="sr-only" htmlFor={`s-${i.id}`}>Issue status</label>
+              <Select
+                id={`s-${i.id}`}
+                value={i.status}
+                disabled={setStatus.isPending}
+                onChange={(ev) => setStatus.mutate({ id: i.id, status: ev.target.value as IssueStatus })}
+                className={`${field} h-12 w-40 text-sm`}
+              >
+                {Object.entries(ISSUE_STATUS).map(([v, l]) => (
+                  <option key={v} value={v}>{l}</option>
+                ))}
+              </Select>
+              <CostForm issue={i} />
             </div>
-          </div>
-          <div className="grid grid-cols-2 gap-[var(--tile-gap)]">
-            <StatTile label="Open issues" value={String(openIssues)} className={TONE.refLilac} />
-            <StatTile label="Costs logged" value={String(costs.length)} className={TONE.refBlue} />
-          </div>
-        </div>
-
-        <section aria-label="Issues" className="flex flex-col gap-3">
-          <div className="flex min-h-11 items-center justify-between gap-3">
-            <h2 className="text-lg font-extrabold">Issues</h2>
-            <AddAction label="Report an issue" text="Report" onClick={() => setReporting(true)} />
-          </div>
-          <ListCard empty={issues.length === 0 ? 'No issues reported for this equipment' : undefined}>
-            {issues.map((i) => (
-              <ListRow key={i.id}>
-                <div className="flex min-w-0 items-center gap-2">
-                  <p className="min-w-0 truncate font-semibold leading-snug">{i.title}</p>
-                  <RowTag tone={i.priority === 'HIGH' || i.priority === 'CRITICAL' ? 'warn' : 'neutral'}>{i.priority.toLowerCase()}</RowTag>
-                </div>
-                <p className="mt-1 truncate text-sm text-[var(--text-faint)]">Reported {shortAgo(i.created_at)}</p>
-                {i.description && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{i.description}</p>}
-                {/* Status and repair cost sit side by side, each as wide as it needs (they wrap on a narrow phone). */}
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <label className="sr-only" htmlFor={`s-${i.id}`}>Issue status</label>
-                  <Select
-                    id={`s-${i.id}`}
-                    value={i.status}
-                    disabled={setStatus.isPending}
-                    onChange={(ev) => setStatus.mutate({ id: i.id, status: ev.target.value as IssueStatus })}
-                    className={`${field} h-12 w-40 text-sm`}
-                  >
-                    {Object.entries(ISSUE_STATUS).map(([v, l]) => (
-                      <option key={v} value={v}>{l}</option>
-                    ))}
-                  </Select>
-                  <CostForm issue={i} />
-                </div>
-              </ListRow>
-            ))}
-          </ListCard>
-        </section>
+          </ListRow>
+        ))}
+      </ListCard>
 
         <Costs equipmentId={e.id} costs={costs} />
       </PreviewLayout>
