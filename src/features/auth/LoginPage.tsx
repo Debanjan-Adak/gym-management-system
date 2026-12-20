@@ -32,7 +32,7 @@ export default function LoginPage() {
         <MarkrWord className="text-5xl" />
         <span className="sr-only"> Log in</span>
       </h1>
-      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
+      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6" noValidate>
         <Field label="Email" type="email" autoComplete="email" inputMode="email" error={formState.errors.email?.message} {...register('email')} />
         <Field label="Password" type="password" autoComplete="current-password" error={formState.errors.password?.message} {...register('password')} />
         {failed && <p role="alert" className="text-sm text-[var(--danger)]">Email or password is incorrect.</p>}

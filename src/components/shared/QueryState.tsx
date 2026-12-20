@@ -19,7 +19,7 @@ export function QueryList<T>({ query, emptyTitle, emptyHint, skeleton, children 
     return (
       <div role="alert" className="rounded-[var(--radius-lg)] border p-4">
         <p className="font-semibold">Couldn't load this</p>
-        <button onClick={() => query.refetch()} className="mt-3 rounded-full border px-4 text-sm">Try again</button>
+        <button onClick={() => query.refetch()} className="mt-3 inline-flex h-11 items-center rounded-full border px-4 text-sm">Try again</button>
       </div>
     )
   }

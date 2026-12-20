@@ -89,7 +89,7 @@ export function ListCard({ children, empty, title, subtitle, actions, tabs, clas
 /** A small round icon button for a card header (for example "Mark all read" or "Export"). */
 export function IconAction({ label, onClick, disabled, children }: { label: string; onClick: () => void; disabled?: boolean; children: ReactNode }) {
   return (
-    <button type="button" aria-label={label} title={label} onClick={onClick} disabled={disabled} className="grid size-10 place-items-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground disabled:opacity-40">
+    <button type="button" aria-label={label} title={label} onClick={onClick} disabled={disabled} className="grid size-11 place-items-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground disabled:opacity-40">
       {children}
     </button>
   )
@@ -205,9 +205,9 @@ export function CompactRow({ avatar, title, tag, meta, value, to, below, action,
 }
 
 /** The look of a row's one button (CompactRow `action`): a small pill that keeps its label on one line. */
-export const rowActionBtn = 'inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-sm font-semibold transition-colors duration-200 hover:bg-foreground/10 disabled:opacity-50'
+export const rowActionBtn = 'inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-sm font-semibold transition-colors duration-200 hover:bg-foreground/10 disabled:opacity-50'
 /** The filled version (Approve, Retry): orange, turning white under the pointer. */
-export const rowActionPrimary = 'inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground transition-colors duration-200 hover:bg-foreground hover:text-background disabled:opacity-50 disabled:hover:bg-accent disabled:hover:text-accent-foreground'
+export const rowActionPrimary = 'inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground transition-colors duration-200 hover:bg-foreground hover:text-background disabled:opacity-50 disabled:hover:bg-accent disabled:hover:text-accent-foreground'
 
 /** A small tag next to a row's name ("Inside", "Auto-closed", "Rejected"). One style everywhere. */
 /** One colour per state, the same on every screen: green = active / in / paid, yellow = expiring soon / waiting,

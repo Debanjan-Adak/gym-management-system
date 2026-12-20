@@ -40,8 +40,8 @@ export function ChangePasswordForm() {
 
   return (
     <section aria-labelledby="change-password">
-      <h2 id="change-password" className="mb-3 text-lg font-extrabold">Change password</h2>
-      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
+      <h2 id="change-password" className="mb-4 text-balance text-lg font-extrabold">Change password</h2>
+      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6" noValidate>
         <Field label="Current password" type="password" autoComplete="current-password" error={formState.errors.current?.message} {...register('current')} />
         <Field label="New password" type="password" autoComplete="new-password" error={formState.errors.next?.message} {...register('next')} />
         <Field label="Confirm new password" type="password" autoComplete="new-password" error={formState.errors.confirm?.message} {...register('confirm')} />
@@ -58,7 +58,7 @@ export function ChangePasswordForm() {
             <p role="status" className="text-sm">A reset link is on its way to your email.</p>
           ) : (
             <>
-              <button type="button" onClick={async () => setReset(await requestPasswordReset(email))} className="rounded-full border px-4 text-sm">
+              <button type="button" onClick={async () => setReset(await requestPasswordReset(email))} className="inline-flex h-11 items-center rounded-full border px-4 text-sm">
                 Forgot it? Email me a reset link
               </button>
               {reset && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">{RESET_MESSAGES[reset]}</p>}
