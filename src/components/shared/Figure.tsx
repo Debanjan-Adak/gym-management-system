@@ -92,7 +92,7 @@ export function Figure({ value, suffix, unit, unitBelow, fit, fitEm, loading, he
       {loading ? <Block className="h-12 w-24 rounded-[var(--radius-md)] lg:h-16 lg:w-32" /> : (
       <p ref={text} className="dot-num whitespace-nowrap" style={{ fontSize: `${size / 16}rem` }}>
         <DotText value={value} />
-        {unit && <span className={`fig-unit ${unitBelow ? 'max-lg:mt-2 max-lg:ml-0 max-lg:block' : ''}`}>{unit}</span>}
+        {unit && <span className={`fig-unit ${/\d/.test(unit) ? 'fig-unit-dot' : ''} ${unitBelow ? 'max-lg:mt-2 max-lg:ml-0 max-lg:block' : ''}`}>{unit}</span>}
         {suffix}
       </p>
       )}

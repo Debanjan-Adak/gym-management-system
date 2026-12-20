@@ -3,7 +3,7 @@ import { Camera, Sparkle } from '@phosphor-icons/react'
 import { FormSkeleton } from '@/components/shared/Skeleton'
 import { UnderConstruction } from '@/components/shared/UnderConstruction'
 import { equipmentImageUrl } from '@/features/public/api'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useNavigate, useParams } from 'react-router'
 import { z } from 'zod'
@@ -66,7 +66,20 @@ function PhotoPicker({ current, file, onPick, onClear }: { current: string | nul
   )
 }
 
-function EquipmentForm({ id, initial, imagePath }: { id?: string; initial: Values; imagePath: string | null }) {
+export const NEW_EQUIPMENT: Values = { name: '', category: '', brand: '', model: '', public_description: '', status: 'AVAILABLE', is_public: true }
+
+/** A titled group: the title sits outside, the related fields share one container. */
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-lg font-extrabold">{title}</h2>
+      <div className="flex flex-col gap-4 rounded-[var(--radius-lg)] bg-[var(--surface)] p-4">{children}</div>
+    </section>
+  )
+}
+
+/** The equipment form. On its own page it has the live preview beside it; in a sheet (`onDone`) it is the form alone. */
+export function EquipmentForm({ id, initial, imagePath, onDone }: { id?: string; initial: Values; imagePath: string | null; onDone?: () => void }) {
   const navigate = useNavigate()
   const save = useSaveEquipment(id)
   const { register, handleSubmit, formState, control } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: initial })
@@ -92,50 +105,60 @@ function EquipmentForm({ id, initial, imagePath }: { id?: string; initial: Value
     }
     save.mutate(
       { name: v.name, category: nz(v.category), brand: nz(v.brand), model: nz(v.model), public_description: nz(v.public_description), status: v.status, is_public: v.is_public, image_path },
-      { onSuccess: () => navigate('/owner/equipment', { replace: true }) },
+      { onSuccess: () => (onDone ? onDone() : navigate('/owner/equipment', { replace: true })) },
     )
   }
   const busy = uploading || save.isPending
   const picked = useMemo(() => (file ? URL.createObjectURL(file) : null), [file])
   useEffect(() => () => void (picked && URL.revokeObjectURL(picked)), [picked])
 
+  const form = (
+    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-8 lg:max-w-xl" noValidate>
+      <Group title="Photo">
+        <PhotoPicker
+          current={equipmentImageUrl(keepPath)}
+          file={file}
+          onPick={setFile}
+          onClear={() => {
+            setFile(null)
+            setKeepPath(null)
+          }}
+        />
+      </Group>
+      <Group title="Details">
+        <Field label="Name" maxLength={100} error={formState.errors.name?.message} {...register('name')} />
+        <Field label="Category (optional)" maxLength={60} error={formState.errors.category?.message} {...register('category')} />
+        <Field label="Brand (optional)" maxLength={60} error={formState.errors.brand?.message} {...register('brand')} />
+        <Field label="Model (optional)" maxLength={60} error={formState.errors.model?.message} {...register('model')} />
+        <SelectField label="Status" {...register('status')}>
+          {Object.entries(STATUSES).map(([v, l]) => (
+            <option key={v} value={v}>{l}</option>
+          ))}
+        </SelectField>
+      </Group>
+      <Group title="Public page">
+        <TextAreaField label="Description shown to the public (optional)" maxLength={500} error={formState.errors.public_description?.message} {...register('public_description')} />
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" disabled className={btn('secondary', 'lg', 'opacity-50')}>
+            <Sparkle size={20} aria-hidden="true" />
+            Write description with AI
+          </button>
+          <UnderConstruction />
+        </div>
+        <CheckField label="Show on the public equipment page" {...register('is_public')} />
+      </Group>
+      {uploadFailed && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't upload the photo. Try again.</p>}
+      {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save. Try again.</p>}
+      <button type="submit" disabled={busy} className={primaryBtn}>{uploading ? <><Spinner />Uploading photo…</> : save.isPending ? 'Saving…' : id ? 'Save changes' : 'Add equipment'}</button>
+    </form>
+  )
+  if (onDone) return form
   return (
     <PreviewLayout
       label="Preview of this equipment"
       preview={<EquipmentPreview image={picked ?? equipmentImageUrl(keepPath)} name={live.name ?? ''} status={live.status ?? 'AVAILABLE'} category={live.category} brand={live.brand} model={live.model} description={live.public_description} isPublic={live.is_public ?? true} />}
     >
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 lg:max-w-xl" noValidate>
-      <PhotoPicker
-        current={equipmentImageUrl(keepPath)}
-        file={file}
-        onPick={setFile}
-        onClear={() => {
-          setFile(null)
-          setKeepPath(null)
-        }}
-      />
-      <Field label="Name" maxLength={100} error={formState.errors.name?.message} {...register('name')} />
-      <Field label="Category (optional)" maxLength={60} error={formState.errors.category?.message} {...register('category')} />
-      <Field label="Brand (optional)" maxLength={60} error={formState.errors.brand?.message} {...register('brand')} />
-      <Field label="Model (optional)" maxLength={60} error={formState.errors.model?.message} {...register('model')} />
-      <TextAreaField label="Description shown to the public (optional)" maxLength={500} error={formState.errors.public_description?.message} {...register('public_description')} />
-      <div className="-mt-2 flex flex-wrap items-center gap-3">
-        <button type="button" disabled className={btn('secondary', 'lg', 'opacity-50')}>
-          <Sparkle size={20} aria-hidden="true" />
-          Write description with AI
-        </button>
-        <UnderConstruction />
-      </div>
-      <SelectField label="Status" {...register('status')}>
-        {Object.entries(STATUSES).map(([v, l]) => (
-          <option key={v} value={v}>{l}</option>
-        ))}
-      </SelectField>
-      <CheckField label="Show on the public equipment page" {...register('is_public')} />
-      {uploadFailed && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't upload the photo. Try again.</p>}
-      {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save. Try again.</p>}
-      <button type="submit" disabled={busy} className={primaryBtn}>{uploading ? <><Spinner />Uploading photo…</> : save.isPending ? 'Saving…' : id ? 'Save changes' : 'Add equipment'}</button>
-    </form>
+      {form}
     </PreviewLayout>
   )
 }
@@ -151,7 +174,7 @@ export default function EquipmentEditPage() {
   const d = item.data
   const initial: Values = d
     ? { name: d.name, category: d.category ?? '', brand: d.brand ?? '', model: d.model ?? '', public_description: d.public_description ?? '', status: d.status, is_public: d.is_public }
-    : { name: '', category: '', brand: '', model: '', public_description: '', status: 'AVAILABLE', is_public: true }
+    : NEW_EQUIPMENT
 
   return (
     <>

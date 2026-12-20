@@ -422,6 +422,8 @@ textarea { border-radius: var(--radius-md); }
 /* Same for the unit after a small dot number in a list row ("1 day"): 0.4em of 24px is 10px of dots, unreadable.
    Body font at 0.6em (about 14px) instead. */
 .dot-num:is(.text-lg, .text-xl, .text-2xl, .text-3xl) .fig-unit { font-family: var(--font-body); font-weight: 600; font-size: 0.6em; opacity: 0.85; }
+/* A unit that is itself a number ("/30" capacity) stays in the dot font, like the count it belongs to. */
+.fig-unit.fig-unit-dot { font-family: var(--font-dot); font-weight: 900; font-variation-settings: 'ROND' 100; font-size: 0.45em; letter-spacing: 0.02em; opacity: 0.9; }
 /* A missing value ("–") in a dot-number slot: plain muted type, because the dot font draws a dash as a row of dots that looks like a loader. */
 .dot-num .missing { font-family: var(--font-body); font-weight: 400; color: var(--text-faint); }
 /* The unit after a big number ("days left", "pm", "/ 30"): same dot font, 0.4 of the number, one gap. Figure counts its width. */
