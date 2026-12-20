@@ -31,6 +31,8 @@ export const TONE = {
   accent: `${FILLED} bg-[var(--occ-high-bg)]! text-[var(--occ-fg)]`,
   red: `${FILLED} bg-[var(--occ-full-bg)]! text-[var(--occ-fg)]`,
   yellow: `${FILLED} bg-[var(--occ-mid-bg)]! text-[var(--occ-fg)]`,
+  blue: `${FILLED} bg-[var(--tile-blue)]! text-[var(--occ-fg)]`,
+  lilac: `${FILLED} bg-[var(--tile-lilac)]! text-[var(--occ-fg)]`,
 } as const
 
 export function TileFoot({ children }: { children?: ReactNode }) {
