@@ -55,11 +55,11 @@ function DoorTile({ d, lastTap, refused }: { d: Device; lastTap: string | null; 
       role="status"
       aria-label={`${d.device_name}: ${word}. ${line}. Refused today: ${refusedText}.`}
       className="tile flex flex-col rounded-[var(--radius-lg)] p-4 text-[var(--occ-fg)] lg:p-4"
-      style={{ backgroundColor: levelFill(level) }}
+      style={{ backgroundColor: level === 'full' ? 'var(--ref-red)' : level === 'mid' ? 'var(--ref-yellow)' : levelFill(level) }}
     >
-      <p className="flex h-6 items-center truncate text-sm font-extrabold leading-none opacity-90 lg:text-base">{d.device_name}</p>
+      <p className="flex h-6 items-center truncate text-base font-extrabold leading-none opacity-90">{d.device_name}</p>
       <p className="mt-2 font-dot text-5xl leading-none">{word}</p>
-      <div className="mt-3 text-sm">
+      <div className="mt-3 text-base">
         <p>{line}</p>
         <Link to="/owner/attendance?tab=log&range=today&result=rejected" className="relative mt-1 inline-flex min-h-6 items-center font-semibold underline underline-offset-2 before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-['']">
           Refused today: {refusedText}
@@ -90,7 +90,7 @@ function DoorStatus({ onWaiting }: { onWaiting: () => void }) {
       )}
       {waiting > 0 && (
         <button type="button" onClick={onWaiting} className="flex h-12 items-center self-start text-sm font-semibold underline underline-offset-2">
-          {waiting} waiting to register →
+          {waiting} waiting to register
         </button>
       )}
     </div>
@@ -241,7 +241,7 @@ function Readers() {
       {adding && <OpensHere title="Add a reader" onClose={() => setAdding(false)}><RegisterForm onDone={() => setAdding(false)} /></OpensHere>}
       <ListCard
         title="Readers"
-        subtitle={`${on} on · ${live.length - on} off`}
+        subtitle={`${on} on, ${live.length - on} off`}
         actions={!adding && <AddAction label="Add a reader" onClick={() => setAdding(true)} />}
         empty={live.length === 0 ? 'No readers yet' : undefined}
       >
