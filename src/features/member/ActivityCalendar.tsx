@@ -139,13 +139,10 @@ export function ActivityCalendar() {
           </div>
 
           <dl className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)]">
-            {[{ label: 'Days attended', value: attended, check: true }, { label: 'Days off', value: off, check: false }].map((t) => (
-              <div key={t.label} className="flex items-center gap-3 rounded-[var(--radius-lg)] border bg-card p-4">
-                <span className={`grid size-8 shrink-0 place-items-center rounded-full border-2 ${t.check ? 'border-[var(--success)] text-[var(--success)]' : 'border-muted-foreground text-muted-foreground'}`}>{t.check && <Check size={16} weight="bold" aria-hidden="true" />}</span>
-                <div>
-                  <dd className="dot-num text-3xl leading-none">{t.value}</dd>
-                  <dt className="mt-1 text-sm text-muted-foreground">{t.label}</dt>
-                </div>
+            {[{ label: 'Days attended', value: attended }, { label: 'Days off', value: off }].map((t) => (
+              <div key={t.label} className="rounded-[var(--radius-lg)] border bg-card p-4">
+                <dd className="dot-num text-4xl leading-none">{t.value}</dd>
+                <dt className="mt-2 text-sm text-muted-foreground">{t.label}</dt>
               </div>
             ))}
           </dl>
@@ -162,15 +159,15 @@ export function ActivityCalendar() {
               const future = d > today
               return (
                 <div key={d} className="relative grid h-12 place-items-center">
-                  {joinL && <span aria-hidden="true" className="absolute inset-y-1 left-0 w-1/2 bg-[var(--success)]/25" />}
-                  {joinR && <span aria-hidden="true" className="absolute inset-y-1 right-0 w-1/2 bg-[var(--success)]/25" />}
+                  {joinL && <span aria-hidden="true" className="absolute inset-y-1 left-0 w-1/2 bg-accent/25" />}
+                  {joinR && <span aria-hidden="true" className="absolute inset-y-1 right-0 w-1/2 bg-accent/25" />}
                   <button
                     type="button"
                     aria-pressed={d === picked}
                     disabled={future}
                     aria-label={`${longDay(d)}: ${seen ? plural(byDay.get(d)!.length, 'visit') : shut ? 'day off' : 'no visit'}`}
                     onClick={() => setPicked(d === picked ? null : d)}
-                    className={`relative grid size-11 place-items-center rounded-full text-base font-bold tabular-nums ${seen ? 'bg-[var(--success)] text-[var(--occ-fg)]' : future || shut ? 'text-muted-foreground' : ''} ${d === today ? 'ring-2 ring-foreground ring-offset-2 ring-offset-background' : d === picked ? 'ring-2 ring-muted-foreground' : ''}`}
+                    className={`relative grid size-11 place-items-center rounded-full text-base font-bold tabular-nums transition-transform duration-[var(--dur-press)] ease-[var(--ease-out)] active:scale-[0.97] motion-reduce:transition-none ${seen ? 'bg-accent text-accent-foreground' : future || shut ? 'text-muted-foreground' : ''} ${d === today ? 'ring-2 ring-foreground ring-offset-2 ring-offset-background' : d === picked ? 'ring-2 ring-muted-foreground' : ''}`}
                   >
                     {seen ? <Check size={20} weight="bold" aria-hidden="true" /> : Number(d.slice(8))}
                   </button>
@@ -204,8 +201,8 @@ export function ActivityCalendar() {
           <dl className="grid grid-cols-2 gap-[var(--tile-gap)]">
             {[{ label: 'Best streak', value: max }, { label: 'Total visits', value: days.size }].map((t) => (
               <div key={t.label} className="rounded-[var(--radius-lg)] border bg-card p-4">
-                <dt className="text-sm font-semibold text-muted-foreground">{t.label}</dt>
-                <dd className="dot-num mt-2 text-4xl leading-none">{t.value}</dd>
+                <dd className="dot-num text-4xl leading-none">{t.value}</dd>
+                <dt className="mt-2 text-sm text-muted-foreground">{t.label}</dt>
               </div>
             ))}
           </dl>
