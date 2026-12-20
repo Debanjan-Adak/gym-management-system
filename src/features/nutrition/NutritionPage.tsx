@@ -16,6 +16,7 @@ import {
   type Food, type Found, type Meal, type Target,
 } from './nutrition-api'
 import { Spinner } from '@/components/ui/spinner'
+import { btn } from '@/components/shared/styles'
 
 const istToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
 const shift = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
@@ -118,7 +119,7 @@ function Finder({ meal, day, onDone }: { meal: Meal; day: string; onDone: () => 
       <div className="flex gap-2">
         <input id="finder" value={text} maxLength={300} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && run()} placeholder="2 rotis, a bowl of dal and a banana"
           className="h-12 min-w-0 flex-1 rounded-full border border-[var(--border-strong)] bg-background px-4 text-base text-foreground placeholder:text-[var(--text-faint)] focus:border-foreground" />
-        <button type="button" onClick={run} aria-label="Find" disabled={find.isPending || text.trim().length < 2} className="grid size-12 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground disabled:opacity-50">{find.isPending ? <Spinner /> : <MagnifyingGlass size={20} weight="bold" aria-hidden="true" />}</button>
+        <button type="button" onClick={run} aria-label="Find" disabled={find.isPending || text.trim().length < 2} className={btn('primary', 'icon')}>{find.isPending ? <Spinner /> : <MagnifyingGlass size={20} weight="bold" aria-hidden="true" />}</button>
       </div>
       {find.isError && <p role="alert" className="text-sm text-[var(--danger)]">{find.error.message}</p>}
       {find.isSuccess && rows.length === 0 && <p className="text-sm text-muted-foreground">No foods found in that. Try naming them one by one.</p>}
@@ -136,7 +137,7 @@ function Finder({ meal, day, onDone }: { meal: Meal; day: string; onDone: () => 
                     <input aria-label={`Grams of ${r.asked}`} inputMode="decimal" value={r.grams} onChange={(e) => setRows((p) => p.map((x, j) => (j === i ? { ...x, grams: e.target.value } : x)))}
                       className="h-11 w-20 rounded-full border border-[var(--border-strong)] bg-background px-3 text-center text-sm tabular-nums" />
                     <span className="text-sm text-muted-foreground">g</span>
-                    <button type="button" aria-label={`Remove ${r.asked}`} onClick={() => setRows((p) => p.filter((_, j) => j !== i))} className="grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-foreground/10"><Trash size={18} aria-hidden="true" /></button>
+                    <button type="button" aria-label={`Remove ${r.asked}`} onClick={() => setRows((p) => p.filter((_, j) => j !== i))} className={btn('quiet', 'icon')}><Trash size={18} aria-hidden="true" /></button>
                   </div>
                 ) : (
                   <p className="text-sm text-muted-foreground">“{r.asked}” is not in the food list.</p>
@@ -167,7 +168,7 @@ function AddFood({ day, onDone }: { day: string; onDone: () => void }) {
   const n = Math.round(Number(qty) * per.g * 10) / 10
   const pick = (f: Food | null) => { setFood(f); setUnit(f?.serving_g ? 'serving' : 'g'); if (f?.serving_g && !qty) setQty('1') }
   const ok = !!food && Number.isFinite(n) && n > 0 && n <= 3000
-  const chip = 'min-h-11 rounded-full border px-4 text-sm font-semibold aria-checked:border-foreground aria-checked:bg-foreground aria-checked:text-background'
+  const chip = btn('secondary', 'sm', 'aria-checked:border-foreground aria-checked:bg-foreground aria-checked:text-background')
   const submit = () => {
     if (!ok) return
     addEntry.mutate({ meal, food_id: food!.id, grams: n }, { onSuccess: () => { setFood(null); setQty(''); setUnit('g'); setKey((k) => k + 1); onDone() } })
@@ -176,7 +177,7 @@ function AddFood({ day, onDone }: { day: string; onDone: () => void }) {
     <section aria-label="Add food">
       <div role="radiogroup" aria-label="Meal" className="mb-4 flex flex-wrap gap-2">
         {MEALS.map((m) => (
-          <button key={m.id} type="button" role="radio" aria-checked={meal === m.id} onClick={() => setMeal(m.id)} className={`${chip} inline-flex items-center gap-2`}>{(() => { const I = MEAL_ICON[m.id]; return <I size={18} aria-hidden="true" /> })()}{m.label}</button>
+          <button key={m.id} type="button" role="radio" aria-checked={meal === m.id} onClick={() => setMeal(m.id)} className={chip}>{(() => { const I = MEAL_ICON[m.id]; return <I size={18} aria-hidden="true" /> })()}{m.label}</button>
         ))}
       </div>
       <Finder meal={meal} day={day} onDone={onDone} />
@@ -219,7 +220,7 @@ function TargetCard({ target, missing, loading }: { target: Target | null; missi
       <section aria-labelledby="target" className={box}>
         <h2 id="target" className="mb-1 inline-flex items-center gap-2 text-lg font-extrabold"><TargetIcon size={20} aria-hidden="true" />Your daily target</h2>
         <p className="mb-3 text-sm text-muted-foreground">To work out your calories and protein we need your {missing.join(', ')}. Add them to your health profile.</p>
-        <Link to="/member/profile" className="inline-flex h-12 items-center rounded-full border px-6 text-base font-medium hover:bg-foreground/10">Open my profile</Link>
+        <Link to="/member/profile" className={btn('secondary', 'lg')}>Open my profile</Link>
       </section>
     )
   }
@@ -383,7 +384,7 @@ function DayView({ day, target }: { day: string; target: Target | null }) {
                   value={
                     <span className="flex items-center gap-1">
                       <span className="text-sm font-semibold tabular-nums">{r.foods ? Math.round(nutrientsOf(r.foods, Number(r.grams)).kcal) : 0} kcal</span>
-                      <button type="button" aria-label={`Remove ${r.foods?.name ?? 'food'}`} disabled={remove.isPending} onClick={() => remove.mutate(r.id)} className="-my-2 grid size-11 place-items-center rounded-full text-muted-foreground hover:bg-foreground/10">
+                      <button type="button" aria-label={`Remove ${r.foods?.name ?? 'food'}`} disabled={remove.isPending} onClick={() => remove.mutate(r.id)} className={btn('quiet', 'icon', '-my-2')}>
                         <Trash size={18} aria-hidden="true" />
                       </button>
                     </span>

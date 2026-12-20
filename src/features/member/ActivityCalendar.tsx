@@ -8,6 +8,7 @@ import { useClosures } from '@/features/owner/closures-api'
 import { useMySubscriptions, useMyVisitTimes } from './api'
 import { timeRange, todayIST } from './dates'
 import { addDays } from '@/features/owner/ist'
+import { btn } from '@/components/shared/styles'
 
 // A year of gym visits laid out like GitHub's contribution graph: one column per week (Sunday on top), a day in
 // the gym is solid orange (one visit a day is allowed). Tapping a day shows its visit underneath.
@@ -136,7 +137,7 @@ export function ActivityCalendar() {
       ) : query.isError ? (
         <div role="alert" className="mt-4">
           <p className="text-sm">Couldn&apos;t load your activity</p>
-          <button onClick={() => query.refetch()} className="mt-3 h-12 rounded-full border px-4 text-sm">Try again</button>
+          <button onClick={() => query.refetch()} className={btn('secondary', 'sm', 'mt-3')}>Try again</button>
         </div>
       ) : (
         <>

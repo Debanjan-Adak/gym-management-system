@@ -36,7 +36,7 @@ export default function ProfilePage() {
                 <Lock size={20} className="text-muted-foreground" aria-hidden="true" />
                 Password
               </span>
-              <CaretDown size={18} className="text-muted-foreground transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+              <CaretDown size={18} className="text-muted-foreground transition-transform duration-[var(--dur-fast)] group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
             </summary>
             <div className="px-4 pb-4">
               <ChangePasswordForm />

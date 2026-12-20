@@ -5,6 +5,7 @@ import { Avatar, ListCard, ListRow, RowTag } from '@/components/shared/ListCard'
 import { AddAction, EmptyAdd } from '@/components/shared/ListToolbar'
 import { QueryList } from '@/components/shared/QueryState'
 import { Sheet } from '@/components/shared/Sheet'
+import { btn } from '@/components/shared/styles'
 import { Spinner } from '@/components/ui/spinner'
 import { todayIst } from '../owner/ist'
 import { shortDate } from './dates'
@@ -96,10 +97,10 @@ function AddExercise({ onDone }: { onDone: () => void }) {
           submitLabel="Save PR"
           onSubmit={(pr) => actions.add.mutate({ exercise: picked, pr }, { onSuccess: onDone })}
         />
-        <button type="button" disabled={actions.add.isPending} onClick={() => actions.add.mutate({ exercise: picked, pr: null }, { onSuccess: onDone })} className="min-h-11 rounded-full border px-4 text-sm font-semibold">
+        <button type="button" disabled={actions.add.isPending} onClick={() => actions.add.mutate({ exercise: picked, pr: null }, { onSuccess: onDone })} className={btn('secondary', 'sm')}>
           Add without a PR yet
         </button>
-        <button type="button" onClick={() => setPicked(null)} className="min-h-11 text-sm font-semibold text-muted-foreground">Pick a different exercise</button>
+        <button type="button" onClick={() => setPicked(null)} className={btn('quiet', 'sm', '-ml-4')}>Pick a different exercise</button>
       </div>
     )
   }
@@ -113,7 +114,7 @@ function AddExercise({ onDone }: { onDone: () => void }) {
         <label htmlFor={id} className="odl-name">Exercise</label>
         <div className="flex gap-2">
           <input id={id} value={text} onChange={(e) => setText(e.target.value)} maxLength={60} placeholder="Bench press, running, plank…" className="odl-input min-w-0 flex-1" />
-          <button type="submit" disabled={typed.length < 2 || search.isPending} aria-label="Search exercises" className="grid size-12 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground disabled:opacity-50">
+          <button type="submit" disabled={typed.length < 2 || search.isPending} aria-label="Search exercises" className={btn('primary', 'icon')}>
             {search.isPending ? <Spinner /> : <MagnifyingGlass size={20} weight="fill" aria-hidden="true" />}
           </button>
         </div>
@@ -139,7 +140,7 @@ function AddExercise({ onDone }: { onDone: () => void }) {
           <SelectField label="Measured in" value={unit} onChange={(e) => setUnit(e.target.value as Unit)}>
             {(Object.keys(UNIT_LABEL) as Unit[]).map((u) => <option key={u} value={u}>{UNIT_LABEL[u]}</option>)}
           </SelectField>
-          <button type="button" onClick={() => setPicked({ name: typed, muscle_group: null, unit, exercise_id: null })} className="min-h-11 rounded-full border px-4 text-sm font-semibold">
+          <button type="button" onClick={() => setPicked({ name: typed, muscle_group: null, unit, exercise_id: null })} className={btn('secondary', 'sm')}>
             <Plus size={16} weight="bold" className="mr-2 inline" aria-hidden="true" />Use “{typed}”
           </button>
         </div>
@@ -170,14 +171,14 @@ function ExerciseRow({ g, onLog, onEdit }: { g: ExerciseGroup; onLog: () => void
               {prs.map((p) => (
                 <li key={p.id} className="flex min-h-11 items-center gap-2 text-sm">
                   <span className="min-w-0 flex-1 truncate"><span className="font-semibold">{formatPr(exercise.unit, p)}</span> · {shortDate(p.achieved_on)}{p.id === best?.id && <span className="ml-2"><RowTag tone="good">Best</RowTag></span>}</span>
-                  <button type="button" onClick={() => onEdit(p)} aria-label={`Edit ${formatPr(exercise.unit, p)} on ${shortDate(p.achieved_on)}`} className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-foreground/10">
+                  <button type="button" onClick={() => onEdit(p)} aria-label={`Edit ${formatPr(exercise.unit, p)} on ${shortDate(p.achieved_on)}`} className={btn('quiet', 'icon')}>
                     <PencilSimple size={18} weight="fill" aria-hidden="true" />
                   </button>
                 </li>
               ))}
             </ul>
           )}
-          <button type="button" onClick={onLog} className="inline-flex min-h-11 w-fit items-center gap-2 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground">
+          <button type="button" onClick={onLog} className={btn('primary', 'sm', 'w-fit')}>
             <Plus size={16} weight="bold" aria-hidden="true" />Log a PR
           </button>
         </div>
@@ -222,11 +223,11 @@ export default function PersonalRecordsPage() {
             <PrForm unit={editing.g.exercise.unit} initial={editing.pr} busy={actions.edit.isPending} error={actions.edit.isError ? 'Couldn’t save. Try again.' : undefined} submitLabel="Save changes"
               onSubmit={(pr) => actions.edit.mutate({ id: editing.pr.id, pr }, { onSuccess: closeEdit })} />
             {!confirmDelete ? (
-              <button type="button" onClick={() => setConfirmDelete(true)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-bold text-[var(--danger)]">
+              <button type="button" onClick={() => setConfirmDelete(true)} className={btn('danger', 'sm')}>
                 <Trash size={18} weight="fill" aria-hidden="true" />Delete this PR
               </button>
             ) : (
-              <button type="button" disabled={actions.remove.isPending} onClick={() => actions.remove.mutate(editing.pr.id, { onSuccess: closeEdit })} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[var(--danger)] px-4 text-sm font-bold text-white disabled:opacity-50">
+              <button type="button" disabled={actions.remove.isPending} onClick={() => actions.remove.mutate(editing.pr.id, { onSuccess: closeEdit })} className={btn('dangerSolid', 'sm')}>
                 {actions.remove.isPending ? <><Spinner />Deleting…</> : 'Tap again to delete for good'}
               </button>
             )}

@@ -137,7 +137,7 @@ li:has(> .row-link), li:has(> div > div > .row-link), .row-link, .row-link .avat
 }
 /* Tiles are big surfaces: their hover eases over longer (ease-out quint) so the change glides rather than flicks. */
 a.tile, button.tile {
-  transition: border-color 350ms cubic-bezier(0.22, 1, 0.36, 1), background-color 350ms cubic-bezier(0.22, 1, 0.36, 1), filter 350ms cubic-bezier(0.22, 1, 0.36, 1), transform 450ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: border-color var(--dur-page) var(--ease-out), background-color var(--dur-page) var(--ease-out), filter var(--dur-page) var(--ease-out), transform var(--dur-page) var(--ease-out);
 }
 /* A tile with a photo (equipment): the photo drifts in a touch under the pointer. */
 a.tile > img { transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1); }
@@ -164,12 +164,12 @@ a.tile:active, button.tile:active, .row-link:active { transform: scale(0.985); }
 /* Phones have no hover, so pressing is the feedback: a pressed row shades like a hovered one. */
 li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-color: color-mix(in srgb, var(--text) 8%, transparent); }
 /* Menu options ease their shade as the pointer or arrow keys move, and dip when tapped. */
-.menu-opt { transition: background-color 120ms var(--ease), transform 120ms var(--ease); }
+.menu-opt { transition: background-color var(--dur-press) var(--ease), transform var(--dur-press) var(--ease); }
 .menu-opt:active { transform: scale(0.98); }
 /* Bottom tabs: the icon dips under the thumb and the newly chosen one settles in with a small pop. */
 .tab-link svg { transition: transform var(--dur) var(--ease), color var(--dur) var(--ease); }
 .tab-link:active svg { transform: scale(0.86); }
-.tab-link[aria-current='page'] svg { animation: tab-pop 260ms cubic-bezier(0.16, 1, 0.3, 1); }
+.tab-link[aria-current='page'] svg { animation: tab-pop var(--dur-sheet) var(--ease-out); }
 @keyframes tab-pop { 0% { transform: scale(0.86); } 100% { transform: scale(1); } }
 /* A loading tile is one placeholder the size and shape of the whole tile (with the sweep from .skeleton), not a
    tile with a grey number in it. It keeps its own fill (a yellow tile loads yellow); its content keeps the size but is
@@ -182,7 +182,7 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
 /* Tiles with nothing more to show do not push the others: they grow a little in place under the pointer, just enough
    to say "you are on this one". The chart (data-still) stays put. */
 /* Scaled on the compositor (backface hidden) so the text does not shimmer while it grows. */
-.tile-grid > :is(.tile, .tile-hero, :has(> .tile)), .strip-tile { transition: transform 450ms cubic-bezier(0.22, 1, 0.36, 1), filter 350ms cubic-bezier(0.22, 1, 0.36, 1), background-color 350ms cubic-bezier(0.22, 1, 0.36, 1), border-color 350ms cubic-bezier(0.22, 1, 0.36, 1); backface-visibility: hidden; }
+.tile-grid > :is(.tile, .tile-hero, :has(> .tile)), .strip-tile { transition: transform var(--dur-page) var(--ease-out), filter var(--dur-page) var(--ease-out), background-color var(--dur-page) var(--ease-out), border-color var(--dur-page) var(--ease-out); backface-visibility: hidden; }
 /* Only real tiles match (.tile, .tile-hero, or a wrapper around one): a pop-up sheet drawn inside a grid (the member's
    "Coming today?" picker) must never be scaled or repositioned, or it flickers in and out of the page. Grid items take
    z-index without a position change. */
@@ -197,7 +197,7 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
 [data-grown] .tile-more { grid-template-columns: 1fr; opacity: 1; transition: grid-template-columns 600ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms var(--ease) 180ms; }
 /* A small visual in a widened tile (mini chart, breakdown bar). Out of the layout (absolute, in the room the widening
    makes), so it never moves the figure; it slides in a few pixels and fades. */
-.tile-panel { position: absolute; pointer-events: none; opacity: 0; transform: translateX(8px); transition: opacity 200ms var(--ease), transform 200ms var(--ease); }
+.tile-panel { position: absolute; pointer-events: none; opacity: 0; transform: translateX(8px); transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
 [data-grown] .tile-panel { opacity: 1; transform: none; transition: opacity 260ms var(--ease) 160ms, transform 360ms cubic-bezier(0.16, 1, 0.3, 1) 160ms; }
 @media (prefers-reduced-motion: reduce) { .tile-panel { transform: none; } }
 /* A widened tile's visual sits at the bottom right, beside the figure: the figure gives up that room (it re-fits its
@@ -242,7 +242,7 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
 .pay-row { transition: background-color var(--dur) var(--ease); }
 .pay-row:hover, .pay-row:focus-visible { background-color: color-mix(in srgb, var(--text) 6%, transparent); }
 /* A new page of a list fades in. */
-.page-in { animation: page-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.page-in { animation: page-in var(--dur-fast) var(--ease-out) both; }
 @keyframes page-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   a.tile:active, button.tile:active, .row-link:active, a.tile:hover > img { transform: none; }
@@ -255,7 +255,7 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
 
 @layer base {
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
+    *:not(.animate-spin):not([role='progressbar']):not([role='progressbar'] *), *::before, *::after {
       animation-duration: 0.01ms !important;
       transition-duration: 0.01ms !important;
     }
@@ -296,7 +296,7 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
   from { opacity: 0; transform: translateY(-12px); }
   to { opacity: 1; transform: none; }
 }
-.toast-in { animation: toast-in 200ms cubic-bezier(0.4, 0, 0.2, 1) both; }
+.toast-in { animation: toast-in var(--dur-fast) var(--ease-out) both; }
 @media (prefers-reduced-motion: reduce) {
   .toast-in { animation: none; }
 }
@@ -352,22 +352,22 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
 
 /* Dropdown lists: a short eased fade and 4px drop, 200ms, the curve Nothing uses on its selects. */
 @keyframes menu-in {
-  from { opacity: 0; transform: translateY(-4px); }
+  from { opacity: 0; transform: translateY(-4px) scale(0.96); }
   to { opacity: 1; transform: none; }
 }
-.menu-in { animation: menu-in 200ms cubic-bezier(0.4, 0, 0.2, 1) both; }
+.menu-in { transform-origin: top; animation: menu-in var(--dur-fast) var(--ease-out) both; }
 @media (prefers-reduced-motion: reduce) {
-  .menu-in { animation: none; }
+  .menu-in { transform-origin: top; animation: none; }
 }
 
 /* Bottom sheet: slides up above the tab bar on phones, fades in as a centered panel on PC. */
-.sheet { animation: sheet-up 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.sheet { animation: sheet-up var(--dur-sheet) var(--ease-out) both; }
 .sheet * { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
-.sheet-scrim { animation: sheet-fade 200ms ease-out both; }
+.sheet-scrim { animation: sheet-fade var(--dur-fast) var(--ease-out) both; }
 @keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes sheet-fade { from { opacity: 0; } to { opacity: 1; } }
 @media (min-width: 1024px) {
-  .sheet { animation: sheet-fade 200ms cubic-bezier(0.4, 0, 0.2, 1) both; }
+  .sheet { animation: sheet-fade var(--dur-sheet) var(--ease-out) both; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sheet, .sheet-scrim { animation: none; }

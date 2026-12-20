@@ -6,6 +6,7 @@ import { PlanKindIcon } from '@/components/shared/PlanKindIcon'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { daysBetween, shortDate, todayIST } from './dates'
 import { pickCurrent, useMySubscriptions } from './api'
+import { btn } from '@/components/shared/styles'
 
 const STATUS_TEXT: Record<string, string> = {
   ACTIVE: 'Active',
@@ -24,7 +25,7 @@ export function MembershipCard() {
     return (
       <div role="alert" className="rounded-[var(--radius-lg)] border p-4">
         <p className="font-semibold">Couldn’t load your membership</p>
-        <button onClick={() => refetch()} className="mt-3 min-h-11 rounded-full border px-4 text-sm">Try again</button>
+        <button onClick={() => refetch()} className={btn('secondary', 'sm', 'mt-3')}>Try again</button>
       </div>
     )
   }

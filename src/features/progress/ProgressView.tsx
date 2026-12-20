@@ -4,6 +4,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { MeasurementChart } from './MeasurementChart'
 import { MeasurementForm } from './MeasurementForm'
 import { PARAMS, shortDay, useMeasurements, type Measurement } from './progress-api'
+import { btn } from '@/components/shared/styles'
 
 const signed = (n: number, unit: string) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(Math.round(n * 10) / 10)} ${unit}`
 
@@ -51,7 +52,7 @@ export function ProgressView({ memberId, canAdd, self }: { memberId: string; can
     return (
       <div role="alert" className="rounded-[var(--radius-lg)] border p-4">
         <p className="font-semibold">Couldn't load this</p>
-        <button onClick={() => query.refetch()} className="mt-3 min-h-11 rounded-full border px-4 text-sm">Try again</button>
+        <button onClick={() => query.refetch()} className={btn('secondary', 'sm', 'mt-3')}>Try again</button>
       </div>
     )
   }

@@ -46,7 +46,7 @@ const stateText = (b: BillWithLines) => (b.status === 'DUE' && Number(b.amount_p
 const dotOf = (b: BillWithLines) => (b.status === 'PAID' ? 'bg-[var(--success)]' : b.status === 'DUE' ? 'bg-[var(--warning,#f5b400)]' : 'bg-muted-foreground')
 
 const col = createColumnHelper<Row>()
-const round = 'grid size-11 shrink-0 place-items-center rounded-full bg-white text-black shadow-[0_0_0_1px_rgba(0,0,0,0.12)] transition-[transform,background-color] duration-200 hover:bg-[#e7e7e7] active:scale-95 motion-reduce:active:scale-100'
+const round = 'grid size-11 shrink-0 place-items-center rounded-full bg-white text-black shadow-[0_0_0_1px_rgba(0,0,0,0.12)] transition-[transform,background-color] duration-[var(--dur-fast)] hover:bg-[#e7e7e7] active:scale-95 motion-reduce:active:scale-100'
 
 /** Download, WhatsApp and Send for one bill. WhatsApp and Send open the phone's share sheet where there is one. */
 function BillActions({ b }: { b: Row }) {

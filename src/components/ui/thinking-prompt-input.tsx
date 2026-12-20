@@ -284,7 +284,7 @@ export function ThinkingPromptInput({
       {composerTop}
       <form
         data-composer
-        className={`group relative mt-auto shrink-0 border border-border bg-card shadow-lg shadow-black/20 transition-[border-color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-foreground/30 focus-within:border-foreground/50 focus-within:shadow-black/30 ${showThink ? 'rounded-3xl p-4' : 'flex items-end gap-2 rounded-[1.5rem] py-1.5 pl-4 pr-1.5'}`}
+        className={`group relative mt-auto shrink-0 border border-border bg-card shadow-lg shadow-black/20 transition-[border-color,box-shadow] duration-[var(--dur-fast)] ease-[var(--ease-out)] hover:border-foreground/30 focus-within:border-foreground/50 focus-within:shadow-black/30 ${showThink ? 'rounded-3xl p-4' : 'flex items-end gap-2 rounded-[1.5rem] py-1.5 pl-4 pr-1.5'}`}
         onSubmit={(event) => { event.preventDefault(); submit() }}
         onClick={(event) => { if (event.target === event.currentTarget) textarea.current?.focus() }}
       >
@@ -327,10 +327,10 @@ export function ThinkingPromptInput({
             aria-label={busy ? 'Stop' : 'Send'}
             onClick={busy ? (event) => { event.preventDefault(); onStop?.() } : undefined}
             disabled={disabled || (busy ? !onStop : !inputValue.trim() || !onSubmit)}
-            className="relative inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground outline-none transition-[opacity,transform] duration-200 hover:brightness-110 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:opacity-30"
+            className="relative inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground outline-none transition-[opacity,transform] duration-[var(--dur-fast)] hover:brightness-110 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:opacity-30"
           >
-            <span aria-hidden="true" className={`absolute inset-0 flex items-center justify-center transition-[opacity,scale] duration-200 motion-reduce:transition-none ${busy ? 'scale-75 opacity-0' : 'scale-100 opacity-100'}`}><ArrowUp className="size-5" strokeWidth={2.25} /></span>
-            <span aria-hidden="true" className={`absolute inset-0 flex items-center justify-center transition-[opacity,scale] duration-200 motion-reduce:transition-none ${busy ? 'scale-100 opacity-100' : 'scale-75 opacity-0'}`}><Square className="size-3.5 fill-current" /></span>
+            <span aria-hidden="true" className={`absolute inset-0 flex items-center justify-center transition-[opacity,scale] duration-[var(--dur-fast)] motion-reduce:transition-none ${busy ? 'scale-75 opacity-0' : 'scale-100 opacity-100'}`}><ArrowUp className="size-5" strokeWidth={2.25} /></span>
+            <span aria-hidden="true" className={`absolute inset-0 flex items-center justify-center transition-[opacity,scale] duration-[var(--dur-fast)] motion-reduce:transition-none ${busy ? 'scale-100 opacity-100' : 'scale-75 opacity-0'}`}><Square className="size-3.5 fill-current" /></span>
           </button>
         </div>
       </form>

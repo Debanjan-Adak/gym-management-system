@@ -1,5 +1,6 @@
 import { Field, TextAreaField } from '@/components/shared/Field'
 import type { FormValues, Question } from './health-questions'
+import { btn } from '@/components/shared/styles'
 
 // Renders a list of health questions. Choices are chips, not dropdowns: one tap, all options visible, easy on a phone.
 
@@ -12,8 +13,7 @@ type Props = {
   idPrefix?: string
 }
 
-const chip =
-  'min-h-11 rounded-full border px-4 text-sm font-semibold transition-colors duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:bg-foreground/10 aria-checked:border-foreground aria-checked:bg-foreground aria-checked:text-background aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background'
+const chip = btn('secondary', 'sm', 'aria-checked:border-foreground aria-checked:bg-foreground aria-checked:text-background aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background')
 
 function Label({ id, q }: { id: string; q: Question }) {
   return (
@@ -83,7 +83,7 @@ export function HealthFields({ questions, values, errors, onChange, idPrefix = '
                     aria-invalid={!!err}
                     aria-describedby={err ? errId : undefined}
                     onChange={(e) => onChange(q.key, e.target.value)}
-                    className="h-12 w-full rounded-full border border-[var(--border-strong)] bg-background pl-4 pr-20 text-base tabular-nums text-foreground transition-[border-color,background-color] duration-200 hover:bg-foreground/5 focus:border-foreground"
+                    className="h-12 w-full rounded-full border border-[var(--border-strong)] bg-background pl-4 pr-20 text-base tabular-nums text-foreground transition-[border-color,background-color] duration-[var(--dur-fast)] hover:bg-foreground/5 focus:border-foreground"
                   />
                   <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-sm text-muted-foreground">{q.unit}</span>
                 </div>

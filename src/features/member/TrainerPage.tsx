@@ -1,5 +1,6 @@
 import { useMyTrainer } from './api'
 import { SkeletonCard } from '@/components/shared/Skeleton'
+import { btn, tagOutline } from '@/components/shared/styles'
 
 export default function TrainerPage() {
   const { data, isPending, isError, refetch } = useMyTrainer()
@@ -11,7 +12,7 @@ export default function TrainerPage() {
       ) : isError ? (
         <div role="alert" className="rounded-[var(--radius-lg)] border p-4">
           <p className="font-semibold">Couldn't load your trainer</p>
-          <button onClick={() => refetch()} className="mt-3 min-h-11 rounded-full border px-4 text-sm">Try again</button>
+          <button onClick={() => refetch()} className={btn('secondary', 'sm', 'mt-3')}>Try again</button>
         </div>
       ) : !data ? (
         <div className="rounded-[var(--radius-lg)] border border-dashed p-6">
@@ -25,7 +26,7 @@ export default function TrainerPage() {
           {data.specializations.length > 0 && (
             <ul className="mt-3 flex flex-wrap gap-2">
               {data.specializations.map((s) => (
-                <li key={s} className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{s}</li>
+                <li key={s} className={tagOutline}>{s}</li>
               ))}
             </ul>
           )}

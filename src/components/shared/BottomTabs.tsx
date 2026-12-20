@@ -37,7 +37,7 @@ export function BottomTabs({ tabs, label, className = 'max-w-3xl' }: { tabs: Tab
             className={`tab-link flex min-h-16 min-w-0 items-center justify-center ${on ? 'text-foreground' : 'text-muted-foreground'}`}
           >
             {() => (
-              <span className={`grid h-9 w-14 place-items-center rounded-full transition-colors duration-200 motion-reduce:transition-none ${on ? 'bg-foreground/10' : ''}`}>
+              <span className={`grid h-9 w-14 place-items-center rounded-full transition-colors duration-[var(--dur-fast)] motion-reduce:transition-none ${on ? 'bg-foreground/10' : ''}`}>
                 <Icon size={on ? 28 : 26} weight="fill" aria-hidden="true" />
               </span>
             )}

@@ -10,6 +10,7 @@ import { supabase } from '@/lib/supabase/client'
 import { useMyProfile, useMySubscriptions, useUserId } from '../api'
 import { CARD_H, CARD_W } from './drawCard'
 import { drawWelcomeCard, loadWelcomeAssets, type WelcomeData, type WelcomeImages } from './welcomeCard'
+import { btn } from '@/components/shared/styles'
 
 /** The member's own facts for the card: gender, address and the day they joined (their own profile row). */
 function useMyCardFacts() {
@@ -63,7 +64,7 @@ export default function MemberCardPage() {
       {broken ? (
         <div role="alert" className="rounded-[var(--radius-lg)] border p-4">
           <p className="font-semibold">Couldn&apos;t load your card</p>
-          <button onClick={refetch} className="mt-3 min-h-11 rounded-full border px-4 text-sm">Try again</button>
+          <button onClick={refetch} className={btn('secondary', 'sm', 'mt-3')}>Try again</button>
         </div>
       ) : (
         <div className="flex max-w-xl flex-col gap-4">

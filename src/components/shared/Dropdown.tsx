@@ -76,7 +76,7 @@ export function Dropdown<T extends string>({
         className={`group relative inline-flex items-center gap-2 rounded-full text-base font-extrabold hover:bg-transparent hover:opacity-80 hover:filter-none ${compact ? "h-6 min-h-0 leading-none before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-['']" : 'h-9 px-1'}`}
       >
         {children ?? current?.label}
-        <CaretDown size={16} weight="bold" aria-hidden="true" className={`transition-transform duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] ${open ? 'rotate-180' : 'group-hover:translate-y-0.5'}`} />
+        <CaretDown size={16} weight="bold" aria-hidden="true" className={`transition-transform duration-[var(--dur-fast)] ease-[var(--ease-in-out)] ${open ? 'rotate-180' : 'group-hover:translate-y-0.5'}`} />
       </button>
       {open && createPortal(
         <ul ref={list} role="listbox" aria-label={label} style={pos} className="menu-in fixed z-[80] min-w-44 max-w-[calc(100vw-2rem)] rounded-2xl border border-white/10 bg-black p-2 shadow-[0_12px_32px_rgb(0_0_0/0.5)]">

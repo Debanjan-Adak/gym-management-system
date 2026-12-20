@@ -11,6 +11,7 @@ import {
   type FormValues, type HealthRow, type Question, type SectionId,
 } from './health-questions'
 import { Spinner } from '@/components/ui/spinner'
+import { btn } from '@/components/shared/styles'
 
 type Mode = { self: boolean; canEditTests: boolean }
 
@@ -195,7 +196,7 @@ export function HealthProfile({ memberId, self, canEditTests }: { memberId: stri
               <div className="flex items-center justify-between gap-3">
                 <h2 id={`hs-${s.id}`} className="text-lg font-extrabold">{s.title}</h2>
                 {canEdit && (
-                  <button type="button" onClick={() => setEditing(s.id)} className="-mr-2 inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold hover:bg-foreground/10">
+                  <button type="button" onClick={() => setEditing(s.id)} className={btn('quiet', 'sm', '-mr-2')}>
                     <PencilSimple size={18} aria-hidden="true" /> Edit
                   </button>
                 )}

@@ -12,6 +12,7 @@ import { useMyAttendanceRange, useYogaOnly } from './api'
 import { relDay, shortDate, timeRange, todayIST } from './dates'
 import { addDays } from '@/features/owner/ist'
 import { DateRangeInput } from '@/components/shared/DateInput'
+import { btn } from '@/components/shared/styles'
 
 // Dates are IST 'YYYY-MM-DD' strings. A range includes both ends.
 type Preset = 'this' | 'last' | 'three' | 'custom'
@@ -99,7 +100,7 @@ export default function AttendancePage() {
       ) : query.isError ? (
         <div role="alert" className="rounded-[var(--radius-lg)] border p-4">
           <p className="font-semibold">Couldn&apos;t load your visits</p>
-          <button onClick={() => query.refetch()} className="mt-3 min-h-11 rounded-full border px-4 text-sm">Try again</button>
+          <button onClick={() => query.refetch()} className={btn('secondary', 'sm', 'mt-3')}>Try again</button>
         </div>
       ) : (
         <>

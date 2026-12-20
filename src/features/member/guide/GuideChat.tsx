@@ -4,6 +4,7 @@ import { Sheet } from '@/components/shared/Sheet'
 import { useYogaOnly } from '../api'
 import { GUIDE_TASKS, matchTask, type GuideTask } from './tasks'
 import { useGuide } from './store'
+import { btn } from '@/components/shared/styles'
 
 type Line = { from: 'me' | 'bot'; text: string }
 
@@ -39,7 +40,7 @@ export function GuideChat() {
           type="button"
           aria-label="Guide me"
           onClick={() => setOpen(true)}
-          className="fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom)+0.75rem)] right-4 z-40 grid size-14 place-items-center rounded-full bg-accent text-accent-foreground shadow-lg shadow-black/40 transition-transform duration-200 hover:scale-105 active:scale-95 lg:bottom-6 lg:right-6"
+          className="fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom)+0.75rem)] right-4 z-40 grid size-14 place-items-center rounded-full bg-accent text-accent-foreground shadow-lg shadow-black/40 transition-transform duration-[var(--dur-fast)] hover:scale-105 active:scale-95 lg:bottom-6 lg:right-6"
         >
           <Compass size={28} weight="fill" aria-hidden="true" />
         </button>
@@ -61,7 +62,7 @@ export function GuideChat() {
           <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {tasks.map((t) => (
               <li key={t.id}>
-                <button type="button" onClick={() => run(t)} className="flex min-h-12 w-full items-center justify-between gap-2 rounded-full border bg-card px-4 text-left text-sm font-medium transition-colors hover:bg-foreground/10">
+                <button type="button" onClick={() => run(t)} className={btn('secondary', 'sm', 'w-full !justify-between text-left')}>
                   {t.label}
                   <CaretRight size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
                 </button>
@@ -77,7 +78,7 @@ export function GuideChat() {
               maxLength={120}
               className="h-12 min-w-0 flex-1 rounded-full border bg-background px-4 text-base focus:border-foreground"
             />
-            <button type="submit" aria-label="Send" className="grid size-12 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
+            <button type="submit" aria-label="Send" className={btn('primary', 'icon')}>
               <PaperPlaneRight size={22} weight="fill" aria-hidden="true" />
             </button>
           </form>

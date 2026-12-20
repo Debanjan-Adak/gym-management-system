@@ -8,7 +8,7 @@ import { QueryList } from '@/components/shared/QueryState'
 import { actionError } from '../staff/staff-api'
 import { useGroupActions, useGroups, useMemberDirectory } from '../staff/members-api'
 
-const input = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base transition-[border-color,background-color] duration-200 hover:bg-foreground/5 focus:border-foreground'
+const input = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base transition-[border-color,background-color] duration-[var(--dur-fast)] hover:bg-foreground/5 focus:border-foreground'
 const outline = 'h-12 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50'
 
 /** Member groups (for example "Morning batch"). Add members to a group from the member's page. */

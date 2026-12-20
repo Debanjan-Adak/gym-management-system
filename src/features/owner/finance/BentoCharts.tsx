@@ -227,7 +227,7 @@ export function MethodRings({ payments }: { payments: { amount: number | string;
               onFocus={() => setFocus(i)}
               onBlur={() => setFocus(-1)}
               onClick={() => setFocus((f) => (f === i ? -1 : i))}
-              className={`flex min-h-10 w-full items-center gap-3 bg-transparent! px-0 text-left text-[0.875rem] transition-opacity duration-200 ${focus >= 0 && focus !== i ? 'opacity-40' : ''}`}
+              className={`flex min-h-10 w-full items-center gap-3 bg-transparent! px-0 text-left text-[0.875rem] transition-opacity duration-[var(--dur-fast)] ${focus >= 0 && focus !== i ? 'opacity-40' : ''}`}
             >
               <i className="h-2.5 w-6 shrink-0 rounded-full" style={{ background: colour(i) }} />
               <span className="flex-1 opacity-80">{p.label}</span>
@@ -305,7 +305,7 @@ export function PayDots({ payments }: { payments: { amount: number | string; sta
                   <span
                     key={ripple?.n ?? 0}
                     aria-hidden="true"
-                    className={`dot-ripple aspect-square h-[76%] max-h-12 rounded-full transition-[box-shadow] duration-200 ${on ? 'shadow-[0_0_0_2px_var(--ring-gap),0_0_0_4px_currentColor]' : ''}`}
+                    className={`dot-ripple aspect-square h-[76%] max-h-12 rounded-full transition-[box-shadow] duration-[var(--dur-fast)] ${on ? 'shadow-[0_0_0_2px_var(--ring-gap),0_0_0_4px_currentColor]' : ''}`}
                     style={{ backgroundColor: ink(level(v) === 0 ? 12 : [0, 35, 55, 78, 100][level(v)]), animationDelay: `${dist * 45}ms`, animationPlayState: ripple ? 'running' : 'paused' } as CSSProperties}
                   />
                 </button>

@@ -14,12 +14,12 @@ export const inPlace = (pathname: string, to: string, also: string[] = []) =>
 // Phones never see it: it is hidden below the lg breakpoint and the bottom tab bar is used instead.
 
 const label =
-  'whitespace-nowrap text-base opacity-0 -translate-x-1 transition-[opacity,transform] duration-200 delay-75 motion-reduce:transition-none ' +
+  'whitespace-nowrap text-base opacity-0 -translate-x-1 transition-[opacity,transform] duration-[var(--dur-fast)] delay-75 motion-reduce:transition-none ' +
   'group-hover:translate-x-0 group-hover:opacity-100 ' +
   'group-data-[open=true]:translate-x-0 group-data-[open=true]:opacity-100'
 
 const row =
-  'flex h-12 w-full items-center gap-4 overflow-hidden rounded-lg px-3 text-left transition-colors duration-150 hover:bg-foreground/10 motion-reduce:transition-none'
+  'flex h-12 w-full items-center gap-4 overflow-hidden rounded-lg px-3 text-left transition-colors duration-[var(--dur-press)] hover:bg-foreground/10 motion-reduce:transition-none'
 
 function RailLink({ to, label: text, Icon, badge, also }: NavItem) {
   const { pathname } = useLocation()
@@ -29,7 +29,7 @@ function RailLink({ to, label: text, Icon, badge, also }: NavItem) {
       {() => (
         <>
           <span className="relative shrink-0">
-            <Icon size={26} weight="fill" className="transition-transform duration-150 group-hover/item:scale-105 motion-reduce:transition-none" aria-hidden="true" />
+            <Icon size={26} weight="fill" className="transition-transform duration-[var(--dur-press)] group-hover/item:scale-105 motion-reduce:transition-none" aria-hidden="true" />
             {badge && <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-accent ring-2 ring-background" aria-hidden="true" />}
           </span>
           <span className={`${label} ${on ? 'font-bold' : ''}`}>{text}</span>
@@ -70,7 +70,7 @@ export function SideNav({
     <nav
       ref={ref}
       aria-label="Main"
-      className="group fixed inset-y-0 left-0 z-40 hidden w-[72px] flex-col border-r bg-background px-3 pb-4 pt-6 transition-[width] duration-200 ease-[var(--ease)] hover:w-[244px] motion-reduce:transition-none lg:flex"
+      className="group fixed inset-y-0 left-0 z-40 hidden w-[72px] flex-col border-r bg-background px-3 pb-4 pt-6 transition-[width] duration-[var(--dur-fast)] ease-[var(--ease)] hover:w-[244px] motion-reduce:transition-none lg:flex"
     >
       {/* The gym's logo, centred in the rail; without a logo, the first letter, then the full name. */}
       {logoUrl ? (
@@ -79,10 +79,10 @@ export function SideNav({
         </div>
       ) : (
         <div className="relative mb-6 h-12 overflow-hidden px-3" aria-label={brand} role="img">
-          <span className="absolute inset-y-0 left-3 flex items-center font-heading text-3xl font-black leading-none transition-opacity duration-150 group-hover:opacity-0">
+          <span className="absolute inset-y-0 left-3 flex items-center font-heading text-3xl font-black leading-none transition-opacity duration-[var(--dur-press)] group-hover:opacity-0">
             {brand.charAt(0)}
           </span>
-          <span className="absolute inset-y-0 left-3 flex items-center whitespace-nowrap font-heading text-2xl font-black leading-none opacity-0 transition-opacity duration-200 delay-75 group-hover:opacity-100">
+          <span className="absolute inset-y-0 left-3 flex items-center whitespace-nowrap font-heading text-2xl font-black leading-none opacity-0 transition-opacity duration-[var(--dur-fast)] delay-75 group-hover:opacity-100">
             {brand}
           </span>
         </div>

@@ -59,7 +59,7 @@ export function BusyHoursTile({ className = '' }: { className?: string }) {
                     <span className="bar-fill absolute inset-0" style={{ '--d': `${i * 35}ms` } as CSSProperties}>
                       {/* A full-height pill slid down inside its track: the tween is a transform, not a height change. */}
                       <span
-                        className="bar-rise absolute inset-0 rounded-full transition-[transform,background-color] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                        className="bar-rise absolute inset-0 rounded-full transition-[transform,background-color] duration-700 ease-[var(--ease-out)]"
                         style={{ transform: `translateY(${100 - (r.people > 0 ? Math.max(8, (r.people / top) * 100) : 0)}%)`, background: r.hour === busiest.hour ? 'var(--accent)' : 'color-mix(in oklab, currentColor 32%, transparent)', animationDelay: `${i * 30}ms` }}
                       />
                     </span>

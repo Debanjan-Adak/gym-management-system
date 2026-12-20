@@ -114,9 +114,15 @@
   /* Loading placeholders: the band of light that sweeps across them */
   --skeleton-glint: rgb(255 255 255 / 0.06);
 
-  /* Motion (transform/opacity only) */
-  --dur: 160ms;
-  --ease: cubic-bezier(0.2, 0, 0, 1);
+  /* Motion (transform/opacity/colour only; all off under prefers-reduced-motion except spinners and progress) */
+  --dur-press: 150ms; /* press, hover colour */
+  --dur-fast: 200ms; /* menus, tooltips, toasts, small fades */
+  --dur-sheet: 260ms; /* sheets and dialogs */
+  --dur-page: 350ms; /* big surfaces, tiles */
+  --ease-out: cubic-bezier(0.32, 0.72, 0, 1); /* things entering or answering input */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); /* things moving on screen */
+  --dur: var(--dur-press);
+  --ease: var(--ease-out);
 
   /* Charts (validated for colour-blind separation against the surface) */
   --chart-collected: #3987e5;
