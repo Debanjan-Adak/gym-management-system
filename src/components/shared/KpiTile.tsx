@@ -19,12 +19,12 @@ export function Delta({ now, before, unit = '%', label = 'since last month', low
 }
 
 /** The report tile. `tone` fills it with one of the TONE colours; `onOpen` makes the whole tile a button (open = its list is showing). */
-export function Kpi({ label, value, loading, children, tone, onOpen, open }: { label: string; value: string; loading: boolean; children?: React.ReactNode; tone?: string; onOpen?: () => void; open?: boolean }) {
-  const cls = `${TILE} [container-type:inline-size] [--kpi-cap:clamp(1.75rem,8vw,2.75rem)] lg:[--kpi-cap:clamp(2rem,3.2vw,3.5rem)] ${loading ? TILE_LOADING : ''} ${tone ?? ''} !min-h-0 gap-3 ${onOpen ? 'text-left transition-[filter] duration-[var(--dur-press)] active:brightness-95 motion-reduce:transition-none' : ''} ${open ? 'ring-2 ring-foreground' : ''}`
+export function Kpi({ label, value, loading, children, tone, onOpen, open, chars }: { label: string; value: string; chars?: number; loading: boolean; children?: React.ReactNode; tone?: string; onOpen?: () => void; open?: boolean }) {
+  const cls = `${TILE} [container-type:inline-size] [--kpi-cap:clamp(2.5rem,11vw,3.25rem)] lg:[--kpi-cap:clamp(2rem,3.2vw,3.5rem)] ${loading ? TILE_LOADING : ''} ${tone ?? ''} !min-h-0 gap-3 ${onOpen ? 'text-left transition-[filter] duration-[var(--dur-press)] active:brightness-95 motion-reduce:transition-none' : ''} ${open ? 'ring-2 ring-foreground' : ''}`
   const body = (
     <>
       <p className={TILE_LABEL}>{label}</p>
-      <p className="dot-num !my-1 whitespace-nowrap leading-none" style={{ fontSize: `min(var(--kpi-cap), ${Math.max(8, Math.floor(88 / (Math.max(value.length, 3) * 0.5)))}cqi)` }}><DotText value={value} /></p>
+      <p className="dot-num !my-1 whitespace-nowrap leading-none" style={{ fontSize: `min(var(--kpi-cap), ${Math.max(8, Math.floor(88 / (Math.max(chars ?? value.length, 3) * 0.5)))}cqi)` }}><DotText value={value} /></p>
       {children}
     </>
   )
