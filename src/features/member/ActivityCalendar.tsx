@@ -105,7 +105,6 @@ export function ActivityCalendar() {
   const count = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate()
   const cells = Array.from({ length: count }, (_, i) => addDays(first, i))
   const attended = cells.filter((d) => days.has(d)).length
-  const off = cells.filter((d) => d <= today && !days.has(d) && closed(d)).length
   const atNow = month >= today.slice(0, 7)
   const visits = picked ? byDay.get(picked) ?? [] : []
   const slot = (n: number) => ((lead + n) % 7)
@@ -138,7 +137,7 @@ export function ActivityCalendar() {
           </div>
 
           <dl className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)]">
-            {[{ label: 'Days practiced', value: attended }, { label: 'Days off', value: off }].map((t) => (
+            {[{ label: 'Days practiced', value: attended }, { label: 'Best streak', value: max }].map((t) => (
               <div key={t.label} className="flex flex-col justify-between gap-4 rounded-[var(--radius-lg)] border bg-card p-4">
                 <dt className="truncate text-base font-semibold text-muted-foreground">{t.label}</dt>
                 <dd className="dot-num text-5xl leading-none">{t.value}</dd>
@@ -196,15 +195,6 @@ export function ActivityCalendar() {
               </div>
             )}
           </div>
-
-          <dl className="grid grid-cols-2 gap-[var(--tile-gap)]">
-            {[{ label: 'Best streak', value: max }, { label: 'Total visits', value: days.size }].map((t) => (
-              <div key={t.label} className="rounded-[var(--radius-lg)] border bg-card p-4">
-                <dt className="text-base text-muted-foreground">{t.label}</dt>
-                <dd className="dot-num mt-2 text-5xl leading-none">{t.value}</dd>
-              </div>
-            ))}
-          </dl>
         </>
       )}
     </section>
