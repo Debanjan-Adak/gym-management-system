@@ -1,4 +1,4 @@
-import { CaretLeft, CaretRight, Check, Fire, Moon } from '@phosphor-icons/react'
+import { CaretLeft, CaretRight, Check, Fire } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { FILLED, StatTile } from '@/components/shared/StatTile'
@@ -126,7 +126,7 @@ export function ActivityCalendar() {
         <>
           <div className="mb-6">
             <div className="flex items-center gap-4">
-              <p className="dot-num text-[8rem] leading-none" style={{ marginBlock: 0 }}>{current}</p>
+              <p className="dot-num text-[8rem] leading-none text-[var(--accent)]" style={{ marginBlock: 0 }}>{current}</p>
               <Fire size={96} weight="fill" className={`shrink-0 ${current > 0 ? 'flame-flicker text-[var(--visit)]' : 'text-muted-foreground'}`} aria-hidden="true" />
             </div>
             <p className="mt-2 text-xl font-semibold text-muted-foreground">streak {current === 1 ? 'day' : 'days'}</p>
@@ -139,13 +139,10 @@ export function ActivityCalendar() {
           </div>
 
           <dl className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)]">
-            {[{ label: 'Days practiced', value: attended, icon: <Check size={16} weight="bold" aria-hidden="true" /> }, { label: 'Days off', value: off, icon: <Moon size={16} weight="bold" aria-hidden="true" /> }].map((t) => (
-              <div key={t.label} className="flex items-center gap-3 rounded-[var(--radius-lg)] border bg-card p-4">
-                <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full border-2 border-[var(--occ-low-bg)] text-[var(--occ-low-bg)]">{t.icon}</span>
-                <div>
-                  <dd className="dot-num text-3xl leading-none">{t.value}</dd>
-                  <dt className="mt-2 text-base text-muted-foreground">{t.label}</dt>
-                </div>
+            {[{ label: 'Days practiced', value: attended }, { label: 'Days off', value: off }].map((t) => (
+              <div key={t.label} className="flex flex-col justify-between gap-4 rounded-[var(--radius-lg)] border bg-card p-4">
+                <dt className="truncate text-base font-semibold text-muted-foreground">{t.label}</dt>
+                <dd className="dot-num text-5xl leading-none text-[var(--accent)]">{t.value}</dd>
               </div>
             ))}
           </dl>
@@ -205,7 +202,7 @@ export function ActivityCalendar() {
             {[{ label: 'Best streak', value: max }, { label: 'Total visits', value: days.size }].map((t) => (
               <div key={t.label} className="rounded-[var(--radius-lg)] border bg-card p-4">
                 <dt className="text-base text-muted-foreground">{t.label}</dt>
-                <dd className="dot-num mt-2 text-4xl leading-none">{t.value}</dd>
+                <dd className="dot-num mt-2 text-5xl leading-none text-[var(--accent)]">{t.value}</dd>
               </div>
             ))}
           </dl>
