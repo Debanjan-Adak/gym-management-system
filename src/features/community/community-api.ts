@@ -155,7 +155,7 @@ export function useDeletePost() {
 
 export type PostComment = Database['public']['Functions']['list_post_comments']['Returns'][number]
 
-/** Comments for the posts on screen, grouped by post. Staff and members see the same thread; authors show as "Gym team" or "Member". */
+/** Comments for the posts on screen, grouped by post. Staff and members see the same thread; authors show by first name and last initial ("Gym team" for the owner and front desk). */
 export function usePostComments(postIds: string[]) {
   const userId = useUserId()
   const ids = [...postIds].sort()

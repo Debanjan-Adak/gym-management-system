@@ -16,30 +16,16 @@ const schema = z.object({
 })
 type Values = z.infer<typeof schema>
 
-// Email and password is the only sign-in method, so there is nothing to compare a "Last used" badge against.
-// The method is still remembered, so the badge can appear the day a second method exists.
-const LAST_METHOD_KEY = 'markr.lastSignInMethod'
-const METHODS = ['email'] as const
-const rememberMethod = (m: (typeof METHODS)[number]) => {
-  try { localStorage.setItem(LAST_METHOD_KEY, m) } catch { /* private mode: nothing to remember */ }
-}
-const lastMethod = () => {
-  try { return localStorage.getItem(LAST_METHOD_KEY) } catch { return null }
-}
-
 export default function LoginPage() {
   const [failed, setFailed] = useState(false)
-  const [open, setOpen] = useState(false)
   const [show, setShow] = useState(false)
   const { register, handleSubmit, formState } = useForm<Values>({ resolver: zodResolver(schema) })
-  const showBadge = METHODS.length > 1 && lastMethod() === 'email'
 
   const onSubmit = async (v: Values) => {
     setFailed(false)
     const { error } = await supabase.auth.signInWithPassword(v)
     // On success the auth listener updates state and the route redirects by role.
     if (error) setFailed(true)
-    else rememberMethod('email')
   }
 
   return (
@@ -50,9 +36,8 @@ export default function LoginPage() {
       </h1>
 
       <div className="flex flex-col gap-6">
-        {open ? (
-          <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6" noValidate>
-            <Field label="Email" type="email" autoComplete="email" inputMode="email" autoFocus error={formState.errors.email?.message} {...register('email')} />
+        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6" noValidate>
+            <Field label="Email" type="email" autoComplete="email" inputMode="email" error={formState.errors.email?.message} {...register('email')} />
             <div className="odl-field">
               <label htmlFor="login-password" className="odl-lab">
                 <span className="odl-name">Password</span>
@@ -89,12 +74,6 @@ export default function LoginPage() {
               {formState.isSubmitting ? <><Spinner />Logging in…</> : 'Log in'}
             </button>
           </form>
-        ) : (
-          <button type="button" onClick={() => setOpen(true)} className={`${primaryBtn} relative lg:w-full`}>
-            Continue with email
-            {showBadge && <span className="absolute right-4 rounded-full bg-accent-foreground/15 px-2 py-1 text-xs font-semibold">Last used</span>}
-          </button>
-        )}
         {RESET_EMAILS_ON && <Link to="/forgot-password" className="inline-flex min-h-12 items-center justify-center text-sm text-muted-foreground underline">Forgot password?</Link>}
       </div>
     </main>

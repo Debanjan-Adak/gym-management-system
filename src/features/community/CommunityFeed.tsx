@@ -235,7 +235,21 @@ export function StaffCommunityPage() {
   )
 }
 
-/** Members and trainers: read the feed, like posts and comment. Only the gym team posts. */
+/** Trainers: post, read the feed, like and comment. Taking posts down stays with the owner and front desk. */
+export function TrainerCommunityPage() {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Header onToggle={() => setOpen((o) => !o)} label="New post" />
+      <Sheet open={open} onClose={() => setOpen(false)} title="New post" size="lg">
+        <PostComposer staff onDone={() => setOpen(false)} />
+      </Sheet>
+      <Feed staff={false} owner={false} />
+    </>
+  )
+}
+
+/** Members: read the feed, like posts and comment. Only the gym team posts. */
 export function MemberCommunityPage() {
   return (
     <>
