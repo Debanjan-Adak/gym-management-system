@@ -205,7 +205,7 @@ export function ArrivalVoteCard() {
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-label={shown ? `You’re coming at ${shown.clock} ${shown.meridiem}. Change` : 'Are you coming today? Pick a time'}
-        className="tile-hero flex w-full flex-col rounded-[var(--radius-lg)] bg-[var(--tile-coral)] p-4 text-left text-[var(--occ-fg)] transition-[transform,filter] duration-[var(--dur-page)] ease-[var(--ease-out)] hover:brightness-110 active:scale-[0.98] lg:p-4"
+        className="tile-hero flex w-full flex-col rounded-[var(--radius-lg)] bg-[var(--ref-blue)] p-4 text-left text-[var(--occ-fg)] transition-[transform,filter] duration-[var(--dur-page)] ease-[var(--ease-out)] hover:brightness-110 active:scale-[0.98] lg:p-4"
       >
         {/* One anatomy: label, then hours over minutes at the size of the gym count, then the footer.
             No time picked yet: three dots in the middle of the tile instead. */}

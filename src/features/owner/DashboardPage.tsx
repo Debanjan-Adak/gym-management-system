@@ -137,7 +137,7 @@ function RevenueTile() {
     <section className="relative [&>.tile]:h-full">
       <Link to="/owner/payments" aria-label={`Revenue ${PERIOD_NOTE[grain].toLowerCase()}: ${value}. Open payments`} className="absolute inset-0 rounded-[var(--radius-lg)]" />
       <StatTile
-        label="Net revenue" value={value} note={isPending ? '' : note} loading={isPending} className={TONE.refYellow}
+        label="Net revenue" value={value} note={isPending ? '' : note} loading={isPending} className={TONE.refBlue}
         extra={data && data.length > 1 ? <MiniLine grain={grain} points={data.map((r) => ({ bucket: String(r.bucket), net: netOf(r) }))} /> : undefined}
         aside={
           <div className="relative z-20 flex items-center">
@@ -164,7 +164,7 @@ function ActiveMembersTile({ value, loading }: { value: number | null; loading?:
   const total = counts?.total
   return (
     <StatTile
-      to="/owner/members" label="Active members" value={value === null ? dash : String(value)} loading={loading} className={TONE.refBlue}
+      to="/owner/members" label="Active members" value={value === null ? dash : String(value)} loading={loading} className={TONE.refLilac}
       aside={total === undefined ? undefined : <More>{total} in all</More>}
       extra={counts ? <Breakdown parts={[
         { label: 'Active', n: counts.active, tone: 'bg-current' },
@@ -413,7 +413,7 @@ export default function OwnerDashboardPage() {
           <TodayTile />
           <StatTile to="/owner/attendance" label="Coming today" value={planned === undefined ? dash : String(planned)} loading={arrivals.isPending} className={TONE.refYellow} />
           {/* Half tiles pair up: Registrations sits beside Coming today now that Average visit moved to Members. */}
-          <StatTile to="/owner/registrations" label="Registrations to review" value={n(o?.pendingRegs ?? null)} loading={overview.isPending} className={TONE.refBlue} />
+          <StatTile to="/owner/registrations" label="Registrations to review" value={n(o?.pendingRegs ?? null)} loading={overview.isPending} className={TONE.refOrange} />
           <EndingTile />
           <BirthdaysTile />
 

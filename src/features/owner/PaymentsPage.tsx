@@ -291,7 +291,7 @@ export default function PaymentsPage() {
 // Chart tiles. --ring-gap is the tile's own fill, used for the gap inside a focus ring.
 const DARK = 'rounded-[var(--radius-lg)] border bg-card p-4 [--ring-gap:var(--card)]'
 const GREEN = 'rounded-[var(--radius-lg)] bg-[var(--occ-low-bg)] p-4 text-[var(--occ-fg)] lg:p-4 [--ring-gap:var(--occ-low-bg)]'
-const PAPER = 'rounded-[var(--radius-lg)] bg-tile-paper p-4 text-tile-paper-fg lg:p-4 [--ring-gap:var(--tile-paper)]'
+const PAPER = 'rounded-[var(--radius-lg)] bg-[var(--ref-blue)] p-4 text-[var(--occ-fg)] lg:p-4 [--ring-gap:var(--ref-blue)]'
 
 function ProfitTile() {
   const q = useFinanceMonthly(12)

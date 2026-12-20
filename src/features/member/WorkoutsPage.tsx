@@ -248,7 +248,7 @@ export function WorkoutsCard() {
       loading={query.isPending}
       note={query.isError ? 'Couldn’t load' : waiting ? `${waiting} to confirm` : 'This week'}
       to="/member/workouts"
-      className={`tile-hero h-full ${TONE.refYellow}`}
+      className={`tile-hero h-full ${TONE.refPink}`}
     />
   )
 }
