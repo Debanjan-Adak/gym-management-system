@@ -204,7 +204,7 @@ export default function WorkoutsPage() {
         <StatTile label="Days in the gym" value={visits.isPending ? '–' : String(days.size)} loading={visits.isPending} note="Of 7 this week" className={TONE.success} />
         <StatTile label="Workouts done" value={String(done)} loading={query.isPending} note={sent.length ? `Of ${sent.length} sent this week` : 'None sent this week'} className={TONE.yellow} />
         <StatTile label="Time in the gym" value={time} loading={visits.isPending} note="This week" className={TONE.sand} />
-        <StatTile label="To confirm" value={String(waiting)} loading={query.isPending} note={waiting ? 'Waiting for you' : 'All caught up'} className={waiting ? TONE.accent : TONE.paper} />
+        <StatTile label="To confirm" value={String(waiting)} loading={query.isPending} note={waiting ? 'Waiting for you' : 'All caught up'} className={waiting ? TONE.coral : TONE.paper} />
         <div className="col-span-2 lg:col-span-4 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start lg:gap-4">
           <div className="mb-4 lg:mb-0"><WeekCard days={days} today={today} monday={monday} /></div>
           <QueryList query={query} emptyTitle="No workouts yet" emptyHint="Workouts your trainer assigns show up here. Mark each one done when you finish.">

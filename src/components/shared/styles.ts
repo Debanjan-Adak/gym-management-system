@@ -54,7 +54,7 @@ export const tagCls = (t: Tone = 'neutral') => `${tag} ${tone[t]} text-[var(--st
 /** Outline tag: 1px border, no fill. */
 export const tagOutline = `${tag} border border-[var(--border-strong)] text-foreground`
 /** Count badge: solid, ink on coral (or white on danger). */
-export const countBadge = 'inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-[var(--occ-high-bg)] px-2 text-xs font-bold leading-4 text-[var(--occ-fg)] tabular-nums'
+export const countBadge = 'inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-[var(--tile-coral)] px-2 text-xs font-bold leading-4 text-[var(--occ-fg)] tabular-nums'
 
 // ---- Segmented control and tabs ----
 /** Pill track. Selected = solid inverse pill, the rest transparent and muted. */

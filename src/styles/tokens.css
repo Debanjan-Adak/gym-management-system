@@ -37,7 +37,7 @@
   --danger: #ff6b6b; /* a true red, kept apart from the orange-red accent so an error never reads as a primary action */
   --info: #9db8ff;
   /* Equipment under repair: solid orange tile with dark text, same in both themes */
-  --status-maintenance: #ee7f58;
+  --status-maintenance: #ff8a3d;
   --status-maintenance-fg: #0a0a0a;
 
   /* Occupancy scale (always paired with a text label, never color alone) */
@@ -48,7 +48,8 @@
   /* Level tiles: solid fills with black text (every fill passes 4.5:1 against --occ-fg), same in both themes */
   --occ-low-bg: #8bd5a6;
   --occ-mid-bg: #ffd166;
-  --occ-high-bg: #ee7f58; /* softer coral, sampled from design/references/ui-references/3bff38a5c8b68d71307b91aec9d37447.jpg; buttons keep --accent */
+  --occ-high-bg: #ff8a3d;
+  --tile-coral: #ee7f58; /* the softer orange for tiles outside the owner dashboard, sampled from design/references/ui-references/3bff38a5c8b68d71307b91aec9d37447.jpg; buttons keep --accent */
   --occ-full-bg: #ff3b5c;
   --occ-fg: #0a0a0a;
   /* More menu group colours (icon chips, black icon on top), same in both themes. Each matches the tile colour of the
@@ -135,7 +136,7 @@
   /* Day streak tile, light to deep orange as the streak grows (1-2, 3-6, 7+ days); text is --occ-fg */
   --streak-1: #ffd9a8;
   --streak-2: #ffa95e;
-  --streak-3: #ee7f58;
+  --streak-3: #ff7a1a;
 }
 
 /* Light: for bright front-desk use */
