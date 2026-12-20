@@ -18,7 +18,7 @@ export function LeaderboardCard() {
       aside={<Ranking size={20} weight="fill" aria-hidden="true" />}
       note={query.isError ? 'Couldn’t load' : me ? `${days(me.streak_days)} in a row` : 'Not ranked yet'}
       to="/member/leaderboard"
-      className={`tile-hero h-full ${TONE.lime}`}
+      className={`tile-hero h-full ${TONE.refYellow}`}
     />
   )
 }

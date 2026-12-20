@@ -79,7 +79,7 @@ function MacroSplit({ total }: { total: { protein_g: number; carbs_g: number; fa
   ]
   const sum = parts.reduce((t, p) => t + p.kcal, 0)
   return (
-    <section aria-label="Where your calories came from" className={`rounded-[var(--radius-lg)] p-4 ${TONE.lilac}`}>
+    <section aria-label="Where your calories came from" className={`rounded-[var(--radius-lg)] p-4 ${TONE.refLilac}`}>
       <h2 className="mb-3 inline-flex items-center gap-2 rounded-full border border-current px-4 py-1 text-base font-bold"><Grains size={20} aria-hidden="true" />Where calories came from</h2>
       {sum === 0 ? <p className="text-base">Log a meal to see the split.</p> : (
         <div className="flex items-center gap-6">
@@ -112,7 +112,7 @@ function Progress({ total, target }: { total: ReturnType<typeof add>; target: Ta
     { label: 'Fat', v: total.fat_g, t: target?.fat_g, unit: 'g', Icon: Drop },
   ]
   return (
-    <section aria-label="Against your target" className={`rounded-[var(--radius-lg)] p-4 ${TONE.lime}`}>
+    <section aria-label="Against your target" className={`rounded-[var(--radius-lg)] p-4 ${TONE.refYellow}`}>
       <ul className="flex flex-col gap-4">
         {rows.map((r) => {
           const pct = r.t ? Math.min(100, (r.v / r.t) * 100) : 0

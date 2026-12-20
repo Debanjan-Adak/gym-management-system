@@ -54,7 +54,7 @@ export function SettingsPage() {
         <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:max-w-3xl">
           {data ? (
             <>
-              <StatTile label="Capacity" value={String(data.max_capacity)} note="people at once" className={TONE.success} />
+              <StatTile label="Capacity" value={String(data.max_capacity)} note="people at once" className={TONE.refBlue} />
               <section className={`flex flex-col justify-between gap-3 bg-tile-paper text-tile-paper-fg ${box}`}>
                 <h2 className={TILE_LABEL}>Region</h2>
                 <dl className="flex flex-col gap-2">

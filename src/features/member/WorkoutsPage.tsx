@@ -148,7 +148,7 @@ function WorkoutRow({ w }: { w: Workout }) {
 /** The week in one tile: seven dots (filled on the days you came, today ringed) and the totals beside them. */
 function WeekCard({ days, today, monday, time, done, sent }: { days: Set<string>; today: string; monday: string; time: string; done: number; sent: number }) {
   return (
-    <section aria-label="This week" className={`tile rounded-[var(--radius-lg)] p-4 ${TONE.success}`}>
+    <section aria-label="This week" className={`tile rounded-[var(--radius-lg)] p-4 ${TONE.refBlue}`}>
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-lg font-extrabold">This week</h2>
         <p className="text-base font-bold tabular-nums">{days.size} of 7 days · {time}</p>
@@ -203,7 +203,7 @@ function NextUp({ list }: { list: Workout[] }) {
         const dx = t.clientX - s.x
         if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(t.clientY - s.y) * 1.5) go(dx < 0 ? 1 : -1)
       }}
-      className={`tile flex flex-col gap-3 rounded-[var(--radius-lg)] p-4 ${TONE.lilac}`}
+      className={`tile flex flex-col gap-3 rounded-[var(--radius-lg)] p-4 ${TONE.refLilac}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -248,7 +248,7 @@ export function WorkoutsCard() {
       loading={query.isPending}
       note={query.isError ? 'Couldn’t load' : waiting ? `${waiting} to confirm` : 'This week'}
       to="/member/workouts"
-      className={`tile-hero h-full ${TONE.yellow}`}
+      className={`tile-hero h-full ${TONE.refYellow}`}
     />
   )
 }
