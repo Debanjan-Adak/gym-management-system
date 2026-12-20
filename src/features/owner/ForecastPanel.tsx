@@ -24,9 +24,8 @@ export function ForecastPanel() {
 
   return (
     <>
-      <div className="mb-4"><ComingToday base="/owner" /></div>
       {rows.length > 0 && (
-        <section aria-labelledby="by-hour" className="rounded-[var(--radius-lg)] bg-[var(--surface)] p-4">
+        <section aria-labelledby="by-hour" className="mb-0 rounded-[var(--radius-lg)] bg-[var(--surface)] p-4">
           <h2 id="by-hour" className="text-lg font-extrabold">Planned by hour</h2>
           <p className="mt-1 text-base text-muted-foreground">
             {total} in all, busiest at {peak ? hourFmt.format(new Date(peak.hour_start)) : '–'}{capacity ? `, room for ${capacity}` : ''}
@@ -48,6 +47,7 @@ export function ForecastPanel() {
           </ul>
         </section>
       )}
+      <div className="mt-4"><ComingToday base="/owner" /></div>
     </>
   )
 }

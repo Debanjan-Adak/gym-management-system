@@ -31,15 +31,16 @@ function RegistrationCard({ r, finger }: { r: Row; finger?: Finger }) {
   const open = rejecting
 
   // The row's one step sits at its right end (CompactRow `action`); a step that needs a form opens below the row.
-  const action = r.status === 'PENDING_REVIEW' && !open ? (
-    <div className="flex items-center gap-1">
+  const waitingActions = r.status === 'PENDING_REVIEW' && !open ? (
+    <div className="flex items-center gap-2">
       {/* One way to approve, from here or from Invitations: the one-screen page (details, plan, fingerprint, account, welcome card). */}
-      <Link to={`${base}/registrations/${r.id}`} aria-label={`Approve ${r.full_name}`} className={rowActionPrimary}>
+      <Link to={`${base}/registrations/${r.id}`} aria-label={`Approve ${r.full_name}`} className={`${rowActionPrimary} flex-1 justify-center`}>
         Approve
       </Link>
       <IconAction label={`Reject ${r.full_name}`} onClick={() => setRejecting(true)}><X size={20} weight="bold" /></IconAction>
     </div>
-  ) : r.status === 'APPROVED' && r.provisioning_status === 'FAILED' ? (
+  ) : undefined
+  const action = r.status === 'APPROVED' && r.provisioning_status === 'FAILED' ? (
     // The account is created automatically when the reader saves the fingerprint (from the member's own form).
     // Staff only step in when that automatic step failed.
     <button type="button" disabled={createAccount.isPending} onClick={() => createAccount.mutate(r.id)} className={rowActionPrimary}>
@@ -51,8 +52,9 @@ function RegistrationCard({ r, finger }: { r: Row; finger?: Finger }) {
     </button>
   ) : undefined
 
-  const below = (rejecting || error) && (
+  const below = (waitingActions || rejecting || error) && (
     <>
+      {waitingActions}
       {rejecting && (
         <OpensHere><div className="flex flex-col gap-2">
           <label htmlFor={`why-${r.id}`} className="text-sm text-muted-foreground">Reason (the applicant is not told)</label>
@@ -87,8 +89,8 @@ function RegistrationCard({ r, finger }: { r: Row; finger?: Finger }) {
       title={r.full_name}
       // Waiting rows sit under 'To review' already, so only decided rows carry a state tag.
       tag={r.status === 'PENDING_REVIEW' ? undefined : <RowTag tone={r.status === 'APPROVED' ? 'good' : 'neutral'}>{REVIEW[r.status] ?? r.status}</RowTag>}
-      value={finger?.fingerprint_id != null ? <span className="whitespace-nowrap text-sm font-semibold tabular-nums">ID {finger.fingerprint_id}</span> : undefined}
-      meta={[shortDate(r.submitted_at), status || r.email].filter(Boolean).join(' · ')}
+      value={<span className="whitespace-nowrap text-base font-semibold tabular-nums">{finger?.fingerprint_id != null ? `ID ${finger.fingerprint_id}` : shortDate(r.submitted_at)}</span>}
+      meta={status || r.email}
       action={action}
       below={below || undefined}
     />
@@ -113,7 +115,7 @@ export default function RegistrationsPage() {
           const card = (r: (typeof rows)[number]) => <RegistrationCard key={r.id} r={r} finger={fingerFor(r)} />
           return (
             <div className="flex flex-col gap-4">
-              <ListCard title={`To review · ${waiting.length}`} empty={waiting.length === 0 ? 'Nothing waiting' : undefined}>
+              <ListCard title={`To review (${waiting.length})`} empty={waiting.length === 0 ? 'Nothing waiting' : undefined}>
                 {waiting.map(card)}
               </ListCard>
               {done.length > 0 && <ListCard title="Done">{done.map(card)}</ListCard>}
