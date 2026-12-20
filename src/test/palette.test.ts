@@ -1,7 +1,7 @@
+/// <reference types="node" />
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { TONE } from '@/components/shared/StatTile'
-
 const tokens = readFileSync('src/styles/tokens.css', 'utf8')
 const SIX = ['orange', 'lilac', 'pink', 'yellow', 'blue', 'brown']
 
