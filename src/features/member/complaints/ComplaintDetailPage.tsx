@@ -79,12 +79,12 @@ export default function ComplaintDetailPage() {
           rows={3}
           maxLength={1000}
           aria-invalid={!!formState.errors.comment}
-          className="rounded-full border border-[var(--border-strong)] bg-background px-4 py-3 text-base"
+          className="rounded-[var(--radius-lg)] border border-[var(--border-strong)] bg-background px-4 py-3 text-base"
           {...register('comment')}
         />
         {formState.errors.comment && <p role="alert" className="text-sm text-[var(--danger)]">{formState.errors.comment.message}</p>}
         {add.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't send. Try again.</p>}
-        <button type="submit" disabled={add.isPending} className={primaryBtn}>{add.isPending ? <><Spinner />Sending…</> : 'Send'}</button>
+        <button type="submit" disabled={add.isPending} className={primaryBtn}>{add.isPending ? <><Spinner />Sending…</> : 'Send message'}</button>
       </form>
     </>
   )

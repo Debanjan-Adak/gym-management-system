@@ -44,7 +44,7 @@ function FoodSheet({ food, onClose }: { food: Food | null; onClose: () => void }
     <Sheet open onClose={onClose} title={food ? 'Edit food' : 'Add food'} footer={
       <>
         {save.isError && <p role="alert" className="mr-auto self-center text-sm text-[var(--danger)]">Couldn’t save. Is the name already used?</p>}
-        <button type="button" onClick={submit} disabled={bad || save.isPending} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : 'Save'}</button>
+        <button type="button" onClick={submit} disabled={bad || save.isPending} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : 'Save food'}</button>
       </>
     }>
       <div className="flex flex-col gap-4">

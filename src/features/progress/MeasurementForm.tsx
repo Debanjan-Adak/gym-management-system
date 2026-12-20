@@ -75,7 +75,7 @@ export function MeasurementForm({ memberId, self, rows }: { memberId: string; se
       </div>
       {log.isError && <p role="alert" className="text-sm text-[var(--danger)]">{log.error.message || "Couldn't save. Try again."}</p>}
       {saved && !log.isError && <p className="text-sm text-[var(--success)]">Saved</p>}
-      <button type="submit" disabled={!ready || log.isPending} className={primaryBtn}>{log.isPending ? <><Spinner />Saving…</> : 'Save'}</button>
+      <button type="submit" disabled={!ready || log.isPending} className={primaryBtn}>{log.isPending ? <><Spinner />Saving…</> : 'Save measurements'}</button>
     </form>
   )
 }

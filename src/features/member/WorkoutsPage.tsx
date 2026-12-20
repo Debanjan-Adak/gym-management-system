@@ -47,12 +47,12 @@ function Respond({ id }: { id: string }) {
   const respond = useRespond()
   const [disputing, setDisputing] = useState(false)
   const [comment, setComment] = useState('')
-  const btn = 'h-10 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50'
+  const btn = 'min-h-11 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50'
   return (
     <div className="flex flex-col gap-2">
       {!disputing ? (
         <div className={buttonRow}>
-          <button type="button" disabled={respond.isPending} onClick={() => respond.mutate({ id, response: 'CONFIRMED', comment: '' })} className="h-10 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground disabled:opacity-50">
+          <button type="button" disabled={respond.isPending} onClick={() => respond.mutate({ id, response: 'CONFIRMED', comment: '' })} className="min-h-11 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground disabled:opacity-50">
             {respond.isPending ? <><Spinner />Saving…</> : 'I did this'}
           </button>
           <button type="button" onClick={() => setDisputing(true)} className={btn}>Not right</button>
@@ -67,7 +67,7 @@ function Respond({ id }: { id: string }) {
         >
           <input aria-label="What was different" placeholder="What was different?" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={300} className="h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base" />
           <div className={buttonRow}>
-            <button type="submit" disabled={comment.trim().length < 3 || respond.isPending} className="h-10 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground disabled:opacity-50">Send</button>
+            <button type="submit" disabled={comment.trim().length < 3 || respond.isPending} className="min-h-11 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground disabled:opacity-50">Send reply</button>
             <button type="button" onClick={() => setDisputing(false)} className={btn}>Back</button>
           </div>
         </form>

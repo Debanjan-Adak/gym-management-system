@@ -63,7 +63,7 @@ export default function MemberCardPage() {
       {broken ? (
         <div role="alert" className="rounded-[var(--radius-lg)] border p-4">
           <p className="font-semibold">Couldn&apos;t load your card</p>
-          <button onClick={refetch} className="mt-3 rounded-full border px-4 text-sm">Try again</button>
+          <button onClick={refetch} className="mt-3 min-h-11 rounded-full border px-4 text-sm">Try again</button>
         </div>
       ) : (
         <div className="flex max-w-xl flex-col gap-4">

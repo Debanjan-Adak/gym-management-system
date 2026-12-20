@@ -68,7 +68,7 @@ function EditSheet({ memberId, mode, row, sectionId, onClose }: { memberId: stri
       footer={
         <>
           {save.isError && <p role="alert" className="mr-auto self-center text-sm text-[var(--danger)]">Couldn’t save. Try again.</p>}
-          <button type="button" onClick={submit} disabled={save.isPending} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : 'Save'}</button>
+          <button type="button" onClick={submit} disabled={save.isPending} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : 'Save answers'}</button>
         </>
       }
     >
@@ -107,7 +107,7 @@ function FirstFillSheet({ memberId, onClose }: { memberId: string; onClose: () =
           {(save.isError || Object.keys(errors).length > 0) && (
             <p role="alert" className="mr-auto self-center text-sm text-[var(--danger)]">{save.isError ? 'Couldn’t save. Try again.' : 'Some answers are missing'}</p>
           )}
-          <button type="button" onClick={submit} disabled={save.isPending} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : 'Save'}</button>
+          <button type="button" onClick={submit} disabled={save.isPending} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : 'Save answers'}</button>
         </>
       }
     >

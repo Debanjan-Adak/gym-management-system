@@ -11,7 +11,7 @@ export default function TrainerPage() {
       ) : isError ? (
         <div role="alert" className="rounded-[var(--radius-lg)] border p-4">
           <p className="font-semibold">Couldn't load your trainer</p>
-          <button onClick={() => refetch()} className="mt-3 rounded-full border px-4 text-sm">Try again</button>
+          <button onClick={() => refetch()} className="mt-3 min-h-11 rounded-full border px-4 text-sm">Try again</button>
         </div>
       ) : !data ? (
         <div className="rounded-[var(--radius-lg)] border border-dashed p-6">

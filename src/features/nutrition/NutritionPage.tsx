@@ -197,7 +197,7 @@ function AddFood({ day, onDone }: { day: string; onDone: () => void }) {
             </select>
           </div>
         </div>
-        <button type="button" onClick={submit} disabled={!ok || addEntry.isPending} className={`${primaryBtn} self-end`}>{addEntry.isPending ? <><Spinner />Adding…</> : 'Add'}</button>
+        <button type="button" onClick={submit} disabled={!ok || addEntry.isPending} className={`${primaryBtn} self-end`}>{addEntry.isPending ? <><Spinner />Adding…</> : 'Add food'}</button>
       </div>
       {food && ok && (
         <p className="mt-3 text-sm tabular-nums text-muted-foreground">

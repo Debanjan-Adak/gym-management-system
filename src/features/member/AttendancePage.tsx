@@ -99,7 +99,7 @@ export default function AttendancePage() {
       ) : query.isError ? (
         <div role="alert" className="rounded-[var(--radius-lg)] border p-4">
           <p className="font-semibold">Couldn&apos;t load your visits</p>
-          <button onClick={() => query.refetch()} className="mt-3 rounded-full border px-4 text-sm">Try again</button>
+          <button onClick={() => query.refetch()} className="mt-3 min-h-11 rounded-full border px-4 text-sm">Try again</button>
         </div>
       ) : (
         <>
