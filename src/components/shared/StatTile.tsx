@@ -38,6 +38,8 @@ export const TONE = {
   cyan: `${FILLED} bg-[var(--tile-cyan)]! text-[var(--occ-fg)]`,
   duskCoral: `${FILLED} bg-[var(--dusk-coral)]! text-[var(--dusk-fg)]`,
   duskLilac: `${FILLED} bg-[var(--dusk-lilac)]! text-[var(--dusk-fg)]`,
+  duskMauve: `${FILLED} bg-[var(--dusk-mauve)]! text-[var(--dusk-fg)]`,
+  duskBrown: `${FILLED} bg-[var(--dusk-brown)]! text-[var(--dusk-fg)]`,
   duskOlive: `${FILLED} bg-[var(--dusk-olive)]! text-[var(--dusk-fg)]`,
   duskSteel: `${FILLED} bg-[var(--dusk-steel)]! text-[var(--dusk-fg)]`,
   duskGreen: `${FILLED} bg-[var(--dusk-green)]! text-[var(--dusk-fg)]`,

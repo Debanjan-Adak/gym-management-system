@@ -5,7 +5,7 @@ import { useComplaintAction, useRateComplaintAction, useSetComplaintAction } fro
 import { Spinner } from '@/components/ui/spinner'
 import { btn } from '@/components/shared/styles'
 
-const textarea = 'rounded-full border border-[var(--border-strong)] bg-background px-4 py-3 text-base'
+const textarea = 'rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-background px-4 py-3 text-base'
 const RATING_WORD = ['', 'Very bad', 'Bad', 'Okay', 'Good', 'Very good']
 
 function Stars({ value, size = 20 }: { value: number; size?: number }) {

@@ -227,7 +227,7 @@ export function MethodRings({ payments }: { payments: { amount: number | string;
               onFocus={() => setFocus(i)}
               onBlur={() => setFocus(-1)}
               onClick={() => setFocus((f) => (f === i ? -1 : i))}
-              className={`flex min-h-10 w-full items-center gap-3 bg-transparent! px-0 text-left text-[0.875rem] transition-opacity duration-[var(--dur-fast)] ${focus >= 0 && focus !== i ? 'opacity-40' : ''}`}
+              className={`flex min-h-11 w-full items-center gap-3 bg-transparent! px-0 text-left text-[0.875rem] transition-opacity duration-[var(--dur-fast)] ${focus >= 0 && focus !== i ? 'opacity-40' : ''}`}
             >
               <i className="h-2.5 w-6 shrink-0 rounded-full" style={{ background: colour(i) }} />
               <span className="flex-1 opacity-80">{p.label}</span>

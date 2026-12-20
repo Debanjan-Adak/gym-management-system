@@ -19,7 +19,7 @@ export function BillStateTag({ status, label }: { status: string; label: string 
 }
 
 /** The frame every data table sits in: one rounded panel; every row inside it is its own soft rounded bar. */
-export const TABLE_FRAME = 'overflow-hidden rounded-[var(--radius-lg)] bg-card p-2'
+export const TABLE_FRAME = 'overflow-hidden rounded-[var(--radius-lg)] bg-[var(--surface)] p-2'
 
 /** The pill colour for a status word, so a status filter looks like the pills in the rows: green for good (Active, Paid,
  *  Inside), yellow for soon or waiting (Ending soon, Due, Pending, Open), red for gone or failed (Expired, Blocked, Failed),

@@ -42,7 +42,7 @@ function CostForm({ issue }: { issue: Issue }) {
         if (valid) save.mutate({ issueId: issue.id, cost: n })
       }}
     >
-      <input aria-label="Repair cost in rupees" placeholder="Cost (₹)" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className={`${field} h-12 w-32 text-sm tabular-nums`} />
+      <input aria-label="Repair cost in rupees" placeholder="Cost (₹)" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className={`${field} h-12 w-32 tabular-nums`} />
       {valid && changed && (
         <button type="submit" disabled={save.isPending} className={btn('primary', 'lg', 'shrink-0')}>
           {save.isPending ? <><Spinner />Saving…</> : 'Save cost'}

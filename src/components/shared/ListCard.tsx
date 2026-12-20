@@ -7,8 +7,8 @@ import { Children, useRef, useState, type CSSProperties, type ReactNode } from '
 import { Link } from 'react-router'
 import { btn, tagCls, type Tone } from './styles'
 
-// The one list style for every list in the app, modelled on the notifications card: a single bordered card with an optional
-// header (title, small icon actions, tabs), then rows split by dashed dividers. A row is an avatar, a line of
+// The one list style for every list in the app, modelled on the notifications card: a rounded dark panel with an optional
+// header (title, small icon actions, tabs), then rows as separate rounded grey bars. A row is an avatar, a line of
 // "name action target", the date on the left and the time ago on the right, and an optional shaded message block.
 
 /** Rows per page in every list, on every screen size. */
@@ -33,7 +33,7 @@ export function Pager({ page, pages, total, size, onPage }: { page: number; page
   const to = Math.min(total, from + size - 1)
   const btn = 'inline-flex h-12 items-center gap-1 rounded-full border px-4 text-sm font-semibold disabled:opacity-40'
   return (
-    <nav aria-label="Pages" className="flex items-center justify-between gap-2 border-t border-dashed border-border py-3">
+    <nav aria-label="Pages" className="flex items-center justify-between gap-2 pt-3">
       <button type="button" onClick={() => onPage(page - 1)} disabled={page === 0} className={btn}>
         <CaretLeft size={16} weight="bold" aria-hidden="true" />Prev
       </button>
@@ -62,9 +62,9 @@ export function ListCard({ children, empty, title, subtitle, actions, tabs, clas
     if (top.current && top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }
   return (
-    <div ref={top} className={`list-card scroll-mt-4 rounded-[var(--radius-lg)] border bg-card px-4 lg:px-6 ${className}`}>
+    <div ref={top} className={`list-card scroll-mt-4 rounded-[var(--radius-lg)] bg-[var(--surface)] p-3 ${className}`}>
       {(title || actions || tabs) && (
-        <div className="flex flex-col gap-3 border-b border-dashed border-border pb-4 pt-4">
+        <div className="flex flex-col gap-3 px-1 pb-3 pt-1">
           {(title || actions) && (
             <div className="flex min-h-10 items-center justify-between gap-3">
               {title && (
@@ -81,7 +81,7 @@ export function ListCard({ children, empty, title, subtitle, actions, tabs, clas
       )}
       {empty && <p className="py-8 text-center text-sm text-muted-foreground">{empty}</p>}
       {/* Keyed by page, so a new page fades in and reads as new rows, not a flicker. */}
-      <ul key={paged.page} className={`divide-y divide-dashed divide-border ${paged.page > 0 ? 'page-in' : ''}`}>{paged.rows}</ul>
+      <ul key={paged.page} className={`flex flex-col gap-2 ${paged.page > 0 ? 'page-in' : ''}`}>{paged.rows}</ul>
       {pageSize !== 0 && <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={go} />}
     </div>
   )
@@ -100,7 +100,7 @@ export function IconAction({ label, onClick, disabled, children }: { label: stri
 export function Avatar({ children, big, path }: { name?: string | null; children?: ReactNode; big?: boolean; path?: string | null }) {
   const photo = usePhotoUrl(path).data
   return (
-    <span aria-hidden="true" className={`avatar grid shrink-0 place-items-center rounded-full bg-secondary text-foreground ${big ? 'size-24 lg:size-28' : 'size-11'}`}>
+    <span aria-hidden="true" className={`avatar grid shrink-0 place-items-center rounded-full bg-[var(--surface)] text-foreground ${big ? 'size-24 lg:size-28' : 'size-11'}`}>
       {children ?? (photo ? <img src={photo} alt="" className="size-full rounded-full object-cover" /> : <User size={big ? 56 : 24} weight="fill" />)}
     </span>
   )
@@ -118,7 +118,7 @@ export function Amount({ value, suffix }: { value: string; suffix?: string }) {
 }
 
 export function ListRow({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <li className={`cv-auto py-4 ${className}`}>{children}</li>
+  return <li className={`cv-auto rounded-[1.25rem] bg-[var(--surface-2)] px-3 py-3 ${className}`}>{children}</li>
 }
 
 /** A row in the notifications style. `who` is bold, `action` muted, `target` bold again. `aside` sits at the top right
@@ -190,7 +190,7 @@ export function CompactRow({ avatar, title, tag, meta, value, to, below, action,
   )
   const pick = onSelect ? <button type="button" onClick={onSelect} aria-pressed={selected} className="block w-full rounded-md text-left">{body}</button> : null
   return (
-    <ListRow className={`!py-3 ${selected ? 'rounded-xl bg-secondary px-3' : ''}`}>
+    <ListRow className={`${selected ? 'ring-2 ring-[var(--accent)]' : ''}`}>
       {action || phone !== undefined ? (
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">{pick ?? (to ? <Link to={to} className="row-link block rounded-md">{body}</Link> : body)}</div>

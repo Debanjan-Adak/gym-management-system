@@ -1,6 +1,6 @@
-import { Barbell, BowlFood, CaretDown, ForkKnife, type Icon } from '@phosphor-icons/react'
+import { Barbell, BowlFood, CaretDown, CaretLeft, CaretRight, ForkKnife, type Icon } from '@phosphor-icons/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Avatar, ListCard, ListRow, RowTag } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { StatTile, TONE } from '@/components/shared/StatTile'
@@ -47,7 +47,9 @@ function useRespond() {
   })
 }
 
-function Respond({ id }: { id: string }) {
+function Respond({ id, onFill = false }: { id: string; onFill?: boolean }) {
+  // On a coloured tile the quiet button is white with dark text, so it reads on any fill.
+  const quiet = btn('secondary', 'sm', onFill ? '!border-transparent !bg-white !text-black hover:!bg-white/90' : '')
   const respond = useRespond()
   const [disputing, setDisputing] = useState(false)
   const [comment, setComment] = useState('')
@@ -58,7 +60,7 @@ function Respond({ id }: { id: string }) {
           <button type="button" disabled={respond.isPending} onClick={() => respond.mutate({ id, response: 'CONFIRMED', comment: '' })} className={btn('primary', 'sm')}>
             {respond.isPending ? <><Spinner />Saving…</> : 'I did this'}
           </button>
-          <button type="button" onClick={() => setDisputing(true)} className={btn('secondary', 'sm')}>Not right</button>
+          <button type="button" onClick={() => setDisputing(true)} className={quiet}>Not right</button>
         </div>
       ) : (
         <form
@@ -71,7 +73,7 @@ function Respond({ id }: { id: string }) {
           <input aria-label="What was different" placeholder="What was different?" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={300} className="h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base" />
           <div className={buttonRow}>
             <button type="submit" disabled={comment.trim().length < 3 || respond.isPending} className={btn('primary', 'sm')}>Send reply</button>
-            <button type="button" onClick={() => setDisputing(false)} className={btn('secondary', 'sm')}>Back</button>
+            <button type="button" onClick={() => setDisputing(false)} className={quiet}>Back</button>
           </div>
         </form>
       )}
@@ -80,28 +82,27 @@ function Respond({ id }: { id: string }) {
   )
 }
 
-// AI features are not built yet (owner decision): each shows the Under construction sticker and what it will do. No sample content.
-function Soon({ Icon, title, line }: { Icon: Icon; title: string; line: string }) {
-  return (
-    <div className="flex items-start gap-3 rounded-[var(--radius-lg)] border border-dashed bg-card p-4">
-      <Icon size={22} className="mt-1 shrink-0 text-muted-foreground" aria-hidden="true" />
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-extrabold leading-tight">{title}</h2>
-          <UnderConstruction />
-        </div>
-        <p className="mt-1 text-sm text-muted-foreground">{line}</p>
-      </div>
-    </div>
-  )
-}
-
+// AI features are not built yet (owner decision): one compact block with the Under construction sticker. No sample content.
 function ComingLater() {
+  const items: { Icon: Icon; title: string }[] = [
+    { Icon: Barbell, title: 'Monthly AI workout plan' },
+    { Icon: BowlFood, title: 'Monthly AI diet chart' },
+    { Icon: ForkKnife, title: 'Meal log and nutrition check' },
+  ]
   return (
-    <section aria-label="Coming later" className="mt-6 grid gap-[var(--tile-gap)] lg:grid-cols-3">
-      <Soon Icon={Barbell} title="Monthly AI workout plan" line="A new workout plan each month" />
-      <Soon Icon={BowlFood} title="Monthly AI diet chart" line="A new diet chart each month" />
-      <Soon Icon={ForkKnife} title="Meal log & nutrition check" line="Log 4 meals a day for a nutrition check" />
+    <section aria-label="Coming later" className="rounded-[var(--radius-lg)] bg-card p-4">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h2 className="text-lg font-extrabold">Coming later</h2>
+        <UnderConstruction />
+      </div>
+      <ul className="flex flex-col gap-2">
+        {items.map(({ Icon, title }) => (
+          <li key={title} className="flex min-h-12 items-center gap-3 rounded-2xl bg-[var(--surface-2)] px-3">
+            <Icon size={22} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span className="min-w-0 flex-1 text-base font-semibold">{title}</span>
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }
@@ -144,22 +145,90 @@ function WorkoutRow({ w }: { w: Workout }) {
   )
 }
 
-/** The week as seven dots: filled on the days you came, today ringed. */
-function WeekCard({ days, today, monday }: { days: Set<string>; today: string; monday: string }) {
+/** The week in one tile: seven dots (filled on the days you came, today ringed) and the totals beside them. */
+function WeekCard({ days, today, monday, time, done, sent }: { days: Set<string>; today: string; monday: string; time: string; done: number; sent: number }) {
   return (
-    <section aria-label="This week" className="rounded-[var(--radius-lg)] border bg-card p-4">
-      <h2 className="mb-4 text-lg font-extrabold">This week</h2>
-      <ol className="flex justify-between" aria-label={`Came in on ${days.size} of 7 days`}>
+    <section aria-label="This week" className={`tile rounded-[var(--radius-lg)] p-4 ${TONE.success}`}>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-lg font-extrabold">This week</h2>
+        <p className="text-base font-bold tabular-nums">{days.size} of 7 days · {time}</p>
+      </div>
+      <ol className="mt-3 flex justify-between" aria-label={`Came in on ${days.size} of 7 days`}>
         {DAY_LETTERS.map((d, i) => {
           const date = addDays(monday, i)
           return (
-            <li key={date} className="flex flex-col items-center gap-2">
-              <span aria-hidden="true" className={`size-9 rounded-full ${days.has(date) ? 'bg-[var(--occ-low-bg)]' : 'bg-secondary'} ${date === today ? 'ring-2 ring-foreground ring-offset-2 ring-offset-[var(--surface)]' : ''}`} />
-              <span className="text-xs text-muted-foreground">{d}</span>
+            <li key={date} className="flex flex-col items-center gap-1">
+              <span aria-hidden="true" className={`size-9 rounded-full ${days.has(date) ? 'bg-[var(--occ-fg)]' : 'bg-black/15'} ${date === today ? 'ring-2 ring-[var(--occ-fg)] ring-offset-2 ring-offset-[var(--occ-low-bg)]' : ''}`} />
+              <span className="text-sm font-semibold">{d}</span>
             </li>
           )
         })}
       </ol>
+      <p className="mt-3 text-base font-semibold">{sent ? `${done} of ${sent} workouts done` : 'No workouts sent this week'}</p>
+    </section>
+  )
+}
+
+/** The workouts waiting for you, one big card at a time. Swipe sideways (or use the arrows) to change workout; each has its two answers right there. */
+function NextUp({ list }: { list: Workout[] }) {
+  const [i, setI] = useState(0)
+  const card = useRef<HTMLElement>(null)
+  const from = useRef<{ x: number; y: number } | null>(null)
+  const at = Math.min(i, list.length - 1)
+  const w = list[at]
+  const go = (step: 1 | -1) => {
+    const next = at + step
+    if (next < 0 || next >= list.length) return
+    setI(next)
+    // The new card slides in from the side it was swiped from; plain fade when motion is reduced.
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    card.current?.animate(
+      [{ transform: calm ? 'none' : `translateX(${step * 32}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }],
+      { duration: 220, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' },
+    )
+  }
+  if (!w) return null
+  const exercises = [...w.workout_exercises].sort((a, b) => a.exercise_order - b.exercise_order)
+  return (
+    <section
+      ref={card}
+      data-no-swipe
+      aria-label={`Workout ${at + 1} of ${list.length}`}
+      onTouchStart={(e) => { const t = e.touches[0]; from.current = { x: t.clientX, y: t.clientY } }}
+      onTouchEnd={(e) => {
+        const s = from.current
+        from.current = null
+        if (!s) return
+        const t = e.changedTouches[0]
+        const dx = t.clientX - s.x
+        if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(t.clientY - s.y) * 1.5) go(dx < 0 ? 1 : -1)
+      }}
+      className={`tile flex flex-col gap-3 rounded-[var(--radius-lg)] p-4 ${TONE.lilac}`}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-base font-semibold">To do · {shortDate(w.session_date)}</p>
+          <h2 className="mt-1 text-2xl font-black leading-tight">{w.title ?? 'Workout'}</h2>
+        </div>
+        {list.length > 1 && (
+          <div className="flex shrink-0 items-center gap-1">
+            <button type="button" aria-label="Previous workout" disabled={at === 0} onClick={() => go(-1)} className="grid size-11 place-items-center rounded-full bg-black/10 disabled:opacity-40"><CaretLeft size={20} weight="bold" aria-hidden="true" /></button>
+            <span className="min-w-12 text-center text-base font-bold tabular-nums" aria-live="polite">{at + 1} of {list.length}</span>
+            <button type="button" aria-label="Next workout" disabled={at === list.length - 1} onClick={() => go(1)} className="grid size-11 place-items-center rounded-full bg-black/10 disabled:opacity-40"><CaretRight size={20} weight="bold" aria-hidden="true" /></button>
+          </div>
+        )}
+      </div>
+      <ul className="flex flex-col gap-2">
+        {exercises.slice(0, 3).map((e) => (
+          <li key={e.id} className="flex min-h-11 items-center justify-between gap-3 rounded-2xl bg-black/10 px-4 text-base font-semibold">
+            <span className="min-w-0 truncate">{e.exercise_name}</span>
+            <span className="shrink-0 tabular-nums">{e.sets ? `${e.sets} x ${e.reps ?? '?'}` : ''}</span>
+          </li>
+        ))}
+        {exercises.length > 3 && <li className="px-2 text-base font-semibold">+{exercises.length - 3} more in the list below</li>}
+      </ul>
+      {w.trainer_notes && <p className="text-base">{w.trainer_notes}</p>}
+      <Respond key={w.id} id={w.id} onFill />
     </section>
   )
 }
@@ -196,23 +265,20 @@ export default function WorkoutsPage() {
   const time = minutes >= 60 ? `${Math.floor(minutes / 60)} hr ${String(minutes % 60).padStart(2, '0')} min` : `${minutes} min`
   const sent = rows.filter((w) => w.session_date >= monday && w.session_date <= sunday)
   const done = sent.filter((w) => w.workout_confirmations[0]?.response === 'CONFIRMED').length
-  const waiting = rows.filter((w) => !w.workout_confirmations[0]).length
+  const pending = rows.filter((w) => !w.workout_confirmations[0])
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Workouts</h1>
-      <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-        <StatTile label="Days in the gym" value={visits.isPending ? '–' : String(days.size)} loading={visits.isPending} note="Of 7 this week" className={TONE.success} />
-        <StatTile label="Workouts done" value={String(done)} loading={query.isPending} note={sent.length ? `Of ${sent.length} sent this week` : 'None sent this week'} className={TONE.yellow} />
-        <StatTile label="Time in the gym" value={time} loading={visits.isPending} note="This week" className={TONE.sand} />
-        <StatTile label="To confirm" value={String(waiting)} loading={query.isPending} note={waiting ? 'Waiting for you' : 'All caught up'} className={waiting ? TONE.coral : TONE.paper} />
-        <div className="col-span-2 lg:col-span-4 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start lg:gap-4">
-          <div className="mb-4 lg:mb-0"><WeekCard days={days} today={today} monday={monday} /></div>
-          <QueryList query={query} emptyTitle="No workouts yet" emptyHint="Workouts your trainer assigns show up here. Mark each one done when you finish.">
-            {(list) => <ListCard>{list.map((w) => <WorkoutRow key={w.id} w={w} />)}</ListCard>}
-          </QueryList>
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start">
+        <div className="flex flex-col gap-4">
+          {pending.length > 0 && <NextUp list={pending} />}
+          <WeekCard days={days} today={today} monday={monday} time={visits.isPending ? '–' : time} done={done} sent={sent.length} />
+          <ComingLater />
         </div>
+        <QueryList query={query} emptyTitle="No workouts yet" emptyHint="Workouts your trainer assigns show up here. Mark each one done when you finish.">
+          {(list) => <ListCard title="All workouts" pageSize={5}>{list.map((w) => <WorkoutRow key={w.id} w={w} />)}</ListCard>}
+        </QueryList>
       </div>
-      <ComingLater />
     </>
   )
 }

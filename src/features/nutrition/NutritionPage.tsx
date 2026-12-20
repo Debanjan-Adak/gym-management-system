@@ -132,11 +132,11 @@ function Finder({ meal, day, onDone }: { meal: Meal; day: string; onDone: () => 
                 {r.food ? (
                   <div className="flex items-center gap-2">
                     <select aria-label={`Food for ${r.asked}`} value={r.food.id} onChange={(e) => setRows((p) => p.map((x, j) => (j === i ? { ...x, food: [x.food!, ...x.alts].find((f) => f.id === e.target.value) ?? x.food } : x)))}
-                      className="h-11 min-w-0 flex-1 rounded-full border border-[var(--border-strong)] bg-background px-4 text-sm">
+                      className="h-11 min-w-0 flex-1 rounded-full border border-[var(--border-strong)] bg-background px-4 text-base">
                       {[r.food, ...r.alts].filter((f, k, a) => a.findIndex((y) => y.id === f.id) === k).map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
                     </select>
                     <input aria-label={`Grams of ${r.asked}`} inputMode="decimal" value={r.grams} onChange={(e) => setRows((p) => p.map((x, j) => (j === i ? { ...x, grams: e.target.value } : x)))}
-                      className="h-11 w-20 rounded-full border border-[var(--border-strong)] bg-background px-3 text-center text-sm tabular-nums" />
+                      className="h-11 w-20 rounded-full border border-[var(--border-strong)] bg-background px-3 text-center text-base tabular-nums" />
                     <span className="text-sm text-muted-foreground">g</span>
                     <button type="button" aria-label={`Remove ${r.asked}`} onClick={() => setRows((p) => p.filter((_, j) => j !== i))} className={btn('quiet', 'icon')}><Trash size={18} aria-hidden="true" /></button>
                   </div>

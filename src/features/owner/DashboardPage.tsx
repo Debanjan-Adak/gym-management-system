@@ -137,7 +137,7 @@ function RevenueTile() {
     <section className="relative [&>.tile]:h-full">
       <Link to="/owner/payments" aria-label={`Revenue ${PERIOD_NOTE[grain].toLowerCase()}: ${value}. Open payments`} className="absolute inset-0 rounded-[var(--radius-lg)]" />
       <StatTile
-        label="Net revenue" value={value} note={isPending ? '' : note} loading={isPending} className={TONE.lime}
+        label="Net revenue" value={value} note={isPending ? '' : note} loading={isPending} className={TONE.duskGreen}
         extra={data && data.length > 1 ? <MiniLine grain={grain} points={data.map((r) => ({ bucket: String(r.bucket), net: netOf(r) }))} /> : undefined}
         aside={
           <div className="relative z-20 flex items-center">
@@ -164,7 +164,7 @@ function ActiveMembersTile({ value, loading }: { value: number | null; loading?:
   const total = counts?.total
   return (
     <StatTile
-      to="/owner/members" label="Active members" value={value === null ? dash : String(value)} loading={loading} className={TONE.paper}
+      to="/owner/members" label="Active members" value={value === null ? dash : String(value)} loading={loading} className={TONE.duskLilac}
       aside={total === undefined ? undefined : <More>{total} in all</More>}
       extra={counts ? <Breakdown parts={[
         { label: 'Active', n: counts.active, tone: 'bg-current' },
@@ -180,7 +180,7 @@ function ActiveMembersTile({ value, loading }: { value: number | null; loading?:
 function EquipmentTile({ open, loading }: { open: number | null; loading?: boolean }) {
   const broken = open !== null && open > 0
   return (
-    <Link to="/owner/equipment" aria-busy={loading} className={`${TILE} ${TONE.yellow} ${loading ? TILE_LOADING : ''} relative`}>
+    <Link to="/owner/equipment" aria-busy={loading} className={`${TILE} ${TONE.duskCoral} ${loading ? TILE_LOADING : ''} relative`}>
       <p className={TILE_LABEL}>Equipment</p>
       {broken && (
         // A plain glyph in the tile's own ink, level with the label (no badge chip).
@@ -291,10 +291,10 @@ function QuickTools({ regs, loading }: { regs: number | null | undefined; loadin
   const r = regs ?? 0
   return (
     <section aria-label="Quick tools" className="tile-grid mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-      <QuickTile to="/owner/invitations?add=1" label="Add member" icon={UserPlus} note="Invite or sign up" tone={TONE.coral} />
-      <QuickTile to="/owner/registrations" label="Registrations" icon={ClipboardText} note={r ? `${r} to review` : 'Nothing waiting'} tone={r ? TONE.sand : undefined} loading={loading} />
-      <QuickTile to="/owner/attendance" label="Attendance" icon={Fingerprint} note="Visits and taps" tone={TONE.yellow} />
-      <QuickTile to="/owner/payments" label="Payments" icon={Wallet} note="Record and verify" tone={TONE.paper} />
+      <QuickTile to="/owner/invitations?add=1" label="Add member" icon={UserPlus} note="Invite or sign up" tone={TONE.duskCoral} />
+      <QuickTile to="/owner/registrations" label="Registrations" icon={ClipboardText} note={r ? `${r} to review` : 'Nothing waiting'} tone={r ? TONE.duskBrown : undefined} loading={loading} />
+      <QuickTile to="/owner/attendance" label="Attendance" icon={Fingerprint} note="Visits and taps" tone={TONE.duskOlive} />
+      <QuickTile to="/owner/payments" label="Payments" icon={Wallet} note="Record and verify" tone={TONE.duskMauve} />
     </section>
   )
 }
@@ -411,9 +411,9 @@ export default function OwnerDashboardPage() {
           <StatTile to="/owner/complaints" label="Open complaints" value={n(o?.openComplaints ?? null)} loading={overview.isPending} className={o?.openComplaints ? TONE.red : ''} />
 
           <TodayTile />
-          <StatTile to="/owner/attendance" label="Coming today" value={planned === undefined ? dash : String(planned)} loading={arrivals.isPending} className={TONE.success} />
+          <StatTile to="/owner/attendance" label="Coming today" value={planned === undefined ? dash : String(planned)} loading={arrivals.isPending} className={TONE.duskOlive} />
           {/* Half tiles pair up: Registrations sits beside Coming today now that Average visit moved to Members. */}
-          <StatTile to="/owner/registrations" label="Registrations to review" value={n(o?.pendingRegs ?? null)} loading={overview.isPending} className={TONE.blue} />
+          <StatTile to="/owner/registrations" label="Registrations to review" value={n(o?.pendingRegs ?? null)} loading={overview.isPending} className={TONE.duskBrown} />
           <EndingTile />
           <BirthdaysTile />
 

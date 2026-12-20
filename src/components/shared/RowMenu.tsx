@@ -54,7 +54,7 @@ export function RowMenu({ label, note, children }: { label: string; note?: strin
 
 export function MenuItem({ onClick, danger, disabled, children }: { onClick: () => void; danger?: boolean; disabled?: boolean; children: ReactNode }) {
   return (
-    <button type="button" role="menuitem" disabled={disabled} onClick={onClick} className={`flex h-12 w-full items-center rounded-[calc(var(--radius-lg)-0.25rem)] px-3 text-left text-sm font-medium hover:bg-foreground/10 disabled:opacity-50 ${danger ? 'text-[var(--danger)]' : ''}`}>
+    <button type="button" role="menuitem" disabled={disabled} onClick={onClick} className={`flex h-12 w-full items-center rounded-[calc(var(--radius-lg)-0.25rem)] px-3 text-left text-base font-medium hover:bg-foreground/10 disabled:opacity-50 ${danger ? 'text-[var(--danger)]' : ''}`}>
       {children}
     </button>
   )

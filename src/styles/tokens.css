@@ -60,12 +60,15 @@
   --group-equipment: var(--occ-mid-bg);
   --tile-blue: #9ec5ff; /* tiles: coming today, messages */
   --tile-lilac: #cdbdf7; /* tiles: birthdays */
-  /* Dusk tiles (Reports and Payments): the palette's hues, muted for a dark page, as in design/references/ui-references. White text, all above 4.5:1. */
-  --dusk-coral: #8f4429;
-  --dusk-lilac: #6c6396;
-  --dusk-olive: #7d7a2e;
-  --dusk-steel: #4f6783;
-  --dusk-green: #3f7260;
+  /* Dusk tiles (Payments, Dues, Reports, member cards): the eight tile colours of design/references/ui-references/download (4).png,
+     one palette everywhere. White text on each, all above 4.5:1. */
+  --dusk-coral: #8f4429; /* burnt orange / rust */
+  --dusk-lilac: #6c6396; /* periwinkle */
+  --dusk-mauve: #8a6578; /* mauve pink */
+  --dusk-olive: #78752b; /* olive */
+  --dusk-steel: #4f6783; /* steel blue */
+  --dusk-brown: #6a4a3c; /* brown */
+  --dusk-green: #3f7260; /* teal green */
   --dusk-fg: #ffffff;
   /* TILE PALETTE (soft fills, same in both themes except paper; text on every one is #0a0a0a and passes 4.5:1):
        paper  --tile-paper   neutral / people        sand   --tile-sand      warm, quiet
@@ -102,7 +105,7 @@
   /* Shape */
   --radius-sm: 4px;
   --radius-md: 16px; /* boxes inside a card; one step under the tiles */
-  --radius-lg: 20px; /* bento tiles */
+  --radius-lg: 24px; /* bento tiles */
   --radius-pill: 9999px;
 
   /* Layout */
@@ -166,7 +169,9 @@
   --accent-fg: #ffffff;
   --dusk-coral: #ee7f58;
   --dusk-lilac: #cdbdf7;
-  --dusk-olive: #bff03c;
+  --dusk-mauve: #e8b4c8;
+  --dusk-brown: #e0b9a0;
+  --dusk-olive: #d6e06a;
   --dusk-steel: #9ec5ff;
   --dusk-green: #8fdbe0;
   --dusk-fg: #0a0a0a;

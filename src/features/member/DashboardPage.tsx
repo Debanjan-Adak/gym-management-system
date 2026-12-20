@@ -24,29 +24,31 @@ export default function DashboardPage() {
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">{name ? `Hi ${name}` : 'Hi'}</h1>
-      {/* Phones: membership across the top, then the gym and arrival tiles side by side (numbers sized together so they match).
-          PC: all three on one row of four columns, streak and workouts half and half below, sessions underneath. */}
+      {/* Order follows what brings people back: where I stand (membership), my streak and my rank side by side, then what
+          is happening now (gym, arrivals), then the rest. Yoga only: no streak or ranking, "I'll be coming" only at the weekend. */}
       <div className="tile-grid grid grid-flow-dense grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
         <div className="col-span-2 empty:hidden lg:col-span-4">
           <InGymBanner />
         </div>
-        <div className="col-span-2 [&>*]:h-full">
+        <div className="col-span-2 [&>*]:h-full lg:col-span-4">
           <MembershipCard />
         </div>
-        <div className="[&>*]:h-full"><OccupancyCard /></div>
-        {(!yoga || isWeekendIST()) && <div className="[&>*]:h-full"><ArrivalVoteCard /></div>}
-        {/* Next line: calories beside the community widget (stacked on phones). */}
-        <div className="col-span-2 [&>*]:h-full lg:col-span-1 lg:col-start-1"><NutritionCard /></div>
-        <CommunityCard className="col-span-2 lg:col-span-3" />
-        {/* PC: streak and workouts share the second row half and half, so the row has no empty columns. */}
         {!yoga && (
           <>
             <div className="[&>*]:h-full lg:col-span-2"><StreakCard /></div>
-            <div className="[&>*]:h-full lg:col-span-2"><WorkoutsCard /></div>
+            <div className="[&>*]:h-full lg:col-span-2"><LeaderboardCard /></div>
+          </>
+        )}
+        <div className="col-span-1 [&>*]:h-full lg:col-span-2"><OccupancyCard /></div>
+        {(!yoga || isWeekendIST()) && <div className="[&>*]:h-full lg:col-span-2"><ArrivalVoteCard /></div>}
+        {!yoga && (
+          <>
+            <div className="col-span-2 [&>*]:h-full lg:col-span-4"><WorkoutsCard /></div>
             <UpcomingSessions />
           </>
         )}
-        <div className="col-span-2 [&>*]:h-full lg:col-span-4"><LeaderboardCard /></div>
+        <div className="col-span-2 [&>*]:h-full lg:col-span-1 lg:col-start-1"><NutritionCard /></div>
+        <CommunityCard className="col-span-2 lg:col-span-3" />
       </div>
     </>
   )

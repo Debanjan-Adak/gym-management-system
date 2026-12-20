@@ -162,7 +162,7 @@ export default function MembersPage() {
     <>
       <div className="relative mb-6 flex flex-wrap items-center gap-3 [&>:last-child]:-my-1">
         <h1 className="text-4xl font-black max-lg:mr-auto max-lg:max-w-[calc(100%-7rem)]">Members</h1>
-        <div className="grid w-full grid-cols-2 gap-3 max-lg:order-last lg:ml-auto lg:w-[24rem]">
+        <div className="grid w-full grid-cols-2 gap-3 max-lg:order-last lg:ml-auto lg:w-[32rem]">
           <Kpi label="Average visit" value={avg.data?.avg_minutes == null ? '–' : formatMinutes(Number(avg.data.avg_minutes))} loading={avg.isPending} />
           <Kpi label="Visits per day" value={String(avg.data?.visits_per_day ?? '–')} loading={avg.isPending} />
         </div>

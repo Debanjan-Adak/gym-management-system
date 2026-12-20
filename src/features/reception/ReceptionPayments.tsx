@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
+import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
+import { dialable } from '@/components/shared/ContactIcons'
 import { DateRangeInput } from '@/components/shared/DateInput'
 import { Dropdown } from '@/components/shared/Dropdown'
 import { FilterTabs } from '@/components/shared/FilterTabs'
@@ -25,6 +27,7 @@ const tone = (s: string) => (s === 'SUCCESS' ? 'good' : s === 'PENDING' ? 'warn'
 
 /** The front desk's payments: figures for the period, then every payment in a table you can filter, search and sort. */
 export function ReceptionPaymentsPage() {
+  const navigate = useNavigate()
   const [today] = useState(todayIst)
   const [period, setPeriod] = useState<Period>('week')
   const [custom, setCustom] = useState({ from: addDays(today, -89), to: today })
@@ -121,7 +124,7 @@ export function ReceptionPaymentsPage() {
           <div className={TABLE_FRAME}>
             <Table className="hidden lg:table">
               <TableHeader>
-                <TableRow className="hover:bg-transparent"><Th k="member">Member</Th><Th k="date">Date</Th><Th k="method">Method</Th><Th k="amount" right>Amount</Th><Th k="status">Status</Th></TableRow>
+                <TableRow className="hover:bg-transparent"><Th k="member">Member</Th><Th k="date">Date</Th><Th k="method">Method</Th><Th k="amount" right>Amount</Th><Th k="status">Status</Th><TableHead className="w-16"><span className="sr-only">Actions</span></TableHead></TableRow>
               </TableHeader>
               <TableBody>
                 {paged.rows.map((p) => (
@@ -131,6 +134,16 @@ export function ReceptionPaymentsPage() {
                     <TableCell>{METHOD[p.payment_method] ?? p.payment_method}</TableCell>
                     <TableCell className="text-right font-bold tabular-nums">{formatINR(Number(p.amount))}</TableCell>
                     <TableCell><RowTag tone={tone(p.status)}>{STATUS[p.status] ?? p.status}</RowTag></TableCell>
+                    <TableCell className="w-16 text-right">
+                      <RowMenu label={`Actions for ${p.name}'s payment`}>
+                        {(close) => (
+                          <>
+                            <MenuItem onClick={() => { close(); navigate(`/reception/members/${p.member_user_id}`) }}>Open member</MenuItem>
+                            <MenuItem disabled={!dialable(p.phone)} onClick={() => { close(); window.location.href = `tel:${dialable(p.phone)}` }}>Call</MenuItem>
+                          </>
+                        )}
+                      </RowMenu>
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

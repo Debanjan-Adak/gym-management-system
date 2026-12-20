@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
+import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { Sheet } from '@/components/shared/Sheet'
 import { ListSkeleton, TableSkeleton } from '@/components/shared/Skeleton'
 import { Amount, Pager, usePaged } from '@/components/shared/ListCard'
@@ -58,7 +59,7 @@ function Accounts({ range, tab, open }: { range: Range; tab: Tab; open: (t: Tab)
         <Kpi tone={TONE.duskCoral} label="Expenses" value={expenses} loading={isPending} open={tab === 'expenses'} onOpen={() => open('expenses')}>
           {data && <p className="text-sm font-semibold">{data.equipment + data.other === 0 ? 'None yet' : data.equipment >= data.other ? 'Mostly equipment' : 'Mostly other'}</p>}
         </Kpi>
-        <Kpi tone={TONE.duskSteel} label="Net" value={net} loading={isPending}>
+        <Kpi tone={TONE.duskOlive} label="Net" value={net} loading={isPending}>
           {data && <p className="text-sm font-semibold">{data.refunds > 0 ? `After ${formatINR(data.refunds)} refunds` : 'Revenue minus expenses'}</p>}
         </Kpi>
         <Kpi tone={TONE.duskLilac} label="Average payment" value={data && data.payments > 0 ? formatINR(Math.round(data.collected / data.payments)) : '–'} loading={isPending}>
@@ -79,6 +80,7 @@ function StatusDot({ s }: { s: string }) {
 /** The payments in the chosen period, like the Corbel orders queue: a status switch with counts, method chips and a
  *  search, then a table on PC (rows on phones). Tapping a payment opens its details. */
 function Payments({ range, label }: { range: Range; label: string }) {
+  const navigate = useNavigate()
   const query = usePaymentsInRange(range)
   const directory = useDirectory()
   const name = (id: string) => { const p = directory.data?.get(id); return p?.full_name ?? p?.email ?? 'Member' }
@@ -131,6 +133,7 @@ function Payments({ range, label }: { range: Range; label: string }) {
                 <TableHead>Method</TableHead>
                 <TableHead className="text-right">Amount</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead className="w-16"><span className="sr-only">Actions</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -141,6 +144,16 @@ function Payments({ range, label }: { range: Range; label: string }) {
                   <TableCell>{METHOD[p.payment_method] ?? p.payment_method}</TableCell>
                   <TableCell className="text-right font-semibold tabular-nums">{formatINR(p.amount)}</TableCell>
                   <TableCell><StatusDot s={p.status} /></TableCell>
+                  <TableCell className="w-16 text-right" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                    <RowMenu label={`Actions for ${name(p.member_user_id)}'s payment`}>
+                      {(close) => (
+                        <>
+                          <MenuItem onClick={() => { close(); setOpen(p) }}>Payment details</MenuItem>
+                          <MenuItem onClick={() => { close(); navigate(`/owner/members/${p.member_user_id}?tab=money`) }}>Open member's payments</MenuItem>
+                        </>
+                      )}
+                    </RowMenu>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>

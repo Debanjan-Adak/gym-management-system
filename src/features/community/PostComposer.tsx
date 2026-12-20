@@ -80,7 +80,7 @@ export function PostComposer({ staff, onDone }: { staff: boolean; onDone?: () =>
                 type="button"
                 aria-label="Remove photo"
                 onClick={() => setImage(null)}
-                className="absolute right-2 top-2 grid size-9 place-items-center rounded-full bg-background/90 text-foreground"
+                className="absolute right-2 top-2 grid size-11 place-items-center rounded-full bg-background/90 text-foreground"
               >
                 <X size={18} aria-hidden="true" />
               </button>

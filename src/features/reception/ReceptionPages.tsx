@@ -56,7 +56,7 @@ export function DeskPage() {
           <section aria-label="Quick tools" className="tile-grid mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
             <QuickTile to="/reception/invitations?add=1" label="Add member" icon={UserPlus} note="Invite or sign up" tone={TONE.lilac} />
             <QuickTile to="/reception/registrations" label="Registrations" icon={ClipboardText} note={desk.data.pendingRegs ? `${desk.data.pendingRegs} to review` : 'Nothing waiting'} tone={desk.data.pendingRegs ? TONE.sand : undefined} />
-            <QuickTile to="/reception/members" label="Members" icon={Users} note="Find and renew" tone={TONE.blue} />
+            <QuickTile to="/reception/members" label="Members" icon={Users} note="Find and renew" tone={TONE.duskLilac} />
             <QuickTile to="/reception/pay" label="Payments" icon={Wallet} note="Record a payment" tone={TONE.lime} />
           </section>
           {/* PC: who is inside and who is ending side by side. */}

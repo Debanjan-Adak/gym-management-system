@@ -10,6 +10,7 @@ import { Amount, Avatar, CompactRow, ListCard } from '@/components/shared/ListCa
 import { DataPagination, DataToolbar } from '@/components/shared/DataTable'
 import { BillStateTag, TABLE_FRAME } from '@/components/shared/StatusTag'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { AddAction } from '@/components/shared/ListToolbar'
 import { QueryList } from '@/components/shared/QueryState'
 import { Sheet } from '@/components/shared/Sheet'
@@ -46,22 +47,21 @@ const stateText = (b: BillWithLines) => (b.status === 'DUE' && Number(b.amount_p
 const dotOf = (b: BillWithLines) => (b.status === 'PAID' ? 'bg-[var(--success)]' : b.status === 'DUE' ? 'bg-[var(--warning,#f5b400)]' : 'bg-muted-foreground')
 
 const col = createColumnHelper<Row>()
-const round = 'grid size-11 shrink-0 place-items-center rounded-full bg-white text-black shadow-[0_0_0_1px_rgba(0,0,0,0.12)] transition-[transform,background-color] duration-[var(--dur-fast)] hover:bg-[#e7e7e7] active:scale-95 motion-reduce:active:scale-100'
 
-/** Download, WhatsApp and Send for one bill. WhatsApp and Send open the phone's share sheet where there is one. */
-function BillActions({ b }: { b: Row }) {
-  const stop = (fn: () => void) => (e: React.MouseEvent) => { e.stopPropagation(); fn() }
+/** Open, WhatsApp, Download and Send for one bill, behind the row's "..." button. WhatsApp and Send open the phone's share sheet where there is one. */
+function BillActions({ b, onOpen }: { b: Row; onOpen: () => void }) {
   return (
-    <span className="flex items-center justify-end gap-2">
-      <button type="button" title="Send on WhatsApp" aria-label={`Send bill ${b.invoice_number} on WhatsApp`} onClick={stop(() => (normalizeIndianPhone(b.phone) ? void sendBill(b) : toast({ tone: 'info', title: 'No phone number saved', body: `Add a number to ${b.name}'s details to send on WhatsApp.` })))} className={round}>
-        <WhatsappLogo size={24} weight="fill" color="#25D366" aria-hidden="true" />
-      </button>
-      <button type="button" title="Download PDF" aria-label={`Download bill ${b.invoice_number} as PDF`} onClick={stop(() => void downloadBill(b))} className={round}>
-        <DownloadSimple size={20} weight="bold" aria-hidden="true" />
-      </button>
-      <button type="button" title="Send by e-mail or another app" aria-label={`Send bill ${b.invoice_number} by e-mail or another app`} onClick={stop(() => void shareBill(b, b.email))} className={round}>
-        <PaperPlaneTilt size={20} weight="fill" aria-hidden="true" />
-      </button>
+    <span className="flex justify-end" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+      <RowMenu label={`Actions for bill ${b.invoice_number}`}>
+        {(close) => (
+          <>
+            <MenuItem onClick={() => { close(); onOpen() }}>Open bill</MenuItem>
+            <MenuItem onClick={() => { close(); if (normalizeIndianPhone(b.phone)) void sendBill(b); else toast({ tone: 'info', title: 'No phone number saved', body: `Add a number to ${b.name}'s details to send on WhatsApp.` }) }}>Send on WhatsApp</MenuItem>
+            <MenuItem onClick={() => { close(); void downloadBill(b) }}>Download PDF</MenuItem>
+            <MenuItem onClick={() => { close(); void shareBill(b, b.email) }}>Send by e-mail or another app</MenuItem>
+          </>
+        )}
+      </RowMenu>
     </span>
   )
 }
@@ -169,7 +169,7 @@ export default function BillsPage() {
     col.accessor('issued_on', { id: 'issued_on', header: ({ column }) => <SortHead label="Bill" sorted={column.getIsSorted()} onClick={column.getToggleSortingHandler()!} /> }),
     col.accessor('status', { id: 'status', enableSorting: false, header: () => 'State' }),
     col.accessor((b) => Number(b.total), { id: 'total', header: ({ column }) => <div className="flex justify-end"><SortHead label="Total" right sorted={column.getIsSorted()} onClick={column.getToggleSortingHandler()!} /></div> }),
-    col.display({ id: 'actions', header: () => <span className="block text-right">Send</span> }),
+    col.display({ id: 'actions', header: () => <span className="sr-only">Actions</span> }),
   ], [])
 
   const table = useReactTable({
@@ -219,7 +219,7 @@ export default function BillsPage() {
       case 'issued_on': return <span className="block"><span className="whitespace-nowrap font-mono text-sm">{b.invoice_number}</span><span className="block text-sm text-muted-foreground tabular-nums">{shortDate(b.issued_on)}</span></span>
       case 'status': return <BillStateTag status={b.status} label={stateText(b)} />
       case 'total': return <span className="block text-right"><Amount value={formatINR(Number(b.total))} /></span>
-      default: return <BillActions b={b} />
+      default: return <BillActions b={b} onOpen={() => openBill(b.id)} />
     }
   }
   const hide = (id: string) => (id === 'phone' ? 'max-xl:hidden' : '')
@@ -274,7 +274,7 @@ export default function BillsPage() {
                     {table.getRowModel().rows.map((r) => (
                       <TableRow key={r.id} onClick={() => openBill(r.original.id)} data-state={r.original.id === openId ? 'selected' : undefined} className="cursor-pointer">
                         {r.getVisibleCells().map((c, i) => (
-                          <TableCell key={c.id} className={`${c.column.id === 'total' ? 'w-28' : ''} ${hide(c.column.id)}`}>
+                          <TableCell key={c.id} className={`${c.column.id === 'total' ? 'w-28' : ''} ${c.column.id === 'actions' ? 'w-16' : ''} ${hide(c.column.id)}`}>
                             {i === 0 ? (
                               <button type="button" aria-label={`Open bill ${r.original.invoice_number} for ${r.original.name}`} className="block w-full min-w-0 text-left">{cell(r.original, c.column.id)}</button>
                             ) : cell(r.original, c.column.id)}
@@ -300,7 +300,7 @@ export default function BillsPage() {
                     title={<button type="button" onClick={() => openBill(b.id)} className="text-left">{b.name}</button>}
                     meta={`${b.invoice_number} · ${shortDate(b.issued_on)} · ${stateText(b)}`}
                     value={<Amount value={formatINR(Number(b.total))} />}
-                    below={<BillActions b={b} />}
+                    action={<BillActions b={b} onOpen={() => openBill(b.id)} />}
                   />
                 ))}
               </ListCard>

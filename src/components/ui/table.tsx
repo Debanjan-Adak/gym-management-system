@@ -61,7 +61,7 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      "h-12 px-4 text-left align-middle text-sm font-semibold text-muted-foreground [&:has([role=checkbox])]:w-px [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-0.5",
+      "h-12 border-0 px-4 text-left align-middle text-sm font-medium text-muted-foreground [&:has([role=checkbox])]:w-px [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-0.5",
       className,
     )}
     {...props}
@@ -76,7 +76,7 @@ const TableCell = React.forwardRef<
   <td
     ref={ref}
     className={cn(
-      "bg-foreground/[0.05] px-4 py-3 align-middle first:rounded-l-2xl last:rounded-r-2xl group-hover/row:bg-foreground/[0.09] group-hover/row:transition-colors [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-0.5",
+      "h-14 bg-foreground/[0.05] px-4 py-4 align-middle tabular-nums first:rounded-l-[12px] last:rounded-r-[12px] group-hover/row:bg-foreground/[0.09] group-hover/row:transition-colors [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-0.5",
       className,
     )}
     {...props}
