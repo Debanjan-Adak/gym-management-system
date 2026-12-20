@@ -89,6 +89,7 @@
   --status-bad: #dc2626; /* Void, Overdue, Expired, Failed */
   --status-info: #2748b8; /* Frozen, Scheduled */
   --status-neutral: #4b5563; /* anything else */
+  --status-soon: #c2410c; /* orange: membership ends within a week; white text 5.2:1 */
   --status-fg: #ffffff;
   --group-messages: #9ec5ff; /* light blue: the one group colour not already a level fill */
   --group-gym: var(--occ-high-bg);

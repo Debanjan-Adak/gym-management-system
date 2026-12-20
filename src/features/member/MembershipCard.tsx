@@ -8,6 +8,9 @@ import { daysBetween, shortDate, todayIST } from './dates'
 import { pickCurrent, useMySubscriptions } from './api'
 import { btn } from '@/components/shared/styles'
 
+/** Days left at or under which a running membership shows orange. */
+const EXPIRING_DAYS = 7
+
 const STATUS_TEXT: Record<string, string> = {
   ACTIVE: 'Active',
   FROZEN: 'Frozen',
@@ -33,7 +36,7 @@ export function MembershipCard() {
   const sub = pickCurrent(data)
   if (!sub) {
     return (
-      <section className="tile-hero rounded-[var(--radius-lg)] bg-tile-sand p-4 text-tile-sand-fg lg:p-6">
+      <section className="tile-hero rounded-[var(--radius-lg)] bg-[var(--status-neutral)] p-4 text-[var(--status-fg)] lg:p-6">
         <h2 className="text-2xl font-black">No membership yet</h2>
         <p className="mt-2 text-sm">Ask at the front desk to start one</p>
       </section>
@@ -43,6 +46,12 @@ export function MembershipCard() {
   const today = todayIST()
   const daysLeft = daysBetween(today, sub.end_date) + 1 // end date is inclusive
   const counting = sub.status === 'ACTIVE' && daysLeft > 0
+  // Green while valid, orange in the last week, red once ended; other states take their status colour. White text on all.
+  const tone =
+    sub.status === 'EXPIRED' || sub.status === 'CANCELLED' || (sub.status === 'ACTIVE' && daysLeft <= 0) ? 'bad'
+    : sub.status === 'ACTIVE' ? (daysLeft <= EXPIRING_DAYS ? 'soon' : 'good')
+    : sub.status === 'PENDING_PAYMENT' ? 'soon'
+    : 'info'
   const headline =
     sub.status === 'ACTIVE' ? (daysLeft > 0 ? `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left` : 'Ended')
     : sub.status === 'FROZEN' ? 'Frozen'
@@ -62,7 +71,7 @@ export function MembershipCard() {
     : sub.plan_kind === 'YOGA' ? ' · Sat and Sun' : ''
 
   return (
-    <section className="tile flex flex-col rounded-[var(--radius-lg)] bg-tile-paper p-4 text-tile-paper-fg lg:p-4">
+    <section className={`tile flex flex-col rounded-[var(--radius-lg)] p-4 text-[var(--status-fg)] lg:p-4 ${tone === 'good' ? 'bg-[var(--status-good)]' : tone === 'soon' ? 'bg-[var(--status-soon)]' : tone === 'bad' ? 'bg-[var(--status-bad)]' : 'bg-[var(--status-info)]'}`}>
       <div className="flex h-6 items-center justify-between gap-3">
         <p className={`${TILE_LABEL} gap-2 opacity-90`}><PlanKindIcon kind={sub.plan_kind} size={16} />{sub.plan_name_snapshot}</p>
         <Link to="/member/card" className="-my-2 -mr-2 inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full px-3 text-sm font-semibold hover:bg-current/10">
