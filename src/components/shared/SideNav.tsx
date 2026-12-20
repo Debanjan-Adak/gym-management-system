@@ -9,7 +9,7 @@ export type NavItem = { to: string; label: string; Icon: Icon; badge?: boolean; 
 export const inPlace = (pathname: string, to: string, also: string[] = []) =>
   [to, ...also].some((p) => pathname === p || pathname.startsWith(`${p}/`))
 
-// The PC navigation: a floating pane down the left edge, always the same width, icon and name on every row. The page
+// The PC navigation: a pane down the left edge, always the same width, icon and name on every row. The page
 // keeps a fixed gutter beside it and uses all the width that is left. The selected page's pill slides between rows.
 // Phones never see it: it is hidden below the lg breakpoint and the bottom tab bar is used instead.
 
@@ -68,7 +68,7 @@ export function SideNav({
     <nav
       ref={ref}
       aria-label="Main"
-      className="group fixed inset-y-3 left-3 z-40 hidden w-[232px] flex-col rounded-[28px] bg-[var(--surface)] px-3 pb-4 pt-6 shadow-[0_0_0_1px_var(--border)] lg:flex"
+      className="group fixed inset-y-0 left-0 z-40 hidden w-[232px] flex-col border-r bg-background px-3 pb-4 pt-6 lg:flex"
     >
       {/* The gym's logo and name, always shown. */}
       <div className="mb-6 flex h-12 items-center gap-3 px-3" aria-label={brand} role="img">
@@ -92,7 +92,7 @@ export function SideNav({
           <div
             role="menu"
             aria-label="More"
-            className={`absolute bottom-full left-0 mb-2 max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain rounded-2xl border bg-card p-2 shadow-[0_8px_32px_rgb(0_0_0/0.45)] ${columns ? 'grid w-[460px] grid-cols-2 gap-x-1' : 'w-[264px]'}`}
+            className={`absolute bottom-full left-0 mb-2 max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-2)] p-2 opacity-100 shadow-[0_8px_32px_rgb(0_0_0/0.6)] ${columns ? 'grid w-[460px] grid-cols-2 gap-x-1' : 'w-[264px]'}`}
           >
             {more.map(({ to, label: text, Icon, tone }, n) => (
               <Fragment key={to}>

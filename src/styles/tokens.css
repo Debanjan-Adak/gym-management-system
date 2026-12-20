@@ -120,7 +120,7 @@
   --tile-h: 10.5rem; /* every dashboard tile is at least this tall, so a row of tiles always matches */
   --tile-h-wide: 14rem;
   --tap: 48px; /* minimum touch target */
-  --rail-room: 256px; /* PC: the left pane (232px wide, 12px off the edge) plus a gap; the page uses everything right of it */
+  --rail-room: 232px; /* PC: the left pane is 232px wide; the page uses everything right of it */
 
   /* Loading placeholders: the band of light that sweeps across them */
   --skeleton-glint: rgb(255 255 255 / 0.06);
