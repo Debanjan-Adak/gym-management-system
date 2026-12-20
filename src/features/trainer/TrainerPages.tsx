@@ -197,7 +197,7 @@ export function NewWorkout() {
   const valid = !!client && title.trim().length >= 2 && filled.length > 0
   const set = (i: number, k: keyof Exercise, v: string) => setExercises((xs) => xs.map((x, j) => (j === i ? { ...x, [k]: v } : x)))
   const save = (submit: boolean) =>
-    client && create.mutate({ linkId: client.link_id, memberId: client.member_user_id, title: title.trim(), date, notes: notes.trim(), exercises: filled, submit }, { onSuccess: () => navigate('/trainer/workouts') })
+    client && create.mutate({ linkId: client.link_id, memberId: client.member_user_id, title: title.trim(), date, notes: notes.trim(), exercises: filled, submit }, { onSuccess: () => navigate('/trainer/workouts', { replace: true }) })
 
   return (
     <>

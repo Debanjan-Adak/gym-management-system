@@ -1,0 +1,67 @@
+import { useEffect } from 'react'
+import { useLocation } from 'react-router'
+import type { Tab } from './BottomTabs'
+import { inPlace } from './SideNav'
+
+/**
+ * BACK RULE. Back goes to the page right before this one, inside the group (bottom tab) the person is in:
+ *  1. Each tab keeps its own trail of the pages visited in it (sessionStorage, so a reload keeps it).
+ *     Opening a tab's own page resets that trail; arriving from a page of another tab starts a fresh trail,
+ *     so the trail never holds pages from an earlier, unrelated visit.
+ *  2. Back goes to the previous entry of that trail.
+ *  3. With no previous entry (opened from a link, or after a reload on a new tab): one level up the URL,
+ *     or the tab's own page when the page is only one level deep.
+ *  4. Back never leaves the app, and tab pages themselves have no Back.
+ * Pages that finish a form (save, delete, create) navigate with { replace: true } so Back never returns to the finished form.
+ * The Back button and the swipe gesture both use backTarget(), so they always agree.
+ */
+
+const KEY = 'markr.navTrail'
+const MAX = 30
+type Store = { last: string | null; trails: Record<string, string[]> }
+
+let tabs: Tab[] = []
+export const registerTabs = (t: Tab[]) => { tabs = t }
+
+const read = (): Store => {
+  try { return JSON.parse(sessionStorage.getItem(KEY) ?? '') as Store } catch { return { last: null, trails: {} } }
+}
+const write = (s: Store) => { try { sessionStorage.setItem(KEY, JSON.stringify(s)) } catch { /* private mode: trail lives only until reload */ } }
+
+/** The tab a page belongs to: the tab whose place holds it, else the last tab (More). */
+const tabOf = (pathname: string): Tab | undefined =>
+  tabs.find((t) => inPlace(pathname, t.to, t.also)) ?? tabs[tabs.length - 1]
+
+const isTabRoot = (pathname: string) => tabs.some((t) => t.to === pathname)
+
+function record(pathname: string) {
+  const tab = tabOf(pathname)
+  if (!tab) return
+  const s = read()
+  const prevTab = s.last ? tabOf(s.last) : undefined
+  let trail = s.trails[tab.to] ?? []
+  if (isTabRoot(pathname) || !prevTab || prevTab.to !== tab.to) trail = [pathname]
+  else {
+    const at = trail.lastIndexOf(pathname)
+    trail = at >= 0 ? trail.slice(0, at + 1) : [...trail, pathname].slice(-MAX)
+  }
+  write({ last: pathname, trails: { ...s.trails, [tab.to]: trail } })
+}
+
+/** Where Back goes from this page, or null when there is no Back (tab pages). */
+export function backTarget(pathname: string): string | null {
+  const tab = tabOf(pathname)
+  if (!tab || isTabRoot(pathname)) return null
+  const trail = read().trails[tab.to] ?? []
+  const at = trail.lastIndexOf(pathname)
+  if (at > 0) return trail[at - 1]
+  const parts = pathname.split('/').filter(Boolean)
+  return parts.length > 2 ? `/${parts.slice(0, -1).join('/')}` : tab.to
+}
+
+/** Records every page the person visits into its tab's trail. Mounted once per role layout (by BackButton). */
+export function useNavTrail(t: Tab[]) {
+  registerTabs(t)
+  const { pathname } = useLocation()
+  useEffect(() => { record(pathname) }, [pathname])
+}

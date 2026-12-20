@@ -2,6 +2,7 @@ import { ArrowsClockwise } from '@phosphor-icons/react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
+import { backTarget } from './navTrail'
 
 // Product rule: swipe LEFT goes back, pull DOWN refreshes. (Opposite of the iOS edge-swipe convention;
 // flip BACK_DIRECTION if that ever changes.)
@@ -78,8 +79,9 @@ export function GestureShell({ children }: { children: ReactNode }) {
       // Swipe back
       const horizontal = Math.abs(dx) >= SWIPE_MIN_PX && Math.abs(dx) > Math.abs(dy) * 1.5 && Date.now() - s.t <= SWIPE_MAX_MS
       const rightDirection = BACK_DIRECTION === 'left' ? dx < 0 : dx > 0
-      const canGoBack = (window.history.state?.idx ?? 0) > 0 // never leave the app
-      if (horizontal && rightDirection && s.safe && canGoBack) navigate(-1)
+      // Same target as the Back button (see navTrail.ts); null on tab pages, so the swipe never leaves the app.
+      const target = backTarget(window.location.pathname)
+      if (horizontal && rightDirection && s.safe && target) navigate(target)
     }
 
     document.addEventListener('touchstart', onStart, { passive: true })

@@ -71,7 +71,7 @@ export function MemberAdminPanel({ a }: { a: Admin }) {
                   <button
                     type="button"
                     disabled={archive.isPending}
-                    onClick={() => archive.mutate({ id: member.user_id, reason }, { onSuccess: () => navigate('/owner/members') })}
+                    onClick={() => archive.mutate({ id: member.user_id, reason }, { onSuccess: () => navigate('/owner/members', { replace: true }) })}
                     className="h-12 rounded-full bg-[var(--danger)] px-4 text-sm font-semibold text-black disabled:opacity-50"
                   >
                     {archive.isPending ? <><Spinner />Deleting…</> : 'Delete member'}
