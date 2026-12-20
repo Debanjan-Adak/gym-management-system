@@ -225,11 +225,7 @@ const DUSK_TONE = [
   'bg-[var(--ref-lilac)] text-[var(--occ-fg)]',
   'bg-[var(--ref-pink)] text-[var(--occ-fg)]',
 ]
-const STRIP_TONE = [
-  'bg-[var(--occ-low-bg)] text-[var(--occ-fg)]',
-  'bg-accent text-accent-foreground',
-  'bg-tile-paper text-tile-paper-fg',
-]
+const STRIP_TONE = DUSK_TONE
 
 export function StatStrip({ items: raw, loading = false, uniform = false, dusk = false }: { dusk?: boolean; items: { label: string; value: ReactNode; loading?: boolean; trend?: number | null }[]; loading?: boolean; uniform?: boolean }) {
   // Summaries round durations to whole hours ("2 hr 43 min" -> "3 hr"), so they fit at full size next to counts.

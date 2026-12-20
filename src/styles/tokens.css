@@ -23,7 +23,7 @@
   --accent-fg: #000000;
 
   /* Light "paper" tile and warm tile: used sparingly for bento contrast */
-  /* Report/Payments tile set, matched by eye to design/references/ui-references/1b790938524f0b8ec571875a881ec0cb.jpg; order: orange, lilac, pink, yellow, blue, brown. Ink text on all (>= 9:1). */
+  /* THE tile palette: every tile colour in the app comes from these six (the --tile-* and --dusk-* names below are aliases). Matched by eye to matched by eye to design/references/ui-references/1b790938524f0b8ec571875a881ec0cb.jpg; order: orange, lilac, pink, yellow, blue, brown. Ink text on all (>= 9:1). */
   --ref-orange: #f57c47;
   --ref-lilac: #c9bdf7;
   --ref-pink: #f3c6df;
@@ -32,11 +32,11 @@
   --ref-brown: #b9806a;
   --tile-paper: #ecece6;
   --tile-paper-fg: #0a0a0a;
-  --tile-sand: #ffd9a8;
+  --tile-sand: var(--ref-pink);
   --tile-sand-fg: #0a0a0a;
-  --tile-lime: #bff03c; /* the reference's lime, softened; text on it is --tile-lime-fg (14:1) */
+  --tile-lime: var(--ref-yellow); /* the reference's lime, softened; text on it is --tile-lime-fg (14:1) */
   --tile-lime-fg: #0a0a0a;
-  --tile-cyan: #8fdbe0; /* money tiles (net revenue); ink text 13:1 */
+  --tile-cyan: var(--ref-blue); /* money tiles (net revenue); ink text 13:1 */
 
   /* Status */
   --success: #8bd5a6;
@@ -57,7 +57,7 @@
   --occ-mid-bg: #ffd166;
   --occ-high-bg: #ff8a3d;
   --nav-active: #ee7f58; /* the selected tab's icon */
-  --tile-coral: #ee7f58; /* the softer orange for tiles outside the owner dashboard, sampled from design/references/ui-references/3bff38a5c8b68d71307b91aec9d37447.jpg; buttons keep --accent */
+  --tile-coral: var(--ref-orange); /* the softer orange for tiles outside the owner dashboard, sampled from design/references/ui-references/3bff38a5c8b68d71307b91aec9d37447.jpg; buttons keep --accent */
   --occ-full-bg: #ff3b5c;
   --occ-fg: #0a0a0a;
   /* More menu group colours (icon chips, black icon on top), same in both themes. Each matches the tile colour of the
@@ -65,18 +65,18 @@
   --group-people: #ecece6;
   --group-money: var(--occ-low-bg);
   --group-equipment: var(--occ-mid-bg);
-  --tile-blue: #9ec5ff; /* tiles: coming today, messages */
-  --tile-lilac: #cdbdf7; /* tiles: birthdays */
+  --tile-blue: var(--ref-blue); /* tiles: coming today, messages */
+  --tile-lilac: var(--ref-lilac); /* tiles: birthdays */
   /* Dusk tiles (Payments, Dues, Reports, member cards): the eight tile colours of design/references/ui-references/download (4).png,
      one palette everywhere. White text on each, all above 4.5:1. */
-  --dusk-coral: #8f4429; /* burnt orange / rust */
-  --dusk-lilac: #6c6396; /* periwinkle */
-  --dusk-mauve: #8a6578; /* mauve pink */
-  --dusk-olive: #78752b; /* olive */
-  --dusk-steel: #4f6783; /* steel blue */
-  --dusk-brown: #6a4a3c; /* brown */
-  --dusk-green: #3f7260; /* teal green */
-  --dusk-fg: #ffffff;
+  --dusk-coral: var(--ref-orange); /* burnt orange / rust */
+  --dusk-lilac: var(--ref-lilac); /* periwinkle */
+  --dusk-mauve: var(--ref-pink); /* mauve pink */
+  --dusk-olive: var(--ref-yellow); /* olive */
+  --dusk-steel: var(--ref-blue); /* steel blue */
+  --dusk-brown: var(--ref-brown); /* brown */
+  --dusk-green: var(--ref-blue); /* teal green */
+  --dusk-fg: #0a0a0a;
   /* TILE PALETTE (soft fills, same in both themes except paper; text on every one is #0a0a0a and passes 4.5:1):
        paper  --tile-paper   neutral / people        sand   --tile-sand      warm, quiet
        coral  --occ-high-bg  gym, high occupancy     yellow --occ-mid-bg     equipment, waiting
@@ -174,13 +174,13 @@
   --text-faint: #5c5c5c;
   --accent: #d9381c;
   --accent-fg: #ffffff;
-  --dusk-coral: #ee7f58;
-  --dusk-lilac: #cdbdf7;
-  --dusk-mauve: #e8b4c8;
-  --dusk-brown: #e0b9a0;
-  --dusk-olive: #d6e06a;
-  --dusk-steel: #9ec5ff;
-  --dusk-green: #8fdbe0;
+  --dusk-coral: var(--ref-orange);
+  --dusk-lilac: var(--ref-lilac);
+  --dusk-mauve: var(--ref-pink);
+  --dusk-brown: var(--ref-brown);
+  --dusk-olive: var(--ref-yellow);
+  --dusk-steel: var(--ref-blue);
+  --dusk-green: var(--ref-blue);
   --dusk-fg: #0a0a0a;
   --tile-paper: #0a0a0a;
   --tile-paper-fg: #ffffff;
