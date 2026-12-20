@@ -9,6 +9,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
+const DAILY_LIMIT = 100;
 const MODEL = "@cf/ibm-granite/granite-4.0-h-micro";
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -47,6 +48,13 @@ Deno.serve(async (req) => {
     const token = Deno.env.get("CF_AI_TOKEN");
     if (!account || !token) {
       return json({ success: true, source: "search", note: "Smart suggestions are not available right now. Showing matches from the exercise list.", items: found });
+    }
+
+    // Daily cap per member on the paid model call. Over it, the plain list search above still answers.
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const { data: allowed } = await admin.rpc("take_ai_quota", { p_user: user.id, p_feature: "WORKOUT_PLAN", p_limit: DAILY_LIMIT });
+    if (allowed !== true) {
+      return json({ success: true, source: "search", note: "Smart suggestions are used up for today. Showing matches from the exercise list.", items: found });
     }
 
     let items = found;

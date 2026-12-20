@@ -9,6 +9,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
+const DAILY_LIMIT = 40;
 const MODEL = "@cf/ibm-granite/granite-4.0-h-micro";
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -43,6 +44,11 @@ Deno.serve(async (req) => {
     const account = Deno.env.get("CF_ACCOUNT_ID");
     const token = Deno.env.get("CF_AI_TOKEN");
     if (!account || !token) return json({ success: false, error: "Food finder is not set up" }, 503);
+
+    // Daily cap per member: each call is a paid model request. The count and the slot are taken in one locked step.
+    const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const { data: allowed } = await admin.rpc("take_ai_quota", { p_user: user.id, p_feature: "NUTRITION_REPORT", p_limit: DAILY_LIMIT });
+    if (allowed !== true) return json({ success: false, error: "Daily limit reached. Add your foods by search instead, or try again tomorrow." }, 429);
 
     const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/ai/run/${MODEL}`, {
       method: "POST",
