@@ -41,11 +41,11 @@ const PODIUM = [
   { place: 3, tone: 'bg-[var(--tile-sand)]! text-[var(--occ-fg)]', height: 'h-28' },
 ]
 
-/** Phones: the top three on a podium (2nd, 1st, 3rd), each with its streak as the big number and a small label. */
+/** The top three on a podium (2nd, 1st, 3rd), each with its streak as the big number and a small label. */
 function Podium({ rows }: { rows: LeaderRow[] }) {
   const order = [PODIUM[1], PODIUM[0], PODIUM[2]]
   return (
-    <ol aria-label="Top three" className="mb-4 grid grid-cols-3 items-end gap-2">
+    <ol aria-label="Top three" className="mb-6 grid grid-cols-3 items-end gap-2">
       {order.map(({ place, tone, height }) => {
         const r = rows.find((x) => x.rank === place)
         if (!r) return <li key={place} />
@@ -67,7 +67,7 @@ function Podium({ rows }: { rows: LeaderRow[] }) {
 /** PC: one plain table. */
 function BoardTable({ rows }: { rows: LeaderRow[] }) {
   return (
-    <div className="hidden overflow-hidden rounded-[var(--radius-lg)] border bg-card lg:block">
+    <div className="hidden overflow-hidden rounded-[var(--radius-lg)] border lg:block">
       <table className="w-full text-left">
         <caption className="sr-only">Day streak leaderboard</caption>
         <thead className="border-b text-sm text-muted-foreground">
@@ -93,18 +93,22 @@ function BoardTable({ rows }: { rows: LeaderRow[] }) {
 
 export default function LeaderboardPage() {
   const query = useLeaderboard(20)
+  const today = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
   return (
     <>
-      <h1 className="mb-4 text-4xl font-black">Leaderboard</h1>
       <QueryList query={query} emptyTitle="No streaks yet" emptyHint="Members on gym or gym and yoga plans who came in today or yesterday are ranked by days in a row. Yoga-only plans are not ranked.">
         {(rows) => (
-          <>
+          <section aria-labelledby="board-title" className="rounded-[var(--radius-lg)] border bg-card p-4 lg:p-6">
+            <div className="mb-6">
+              <h1 id="board-title" className="text-4xl font-black">Leaderboard</h1>
+              <p className="mt-1 text-sm text-muted-foreground">Days in a row, as of {today}</p>
+            </div>
+            <Podium rows={rows} />
             <div className="lg:hidden">
-              <Podium rows={rows} />
-              {rows.some((r) => r.rank > 3) && <ListCard>{rows.filter((r) => r.rank > 3).map((r) => <Row key={`${r.rank}-${r.display_name}-${r.is_me}`} r={r} />)}</ListCard>}
+              <ListCard>{rows.map((r) => <Row key={`${r.rank}-${r.display_name}-${r.is_me}`} r={r} />)}</ListCard>
             </div>
             <BoardTable rows={rows} />
-          </>
+          </section>
         )}
       </QueryList>
     </>
