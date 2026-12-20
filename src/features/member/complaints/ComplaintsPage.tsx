@@ -1,12 +1,12 @@
-import { ChatCircleText } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { AddAction } from '@/components/shared/ListToolbar'
 import { OpensHere } from '@/components/shared/OpensHere'
 import NewComplaintPage from './NewComplaintPage'
-import { Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
+import { CompactRow, ListCard, StatStrip } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { shortDate } from '../dates'
-import { CATEGORY_LABEL, STATUS_LABEL, useMyComplaints } from './api'
+import { useMyComplaints } from './api'
+import { isOpen, openFirst, StatusCircle, StatusTag } from './ui'
 
 export default function ComplaintsPage() {
   const query = useMyComplaints()
@@ -20,20 +20,26 @@ export default function ComplaintsPage() {
       {adding && <OpensHere title="New complaint" onClose={() => setAdding(false)}><NewComplaintPage /></OpensHere>}
 
       <QueryList query={query} emptyTitle="No complaints yet">
-        {(rows) => (
-          <ListCard>
-            {rows.map((c) => (
-              <CompactRow
-                key={c.id}
-                to={c.id}
-                avatar={<Avatar><ChatCircleText size={22} /></Avatar>}
-                title={c.title}
-                tag={<RowTag tone={c.status === 'RESOLVED' ? 'good' : c.status === 'REJECTED' ? 'warn' : 'neutral'}>{STATUS_LABEL[c.status]}</RowTag>}
-                meta={`${CATEGORY_LABEL[c.category]} · ${shortDate(c.created_at)}`}
-              />
-            ))}
-          </ListCard>
-        )}
+        {(rows) => {
+          const open = rows.filter((c) => isOpen(c.status)).length
+          return (
+            <>
+              <StatStrip items={[{ label: 'Open', value: String(open) }, { label: 'Closed', value: String(rows.length - open) }]} />
+              <ListCard>
+                {openFirst(rows).map((c) => (
+                  <CompactRow
+                    key={c.id}
+                    to={c.id}
+                    avatar={<StatusCircle status={c.status} />}
+                    title={c.title}
+                    tag={<StatusTag status={c.status} />}
+                    value={<span className="text-sm font-medium text-[var(--text-muted)]">{shortDate(c.created_at)}</span>}
+                  />
+                ))}
+              </ListCard>
+            </>
+          )
+        }}
       </QueryList>
     </>
   )
