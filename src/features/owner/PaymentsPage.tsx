@@ -71,7 +71,7 @@ function Accounts({ range, tab, open }: { range: Range; tab: Tab; open: (t: Tab)
           chart={col ? trend(<Spark values={col} />) : undefined}
         />
         <StatTile
-          className={TONE.accent}
+          className={TONE.coral}
           label="Expenses"
           value={expenses}
           fit={fit}

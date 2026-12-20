@@ -137,7 +137,7 @@ function RevenueTile() {
     <section className="relative [&>.tile]:h-full">
       <Link to="/owner/payments" aria-label={`Revenue ${PERIOD_NOTE[grain].toLowerCase()}: ${value}. Open payments`} className="absolute inset-0 rounded-[var(--radius-lg)]" />
       <StatTile
-        label="Net revenue" value={value} note={isPending ? '' : note} loading={isPending} className={TONE.accent}
+        label="Net revenue" value={value} note={isPending ? '' : note} loading={isPending} className={TONE.coral}
         extra={data && data.length > 1 ? <MiniLine grain={grain} points={data.map((r) => ({ bucket: String(r.bucket), net: netOf(r) }))} /> : undefined}
         aside={
           <div className="relative z-20 flex items-center">
@@ -291,7 +291,7 @@ function QuickTools({ regs, loading }: { regs: number | null | undefined; loadin
   const r = regs ?? 0
   return (
     <section aria-label="Quick tools" className="tile-grid mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-      <QuickTile to="/owner/invitations?add=1" label="Add member" icon={UserPlus} note="Invite or sign up" tone={TONE.accent} />
+      <QuickTile to="/owner/invitations?add=1" label="Add member" icon={UserPlus} note="Invite or sign up" tone={TONE.coral} />
       <QuickTile to="/owner/registrations" label="Registrations" icon={ClipboardText} note={r ? `${r} to review` : 'Nothing waiting'} tone={r ? TONE.sand : undefined} loading={loading} />
       <QuickTile to="/owner/attendance" label="Attendance" icon={Fingerprint} note="Visits and taps" tone={TONE.success} />
       <QuickTile to="/owner/payments" label="Payments" icon={Wallet} note="Record and verify" tone={TONE.paper} />
@@ -413,7 +413,7 @@ export default function OwnerDashboardPage() {
           <TodayTile />
           <StatTile to="/owner/attendance" label="Coming today" value={planned === undefined ? dash : String(planned)} loading={arrivals.isPending} className={TONE.success} />
           {/* Half tiles pair up: Registrations sits beside Coming today now that Average visit moved to Members. */}
-          <StatTile to="/owner/registrations" label="Registrations to review" value={n(o?.pendingRegs ?? null)} loading={overview.isPending} className={TONE.accent} />
+          <StatTile to="/owner/registrations" label="Registrations to review" value={n(o?.pendingRegs ?? null)} loading={overview.isPending} className={TONE.coral} />
           <EndingTile />
           <BirthdaysTile />
 
