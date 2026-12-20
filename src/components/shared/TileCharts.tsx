@@ -3,7 +3,7 @@
 // in once when they appear (no counting numbers); reduced motion shows them finished.
 
 /** A small trend line in the tile's text colour (currentColor): a smooth curve through the points (Catmull-Rom), a flat
- *  tint under it, and the latest point as a dot with a soft halo. Flat fills only, no gradient (design/test/DESIGN.md).
+ *  tint under it, and the latest point as a dot with a soft halo. Flat fills only, no gradient (md/design/test/DESIGN.md).
  *  The line traces in, then the fill and the dot fade in. */
 export function Spark({ values, className = 'h-10 w-[84px]' }: { values: number[]; className?: string }) {
   if (values.length < 2) return null
