@@ -110,7 +110,7 @@
   --visit: #ff7a1a; /* a day in the gym on the activity calendar, and the streak fire */
   /* Day streak tile, light to deep orange as the streak grows (1-2, 3-6, 7+ days); text is --occ-fg */
   --streak-1: #ffd9a8;
-  --streak-2: #f6b48f;
+  --streak-2: #ffa95e;
   --streak-3: #ee7f58;
 }
 
