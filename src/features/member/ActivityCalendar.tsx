@@ -126,8 +126,8 @@ export function ActivityCalendar() {
         <>
           <div className="mb-6">
             <div className="flex items-center gap-4">
-              <p className="dot-num text-[8rem] leading-none" style={{ marginBlock: 0 }}>{current}</p>
-              <Fire size={96} weight="fill" className={`shrink-0 ${current > 0 ? 'flame-flicker text-[var(--visit)]' : 'text-muted-foreground'}`} aria-hidden="true" />
+              <p className={`dot-num leading-none ${String(current).length > 2 ? 'text-[7rem]' : 'text-[11rem]'}`} style={{ marginBlock: 0 }}>{current}</p>
+              <Fire size={String(current).length > 2 ? 96 : 120} weight="fill" className={`shrink-0 ${current > 0 ? 'flame-flicker text-[var(--visit)]' : 'text-muted-foreground'}`} aria-hidden="true" />
             </div>
             <p className="mt-2 text-xl font-semibold text-muted-foreground">streak {current === 1 ? 'day' : 'days'}</p>
           </div>
@@ -159,15 +159,15 @@ export function ActivityCalendar() {
               const future = d > today
               return (
                 <div key={d} className="relative grid h-12 place-items-center">
-                  {joinL && <span aria-hidden="true" className="absolute inset-y-1 left-0 w-1/2 bg-[color-mix(in_oklab,var(--ref-orange)_30%,var(--background))]" />}
-                  {joinR && <span aria-hidden="true" className="absolute inset-y-1 right-0 w-1/2 bg-[color-mix(in_oklab,var(--ref-orange)_30%,var(--background))]" />}
+                  {joinL && <span aria-hidden="true" className="absolute inset-y-2 left-0 w-1/2" style={{ background: 'color-mix(in srgb, var(--ref-orange) 35%, transparent)' }} />}
+                  {joinR && <span aria-hidden="true" className="absolute inset-y-2 right-0 w-1/2" style={{ background: 'color-mix(in srgb, var(--ref-orange) 35%, transparent)' }} />}
                   <button
                     type="button"
                     aria-pressed={d === picked}
                     disabled={future}
                     aria-label={`${longDay(d)}: ${seen ? plural(byDay.get(d)!.length, 'visit') : shut ? 'day off' : 'no visit'}`}
                     onClick={() => setPicked(d === picked ? null : d)}
-                    className={`relative grid size-11 place-items-center rounded-full text-base font-bold tabular-nums transition-transform duration-[var(--dur-press)] ease-[var(--ease-out)] active:scale-[0.97] motion-reduce:transition-none ${seen ? 'bg-[var(--ref-orange)] text-[var(--occ-fg)]' : future || shut ? 'text-muted-foreground' : ''} ${d === today ? 'ring-2 ring-[var(--ref-lilac)] ring-offset-2 ring-offset-background' : d === picked ? 'ring-2 ring-muted-foreground' : ''}`}
+                    className={`relative grid size-8 min-h-0 min-w-0 place-items-center rounded-full text-base before:absolute before:left-1/2 before:top-1/2 before:size-12 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[''] font-bold tabular-nums transition-transform duration-[var(--dur-press)] ease-[var(--ease-out)] active:scale-[0.97] motion-reduce:transition-none ${seen ? 'bg-[var(--ref-orange)] text-[var(--occ-fg)]' : future || shut ? 'text-muted-foreground' : ''} ${d === today ? 'ring-2 ring-[var(--ref-lilac)] ring-offset-2 ring-offset-background' : d === picked ? 'ring-2 ring-muted-foreground' : ''}`}
                   >
                     {seen ? <Check size={20} weight="bold" aria-hidden="true" /> : Number(d.slice(8))}
                   </button>
