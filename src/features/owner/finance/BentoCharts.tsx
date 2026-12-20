@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { formatINR } from '@/lib/format'
 
-// Money charts in the widget-tile style of md/design/test/DESIGN.md: each chart fills its tile and is drawn in that
+// Money charts in the widget-tile style of design/test/DESIGN.md: each chart fills its tile and is drawn in that
 // tile's own ink (currentColor), with supporting tones mixed from the ink (tracks 10-24%). Hover answers back: the
 // line shows a guide and a readout, the gauge's ticks wave, the dots ripple out from the pointer, the rings focus
 // from their legend. Round dots throughout (the app's design language). Motion stops under reduced motion.

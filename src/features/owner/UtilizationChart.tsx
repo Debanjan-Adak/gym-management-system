@@ -12,7 +12,7 @@ const PERIODS = [
 ] as const
 type Days = (typeof PERIODS)[number]['value']
 
-/** Busy hours on the Overview, as the widget tile in md/design/test/DESIGN.md ("Analytics"): a period switch and
+/** Busy hours on the Overview, as the widget tile in design/test/DESIGN.md ("Analytics"): a period switch and
  *  pill track bars, the busiest hour in the accent. Changing the period keeps the old
  *  bars on screen and tweens them to the new heights; the bars wave when the tile is hovered. Plain CSS bars (no
  *  chart library), so the Overview's hover reflow stays smooth. The whole tile opens attendance. */

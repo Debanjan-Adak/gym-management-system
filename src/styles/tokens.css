@@ -1,6 +1,6 @@
 /*
   Design tokens. The ONLY place raw colors, fonts and radii are defined.
-  Direction: dark stage, thin borders, one signal accent, bento tiles (see md/DESIGN.md).
+  Direction: dark stage, thin borders, one signal accent, bento tiles (see DESIGN.md).
   Brand name/logo/final palette are undecided; edit this file to re-skin.
 */
 :root {

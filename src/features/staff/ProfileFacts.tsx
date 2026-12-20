@@ -12,7 +12,7 @@ import { useMemberSubscriptions } from './staff-api'
 
 // A member at a glance for staff, as four chart tiles under the profile header: where the membership stands on its
 // timeline, the last 30 days of visits, which weekdays they come, and what is billed against what is paid.
-// Same parts as the summary tiles (md/DESIGN.md › Figure tiles): label top left, dot-font figure at the bottom, 16/20px
+// Same parts as the summary tiles (DESIGN.md › Figure tiles): label top left, dot-font figure at the bottom, 16/20px
 // padding, 8px gaps. The chart sits between them. Each tile opens the tab with the full detail.
 // Each tile has its own Overview colour so they tell apart at a glance: membership green (red when it ends within a
 // week), dues orange, visits paper, usual days yellow.

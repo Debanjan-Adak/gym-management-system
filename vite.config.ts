@@ -21,7 +21,7 @@ export default defineConfig({
         description: 'Gym management app',
         start_url: '/',
         display: 'standalone',
-        // Placeholder values; replace when brand colors are decided (see md/docs/UI.md).
+        // Placeholder values; replace when brand colors are decided (see docs/md/UI.md).
         theme_color: '#111111',
         background_color: '#ffffff',
         icons: [
