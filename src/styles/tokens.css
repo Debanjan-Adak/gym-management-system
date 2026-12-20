@@ -30,6 +30,7 @@
   --ref-yellow: #f4ee6c;
   --ref-blue: #a8c7ee;
   --ref-brown: #b9806a;
+  --ref-red: #f4a0a0; /* pastel red: ended or expired tiles */
   --tile-paper: #ecece6;
   --tile-paper-fg: #0a0a0a;
   --tile-sand: var(--ref-pink);
