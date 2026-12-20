@@ -41,8 +41,8 @@ export default function DashboardPage() {
         {top !== 'membership' && membership}
         {!yoga && <div className="[&>*]:h-full lg:col-span-2"><LeaderboardCard /></div>}
         <div className="col-span-1 [&>*]:h-full lg:col-span-2"><OccupancyCard /></div>
+        <div className="col-span-2 [&>*]:h-full lg:col-span-4"><NutritionCard /></div>
         {!yoga && <UpcomingSessions />}
-        <div className="col-span-2 [&>*]:h-full lg:col-span-1 lg:col-start-1"><NutritionCard /></div>
         <CommunityCard className="col-span-2 lg:col-span-3" />
       </div>
     </>

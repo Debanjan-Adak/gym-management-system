@@ -227,7 +227,7 @@ const DUSK_TONE = [
 ]
 const STRIP_TONE = DUSK_TONE
 
-export function StatStrip({ items: raw, loading = false, uniform = false, dusk = false }: { dusk?: boolean; items: { label: string; value: ReactNode; loading?: boolean; trend?: number | null }[]; loading?: boolean; uniform?: boolean }) {
+export function StatStrip({ items: raw, loading = false, uniform = true, dusk = false }: { dusk?: boolean; items: { label: string; value: ReactNode; loading?: boolean; trend?: number | null }[]; loading?: boolean; uniform?: boolean }) {
   // Summaries round durations to whole hours ("2 hr 43 min" -> "3 hr"), so they fit at full size next to counts.
   const items = raw.map((it) => ({ ...it, value: roundHours(it.value) }))
   const narrow = items.flatMap((it, i) => (dotEm(it.value) > 3 ? [] : [i]))
