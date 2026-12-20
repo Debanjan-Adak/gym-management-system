@@ -15,6 +15,7 @@ import { ContactButtons } from './comms/ContactButtons'
 import { WelcomeCardButton } from './WelcomeCard'
 import { actionError, useMemberPayments } from './staff-api'
 import { Spinner } from '@/components/ui/spinner'
+import { btn } from '@/components/shared/styles'
 
 type Details = { fullName: string | null; phone: string | null; dob: string | null; avatarPath: string | null }
 
@@ -75,7 +76,7 @@ function DetailsForm({ memberId, details, onDone, inSheet = false }: { memberId:
       {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
       <div className={buttonRow}>
         <button type="submit" disabled={busy} className={primaryBtn}>{busy ? <><Spinner />Saving…</> : 'Save'}</button>
-        <button type="button" onClick={onDone} className="h-12 rounded-full border px-6 text-base font-medium">Cancel</button>
+        <button type="button" onClick={onDone} className={btn('secondary', 'lg')}>Cancel</button>
       </div>
     </form>
   )
@@ -108,7 +109,7 @@ export function MemberDetailsPanel({ memberId, details }: { memberId: string; de
       </div>
       {!editing ? (
         <div className="mt-4 flex flex-wrap gap-2">
-          <button type="button" onClick={() => setEditing(true)} className="h-12 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10">Edit details</button>
+          <button type="button" onClick={() => setEditing(true)} className={btn('secondary', 'lg')}>Edit details</button>
           <WelcomeCardButton memberId={memberId} />
         </div>
       ) : (
@@ -159,7 +160,7 @@ export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: Re
       <div className="mt-4 flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-center">
         {/* No number: the Phone fact above already says so, so no second notice here. */}
         {member.phone && <ContactButtons phone={member.phone} />}
-        <button type="button" onClick={() => setEditing(true)} aria-haspopup="dialog" className="inline-flex h-12 items-center justify-center gap-2 rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10">
+        <button type="button" onClick={() => setEditing(true)} aria-haspopup="dialog" className={btn('secondary', 'lg')}>
           <PencilSimple size={18} weight="bold" aria-hidden="true" />
           Edit details
         </button>

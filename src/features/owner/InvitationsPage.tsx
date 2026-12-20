@@ -14,6 +14,7 @@ import { shortDate, shortTime } from '@/lib/short'
 import { useRealtimeInvalidate } from '@/lib/supabase/realtime'
 import { useCreateInvitation, useInvitations } from './api'
 import { Spinner } from '@/components/ui/spinner'
+import { btn } from '@/components/shared/styles'
 
 
 const EXPIRY = [
@@ -72,7 +73,7 @@ export default function InvitationsPage() {
           </SelectField>
           {create.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't create the invitation. Try again.</p>}
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-            <button type="button" onClick={() => setAdding(false)} className="h-12 rounded-full border px-8 text-sm font-medium hover:bg-foreground/10">Cancel</button>
+            <button type="button" onClick={() => setAdding(false)} className={btn('secondary', 'lg')}>Cancel</button>
             <button type="submit" disabled={create.isPending} className={`${primaryBtn} sm:px-8`}>{create.isPending ? <><Spinner />Creating…</> : 'Create link'}</button>
           </div>
         </form>
@@ -102,7 +103,7 @@ export default function InvitationsPage() {
                 <button
                   type="button"
                   aria-label="Copy link"
-                  className="grid size-11 shrink-0 place-items-center rounded-full border"
+                  className={btn('secondary', 'icon', 'shrink-0')}
                   onClick={async () => {
                     try { await navigator.clipboard.writeText(link.url); setCopied(true) } catch { setCopied(false) }
                   }}
@@ -119,7 +120,7 @@ export default function InvitationsPage() {
               </p>
             )}
             <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-              <button type="button" onClick={() => setLink(null)} className="h-12 rounded-full border px-8 text-sm font-medium hover:bg-foreground/10">Done</button>
+              <button type="button" onClick={() => setLink(null)} className={btn('secondary', 'lg')}>Done</button>
               <button
                 type="button"
                 className={`${primaryBtn} sm:px-8`}

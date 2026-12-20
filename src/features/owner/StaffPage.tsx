@@ -22,6 +22,7 @@ import {
   scansByDay, useAllShifts, useShifts, useStaffDays, useStaffScans, type PayrollRow, type StaffDay, type StaffScan,
 } from './staff-api'
 import { Spinner } from '@/components/ui/spinner'
+import { btn } from '@/components/shared/styles'
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 const roleName = (r: string) => r.charAt(0) + r.slice(1).toLowerCase()
@@ -370,7 +371,7 @@ function DaySheet({ userId, day, onClose }: { userId: string; day: StaffDay; onC
       footer={
         <>
           {day.override_kind && (
-            <button type="button" disabled={save.isPending} onClick={() => save.mutate({ work_date: day.work_date, kind: null }, { onSuccess: onClose })} className="mr-auto h-12 rounded-full px-4 text-sm font-semibold text-[var(--danger)] hover:bg-[var(--danger)]/10">
+            <button type="button" disabled={save.isPending} onClick={() => save.mutate({ work_date: day.work_date, kind: null }, { onSuccess: onClose })} className={btn('danger', 'lg', 'mr-auto')}>
               Remove correction
             </button>
           )}
@@ -1021,7 +1022,7 @@ export function StaffDetailPage() {
             {fp.data.queued ? 'Waiting at the reader: they put their finger on it to finish.' : 'No fingerprint yet, so their in and out times can’t be recorded.'}
           </p>
           {!fp.data.queued && (
-            <button type="button" disabled={enqueue.isPending} onClick={() => enqueue.mutate(id)} className="h-11 rounded-full bg-foreground px-4 text-sm font-semibold text-background">
+            <button type="button" disabled={enqueue.isPending} onClick={() => enqueue.mutate(id)} className={btn('primary', 'sm')}>
               {enqueue.isPending ? <><Spinner />Adding…</> : 'Add fingerprint'}
             </button>
           )}

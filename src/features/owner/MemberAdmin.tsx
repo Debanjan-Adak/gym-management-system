@@ -6,6 +6,7 @@ import { actionError } from '../staff/staff-api'
 import { useArchiveMember, useGroupActions, useGroups, useRestoreMember, useSetBlocked, type DirectoryRow } from '../staff/members-api'
 import { buttonRow } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
+import { btn } from '@/components/shared/styles'
 
 const outline = 'inline-flex h-12 items-center gap-2 rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10 disabled:opacity-50'
 
@@ -60,7 +61,7 @@ export function MemberAdminPanel({ a }: { a: Admin }) {
                 <p className="mt-1 text-sm text-muted-foreground">They will not be able to log in. Their history stays, and you can restore them later from Deleted members.</p>
                 <input aria-label="Reason (optional)" placeholder="Reason (optional)" value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} className="mt-3 h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base" />
                 <div className={`mt-3 ${buttonRow}`}>
-                  <button type="button" onClick={() => setStep(2)} className="h-12 rounded-full bg-[var(--danger)] px-4 text-sm font-semibold text-black">Yes, continue</button>
+                  <button type="button" onClick={() => setStep(2)} className={btn('dangerSolid', 'lg')}>Yes, continue</button>
                   <button type="button" onClick={() => setStep(0)} className={outline}>Keep</button>
                 </div>
               </>
@@ -72,7 +73,7 @@ export function MemberAdminPanel({ a }: { a: Admin }) {
                     type="button"
                     disabled={archive.isPending}
                     onClick={() => archive.mutate({ id: member.user_id, reason }, { onSuccess: () => navigate('/owner/members', { replace: true }) })}
-                    className="h-12 rounded-full bg-[var(--danger)] px-4 text-sm font-semibold text-black disabled:opacity-50"
+                    className={btn('dangerSolid', 'lg')}
                   >
                     {archive.isPending ? <><Spinner />Deleting…</> : 'Delete member'}
                   </button>
@@ -105,7 +106,7 @@ export function MemberGroupChips({ member }: { member: DirectoryRow }) {
           </button>
         ))}
         {others.map((g) => (
-          <button key={g.id} type="button" disabled={add.isPending} onClick={() => add.mutate({ groupId: g.id, memberId: member.user_id })} aria-label={`Add to ${g.name}`} className="h-10 rounded-full border border-dashed px-4 text-sm font-medium text-muted-foreground hover:text-foreground">
+          <button key={g.id} type="button" disabled={add.isPending} onClick={() => add.mutate({ groupId: g.id, memberId: member.user_id })} aria-label={`Add to ${g.name}`} className={btn('secondary', 'sm', 'border-dashed')}>
             + {g.name}
           </button>
         ))}

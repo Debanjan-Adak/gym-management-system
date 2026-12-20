@@ -5,6 +5,7 @@ import { DotText } from './Figure'
 import { TILE_LABEL, TILE_LOADING } from './StatTile'
 import { Children, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router'
+import { btn, tagCls, type Tone } from './styles'
 
 // The one list style for every list in the app, modelled on the notifications card: a single bordered card with an optional
 // header (title, small icon actions, tabs), then rows split by dashed dividers. A row is an avatar, a line of
@@ -205,17 +206,16 @@ export function CompactRow({ avatar, title, tag, meta, value, to, below, action,
 }
 
 /** The look of a row's one button (CompactRow `action`): a small pill that keeps its label on one line. */
-export const rowActionBtn = 'inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-sm font-semibold transition-colors duration-200 hover:bg-foreground/10 disabled:opacity-50'
-/** The filled version (Approve, Retry): orange, turning white under the pointer. */
-export const rowActionPrimary = 'inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground transition-colors duration-200 hover:bg-foreground hover:text-background disabled:opacity-50 disabled:hover:bg-accent disabled:hover:text-accent-foreground'
+export const rowActionBtn = btn('secondary', 'sm')
+/** The filled version (Approve, Retry): the one main action in the row. */
+export const rowActionPrimary = btn('primary', 'sm')
 
-/** A small tag next to a row's name ("Inside", "Auto-closed", "Rejected"). One style everywhere. */
-/** One colour per state, the same on every screen: green = active / in / paid, yellow = expiring soon / waiting,
+/** A small tag next to a row's name ("Inside", "Auto-closed", "Rejected"). One style everywhere (see styles.ts).
+ *  One colour per state, the same on every screen: green = active / in / paid, yellow = expiring soon / waiting,
  *  red = expired / blocked / failed, blue = frozen / scheduled, grey = anything else. `warn` is the yellow one. */
-export type Tone = 'neutral' | 'good' | 'warn' | 'bad' | 'info'
+export type { Tone }
 export function RowTag({ children, tone = 'neutral' }: { children: ReactNode; tone?: Tone }) {
-  const t = tone === 'good' ? 'bg-[var(--success)] text-black' : tone === 'warn' ? 'bg-[var(--occ-mid-bg)] text-black' : tone === 'bad' ? 'bg-[var(--occ-full-bg)] text-black' : tone === 'info' ? 'bg-[var(--info)] text-black' : 'bg-foreground text-background'
-  return <span className={`shrink-0 rounded-full px-2 py-1 text-xs font-semibold leading-4 ${t}`}>{children}</span>
+  return <span className={tagCls(tone)}>{children}</span>
 }
 
 /** Summary of a list as label/value pairs (big dot numbers): 2 columns on phones, one row on wide screens. Replaces run-on sentences. */

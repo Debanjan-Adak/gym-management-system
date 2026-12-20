@@ -5,6 +5,7 @@ import { toast } from '@/lib/toast'
 import { todayIst } from '../ist'
 import { useFinanceMonthly, useSetFinanceTarget } from '../finance-api'
 import { Spinner } from '@/components/ui/spinner'
+import { btn } from '@/components/shared/styles'
 
 type Month = NonNullable<ReturnType<typeof useFinanceMonthly>['data']>[number]
 
@@ -83,12 +84,12 @@ export function TargetForm({ month, current }: { month: string; current: number 
         </div>
         {/* Save shows only once there is something new to save; no dimmed button sitting there. */}
         {valid && n !== current && (
-          <button type="submit" disabled={save.isPending} className="h-12 shrink-0 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground">
+          <button type="submit" disabled={save.isPending} className={btn('primary', 'lg', 'shrink-0')}>
             {save.isPending ? <><Spinner />Saving…</> : 'Save target'}
           </button>
         )}
         {current !== null && n === current && (
-          <button type="button" disabled={save.isPending} onClick={() => save.mutate({ month, amount: null }, { onSuccess: () => setValue(''), onError: failed })} className="h-12 shrink-0 rounded-full border px-4 text-sm font-medium">
+          <button type="button" disabled={save.isPending} onClick={() => save.mutate({ month, amount: null }, { onSuccess: () => setValue(''), onError: failed })} className={btn('secondary', 'lg', 'shrink-0')}>
             Remove
           </button>
         )}

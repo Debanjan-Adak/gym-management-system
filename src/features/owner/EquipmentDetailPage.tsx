@@ -19,6 +19,7 @@ import { COST_KINDS, useAddCost, useDeleteCost, useEquipmentDetail, useSetRepair
 import { Select } from '@/components/shared/Select'
 import { Spinner } from '@/components/ui/spinner'
 import { DateInput } from '@/components/shared/DateInput'
+import { btn } from '@/components/shared/styles'
 
 const ISSUE_STATUS = { OPEN: 'Open', IN_PROGRESS: 'In progress', RESOLVED: 'Resolved', CLOSED: 'Closed' } as const
 type IssueStatus = keyof typeof ISSUE_STATUS
@@ -43,7 +44,7 @@ function CostForm({ issue }: { issue: Issue }) {
     >
       <input aria-label="Repair cost in rupees" placeholder="Cost (₹)" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className={`${field} h-12 w-32 text-sm tabular-nums`} />
       {valid && changed && (
-        <button type="submit" disabled={save.isPending} className="h-12 shrink-0 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground disabled:opacity-50">
+        <button type="submit" disabled={save.isPending} className={btn('primary', 'lg', 'shrink-0')}>
           {save.isPending ? <><Spinner />Saving…</> : 'Save cost'}
         </button>
       )}
@@ -83,10 +84,10 @@ function CostForm2({ initial, submitLabel, pending, onSubmit, onCancel }: {
       <DateInput aria-label="Date" value={date} max={todayStr()} onChange={(e) => setDate(e.target.value)} className={field} />
       <input aria-label="Note" placeholder="Note (optional)" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} className={field} />
       <div className={buttonRow}>
-        <button type="submit" disabled={!valid || pending} className="h-12 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground disabled:opacity-50">
+        <button type="submit" disabled={!valid || pending} className={btn('primary', 'lg')}>
           {pending ? <><Spinner />Saving…</> : submitLabel}
         </button>
-        {onCancel && <button type="button" onClick={onCancel} className="h-12 rounded-full border px-4 text-sm font-medium">Cancel</button>}
+        {onCancel && <button type="button" onClick={onCancel} className={btn('secondary', 'lg')}>Cancel</button>}
       </div>
     </form>
   )
@@ -235,7 +236,7 @@ export default function EquipmentDetailPage() {
             <span className="text-sm text-muted-foreground">{[e.category, e.brand].filter(Boolean).join(' · ')}</span>
           </div>
         </div>
-        <Link to="edit" className="mt-1 inline-flex h-11 shrink-0 items-center rounded-full border px-4 text-sm font-medium transition-colors duration-200 hover:bg-foreground/10">Edit</Link>
+        <Link to="edit" className={btn('secondary', 'sm', 'mt-1 shrink-0')}>Edit</Link>
       </div>
 
       <PreviewLayout

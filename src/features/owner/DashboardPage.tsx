@@ -21,6 +21,7 @@ import { useExpectedArrivals } from '../member/api'
 import { useAllComplaints, useDirectory, useMovement, useOverview, useRevenueSeries, type Grain } from './api'
 import { useBirthdaysToday, useMemberClasses, useMemberCounts, useToday, whatsAppWishLink } from './dashboard-api'
 import { BusyHoursTile } from './UtilizationChart'
+import { btn, tagCls } from '@/components/shared/styles'
 
 const dash = '–'
 const n = (v: number | null) => (v === null ? dash : String(v))
@@ -270,7 +271,7 @@ function BirthdaysTile() {
                   {b.turns > 0 && <span className="text-xs text-muted-foreground">Turns {b.turns}</span>}
                 </Link>
                 {wa ? (
-                  <a href={wa} target="_blank" rel="noopener noreferrer" className="flex h-[var(--tap)] shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10">
+                  <a href={wa} target="_blank" rel="noopener noreferrer" className={btn('secondary', 'lg', 'shrink-0')}>
                     <WhatsappLogo size={20} weight="fill" aria-hidden="true" />
                     Wish
                   </a>
@@ -438,7 +439,7 @@ export default function OwnerDashboardPage() {
                   who={name}
                   action="sent a complaint:"
                   target={c.title}
-                  aside={<span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{STATUS_LABEL[c.status]}</span>}
+                  aside={<span className={tagCls('neutral')}>{STATUS_LABEL[c.status]}</span>}
                   date={CATEGORY_LABEL[c.category]}
                   ago={formatAgo(c.created_at)}
                 />

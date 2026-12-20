@@ -15,8 +15,8 @@ import {
 } from './community-api'
 import { PostComposer } from './PostComposer'
 import { buttonRow } from '@/components/shared/Field'
+import { btn } from '@/components/shared/styles'
 
-const smallBtn = 'h-12 w-fit rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50'
 
 /** The title, then the bar you tap to write: your initial, "What's on your mind?" and the photo icon. Opens the composer in a window. */
 function Header({ onToggle, label }: { onToggle: () => void; label: string }) {
@@ -62,7 +62,7 @@ function Comments({ postId, comments, staff }: { postId: string; comments: PostC
               <p className="text-xs text-[var(--text-faint)]">{formatAgo(c.created_at)}</p>
             </div>
             {(c.mine || staff) && (
-              <button type="button" aria-label="Delete this comment" disabled={remove.isPending} onClick={() => remove.mutate(c.id)} className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/10 disabled:opacity-50">
+              <button type="button" aria-label="Delete this comment" disabled={remove.isPending} onClick={() => remove.mutate(c.id)} className={btn('quiet', 'icon', 'shrink-0')}>
                 <Trash size={18} aria-hidden="true" />
               </button>
             )}
@@ -78,7 +78,7 @@ function Comments({ postId, comments, staff }: { postId: string; comments: PostC
           placeholder="Add a comment"
           className="h-11 min-w-0 flex-1 rounded-full border bg-background px-4 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
-        <button type="submit" aria-label="Post comment" disabled={!text.trim() || add.isPending} className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground disabled:opacity-50">
+        <button type="submit" aria-label="Post comment" disabled={!text.trim() || add.isPending} className={btn('primary', 'icon', 'shrink-0')}>
           <PaperPlaneRight size={18} weight="bold" aria-hidden="true" />
         </button>
       </form>
@@ -147,7 +147,7 @@ function PostItem({ post, staff, owner, comments }: { post: FeedPost; staff: boo
           aria-pressed={post.i_voted}
           aria-label={post.i_voted ? 'Unlike this post' : 'Like this post'}
           onClick={() => vote.mutate({ postId: post.id, voted: post.i_voted })}
-          className="-ml-3 inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold hover:bg-foreground/10 disabled:hover:bg-transparent"
+          className={btn('quiet', 'sm', '-ml-3 disabled:hover:bg-transparent')}
         >
           <Heart size={22} weight={post.i_voted ? 'fill' : 'regular'} aria-hidden="true" className={post.i_voted ? 'text-[var(--danger)]' : ''} />
           <span className="tabular-nums">{post.vote_count}</span>
@@ -192,10 +192,10 @@ function PendingPosts() {
                 <>
                   {p.body && <p className="line-clamp-4 whitespace-pre-wrap text-sm text-muted-foreground">{p.body}</p>}
                   <div className={buttonRow}>
-                    <button disabled={moderate.isPending} onClick={() => moderate.mutate({ id: p.id, action: 'approve' })} className={`${smallBtn} bg-accent text-accent-foreground`}>
+                    <button disabled={moderate.isPending} onClick={() => moderate.mutate({ id: p.id, action: 'approve' })} className={btn('primary', 'lg', 'w-fit')}>
                       Approve
                     </button>
-                    <button disabled={moderate.isPending} onClick={() => moderate.mutate({ id: p.id, action: 'reject' })} className={`${smallBtn}`}>
+                    <button disabled={moderate.isPending} onClick={() => moderate.mutate({ id: p.id, action: 'reject' })} className={btn('secondary', 'lg', 'w-fit')}>
                       Reject
                     </button>
                   </div>

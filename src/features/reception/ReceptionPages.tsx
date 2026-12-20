@@ -21,6 +21,7 @@ import { addDays, todayIst } from '../owner/ist'
 import { ComingToday } from './ComingToday'
 import MemberDetailPage from '../owner/MemberDetailPage'
 import { useDesk, useMemberSearch } from './reception-api'
+import { btn } from '@/components/shared/styles'
 
 const SUB: Record<string, string> = { ACTIVE: 'Active', FROZEN: 'Frozen', SCHEDULED: 'Starts soon', EXPIRED: 'Expired' }
 const daysTo = (day: string, today: string) => Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000)
@@ -128,7 +129,7 @@ export function ReceptionMembersPage() {
     <>
       <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
         <h1 className="text-4xl font-black">Members</h1>
-        <Link to="/reception/invitations" aria-label="New member" className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
+        <Link to="/reception/invitations" aria-label="New member" className={btn('primary', 'icon', 'shrink-0')}>
           <Plus size={22} weight="bold" aria-hidden="true" />
         </Link>
       </div>

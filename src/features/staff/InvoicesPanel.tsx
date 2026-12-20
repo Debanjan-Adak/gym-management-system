@@ -15,9 +15,9 @@ import { sendBill } from './bill-share'
 import { actionError, type PaymentMethod } from './staff-api'
 import { buttonRow, Field } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
+import { btn as btnCls } from '@/components/shared/styles'
 
 const field = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:bg-foreground/5 focus:border-foreground'
-const btn = 'h-12 rounded-full px-4 text-sm font-semibold disabled:opacity-50 lg:w-fit'
 const dateOf = (d: string) => shortDate(d)
 const STATUS: Record<string, string> = { DUE: 'Due', PAID: 'Paid', VOID: 'Void' }
 
@@ -64,8 +64,8 @@ export function BillForm({ bill, mode, onClose }: { bill: BillWithLines; mode: B
             <Field label="Reference or UTR (optional)" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={100} />
             {!valid && <p role="alert" className="text-sm text-[var(--danger)]">Enter an amount up to {formatINR(balance)}.</p>}
             <div className={buttonRow}>
-              <button type="submit" disabled={!valid || pay.isPending} className={`${btn} bg-accent text-accent-foreground`}>{pay.isPending ? <><Spinner />Saving…</> : 'Save payment'}</button>
-              <button type="button" onClick={onClose} className={`${btn} border`}>Back</button>
+              <button type="submit" disabled={!valid || pay.isPending} className={btnCls('primary', 'lg', 'lg:w-fit')}>{pay.isPending ? <><Spinner />Saving…</> : 'Save payment'}</button>
+              <button type="button" onClick={onClose} className={btnCls('secondary', 'lg', 'lg:w-fit')}>Back</button>
             </div>
           </form>
         )}
@@ -80,8 +80,8 @@ export function BillForm({ bill, mode, onClose }: { bill: BillWithLines; mode: B
             <p className="text-sm">Void this bill? A membership started by it is cancelled. The bill keeps its number, and you can reopen it later.</p>
             <Field label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
             <div className={buttonRow}>
-              <button type="submit" disabled={voidIt.isPending} className={`${btn} bg-[var(--danger)] text-black`}>{voidIt.isPending ? <><Spinner />Voiding…</> : 'Void bill'}</button>
-              <button type="button" onClick={onClose} className={`${btn} border`}>Keep it</button>
+              <button type="submit" disabled={voidIt.isPending} className={btnCls('dangerSolid', 'lg', 'lg:w-fit')}>{voidIt.isPending ? <><Spinner />Voiding…</> : 'Void bill'}</button>
+              <button type="button" onClick={onClose} className={btnCls('secondary', 'lg', 'lg:w-fit')}>Keep it</button>
             </div>
           </form>
         )}
@@ -89,8 +89,8 @@ export function BillForm({ bill, mode, onClose }: { bill: BillWithLines; mode: B
           <div className="flex flex-col gap-2">
             <p className="text-sm">Reopen this bill? It goes back to due, and a membership the void cancelled comes back.</p>
             <div className={buttonRow}>
-              <button type="button" disabled={reopen.isPending} onClick={() => reopen.mutate(bill.id, { onSuccess: onClose })} className={`${btn} bg-accent text-accent-foreground`}>{reopen.isPending ? <><Spinner />Reopening…</> : 'Reopen bill'}</button>
-              <button type="button" onClick={onClose} className={`${btn} border`}>Back</button>
+              <button type="button" disabled={reopen.isPending} onClick={() => reopen.mutate(bill.id, { onSuccess: onClose })} className={btnCls('primary', 'lg', 'lg:w-fit')}>{reopen.isPending ? <><Spinner />Reopening…</> : 'Reopen bill'}</button>
+              <button type="button" onClick={onClose} className={btnCls('secondary', 'lg', 'lg:w-fit')}>Back</button>
             </div>
           </div>
         )}
@@ -108,8 +108,8 @@ export function BillForm({ bill, mode, onClose }: { bill: BillWithLines; mode: B
               <input value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} className={`${field} text-foreground`} />
             </label>
             <div className={buttonRow}>
-              <button type="submit" disabled={!dueOn || edit.isPending} className={`${btn} bg-accent text-accent-foreground`}>{edit.isPending ? <><Spinner />Saving…</> : 'Save changes'}</button>
-              <button type="button" onClick={onClose} className={`${btn} border`}>Back</button>
+              <button type="submit" disabled={!dueOn || edit.isPending} className={btnCls('primary', 'lg', 'lg:w-fit')}>{edit.isPending ? <><Spinner />Saving…</> : 'Save changes'}</button>
+              <button type="button" onClick={onClose} className={btnCls('secondary', 'lg', 'lg:w-fit')}>Back</button>
             </div>
           </form>
         )}

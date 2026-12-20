@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Select } from '@/components/shared/Select'
+import { segItem, segPill, segTrack } from './styles'
 
 // Adaptive filter: up to 3 short options stay a segmented pill control (it shrinks to fit, never scrolls). More than 3 become one
 // dropdown showing the current choice and its count on screens under 1024px, and pills (wrapping) on wide screens.
@@ -30,12 +31,12 @@ export function FilterTabs<T extends string>({
       ref={list}
       role="tablist"
       aria-label={label}
-      className={`${many ? 'hidden lg:flex' : 'flex'} relative isolate max-w-full flex-wrap rounded-3xl bg-secondary p-1 ${many ? 'w-fit' : 'w-full sm:w-fit'}`}
+      className={`${many ? 'hidden lg:flex' : 'flex'} relative isolate ${segTrack} ${many ? 'w-fit' : 'w-full sm:w-fit'}`}
     >
       {pill && (
         <span
           aria-hidden="true"
-          className={`absolute left-0 top-0 -z-10 rounded-full bg-foreground motion-reduce:transition-none ${pill.moved ? 'transition-[transform,width,height] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]' : ''}`}
+          className={`absolute left-0 top-0 -z-10 ${segPill} motion-reduce:transition-none ${pill.moved ? 'transition-[transform,width,height] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]' : ''}`}
           style={{ width: pill.w, height: pill.h, transform: `translate(${pill.x}px, ${pill.y}px)` }}
         />
       )}
@@ -48,7 +49,7 @@ export function FilterTabs<T extends string>({
             role="tab"
             aria-selected={on}
             onClick={() => onChange(t.id)}
-            className={`flex h-11 min-w-0 flex-auto items-center justify-center gap-2 rounded-full px-2 text-sm font-medium transition-colors duration-300 sm:flex-none sm:gap-2 sm:px-4 ${on ? `text-background ${pill ? '' : 'bg-foreground'}` : 'text-muted-foreground hover:text-foreground'}`}
+            className={`${segItem(on)} sm:flex-none ${on && !pill ? 'bg-foreground' : ''}`}
           >
             <span className="truncate">{t.label}</span>
             {t.count !== undefined && <span className="tabular-nums leading-none">{t.count}</span>}

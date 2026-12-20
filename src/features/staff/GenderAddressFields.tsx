@@ -1,3 +1,4 @@
+import { btn } from '@/components/shared/styles'
 export type Gender = 'MALE' | 'FEMALE' | 'OTHER'
 export const GENDER_LABEL: Record<string, string> = { MALE: 'Male', FEMALE: 'Female', OTHER: 'Other' }
 
@@ -12,7 +13,7 @@ export function GenderAddressFields({ gender, address, onGender, onAddress }: {
         <div role="radiogroup" aria-label="Gender" className="flex gap-2">
           {(['MALE', 'FEMALE', 'OTHER'] as const).map((v) => (
             <button key={v} type="button" role="radio" aria-checked={gender === v} onClick={() => onGender(v)}
-              className="min-h-11 flex-1 rounded-full border text-sm font-semibold aria-checked:border-foreground aria-checked:bg-foreground aria-checked:text-background">
+              className={btn('secondary', 'sm', 'flex-1 aria-checked:border-foreground aria-checked:bg-foreground aria-checked:text-background')}>
               {GENDER_LABEL[v]}
             </button>
           ))}

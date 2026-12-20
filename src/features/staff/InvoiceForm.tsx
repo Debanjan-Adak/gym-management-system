@@ -10,8 +10,8 @@ import { todayIst } from '@/features/owner/ist'
 import { Field, SelectField } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
 import { DateInput } from '@/components/shared/DateInput'
+import { btn as btnCls } from '@/components/shared/styles'
 
-const btn = 'h-12 rounded-full px-4 text-sm font-semibold disabled:opacity-50 lg:w-fit'
 const small = 'inline-flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50'
 
 
@@ -235,15 +235,15 @@ export function InvoiceForm({ memberId, owner, onDone, renewing, onSaveAndSend, 
       </section>
 
       <div className="flex flex-wrap items-center gap-3 [&>button]:max-lg:flex-1">
-        <button type="submit" onClick={() => setSend(false)} disabled={!allReady || !payValid || create.isPending} className={`${btn} bg-accent text-accent-foreground`}>
+        <button type="submit" onClick={() => setSend(false)} disabled={!allReady || !payValid || create.isPending} className={btnCls('primary', 'lg', 'lg:w-fit')}>
           {create.isPending && !send ? <><Spinner />Saving…</> : 'Save bill'}
         </button>
         {onSaveAndSend && (
-          <button type="submit" onClick={() => setSend(true)} disabled={!allReady || !payValid || create.isPending} className={`${btn} border border-foreground`}>
+          <button type="submit" onClick={() => setSend(true)} disabled={!allReady || !payValid || create.isPending} className={btnCls('secondary', 'lg', 'lg:w-fit')}>
             {create.isPending && send ? <><Spinner />Saving…</> : 'Save and send'}
           </button>
         )}
-        <button type="button" onClick={onDone} className={`${btn} text-muted-foreground hover:text-foreground`}>Close</button>
+        <button type="button" onClick={onDone} className={btnCls('quiet', 'lg', 'lg:w-fit')}>Close</button>
       </div>
       {create.isError && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(create.error, "Couldn't save the bill. Try again.")}</p>}
     </form>

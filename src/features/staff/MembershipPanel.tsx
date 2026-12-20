@@ -18,12 +18,12 @@ import { buttonRow, Field } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
 import { useLocation, useNavigate } from 'react-router'
 import { newBillPath } from './NewBillFlow'
+import { btn as btnCls } from '@/components/shared/styles'
 
 const STATUS: Record<string, string> = {
   ACTIVE: 'Active', FROZEN: 'Frozen', SCHEDULED: 'Starts soon', PENDING_PAYMENT: 'Awaiting payment', EXPIRED: 'Expired', CANCELLED: 'Cancelled',
 }
 const field = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base transition-[border-color,background-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:bg-foreground/5 focus:border-foreground'
-const btn = 'h-12 rounded-full px-4 text-sm font-semibold disabled:opacity-50 lg:w-fit'
 
 const dateOf = (d: string) => shortDate(d)
 
@@ -41,12 +41,11 @@ function YogaClasses({ sub }: { sub: Sub }) {
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['staff', 'subscriptions'] }),
   })
-  const btn = 'grid size-11 place-items-center rounded-full border text-lg font-semibold hover:bg-foreground/10 disabled:opacity-40'
   return (
     <div className="flex items-center gap-3">
       <span className="min-w-0 flex-1 text-sm">Free yoga classes left: <span className="font-semibold tabular-nums">{sub.yoga_classes_left}</span></span>
-      <button type="button" aria-label="Remove a yoga class" disabled={adjust.isPending || sub.yoga_classes_left <= 0} onClick={() => adjust.mutate(-1)} className={btn}>−</button>
-      <button type="button" aria-label="Add a yoga class" disabled={adjust.isPending} onClick={() => adjust.mutate(1)} className={btn}>+</button>
+      <button type="button" aria-label="Remove a yoga class" disabled={adjust.isPending || sub.yoga_classes_left <= 0} onClick={() => adjust.mutate(-1)} className={btnCls('secondary', 'icon')}>−</button>
+      <button type="button" aria-label="Add a yoga class" disabled={adjust.isPending} onClick={() => adjust.mutate(1)} className={btnCls('secondary', 'icon')}>+</button>
       {adjust.isError && <span role="alert" className="text-sm text-[var(--danger)]">Couldn’t change</span>}
     </div>
   )
@@ -108,8 +107,8 @@ function SubRow({ sub, resumesOn }: { sub: Sub; resumesOn?: string }) {
                   </label>
                   <Field label="Reason (optional)" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
                   <div className={buttonRow}>
-                    <button type="submit" disabled={freeze.isPending} className={`${btn} bg-accent text-accent-foreground`}>{freeze.isPending ? <><Spinner />Freezing…</> : 'Freeze'}</button>
-                    <button type="button" onClick={() => setMode(null)} className={`${btn} border`}>Back</button>
+                    <button type="submit" disabled={freeze.isPending} className={btnCls('primary', 'lg', 'lg:w-fit')}>{freeze.isPending ? <><Spinner />Freezing…</> : 'Freeze'}</button>
+                    <button type="button" onClick={() => setMode(null)} className={btnCls('secondary', 'lg', 'lg:w-fit')}>Back</button>
                   </div>
                 </form>
               </OpensHere>
@@ -126,8 +125,8 @@ function SubRow({ sub, resumesOn }: { sub: Sub; resumesOn?: string }) {
                   <p className="text-sm">Cancel this membership? This cannot be undone.</p>
                   <Field label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
                   <div className={buttonRow}>
-                    <button type="submit" disabled={cancel.isPending} className={`${btn} bg-[var(--danger)] text-black`}>{cancel.isPending ? <><Spinner />Cancelling…</> : 'Cancel membership'}</button>
-                    <button type="button" onClick={() => setMode(null)} className={`${btn} border`}>Keep it</button>
+                    <button type="submit" disabled={cancel.isPending} className={btnCls('dangerSolid', 'lg', 'lg:w-fit')}>{cancel.isPending ? <><Spinner />Cancelling…</> : 'Cancel membership'}</button>
+                    <button type="button" onClick={() => setMode(null)} className={btnCls('secondary', 'lg', 'lg:w-fit')}>Keep it</button>
                   </div>
                 </form>
               </OpensHere>

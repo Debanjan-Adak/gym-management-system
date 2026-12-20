@@ -1,9 +1,10 @@
 import { NavLink, useLocation } from 'react-router'
+import { underlineTab } from './styles'
 
 export type Section = { title: string; items: { to: string; label: string }[] }
 
 /** Pages that are stages or parts of one job share a place: on each of them a row of tabs links its siblings, so the
- *  menu lists the place once. These top tabs are plain text with an orange underline; tabs inside a page (FilterTabs) are a white pill. A solid orange shape
+ *  menu lists the place once. These top tabs are plain text with a 2px underline; tabs inside a page (FilterTabs) are a solid inverse pill. The accent
  *  always means an action, so it is not used to show where you are. Shown only on the listed pages themselves, not on their detail pages. */
 export function SectionTabs({ sections }: { sections: Section[] }) {
   const { pathname } = useLocation()
@@ -19,7 +20,7 @@ export function SectionTabs({ sections }: { sections: Section[] }) {
             end
             replace
             className={({ isActive }) =>
-              `flex h-11 items-center whitespace-nowrap border-b-[3px] px-3 text-sm transition-colors ${isActive ? 'border-accent font-semibold text-foreground' : 'border-transparent font-medium text-muted-foreground hover:text-foreground'}`
+              underlineTab(isActive)
             }
           >
             {i.label}

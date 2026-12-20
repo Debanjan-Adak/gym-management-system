@@ -12,6 +12,7 @@ import { useClosureActions, useClosures } from './closures-api'
 import { isoWeekday, useClosedWeekdays } from '@/features/public/api'
 import { useSavePublicProfile } from './api'
 import { DAY_NAMES, todayIst } from './ist'
+import { btn } from '@/components/shared/styles'
 
 const monthFmt = new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 const dayFmt = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
@@ -42,7 +43,7 @@ function WeeklyClosed() {
             aria-pressed={current.has(i + 1)}
             disabled={save.isPending}
             onClick={() => toggle(i + 1)}
-            className="min-h-11 rounded-full border px-4 text-sm font-semibold transition-colors hover:bg-foreground/10 aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background disabled:opacity-60"
+            className={btn('secondary', 'sm', 'aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background')}
           >
             {name}
           </button>
@@ -179,7 +180,7 @@ export default function ClosuresPage() {
               {mark.isPending ? <><Spinner />Saving…</> : closedIn.length === sorted.length ? 'Save reason' : sorted.length > 1 ? `Close ${sorted.length} days` : 'Mark closed'}
             </button>
             {closedIn.length > 0 && (
-              <button type="button" disabled={unmark.isPending} onClick={() => unmark.mutate(closedIn, { onSuccess: clear })} className="h-12 rounded-full border px-6 text-base font-medium hover:bg-foreground/10 disabled:opacity-50">
+              <button type="button" disabled={unmark.isPending} onClick={() => unmark.mutate(closedIn, { onSuccess: clear })} className={btn('secondary', 'lg')}>
                 {closedIn.length > 1 ? `Open ${closedIn.length} days again` : 'Open again'}
               </button>
             )}

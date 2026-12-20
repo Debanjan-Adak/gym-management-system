@@ -8,9 +8,10 @@ import { useRealtimeInvalidate } from '@/lib/supabase/realtime'
 import { GENDER_LABEL } from '@/features/staff/GenderAddressFields'
 import { WelcomeCard } from '@/features/staff/WelcomeCard'
 import { useAllPlans, useCreateAccount, useDecideRegistration, useLinkFingerprintNow, useRegistration } from './api'
-import { ACCOUNT, ApproveMember, btn, FINGER, KIND, REVIEW, useFingers } from './registration-parts'
+import { ACCOUNT, ApproveMember, FINGER, KIND, REVIEW, useFingers } from './registration-parts'
 import { buttonRow } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
+import { btn, btn as btnCls } from '@/components/shared/styles'
 
 const box = 'rounded-[var(--radius-lg)] border bg-card p-4'
 const stepTitle = 'mb-3 text-lg font-extrabold'
@@ -37,7 +38,7 @@ export default function RegistrationDetailPage() {
     return (
       <div role="alert" className="rounded-[var(--radius-lg)] border p-4">
         <p className="font-semibold">Couldn't load this</p>
-        <button onClick={() => q.refetch()} className="mt-3 rounded-full border px-4 text-sm">Try again</button>
+        <button onClick={() => q.refetch()} className={btn('secondary', 'sm', 'mt-3')}>Try again</button>
       </div>
     )
   }
@@ -98,12 +99,12 @@ export default function RegistrationDetailPage() {
               <h2 className={stepTitle}>1. Approve</h2>
               {member && !rejecting && <ApproveMember r={r} />}
               {!member && !rejecting && (
-                <button type="button" disabled={decide.isPending} onClick={() => decide.mutate({ id: r.id, decision: 'APPROVE' })} className={`${btn} w-full bg-accent text-accent-foreground`}>
+                <button type="button" disabled={decide.isPending} onClick={() => decide.mutate({ id: r.id, decision: 'APPROVE' })} className={btnCls('primary', 'lg', 'w-full lg:w-fit')}>
                   {decide.isPending ? <><Spinner />Approving…</> : 'Approve'}
                 </button>
               )}
               {!rejecting ? (
-                <button type="button" onClick={() => setRejecting(true)} className={`${btn} mt-2 w-full border`}>Reject</button>
+                <button type="button" onClick={() => setRejecting(true)} className={btnCls('secondary', 'lg', 'mt-2 w-full lg:w-fit')}>Reject</button>
               ) : (
                 <div className="flex flex-col gap-2">
                   <label htmlFor="why" className="text-sm text-muted-foreground">Reason (the applicant is not told)</label>
@@ -111,8 +112,8 @@ export default function RegistrationDetailPage() {
                   <div className={buttonRow}>
                     <button type="button" disabled={decide.isPending || reason.trim().length < 3}
                       onClick={() => decide.mutate({ id: r.id, decision: 'REJECT', reason: reason.trim() }, { onSuccess: () => setRejecting(false) })}
-                      className={`${btn} bg-[var(--danger)] text-black`}>Reject</button>
-                    <button type="button" onClick={() => setRejecting(false)} className={`${btn} border`}>Cancel</button>
+                      className={btnCls('dangerSolid', 'lg', 'lg:w-fit')}>Reject</button>
+                    <button type="button" onClick={() => setRejecting(false)} className={btnCls('secondary', 'lg', 'lg:w-fit')}>Cancel</button>
                   </div>
                 </div>
               )}
@@ -138,12 +139,12 @@ export default function RegistrationDetailPage() {
                 </div>
               </dl>
               {r.provisioning_status === 'FAILED' && (
-                <button type="button" disabled={createAccount.isPending} onClick={() => createAccount.mutate(r.id)} className={`${btn} mt-3 w-full bg-accent text-accent-foreground`}>
+                <button type="button" disabled={createAccount.isPending} onClick={() => createAccount.mutate(r.id)} className={btnCls('primary', 'lg', 'mt-3 w-full lg:w-fit')}>
                   {createAccount.isPending ? <><Spinner />Creating…</> : 'Retry account'}
                 </button>
               )}
               {r.provisioning_status === 'COMPLETED' && finger?.old && finger.status === 'ENROLLED' && (
-                <button type="button" disabled={link.isPending} onClick={() => link.mutate(r.invitation_id)} className={`${btn} mt-3 w-full border`}>
+                <button type="button" disabled={link.isPending} onClick={() => link.mutate(r.invitation_id)} className={btnCls('secondary', 'lg', 'mt-3 w-full lg:w-fit')}>
                   {link.isPending ? <><Spinner />Linking…</> : 'Link fingerprint now'}
                 </button>
               )}

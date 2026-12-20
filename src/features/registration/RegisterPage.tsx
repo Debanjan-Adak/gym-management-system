@@ -17,6 +17,7 @@ import { PlanKindIcon } from '@/components/shared/PlanKindIcon'
 import { formatINR } from '@/lib/format'
 import { emptyValues, signupQuestions, toPayload, validate, type FormValues, type SectionId } from '@/features/health/health-questions'
 import { Spinner } from '@/components/ui/spinner'
+import { btn } from '@/components/shared/styles'
 
 type Reply<T> = { success: boolean; error?: string; data?: T }
 type Invite = { registration_type: 'MEMBER' | 'TRAINER'; intended_name: string; intended_email: string | null; intended_phone: string | null }
@@ -272,7 +273,7 @@ export default function RegisterPage() {
               <div role="radiogroup" aria-label="Gender" aria-invalid={genderErr} className="flex gap-2">
                 {([['MALE', 'Male'], ['FEMALE', 'Female'], ['OTHER', 'Other']] as const).map(([v, l]) => (
                   <button key={v} type="button" role="radio" aria-checked={gender === v} onClick={() => { setGender(v); setGenderErr(false) }}
-                    className="min-h-11 flex-1 rounded-full border text-sm font-semibold aria-checked:border-foreground aria-checked:bg-foreground aria-checked:text-background">
+                    className={btn('secondary', 'sm', 'flex-1 aria-checked:border-foreground aria-checked:bg-foreground aria-checked:text-background')}>
                     {l}
                   </button>
                 ))}
@@ -293,7 +294,7 @@ export default function RegisterPage() {
             <div className="flex gap-2">
               {[{ on: joinGym, set: setJoinGym, label: 'Gym', kind: 'GYM' }, { on: joinYoga, set: setJoinYoga, label: 'Yoga', kind: 'YOGA' }].map((x) => (
                 <button key={x.label} type="button" aria-pressed={x.on} onClick={() => { x.set(!x.on); setPlanId('') }}
-                  className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full border text-sm font-semibold aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background">
+                  className={btn('secondary', 'sm', 'flex-1 aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background')}>
                   <PlanKindIcon kind={x.kind} size={16} />{x.label}
                 </button>
               ))}
@@ -336,7 +337,7 @@ export default function RegisterPage() {
         {submit.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't submit. Check your details and try again.</p>}
         <div className="sticky bottom-0 -mx-4 flex gap-3 border-t bg-background px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
           {step > 0 && (
-            <button type="button" onClick={() => go(step - 1)} className="h-12 rounded-full border px-6 text-base font-semibold hover:bg-foreground/10">Back</button>
+            <button type="button" onClick={() => go(step - 1)} className={btn('secondary', 'lg')}>Back</button>
           )}
           <button type="submit" disabled={submit.isPending} className={`flex-1 ${primaryBtn}`}>
             {submit.isPending ? <><Spinner />Sending…</> : last ? 'Submit' : 'Next'}

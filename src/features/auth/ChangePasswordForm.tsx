@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase/client'
 import { useAuth } from './AuthProvider'
 import { RESET_EMAILS_ON, RESET_MESSAGES, requestPasswordReset, type ResetResult } from './password'
 import { Spinner } from '@/components/ui/spinner'
+import { btn } from '@/components/shared/styles'
 
 // The project requires the current password to change a password (Supabase Auth setting).
 const schema = z
@@ -58,7 +59,7 @@ export function ChangePasswordForm() {
             <p role="status" className="text-sm">A reset link is on its way to your email.</p>
           ) : (
             <>
-              <button type="button" onClick={async () => setReset(await requestPasswordReset(email))} className="inline-flex h-11 items-center rounded-full border px-4 text-sm">
+              <button type="button" onClick={async () => setReset(await requestPasswordReset(email))} className={btn('secondary', 'sm')}>
                 Forgot it? Email me a reset link
               </button>
               {reset && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">{RESET_MESSAGES[reset]}</p>}

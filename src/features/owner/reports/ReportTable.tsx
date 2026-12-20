@@ -2,6 +2,7 @@ import { CsvButton } from '@/components/shared/ListToolbar'
 import type { ReactNode } from 'react'
 import { Pager, usePaged } from '@/components/shared/ListCard'
 import { downloadCsv } from '@/lib/csv'
+import { btn } from '@/components/shared/styles'
 
 export type Column<T> = { key: string; label: string; csv: (r: T) => string | number | null | undefined; show?: (r: T) => ReactNode; num?: boolean }
 
@@ -80,7 +81,7 @@ export function Loading({ q, children }: { q: { isPending: boolean; isError: boo
     return (
       <div role="alert" className="rounded-[var(--radius-lg)] border p-4">
         <p className="font-semibold">Couldn't load this</p>
-        <button onClick={() => q.refetch()} className="mt-3 h-11 rounded-full border px-4 text-sm">Try again</button>
+        <button onClick={() => q.refetch()} className={btn('secondary', 'sm', 'mt-3')}>Try again</button>
       </div>
     )
   }

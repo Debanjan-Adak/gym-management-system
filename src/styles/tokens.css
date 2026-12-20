@@ -27,6 +27,8 @@
   --tile-paper-fg: #0a0a0a;
   --tile-sand: #ffd9a8;
   --tile-sand-fg: #0a0a0a;
+  --tile-lime: #bff03c; /* the reference's lime, softened; text on it is --tile-lime-fg (14:1) */
+  --tile-lime-fg: #0a0a0a;
 
   /* Status */
   --success: #8bd5a6;
@@ -55,6 +57,19 @@
   --group-equipment: var(--occ-mid-bg);
   --tile-blue: #9ec5ff; /* tiles: coming today, messages */
   --tile-lilac: #cdbdf7; /* tiles: birthdays */
+  /* TILE PALETTE (soft fills, same in both themes except paper; text on every one is #0a0a0a and passes 4.5:1):
+       paper  --tile-paper   neutral / people        sand   --tile-sand      warm, quiet
+       coral  --occ-high-bg  gym, high occupancy     yellow --occ-mid-bg     equipment, waiting
+       green  --occ-low-bg   money, healthy          blue   --tile-blue      messages, coming today
+       lilac  --tile-lilac   birthdays, extras       lime   --tile-lime      progress, streaks
+     The loud --accent is NOT a tile fill: it is the one main-action button fill (primary button), nothing else. */
+  /* STATUS TAGS: loud solid pills with white text, identical in both themes (white on each passes 4.5:1). */
+  --status-good: #1f7a43; /* Paid, Active, In */
+  --status-warn: #b45309; /* Due, Waiting, Expiring */
+  --status-bad: #dc2626; /* Void, Overdue, Expired, Failed */
+  --status-info: #2748b8; /* Frozen, Scheduled */
+  --status-neutral: #4b5563; /* anything else */
+  --status-fg: #ffffff;
   --group-messages: #9ec5ff; /* light blue: the one group colour not already a level fill */
   --group-gym: var(--occ-high-bg);
   /* markr. wordmark colour: the orange of public/icons/markr/image.png, brightened to stand out on black. */

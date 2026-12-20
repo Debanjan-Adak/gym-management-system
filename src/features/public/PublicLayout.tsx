@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet } from 'react-router'
 import { GestureShell } from '@/components/shared/GestureShell'
 import { useGymProfile } from './api'
+import { btn } from '@/components/shared/styles'
 
 const links = [
   { to: '/plans', label: 'Plans' },
@@ -18,7 +19,7 @@ export default function PublicLayout() {
         <Link to="/" className="inline-flex min-h-12 items-center font-heading text-xl font-bold">
           {gym?.gym_name ?? 'Gym'}
         </Link>
-        <Link to="/login" className="inline-flex min-h-12 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">
+        <Link to="/login" className={btn('primary', 'lg')}>
           Log in
         </Link>
       </header>

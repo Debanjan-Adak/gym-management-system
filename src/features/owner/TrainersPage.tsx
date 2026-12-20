@@ -15,6 +15,7 @@ import { useAssignClient, useEndClient, useSetClientFee, useSetTrainerMargin, us
 import { Select } from '@/components/shared/Select'
 import { buttonRow } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
+import { btn as btnCls } from '@/components/shared/styles'
 
 type Trainer = NonNullable<ReturnType<typeof useTrainerStats>['data']>[number]
 
@@ -24,7 +25,6 @@ const PERIODS = [
   { value: '365', label: 'Last year' },
 ] as const
 const input = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base'
-const btn = 'h-12 rounded-full px-4 text-sm font-semibold disabled:opacity-50 lg:w-fit'
 
 function MarginForm({ trainer }: { trainer: Trainer }) {
   const save = useSetTrainerMargin()
@@ -43,7 +43,7 @@ function MarginForm({ trainer }: { trainer: Trainer }) {
         <label htmlFor={`m-${trainer.trainer_user_id}`} className="mb-1 block text-sm text-muted-foreground">Your cut of personal-training fees (%)</label>
         <input id={`m-${trainer.trainer_user_id}`} inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className={input} />
       </div>
-      <button type="submit" disabled={!valid || save.isPending} className={`${btn} bg-accent text-accent-foreground`}>{save.isPending ? <><Spinner />Saving…</> : 'Save'}</button>
+      <button type="submit" disabled={!valid || save.isPending} className={btnCls('primary', 'lg', 'lg:w-fit')}>{save.isPending ? <><Spinner />Saving…</> : 'Save'}</button>
     </form>
   )
 }
@@ -63,8 +63,8 @@ function FeeEditor({ linkId, fee, onDone }: { linkId: string; fee: number; onDon
     >
       <label className="sr-only" htmlFor={`f-${linkId}`}>Monthly fee in rupees</label>
       <input id={`f-${linkId}`} inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className="h-11 w-24 rounded-full border border-[var(--border-strong)] bg-background px-4 text-base tabular-nums" />
-      <button type="submit" disabled={!valid || n === fee || save.isPending} className="h-11 rounded-full border px-4 text-sm font-medium disabled:opacity-40">Save</button>
-      <button type="button" onClick={onDone} className="h-11 rounded-full px-3 text-sm font-medium text-muted-foreground hover:bg-foreground/10">Cancel</button>
+      <button type="submit" disabled={!valid || n === fee || save.isPending} className={btnCls('secondary', 'sm')}>Save</button>
+      <button type="button" onClick={onDone} className={btnCls('quiet', 'sm')}>Cancel</button>
     </form>
   )
 }
@@ -108,8 +108,8 @@ function Clients({ trainerId }: { trainerId: string }) {
             <input aria-label="Monthly personal-training fee in rupees" placeholder="Monthly fee (INR)" inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} className={input} />
             {assign.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't add the client. Try again.</p>}
             <div className={buttonRow}>
-              <button type="submit" disabled={!canAdd || assign.isPending} className={`${btn} bg-accent text-accent-foreground`}>{assign.isPending ? <><Spinner />Adding…</> : 'Add client'}</button>
-              <button type="button" onClick={() => setAdding(false)} className={`${btn} border`}>Cancel</button>
+              <button type="submit" disabled={!canAdd || assign.isPending} className={btnCls('primary', 'lg', 'lg:w-fit')}>{assign.isPending ? <><Spinner />Adding…</> : 'Add client'}</button>
+              <button type="button" onClick={() => setAdding(false)} className={btnCls('secondary', 'lg', 'lg:w-fit')}>Cancel</button>
             </div>
           </form>
         </OpensHere>
@@ -211,7 +211,7 @@ export default function TrainersPage() {
     <>
       <div className="mb-4 flex items-center justify-between gap-3">
         <h1 className="text-4xl font-black">Trainers</h1>
-        <Link to="/owner/invitations?type=trainer&add=1" aria-label="Add a trainer" className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full bg-accent pl-3 pr-4 text-sm font-semibold text-accent-foreground hover:brightness-110 max-[399px]:pl-0 max-[399px]:pr-0">
+        <Link to="/owner/invitations?type=trainer&add=1" aria-label="Add a trainer" className={btnCls('primary', 'sm', 'min-w-11 max-[399px]:px-0')}>
           <Plus size={18} weight="bold" aria-hidden="true" />
           <span className="max-[399px]:sr-only">Add trainer</span>
         </Link>

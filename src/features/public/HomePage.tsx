@@ -2,6 +2,7 @@ import { Barbell, Tag, Ticket, UsersThree } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useGymProfile } from './api'
+import { btn } from '@/components/shared/styles'
 
 const tiles = [
   { to: '/plans', title: 'Membership plans', hint: 'Prices and durations', Icon: Ticket },
@@ -39,7 +40,7 @@ export default function HomePage() {
 
       <section className="col-span-2 flex items-center justify-between gap-4 rounded-[var(--radius-lg)] bg-[var(--occ-high-bg)] lg:col-span-4 p-4 text-[var(--occ-fg)]">
         <p className="font-semibold">Already a member?</p>
-        <Link to="/login" className="inline-flex min-h-12 items-center rounded-full bg-black px-4 text-sm font-semibold text-white">Log in</Link>
+        <Link to="/login" className={btn('primary', 'lg')}>Log in</Link>
       </section>
     </div>
   )

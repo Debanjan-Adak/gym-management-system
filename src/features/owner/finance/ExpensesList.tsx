@@ -14,6 +14,7 @@ import { useAddExpense, useDeleteExpense, useExpenseList, useUpdateExpense, type
 import { buttonRow } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
 import { DateInput } from '@/components/shared/DateInput'
+import { btn } from '@/components/shared/styles'
 
 const PRESETS = ['Electricity', 'AC service', 'Fan', 'Cleaning', 'Software', 'Rent', 'Salary'] as const
 const SOURCE_LABEL = { EXPENSE: 'Expense', EQUIPMENT_COST: 'Equipment', REPAIR: 'Repair' } as const
@@ -73,10 +74,10 @@ function ExpenseForm({ initial, submitLabel, pending, onSubmit, onCancel }: {
         <input className={field} value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
       </label>
       <div className={buttonRow}>
-        <button type="submit" disabled={!valid || pending} className="h-12 rounded-full bg-accent px-6 text-sm font-semibold text-accent-foreground disabled:opacity-50">
+        <button type="submit" disabled={!valid || pending} className={btn('primary', 'lg')}>
           {pending ? <><Spinner />Saving…</> : submitLabel}
         </button>
-        <button type="button" onClick={onCancel} className="h-12 rounded-full border px-6 text-sm font-medium hover:bg-foreground/10">
+        <button type="button" onClick={onCancel} className={btn('secondary', 'lg')}>
           Cancel
         </button>
       </div>

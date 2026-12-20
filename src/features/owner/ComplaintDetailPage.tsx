@@ -12,6 +12,7 @@ import { CATEGORY_LABEL, STATUS_LABEL, useAddComment, useComplaint, useComplaint
 import { useDirectory } from './api'
 import { ManageComplaint } from './ManageComplaint'
 import { Spinner } from '@/components/ui/spinner'
+import { btn } from '@/components/shared/styles'
 
 const schema = z.object({ comment: z.string().trim().min(1, 'Write a message').max(1000, 'Keep it under 1000 characters') })
 type Values = z.infer<typeof schema>
@@ -91,7 +92,7 @@ export default function OwnerComplaintDetailPage() {
                 className="min-h-12 min-w-0 flex-1 resize-none rounded-[1.5rem] border border-[var(--border-strong)] bg-background px-4 py-3 text-base"
                 {...register('comment')}
               />
-              <button type="submit" disabled={add.isPending} aria-label="Send reply" className="grid size-12 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground disabled:opacity-50">
+              <button type="submit" disabled={add.isPending} aria-label="Send reply" className={btn('primary', 'icon', 'shrink-0 size-12')}>
                 {add.isPending ? <Spinner /> : <PaperPlaneRight size={22} weight="fill" aria-hidden="true" />}
               </button>
             </div>

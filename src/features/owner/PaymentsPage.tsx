@@ -25,6 +25,7 @@ import { PayDots, ProfitLine, TickGauge } from './finance/BentoCharts'
 import { MethodDonut } from './finance/MethodDonut'
 import { MiniBars, Spark, TileTrend } from '@/components/shared/TileCharts'
 import { todayIst } from './ist'
+import { btn } from '@/components/shared/styles'
 
 const STATUS: Record<string, string> = { SUCCESS: 'Paid', PENDING: 'Pending', FAILED: 'Failed' }
 
@@ -207,7 +208,7 @@ function Payments({ range, label }: { range: Range; label: string }) {
               <div className="rounded-[var(--radius-md)] bg-secondary p-3"><dt className="text-[0.8125rem] text-muted-foreground">Status</dt><dd className="mt-1"><StatusDot s={open.status} /></dd></div>
             </div>
             <div className="rounded-[var(--radius-md)] bg-secondary p-3"><dt className="text-[0.8125rem] text-muted-foreground">Reference</dt><dd className="mt-1 break-all font-semibold">{open.provider_reference ?? 'None given'}</dd></div>
-            <Link to={`/owner/members/${open.member_user_id}?tab=money`} className="inline-flex h-12 items-center justify-center rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground">Open member's payments</Link>
+            <Link to={`/owner/members/${open.member_user_id}?tab=money`} className={btn('primary', 'lg')}>Open member's payments</Link>
           </dl>
         )}
       </Sheet>

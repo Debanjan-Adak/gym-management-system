@@ -43,6 +43,8 @@
   --color-tile-paper-fg: var(--tile-paper-fg);
   --color-tile-sand: var(--tile-sand);
   --color-tile-sand-fg: var(--tile-sand-fg);
+  --color-tile-lime: var(--tile-lime);
+  --color-tile-lime-fg: var(--tile-lime-fg);
   --color-success: var(--success);
   --color-warning: var(--warning);
 }

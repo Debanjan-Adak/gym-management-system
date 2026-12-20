@@ -17,6 +17,7 @@ import { useEventLogRange, useSessionsRange } from './attendance-api'
 import { addDays, mondayOf, todayIst } from './ist'
 import { ForecastPanel } from './ForecastPanel'
 import { DateRangeInput } from '@/components/shared/DateInput'
+import { btn } from '@/components/shared/styles'
 
 /** Row times are short: "8:15 pm" and "20 Nov" (IST); the full stamp is in the CSV. */
 const shortTime = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })
@@ -124,7 +125,7 @@ function Toolbar({ f, searchLabel, extra, secondary, onExport, exportDisabled }:
         onSearch={setText}
         placeholder={searchLabel}
         status={{ label: 'Date', value: f.kind, onChange: (id) => f.set({ range: id === 'week' ? null : id, from: id === 'custom' ? f.from : null, to: id === 'custom' ? f.to : null }), options: RANGES.map((r) => ({ value: r.id, label: r.label })) }}
-        filters={<>{secondary}{active > 0 && <button type="button" onClick={() => f.clear(extra)} className="h-11 rounded-full px-4 text-sm font-medium text-muted-foreground hover:text-foreground">Clear</button>}</>}
+        filters={<>{secondary}{active > 0 && <button type="button" onClick={() => f.clear(extra)} className={btn('quiet', 'sm')}>Clear</button>}</>}
         action={exportDisabled ? undefined : <CsvButton onClick={onExport} />}
       />
       {f.kind === 'custom' && (
@@ -137,7 +138,7 @@ function Toolbar({ f, searchLabel, extra, secondary, onExport, exportDisabled }:
 function LoadMore({ shown, limit, max, onMore, busy }: { shown: number; limit: number; max: number; onMore: () => void; busy: boolean }) {
   if (shown < limit) return null
   if (limit >= max) return <p className="mt-3 text-center text-sm text-muted-foreground">Showing the latest {shown}. Narrow the date range to see older ones.</p>
-  return <button type="button" onClick={onMore} disabled={busy} className="mt-3 h-12 w-full rounded-full border lg:mx-auto lg:flex lg:w-fit lg:items-center lg:px-8 border-[var(--border-strong)] text-sm font-medium disabled:opacity-50">Load more</button>
+  return <button type="button" onClick={onMore} disabled={busy} className={btn('secondary', 'lg', 'mt-3 w-full lg:mx-auto lg:flex lg:w-fit lg:items-center lg:px-8')}>Load more</button>
 }
 
 const WHO = [['all', 'Everyone'], ['member', 'Members'], ['trainer', 'Trainers']] as const

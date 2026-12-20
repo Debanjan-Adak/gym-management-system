@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { formatDate } from '@/lib/format'
 import { useComplaintAction, useRateComplaintAction, useSetComplaintAction } from './complaints-api'
 import { Spinner } from '@/components/ui/spinner'
+import { btn } from '@/components/shared/styles'
 
 const textarea = 'rounded-full border border-[var(--border-strong)] bg-background px-4 py-3 text-base'
 const RATING_WORD = ['', 'Very bad', 'Bad', 'Okay', 'Good', 'Very good']
@@ -42,7 +43,7 @@ export function OwnerActionTaken({ id }: { id: string }) {
         type="button"
         disabled={!changed || save.isPending}
         onClick={() => save.mutate(text, { onSuccess: () => setDraft(null) })}
-        className="h-12 rounded-full bg-accent px-6 font-semibold text-accent-foreground disabled:opacity-50"
+        className={btn('primary', 'lg')}
       >
         {save.isPending ? <><Spinner />Saving…</> : a?.action_taken ? 'Update action' : 'Save action'}
       </button>
@@ -106,7 +107,7 @@ export function MemberActionTaken({ id, mine }: { id: string; mine: boolean }) {
                 aria-checked={pick === n}
                 aria-label={`${n} of 5, ${RATING_WORD[n]}`}
                 onClick={() => setPick(n)}
-                className="grid size-12 place-items-center rounded-full text-accent hover:bg-foreground/10"
+                className={btn('quiet', 'icon', 'text-accent size-12')}
               >
                 <Star size={32} weight={n <= value ? 'fill' : 'regular'} aria-hidden="true" />
               </button>
@@ -116,7 +117,7 @@ export function MemberActionTaken({ id, mine }: { id: string; mine: boolean }) {
           <label htmlFor="rate-note" className="text-sm text-muted-foreground">Anything to add? (optional)</label>
           <textarea id="rate-note" rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} className={textarea} />
           {rate.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't send your rating. Try again.</p>}
-          <button type="submit" disabled={!pick || rate.isPending} className="h-12 rounded-full bg-accent px-6 font-semibold text-accent-foreground disabled:opacity-50">
+          <button type="submit" disabled={!pick || rate.isPending} className={btn('primary', 'lg')}>
             {rate.isPending ? <><Spinner />Sending…</> : 'Send rating'}
           </button>
         </form>

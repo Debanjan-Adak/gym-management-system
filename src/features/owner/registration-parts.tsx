@@ -6,6 +6,7 @@ import { formatINR } from '@/lib/format'
 import { useAllPlans, useDecideRegistration, useRecordSignupPayment, useRegistrationFingerprints, useReservations } from './api'
 import { buttonRow } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
+import { btn as btnCls } from '@/components/shared/styles'
 
 // Pieces shared by the registrations list and the one-screen approval page.
 
@@ -26,7 +27,6 @@ export const FINGER: Record<string, string> = {
   RESERVED: 'Waiting for finger', QUEUED: 'Waiting at the reader', CLAIMED: 'At the reader now',
   ENROLLED: 'Finger saved, not linked', LINKED: 'Linked',
 }
-export const btn = 'h-12 rounded-full px-4 text-sm font-semibold disabled:opacity-50 lg:w-fit'
 const METHODS = [['CASH', 'Cash'], ['UPI', 'UPI'], ['CARD', 'Card'], ['BANK_TRANSFER', 'Bank transfer']] as const
 export const KIND: Record<string, string> = { GYM: 'Gym', YOGA: 'Yoga', GYM_YOGA: 'Gym + Yoga' }
 const chip = 'min-h-11 rounded-full border px-4 text-sm font-semibold aria-checked:border-foreground aria-checked:bg-foreground aria-checked:text-background'
@@ -61,8 +61,8 @@ export function ApproveMember({ r, onCancel }: { r: { id: string; chosen_plan: s
       {(pay.isError || decide.isError) && <p role="alert" className="text-sm text-[var(--danger)]">{(pay.error ?? decide.error)?.message ?? 'Couldn’t approve. Try again.'}</p>}
       {/* A pair shares the row; alone (on the approval page) the button fits its label. */}
       <div className={onCancel ? buttonRow : 'flex'}>
-        <button type="button" disabled={!planId || !method || busy} onClick={approve} className={`${btn} bg-accent text-accent-foreground`}>{busy ? <><Spinner />Approving…</> : 'Approve and record payment'}</button>
-        {onCancel && <button type="button" onClick={onCancel} className={`${btn} border`}>Cancel</button>}
+        <button type="button" disabled={!planId || !method || busy} onClick={approve} className={btnCls('primary', 'lg', 'lg:w-fit')}>{busy ? <><Spinner />Approving…</> : 'Approve and record payment'}</button>
+        {onCancel && <button type="button" onClick={onCancel} className={btnCls('secondary', 'lg', 'lg:w-fit')}>Cancel</button>}
       </div>
     </div></OpensHere>
   )

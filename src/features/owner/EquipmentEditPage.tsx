@@ -13,6 +13,7 @@ import { uploadEquipmentImage } from './media-api'
 import { Spinner } from '@/components/ui/spinner'
 import { PreviewLayout } from '@/components/shared/PreviewLayout'
 import { EquipmentPreview } from './EquipmentPreview'
+import { btn } from '@/components/shared/styles'
 
 const STATUSES = { AVAILABLE: 'Available', MAINTENANCE: 'Under maintenance', RETIRED: 'Retired' } as const
 
@@ -56,7 +57,7 @@ function PhotoPicker({ current, file, onPick, onClear }: { current: string | nul
           />
         </label>
         {shown && (
-          <button type="button" onClick={onClear} className="h-12 rounded-full px-4 text-sm font-medium text-muted-foreground hover:bg-foreground/10">
+          <button type="button" onClick={onClear} className={btn('quiet', 'lg')}>
             Remove
           </button>
         )}
@@ -119,7 +120,7 @@ function EquipmentForm({ id, initial, imagePath }: { id?: string; initial: Value
       <Field label="Model (optional)" maxLength={60} error={formState.errors.model?.message} {...register('model')} />
       <TextAreaField label="Description shown to the public (optional)" maxLength={500} error={formState.errors.public_description?.message} {...register('public_description')} />
       <div className="-mt-2 flex flex-wrap items-center gap-3">
-        <button type="button" disabled className="flex h-12 items-center gap-2 rounded-full border px-4 text-sm font-medium opacity-50">
+        <button type="button" disabled className={btn('secondary', 'lg', 'opacity-50')}>
           <Sparkle size={20} aria-hidden="true" />
           Write description with AI
         </button>

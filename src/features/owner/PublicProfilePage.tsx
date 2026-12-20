@@ -9,6 +9,7 @@ import { gymLogoUrl, useGymProfile } from '@/features/public/api'
 import { usePublicProfileEdit, useSavePublicProfile } from './api'
 import { useRemoveGymLogo, useUploadGymLogo } from './media-api'
 import { Spinner } from '@/components/ui/spinner'
+import { btn } from '@/components/shared/styles'
 
 const optionalEmail = z.string().trim().refine((v) => v === '' || z.email().safeParse(v).success, 'Enter a valid email')
 const optionalUrl = z.string().trim().refine((v) => v === '' || /^https?:\/\/\S+\.\S+/.test(v), 'Start with http:// or https://')
@@ -139,7 +140,7 @@ function LogoSection() {
           />
         </label>
         {url && (
-          <button type="button" disabled={busy} onClick={() => remove.mutate()} className="h-12 rounded-full px-4 text-sm font-semibold text-[var(--danger)] hover:bg-[var(--danger)]/10">
+          <button type="button" disabled={busy} onClick={() => remove.mutate()} className={btn('danger', 'lg')}>
             Remove
           </button>
         )}

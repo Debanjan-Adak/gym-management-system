@@ -9,6 +9,7 @@ import { formatDate } from '@/lib/format'
 import { todayIst } from '../../owner/ist'
 import { useMemberDirectory, type DirectoryRow } from '../members-api'
 import { REMINDERS, WISHES, type Audience } from './templates'
+import { btn } from '@/components/shared/styles'
 
 // Pick a ready-made message, then send it from WhatsApp directly or tap Send beside a member's name. The link opens WhatsApp with the text typed; the person
 // sending taps send there. WhatsApp links reach one number at a time, and nothing is sent by the app itself.
@@ -79,7 +80,7 @@ export default function MessagesPage() {
             </div>
           </div>
           {/* wa.me without a number: WhatsApp itself asks who it goes to (a person, a group, a status). */}
-          <a href={(chosen && waHref(chosen.phone, textFor(chosen))) || `https://wa.me/?text=${encodeURIComponent(textFor(chosen ?? undefined))}`} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-accent px-6 text-base font-semibold text-accent-foreground">
+          <a href={(chosen && waHref(chosen.phone, textFor(chosen))) || `https://wa.me/?text=${encodeURIComponent(textFor(chosen ?? undefined))}`} target="_blank" rel="noreferrer" className={btn('primary', 'lg')}>
             <WhatsappLogo size={22} weight="bold" aria-hidden="true" />
             {chosen ? `Send to ${chosen.full_name?.split(' ')[0] ?? 'member'} on WhatsApp` : 'Send on WhatsApp'}
           </a>

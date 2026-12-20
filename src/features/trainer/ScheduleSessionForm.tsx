@@ -5,6 +5,7 @@ import { Select } from '@/components/shared/Select'
 import { addDays, todayIst } from '@/features/owner/ist'
 import { useGymClosures, useMyClients, useScheduleSessions, type ScheduleResult } from './trainer-api'
 import { Spinner } from '@/components/ui/spinner'
+import { btn, tagCls } from '@/components/shared/styles'
 
 // Half hours from 5 AM to 10 PM.
 const TIMES = Array.from({ length: 35 }, (_, i) => {
@@ -61,12 +62,12 @@ export function ScheduleSessionForm({ onClose }: { onClose?: () => void }) {
           {schedule.data.map((r) => (
             <li key={r.day} className="flex items-center justify-between py-3">
               <span className="font-semibold">{dayFmt.format(new Date(`${r.day}T00:00:00Z`))}</span>
-              <span className={`rounded-full px-3 py-1 text-xs font-medium ${r.result === 'BOOKED' ? 'bg-accent text-accent-foreground' : 'bg-secondary'}`}>{RESULT[r.result] ?? r.result}</span>
+              <span className={tagCls(r.result === 'BOOKED' ? 'good' : 'neutral')}>{RESULT[r.result] ?? r.result}</span>
             </li>
           ))}
         </ul>
         <button type="button" onClick={reset} className={primaryBtn}>Schedule more</button>
-        {onClose && <button type="button" onClick={onClose} className="h-12 rounded-full border px-6 text-base font-medium">Close</button>}
+        {onClose && <button type="button" onClick={onClose} className={btn('secondary', 'lg')}>Close</button>}
       </div>
     )
   }

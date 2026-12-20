@@ -25,6 +25,7 @@ import {
 import { useCancelEnrollment, useDeviceSettings, useEnqueueMember, useEnrollmentQueue, useMoveEnrollment, useSetDeviceStatus, useSetEnforcement } from './devices-api'
 import { useNow } from '@/lib/useNow'
 import { Spinner } from '@/components/ui/spinner'
+import { btn } from '@/components/shared/styles'
 
 type Device = NonNullable<ReturnType<typeof useDevices>['data']>[number]
 
@@ -97,7 +98,6 @@ function DoorStatus({ onWaiting }: { onWaiting: () => void }) {
 
 const pill = 'rounded-full px-3 py-1 text-xs font-medium'
 const formCard = 'rounded-[var(--radius-lg)] border bg-card p-4 lg:p-6'
-const quietBtn = 'h-10 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50'
 
 /** The database sends plain sentences for the cases staff can fix (id taken, already in the queue). */
 function serverMessage(error: unknown, fallback: string) {
@@ -148,7 +148,7 @@ function RegisterForm({ onDone }: { onDone: () => void }) {
           >
             {copied ? 'Copied' : 'Copy secret'}
           </button>
-          <button type="button" className="h-11 rounded-full border border-black px-4 text-sm font-semibold" onClick={onDone}>
+          <button type="button" className={btn('secondary', 'sm')} onClick={onDone}>
             I have saved it
           </button>
         </div>
@@ -168,7 +168,7 @@ function RegisterForm({ onDone }: { onDone: () => void }) {
       {register_.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't add the reader. That ID may already be in use.</p>}
       <div className={buttonRow}>
         <button type="submit" disabled={register_.isPending} className={primaryBtn}>{register_.isPending ? <><Spinner />Adding…</> : 'Add reader'}</button>
-        <button type="button" onClick={onDone} className="h-12 rounded-full px-4 text-sm font-medium text-muted-foreground">Cancel</button>
+        <button type="button" onClick={onDone} className={btn('quiet', 'lg')}>Cancel</button>
       </div>
     </form>
   )
@@ -216,8 +216,8 @@ function ReaderRow({ d }: { d: Device }) {
       {asking && (
         <div role="alertdialog" aria-label="Turn off this reader" className="mb-2 mt-2 flex flex-wrap items-center gap-2 rounded-md bg-secondary p-3 text-sm">
           <span className="mr-auto font-medium">Turn off? Taps will be refused.</span>
-          <button type="button" className={quietBtn} onClick={() => { setAsking(false); setStatus.mutate({ deviceId: d.id, status: 'INACTIVE' }) }}>Turn off</button>
-          <button type="button" className="h-11 rounded-full px-3 text-sm font-medium text-muted-foreground" onClick={() => setAsking(false)}>Cancel</button>
+          <button type="button" className={btn('secondary', 'sm')} onClick={() => { setAsking(false); setStatus.mutate({ deviceId: d.id, status: 'INACTIVE' }) }}>Turn off</button>
+          <button type="button" className={btn('quiet', 'sm')} onClick={() => setAsking(false)}>Cancel</button>
         </div>
       )}
       {setStatus.isError && <p role="alert" className="mb-2 text-sm text-[var(--danger)]">{serverMessage(setStatus.error, "Couldn't change the reader. Only the owner can do this.")}</p>}
@@ -370,7 +370,7 @@ function Waiting() {
           {enqueue.isError && <p role="alert" className="text-sm text-[var(--danger)]">{serverMessage(enqueue.error, "Couldn't add. Try again.")}</p>}
           <div className={buttonRow}>
             <button type="submit" disabled={!person || enqueue.isPending} className={primaryBtn}>{enqueue.isPending ? <><Spinner />Adding…</> : 'Add to list'}</button>
-            <button type="button" onClick={() => setAdding(false)} className="h-12 rounded-full px-4 text-sm font-medium text-muted-foreground">Cancel</button>
+            <button type="button" onClick={() => setAdding(false)} className={btn('quiet', 'lg')}>Cancel</button>
           </div>
         </form>
         </OpensHere>
@@ -473,7 +473,7 @@ function LinkForm({ onDone }: { onDone: () => void }) {
       {setMapping.isError && <p role="alert" className="text-sm text-[var(--danger)]">{serverMessage(setMapping.error, "Couldn't save the link. Try again.")}</p>}
       <div className={buttonRow}>
         <button type="submit" disabled={setMapping.isPending} className={primaryBtn}>{setMapping.isPending ? <><Spinner />Saving…</> : 'Link fingerprint'}</button>
-        <button type="button" onClick={onDone} className="h-12 rounded-full px-4 text-sm font-medium text-muted-foreground">Cancel</button>
+        <button type="button" onClick={onDone} className={btn('quiet', 'lg')}>Cancel</button>
       </div>
     </form>
   )
