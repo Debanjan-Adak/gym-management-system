@@ -1,5 +1,5 @@
-import { Fire } from '@phosphor-icons/react'
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { CaretLeft, CaretRight, Check, Fire } from '@phosphor-icons/react'
+import { useState } from 'react'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { FILLED, StatTile } from '@/components/shared/StatTile'
 import { formatDuration } from '@/lib/format'
@@ -10,17 +10,14 @@ import { timeRange, todayIST } from './dates'
 import { addDays } from '@/features/owner/ist'
 import { btn } from '@/components/shared/styles'
 
-// A year of gym visits laid out like GitHub's contribution graph: one column per week (Sunday on top), a day in
-// the gym is solid orange (one visit a day is allowed). Tapping a day shows its visit underneath.
+// Attendance: the streak, then one month at a time (a green check per visited day).
 // Days are IST calendar days. A streak is consecutive days with a visit; today does not break it until the day is over,
 // and days the member was not due in never break it: the gym's closed days and holidays, Sundays on a gym plan
 // (yoga only), and Monday to Friday on a yoga plan.
 
-const WEEKS = 53
 const istDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' })
 /** 0 = Sunday … 6 = Saturday. */
 const weekday = (d: string) => new Date(`${d}T00:00:00Z`).getUTCDay()
-const monthName = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', timeZone: 'UTC' })
 const longDay = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 
 export function streaks(days: Set<string>, today: string, closed: (d: string) => boolean = () => false) {
@@ -81,145 +78,137 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 type Visit = { check_in: string; check_out: string | null; status: string }
 
+const monthTitle = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+const shiftMonth = (m: string, n: number) => {
+  const d = new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1 + n, 1))
+  return d.toISOString().slice(0, 7)
+}
+
+/** Attendance: the streak up top, one month at a time. A visited day is a green check; runs of visited days
+ *  in a week are joined by a band. Tapping a day shows its visits underneath. */
 export function ActivityCalendar() {
   const query = useMyVisitTimes()
-  const scroller = useRef<HTMLDivElement>(null)
-  const grid = useRef<HTMLDivElement>(null)
-  const [picked, setPicked] = useState<string | null>(null)
   const today = todayIST()
-  const start = addDays(today, -weekday(today) - (WEEKS - 1) * 7)
+  const [month, setMonth] = useState(today.slice(0, 7))
+  const [picked, setPicked] = useState<string | null>(null)
 
-  // Visits and minutes in the gym per day. A visit still open counts up to now; one auto-closed after 12 hours has no
-  // real check-out, so it adds no time.
   const byDay = new Map<string, Visit[]>()
-  const minutes = new Map<string, number>()
   for (const s of query.data ?? []) {
     const d = istDay.format(new Date(s.check_in))
     byDay.set(d, [s, ...(byDay.get(d) ?? [])])
-    const end = s.status === 'MANUALLY_CLOSED' ? Date.parse(s.check_in) : s.check_out ? Date.parse(s.check_out) : Date.now()
-    minutes.set(d, (minutes.get(d) ?? 0) + Math.max(0, end - Date.parse(s.check_in)) / 60_000)
   }
   const days = new Set(byDay.keys())
-  const closed = useClosedDay(addDays(start, -40), today)
+  const closed = useClosedDay(addDays(today, -400), today)
   const { current, max } = streaks(days, today, closed)
 
-  // On a narrow phone the year is wider than the card: open on the latest weeks, older ones are a swipe to the left.
-  useLayoutEffect(() => {
-    if (scroller.current) scroller.current.scrollLeft = scroller.current.scrollWidth
-  }, [query.isSuccess])
-
-  const focusDay = (d: string) => grid.current?.querySelector<HTMLButtonElement>(`[data-day="${d}"]`)?.focus()
-  // Arrow keys move one day (up/down) or one week (left/right), like a date picker.
-  const onKey = (e: KeyboardEvent, d: string) => {
-    const step = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7 }[e.key]
-    if (!step) return
-    e.preventDefault()
-    const next = addDays(d, step)
-    if (next < start || next > today) return
-    setPicked(next)
-    focusDay(next)
-  }
-
-  const cells = Array.from({ length: WEEKS * 7 }, (_, i) => addDays(start, i)).filter((d) => d <= today)
-  const months = Array.from({ length: WEEKS }, (_, c) => addDays(start, c * 7))
-    .map((first, c, all) => ({ c, label: c === 0 || first.slice(5, 7) !== all[c - 1].slice(5, 7) ? monthName(first) : '' }))
-    // Like GitHub: skip a month label squeezed into the first week or two, it would run into the next one.
-    .filter((m, i, all) => m.label && !(i === 0 && all.slice(1, 3).some((n) => n.label)))
-  const focusable = picked ?? today
+  const first = `${month}-01`
+  const lead = (weekday(first) + 6) % 7 // blank cells before the 1st (week starts Monday)
+  const count = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate()
+  const cells = Array.from({ length: count }, (_, i) => addDays(first, i))
+  const attended = cells.filter((d) => days.has(d)).length
+  const off = cells.filter((d) => d <= today && !days.has(d) && closed(d)).length
+  const atNow = month >= today.slice(0, 7)
   const visits = picked ? byDay.get(picked) ?? [] : []
+  const slot = (n: number) => ((lead + n) % 7)
 
   return (
-    <section aria-labelledby="activity-title" className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-6">
-      <h2 id="activity-title" className="text-lg font-extrabold leading-none">Activity</h2>
+    <section aria-labelledby="activity-title" className="mb-4">
+      <h2 id="activity-title" className="sr-only">Attendance</h2>
 
       {query.isPending ? (
-        <SkeletonCard className="mt-4 h-48 rounded-[var(--radius-md)]" label="Loading activity" />
+        <SkeletonCard className="h-64 rounded-[var(--radius-lg)]" label="Loading attendance" />
       ) : query.isError ? (
-        <div role="alert" className="mt-4">
-          <p className="text-sm">Couldn&apos;t load your activity</p>
+        <div role="alert">
+          <p className="text-sm">Couldn&apos;t load your attendance</p>
           <button onClick={() => query.refetch()} className={btn('secondary', 'sm', 'mt-3')}>Try again</button>
         </div>
       ) : (
         <>
-          <dl className="mt-4 grid grid-cols-2 gap-[var(--tile-gap)]">
-            {[{ label: 'Current streak', value: current }, { label: 'Max streak', value: max }].map((s) => (
-              <div key={s.label} className="rounded-[var(--radius-md)] bg-[var(--surface-2)] p-3">
-                <dt className="text-sm text-muted-foreground">{s.label}</dt>
-                <dd className="mt-1 flex items-center gap-2">
-                  <Fire size={22} weight={s.value > 0 ? 'fill' : 'regular'} className={`shrink-0 ${s.value > 0 ? 'text-[var(--visit)]' : 'text-muted-foreground'}`} aria-hidden="true" />
-                  <span className="dot-num text-2xl">{s.value}</span>
-                  <span className="text-sm text-muted-foreground">{s.value === 1 ? 'day' : 'days'}</span>
-                </dd>
+          <div className="mb-6 flex items-end justify-between gap-4">
+            <div>
+              <p className="dot-num text-[6rem] leading-none">{current}</p>
+              <p className="mt-2 text-base font-semibold text-muted-foreground">{current === 1 ? 'day' : 'days'} in a row</p>
+            </div>
+            <Fire size={96} weight="fill" className={current > 0 ? 'shrink-0 text-[var(--visit)]' : 'shrink-0 text-muted-foreground'} aria-hidden="true" />
+          </div>
+
+          <div className="mb-4 flex items-center justify-between">
+            <button type="button" aria-label="Previous month" onClick={() => { setMonth(shiftMonth(month, -1)); setPicked(null) }} className={btn('quiet', 'icon')}><CaretLeft size={24} aria-hidden="true" /></button>
+            <h3 className="text-lg font-extrabold">{monthTitle(month)}</h3>
+            <button type="button" aria-label="Next month" disabled={atNow} onClick={() => { setMonth(shiftMonth(month, 1)); setPicked(null) }} className={btn('quiet', 'icon')}><CaretRight size={24} aria-hidden="true" /></button>
+          </div>
+
+          <dl className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)]">
+            {[{ label: 'Days attended', value: attended, check: true }, { label: 'Days off', value: off, check: false }].map((t) => (
+              <div key={t.label} className="flex items-center gap-3 rounded-[var(--radius-lg)] border bg-card p-4">
+                <span className={`grid size-8 shrink-0 place-items-center rounded-full border-2 ${t.check ? 'border-[var(--success)] text-[var(--success)]' : 'border-muted-foreground text-muted-foreground'}`}>{t.check && <Check size={16} weight="bold" aria-hidden="true" />}</span>
+                <div>
+                  <dd className="dot-num text-3xl leading-none">{t.value}</dd>
+                  <dt className="mt-1 text-sm text-muted-foreground">{t.label}</dt>
+                </div>
               </div>
             ))}
           </dl>
 
-          <div className="mt-4 rounded-[var(--radius-md)] border px-3 pb-3 pt-2">
-            <div ref={scroller} className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              <div
-                ref={grid}
-                role="group"
-                aria-label="Days in the gym, last 12 months"
-                className="grid min-w-[720px] gap-1 text-xs text-muted-foreground"
-                style={{ gridTemplateColumns: `auto repeat(${WEEKS}, minmax(0, 1fr))`, gridTemplateRows: 'auto repeat(7, auto)' }}
-              >
-                {months.map((m) => (
-                  <span key={m.c} aria-hidden="true" className="min-w-0 overflow-hidden whitespace-nowrap leading-none" style={{ gridColumn: `${Math.min(m.c, WEEKS - 3) + 2} / span 3`, gridRow: 1 }}>{m.label}</span>
-                ))}
-                {/* Weekday labels stay put while the weeks swipe under them on a phone. */}
-                <span aria-hidden="true" className="sticky left-0 z-10 grid grid-rows-7 gap-1 bg-card pr-1 shadow-[3px_0_0_var(--surface)]" style={{ gridColumn: 1, gridRow: '2 / 9' }}>
-                  {['', 'Mon', '', 'Wed', '', 'Fri', ''].map((w, i) => <span key={i} className="self-center leading-none">{w}</span>)}
-                </span>
-                {cells.map((d, i) => {
-                  const min = minutes.get(d)
-                  const shut = min === undefined && closed(d)
-                  return (
-                    <button
-                      key={d}
-                      type="button"
-                      data-day={d}
-                      tabIndex={d === focusable ? 0 : -1}
-                      aria-pressed={d === picked}
-                      aria-label={`${longDay(d)}: ${shut ? 'day off' : min === undefined ? 'no visit' : plural(byDay.get(d)!.length, 'visit')}`}
-                      onClick={() => setPicked(d === picked ? null : d)}
-                      onKeyDown={(e) => onKey(e, d)}
-                      className={`aspect-square min-h-0 min-w-0 rounded-[2px] outline-offset-1 focus-visible:outline-2 focus-visible:outline-foreground ${d === picked ? 'outline outline-2 outline-foreground' : 'shadow-[inset_0_0_0_1px_rgb(0_0_0/0.06)]'}`}
-                      // A closed day is an empty outline: not a missed day.
-                      style={{ gridColumn: Math.floor(i / 7) + 2, gridRow: (i % 7) + 2, background: shut ? 'transparent' : min === undefined ? 'var(--surface-2)' : 'var(--visit)', boxShadow: shut ? 'inset 0 0 0 1px var(--border)' : undefined }}
-                    />
-                  )
-                })}
-              </div>
-            </div>
-            <p className="mt-2 flex items-center gap-4 text-xs text-muted-foreground" aria-hidden="true">
-              <span className="flex items-center gap-2"><span className="size-3 rounded-[2px] bg-[var(--visit)]" />Visited</span>
-              <span className="flex items-center gap-2"><span className="size-3 rounded-[2px] shadow-[inset_0_0_0_1px_var(--border)]" />Day off</span>
-            </p>
+          <div role="group" aria-label={`Days in the gym, ${monthTitle(month)}`} className="mb-4 grid grid-cols-7 gap-y-2 text-center">
+            {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((w, i) => <span key={i} aria-hidden="true" className="pb-2 text-sm font-semibold text-muted-foreground">{w}</span>)}
+            {Array.from({ length: lead }, (_, i) => <span key={`b${i}`} aria-hidden="true" />)}
+            {cells.map((d, n) => {
+              const seen = days.has(d)
+              const col = slot(n)
+              const joinL = seen && col > 0 && days.has(addDays(d, -1))
+              const joinR = seen && col < 6 && days.has(addDays(d, 1))
+              const shut = !seen && closed(d)
+              const future = d > today
+              return (
+                <div key={d} className="relative grid h-12 place-items-center">
+                  {joinL && <span aria-hidden="true" className="absolute inset-y-1 left-0 w-1/2 bg-[var(--success)]/25" />}
+                  {joinR && <span aria-hidden="true" className="absolute inset-y-1 right-0 w-1/2 bg-[var(--success)]/25" />}
+                  <button
+                    type="button"
+                    aria-pressed={d === picked}
+                    disabled={future}
+                    aria-label={`${longDay(d)}: ${seen ? plural(byDay.get(d)!.length, 'visit') : shut ? 'day off' : 'no visit'}`}
+                    onClick={() => setPicked(d === picked ? null : d)}
+                    className={`relative grid size-11 place-items-center rounded-full text-base font-bold tabular-nums ${seen ? 'bg-[var(--success)] text-[var(--occ-fg)]' : future || shut ? 'text-muted-foreground' : ''} ${d === today ? 'ring-2 ring-foreground ring-offset-2 ring-offset-background' : d === picked ? 'ring-2 ring-muted-foreground' : ''}`}
+                  >
+                    {seen ? <Check size={20} weight="bold" aria-hidden="true" /> : Number(d.slice(8))}
+                  </button>
+                </div>
+              )
+            })}
           </div>
 
           <div aria-live="polite">
             {picked && (
-              <div className="mt-3 rounded-[var(--radius-md)] bg-[var(--surface-2)] p-3">
+              <div className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4">
                 <p className="font-semibold">{longDay(picked)}</p>
                 {visits.length === 0 ? (
                   <p className="mt-1 text-sm text-muted-foreground">{closed(picked) ? 'Day off' : 'No visit'}</p>
                 ) : (
-                  <>
-                    <ul className="mt-1 divide-y divide-dashed divide-border text-sm tabular-nums">
-                      {visits.map((v) => (
-                        <li key={v.check_in} className="flex justify-between gap-3 py-2">
-                          <span>{timeRange(v.check_in, v.check_out)}</span>
-                          <span className="text-muted-foreground">
-                            {!v.check_out ? 'Inside now' : v.status === 'MANUALLY_CLOSED' ? 'Auto-closed' : formatDuration(v.check_in, v.check_out)}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
+                  <ul className="mt-1 divide-y divide-dashed divide-border text-sm tabular-nums">
+                    {visits.map((v) => (
+                      <li key={v.check_in} className="flex justify-between gap-3 py-2">
+                        <span>{timeRange(v.check_in, v.check_out)}</span>
+                        <span className="text-muted-foreground">
+                          {!v.check_out ? 'Inside now' : v.status === 'MANUALLY_CLOSED' ? 'Auto-closed' : formatDuration(v.check_in, v.check_out)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
                 )}
               </div>
             )}
           </div>
+
+          <dl className="grid grid-cols-2 gap-[var(--tile-gap)]">
+            {[{ label: 'Best streak', value: max }, { label: 'Total visits', value: days.size }].map((t) => (
+              <div key={t.label} className="rounded-[var(--radius-lg)] border bg-card p-4">
+                <dt className="text-sm font-semibold text-muted-foreground">{t.label}</dt>
+                <dd className="dot-num mt-2 text-4xl leading-none">{t.value}</dd>
+              </div>
+            ))}
+          </dl>
         </>
       )}
     </section>
