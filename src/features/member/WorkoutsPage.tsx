@@ -21,7 +21,7 @@ function useMyWorkouts() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('workout_sessions')
-        .select('id, title, session_date, trainer_notes, workout_exercises(id, exercise_order, exercise_name, sets, reps, weight_kg), workout_confirmations(response, member_comment)')
+        .select('id, title, session_date, trainer_notes, workout_exercises(id, exercise_order, exercise_name, sets, reps, weight_kg), workout_confirmations(response, member_comment, responded_at)')
         .eq('status', 'SUBMITTED')
         .order('session_date', { ascending: false })
         .limit(50)
@@ -36,7 +36,10 @@ function useRespond() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async ({ id, response, comment }: { id: string; response: 'CONFIRMED' | 'DISPUTED'; comment: string }) => {
-      const { error } = await supabase.from('workout_confirmations').insert({ workout_session_id: id, member_user_id: userId, response, member_comment: comment || null })
+      // "I did this" goes through complete_workout (checks the workout is yours, stamps the time); a dispute carries a comment.
+      const { error } = response === 'CONFIRMED'
+        ? await supabase.rpc('complete_workout', { p_session: id })
+        : await supabase.from('workout_confirmations').insert({ workout_session_id: id, member_user_id: userId, response, member_comment: comment || null })
       if (error) throw error
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['member', userId, 'workouts'] }),
@@ -118,7 +121,7 @@ function WorkoutRow({ w }: { w: Workout }) {
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 items-center gap-2">
               <p className="min-w-0 truncate font-semibold leading-snug">{w.title ?? 'Workout'}</p>
-              <RowTag tone={response === 'CONFIRMED' ? 'good' : 'warn'}>{response === 'CONFIRMED' ? 'Done' : response === 'DISPUTED' ? 'Disputed' : 'To confirm'}</RowTag>
+              <RowTag tone={response === 'CONFIRMED' ? 'good' : 'warn'}>{response === 'CONFIRMED' ? 'Done' : response === 'DISPUTED' ? 'Disputed' : 'To do'}</RowTag>
             </div>
             <p className="mt-1 truncate text-xs text-[var(--text-faint)]">{shortDate(w.session_date)} · {n} {n === 1 ? 'exercise' : 'exercises'}</p>
           </div>
@@ -133,6 +136,7 @@ function WorkoutRow({ w }: { w: Workout }) {
             ))}
           </ul>
           {w.trainer_notes && <p className="text-sm text-muted-foreground">{w.trainer_notes}</p>}
+          {response === 'CONFIRMED' && w.workout_confirmations[0]?.responded_at && <p className="text-sm text-muted-foreground">Completed {shortDate(w.workout_confirmations[0].responded_at)}</p>}
           {!response && <Respond id={w.id} />}
         </div>
       )}
@@ -203,7 +207,7 @@ export default function WorkoutsPage() {
         <StatTile label="To confirm" value={String(waiting)} loading={query.isPending} note={waiting ? 'Waiting for you' : 'All caught up'} className={waiting ? TONE.accent : TONE.paper} />
         <div className="col-span-2 lg:col-span-4 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start lg:gap-4">
           <div className="mb-4 lg:mb-0"><WeekCard days={days} today={today} monday={monday} /></div>
-          <QueryList query={query} emptyTitle="No workouts yet" emptyHint="Workouts your trainer sends show up here.">
+          <QueryList query={query} emptyTitle="No workouts yet" emptyHint="Workouts your trainer assigns show up here. Mark each one done when you finish.">
             {(list) => <ListCard>{list.map((w) => <WorkoutRow key={w.id} w={w} />)}</ListCard>}
           </QueryList>
         </div>

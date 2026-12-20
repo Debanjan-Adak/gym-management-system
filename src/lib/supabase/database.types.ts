@@ -782,6 +782,82 @@ export type Database = {
           },
         ]
       }
+      exercise_prs: {
+        Row: {
+          achieved_on: string
+          created_at: string
+          distance_m: number | null
+          duration_seconds: number | null
+          exercise_id: string
+          id: string
+          member_user_id: string
+          note: string | null
+          reps: number | null
+          weight_kg: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          achieved_on?: string
+          created_at?: string
+          distance_m?: number | null
+          duration_seconds?: number | null
+          exercise_id: string
+          id?: string
+          member_user_id?: string
+          note?: string | null
+          reps?: number | null
+          weight_kg?: number | null
+        }
+        Update: {
+          achieved_on?: string
+          created_at?: string
+          distance_m?: number | null
+          duration_seconds?: number | null
+          exercise_id?: string
+          id?: string
+          member_user_id?: string
+          note?: string | null
+          reps?: number | null
+          weight_kg?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exercise_prs_exercise_id_fkey"
+            columns: ["exercise_id"]
+            isOneToOne: false
+            referencedRelation: "exercises"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exercises: {
+        Row: {
+          created_at: string
+          id: string
+          muscle_group: string | null
+          name: string
+          owner_user_id: string | null
+          unit: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          muscle_group?: string | null
+          name: string
+          owner_user_id?: string | null
+          unit?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          muscle_group?: string | null
+          name?: string
+          owner_user_id?: string | null
+          unit?: string
+        }
+        Relationships: []
+      }
       expenses: {
         Row: {
           amount: number
@@ -2070,6 +2146,39 @@ export type Database = {
           },
         ]
       }
+      post_comments: {
+        Row: {
+          author_id: string
+          body: string
+          created_at: string
+          id: string
+          post_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          body: string
+          created_at?: string
+          id?: string
+          post_id: string
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          created_at?: string
+          id?: string
+          post_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_comments_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "gym_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       post_votes: {
         Row: {
           created_at: string
@@ -3337,6 +3446,10 @@ export type Database = {
         }
         Returns: string
       }
+      add_post_comment: {
+        Args: { p_body: string; p_post_id: string }
+        Returns: string
+      }
       archive_member: {
         Args: { p_member: string; p_reason?: string }
         Returns: undefined
@@ -3376,10 +3489,6 @@ export type Database = {
           rejection_reason: string
         }[]
       }
-      move_enrollment_entry: {
-        Args: { p_entry_id: string; p_position: number }
-        Returns: undefined
-      }
       cancel_enrollment_entry: {
         Args: { p_entry_id: string }
         Returns: undefined
@@ -3396,6 +3505,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      complete_workout: { Args: { p_session: string }; Returns: undefined }
       confirm_fingerprint_enrollment: {
         Args: {
           p_credential_hash: string
@@ -3436,6 +3546,10 @@ export type Database = {
       delete_equipment_cost: { Args: { p_cost_id: string }; Returns: undefined }
       delete_expense: { Args: { p_expense_id: string }; Returns: undefined }
       delete_post: { Args: { p_post_id: string }; Returns: undefined }
+      delete_post_comment: {
+        Args: { p_comment_id: string }
+        Returns: undefined
+      }
       device_changes: {
         Args: { p_credential_hash: string; p_device_identifier: string }
         Returns: Json
@@ -3539,14 +3653,6 @@ export type Database = {
           status: string
         }[]
       }
-      add_post_comment: {
-        Args: { p_post_id: string; p_body: string }
-        Returns: string
-      }
-      delete_post_comment: {
-        Args: { p_comment_id: string }
-        Returns: undefined
-      }
       list_post_comments: {
         Args: { p_post_ids: string[] }
         Returns: {
@@ -3597,8 +3703,21 @@ export type Database = {
         Args: { p_conversation_id: string }
         Returns: undefined
       }
+      member_streak_leaderboard: {
+        Args: { p_limit?: number }
+        Returns: {
+          display_name: string
+          is_me: boolean
+          rank: number
+          streak_days: number
+        }[]
+      }
       moderate_post: {
         Args: { p_action: string; p_post_id: string }
+        Returns: undefined
+      }
+      move_enrollment_entry: {
+        Args: { p_entry_id: string; p_position: number }
         Returns: undefined
       }
       my_chats: {
@@ -3945,6 +4064,7 @@ export type Database = {
         }
         Returns: Json
       }
+      reopen_invoice: { Args: { p_invoice_id: string }; Returns: undefined }
       reserve_fingerprint_id: { Args: { p_token_hash: string }; Returns: Json }
       restore_member: { Args: { p_member: string }; Returns: undefined }
       review_community_request: {
@@ -4271,16 +4391,12 @@ export type Database = {
         }
         Returns: undefined
       }
-      verify_refund: {
-        Args: { p_reference: string; p_refund_id: string; p_success: boolean }
-        Returns: undefined
-      }
-      reopen_invoice: {
-        Args: { p_invoice_id: string }
-        Returns: undefined
-      }
       update_invoice_details: {
         Args: { p_due_on: string; p_invoice_id: string; p_notes: string }
+        Returns: undefined
+      }
+      verify_refund: {
+        Args: { p_reference: string; p_refund_id: string; p_success: boolean }
         Returns: undefined
       }
       void_invoice: {

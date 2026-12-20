@@ -1,6 +1,7 @@
 import { isWeekendIST, useMyProfile, useYogaOnly } from './api'
 import { StreakCard } from './ActivityCalendar'
 import { WorkoutsCard } from './WorkoutsPage'
+import { LeaderboardCard } from './LeaderboardPage'
 import { ArrivalVoteCard } from './ArrivalVoteCard'
 import { InGymBanner } from './InGymBanner'
 import { MembershipCard } from './MembershipCard'
@@ -42,6 +43,7 @@ export default function DashboardPage() {
           <>
             <div className="[&>*]:h-full lg:col-span-2"><StreakCard /></div>
             <div className="[&>*]:h-full lg:col-span-2"><WorkoutsCard /></div>
+            <div className="col-span-2 [&>*]:h-full lg:col-span-4"><LeaderboardCard /></div>
             <UpcomingSessions />
           </>
         )}
