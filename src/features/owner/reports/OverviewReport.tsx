@@ -30,16 +30,16 @@ export function OverviewReport() {
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-        <Kpi tone={TONE.success} label="Collected" value={cur ? formatINR(cur.collected) : '–'} loading={money.isPending}>
+        <Kpi tone={TONE.refOrange} label="Collected" value={cur ? formatINR(cur.collected) : '–'} loading={money.isPending}>
           {cur && <Delta now={cur.collected} before={prev?.collected} />}
         </Kpi>
-        <Kpi tone={TONE.yellow} label="Kept after costs" value={cur ? formatINR(cur.net) : '–'} loading={money.isPending}>
+        <Kpi tone={TONE.refLilac} label="Kept after costs" value={cur ? formatINR(cur.net) : '–'} loading={money.isPending}>
           {cur && <Delta now={cur.net} before={prev?.net} />}
         </Kpi>
-        <Kpi tone={TONE.lilac} label="New memberships" value={aCur ? String(aCur.first_memberships) : '–'} loading={admissions.isPending}>
+        <Kpi tone={TONE.refPink} label="New memberships" value={aCur ? String(aCur.first_memberships) : '–'} loading={admissions.isPending}>
           {aCur && <Delta now={aCur.first_memberships} before={aPrev?.first_memberships} />}
         </Kpi>
-        <Kpi tone={TONE.coral} label="Stayed" value={rCur?.retention_rate != null ? `${rCur.retention_rate}%` : '–'} loading={retention.isPending}>
+        <Kpi tone={TONE.refYellow} label="Stayed" value={rCur?.retention_rate != null ? `${rCur.retention_rate}%` : '–'} loading={retention.isPending}>
           {rCur?.retention_rate != null && <Delta now={rCur.retention_rate} before={rPrev?.retention_rate} unit="pp" />}
         </Kpi>
       </div>

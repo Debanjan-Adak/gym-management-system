@@ -23,6 +23,13 @@
   --accent-fg: #000000;
 
   /* Light "paper" tile and warm tile: used sparingly for bento contrast */
+  /* Report/Payments tile set, matched by eye to design/references/ui-references/1b790938524f0b8ec571875a881ec0cb.jpg; order: orange, lilac, pink, yellow, blue, brown. Ink text on all (>= 9:1). */
+  --ref-orange: #f57c47;
+  --ref-lilac: #c9bdf7;
+  --ref-pink: #f3c6df;
+  --ref-yellow: #f4ee6c;
+  --ref-blue: #a8c7ee;
+  --ref-brown: #b9806a;
   --tile-paper: #ecece6;
   --tile-paper-fg: #0a0a0a;
   --tile-sand: #ffd9a8;

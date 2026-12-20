@@ -54,16 +54,16 @@ function Accounts({ range, tab, open }: { range: Range; tab: Tab; open: (t: Tab)
     <>
       {isError && <p role="alert" className="mb-2 text-sm text-muted-foreground">Couldn't load the totals.</p>}
       <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-        <Kpi tone={TONE.success} label="Revenue" value={revenue} loading={isPending} open={tab === 'payments'} onOpen={() => open('payments')}>
+        <Kpi tone={TONE.refOrange} label="Revenue" value={revenue} loading={isPending} open={tab === 'payments'} onOpen={() => open('payments')}>
           {data && <p className="text-sm font-semibold">{data.payments} {data.payments === 1 ? 'payment' : 'payments'}</p>}
         </Kpi>
-        <Kpi tone={TONE.coral} label="Expenses" value={expenses} loading={isPending} open={tab === 'expenses'} onOpen={() => open('expenses')}>
+        <Kpi tone={TONE.refLilac} label="Expenses" value={expenses} loading={isPending} open={tab === 'expenses'} onOpen={() => open('expenses')}>
           {data && <p className="text-sm font-semibold">{data.equipment + data.other === 0 ? 'None yet' : data.equipment >= data.other ? 'Mostly equipment' : 'Mostly other'}</p>}
         </Kpi>
-        <Kpi tone={TONE.yellow} label="Net" value={net} loading={isPending}>
+        <Kpi tone={TONE.refPink} label="Net" value={net} loading={isPending}>
           {data && <p className="text-sm font-semibold">{data.refunds > 0 ? `After ${formatINR(data.refunds)} refunds` : 'Revenue minus expenses'}</p>}
         </Kpi>
-        <Kpi tone={TONE.lilac} label="Average payment" value={data && data.payments > 0 ? formatINR(Math.round(data.collected / data.payments)) : '–'} loading={isPending}>
+        <Kpi tone={TONE.refYellow} label="Average payment" value={data && data.payments > 0 ? formatINR(Math.round(data.collected / data.payments)) : '–'} loading={isPending}>
           {data && <p className="text-sm font-semibold">{data.payments} in this period</p>}
         </Kpi>
       </div>
