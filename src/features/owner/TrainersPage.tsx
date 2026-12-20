@@ -62,9 +62,9 @@ function FeeEditor({ linkId, fee, onDone }: { linkId: string; fee: number; onDon
       }}
     >
       <label className="sr-only" htmlFor={`f-${linkId}`}>Monthly fee in rupees</label>
-      <input id={`f-${linkId}`} inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className="h-10 w-24 rounded-full border border-[var(--border-strong)] bg-background px-4 text-base tabular-nums" />
-      <button type="submit" disabled={!valid || n === fee || save.isPending} className="h-10 rounded-full border px-4 text-sm font-medium disabled:opacity-40">Save</button>
-      <button type="button" onClick={onDone} className="h-10 rounded-full px-3 text-sm font-medium text-muted-foreground hover:bg-foreground/10">Cancel</button>
+      <input id={`f-${linkId}`} inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className="h-11 w-24 rounded-full border border-[var(--border-strong)] bg-background px-4 text-base tabular-nums" />
+      <button type="submit" disabled={!valid || n === fee || save.isPending} className="h-11 rounded-full border px-4 text-sm font-medium disabled:opacity-40">Save</button>
+      <button type="button" onClick={onDone} className="h-11 rounded-full px-3 text-sm font-medium text-muted-foreground hover:bg-foreground/10">Cancel</button>
     </form>
   )
 }

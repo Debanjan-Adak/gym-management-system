@@ -42,7 +42,7 @@ function ServiceForm({ id, initial }: { id?: string; initial: Values }) {
       <TextAreaField label="Description (optional)" maxLength={500} error={e.description?.message} {...register('description')} />
       <CheckField label="Active: the desk can put this on a bill" {...register('is_active')} />
       {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn&apos;t save. Try again.</p>}
-      <button type="submit" disabled={save.isPending} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : id ? 'Save changes' : 'Create'}</button>
+      <button type="submit" disabled={save.isPending} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : id ? 'Save changes' : 'Create plan'}</button>
     </form>
   )
 }

@@ -84,7 +84,7 @@ export function TargetForm({ month, current }: { month: string; current: number 
         {/* Save shows only once there is something new to save; no dimmed button sitting there. */}
         {valid && n !== current && (
           <button type="submit" disabled={save.isPending} className="h-12 shrink-0 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground">
-            {save.isPending ? <><Spinner />Saving…</> : 'Save'}
+            {save.isPending ? <><Spinner />Saving…</> : 'Save target'}
           </button>
         )}
         {current !== null && n === current && (

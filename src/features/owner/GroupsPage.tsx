@@ -37,7 +37,7 @@ export default function GroupsPage() {
             }}
           >
             <input aria-label="New group name" placeholder="New group name" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} className={`${input} basis-full`} />
-            <button type="submit" disabled={!name.trim() || create.isPending} className={`${primaryBtn} shrink-0`}>Add</button>
+            <button type="submit" disabled={!name.trim() || create.isPending} className={`${primaryBtn} shrink-0`}>Add group</button>
             <button type="button" onClick={() => setAdding(false)} className={outline}>Cancel</button>
           </form>
         </OpensHere>
@@ -64,7 +64,7 @@ export default function GroupsPage() {
                         }}
                       >
                         <input aria-label="Group name" maxLength={60} value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} className={`${input} basis-full`} />
-                        <button type="submit" disabled={rename.isPending} className={outline}>Save</button>
+                        <button type="submit" disabled={rename.isPending} className={outline}>Save name</button>
                         <button type="button" onClick={() => setEditing(null)} className={outline}>Cancel</button>
                       </form>
                     </OpensHere>

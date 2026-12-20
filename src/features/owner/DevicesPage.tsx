@@ -136,7 +136,7 @@ function RegisterForm({ onDone }: { onDone: () => void }) {
         <div className="mt-3 flex flex-wrap gap-2">
           <button
             type="button"
-            className="h-10 rounded-full bg-black px-4 text-sm font-semibold text-white"
+            className="h-11 rounded-full bg-black px-4 text-sm font-semibold text-white"
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(created.secret)
@@ -148,7 +148,7 @@ function RegisterForm({ onDone }: { onDone: () => void }) {
           >
             {copied ? 'Copied' : 'Copy secret'}
           </button>
-          <button type="button" className="h-10 rounded-full border border-black px-4 text-sm font-semibold" onClick={onDone}>
+          <button type="button" className="h-11 rounded-full border border-black px-4 text-sm font-semibold" onClick={onDone}>
             I have saved it
           </button>
         </div>
@@ -217,7 +217,7 @@ function ReaderRow({ d }: { d: Device }) {
         <div role="alertdialog" aria-label="Turn off this reader" className="mb-2 mt-2 flex flex-wrap items-center gap-2 rounded-md bg-secondary p-3 text-sm">
           <span className="mr-auto font-medium">Turn off? Taps will be refused.</span>
           <button type="button" className={quietBtn} onClick={() => { setAsking(false); setStatus.mutate({ deviceId: d.id, status: 'INACTIVE' }) }}>Turn off</button>
-          <button type="button" className="h-10 rounded-full px-3 text-sm font-medium text-muted-foreground" onClick={() => setAsking(false)}>Cancel</button>
+          <button type="button" className="h-11 rounded-full px-3 text-sm font-medium text-muted-foreground" onClick={() => setAsking(false)}>Cancel</button>
         </div>
       )}
       {setStatus.isError && <p role="alert" className="mb-2 text-sm text-[var(--danger)]">{serverMessage(setStatus.error, "Couldn't change the reader. Only the owner can do this.")}</p>}

@@ -95,7 +95,7 @@ function Row({ e }: { e: ExpenseRow }) {
       <li>
         <ExpenseForm
           initial={{ category: e.category, amount: e.amount, date: e.incurred_on, note: e.note ?? '' }}
-          submitLabel="Save"
+          submitLabel="Save expense"
           pending={update.isPending}
           onCancel={() => setEditing(false)}
           onSubmit={(v) => update.mutate({ id: e.id, ...v }, { onSuccess: () => setEditing(false), onError: failed })}
@@ -149,7 +149,7 @@ export function ExpensesList({ range, label }: { range: Range; label: string }) 
         <OpensHere title="Add expense" onClose={() => setAdding(false)}><div className="mb-3 rounded-[var(--radius-lg)] border bg-card px-4 lg:px-6">
           <ExpenseForm
             initial={{ category: '', amount: 0, date: range.to < today ? range.to : today, note: '' }}
-            submitLabel="Add"
+            submitLabel="Add expense"
             pending={add.isPending}
             onCancel={() => setAdding(false)}
             onSubmit={(v) => add.mutate(v, { onSuccess: () => setAdding(false), onError: failed })}

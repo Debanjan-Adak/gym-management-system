@@ -44,7 +44,7 @@ function CostForm({ issue }: { issue: Issue }) {
       <input aria-label="Repair cost in rupees" placeholder="Cost (₹)" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className={`${field} h-12 w-32 text-sm tabular-nums`} />
       {valid && changed && (
         <button type="submit" disabled={save.isPending} className="h-12 shrink-0 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground disabled:opacity-50">
-          {save.isPending ? <><Spinner />Saving…</> : 'Save'}
+          {save.isPending ? <><Spinner />Saving…</> : 'Save cost'}
         </button>
       )}
     </form>
@@ -235,7 +235,7 @@ export default function EquipmentDetailPage() {
             <span className="text-sm text-muted-foreground">{[e.category, e.brand].filter(Boolean).join(' · ')}</span>
           </div>
         </div>
-        <Link to="edit" className="mt-1 inline-flex h-10 shrink-0 items-center rounded-full border px-4 text-sm font-medium transition-colors duration-200 hover:bg-foreground/10">Edit</Link>
+        <Link to="edit" className="mt-1 inline-flex h-11 shrink-0 items-center rounded-full border px-4 text-sm font-medium transition-colors duration-200 hover:bg-foreground/10">Edit</Link>
       </div>
 
       <PreviewLayout

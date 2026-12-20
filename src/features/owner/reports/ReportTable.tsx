@@ -80,7 +80,7 @@ export function Loading({ q, children }: { q: { isPending: boolean; isError: boo
     return (
       <div role="alert" className="rounded-[var(--radius-lg)] border p-4">
         <p className="font-semibold">Couldn't load this</p>
-        <button onClick={() => q.refetch()} className="mt-3 h-10 rounded-full border px-4 text-sm">Try again</button>
+        <button onClick={() => q.refetch()} className="mt-3 h-11 rounded-full border px-4 text-sm">Try again</button>
       </div>
     )
   }
