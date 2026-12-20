@@ -2,6 +2,7 @@ import { SearchBar, SearchField } from '@/components/shared/SearchField'
 import { ArrowsClockwise, Barbell, Footprints, IdentificationCard, Plus, UserMinus, Wallet, type Icon } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 import { useState } from 'react'
+import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
 import { Dropdown } from '@/components/shared/Dropdown'
 import { Amount, CompactRow, ListCard, ListRow, Avatar, StatStrip } from '@/components/shared/ListCard'
 import { AddAction } from '@/components/shared/ListToolbar'
@@ -79,6 +80,7 @@ function Clients({ trainerId }: { trainerId: string }) {
   const [fee, setFee] = useState('')
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<string | null>(null)
+  const [dropC, setDropC] = useState<{ id: string; name: string } | null>(null)
 
   const name = (id: string) => directory.data?.get(id)?.full_name ?? directory.data?.get(id)?.email ?? 'Member'
   const mine = (links.data ?? []).filter((l) => l.trainer_user_id === trainerId)
@@ -89,6 +91,7 @@ function Clients({ trainerId }: { trainerId: string }) {
 
   return (
     <div className="flex flex-col gap-3">
+      <ConfirmSheet open={!!dropC} title={`End ${dropC?.name ?? ''} as a client?`} confirmLabel="End as client" danger pending={end.isPending} onConfirm={() => { if (dropC) end.mutate(dropC.id); setDropC(null) }} onClose={() => setDropC(null)} />
       {adding && (
         <OpensHere title="Add a trainer" onClose={() => setAdding(false)}>
           <form
@@ -139,7 +142,7 @@ function Clients({ trainerId }: { trainerId: string }) {
                   {(close) => (
                     <>
                       <MenuItem onClick={() => { close(); setEditing(l.id) }}>Change fee</MenuItem>
-                      <MenuItem danger disabled={end.isPending} onClick={() => { close(); if (window.confirm(`End ${name(l.member_user_id)} as a client?`)) end.mutate(l.id) }}>End as client</MenuItem>
+                      <MenuItem danger disabled={end.isPending} onClick={() => { close(); setDropC({ id: l.id, name: name(l.member_user_id) }) }}>End as client</MenuItem>
                     </>
                   )}
                 </RowMenu>

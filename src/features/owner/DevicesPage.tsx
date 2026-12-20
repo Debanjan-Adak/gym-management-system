@@ -1,3 +1,4 @@
+import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
 import { SearchField } from '@/components/shared/SearchField'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
@@ -184,13 +185,13 @@ function ReaderRow({ d }: { d: Device }) {
   const health = doorHealth(d, useNow(30_000))
   const setStatus = useSetDeviceStatus()
   const [asking, setAsking] = useState(false)
+  const [askRevoke, setAskRevoke] = useState(false)
   const revoked = d.status === 'REVOKED'
   const on = d.status === 'ACTIVE'
-  const revoke = () => {
-    if (window.confirm(`Revoke ${d.device_name}? This is permanent. Its secret stops working and it cannot be turned on again.`)) setStatus.mutate({ deviceId: d.id, status: 'REVOKED' })
-  }
+  const revoke = () => setAskRevoke(true)
   return (
     <ListRow className={`!py-2 ${revoked ? 'opacity-60' : ''}`}>
+      <ConfirmSheet open={askRevoke} title={`Revoke ${d.device_name}?`} body="This is permanent. Its secret stops working and it cannot be turned on again." confirmLabel="Revoke reader" danger pending={setStatus.isPending} onConfirm={() => { setStatus.mutate({ deviceId: d.id, status: 'REVOKED' }); setAskRevoke(false) }} onClose={() => setAskRevoke(false)} />
       <div className="flex items-center gap-3">
         <span aria-label={d.status === 'ACTIVE' ? health.word : (STATUS_LABEL[d.status] ?? d.status)} role="img" className={`size-2.5 shrink-0 rounded-full ${d.status === 'ACTIVE' ? HEALTH_DOT[health.level] : (DOT[d.status] ?? 'bg-secondary')}`} />
         <div className="min-w-0 flex-1">
@@ -275,6 +276,7 @@ function Waiting() {
   const directory = useDirectory()
   const [adding, setAdding] = useState(false)
   const [person, setPerson] = useState('')
+  const [dropQ, setDropQ] = useState<{ id: string; name: string } | null>(null)
 
   const queuedIds = new Set((queue.data ?? []).map((q) => q.member_user_id).filter(Boolean))
   const people = [
@@ -353,6 +355,7 @@ function Waiting() {
   }
   return (
     <div className="flex flex-col gap-4">
+      <ConfirmSheet open={!!dropQ} title={`Take ${dropQ?.name ?? ''} off the list?`} confirmLabel="Take off the list" danger pending={cancel.isPending} onConfirm={() => { if (dropQ) cancel.mutate(dropQ.id); setDropQ(null) }} onClose={() => setDropQ(null)} />
       <p className="text-sm text-muted-foreground">Press REGISTER on the reader to take the next person. Hold the grip to pick a name up and drop it where it should go, or use its menu.</p>
       {adding && (
         <OpensHere title="Add to the queue" onClose={() => setAdding(false)}>
@@ -420,7 +423,7 @@ function Waiting() {
                         {rank(q) < groupSize(q) && <MenuItem onClick={() => { close(); move.mutate({ id: q.id, position: 999 }) }}>Move to the bottom</MenuItem>}
                       </>
                     )}
-                    <MenuItem danger disabled={cancel.isPending} onClick={() => { close(); if (window.confirm(`Take ${q.display_name} off the list?`)) cancel.mutate(q.id) }}>
+                    <MenuItem danger disabled={cancel.isPending} onClick={() => { close(); setDropQ({ id: q.id, name: q.display_name }) }}>
                       Take off the list
                     </MenuItem>
                   </>
@@ -482,6 +485,7 @@ function LinkForm({ onDone }: { onDone: () => void }) {
 function Linked() {
   const mappings = useDeviceMappings()
   const revoke = useRevokeMapping()
+  const [unlink, setUnlink] = useState<{ id: string; ident: string; name: string } | null>(null)
   const [adding, setAdding] = useState(false)
   const [q, setQ] = useState('')
   const active = useMemo(() => (mappings.data ?? []).filter((m) => m.is_active), [mappings.data])
@@ -493,6 +497,7 @@ function Linked() {
   if (mappings.isError) return <p role="alert" className="text-sm">Couldn't load the linked fingerprints</p>
   return (
     <div className="flex flex-col gap-4">
+      <ConfirmSheet open={!!unlink} title={`Unlink fingerprint ${unlink?.ident ?? ''}?`} body={`Taps from ${unlink?.name ?? 'this person'} stop working until it is linked again.`} confirmLabel="Unlink fingerprint" danger pending={revoke.isPending} onConfirm={() => { if (unlink) revoke.mutate(unlink.id); setUnlink(null) }} onClose={() => setUnlink(null)} />
       <SearchField value={q} onChange={setQ} label="Search name or ID" className="w-full lg:ml-auto lg:max-w-xs" />
       {adding && <OpensHere title="Link a fingerprint" onClose={() => setAdding(false)}><LinkForm onDone={() => setAdding(false)} /></OpensHere>}
       <ListCard
@@ -519,7 +524,7 @@ function Linked() {
                   <p className="truncate text-xs text-[var(--text-faint)]">{m.device_name}</p>
                 </div>
                 <RowMenu label={`More for ${name}`}>
-                  {(close) => <MenuItem danger disabled={revoke.isPending} onClick={() => { close(); if (window.confirm(`Unlink fingerprint ${m.device_member_identifier} from ${name}? Their taps will stop working until it is linked again.`)) revoke.mutate(m.id) }}>Unlink fingerprint</MenuItem>}
+                  {(close) => <MenuItem danger disabled={revoke.isPending} onClick={() => { close(); setUnlink({ id: m.id, ident: m.device_member_identifier, name }) }}>Unlink fingerprint</MenuItem>}
                 </RowMenu>
               </div>
             </ListRow>
@@ -533,11 +538,13 @@ function Linked() {
 function Settings() {
   const settings = useDeviceSettings()
   const set = useSetEnforcement()
+  const [askOn, setAskOn] = useState(false)
   if (settings.isPending) return <ListSkeleton rows={1} />
   if (settings.isError) return <p role="alert" className="text-sm">Couldn't load the door rule</p>
   const { enforce_membership_expiry: on, linked_without_active_membership: without, linked_people: linked } = settings.data
   return (
     <div className="flex flex-col gap-3">
+      <ConfirmSheet open={askOn} title="Turn on the door rule?" body={`${without} of ${linked} linked people have no active plan today. They will not get in.`} confirmLabel="Turn on" pending={set.isPending} onConfirm={() => { set.mutate(true); setAskOn(false) }} onClose={() => setAskOn(false)} />
       <div className={`${formCard} flex items-center justify-between gap-4`}>
         <div className="min-w-0">
           <p className="text-lg font-extrabold leading-tight">Stop expired memberships at the door</p>
@@ -550,7 +557,7 @@ function Settings() {
           label={`Stop expired memberships at the door is ${on ? 'on' : 'off'}`}
           disabled={set.isPending}
           onChange={(next) => {
-            if (next && without > 0 && !window.confirm(`${without} of ${linked} linked people have no active plan today. They will not get in. Turn on?`)) return
+            if (next && without > 0) { setAskOn(true); return }
             set.mutate(next)
           }}
         />

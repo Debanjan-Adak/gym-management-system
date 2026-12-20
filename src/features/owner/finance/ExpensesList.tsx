@@ -1,6 +1,7 @@
 import { AddAction, CsvIconAction, EmptyAdd } from '@/components/shared/ListToolbar'
 import { Wrench } from '@phosphor-icons/react'
 import { useState } from 'react'
+import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
 import { Amount, Avatar, CompactRow, ListCard } from '@/components/shared/ListCard'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { OpensHere } from '@/components/shared/OpensHere'
@@ -89,6 +90,7 @@ const failed = () => toast({ tone: 'info', title: "Couldn't save", body: 'Please
 
 function Row({ e }: { e: ExpenseRow }) {
   const [editing, setEditing] = useState(false)
+  const [askDelete, setAskDelete] = useState(false)
   const update = useUpdateExpense()
   const remove = useDeleteExpense()
   if (editing) {
@@ -108,14 +110,17 @@ function Row({ e }: { e: ExpenseRow }) {
   const name = isEquipment ? (e.equipment_name ?? 'Equipment') : e.category
   const meta = [shortDate(e.incurred_on), isEquipment ? e.category.toLowerCase() : null, e.note].filter(Boolean).join(' · ')
   const menu = !isEquipment && (
+    <>
+    <ConfirmSheet open={askDelete} title={`Delete ${e.category}?`} body={formatINR(e.amount)} confirmLabel="Delete expense" danger pending={remove.isPending} onConfirm={() => { remove.mutate(e.id, { onError: failed }); setAskDelete(false) }} onClose={() => setAskDelete(false)} />
     <RowMenu label={`Actions for ${e.category}`}>
       {(close) => (
         <>
           <MenuItem onClick={() => { close(); setEditing(true) }}>Edit</MenuItem>
-          <MenuItem danger disabled={remove.isPending} onClick={() => { close(); if (window.confirm(`Delete ${e.category}, ${formatINR(e.amount)}?`)) remove.mutate(e.id, { onError: failed }) }}>Delete</MenuItem>
+          <MenuItem danger disabled={remove.isPending} onClick={() => { close(); setAskDelete(true) }}>Delete</MenuItem>
         </>
       )}
     </RowMenu>
+    </>
   )
   return (
     <CompactRow

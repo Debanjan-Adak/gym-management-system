@@ -219,10 +219,11 @@ export function RowTag({ children, tone = 'neutral' }: { children: ReactNode; to
 }
 
 /** Summary of a list as label/value pairs (big dot numbers): 2 columns on phones, one row on wide screens. Replaces run-on sentences. */
+// Report strips (Dues, Reports): the bright tile set, one colour per tile, ink on top.
 const DUSK_TONE = [
-  'bg-[var(--dusk-green)] text-[var(--dusk-fg)]',
-  'bg-[var(--dusk-coral)] text-[var(--dusk-fg)]',
-  'bg-[var(--dusk-lilac)] text-[var(--dusk-fg)]',
+  'bg-[var(--occ-low-bg)] text-[var(--occ-fg)]',
+  'bg-[var(--tile-coral)] text-[var(--occ-fg)]',
+  'bg-[var(--tile-lilac)] text-[var(--occ-fg)]',
 ]
 const STRIP_TONE = [
   'bg-[var(--occ-low-bg)] text-[var(--occ-fg)]',

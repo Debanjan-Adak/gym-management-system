@@ -2,6 +2,7 @@ import { Heart, Image as ImageIcon, PaperPlaneRight, Trash, UsersThree } from '@
 import { useState } from 'react'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
+import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
 import { Sheet } from '@/components/shared/Sheet'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 
@@ -94,12 +95,14 @@ function PostItem({ post, staff, owner, comments }: { post: FeedPost; staff: boo
   const moderate = useModeratePost()
   const remove = useDeletePost()
   const [more, setMore] = useState(false)
+  const [askDelete, setAskDelete] = useState(false)
   const team = post.author_label === 'Gym team'
   const when = post.published_at ?? ''
   const long = (post.body?.length ?? 0) > 320 || (post.body?.split('\n').length ?? 0) > 6
   const extra = [staff ? AUDIENCE_LABEL[post.audience] : null, post.expires_at ? `disappears ${shortDay(post.expires_at)}, ${shortTime(post.expires_at)}` : null].filter(Boolean).join(' · ')
   return (
     <article className="grid overflow-hidden rounded-[var(--radius-lg)] border bg-card lg:grid-cols-[minmax(0,1fr)_22rem]">
+     <ConfirmSheet open={askDelete} title="Delete this post?" body="It is deleted for good and cannot be brought back." confirmLabel="Delete post" danger pending={remove.isPending} onConfirm={() => { remove.mutate(post.id); setAskDelete(false) }} onClose={() => setAskDelete(false)} />
      <div className="min-w-0">
       <div className="flex items-center gap-3 p-4 pb-2 sm:px-6">
         <Avatar name={post.author_label} />
@@ -115,7 +118,7 @@ function PostItem({ post, staff, owner, comments }: { post: FeedPost; staff: boo
             {(close) => (
               <>
                 <MenuItem disabled={moderate.isPending} onClick={() => { close(); moderate.mutate({ id: post.id, action: 'archive' }) }}>Take down</MenuItem>
-                {owner && <MenuItem danger disabled={remove.isPending} onClick={() => { close(); if (window.confirm('Delete this post for good?')) remove.mutate(post.id) }}>Delete post</MenuItem>}
+                {owner && <MenuItem danger disabled={remove.isPending} onClick={() => { close(); setAskDelete(true) }}>Delete post</MenuItem>}
               </>
             )}
           </RowMenu>

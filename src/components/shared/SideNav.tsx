@@ -92,7 +92,7 @@ export function SideNav({
           <div
             role="menu"
             aria-label="More"
-            className={`absolute bottom-full left-0 mb-2 max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-2)] p-2 opacity-100 shadow-[0_8px_32px_rgb(0_0_0/0.6)] ${columns ? 'grid w-[460px] grid-cols-2 gap-x-1' : 'w-[264px]'}`}
+            className={`absolute bottom-full left-0 z-20 mb-2 max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-2)] p-2 opacity-100 shadow-[0_8px_32px_rgb(0_0_0/0.6)] ${columns ? 'grid w-[460px] grid-cols-2 gap-x-1' : 'w-[264px]'}`}
           >
             {more.map(({ to, label: text, Icon, tone }, n) => (
               <Fragment key={to}>

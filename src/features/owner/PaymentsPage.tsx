@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
+import { dialable } from '@/components/shared/ContactIcons'
 import { Sheet } from '@/components/shared/Sheet'
 import { ListSkeleton, TableSkeleton } from '@/components/shared/Skeleton'
 import { Amount, Pager, usePaged } from '@/components/shared/ListCard'
@@ -53,16 +54,16 @@ function Accounts({ range, tab, open }: { range: Range; tab: Tab; open: (t: Tab)
     <>
       {isError && <p role="alert" className="mb-2 text-sm text-muted-foreground">Couldn't load the totals.</p>}
       <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-        <Kpi tone={TONE.duskGreen} label="Revenue" value={revenue} loading={isPending} open={tab === 'payments'} onOpen={() => open('payments')}>
+        <Kpi tone={TONE.success} label="Revenue" value={revenue} loading={isPending} open={tab === 'payments'} onOpen={() => open('payments')}>
           {data && <p className="text-sm font-semibold">{data.payments} {data.payments === 1 ? 'payment' : 'payments'}</p>}
         </Kpi>
-        <Kpi tone={TONE.duskCoral} label="Expenses" value={expenses} loading={isPending} open={tab === 'expenses'} onOpen={() => open('expenses')}>
+        <Kpi tone={TONE.coral} label="Expenses" value={expenses} loading={isPending} open={tab === 'expenses'} onOpen={() => open('expenses')}>
           {data && <p className="text-sm font-semibold">{data.equipment + data.other === 0 ? 'None yet' : data.equipment >= data.other ? 'Mostly equipment' : 'Mostly other'}</p>}
         </Kpi>
-        <Kpi tone={TONE.duskOlive} label="Net" value={net} loading={isPending}>
+        <Kpi tone={TONE.yellow} label="Net" value={net} loading={isPending}>
           {data && <p className="text-sm font-semibold">{data.refunds > 0 ? `After ${formatINR(data.refunds)} refunds` : 'Revenue minus expenses'}</p>}
         </Kpi>
-        <Kpi tone={TONE.duskLilac} label="Average payment" value={data && data.payments > 0 ? formatINR(Math.round(data.collected / data.payments)) : '–'} loading={isPending}>
+        <Kpi tone={TONE.lilac} label="Average payment" value={data && data.payments > 0 ? formatINR(Math.round(data.collected / data.payments)) : '–'} loading={isPending}>
           {data && <p className="text-sm font-semibold">{data.payments} in this period</p>}
         </Kpi>
       </div>
@@ -158,7 +159,7 @@ function Payments({ range, label }: { range: Range; label: string }) {
               ))}
             </TableBody>
           </Table>
-          {/* Phones: the shared person row, status tag beside the name, amount under it, call and WhatsApp at the end. */}
+          {/* Phones: the shared person row, status tag beside the name, amount under it, a ... menu (open, call, WhatsApp) at the end. */}
           <ul className="divide-y divide-dashed px-4 lg:hidden">
             {paged.rows.map((p) => (
               <li key={p.id} className="[&>*]:!px-0">
@@ -167,7 +168,17 @@ function Payments({ range, label }: { range: Range; label: string }) {
                   avatar={<Avatar name={name(p.member_user_id)} />}
                   title={name(p.member_user_id)}
                   tag={<StatusDot s={p.status} />}
-                  phone={directory.data?.get(p.member_user_id)?.phone ?? null}
+                  action={
+                    <RowMenu label={`Actions for ${name(p.member_user_id)}`}>
+                      {(close) => (
+                        <>
+                          <MenuItem onClick={() => { close(); navigate(`/owner/members/${p.member_user_id}?tab=money`) }}>Open member</MenuItem>
+                          <MenuItem disabled={!dialable(directory.data?.get(p.member_user_id)?.phone)} onClick={() => { close(); window.location.href = `tel:${dialable(directory.data?.get(p.member_user_id)?.phone)}` }}>Call</MenuItem>
+                          <MenuItem disabled={!dialable(directory.data?.get(p.member_user_id)?.phone)} onClick={() => { close(); window.open(`https://wa.me/${dialable(directory.data?.get(p.member_user_id)?.phone)!.replace('+', '')}`, '_blank', 'noopener,noreferrer') }}>WhatsApp</MenuItem>
+                        </>
+                      )}
+                    </RowMenu>
+                  }
                   meta={`${shortDate(p.paid_at ?? p.created_at)} · ${METHOD[p.payment_method] ?? p.payment_method}`}
                   value={<Amount value={formatINR(p.amount)} />}
                 />

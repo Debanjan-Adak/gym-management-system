@@ -6,14 +6,19 @@ import { createPortal } from 'react-dom'
  *  Escape, the scrim and the close button close it; focus goes to the close button and back to where it came from. */
 export function Sheet({ open, onClose, title, children, footer, size = 'md', actions }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; size?: 'md' | 'lg' | 'xl'; actions?: ReactNode }) {
   const close = useRef<HTMLButtonElement>(null)
+  // The latest onClose lives in a ref so a parent re-render (every keystroke in a form) never re-runs the effect below,
+  // which would pull focus back to the close button.
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
   useEffect(() => {
     if (!open) return
     const back = document.activeElement as HTMLElement | null
+    // Focus the close button only when nothing inside the sheet has taken focus yet.
     close.current?.focus()
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onCloseRef.current() }
     document.addEventListener('keydown', esc)
     return () => { document.removeEventListener('keydown', esc); back?.focus?.() }
-  }, [open, onClose])
+  }, [open])
   if (!open) return null
   return createPortal(
     <>

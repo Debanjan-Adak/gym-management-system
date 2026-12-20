@@ -157,7 +157,17 @@ export function ReceptionPaymentsPage() {
                     avatar={<Avatar name={p.name} />}
                     title={p.name}
                     tag={<RowTag tone={tone(p.status)}>{STATUS[p.status] ?? p.status}</RowTag>}
-                    phone={p.phone}
+                    action={
+                      <RowMenu label={`Actions for ${p.name}`}>
+                        {(close) => (
+                          <>
+                            <MenuItem onClick={() => { close(); navigate(`/reception/members/${p.member_user_id}`) }}>Open member</MenuItem>
+                            <MenuItem disabled={!dialable(p.phone)} onClick={() => { close(); window.location.href = `tel:${dialable(p.phone)}` }}>Call</MenuItem>
+                            <MenuItem disabled={!dialable(p.phone)} onClick={() => { close(); window.open(`https://wa.me/${dialable(p.phone)!.replace('+', '')}`, '_blank', 'noopener,noreferrer') }}>WhatsApp</MenuItem>
+                          </>
+                        )}
+                      </RowMenu>
+                    }
                     meta={`${shortDate(when(p))} · ${METHOD[p.payment_method] ?? p.payment_method}`}
                     value={<Amount value={formatINR(Number(p.amount))} />}
                   />

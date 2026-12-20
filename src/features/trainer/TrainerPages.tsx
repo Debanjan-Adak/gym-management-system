@@ -1,5 +1,6 @@
 import { Ranking, ChatText, Barbell, CalendarBlank, CaretDown, ChatCircle, Megaphone, Plus, Receipt, SignOut } from '@phosphor-icons/react'
 import { useState } from 'react'
+import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
 import { Link, useNavigate } from 'react-router'
 import { primaryBtn, buttonRow, Field } from '@/components/shared/Field'
 import { DotUnits } from '@/components/shared/Figure'
@@ -251,9 +252,11 @@ export function TrainerSchedule() {
   const setStatus = useSetAppointmentStatus()
   const names = useNames()
   const [adding, setAdding] = useState(false)
+  const [cancelId, setCancelId] = useState<string | null>(null)
 
   return (
     <>
+      <ConfirmSheet open={!!cancelId} title="Cancel this session?" confirmLabel="Cancel session" danger pending={setStatus.isPending} onConfirm={() => { if (cancelId) setStatus.mutate({ id: cancelId, status: 'CANCELLED' }); setCancelId(null) }} onClose={() => setCancelId(null)} />
       <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
         <h1 className="text-4xl font-black">Schedule</h1>
         {!adding && <AddAction label="Schedule a session" onClick={() => setAdding(true)} />}
@@ -282,7 +285,7 @@ export function TrainerSchedule() {
                           <>
                             <MenuItem disabled={setStatus.isPending} onClick={() => { close(); setStatus.mutate({ id: a.id, status: 'COMPLETED' }) }}>Mark done</MenuItem>
                             <MenuItem disabled={setStatus.isPending} onClick={() => { close(); setStatus.mutate({ id: a.id, status: 'NO_SHOW' }) }}>No show</MenuItem>
-                            <MenuItem danger disabled={setStatus.isPending} onClick={() => { close(); if (window.confirm('Cancel this session?')) setStatus.mutate({ id: a.id, status: 'CANCELLED' }) }}>Cancel session</MenuItem>
+                            <MenuItem danger disabled={setStatus.isPending} onClick={() => { close(); setCancelId(a.id) }}>Cancel session</MenuItem>
                           </>
                         )}
                       </RowMenu>

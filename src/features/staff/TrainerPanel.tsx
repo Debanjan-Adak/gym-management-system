@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
 import { Amount, CompactRow, ListCard } from '@/components/shared/ListCard'
 import { AddAction } from '@/components/shared/ListToolbar'
 import { OpensHere } from '@/components/shared/OpensHere'
@@ -70,6 +71,7 @@ export function TrainerPanel({ memberId }: { memberId: string }) {
   const [trainerId, setTrainerId] = useState('')
   const [fee, setFee] = useState('')
   const [assigning, setAssigning] = useState(false)
+  const [dropT, setDropT] = useState<{ id: string; name: string } | null>(null)
 
   const names = new Map((trainers.data ?? []).map((t) => [t.user_id, t.display_name]))
   const taken = new Set((links.data ?? []).map((l) => l.trainer_user_id))
@@ -79,6 +81,7 @@ export function TrainerPanel({ memberId }: { memberId: string }) {
 
   return (
     <div className="mb-4 flex flex-col gap-3">
+      <ConfirmSheet open={!!dropT} title={`Remove ${dropT?.name ?? ''} as this member's trainer?`} confirmLabel="Remove trainer" danger pending={end.isPending} onConfirm={() => { if (dropT) end.mutate(dropT.id); setDropT(null) }} onClose={() => setDropT(null)} />
       {assigning && (
         <OpensHere title="Assign a trainer" onClose={() => setAssigning(false)}>
           <form
@@ -133,7 +136,7 @@ export function TrainerPanel({ memberId }: { memberId: string }) {
                   {hasFee && <Amount value={formatINR(Number(l.monthly_fee))} suffix="/mo" />}
                   <RowMenu label={`Actions for ${nm}`}>
                     {(close) => (
-                      <MenuItem danger disabled={end.isPending} onClick={() => { close(); if (window.confirm(`Remove ${nm} as this member's trainer?`)) end.mutate(l.id) }}>Remove trainer</MenuItem>
+                      <MenuItem danger disabled={end.isPending} onClick={() => { close(); setDropT({ id: l.id, name: nm }) }}>Remove trainer</MenuItem>
                     )}
                   </RowMenu>
                 </span>
