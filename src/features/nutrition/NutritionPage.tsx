@@ -17,6 +17,7 @@ import {
 } from './nutrition-api'
 import { Spinner } from '@/components/ui/spinner'
 import { btn } from '@/components/shared/styles'
+import { TONE } from '@/components/shared/StatTile'
 
 const istToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
 const shift = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
@@ -243,15 +244,15 @@ function TargetCard({ target, missing, loading }: { target: Target | null; missi
 /** Where the calories came from: protein and carbs 4 kcal a gram, fat 9. */
 function MacroSplit({ total }: { total: { protein_g: number; carbs_g: number; fat_g: number } }) {
   const parts = [
-    { name: 'Protein', kcal: total.protein_g * 4, fill: 'var(--success)' },
+    { name: 'Protein', kcal: total.protein_g * 4, fill: '#0a0a0a' },
     { name: 'Carbs', kcal: total.carbs_g * 4, fill: 'var(--accent)' },
-    { name: 'Fat', kcal: total.fat_g * 9, fill: 'var(--text-muted)' },
+    { name: 'Fat', kcal: total.fat_g * 9, fill: '#ffffff' },
   ]
   const sum = parts.reduce((t, p) => t + p.kcal, 0)
   return (
-    <section aria-label="Where your calories came from" className="rounded-[var(--radius-lg)] border bg-card p-4">
-      <h2 className="mb-3 inline-flex items-center gap-2 text-lg font-extrabold"><Grains size={20} aria-hidden="true" />Where calories came from</h2>
-      {sum === 0 ? <p className="text-sm text-muted-foreground">Log a meal to see the split.</p> : (
+    <section aria-label="Where your calories came from" className={`rounded-[var(--radius-lg)] p-4 ${TONE.lilac}`}>
+      <h2 className="mb-3 inline-flex items-center gap-2 rounded-full border border-current px-4 py-1 text-base font-bold"><Grains size={20} aria-hidden="true" />Where calories came from</h2>
+      {sum === 0 ? <p className="text-base">Log a meal to see the split.</p> : (
         <div className="flex items-center gap-6">
           <div className="size-32 shrink-0">
             <ResponsiveContainer width="100%" height="100%">
@@ -264,7 +265,7 @@ function MacroSplit({ total }: { total: { protein_g: number; carbs_g: number; fa
           </div>
           <ul className="flex flex-col gap-2 text-sm">
             {parts.map((p) => (
-              <li key={p.name} className="flex items-center gap-2"><span aria-hidden="true" className="size-3 rounded-full" style={{ background: p.fill }} /><span className="font-semibold">{p.name}</span><span className="tabular-nums text-muted-foreground">{Math.round((p.kcal / sum) * 100)}%</span></li>
+              <li key={p.name} className="flex items-center gap-2"><span aria-hidden="true" className="size-3 rounded-full border border-black/30" style={{ background: p.fill }} /><span className="font-semibold">{p.name}</span><span className="tabular-nums">{Math.round((p.kcal / sum) * 100)}%</span></li>
             ))}
           </ul>
         </div>
@@ -282,7 +283,7 @@ function Progress({ total, target }: { total: ReturnType<typeof add>; target: Ta
     { label: 'Fat', v: total.fat_g, t: target?.fat_g, unit: 'g', Icon: Drop },
   ]
   return (
-    <section aria-label="Against your target" className="rounded-[var(--radius-lg)] border bg-card p-4">
+    <section aria-label="Against your target" className={`rounded-[var(--radius-lg)] p-4 ${TONE.lime}`}>
       <ul className="flex flex-col gap-4">
         {rows.map((r) => {
           const pct = r.t ? Math.min(100, (r.v / r.t) * 100) : 0
@@ -290,10 +291,10 @@ function Progress({ total, target }: { total: ReturnType<typeof add>; target: Ta
             <li key={r.label}>
               <div className="mb-2 flex items-baseline justify-between text-sm">
                 <span className="inline-flex items-center gap-2 font-semibold"><r.Icon size={18} aria-hidden="true" />{r.label}</span>
-                <span className="tabular-nums text-muted-foreground">{kc(r.v)}{r.t ? ` of ${kc(r.t)}` : ''} {r.unit}</span>
+                <span className="tabular-nums">{kc(r.v)}{r.t ? ` of ${kc(r.t)}` : ''} {r.unit}</span>
               </div>
-              <div role="progressbar" aria-label={r.label} aria-valuenow={Math.round(r.v)} aria-valuemin={0} aria-valuemax={r.t ?? undefined} className="h-2.5 overflow-hidden rounded-full bg-secondary">
-                <div className={`h-full rounded-full ${r.t && r.v > r.t * 1.1 ? 'bg-[var(--danger)]' : 'bg-[var(--success)]'}`} style={{ width: `${pct}%` }} />
+              <div role="progressbar" aria-label={r.label} aria-valuenow={Math.round(r.v)} aria-valuemin={0} aria-valuemax={r.t ?? undefined} className="h-2.5 overflow-hidden rounded-full bg-black/15">
+                <div className={`h-full rounded-full ${r.t && r.v > r.t * 1.1 ? 'bg-[var(--status-bad)]' : 'bg-[var(--tile-lime-fg)]'}`} style={{ width: `${pct}%` }} />
               </div>
             </li>
           )

@@ -29,7 +29,7 @@ function RailLink({ to, label: text, Icon, badge, also }: NavItem) {
       {() => (
         <>
           <span className="relative shrink-0">
-            <Icon size={26} weight="fill" className={`${on ? 'text-[var(--nav-active)] ' : ''}transition-transform duration-[var(--dur-press)] group-hover/item:scale-105 motion-reduce:transition-none`} aria-hidden="true" />
+            <Icon size={26} weight={on ? 'fill' : 'regular'} className={`${on ? 'text-[var(--nav-active)] ' : ''}transition-transform duration-[var(--dur-press)] group-hover/item:scale-105 motion-reduce:transition-none`} aria-hidden="true" />
             {badge && <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-accent ring-2 ring-background" aria-hidden="true" />}
           </span>
           <span className={`${label} ${on ? 'font-bold' : ''}`}>{text}</span>
@@ -110,10 +110,10 @@ export function SideNav({
               <NavLink to={to} role="menuitem" onClick={() => setOpenOn(null)} className={`flex items-center gap-3 rounded-lg px-3 text-sm hover:bg-foreground/10 ${more.length > 8 ? 'h-10' : 'h-12'}`}>
                 {tone ? (
                   <span className="grid size-7 shrink-0 place-items-center rounded-full text-[var(--occ-fg)]" style={{ backgroundColor: `var(${tone})` }}>
-                    <Icon size={16} weight="fill" aria-hidden="true" />
+                    <Icon size={16} weight="regular" aria-hidden="true" />
                   </span>
                 ) : (
-                  <Icon size={20} weight="fill" aria-hidden="true" className="shrink-0" />
+                  <Icon size={20} weight="regular" aria-hidden="true" className="shrink-0" />
                 )}
                 <span className="truncate">{text}</span>
               </NavLink>
@@ -121,13 +121,13 @@ export function SideNav({
             ))}
             <div className="col-span-2 my-1 border-t" />
             <button type="button" role="menuitem" onClick={onSignOut} className="col-span-2 flex h-12 w-full items-center gap-3 rounded-lg px-3 text-left text-sm hover:bg-foreground/10">
-              <SignOut size={22} weight="fill" aria-hidden="true" />
+              <SignOut size={22} weight="regular" aria-hidden="true" />
               Log out
             </button>
           </div>
         )}
         <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} className={row} aria-label="More">
-          <List size={26} weight="fill" className="shrink-0" aria-hidden="true" />
+          <List size={26} weight="regular" className="shrink-0" aria-hidden="true" />
           <span className={`${label} ${open ? 'font-bold' : ''}`}>More</span>
         </button>
       </div>

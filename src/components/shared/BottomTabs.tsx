@@ -7,8 +7,8 @@ export type Tab = { to: string; label: string; Icon: Icon; also?: string[] }
 /** True when the app has its own page to go back to (never leave the app). */
 const canGoBack = () => (window.history.state?.idx ?? 0) > 0
 
-/** The phone/tablet tab bar: icons only, always filled; the selected tab is darker with a pill behind it.
- *  Each tab keeps its name in aria-label. The last tab is "More": pressing it while already on the More page
+/** The phone/tablet tab bar (icon with its name under it): hollow icons, filled and orange when selected.
+ *  The last tab is "More": pressing it while already on the More page
  *  closes it again, going back to where the person was (or to the first tab). */
 export function BottomTabs({ tabs, label, className = 'max-w-3xl' }: { tabs: Tab[]; label: string; className?: string }) {
   const { pathname } = useLocation()
@@ -27,19 +27,19 @@ export function BottomTabs({ tabs, label, className = 'max-w-3xl' }: { tabs: Tab
           <NavLink
             key={to}
             to={to}
-            aria-label={text}
             onClick={(e) => {
               if (to !== more.to || pathname !== more.to) return
               e.preventDefault()
               if (canGoBack()) navigate(-1)
               else navigate(tabs[0].to)
             }}
-            className={`tab-link flex min-h-16 min-w-0 items-center justify-center ${on ? 'text-[var(--nav-active)]' : 'text-muted-foreground'}`}
+            className={`tab-link flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 ${on ? 'text-[var(--nav-active)]' : 'text-muted-foreground'}`}
           >
             {() => (
-              <span className={`grid h-9 w-14 place-items-center rounded-full transition-colors duration-[var(--dur-fast)] motion-reduce:transition-none ${on ? 'bg-foreground/10' : ''}`}>
-                <Icon size={on ? 28 : 26} weight="fill" aria-hidden="true" />
-              </span>
+              <>
+                <Icon size={24} weight={on ? 'fill' : 'regular'} aria-hidden="true" />
+                <span className={`max-w-full truncate text-[0.6875rem] leading-4 ${on ? 'font-bold' : 'font-medium'}`}>{text}</span>
+              </>
             )}
           </NavLink>
         )
