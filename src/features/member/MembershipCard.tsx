@@ -46,7 +46,7 @@ export function MembershipCard() {
   const today = todayIST()
   const daysLeft = daysBetween(today, sub.end_date) + 1 // end date is inclusive
   const counting = sub.status === 'ACTIVE' && daysLeft > 0
-  // Green while valid, orange in the last week, red once ended; other states take their status colour. Pastel fills with dark text, like every tile.
+  // White while valid, orange in the last week, red once ended; other states take their status colour. Pastel fills with dark text, like every tile.
   const tone =
     sub.status === 'EXPIRED' || sub.status === 'CANCELLED' || (sub.status === 'ACTIVE' && daysLeft <= 0) ? 'bad'
     : sub.status === 'ACTIVE' ? (daysLeft <= EXPIRING_DAYS ? 'soon' : 'good')
@@ -71,7 +71,7 @@ export function MembershipCard() {
     : sub.plan_kind === 'YOGA' ? ' · Sat and Sun' : ''
 
   return (
-    <section className={`tile flex flex-col rounded-[var(--radius-lg)] p-4 text-[var(--occ-fg)] lg:p-4 ${tone === 'good' ? 'bg-[var(--occ-low-bg)]' : tone === 'soon' ? 'bg-[var(--ref-orange)]' : tone === 'bad' ? 'bg-[var(--ref-red)]' : 'bg-[var(--ref-blue)]'}`}>
+    <section className={`tile flex flex-col rounded-[var(--radius-lg)] p-4 text-[var(--occ-fg)] lg:p-4 ${tone === 'good' ? 'bg-white' : tone === 'soon' ? 'bg-[var(--ref-orange)]' : tone === 'bad' ? 'bg-[var(--ref-red)]' : 'bg-[var(--ref-blue)]'}`}>
       <div className="flex h-6 items-center justify-between gap-3">
         <p className={`${TILE_LABEL} gap-2 opacity-90`}><PlanKindIcon kind={sub.plan_kind} size={16} />{sub.plan_name_snapshot}</p>
         <Link to="/member/card" className="-my-2 -mr-2 inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full px-3 text-sm font-semibold hover:bg-current/10">
