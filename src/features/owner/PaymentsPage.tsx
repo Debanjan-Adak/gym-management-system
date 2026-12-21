@@ -160,10 +160,10 @@ function Payments({ range, label }: { range: Range; label: string }) {
             </TableBody>
           </Table>
           {/* Phones: the shared person row, status tag beside the name, amount under it, a ... menu (open, call, WhatsApp) at the end. */}
-          <ul className="divide-y divide-dashed px-4 lg:hidden">
+          <ul className="divide-y divide-dashed px-4 lg:hidden [&>li]:!px-0">
             {paged.rows.map((p) => (
-              <li key={p.id} className="[&>*]:!px-0">
-                <CompactRow
+              <CompactRow
+                key={p.id}
                   to={`/owner/members/${p.member_user_id}?tab=money`}
                   avatar={<Avatar name={name(p.member_user_id)} />}
                   title={name(p.member_user_id)}
@@ -182,7 +182,6 @@ function Payments({ range, label }: { range: Range; label: string }) {
                   meta={`${shortDate(p.paid_at ?? p.created_at)} · ${METHOD[p.payment_method] ?? p.payment_method}`}
                   value={<Amount value={formatINR(p.amount)} />}
                 />
-              </li>
             ))}
           </ul>
           <div className="px-4 lg:px-6"><Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} /></div>
