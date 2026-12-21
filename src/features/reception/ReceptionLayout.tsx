@@ -1,15 +1,8 @@
-import { SectionTabs, type Section } from '@/components/shared/SectionTabs'
-import { Bell, ChatText, ClipboardText, ClockCountdown, CurrencyInr, DotsThreeCircle, Fingerprint, House, Lock, Megaphone, Receipt, UsersThree } from '@phosphor-icons/react'
-import { Outlet } from 'react-router'
-import { BackButton } from '@/components/shared/BackButton'
-import { BottomTabs, type Tab } from '@/components/shared/BottomTabs'
-import { GestureShell } from '@/components/shared/GestureShell'
-import { NotificationBell } from '@/components/shared/NotificationBell'
-import { MarkrBrand } from '@/components/shared/MarkrBrand'
-import { SideNav, type NavItem } from '@/components/shared/SideNav'
-import { useAuth } from '@/features/auth/AuthProvider'
-import { APP_ICON, gymLogoUrl, useGymProfile } from '@/features/public/api'
-import { useNotifications } from '../member/api'
+import { AppShell } from '@/components/shared/AppShell'
+import { type Section } from '@/components/shared/SectionTabs'
+import { ChatText, ClipboardText, ClockCountdown, CurrencyInr, DotsThreeCircle, Fingerprint, House, Lock, Megaphone, Receipt, UsersThree } from '@phosphor-icons/react'
+import { type Tab } from '@/components/shared/BottomTabs'
+import { type NavItem } from '@/components/shared/SideNav'
 
 // Phones: icon-only bottom bar. PC: the left rail. Each icon keeps an aria-label.
 const tabs: Tab[] = [
@@ -41,23 +34,5 @@ const RECEPTION_SECTIONS: Section[] = [
 ]
 
 export default function ReceptionLayout() {
-  const { signOut } = useAuth()
-  const { data: gym } = useGymProfile()
-  const unread = useNotifications().data?.filter((n) => !n.read_at).length ?? 0
-
-  return (
-    <GestureShell>
-      <SideNav brand={gym?.gym_name ?? 'Gym'} logoUrl={gymLogoUrl(gym) ?? APP_ICON} items={[...railItems, { to: '/reception/notifications', label: 'Notifications', Icon: Bell, badge: unread > 0 }]} more={railMore} onSignOut={signOut} />
-      <div className="lg:pl-[var(--rail-room)]">
-        <MarkrBrand className="max-w-3xl lg:max-w-none" />
-        <div className="relative mx-auto min-h-dvh max-w-3xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 max-lg:[&>h1:first-child]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*:has(>h1)]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*>*:has(>h1)]:pr-[var(--bell-room,3.5rem)] lg:max-w-none lg:px-8 lg:pb-16 lg:pt-12">
-          <BackButton tabs={tabs} />
-          <SectionTabs sections={RECEPTION_SECTIONS} />
-          <Outlet />
-          <NotificationBell to="/reception/notifications" unread={unread} />
-        </div>
-      </div>
-      <BottomTabs tabs={tabs} label="Reception" />
-    </GestureShell>
-  )
+  return <AppShell label="Reception" notificationsTo="/reception/notifications" tabs={tabs} rail={railItems} more={railMore} sections={RECEPTION_SECTIONS} />
 }

@@ -1,15 +1,9 @@
-import { Bell, CalendarX, ChartBar, ChatCircleText, ChatText, ClockCountdown, CurrencyInr, DotsThreeCircle, Fingerprint, Gear, House, Lock, Megaphone, PersonSimpleRun, QrCode, Receipt, Storefront, Ticket, UsersThree, Wrench } from '@phosphor-icons/react'
-import { Outlet, useLocation } from 'react-router'
-import { BackButton } from '@/components/shared/BackButton'
-import { BottomTabs, type Tab } from '@/components/shared/BottomTabs'
-import { GestureShell } from '@/components/shared/GestureShell'
-import { NotificationBell } from '@/components/shared/NotificationBell'
-import { MarkrBrand } from '@/components/shared/MarkrBrand'
-import { SideNav, type NavItem } from '@/components/shared/SideNav'
-import { SectionTabs, type Section } from '@/components/shared/SectionTabs'
-import { useAuth } from '@/features/auth/AuthProvider'
-import { APP_ICON, gymLogoUrl, useGymProfile } from '@/features/public/api'
-import { useNotifications } from '../member/api'
+import { CalendarX, ChartBar, ChatCircleText, ChatText, ClockCountdown, CurrencyInr, DotsThreeCircle, Fingerprint, Gear, House, Lock, Megaphone, PersonSimpleRun, QrCode, Receipt, Storefront, Ticket, UsersThree, Wrench } from '@phosphor-icons/react'
+import { useLocation } from 'react-router'
+import { AppShell } from '@/components/shared/AppShell'
+import { type Tab } from '@/components/shared/BottomTabs'
+import { type NavItem } from '@/components/shared/SideNav'
+import { type Section } from '@/components/shared/SectionTabs'
 import { MarkrChat } from './MarkrChat'
 import { GuideOverlay } from '@/features/member/guide/GuideOverlay'
 import { pageSummary } from './pageSummary'
@@ -71,28 +65,22 @@ const TABS = tabs.map((t, i) => i < tabs.length - 1 ? { ...t, also: alsoOf(t.to)
   : { ...t, also: railMore.flatMap((i) => [i.to, ...(alsoOf(i.to) ?? [])]) })
 
 export default function OwnerLayout() {
-  const { signOut } = useAuth()
-  const { data: gym } = useGymProfile()
-  const unread = useNotifications().data?.filter((n) => !n.read_at).length ?? 0
   // Members has its own two header buttons (+ and ...), so the bell steps aside there and frees the title row.
   const { pathname } = useLocation()
-  const bell = pathname !== '/owner/members'
-
   return (
-    <GestureShell>
-      <SideNav brand={gym?.gym_name ?? 'Gym'} logoUrl={gymLogoUrl(gym) ?? APP_ICON} items={[...RAIL, { to: '/owner/notifications', label: 'Notifications', Icon: Bell, badge: unread > 0 }]} more={MORE} onSignOut={signOut} />
-      <div className="lg:pl-[var(--rail-room)]">
-        <MarkrBrand className="max-w-3xl lg:max-w-none" />
-        <div style={pageSummary(pathname)} className={`page-summary relative mx-auto min-h-dvh ${bell ? 'max-lg:[&>h1:first-child]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*:has(>h1)]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*>*:has(>h1)]:pr-[var(--bell-room,3.5rem)] max-lg:[&>nav:first-child]:pr-[var(--bell-room,3.5rem)]' : ''} max-w-3xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 lg:max-w-none lg:px-8 lg:pb-16 lg:pt-12`}>
-          <BackButton tabs={TABS} />
-          <SectionTabs sections={OWNER_SECTIONS} />
-          <Outlet />
-          {bell && <NotificationBell to="/owner/notifications" unread={unread} />}
-        </div>
-      </div>
-      <BottomTabs tabs={TABS} label="Owner" />
+    <AppShell
+      label="Owner"
+      notificationsTo="/owner/notifications"
+      tabs={TABS}
+      rail={RAIL}
+      more={MORE}
+      sections={OWNER_SECTIONS}
+      bell={pathname !== '/owner/members'}
+      pageStyle={pageSummary(pathname)}
+      pageClassName="page-summary"
+    >
       <MarkrChat />
       <GuideOverlay />
-    </GestureShell>
+    </AppShell>
   )
 }
