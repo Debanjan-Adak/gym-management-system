@@ -3,9 +3,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { RowTag, StatStrip } from '@/components/shared/ListCard'
-import { TONE } from '@/components/shared/StatTile'
+import { TILE_LOADING, TONE } from '@/components/shared/StatTile'
+import { SkeletonCard } from '@/components/shared/Skeleton'
 import { UnderlineTabs } from '@/components/shared/UnderlineTabs'
-import { FactRow, ProfileGroup } from '@/components/shared/ProfileHero'
+import { FactRow } from '@/components/shared/ProfileHero'
 import { Sheet } from '@/components/shared/Sheet'
 import { Field, primaryBtn, buttonRow } from '@/components/shared/Field'
 import { formatDate } from '@/lib/format'
@@ -68,7 +69,7 @@ export function MyDetailsForm({ name, email, phone, health, account }: { name: s
   const openBirthday = () => { setDob(currentDob); save.reset(); setEditingDob(true) }
   const openCard = () => { setGender(mine.data?.gender ?? ''); setAddress(mine.data?.address ?? ''); saveCard.reset(); setEditingCard(true) }
 
-  if (!mine.data && !mine.isError) return null
+  if (!mine.data && !mine.isError) return <SkeletonCard className="h-56 rounded-[var(--radius-lg)]" label="Loading your profile" />
   return (
     <>
       {/* Header: photo and name with the contact lines under them, two figure tiles, the plan, then two buttons and the tabs. */}
@@ -76,32 +77,34 @@ export function MyDetailsForm({ name, email, phone, health, account }: { name: s
         <div className="flex items-center gap-4">
           <span className="shrink-0 rounded-full border-[3px] border-accent p-1"><MemberPhoto path={mine.data?.avatar_path} size="size-20" /></span>
           <div className="min-w-0 flex-1">
-            <h1 className="break-words text-2xl font-black leading-tight">{name ?? 'Your name'}</h1>
-            <p className="mt-1 break-all text-base text-muted-foreground">{phone ?? 'No phone'}</p>
-            {email && <p className="break-all text-base text-muted-foreground">{email}</p>}
+            <h1 className="break-words text-2xl font-black leading-8">{name ?? 'Your name'}</h1>
+            <p className="break-all text-base leading-6 text-muted-foreground">{phone ?? 'No phone'}</p>
+            {email && <p className="break-all text-base leading-6 text-muted-foreground">{email}</p>}
           </div>
         </div>
 
         <div className="mt-4">
-          <StatStrip items={[
+          <StatStrip loading={subs.isPending || attendance.isPending} items={[
             { label: daysLeft === 1 ? 'Day left' : 'Days left', value: daysLeft != null && daysLeft > 0 ? String(daysLeft) : '–' },
             { label: 'Visits this month', value: String(monthVisits) },
           ]} />
         </div>
 
-        <div className={`mt-3 rounded-[var(--radius-lg)] p-4 ${TONE.refBlue}`}>
-          {sub ? (
+        <div aria-busy={subs.isPending || undefined} className={`flex min-h-24 flex-col justify-between gap-2 rounded-[var(--radius-lg)] p-4 ${subs.isPending ? `${TILE_LOADING} ${TONE.refBlue}` : TONE.refBlue}`}>
+          {subs.isPending ? null : subs.isError ? (
+            <p role="alert" className="text-base font-semibold">Couldn’t load your plan. Try again in a moment.</p>
+          ) : sub ? (
             <>
-              <div className="flex items-start justify-between gap-3">
-                <p className="min-w-0 break-words text-lg font-extrabold leading-tight">{sub.plan_name_snapshot}</p>
+              <div className="flex items-start justify-between gap-2">
+                <p className="min-w-0 break-words text-lg font-extrabold leading-6">{sub.plan_name_snapshot}</p>
                 <RowTag tone={status === 'Active' ? 'good' : 'warn'}>{status}</RowTag>
               </div>
-              {sub.end_date && <p className="mt-2 text-base">Ends {formatDate(`${sub.end_date}T00:00:00+05:30`)}</p>}
+              {sub.end_date && <p className="text-base leading-6">Ends {formatDate(`${sub.end_date}T00:00:00+05:30`)}</p>}
             </>
           ) : <p className="text-base font-semibold">No plan yet. Ask at the front desk.</p>}
         </div>
 
-        <div className="mt-3 grid grid-cols-2 gap-3">
+        <div className="mt-4 grid grid-cols-2 gap-2">
           <Link to="/member/card" className={btn('primary', 'lg')}>
             <IdentificationCard size={18} weight="bold" aria-hidden="true" />
             Show my card
@@ -113,19 +116,26 @@ export function MyDetailsForm({ name, email, phone, health, account }: { name: s
       <UnderlineTabs className="mt-6" label="Profile sections" value={tab} onChange={setTab} tabs={[{ id: 'details', label: 'Details' }, { id: 'plan', label: 'Plan' }, { id: 'health', label: 'Health' }, { id: 'account', label: 'Account' }]} />
       <div className="mt-4" role="tabpanel">
         {tab === 'details' && (
-          <ProfileGroup title="Contact">
+          <div className="flex flex-col gap-2 rounded-[var(--radius-lg)] border bg-card p-4">
+            {mine.isError && <p role="alert" className="text-base text-[var(--danger)]">Couldn’t load your details. Try again in a moment.</p>}
             <FactRow label="Phone">{phone ?? 'Not set'}</FactRow>
             <FactRow label="Email">{email ?? 'Not set'}</FactRow>
             <FactRow label="Birthday" onClick={openBirthday}>
               {currentDob ? formatDate(`${currentDob}T00:00:00+05:30`) : 'Add birthday'}
               <PencilSimple size={16} aria-hidden="true" className="shrink-0 text-muted-foreground" />
             </FactRow>
-            <FactRow label="Gender" onClick={openCard}>{mine.data?.gender ? GENDER_LABEL[mine.data.gender] : 'Add gender'}</FactRow>
-            <FactRow label="Address" onClick={openCard}>{mine.data?.address || 'Add address'}</FactRow>
-          </ProfileGroup>
+            <FactRow label="Gender" onClick={openCard}>
+              {mine.data?.gender ? GENDER_LABEL[mine.data.gender] : 'Add gender'}
+              <PencilSimple size={16} aria-hidden="true" className="shrink-0 text-muted-foreground" />
+            </FactRow>
+            <FactRow label="Address" onClick={openCard}>
+              {mine.data?.address || 'Add address'}
+              <PencilSimple size={16} aria-hidden="true" className="shrink-0 text-muted-foreground" />
+            </FactRow>
+          </div>
         )}
         {tab === 'plan' && (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-2">
             <Link to="/member/membership" className={`tile flex min-h-32 flex-col justify-between rounded-[var(--radius-lg)] p-4 ${TONE.refBlue}`}>
               <CreditCard size={24} aria-hidden="true" />
               <span className="text-lg font-extrabold leading-tight">Plan and payments</span>

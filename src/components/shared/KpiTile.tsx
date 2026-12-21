@@ -10,10 +10,14 @@ export function Delta({ now, before, unit = '%', label = 'since last month', low
   if (diff === null) return <p className="text-sm font-semibold text-[var(--text-muted)]">Nothing last month</p>
   const up = diff >= 0
   const Icon = up ? ArrowUpRight : ArrowDownRight
+  // A small pill with only the arrow and the change, kept on one line; the words sit after it as plain text and wrap on their own.
   return (
-    <p className={`inline-flex w-fit flex-wrap items-center gap-x-2 gap-y-1 rounded-full bg-black/25 px-3 py-1 text-sm font-bold leading-snug tabular-nums ${up !== lowIsGood ? 'text-[var(--success)]' : 'text-[var(--danger)]'}`}>
-      <Icon size={16} weight="bold" aria-hidden="true" />
-      {up ? '+' : '−'}{Math.abs(diff)}{unit === 'pp' ? ' pts' : '%'} <span className="font-semibold text-[var(--text-muted)]">{label}</span>
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold leading-5">
+      <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-black/25 px-2 py-1 font-bold tabular-nums ${up !== lowIsGood ? 'text-[var(--success)]' : 'text-[var(--danger)]'}`}>
+        <Icon size={16} weight="bold" aria-hidden="true" />
+        {up ? '+' : '−'}{Math.abs(diff)}{unit === 'pp' ? ' pts' : '%'}
+      </span>
+      <span>{label}</span>
     </p>
   )
 }

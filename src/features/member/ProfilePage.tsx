@@ -1,5 +1,6 @@
 import { CaretDown, Lock, SignOut } from '@phosphor-icons/react'
 import { dangerBtn } from '@/components/shared/Field'
+import { btn } from '@/components/shared/styles'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { AccountSettings } from '@/features/auth/AccountSettings'
@@ -9,12 +10,23 @@ import { useMyProfile } from './api'
 import { MyDetailsForm } from './MyDetailsForm'
 
 export default function ProfilePage() {
-  const { data, isPending, isError } = useMyProfile()
+  const { data, isPending, isError, refetch } = useMyProfile()
   const { session, signOut } = useAuth()
   const email = data?.email ?? session?.user.email ?? null
 
-  if (isPending) return <SkeletonCard className="h-56 rounded-[var(--radius-lg)]" />
-  if (isError) return <p role="alert">Couldn’t load your profile</p>
+  if (isPending) return (
+    <div className="flex max-w-xl flex-col gap-4">
+      <SkeletonCard className="h-20 rounded-[var(--radius-lg)]" label="Loading your profile" />
+      <SkeletonCard className="h-32 rounded-[var(--radius-lg)]" i={1} />
+      <SkeletonCard className="h-24 rounded-[var(--radius-lg)]" i={2} />
+    </div>
+  )
+  if (isError) return (
+    <div role="alert" className="flex max-w-xl flex-col items-start gap-4 rounded-[var(--radius-lg)] border bg-card p-4">
+      <p className="text-base font-semibold">Couldn’t load your profile.</p>
+      <button type="button" onClick={() => refetch()} className={btn('secondary', 'lg')}>Try again</button>
+    </div>
+  )
 
   return (
     <div className="max-w-xl">

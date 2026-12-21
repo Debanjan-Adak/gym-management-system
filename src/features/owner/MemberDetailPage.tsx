@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { useSwipeTabs } from '@/lib/useSwipeTabs'
+import { SkeletonCard } from '@/components/shared/Skeleton'
 import { UnderlineTabs } from '@/components/shared/UnderlineTabs'
 import { MembershipPanel } from '../staff/MembershipPanel'
 import { PaymentsPanel } from '../staff/PaymentsPanel'
@@ -57,7 +58,12 @@ export default function MemberDetailPage({ desk = false }: { desk?: boolean }) {
 
   return (
     <div {...swipe}>
-      {person ? <MemberHeader member={person} menu={desk ? undefined : <MemberAdminMenu a={admin} />} /> : <h1 className="mb-4 text-3xl font-black lg:text-4xl">Member</h1>}
+      {person ? <MemberHeader member={person} menu={desk ? undefined : <MemberAdminMenu a={admin} />} /> : (
+        <div className="mb-6">
+          <h1 className="mb-4 text-3xl font-black lg:text-4xl">Member</h1>
+          {!desk && directory.isPending ? <SkeletonCard className="h-40 rounded-[var(--radius-lg)]" label="Loading member" /> : directory.isError ? <p role="alert" className="text-base text-[var(--danger)]">Couldn’t load this member. Try again in a moment.</p> : null}
+        </div>
+      )}
       {person && !desk && <MemberAdminPanel a={admin} />}
 
       <div className="sticky top-0 z-10 -mx-4 mb-4 bg-background px-4 py-2 lg:static lg:mx-0 lg:px-0">

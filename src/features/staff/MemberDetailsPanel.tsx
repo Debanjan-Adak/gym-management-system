@@ -11,7 +11,7 @@ import { formatDate, formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
 import { todayIst } from '../owner/ist'
 import { uploadMemberPhoto, useFingerprintIds, useGenderAddress, usePhotoUrl, useSetGenderAddress, useSetMemberDetails, type DirectoryRow } from './members-api'
-import { TONE } from '@/components/shared/StatTile'
+import { TILE_LABEL, TONE } from '@/components/shared/StatTile'
 import { GENDER_LABEL, GenderAddressFields } from './GenderAddressFields'
 import { ContactButtons } from './comms/ContactButtons'
 import { WelcomeCardButton } from './WelcomeCard'
@@ -132,50 +132,58 @@ export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: Re
   const running = member.member_class === 'ACTIVE' && member.sub_status === 'ACTIVE' && member.sub_end
   const days = running ? daysBetween(todayIST(), member.sub_end) + 1 : null
   return (
-    <header className="mb-4">
-      {/* Header: photo and name with the contact lines under them, two figure tiles, then the buttons. The page's tabs sit below it. */}
-      <section aria-label="Member">
-        <div className="flex items-center gap-4">
-          <span className="shrink-0 rounded-full border-[3px] border-accent p-1"><MemberPhoto path={member.avatar_path} size="size-20" /></span>
-          <h1 className="min-w-0 flex-1 break-words text-2xl font-black leading-tight">{member.full_name ?? member.email ?? 'Member'}</h1>
-          {menu && <div className="-mr-2 self-start">{menu}</div>}
-        </div>
-        <div className="mt-3 min-w-0">
-          <p className="break-all text-base text-muted-foreground">{member.phone ?? 'No phone'}</p>
-          {member.email && <p className="break-all text-base text-muted-foreground">{member.email}</p>}
-        </div>
-        <div className="mt-4 grid max-w-xl grid-cols-2 gap-3">
-          <div className={`rounded-[var(--radius-lg)] p-4 ${TONE.coral}`}>
-            <p className="text-base font-bold">{days === 1 ? 'Day left' : 'Days left'}</p>
-            <p className="dot-num mt-4 text-5xl">{days != null && days > 0 ? String(days) : '–'}</p>
-          </div>
-          <div className={`rounded-[var(--radius-lg)] p-4 ${TONE.refBlue}`}>
-            <p className="text-base font-bold">Plan</p>
-            <p className="mt-3 break-words text-lg font-extrabold leading-tight">{member.sub_plan ? member.sub_plan : 'None'}</p>
-            {member.sub_end && <p className="mt-1 text-base">Ends {formatDate(`${member.sub_end}T00:00:00+05:30`)}</p>}
+    <header className="mb-6">
+      {/* Phones: who (photo, name, contact), the two figure tiles, then the actions. PC: who and actions on the left, tiles on the right. */}
+      <section aria-label="Member" className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        <div className="min-w-0 lg:col-start-1">
+          <div className="flex items-center gap-4">
+            <span className="shrink-0 rounded-full border-[3px] border-accent p-1"><MemberPhoto path={member.avatar_path} size="size-20" /></span>
+            <div className="min-w-0 flex-1">
+              <h1 className="break-words text-2xl font-black leading-8">{member.full_name ?? member.email ?? 'Member'}</h1>
+              <p className="break-all text-base leading-6 text-muted-foreground">{member.phone ?? 'No phone'}</p>
+              {member.email && <p className="break-all text-base leading-6 text-muted-foreground">{member.email}</p>}
+            </div>
+            {menu && <div className="-mr-2 self-start">{menu}</div>}
           </div>
         </div>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" onClick={() => setEditing(true)} aria-haspopup="dialog" className={btn('primary', 'lg', 'flex-1')}>
-            <PencilSimple size={18} weight="bold" aria-hidden="true" />
-            Edit details
-          </button>
-          {member.phone && <ContactButtons phone={member.phone} />}
-          <WelcomeCardButton memberId={member.user_id} />
-        </div>
-        <details className="group mt-3 rounded-[var(--radius-lg)] border bg-card">
-          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 font-semibold [&::-webkit-details-marker]:hidden">
-            More details
-            <CaretDown size={18} className="text-muted-foreground transition-transform duration-[var(--dur-fast)] group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
-          </summary>
-          <div className="flex flex-col gap-2 px-4 pb-4">
-            <FactRow label="Birthday">{member.date_of_birth ? formatDate(`${member.date_of_birth}T00:00:00+05:30`) : 'Not saved'}</FactRow>
-            <FactRow label="Gender">{card?.gender ? GENDER_LABEL[card.gender] : 'Not saved'}</FactRow>
-            <FactRow label="Address">{card?.address ?? 'Not saved'}</FactRow>
-            <FactRow label="Last payment">{last ? `${formatINR(Number(last.amount))} on ${shortDate(last.paid_at ?? last.created_at)}` : 'None yet'}</FactRow>
-            {ids?.length ? <FactRow label="Fingerprint ID">{ids.join(', ')}</FactRow> : null}
+
+        <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <div className={`flex h-32 min-w-0 flex-col rounded-[var(--radius-lg)] p-4 lg:h-40 ${TONE.coral}`}>
+            <p className={TILE_LABEL}><span className="min-w-0 truncate">{days === 1 ? 'Day left' : 'Days left'}</span></p>
+            <p className="dot-num whitespace-nowrap text-[3.5rem]" style={{ marginTop: 'auto' }}>{days != null && days > 0 ? String(days) : '–'}</p>
           </div>
-        </details>
+          <div className={`flex h-32 min-w-0 flex-col rounded-[var(--radius-lg)] p-4 lg:h-40 ${TONE.refBlue}`}>
+            <p className={TILE_LABEL}><span className="min-w-0 truncate">Plan</span></p>
+            <div className="mt-auto min-w-0">
+              <p className="line-clamp-2 break-words text-lg font-extrabold leading-6">{member.sub_plan ? member.sub_plan : 'None'}</p>
+              {member.sub_end && <p className="truncate text-base leading-6">Ends {formatDate(`${member.sub_end}T00:00:00+05:30`)}</p>}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-2 lg:col-start-1">
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => setEditing(true)} aria-haspopup="dialog" className={btn('primary', 'lg', 'flex-1')}>
+              <PencilSimple size={18} weight="bold" aria-hidden="true" />
+              Edit details
+            </button>
+            {member.phone && <ContactButtons phone={member.phone} />}
+            <WelcomeCardButton memberId={member.user_id} />
+          </div>
+          <details className="group rounded-[var(--radius-lg)] border bg-card">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 font-semibold [&::-webkit-details-marker]:hidden">
+              More details
+              <CaretDown size={18} className="text-muted-foreground transition-transform duration-[var(--dur-fast)] group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+            </summary>
+            <div className="flex flex-col gap-2 px-4 pb-4">
+              <FactRow label="Birthday">{member.date_of_birth ? formatDate(`${member.date_of_birth}T00:00:00+05:30`) : 'Not saved'}</FactRow>
+              <FactRow label="Gender">{card?.gender ? GENDER_LABEL[card.gender] : 'Not saved'}</FactRow>
+              <FactRow label="Address">{card?.address ?? 'Not saved'}</FactRow>
+              <FactRow label="Last payment">{last ? `${formatINR(Number(last.amount))} on ${shortDate(last.paid_at ?? last.created_at)}` : 'None yet'}</FactRow>
+              {ids?.length ? <FactRow label="Fingerprint ID">{ids.join(', ')}</FactRow> : null}
+            </div>
+          </details>
+        </div>
       </section>
 
       {/* Editing opens over the page in a sheet (bottom on phones, centred on PC), so the page does not jump. */}
