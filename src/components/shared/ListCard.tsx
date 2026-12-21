@@ -184,9 +184,20 @@ export function ListRow({ children, className = '', swipe }: { children: ReactNo
       tl.to(face.current, { x: 0, duration: 0.55, ease: 'elastic.out(1, 0.7)', onUpdate: () => paint(Number(gsap.getProperty(face.current, 'x'))), onComplete: () => { gsap.set(action.current, { opacity: 0 }); armed.current = false } }, '+=0.12')
     }
   }
+  /** Finger lifted, or the browser took the touch over: decide from where the row is now. A cancel never snaps the row back mid-pull. */
+  const release = () => {
+    const s = start.current
+    start.current = null
+    if (!s?.moved || !swipe) return
+    dragEnd.current = performance.now()
+    const x = Math.abs(Number(gsap.getProperty(face.current, 'x')))
+    if (swipe.instant) { if (x >= commitAt()) commit(); else settle(0); return }
+    if (x > REACH * 1.5 && !swipe.danger) { commit(); return }
+    settle(x > REACH / 2 ? dir * REACH : 0)
+  }
   if (!swipe) return <li className={`cv-auto rounded-[1.25rem] bg-[var(--surface-2)] px-3 py-3 ${className}`}>{children}</li>
   return (
-    <li ref={root} className={`relative overflow-hidden rounded-[1.25rem] ${className}`}>
+    <li ref={root} data-swipe-row="" className={`relative overflow-hidden rounded-[1.25rem] ${className}`}>
       <button
         ref={action}
         type="button"
@@ -198,7 +209,7 @@ export function ListRow({ children, className = '', swipe }: { children: ReactNo
       ><span ref={label} className="inline-block">{swipe.label}</span></button>
       <div
         ref={face}
-        style={{ touchAction: 'pan-y' }}
+        style={{ touchAction: 'pan-y', willChange: 'transform' }}
         className="relative rounded-[1.25rem] bg-[var(--surface-2)] px-3 py-3"
         onPointerDown={(e) => { if (e.pointerType === 'mouse' && e.button !== 0) return; gsap.killTweensOf(face.current); start.current = { x: e.clientX, from: Number(gsap.getProperty(face.current, 'x')), moved: false } }}
         onPointerMove={(e) => {
@@ -206,6 +217,7 @@ export function ListRow({ children, className = '', swipe }: { children: ReactNo
           if (!s) return
           const dx = e.clientX - s.x
           if (!s.moved && Math.abs(dx) < 8) return
+          if (!s.moved) { try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* pointer already gone */ } }
           s.moved = true
           const far = swipe.instant ? width() : REACH * 2
           const pull = Math.max(0, dir * (s.from + dx))
@@ -214,17 +226,8 @@ export function ListRow({ children, className = '', swipe }: { children: ReactNo
           gsap.set(face.current, { x })
           paint(x)
         }}
-        onPointerUp={() => {
-          const s = start.current
-          start.current = null
-          if (!s?.moved) return
-          dragEnd.current = performance.now()
-          const x = Math.abs(Number(gsap.getProperty(face.current, 'x')))
-          if (swipe.instant) { if (x >= commitAt()) commit(); else settle(0); return }
-          if (x > REACH * 1.5 && !swipe.danger) { commit(); return }
-          settle(x > REACH / 2 ? dir * REACH : 0)
-        }}
-        onPointerCancel={() => { start.current = null; settle(open.current ? dir * REACH : 0) }}
+        onPointerUp={release}
+        onPointerCancel={release}
         // A drag is not a tap: keep it from following the row's link.
         onClickCapture={(e) => { if (start.current?.moved || Math.abs(Number(gsap.getProperty(face.current, 'x'))) > 4) { e.preventDefault(); e.stopPropagation(); if (open.current && performance.now() - dragEnd.current > 80) settle(0) } }}
       >
