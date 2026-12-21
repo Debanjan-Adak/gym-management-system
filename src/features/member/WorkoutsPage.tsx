@@ -234,7 +234,7 @@ function NextUp({ list }: { list: Workout[] }) {
   )
 }
 
-/** Home tile: workouts confirmed this week; the footer says how many are waiting for you. Opens Workouts. */
+/** Home tile: leads with what is waiting for you ("6 left"); once nothing waits it shows workouts done this week. Opens Workouts. */
 export function WorkoutsCard() {
   const query = useMyWorkouts()
   const monday = mondayOf(todayIst())
@@ -244,10 +244,10 @@ export function WorkoutsCard() {
   const waiting = rows.filter((w) => !w.workout_confirmations[0]).length
   return (
     <StatTile
-      label="Workouts done"
-      value={query.isError ? '–' : String(done)}
+      label={waiting ? 'Workouts left' : 'Workouts done'}
+      value={query.isError ? '–' : String(waiting || done)}
       loading={query.isPending}
-      note={query.isError ? 'Couldn’t load' : waiting ? `${waiting} to confirm` : 'This week'}
+      note={query.isError ? 'Couldn’t load' : waiting ? `${done} done this week` : 'This week'}
       to="/member/workouts"
       className={`tile-hero h-full ${TONE.refLilac}`}
     />

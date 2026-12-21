@@ -134,64 +134,94 @@ export type RowSwipe = { label: string; onAction: () => void; danger?: boolean; 
 const REACH = 96
 
 export function ListRow({ children, className = '', swipe }: { children: ReactNode; className?: string; swipe?: RowSwipe }) {
+  const root = useRef<HTMLLIElement>(null)
   const face = useRef<HTMLDivElement>(null)
   const action = useRef<HTMLButtonElement>(null)
-  const dragEnd = useRef(0)
+  const label = useRef<HTMLSpanElement>(null)
   const start = useRef<{ x: number; from: number; moved: boolean } | null>(null)
   const open = useRef(false)
+  const armed = useRef(false) // the pull is far enough that letting go runs the action
+  const dragEnd = useRef(0)
   const dir = swipe?.side === 'right' ? 1 : -1 // direction the face moves
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+  const width = () => face.current?.offsetWidth ?? 320
+  // How far a pull must go. A quick action (instant) needs most of the row, so a half-hearted swipe never runs it.
+  const commitAt = () => (swipe?.instant ? width() * 0.55 : REACH * 1.5)
   useEffect(() => {
     if (!swipe) return
     // Any touch outside this row puts it back.
-    const away = (e: PointerEvent) => { if (open.current && !face.current?.parentElement?.contains(e.target as Node)) settle(0) }
+    const away = (e: PointerEvent) => { if (open.current && !root.current?.contains(e.target as Node)) settle(0) }
     document.addEventListener('pointerdown', away)
     return () => document.removeEventListener('pointerdown', away)
   })
+  /** The coloured backdrop follows the pull: it fades in, and its label grows a little once letting go would run the action. */
+  const paint = (x: number) => {
+    const pulled = Math.abs(x)
+    gsap.set(action.current, { opacity: Math.min(1, pulled / 40) })
+    const now = pulled >= commitAt()
+    if (now !== armed.current) {
+      armed.current = now
+      gsap.to(label.current, { scale: now ? 1.18 : 1, duration: calm() ? 0 : 0.18, ease: 'back.out(2.2)', transformOrigin: dir === 1 ? 'left center' : 'right center' })
+    }
+  }
   const settle = (to: number) => {
     open.current = to !== 0
-    gsap.to(face.current, { x: to, duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 0.28, ease: 'power3.out', onComplete: () => { if (to === 0 && action.current) action.current.style.visibility = 'hidden' } })
+    armed.current = false
+    gsap.to(face.current, { x: to, duration: calm() ? 0 : 0.42, ease: 'power4.out', onUpdate: () => paint(Number(gsap.getProperty(face.current, 'x'))), onComplete: () => { if (to === 0) gsap.set(action.current, { opacity: 0 }) } })
+  }
+  /** A committed swipe: the face carries on off the row, then the row folds shut (a delete), or springs home (an action the row survives). */
+  const commit = () => {
+    const done = () => swipe?.onAction()
+    if (calm()) { settle(0); done(); return }
+    const leaves = swipe?.danger
+    const tl = gsap.timeline()
+    tl.to(face.current, { x: dir * (width() + 24), duration: 0.22, ease: 'power2.in', onUpdate: () => paint(Number(gsap.getProperty(face.current, 'x'))) })
+    if (leaves) {
+      tl.to(root.current, { height: 0, opacity: 0, marginTop: 0, marginBottom: 0, duration: 0.26, ease: 'power3.inOut' }, '>-0.02')
+      tl.call(done)
+    } else {
+      tl.call(done)
+      tl.to(face.current, { x: 0, duration: 0.55, ease: 'elastic.out(1, 0.7)', onUpdate: () => paint(Number(gsap.getProperty(face.current, 'x'))), onComplete: () => { gsap.set(action.current, { opacity: 0 }); armed.current = false } }, '+=0.12')
+    }
   }
   if (!swipe) return <li className={`cv-auto rounded-[1.25rem] bg-[var(--surface-2)] px-3 py-3 ${className}`}>{children}</li>
   return (
-    <li className={`cv-auto relative overflow-hidden rounded-[1.25rem] ${className}`}>
+    <li ref={root} className={`relative overflow-hidden rounded-[1.25rem] ${className}`}>
       <button
         ref={action}
         type="button"
         tabIndex={-1}
         aria-hidden="true"
         onClick={() => { settle(0); swipe.onAction() }}
-        style={{ width: swipe.instant ? '100%' : REACH, visibility: 'hidden', pointerEvents: swipe.instant ? 'none' : undefined }}
-        className={`absolute inset-y-0 ${dir === 1 ? 'left-0' : 'right-0'} ${swipe.instant ? 'pl-6 text-left' : ''} text-base font-bold ${swipe.danger ? 'bg-[var(--danger)] text-black' : 'bg-accent text-accent-foreground'}`}
-      >{swipe.label}</button>
+        style={{ width: swipe.instant ? '100%' : REACH, opacity: 0, pointerEvents: swipe.instant ? 'none' : undefined }}
+        className={`absolute inset-y-0 ${dir === 1 ? 'left-0 justify-start pl-6' : 'right-0 justify-end pr-6'} flex items-center text-base font-bold ${swipe.danger ? 'bg-[var(--danger)] text-black' : 'bg-accent text-accent-foreground'}`}
+      ><span ref={label} className="inline-block">{swipe.label}</span></button>
       <div
         ref={face}
         style={{ touchAction: 'pan-y' }}
         className="relative rounded-[1.25rem] bg-[var(--surface-2)] px-3 py-3"
-        onPointerDown={(e) => { if (e.pointerType === 'mouse' && e.button !== 0) return; start.current = { x: e.clientX, from: Number(gsap.getProperty(face.current, 'x')), moved: false } }}
+        onPointerDown={(e) => { if (e.pointerType === 'mouse' && e.button !== 0) return; gsap.killTweensOf(face.current); start.current = { x: e.clientX, from: Number(gsap.getProperty(face.current, 'x')), moved: false } }}
         onPointerMove={(e) => {
           const s = start.current
           if (!s) return
           const dx = e.clientX - s.x
           if (!s.moved && Math.abs(dx) < 8) return
           s.moved = true
-          if (action.current) action.current.style.visibility = 'visible'
-          const x = s.from + dx
-          const far = swipe.instant ? (face.current?.offsetWidth ?? 320) : REACH * 2
-          gsap.set(face.current, { x: dir === 1 ? Math.min(far, Math.max(0, x)) : Math.max(-far, Math.min(0, x)) })
+          const far = swipe.instant ? width() : REACH * 2
+          const pull = Math.max(0, dir * (s.from + dx))
+          // Past the end of the track the row resists, so it feels like it has a limit instead of stopping dead.
+          const x = dir * (pull > far ? far + (pull - far) * 0.2 : pull)
+          gsap.set(face.current, { x })
+          paint(x)
         }}
         onPointerUp={() => {
           const s = start.current
           start.current = null
           if (!s?.moved) return
           dragEnd.current = performance.now()
-          const x = Number(gsap.getProperty(face.current, 'x')) * dir // distance pulled, positive
-          // A long pull on a quick, non-destructive action runs it at once; otherwise the row rests open or closed.
-          // An instant action (delete) runs only on a full swipe: past 60% of the row. Anything shorter springs back and changes nothing.
-          if (swipe.instant) {
-            if (x > (face.current?.offsetWidth ?? 320) * 0.6) { settle(0); swipe.onAction() } else settle(0)
-            return
-          }
-          if (x > REACH * 1.5 && !swipe.danger) { settle(0); swipe.onAction(); return }
+          const x = Math.abs(Number(gsap.getProperty(face.current, 'x')))
+          if (swipe.instant) { if (x >= commitAt()) commit(); else settle(0); return }
+          if (x > REACH * 1.5 && !swipe.danger) { commit(); return }
           settle(x > REACH / 2 ? dir * REACH : 0)
         }}
         onPointerCancel={() => { start.current = null; settle(open.current ? dir * REACH : 0) }}
