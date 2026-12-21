@@ -6,8 +6,6 @@ import { AppShell } from '@/components/shared/AppShell'
 import { type Tab } from '@/components/shared/BottomTabs'
 import { type NavItem } from '@/components/shared/SideNav'
 import { useYogaOnly } from './api'
-import { GuideChat } from './guide/GuideChat'
-import { GuideOverlay } from './guide/GuideOverlay'
 import { useCheckInToasts } from './useCheckInToasts'
 
 // Phones: icon-only bottom bar (Regular for inactive, Fill for the selected tab; aria-label keeps each tab named).
@@ -49,9 +47,6 @@ export default function MemberLayout() {
   ]
 
   return (
-    <AppShell label="Member" notificationsTo="/member/notifications" tabs={navTabs} rail={rail} more={more} narrow>
-      <GuideChat />
-      <GuideOverlay />
-    </AppShell>
+    <AppShell label="Member" notificationsTo="/member/notifications" tabs={navTabs} rail={rail} more={more} narrow />
   )
 }
