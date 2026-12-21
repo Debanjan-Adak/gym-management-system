@@ -181,6 +181,27 @@ export function useDeleteNotification() {
   })
 }
 
+/** Deletes every notification of the signed-in person. The list empties at once; a failed delete brings it back. */
+export function useClearNotifications() {
+  const userId = useUserId()
+  const queryClient = useQueryClient()
+  const key = ['member', userId, 'notifications']
+  return useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.from('notifications').delete().eq('user_id', userId)
+      if (error) throw error
+    },
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: key })
+      const before = queryClient.getQueryData(key)
+      queryClient.setQueryData(key, [])
+      return { before }
+    },
+    onError: (_e, _v, ctx) => { if (ctx?.before) queryClient.setQueryData(key, ctx.before) },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+  })
+}
+
 export function useMarkAllRead() {
   const userId = useUserId()
   const queryClient = useQueryClient()

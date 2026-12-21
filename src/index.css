@@ -58,8 +58,12 @@
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
+    /* A card thrown off screen (the Workouts deck, a swiped row) must never widen the page: a wider page
+       lets the phone pan sideways and the fixed tab bar slides out of view. clip, not hidden, so sticky still works. */
+    overflow-x: clip;
   }
   body {
+    overflow-x: clip;
     @apply bg-background text-foreground font-sans font-normal antialiased;
     min-height: 100dvh;
     overscroll-behavior-y: none;

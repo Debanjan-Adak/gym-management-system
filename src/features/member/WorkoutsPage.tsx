@@ -265,13 +265,12 @@ function NextUp({ list }: { list: Workout[] }) {
         )}
       </div>
       <ul className="flex flex-col gap-2">
-        {exercises.slice(0, 3).map((e) => (
-          <li key={e.id} className="flex min-h-11 items-center justify-between gap-3 rounded-2xl bg-black/10 px-4 text-base font-semibold">
-            <span className="min-w-0 truncate">{e.exercise_name}</span>
-            <span className="shrink-0 tabular-nums">{e.sets ? `${e.sets} x ${e.reps ?? '?'}` : ''}</span>
+        {exercises.map((e) => (
+          <li key={e.id} className="flex min-h-11 items-center justify-between gap-3 rounded-2xl bg-black/10 px-4 py-2 text-base font-semibold">
+            <span className="min-w-0 break-words">{e.exercise_name}</span>
+            <span className="shrink-0 text-right tabular-nums">{e.sets ? `${e.sets} x ${e.reps ?? '?'}` : ''}{e.weight_kg ? `, ${e.weight_kg} kg` : ''}</span>
           </li>
         ))}
-        {exercises.length > 3 && <li className="px-2 text-base font-semibold">+{exercises.length - 3} more in the list below</li>}
       </ul>
       {w.trainer_notes && <p className="text-base">{w.trainer_notes}</p>}
     </section>

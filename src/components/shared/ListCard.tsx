@@ -274,10 +274,10 @@ export function CompactRow({ avatar, title, tag, meta, value, to, below, action,
     <div className="flex min-h-11 items-center gap-3">
       {avatar}
       <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2">
-          <p className="min-w-0 break-words font-bold leading-snug">{title}</p>
-          {tag}
-        </div>
+        <p className="min-w-0 break-words font-bold leading-snug">{title}</p>
+        {/* The tag always sits on its own line under the name, so every row's tags line up on one edge,
+            whatever the length of the name. */}
+        {tag && <div className="mt-1 flex">{tag}</div>}
         {meta && <p className={`mt-1 text-sm font-medium [overflow-wrap:anywhere] text-[var(--text-muted)] ${phone !== undefined ? 'line-clamp-3' : 'line-clamp-2'}`}>{meta}</p>}
         {/* On phones the figure sits under the text, so the name and the two icons keep the width. */}
         {phone !== undefined && value != null && <div className="mt-1 lg:hidden">{value}</div>}
