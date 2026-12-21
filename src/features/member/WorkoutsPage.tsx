@@ -98,10 +98,11 @@ type Workout = NonNullable<ReturnType<typeof useMyWorkouts>['data']>[number]
 /** One workout: name, date and exercise count on a line; tap to see the exercises, notes and the confirm buttons. */
 function WorkoutRow({ w }: { w: Workout }) {
   const [open, setOpen] = useState(false)
+  const respond = useRespond()
   const response = w.workout_confirmations[0]?.response
   const n = w.workout_exercises.length
   return (
-    <ListRow className="!py-3">
+    <ListRow className="!py-3" swipe={response ? undefined : { label: 'Done', side: 'right', onAction: () => respond.mutate({ id: w.id, response: 'CONFIRMED', comment: '' }) }}>
       <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="block w-full rounded-md text-left">
         <div className="flex min-h-11 items-center gap-3">
           <Avatar><Barbell size={22} /></Avatar>

@@ -130,13 +130,14 @@ export function Amount({ value, suffix }: { value: string; suffix?: string }) {
 }
 
 /** Pulling a row left shows its one destructive or quick action (the same action also lives in the row's menu, so keyboards do not need the swipe). */
-export type RowSwipe = { label: string; onAction: () => void; danger?: boolean }
+export type RowSwipe = { label: string; onAction: () => void; danger?: boolean; /** 'right': pull the row right to reveal the action on its left edge (a quick positive action such as Done); a long pull runs it at once. */ side?: 'left' | 'right' }
 const REACH = 96
 
 export function ListRow({ children, className = '', swipe }: { children: ReactNode; className?: string; swipe?: RowSwipe }) {
   const face = useRef<HTMLDivElement>(null)
   const start = useRef<{ x: number; from: number; moved: boolean } | null>(null)
   const open = useRef(false)
+  const dir = swipe?.side === 'right' ? 1 : -1 // direction the face moves
   useEffect(() => {
     if (!swipe) return
     // Any touch outside this row puts it back.
@@ -157,7 +158,7 @@ export function ListRow({ children, className = '', swipe }: { children: ReactNo
         aria-hidden="true"
         onClick={() => { settle(0); swipe.onAction() }}
         style={{ width: REACH }}
-        className={`absolute inset-y-0 right-0 text-base font-bold ${swipe.danger ? 'bg-[var(--danger)] text-black' : 'bg-accent text-accent-foreground'}`}
+        className={`absolute inset-y-0 ${dir === 1 ? 'left-0' : 'right-0'} text-base font-bold ${swipe.danger ? 'bg-[var(--danger)] text-black' : 'bg-accent text-accent-foreground'}`}
       >{swipe.label}</button>
       <div
         ref={face}
@@ -170,15 +171,19 @@ export function ListRow({ children, className = '', swipe }: { children: ReactNo
           const dx = e.clientX - s.x
           if (!s.moved && Math.abs(dx) < 8) return
           s.moved = true
-          gsap.set(face.current, { x: Math.max(-REACH - 24, Math.min(0, s.from + dx)) })
+          const x = s.from + dx
+          gsap.set(face.current, { x: dir === 1 ? Math.min(REACH * 2, Math.max(0, x)) : Math.max(-REACH - 24, Math.min(0, x)) })
         }}
         onPointerUp={() => {
           const s = start.current
           start.current = null
           if (!s?.moved) return
-          settle(Number(gsap.getProperty(face.current, 'x')) < -REACH / 2 ? -REACH : 0)
+          const x = Number(gsap.getProperty(face.current, 'x')) * dir // distance pulled, positive
+          // A long pull on a quick, non-destructive action runs it at once; otherwise the row rests open or closed.
+          if (x > REACH * 1.5 && !swipe.danger) { settle(0); swipe.onAction(); return }
+          settle(x > REACH / 2 ? dir * REACH : 0)
         }}
-        onPointerCancel={() => { start.current = null; settle(open.current ? -REACH : 0) }}
+        onPointerCancel={() => { start.current = null; settle(open.current ? dir * REACH : 0) }}
         // A drag is not a tap: keep it from following the row's link.
         onClickCapture={(e) => { if (start.current?.moved || Math.abs(Number(gsap.getProperty(face.current, 'x'))) > 4) { e.preventDefault(); e.stopPropagation(); if (open.current) settle(0) } }}
       >
