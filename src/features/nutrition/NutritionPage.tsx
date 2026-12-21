@@ -1,7 +1,7 @@
-import { Barbell, Coffee, Cookie, Drop, Fire, ForkKnife, Grains, MoonStars, Target as TargetIcon } from '@phosphor-icons/react'
+import { Fire, X } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { chartGrid, chartTick, chartTooltip } from '@/components/shared/chartStyle'
 import { DateNav } from '@/components/shared/DateNav'
 import { FilterTabs } from '@/components/shared/FilterTabs'
@@ -11,17 +11,14 @@ import { AddFoodSheet } from './AddFoodSheet'
 import { useUserId } from '../member/api'
 import {
   add, MEALS, nutrientsOf, useDayLog, useLogActions, useMyTarget, useRangeLog, ZERO,
-  type Meal, type Target,
+  type Target,
 } from './nutrition-api'
 import { btn } from '@/components/shared/styles'
-import { TONE } from '@/components/shared/StatTile'
 
 const istToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
 const shift = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
-const g = (n: number) => `${Math.round(n)} g`
 const kc = (n: number) => Math.round(n).toLocaleString('en-IN')
 type View = 'day' | 'week' | 'month'
-const MEAL_ICON: Record<Meal, typeof Coffee> = { BREAKFAST: Coffee, LUNCH: ForkKnife, DINNER: MoonStars, SNACK: Cookie }
 
 /** The Monday-to-Sunday week, or the calendar month, that holds the day. */
 function rangeOf(view: View, day: string) {
@@ -41,68 +38,6 @@ const rangeLabel = (view: View, r: { from: string; to: string }) =>
     : view === 'week' ? `${fmt(r.from, { day: 'numeric', month: 'short' })} – ${fmt(r.to, { day: 'numeric', month: 'short' })}`
       : fmt(r.from, { month: 'long', year: 'numeric' })
 
-/** What the calculator worked out for this member, or what it still needs from them. */
-function TargetCard({ target, missing, loading }: { target: Target | null; missing: string[]; loading: boolean }) {
-  const box = 'rounded-[var(--radius-lg)] border bg-card p-4'
-  if (loading) return <div className={`${box} skeleton h-40`} aria-busy="true" />
-  if (!target) {
-    return (
-      <section aria-labelledby="target" className={box}>
-        <h2 id="target" className="mb-1 inline-flex items-center gap-2 text-lg font-extrabold"><TargetIcon size={20} aria-hidden="true" />Your daily target</h2>
-        <p className="mb-3 text-sm text-muted-foreground">To work out your calories and protein we need your {missing.join(', ')}. Add them to your health profile.</p>
-        <Link to="/member/profile" className={btn('secondary', 'lg')}>Open my profile</Link>
-      </section>
-    )
-  }
-  const goal = target.goal === 'lose' ? 'to lose fat, 500 kcal under what you burn' : target.goal === 'gain' ? 'to build muscle, 300 kcal over what you burn' : 'to hold your weight'
-  return (
-    <section aria-labelledby="target" className={box}>
-      <h2 id="target" className="mb-1 inline-flex items-center gap-2 text-lg font-extrabold"><TargetIcon size={20} aria-hidden="true" />Your daily target</h2>
-      <p className="amount text-4xl font-black tabular-nums">{kc(target.kcal)} <span className="text-base font-semibold text-muted-foreground">kcal</span></p>
-      <p className="mt-1 text-sm text-muted-foreground">Set {goal}. You burn about {kc(target.tdee)} kcal a day (resting {kc(target.bmr)}).</p>
-      <dl className="mt-4 grid grid-cols-3 gap-3 text-sm">
-        <div><dt className="inline-flex items-center gap-2 text-muted-foreground"><Barbell size={16} aria-hidden="true" />Protein</dt><dd className="font-semibold tabular-nums">{g(target.protein_g)}</dd></div>
-        <div><dt className="inline-flex items-center gap-2 text-muted-foreground"><Grains size={16} aria-hidden="true" />Carbs</dt><dd className="font-semibold tabular-nums">{g(target.carbs_g)}</dd></div>
-        <div><dt className="inline-flex items-center gap-2 text-muted-foreground"><Drop size={16} aria-hidden="true" />Fat</dt><dd className="font-semibold tabular-nums">{g(target.fat_g)}</dd></div>
-      </dl>
-      <p className="mt-4 text-xs text-muted-foreground">An estimate from your height, weight, age and activity. Not medical advice.</p>
-    </section>
-  )
-}
-
-/** Where the calories came from: protein and carbs 4 kcal a gram, fat 9. */
-function MacroSplit({ total }: { total: { protein_g: number; carbs_g: number; fat_g: number } }) {
-  const parts = [
-    { name: 'Protein', kcal: total.protein_g * 4, fill: '#0a0a0a' },
-    { name: 'Carbs', kcal: total.carbs_g * 4, fill: 'var(--accent)' },
-    { name: 'Fat', kcal: total.fat_g * 9, fill: '#ffffff' },
-  ]
-  const sum = parts.reduce((t, p) => t + p.kcal, 0)
-  return (
-    <section aria-label="Where your calories came from" className={`rounded-[var(--radius-lg)] p-4 ${TONE.refLilac}`}>
-      <h2 className="mb-3 inline-flex items-center gap-2 rounded-full border border-current px-4 py-1 text-base font-bold"><Grains size={20} aria-hidden="true" />Where calories came from</h2>
-      {sum === 0 ? <p className="text-base">Log a meal to see the split.</p> : (
-        <div className="flex items-center gap-6">
-          <div className="size-32 shrink-0">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie data={parts} dataKey="kcal" innerRadius="62%" outerRadius="100%" stroke="none" isAnimationActive={false}>
-                  {parts.map((p) => <Cell key={p.name} fill={p.fill} />)}
-                </Pie>
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-          <ul className="flex flex-col gap-2 text-sm">
-            {parts.map((p) => (
-              <li key={p.name} className="flex items-center gap-2"><span aria-hidden="true" className="size-3 rounded-full border border-black/30" style={{ background: p.fill }} /><span className="font-semibold">{p.name}</span><span className="tabular-nums">{Math.round((p.kcal / sum) * 100)}%</span></li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </section>
-  )
-}
-
 function Summary({ range, view, target, onOpenDay }: { range: { from: string; to: string }; view: View; target: Target | null; onOpenDay: (d: string) => void }) {
   const log = useRangeLog(range.from, range.to)
   const days = useMemo(() => {
@@ -114,18 +49,14 @@ function Summary({ range, view, target, onOpenDay }: { range: { from: string; to
   }, [log.data, range.from, range.to])
   const logged = days.filter((x) => x.n)
   const avg = (k: keyof typeof ZERO) => (logged.length ? logged.reduce((t, x) => t + x.n![k], 0) / logged.length : 0)
-  const onTarget = target ? logged.filter((x) => Math.abs(x.n!.kcal - target.kcal) <= target.kcal * 0.1).length : null
   const data = days.map((x) => ({ d: x.d, label: fmt(x.d, view === 'week' ? { weekday: 'short' } : { day: 'numeric' }), kcal: x.n ? Math.round(x.n.kcal) : 0 }))
 
   return (
     <>
       <StatStrip loading={log.isPending} items={[
         { label: 'Average calories', value: `${kc(avg('kcal'))} kcal` },
-        { label: 'Average protein', value: g(avg('protein_g')) },
         { label: 'Days logged', value: `${logged.length} of ${days.length}` },
-        { label: 'Days on target', value: onTarget === null ? '–' : `${onTarget}` },
       ]} />
-      <div className="mb-4"><MacroSplit total={{ protein_g: avg('protein_g'), carbs_g: avg('carbs_g'), fat_g: avg('fat_g') }} /></div>
       <section aria-label="Calories each day" className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4">
         <h2 className="mb-3 inline-flex items-center gap-2 text-lg font-extrabold"><Fire size={20} aria-hidden="true" />Calories each day</h2>
         <div className="h-56">
@@ -142,12 +73,11 @@ function Summary({ range, view, target, onOpenDay }: { range: { from: string; to
         </div>
         {logged.length === 0 && !log.isPending && <p className="mt-2 text-sm text-muted-foreground">Nothing logged in this {view}.</p>}
       </section>
-      <ListCard title="Day by day" empty={logged.length === 0 ? 'Nothing logged' : undefined} pageSize={0}>
+      <ListCard title="Day by day" empty={logged.length === 0 ? 'Nothing logged' : undefined}>
         {[...logged].reverse().map((x) => (
           <button key={x.d} type="button" onClick={() => onOpenDay(x.d)} className="block w-full text-left">
             <CompactRow
               title={fmt(x.d, { weekday: 'long', day: 'numeric', month: 'short' })}
-              meta={`Protein ${g(x.n!.protein_g)} · carbs ${g(x.n!.carbs_g)} · fat ${g(x.n!.fat_g)}`}
               value={<Amount value={kc(x.n!.kcal)} suffix="kcal" />}
             />
           </button>
@@ -157,100 +87,66 @@ function Summary({ range, view, target, onOpenDay }: { range: { from: string; to
   )
 }
 
-/** The day: what was eaten against the target, then each meal. Adding food opens in a window. */
-const MEAL_TONE: Record<Meal, string> = { BREAKFAST: TONE.refBlue, LUNCH: TONE.refLilac, DINNER: TONE.refYellow, SNACK: TONE.refPink }
-const DOW = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
-
-/** The seven days (Sunday first) around the chosen day, as circles: the chosen one filled, days after today out of reach. */
-function WeekStrip({ day, today, onPick }: { day: string; today: string; onPick: (d: string) => void }) {
-  const dow = new Date(`${day}T00:00:00Z`).getUTCDay()
-  const days = Array.from({ length: 7 }, (_, i) => shift(day, i - dow))
-  return (
-    <div role="group" aria-label="Pick a day" className="grid grid-cols-7 gap-1">
-      {days.map((d, i) => {
-        const on = d === day
-        const future = d > today
-        return (
-          <button
-            key={d}
-            type="button"
-            disabled={future}
-            aria-pressed={on}
-            aria-label={new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })}
-            onClick={() => onPick(d)}
-            className="flex min-h-14 flex-col items-center justify-center gap-1 disabled:opacity-40"
-          >
-            <span className="text-sm text-muted-foreground">{DOW[i]}</span>
-            <span className={`grid size-10 place-items-center rounded-full border text-base font-semibold tabular-nums ${on ? 'border-transparent bg-foreground text-background' : ''}`}>{Number(d.slice(8))}</span>
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
-/** The day, laid out like a food diary: calories left as the big number, one bar split by protein, carbs and fat, then a tile per meal.
- *  Tap a meal to list what is in it (swipe a food right to remove it). */
-function DayView({ day, today, target, onPick }: { day: string; today: string; target: Target | null; onPick: (d: string) => void }) {
+/** The day: one big number (calories left) and one bar, then what was eaten, grouped by meal. Targets and macros sit behind one disclosure.
+ *  Remove a food with its button, or swipe it right. */
+function DayView({ day, target, missing, loading }: { day: string; target: Target | null; missing: string[]; loading: boolean }) {
   const log = useDayLog(day)
   const { remove } = useLogActions(day)
   const rows = log.data ?? []
   const total = rows.reduce((t, r) => (r.foods ? add(t, nutrientsOf(r.foods, Number(r.grams))) : t), ZERO)
-  const [meal, setMeal] = useState<Meal>('BREAKFAST')
-  const goal = target?.kcal ?? 0
-  const left = goal - total.kcal
-  const parts = [
-    { name: 'Protein', kcal: total.protein_g * 4, fill: 'var(--ref-lilac)' },
-    { name: 'Carbs', kcal: total.carbs_g * 4, fill: 'var(--ref-yellow)' },
-    { name: 'Fat', kcal: total.fat_g * 9, fill: 'var(--ref-pink)' },
-  ]
-  const base = Math.max(goal, parts.reduce((s, p) => s + p.kcal, 0), 1)
-  const items = rows.filter((r) => r.meal === meal)
+  const left = (target?.kcal ?? 0) - total.kcal
+  const used = target ? Math.min(total.kcal / target.kcal, 1) : 0
+  const goal = target?.goal === 'lose' ? 'to lose fat' : target?.goal === 'gain' ? 'to build muscle' : 'to hold your weight'
   return (
     <>
-      <WeekStrip day={day} today={today} onPick={onPick} />
-
-      <section aria-label="Calories" className="mt-4">
-        <p className="text-base text-muted-foreground">{target ? (left >= 0 ? 'kcal left today' : 'kcal over today') : 'kcal eaten today'}</p>
-        <p className="dot-num mt-3 text-6xl">{kc(target ? Math.abs(left) : total.kcal)}</p>
-        <div role="img" aria-label={`Protein ${g(total.protein_g)}, carbs ${g(total.carbs_g)}, fat ${g(total.fat_g)}`} className="mt-4 flex h-4 overflow-hidden rounded-full bg-secondary">
-          {parts.map((p) => <span key={p.name} style={{ width: `${(p.kcal / base) * 100}%`, background: p.fill }} />)}
-        </div>
-        <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          {parts.map((p) => <li key={p.name} className="flex items-center gap-2"><span aria-hidden="true" className="size-3 rounded-full" style={{ background: p.fill }} />{p.name} {g(p.name === 'Protein' ? total.protein_g : p.name === 'Carbs' ? total.carbs_g : total.fat_g)}</li>)}
-        </ul>
+      <section aria-label="Calories" aria-busy={loading || log.isPending || undefined}>
+        <p className="text-base text-muted-foreground">{target ? (left >= 0 ? 'kcal left' : 'kcal over') : 'kcal eaten'}</p>
+        <p className="dot-num mt-2 text-6xl">{loading || log.isPending ? '–' : kc(target ? Math.abs(left) : total.kcal)}</p>
+        {target ? (
+          <>
+            <div role="progressbar" aria-label="Calories eaten" aria-valuemin={0} aria-valuemax={Math.round(target.kcal)} aria-valuenow={Math.round(total.kcal)} className="mt-4 h-4 overflow-hidden rounded-full bg-secondary">
+              <div className="h-full rounded-full" style={{ width: `${used * 100}%`, background: left < 0 ? 'var(--danger)' : 'var(--accent)' }} />
+            </div>
+            <p className="mt-2 text-base tabular-nums">{kc(total.kcal)} of {kc(target.kcal)} kcal, protein {Math.round(total.protein_g)} of {Math.round(target.protein_g)} g</p>
+          </>
+        ) : !loading && (
+          <Link to="/member/profile" className="mt-2 inline-flex min-h-11 items-center text-base font-semibold underline">Add your {missing.join(', ') || 'details'} for a daily target</Link>
+        )}
       </section>
 
-      <div className="mt-4 grid grid-cols-2 gap-3">
+      <div className="mt-6 flex flex-col gap-4">
         {MEALS.map((m) => {
-          const mine = rows.filter((r) => r.meal === m.id).reduce((s, r) => (r.foods ? add(s, nutrientsOf(r.foods, Number(r.grams))) : s), ZERO)
-          const I = MEAL_ICON[m.id]
+          const items = rows.filter((r) => r.meal === m.id)
+          if (items.length === 0) return null
           return (
-            <button key={m.id} type="button" aria-pressed={meal === m.id} onClick={() => setMeal(m.id)} className={`tile flex min-h-32 flex-col justify-between rounded-[var(--radius-lg)] p-4 text-left ${MEAL_TONE[m.id]} ${meal === m.id ? 'ring-2 ring-foreground' : ''}`}>
-              <span className="flex items-center gap-2 text-base font-bold"><I size={20} aria-hidden="true" />{m.label}</span>
-              <span>
-                <span className="dot-num block text-4xl">{kc(mine.kcal)}</span>
-                <span className="mt-3 block text-sm font-semibold">kcal</span>
-                <span className="mt-1 block text-sm">Carbs {g(mine.carbs_g)}</span>
-              </span>
-            </button>
+            <ListCard key={m.id} title={m.label}>
+              {items.map((r) => (
+                <CompactRow
+                  key={r.id}
+                  title={r.foods?.name ?? 'Food'}
+                  meta={`${Number(r.grams)} g`}
+                  swipe={{ label: 'Remove', side: 'right', danger: true, instant: true, onAction: () => remove.mutate(r.id) }}
+                  value={<span className="text-base font-semibold tabular-nums">{r.foods ? Math.round(nutrientsOf(r.foods, Number(r.grams)).kcal) : 0} kcal</span>}
+                  action={<button type="button" aria-label={`Remove ${r.foods?.name ?? 'food'}`} onClick={() => remove.mutate(r.id)} className={btn('quiet', 'icon')}><X size={18} aria-hidden="true" /></button>}
+                />
+              ))}
+            </ListCard>
           )
         })}
+        {!log.isPending && rows.length === 0 && <p className="py-6 text-center text-base text-muted-foreground">Nothing logged yet. Tap Add food.</p>}
       </div>
 
-      <div className="mt-4">
-        <ListCard title={MEALS.find((m) => m.id === meal)!.label} empty={items.length === 0 ? 'Nothing logged yet. Tap + to add food.' : undefined}>
-          {items.map((r) => (
-            <CompactRow
-              key={r.id}
-              title={r.foods?.name ?? 'Food'}
-              meta={`${Number(r.grams)} g`}
-              swipe={{ label: 'Remove', side: 'right', danger: true, instant: true, onAction: () => remove.mutate(r.id) }}
-              value={<span className="text-sm font-semibold tabular-nums">{r.foods ? Math.round(nutrientsOf(r.foods, Number(r.grams)).kcal) : 0} kcal</span>}
-            />
-          ))}
-        </ListCard>
-      </div>
+      {target && (
+        <details className="mt-6 rounded-[var(--radius-lg)] border bg-card">
+          <summary className="flex min-h-11 cursor-pointer items-center px-4 text-base font-semibold">Targets and macros</summary>
+          <dl className="grid grid-cols-3 gap-3 px-4 pb-4 text-base tabular-nums">
+            <div><dt className="text-muted-foreground">Protein</dt><dd className="font-semibold">{Math.round(total.protein_g)} / {Math.round(target.protein_g)} g</dd></div>
+            <div><dt className="text-muted-foreground">Carbs</dt><dd className="font-semibold">{Math.round(total.carbs_g)} / {Math.round(target.carbs_g)} g</dd></div>
+            <div><dt className="text-muted-foreground">Fat</dt><dd className="font-semibold">{Math.round(total.fat_g)} / {Math.round(target.fat_g)} g</dd></div>
+          </dl>
+          <p className="px-4 pb-4 text-base text-muted-foreground">An estimate {goal}, from your height, weight, age and activity. Not medical advice.</p>
+        </details>
+      )}
     </>
   )
 }
@@ -274,9 +170,9 @@ export default function NutritionPage() {
         <AddAction label="Add food" onClick={() => { setView('day'); setAdding(true) }} />
       </div>
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
+      <div className="mb-6 flex flex-wrap items-center gap-3">
         <FilterTabs label="Period" value={view} onChange={setView} tabs={[{ id: 'day', label: 'Day' }, { id: 'week', label: 'Week' }, { id: 'month', label: 'Month' }]} />
-        {view !== 'day' && <DateNav
+        <DateNav
           unit={view}
           label={rangeLabel(view, range)}
           onPrev={() => step(-1)}
@@ -284,15 +180,12 @@ export default function NutritionPage() {
           canPrev={range.from > limit}
           canNext={range.to < today}
           pick={{ value: day, max: today, min: limit, onPick: (d) => d && setDay(d) }}
-        />}
+        />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
-        <div className="min-w-0">
-          {view === 'day' ? <DayView day={day} today={today} target={target} onPick={setDay} /> : <Summary range={range} view={view} target={target} onOpenDay={(d) => { setDay(d); setView('day') }} />}
-        </div>
-        <div className="lg:sticky lg:top-6"><TargetCard target={target} missing={t.data?.missing ?? []} loading={t.isPending} /></div>
-      </div>
+      {view === 'day'
+        ? <DayView day={day} target={target} missing={t.data?.missing ?? []} loading={t.isPending} />
+        : <Summary range={range} view={view} target={target} onOpenDay={(d) => { setDay(d); setView('day') }} />}
 
       <AddFoodSheet open={adding} onClose={() => setAdding(false)} day={day} />
     </>
