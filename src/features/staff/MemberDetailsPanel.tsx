@@ -1,11 +1,10 @@
-import { Camera, PencilSimple, User } from '@phosphor-icons/react'
+import { Camera, CaretDown, PencilSimple, User } from '@phosphor-icons/react'
 import { deleteImage } from '@/lib/media'
 import { useState, type ReactNode } from 'react'
-import { RowTag } from '@/components/shared/ListCard'
 import { Field, primaryBtn, buttonRow } from '@/components/shared/Field'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { Sheet } from '@/components/shared/Sheet'
-import { FactRow, ProfileGroup, ProfileHero } from '@/components/shared/ProfileHero'
+import { FactRow } from '@/components/shared/ProfileHero'
 import { daysBetween, todayIST } from '../member/dates'
 import { normalizeIndianPhone } from '@/lib/contact'
 import { formatDate, formatINR } from '@/lib/format'
@@ -132,44 +131,58 @@ export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: Re
   const running = member.member_class === 'ACTIVE' && member.sub_status === 'ACTIVE' && member.sub_end
   const days = running ? daysBetween(todayIST(), member.sub_end) + 1 : null
   return (
-    <header className="mb-6">
-      <ProfileHero
-        photo={<MemberPhoto path={member.avatar_path} />}
-        name={member.full_name ?? member.email ?? 'Member'}
-        tag={<RowTag tone={member.sub_status === 'FROZEN' ? 'info' : member.member_class === 'ACTIVE' ? 'good' : member.member_class === 'EXPIRED' || member.member_class === 'BLOCKED' ? 'bad' : 'neutral'}>{classLabel(member)}</RowTag>}
-        plan={member.sub_plan}
-        days={days}
-        word={member.sub_plan ? classLabel(member) : 'No plan'}
-        menu={menu}
-      >
-        <button type="button" onClick={() => setEditing(true)} aria-haspopup="dialog" className={btn('primary', 'lg')}>
-          <PencilSimple size={18} weight="bold" aria-hidden="true" />
-          Edit details
-        </button>
-      </ProfileHero>
-
-      <ProfileGroup title="Contact">
-        <FactRow label="Phone">{member.phone ?? 'Not saved'}</FactRow>
-        {member.email && <FactRow label="Email">{member.email}</FactRow>}
-        <FactRow label="Birthday">{member.date_of_birth ? formatDate(`${member.date_of_birth}T00:00:00+05:30`) : 'Not saved'}</FactRow>
-        <FactRow label="Gender">{card?.gender ? GENDER_LABEL[card.gender] : 'Not saved'}</FactRow>
-        <FactRow label="Address">{card?.address ?? 'Not saved'}</FactRow>
-        <div className="mt-2 flex flex-wrap gap-2">
+    <header className="mb-4">
+      {/* Phone header like a social profile: photo and three figures, bio lines, buttons. The page's tabs sit below it. */}
+      <section aria-label="Member">
+        <div className="flex items-center gap-4">
+          <span className="rounded-full border-[3px] border-accent p-1"><MemberPhoto path={member.avatar_path} /></span>
+          <dl className="grid min-w-0 max-w-sm flex-1 grid-cols-2 text-center">
+            <Stat label={days === 1 ? 'Day left' : 'Days left'} value={days != null && days > 0 ? String(days) : '–'} />
+            <Stat label="Plan" value={member.sub_plan ? classLabel(member) : 'None'} />
+                      </dl>
+          {menu && <div className="-mr-2 self-start">{menu}</div>}
+        </div>
+        <div className="mt-3 min-w-0">
+          <h1 className="break-words text-lg font-extrabold leading-tight">{member.full_name ?? member.email ?? 'Member'}</h1>
+          {member.sub_plan && <p className="text-base">{member.sub_plan}{member.sub_end ? ` · ends ${formatDate(`${member.sub_end}T00:00:00+05:30`)}` : ''}</p>}
+          <p className="break-all text-base text-muted-foreground">{[member.phone, member.email].filter(Boolean).join(' · ') || 'No contact details'}</p>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" onClick={() => setEditing(true)} aria-haspopup="dialog" className={btn('primary', 'lg', 'flex-1')}>
+            <PencilSimple size={18} weight="bold" aria-hidden="true" />
+            Edit details
+          </button>
           {member.phone && <ContactButtons phone={member.phone} />}
           <WelcomeCardButton memberId={member.user_id} />
         </div>
-      </ProfileGroup>
-
-      <ProfileGroup title="Plan and payments">
-        <FactRow label="Ends">{member.sub_end ? formatDate(`${member.sub_end}T00:00:00+05:30`) : 'No plan'}</FactRow>
-        <FactRow label="Last payment">{last ? `${formatINR(Number(last.amount))} on ${shortDate(last.paid_at ?? last.created_at)}` : 'None yet'}</FactRow>
-        {ids?.length ? <FactRow label="Fingerprint ID">{ids.join(', ')}</FactRow> : null}
-      </ProfileGroup>
+        <details className="group mt-3 rounded-[var(--radius-lg)] border bg-card">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 font-semibold [&::-webkit-details-marker]:hidden">
+            More details
+            <CaretDown size={18} className="text-muted-foreground transition-transform duration-[var(--dur-fast)] group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+          </summary>
+          <div className="flex flex-col gap-2 px-4 pb-4">
+            <FactRow label="Birthday">{member.date_of_birth ? formatDate(`${member.date_of_birth}T00:00:00+05:30`) : 'Not saved'}</FactRow>
+            <FactRow label="Gender">{card?.gender ? GENDER_LABEL[card.gender] : 'Not saved'}</FactRow>
+            <FactRow label="Address">{card?.address ?? 'Not saved'}</FactRow>
+            <FactRow label="Last payment">{last ? `${formatINR(Number(last.amount))} on ${shortDate(last.paid_at ?? last.created_at)}` : 'None yet'}</FactRow>
+            {ids?.length ? <FactRow label="Fingerprint ID">{ids.join(', ')}</FactRow> : null}
+          </div>
+        </details>
+      </section>
 
       {/* Editing opens over the page in a sheet (bottom on phones, centred on PC), so the page does not jump. */}
       <Sheet open={editing} onClose={() => setEditing(false)} title="Edit details">
         <DetailsForm memberId={member.user_id} details={d} onDone={() => setEditing(false)} inSheet />
       </Sheet>
     </header>
+  )
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0">
+      <dd className="truncate text-xl font-black leading-tight tabular-nums">{value}</dd>
+      <dt className="text-sm leading-tight text-muted-foreground">{label}</dt>
+    </div>
   )
 }

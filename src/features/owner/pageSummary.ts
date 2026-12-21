@@ -4,7 +4,6 @@ import type { CSSProperties } from 'react'
 const SUMMARY: Record<string, string> = {
   dashboard: 'Today at a glance: who is in, collections, plans ending and busy hours.',
   members: 'Find a member, open their record or add a new one.',
-  'members/:id': 'This member’s details, plan, payments and visits.',
   'members/deleted': 'Members you have deleted.',
   groups: 'Put members into named groups.',
   invitations: 'Send registration links to new members and staff.',
