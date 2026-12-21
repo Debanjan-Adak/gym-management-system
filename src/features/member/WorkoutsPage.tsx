@@ -1,4 +1,4 @@
-import { Barbell, CaretDown, CaretLeft, CaretRight } from '@phosphor-icons/react'
+import { Barbell, BowlFood, CaretDown, CaretLeft, CaretRight, type Icon } from '@phosphor-icons/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { Avatar, ListCard, ListRow, RowTag } from '@/components/shared/ListCard'
@@ -82,13 +82,27 @@ function Respond({ id, onFill = false }: { id: string; onFill?: boolean }) {
   )
 }
 
-// AI features are not built yet (owner decision). Unbuilt things go last and stay quiet: one short block at the very end
-// of the page, after everything people can use, with no row per feature. No sample content.
+// AI features are not built yet (owner decision). They sit at the very end of the page, after everything people can use,
+// one card each so it is clear what is coming. The meal log is built (Nutrition), so it is not listed here. No sample content.
 function ComingLater() {
+  const items: { Icon: Icon; title: string }[] = [
+    { Icon: Barbell, title: 'Monthly AI workout plan' },
+    { Icon: BowlFood, title: 'Monthly AI diet chart' },
+  ]
   return (
-    <section aria-label="Coming later" className="mt-8 flex flex-col gap-2 border-t border-[var(--border)] pt-4">
-      <UnderConstruction />
-      <p className="text-base text-muted-foreground">A monthly AI workout plan, a monthly AI diet chart, and a meal log with a nutrition check.</p>
+    <section aria-label="Coming later" className="mt-8 rounded-[var(--radius-lg)] bg-card p-4">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h2 className="text-lg font-extrabold">Coming later</h2>
+        <UnderConstruction />
+      </div>
+      <ul className="flex flex-col gap-2">
+        {items.map(({ Icon, title }) => (
+          <li key={title} className="flex min-h-12 items-center gap-3 rounded-2xl bg-[var(--surface-2)] px-3">
+            <Icon size={22} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span className="min-w-0 flex-1 text-base font-semibold">{title}</span>
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }
