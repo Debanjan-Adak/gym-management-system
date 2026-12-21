@@ -11,7 +11,7 @@ const empty = () => Object.fromEntries(PARAMS.map((p) => [p.key, ''])) as Record
 
 /** Add today's numbers. `self`: the member logs their own (weight once a week, tape once a month);
  *  otherwise the assigned trainer logs for the client, any time. */
-export function MeasurementForm({ memberId, self, rows }: { memberId: string; self: boolean; rows: Measurement[] }) {
+export function MeasurementForm({ memberId, self, rows, onDone }: { memberId: string; self: boolean; rows: Measurement[]; onDone?: () => void }) {
   const log = useLogMeasurement(memberId)
   const uid = useAuth().session?.user.id
   const [values, setValues] = useState(empty)
@@ -36,15 +36,14 @@ export function MeasurementForm({ memberId, self, rows }: { memberId: string; se
 
   return (
     <form
-      className="flex flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-4"
+      className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault()
         if (!ready) return
         setSaved(false)
-        log.mutate({ self, values: parsed }, { onSuccess: () => { setValues(empty()); setSaved(true) } })
+        log.mutate({ self, values: parsed }, { onSuccess: () => { setValues(empty()); setSaved(true); onDone?.() } })
       }}
     >
-      <h2 className="text-lg font-extrabold leading-none">Add measurements</h2>
       {self && (weightLocked || tapeLocked) && (
         <p className="text-sm text-muted-foreground">
           {weightLocked && 'Weight is done for this week. '}
