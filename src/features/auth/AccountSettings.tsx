@@ -5,12 +5,14 @@ import { ChangePasswordForm } from './ChangePasswordForm'
 
 /** The settings every role has on its account page: colour mode, then password, then the privacy policy.
  *  One component, so a new setting lands everywhere. */
-export function AccountSettings() {
+export function AccountSettings({ privacy = true }: { privacy?: boolean }) {
   return (
     <div className="flex flex-col gap-8">
       <ThemeSwitch />
       <ChangePasswordForm />
-      <RowLink to="/privacy" label="Privacy policy" Icon={ShieldCheck} />
+      {privacy && <PrivacyLink />}
     </div>
   )
 }
+
+export const PrivacyLink = () => <RowLink to="/privacy" label="Privacy policy" Icon={ShieldCheck} />
