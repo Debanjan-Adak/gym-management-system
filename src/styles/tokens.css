@@ -166,7 +166,7 @@
   --skeleton-glint: rgb(255 255 255 / 0.6);
   --bg: #ffffff; /* bright mode: a plain white page */
   --nav-active: #c2410c; /* 5.2:1 on the light page */
-  --markr: #d98200; /* the bright orange is too pale on light paper */
+  --markr: #b35c00; /* orange text on white needs 4.5:1 */
   --surface: #f4f5f7; /* cards are a step off the white page, so they still read as cards */
   --surface-2: #eceef1;
   --border: #c8ccd2;
