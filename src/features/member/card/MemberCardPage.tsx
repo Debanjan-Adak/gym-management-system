@@ -5,6 +5,7 @@ import { SkeletonCard } from '@/components/shared/Skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import { gymLogoUrl, useGymProfile } from '@/features/public/api'
 import { canvasPng, shareOrDownload } from '@/lib/share'
+import { dragBack } from '@/lib/motion'
 import { supabase } from '@/lib/supabase/client'
 import { useMyProfile, useMySubscriptions, useUserId } from '../api'
 import { CARD_H, CARD_W } from './drawCard'
@@ -31,6 +32,7 @@ export default function MemberCardPage() {
   const subs = useMySubscriptions()
   const { data: gym } = useGymProfile()
   const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => (ref.current ? dragBack(ref.current) : undefined), [])
   const [img, setImg] = useState<WelcomeImages | null>(null)
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
