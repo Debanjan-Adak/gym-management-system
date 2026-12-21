@@ -67,12 +67,21 @@ export function useLogActions(day: string) {
     },
     onSuccess: refresh,
   })
+  const dayKey = ['nutrition', 'day', day]
   const remove = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.from('nutrition_entries').delete().eq('id', id)
       if (error) throw error
     },
-    onSuccess: refresh,
+    // The row leaves the day at once; a failed delete brings it back (the page shows `remove.isError`).
+    onMutate: async (id) => {
+      await qc.cancelQueries({ queryKey: dayKey })
+      const before = qc.getQueryData<{ id: string }[]>(dayKey)
+      qc.setQueryData<{ id: string }[]>(dayKey, (old) => old?.filter((r) => r.id !== id))
+      return { before }
+    },
+    onError: (_e, _id, ctx) => { if (ctx?.before) qc.setQueryData(dayKey, ctx.before) },
+    onSettled: refresh,
   })
   const addMany = useMutation({
     mutationFn: async (v: { meal: Meal; food_id: string; grams: number }[]) => {
@@ -180,13 +189,20 @@ export function useRangeLog(from: string, to: string) {
   return useQuery({
     queryKey: ['nutrition', 'range', from, to],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('nutrition_entries')
-        .select('eaten_on, grams, foods(kcal, protein_g, carbs_g, fat_g)')
-        .gte('eaten_on', from).lte('eaten_on', to)
-        .limit(5000)
-      if (error) throw error
-      return data
+      // The API returns at most 1000 rows a call: read pages of 1000 until one comes back short.
+      const PAGE = 1000
+      const rows = []
+      for (let at = 0; ; at += PAGE) {
+        const { data, error } = await supabase
+          .from('nutrition_entries')
+          .select('eaten_on, grams, foods(kcal, protein_g, carbs_g, fat_g)')
+          .gte('eaten_on', from).lte('eaten_on', to)
+          .order('id')
+          .range(at, at + PAGE - 1)
+        if (error) throw error
+        rows.push(...data)
+        if (data.length < PAGE) return rows
+      }
     },
   })
 }

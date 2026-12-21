@@ -1,5 +1,5 @@
 import { Coffee, Cookie, ForkKnife, MagnifyingGlass, Minus, MoonStars, Plus, Sparkle, X } from '@phosphor-icons/react'
-import { useId, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useState, type KeyboardEvent } from 'react'
 import { Sheet } from '@/components/shared/Sheet'
 import { btn } from '@/components/shared/styles'
 import { Spinner } from '@/components/ui/spinner'
@@ -36,10 +36,12 @@ const fromFood = (food: Food): Item => food.serving_g
   ? { key: ++seq, food, alts: [], qty: '1', unit: 'serving' }
   : { key: ++seq, food, alts: [], qty: '100', unit: 'g' }
 
-export function AddFoodSheet({ open, onClose, day }: { open: boolean; onClose: () => void; day: string }) {
+/** `preset`: the meal to log into when the sheet opens (the + on a meal card); without it, the meal for the time of day. */
+export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; onClose: () => void; day: string; preset?: Meal | null }) {
   const { addEntry, addMany } = useLogActions(day)
   const find = useFoodFinder()
-  const [meal, setMeal] = useState<Meal>(mealNow)
+  const [meal, setMeal] = useState<Meal>(preset ?? mealNow)
+  useEffect(() => { if (open) setMeal(preset ?? mealNow()) }, [open, preset])
   const [text, setText] = useState('')
   const [items, setItems] = useState<Item[]>([])
   const [active, setActive] = useState(0)
