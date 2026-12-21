@@ -1,4 +1,5 @@
 import { ShieldCheck } from '@phosphor-icons/react'
+import { useLocation } from 'react-router'
 import { RowLink } from '@/components/shared/RowLink'
 import { ThemeSwitch } from '@/components/shared/ThemeSwitch'
 import { ChangePasswordForm } from './ChangePasswordForm'
@@ -15,4 +16,9 @@ export function AccountSettings({ privacy = true }: { privacy?: boolean }) {
   )
 }
 
-export const PrivacyLink = () => <RowLink to="/privacy" label="Privacy policy" Icon={ShieldCheck} />
+/** Opens the policy inside the signed-in area (/owner/privacy, /trainer/privacy…), so the tabs stay and nobody
+ *  lands on the public site with its Log in button. */
+export function PrivacyLink() {
+  const area = useLocation().pathname.split('/')[1]
+  return <RowLink to={area ? `/${area}/privacy` : '/privacy'} label="Privacy policy" Icon={ShieldCheck} />
+}

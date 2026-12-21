@@ -17,7 +17,7 @@ const items = [
   { to: '/member/community', label: 'Community', Icon: UsersThree },
   { to: '/member/complaints', label: 'Complaints', Icon: ChatCircleText },
   { to: '/member/profile', label: 'Profile', Icon: UserCircle },
-  { to: '/privacy', label: 'Privacy policy', Icon: ShieldCheck },
+  { to: '/member/privacy', label: 'Privacy policy', Icon: ShieldCheck },
 ]
 
 export default function MorePage() {

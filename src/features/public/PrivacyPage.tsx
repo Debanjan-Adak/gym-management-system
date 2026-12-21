@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 
 // The policy text lives in .md/PRIVACY_POLICY.md (Part 2). Keep the two in step. Items in [BRACKETS] are for the owner to fill
 // in or for a lawyer to confirm before this page goes live.
@@ -292,6 +292,7 @@ const SECTIONS: Section[] = [
 ]
 
 export default function PrivacyPage() {
+  const publicPage = useLocation().pathname === '/privacy'
   return (
     <article className="mx-auto max-w-[65ch] text-base leading-7">
       <h1 className="text-4xl font-black">Privacy policy</h1>
@@ -310,9 +311,12 @@ export default function PrivacyPage() {
         ))}
       </div>
 
-      <p className="mt-12 text-base text-muted-foreground">
-        <Link to="/" className="underline">Back to home</Link>
-      </p>
+      {/* Only on the public page: inside the app the tabs are the way back, and "/" is the public site. */}
+      {publicPage && (
+        <p className="mt-12 text-base text-muted-foreground">
+          <Link to="/" className="underline">Back to home</Link>
+        </p>
+      )}
     </article>
   )
 }
