@@ -32,17 +32,17 @@ export function Pager({ page, pages, total, size, onPage }: { page: number; page
   if (pages <= 1) return null
   const from = page * size + 1
   const to = Math.min(total, from + size - 1)
-  const btn = 'inline-flex h-12 items-center gap-1 rounded-full border px-4 text-sm font-semibold disabled:opacity-40'
+  const pageBtn = btn('secondary', 'lg', 'gap-1')
   return (
     <nav aria-label="Pages" className="flex items-center justify-between gap-2 pt-3">
-      <button type="button" onClick={() => onPage(page - 1)} disabled={page === 0} className={btn}>
+      <button type="button" onClick={() => onPage(page - 1)} disabled={page === 0} className={pageBtn}>
         <CaretLeft size={16} weight="bold" aria-hidden="true" />Prev
       </button>
       <p className="text-center text-sm tabular-nums text-muted-foreground" aria-live="polite">
         <span className="font-semibold text-foreground">{from}–{to}</span> of {total}
         <span className="block text-sm">Page {page + 1} of {pages}</span>
       </p>
-      <button type="button" onClick={() => onPage(page + 1)} disabled={page >= pages - 1} className={btn}>
+      <button type="button" onClick={() => onPage(page + 1)} disabled={page >= pages - 1} className={pageBtn}>
         Next<CaretRight size={16} weight="bold" aria-hidden="true" />
       </button>
     </nav>

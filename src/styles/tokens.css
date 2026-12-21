@@ -8,15 +8,15 @@
 
   /* Surfaces */
   --bg: #000000;
-  --surface: #111111;
-  --surface-2: #1a1a1a;
+  --surface: #111216; /* greys lean slightly blue, so they sit calmly next to the colour tiles */
+  --surface-2: #1b1c21;
   --border: #374151;
   --border-strong: #6b7280;
 
   /* Text */
   --text: #ffffff;
-  --text-muted: #bdbdbd;
-  --text-faint: #8a8a8a;
+  --text-muted: #bec1c7;
+  --text-faint: #8b8e95;
 
   /* Accent (signal) */
   --accent: #ff7a1a; /* the bright orange: every button, selected pill and tab underline. Ink text on it is 8.9:1, same in both themes. */
@@ -167,13 +167,13 @@
   --bg: #ffffff; /* bright mode: a plain white page */
   --nav-active: #c2410c; /* 5.2:1 on the light page */
   --markr: #d98200; /* the bright orange is too pale on light paper */
-  --surface: #f5f5f2; /* cards are a step off the white page, so they still read as cards */
-  --surface-2: #ebebe6;
-  --border: #c9c9c2;
+  --surface: #f4f5f7; /* cards are a step off the white page, so they still read as cards */
+  --surface-2: #eceef1;
+  --border: #c8ccd2;
   --border-strong: #6b7280;
   --text: #0a0a0a;
-  --text-muted: #3f3f3f;
-  --text-faint: #5c5c5c;
+  --text-muted: #3d4148;
+  --text-faint: #595d65;
   --accent: #ff7a1a;
   --accent-fg: #0a0a0a;
   --dusk-coral: var(--ref-orange);
