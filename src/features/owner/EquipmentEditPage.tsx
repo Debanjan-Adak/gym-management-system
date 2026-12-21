@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Camera, Sparkle } from '@phosphor-icons/react'
 import { FormSkeleton } from '@/components/shared/Skeleton'
 import { UnderConstruction } from '@/components/shared/UnderConstruction'
+import { IMAGE_ACCEPT, imageErrorMessage, prepareImageFile } from '@/lib/image'
 import { equipmentImageUrl } from '@/features/public/api'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
@@ -34,8 +35,22 @@ function PhotoPicker({ current, file, onPick, onClear }: { current: string | nul
   const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file])
   useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview])
   const shown = preview ?? current
+  const [error, setError] = useState<string | null>(null)
+  const [reading, setReading] = useState(false)
+  const pick = async (f: File) => {
+    setError(null)
+    setReading(true)
+    try {
+      onPick(await prepareImageFile(f, { maxSide: 1200 }))
+    } catch (e) {
+      setError(imageErrorMessage(e))
+    } finally {
+      setReading(false)
+    }
+  }
 
   return (
+    <div className="flex flex-col gap-3">
     <div className="flex items-center gap-4">
       <div className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-[var(--radius-md)] border bg-secondary">
         {shown ? <img src={shown} alt="Equipment photo" className="size-full object-cover" /> : <Camera size={32} className="text-muted-foreground" aria-hidden="true" />}
@@ -43,16 +58,16 @@ function PhotoPicker({ current, file, onPick, onClear }: { current: string | nul
       <div className="flex flex-wrap gap-2">
         <label className="flex h-12 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10">
           <Camera size={20} aria-hidden="true" />
-          {shown ? 'Change photo' : 'Take photo'}
+          {reading ? <><Spinner />Reading photo…</> : shown ? 'Change photo' : 'Take photo'}
           <input
             type="file"
-            accept="image/*"
+            accept={IMAGE_ACCEPT}
             capture="environment"
             className="sr-only"
             onChange={(e) => {
               const f = e.target.files?.[0]
               e.target.value = ''
-              if (f) onPick(f)
+              if (f) void pick(f)
             }}
           />
         </label>
@@ -62,6 +77,8 @@ function PhotoPicker({ current, file, onPick, onClear }: { current: string | nul
           </button>
         )}
       </div>
+    </div>
+    {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
     </div>
   )
 }

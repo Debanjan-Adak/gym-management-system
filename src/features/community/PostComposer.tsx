@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { Field, primaryBtn, SelectField, TextAreaField } from '@/components/shared/Field'
+import { IMAGE_ACCEPT, imageErrorMessage, prepareImageFile } from '@/lib/image'
 import { toast } from '@/lib/toast'
 import { AUDIENCE_LABEL, TYPE_LABEL, useCreatePost, type Audience, type PostType } from './community-api'
 import { Spinner } from '@/components/ui/spinner'
@@ -30,6 +31,16 @@ export function PostComposer({ staff, onDone }: { staff: boolean; onDone?: () =>
     resolver: zodResolver(schema),
     defaultValues: { postType: staff ? 'ANNOUNCEMENT' : 'COMMUNITY', audience: 'ALL', title: '', body: '', expiresAt: '' },
   })
+
+  const [photoError, setPhotoError] = useState<string | null>(null)
+  const pickImage = async (f: File) => {
+    setPhotoError(null)
+    try {
+      setImage(await prepareImageFile(f, { maxSide: 1600 }))
+    } catch (e) {
+      setPhotoError(imageErrorMessage(e))
+    }
+  }
 
   const preview = useMemo(() => (image ? URL.createObjectURL(image) : null), [image])
   useEffect(() => () => {
@@ -91,12 +102,17 @@ export function PostComposer({ staff, onDone }: { staff: boolean; onDone?: () =>
               Add a photo
               <input
                 type="file"
-                accept="image/jpeg,image/png,image/webp"
+                accept={IMAGE_ACCEPT}
                 className="sr-only"
-                onChange={(e) => setImage(e.target.files?.[0] ?? null)}
+                onChange={(e) => {
+                  const f = e.target.files?.[0]
+                  e.target.value = ''
+                  if (f) void pickImage(f)
+                }}
               />
             </label>
           )}
+          {photoError && <p role="alert" className="text-sm text-[var(--danger)]">{photoError}</p>}
         </div>
       )}
 

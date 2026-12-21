@@ -1,4 +1,5 @@
 import { Camera, CaretDown, PencilSimple, User } from '@phosphor-icons/react'
+import { IMAGE_ACCEPT, imageErrorMessage, prepareImageFile } from '@/lib/image'
 import { deleteImage } from '@/lib/media'
 import { useState, type ReactNode } from 'react'
 import { Field, primaryBtn, buttonRow } from '@/components/shared/Field'
@@ -44,6 +45,16 @@ function DetailsForm({ memberId, details, onDone, inSheet = false }: { memberId:
   const [file, setFile] = useState<File | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [photoError, setPhotoError] = useState<string | null>(null)
+  const pickPhoto = async (f: File) => {
+    setPhotoError(null)
+    try {
+      setFile(await prepareImageFile(f, { maxSide: 800 }))
+    } catch (e) {
+      setFile(null)
+      setPhotoError(imageErrorMessage(e))
+    }
+  }
 
   const submit = async () => {
     const normal = normalizeIndianPhone(phone)
@@ -73,8 +84,9 @@ function DetailsForm({ memberId, details, onDone, inSheet = false }: { memberId:
       <label className="inline-flex h-12 w-fit cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10">
         <Camera size={18} aria-hidden="true" />
         {file ? file.name : details.avatarPath ? 'Change photo' : 'Add photo'}
-        <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+        <input type="file" accept={IMAGE_ACCEPT} className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void pickPhoto(f) }} />
       </label>
+      {photoError && <p role="alert" className="text-sm text-[var(--danger)]">{photoError}</p>}
       {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
       <div className={buttonRow}>
         <button type="submit" disabled={busy} className={primaryBtn}>{busy ? <><Spinner />Saving…</> : 'Save'}</button>
