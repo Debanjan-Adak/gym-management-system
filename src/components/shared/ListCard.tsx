@@ -130,44 +130,39 @@ export function Amount({ value, suffix }: { value: string; suffix?: string }) {
 }
 
 /** Pulling a row left shows its one destructive or quick action (the same action also lives in the row's menu, so keyboards do not need the swipe). */
-/** A swipeable row works like a Tinder card: it follows the finger and tilts as it goes, a coloured stamp with the action's name builds behind it,
- *  and past 40% of the width (or a quick flick) it flies off and the action runs. Let go earlier and it swings back. A delete that happens
- *  at once (instant) folds the row shut; any other action springs the row back. */
-export type RowSwipe = { label: string; onAction: () => void; danger?: boolean; /** The action removes the row at once: after it flies off, the row folds shut. */ instant?: boolean; /** Which way to pull. Default left; 'right' for a positive action such as Done. */ side?: 'left' | 'right' }
-const TILT = 12 // degrees at a full-width pull
+/** A swipeable row slides straight under the finger and uncovers a flat strip with the action's name. Past 40% of the width
+ *  (or a quick flick) it slides the rest of the way out and the action runs; let go earlier and it slides back. A delete that
+ *  happens at once (instant) then closes the gap; any other action slides the row back in. */
+export type RowSwipe = { label: string; onAction: () => void; danger?: boolean; /** The action removes the row at once: after it slides out, the row closes. */ instant?: boolean; /** Which way to pull. Default left; 'right' for a positive action such as Done. */ side?: 'left' | 'right' }
+const OUT = 'power3.out' // close to cubic-bezier(0.32, 0.72, 0, 1)
 
 export function ListRow({ children, className = '', swipe }: { children: ReactNode; className?: string; swipe?: RowSwipe }) {
   const root = useRef<HTMLLIElement>(null)
   const face = useRef<HTMLDivElement>(null)
   const stamp = useRef<HTMLDivElement>(null)
-  const label = useRef<HTMLSpanElement>(null)
   const start = useRef<{ x: number; t: number; moved: boolean } | null>(null)
   const dragEnd = useRef(0)
   const dir = swipe?.side === 'right' ? 1 : -1
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
   const width = () => face.current?.offsetWidth ?? 320
-  /** Put the card at x: tilt and fade follow it, and the stamp builds up behind. */
+  /** Put the row at x; the strip behind shows only on the action's side. */
   const place = (x: number) => {
-    const w = width()
-    const p = Math.min(1, Math.abs(x) / (w * 0.4)) // 1 = letting go now would run the action
-    gsap.set(face.current, { x, rotation: (x / w) * TILT, opacity: 1 - Math.min(0.35, Math.abs(x) / w * 0.5) })
-    gsap.set(stamp.current, { opacity: x * dir > 0 ? Math.min(1, p * 1.3) : 0 })
-    gsap.set(label.current, { scale: 0.6 + 0.6 * p, rotation: -dir * 8 * p })
+    gsap.set(face.current, { x })
+    gsap.set(stamp.current, { opacity: x * dir > 0 ? 1 : 0 })
   }
-  const home = () => gsap.to(face.current, { x: 0, rotation: 0, opacity: 1, duration: calm() ? 0 : 0.5, ease: 'elastic.out(1, 0.7)', onUpdate: () => place(Number(gsap.getProperty(face.current, 'x'))), onComplete: () => place(0) })
+  const home = () => gsap.to(face.current, { x: 0, duration: calm() ? 0 : 0.25, ease: OUT, onComplete: () => place(0) })
   const fly = () => {
     const w = width()
     const done = () => swipe?.onAction()
     if (calm()) { place(0); done(); return }
     const tl = gsap.timeline()
-    tl.to(face.current, { x: dir * w * 1.4, rotation: dir * TILT * 2.2, opacity: 0, duration: 0.28, ease: 'power2.in' })
+    tl.to(face.current, { x: dir * w, duration: 0.2, ease: OUT })
     if (swipe?.instant) {
-      tl.to(root.current, { height: 0, marginTop: 0, marginBottom: 0, duration: 0.24, ease: 'power3.inOut' })
+      tl.to(root.current, { height: 0, marginTop: 0, marginBottom: 0, opacity: 0, duration: 0.2, ease: 'power2.inOut' })
       tl.call(done)
     } else {
       tl.call(done)
-      tl.call(() => { place(0); gsap.set(face.current, { opacity: 0 }) })
-      tl.to(face.current, { opacity: 1, duration: 0.3, ease: 'power1.out' })
+      tl.to(face.current, { x: 0, duration: 0.25, ease: OUT, delay: 0.15, onComplete: () => place(0) })
     }
   }
   /** Finger lifted, or the browser took the touch over: decide from where the card is now. A cancel never snaps the card back mid-pull. */
@@ -187,11 +182,11 @@ export function ListRow({ children, className = '', swipe }: { children: ReactNo
         ref={stamp}
         aria-hidden="true"
         style={{ opacity: 0 }}
-        className={`pointer-events-none absolute inset-0 flex items-center rounded-[1.25rem] px-6 text-2xl font-black ${dir === 1 ? 'justify-start' : 'justify-end'} ${swipe.danger ? 'bg-[var(--danger)] text-black' : 'bg-accent text-accent-foreground'}`}
-      ><span ref={label} className="inline-block">{swipe.label}</span></div>
+        className={`pointer-events-none absolute inset-0 flex items-center rounded-[1.25rem] px-6 text-base font-bold ${dir === 1 ? 'justify-start' : 'justify-end'} ${swipe.danger ? 'bg-[var(--danger)] text-black' : 'bg-accent text-accent-foreground'}`}
+      >{swipe.label}</div>
       <div
         ref={face}
-        style={{ touchAction: 'pan-y', willChange: 'transform', transformOrigin: '50% 160%', userSelect: 'none', WebkitUserDrag: 'none' } as React.CSSProperties}
+        style={{ touchAction: 'pan-y', willChange: 'transform', userSelect: 'none', WebkitUserDrag: 'none' } as React.CSSProperties}
         className={`relative rounded-[1.25rem] bg-[var(--surface-2)] px-3 py-3 ${className}`}
         onDragStart={(e) => e.preventDefault()}
         onPointerDown={(e) => { if (e.pointerType === 'mouse' && e.button !== 0) return; gsap.killTweensOf(face.current); start.current = { x: e.clientX - Number(gsap.getProperty(face.current, 'x')), t: performance.now(), moved: false } }}

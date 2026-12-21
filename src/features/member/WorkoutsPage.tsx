@@ -12,6 +12,7 @@ import { shortDate } from './dates'
 import { buttonRow } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
 import { btn } from '@/components/shared/styles'
+import { gsap } from '@/lib/motion'
 
 // Workouts your trainer has sent. You confirm that you did the session, or dispute it with a comment.
 
@@ -47,7 +48,7 @@ function useRespond() {
   })
 }
 
-function Respond({ id, onFill = false }: { id: string; onFill?: boolean }) {
+function Respond({ id, onFill = false, onConfirm }: { id: string; onFill?: boolean; /** Replaces the plain save for "I did this" (the deck throws its card). */ onConfirm?: () => void }) {
   // On a coloured tile the quiet button is white with dark text, so it reads on any fill.
   const quiet = btn('secondary', 'sm', onFill ? '!border-transparent !bg-white !text-black hover:!bg-white/90' : '')
   const respond = useRespond()
@@ -57,7 +58,7 @@ function Respond({ id, onFill = false }: { id: string; onFill?: boolean }) {
     <div className="flex flex-col gap-2">
       {!disputing ? (
         <div className={buttonRow}>
-          <button type="button" disabled={respond.isPending} onClick={() => respond.mutate({ id, response: 'CONFIRMED', comment: '' })} className={btn('primary', 'sm')}>
+          <button type="button" disabled={respond.isPending} onClick={() => (onConfirm ? onConfirm() : respond.mutate({ id, response: 'CONFIRMED', comment: '' }))} className={btn('primary', 'sm')}>
             {respond.isPending ? <><Spinner />Saving…</> : 'I did this'}
           </button>
           <button type="button" onClick={() => setDisputing(true)} className={quiet}>Not right</button>
@@ -170,42 +171,104 @@ function WeekCard({ days, today, monday, time, done, sent }: { days: Set<string>
   )
 }
 
-/** The workouts waiting for you, one big card at a time. Swipe sideways (or use the arrows) to change workout; each has its two answers right there. */
-function NextUp({ list }: { list: Workout[] }) {
+const DECK_TILT = 12 // degrees at a full-width pull
+
+/** The workouts waiting for you as a deck of cards, Tinder style: drag the top card and it tilts with your finger.
+ *  Throw it right and the workout is marked done; throw it left to skip it to the back of the pile. The next card
+ *  waits underneath. The buttons and arrows do the same without a swipe. */
+function NextUp({ list: all }: { list: Workout[] }) {
   const [i, setI] = useState(0)
+  // Workouts thrown right: hidden at once, before the list reloads; back again if the save fails.
+  const [gone, setGone] = useState<string[]>([])
+  const [failed, setFailed] = useState(false)
+  const respond = useRespond()
+  const list = all.filter((x) => !gone.includes(x.id))
   const card = useRef<HTMLElement>(null)
-  const from = useRef<{ x: number; y: number } | null>(null)
-  const at = Math.min(i, list.length - 1)
+  const under = useRef<HTMLDivElement>(null)
+  const doneStamp = useRef<HTMLSpanElement>(null)
+  const skipStamp = useRef<HTMLSpanElement>(null)
+  const start = useRef<{ x: number; t: number; moved: boolean } | null>(null)
+  const dragEnd = useRef(0)
+  const at = list.length ? Math.min(i, list.length - 1) : 0
   const w = list[at]
-  const go = (step: 1 | -1) => {
-    const next = at + step
-    if (next < 0 || next >= list.length) return
-    setI(next)
-    // The new card slides in from the side it was swiped from; plain fade when motion is reduced.
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    card.current?.animate(
-      [{ transform: calm ? 'none' : `translateX(${step * 32}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }],
-      { duration: 220, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' },
-    )
+  const next = list.length > 1 ? list[(at + 1) % list.length] : undefined
+  const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const width = () => card.current?.offsetWidth ?? 320
+  /** Put the top card at x: it tilts, the stamp on the side it moves to fades in, and the card underneath rises. */
+  const place = (x: number) => {
+    const p = Math.min(1, Math.abs(x) / (width() * 0.35))
+    gsap.set(card.current, { x, rotation: (x / width()) * DECK_TILT })
+    gsap.set(doneStamp.current, { opacity: x > 0 ? p : 0 })
+    gsap.set(skipStamp.current, { opacity: x < 0 ? p : 0 })
+    gsap.set(under.current, { scale: 0.95 + 0.05 * p, y: 12 - 12 * p })
+  }
+  const home = () => gsap.to(card.current, { x: 0, rotation: 0, duration: calm() ? 0 : 0.5, ease: 'back.out(1.2)', onUpdate: () => place(Number(gsap.getProperty(card.current, 'x'))), onComplete: () => place(0) })
+  /** The next card arrives: the top card is back in place, entering from the pile. */
+  const arrive = () => {
+    place(0)
+    if (!calm()) gsap.fromTo(card.current, { scale: 0.95, y: 12 }, { scale: 1, y: 0, duration: 0.25, ease: 'power3.out' })
+  }
+  const skip = (step: 1 | -1 = 1) => setI((at + step + list.length) % list.length)
+  const done = (id: string) => {
+    setFailed(false)
+    setGone((g) => [...g, id])
+    respond.mutate({ id, response: 'CONFIRMED', comment: '' }, { onError: () => { setGone((g) => g.filter((x) => x !== id)); setFailed(true) } })
+  }
+  /** Throw the top card off to one side, then run what that side means. */
+  const throwCard = (side: 1 | -1) => {
+    if (!w) return
+    const run = () => { if (side === 1) done(w.id); else skip(1); requestAnimationFrame(arrive) }
+    if (calm()) { run(); return }
+    gsap.to(card.current, { x: side * width() * 1.5, rotation: side * DECK_TILT * 2, duration: 0.3, ease: 'power2.out', onComplete: run })
+  }
+  const release = () => {
+    const s = start.current
+    start.current = null
+    if (!s?.moved) return
+    dragEnd.current = performance.now()
+    const x = Number(gsap.getProperty(card.current, 'x'))
+    const flick = Math.abs(x) / Math.max(1, performance.now() - s.t) > 0.6
+    if (Math.abs(x) > width() * 0.35 || (flick && Math.abs(x) > 40)) throwCard(x > 0 ? 1 : -1); else home()
   }
   if (!w) return null
   const exercises = [...w.workout_exercises].sort((a, b) => a.exercise_order - b.exercise_order)
+  const stamp = 'pointer-events-none absolute top-6 z-10 rounded-xl border-4 px-3 py-1 text-2xl font-black uppercase tracking-[0.08em]'
   return (
+    <div className="relative isolate">
+      {/* The next card in the pile, peeking out under the top one. */}
+      {next && (
+        <div ref={under} aria-hidden="true" style={{ transform: 'translateY(12px) scale(0.95)' }} className={`tile absolute inset-0 -z-10 rounded-[var(--radius-lg)] p-4 brightness-90 ${TONE.refLilac}`}>
+          <p className="text-base font-semibold">To do · {shortDate(next.session_date)}</p>
+          <p className="mt-1 text-2xl font-black leading-tight">{next.title ?? 'Workout'}</p>
+        </div>
+      )}
     <section
       ref={card}
       data-no-swipe
       aria-label={`Workout ${at + 1} of ${list.length}`}
-      onTouchStart={(e) => { const t = e.touches[0]; from.current = { x: t.clientX, y: t.clientY } }}
-      onTouchEnd={(e) => {
-        const s = from.current
-        from.current = null
-        if (!s) return
-        const t = e.changedTouches[0]
-        const dx = t.clientX - s.x
-        if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(t.clientY - s.y) * 1.5) go(dx < 0 ? 1 : -1)
+      style={{ touchAction: 'pan-y', willChange: 'transform', transformOrigin: '50% 120%', userSelect: 'none' }}
+      onPointerDown={(e) => {
+        if ((e.pointerType === 'mouse' && e.button !== 0) || (e.target as HTMLElement).closest('input, textarea')) return
+        gsap.killTweensOf(card.current)
+        start.current = { x: e.clientX - Number(gsap.getProperty(card.current, 'x')), t: performance.now(), moved: false }
       }}
-      className={`tile flex flex-col gap-3 rounded-[var(--radius-lg)] p-4 ${TONE.refLilac}`}
+      onPointerMove={(e) => {
+        const s = start.current
+        if (!s) return
+        const dx = e.clientX - s.x
+        if (!s.moved && Math.abs(dx) < 8) return
+        if (!s.moved) { s.t = performance.now(); try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* pointer already gone */ } }
+        s.moved = true
+        place(dx)
+      }}
+      onPointerUp={release}
+      onPointerCancel={release}
+      // A drag is not a tap: keep it from pressing a button on the card.
+      onClickCapture={(e) => { if (start.current?.moved || performance.now() - dragEnd.current < 120) { e.preventDefault(); e.stopPropagation() } }}
+      className={`tile relative flex flex-col gap-3 rounded-[var(--radius-lg)] p-4 ${TONE.refLilac}`}
     >
+      <span ref={doneStamp} aria-hidden="true" style={{ opacity: 0, transform: 'rotate(-12deg)' }} className={`${stamp} left-4 border-[var(--occ-fg)] text-[var(--occ-fg)]`}>Done</span>
+      <span ref={skipStamp} aria-hidden="true" style={{ opacity: 0, transform: 'rotate(12deg)' }} className={`${stamp} right-4 border-[var(--occ-fg)] text-[var(--occ-fg)]`}>Skip</span>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-base font-semibold">To do · {shortDate(w.session_date)}</p>
@@ -213,9 +276,9 @@ function NextUp({ list }: { list: Workout[] }) {
         </div>
         {list.length > 1 && (
           <div className="flex shrink-0 items-center gap-1">
-            <button type="button" aria-label="Previous workout" disabled={at === 0} onClick={() => go(-1)} className="grid size-11 place-items-center rounded-full bg-black/10 disabled:opacity-40"><CaretLeft size={20} weight="bold" aria-hidden="true" /></button>
+            <button type="button" aria-label="Previous workout" onClick={() => { skip(-1); requestAnimationFrame(arrive) }} className="grid size-11 place-items-center rounded-full bg-black/10"><CaretLeft size={20} weight="bold" aria-hidden="true" /></button>
             <span className="min-w-12 text-center text-base font-bold tabular-nums" aria-live="polite">{at + 1} of {list.length}</span>
-            <button type="button" aria-label="Next workout" disabled={at === list.length - 1} onClick={() => go(1)} className="grid size-11 place-items-center rounded-full bg-black/10 disabled:opacity-40"><CaretRight size={20} weight="bold" aria-hidden="true" /></button>
+            <button type="button" aria-label="Skip to next workout" onClick={() => throwCard(-1)} className="grid size-11 place-items-center rounded-full bg-black/10"><CaretRight size={20} weight="bold" aria-hidden="true" /></button>
           </div>
         )}
       </div>
@@ -229,8 +292,10 @@ function NextUp({ list }: { list: Workout[] }) {
         {exercises.length > 3 && <li className="px-2 text-base font-semibold">+{exercises.length - 3} more in the list below</li>}
       </ul>
       {w.trainer_notes && <p className="text-base">{w.trainer_notes}</p>}
-      <Respond key={w.id} id={w.id} onFill />
+      <Respond key={w.id} id={w.id} onFill onConfirm={() => throwCard(1)} />
+      {failed && <p role="alert" className="text-base font-semibold">Couldn&apos;t save that one. It&apos;s back in the pile.</p>}
     </section>
+    </div>
   )
 }
 
