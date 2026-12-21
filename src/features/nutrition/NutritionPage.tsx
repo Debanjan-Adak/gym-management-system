@@ -211,9 +211,9 @@ function DayView({ day, today, target, onPick }: { day: string; today: string; t
       <WeekStrip day={day} today={today} onPick={onPick} />
 
       <section aria-label="Calories" className="mt-4">
-        <p className="text-base text-muted-foreground">{target ? (left >= 0 ? 'Calories left' : 'Calories over') : 'Calories eaten'}</p>
-        <p className="amount text-5xl font-black leading-tight tabular-nums">{kc(target ? Math.abs(left) : total.kcal)} <span className="text-base font-semibold text-muted-foreground">kcal</span></p>
-        <div role="img" aria-label={`Protein ${g(total.protein_g)}, carbs ${g(total.carbs_g)}, fat ${g(total.fat_g)}`} className="mt-3 flex h-4 overflow-hidden rounded-full bg-secondary">
+        <p className="text-base text-muted-foreground">{target ? (left >= 0 ? 'kcal left today' : 'kcal over today') : 'kcal eaten today'}</p>
+        <p className="dot-num mt-3 text-6xl">{kc(target ? Math.abs(left) : total.kcal)}</p>
+        <div role="img" aria-label={`Protein ${g(total.protein_g)}, carbs ${g(total.carbs_g)}, fat ${g(total.fat_g)}`} className="mt-4 flex h-4 overflow-hidden rounded-full bg-secondary">
           {parts.map((p) => <span key={p.name} style={{ width: `${(p.kcal / base) * 100}%`, background: p.fill }} />)}
         </div>
         <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
@@ -229,7 +229,8 @@ function DayView({ day, today, target, onPick }: { day: string; today: string; t
             <button key={m.id} type="button" aria-pressed={meal === m.id} onClick={() => setMeal(m.id)} className={`tile flex min-h-32 flex-col justify-between rounded-[var(--radius-lg)] p-4 text-left ${MEAL_TONE[m.id]} ${meal === m.id ? 'ring-2 ring-foreground' : ''}`}>
               <span className="flex items-center gap-2 text-base font-bold"><I size={20} aria-hidden="true" />{m.label}</span>
               <span>
-                <span className="amount block text-3xl font-black leading-none tabular-nums">{kc(mine.kcal)}<span className="ml-1 text-base font-semibold">kcal</span></span>
+                <span className="dot-num block text-4xl">{kc(mine.kcal)}</span>
+                <span className="mt-3 block text-sm font-semibold">kcal</span>
                 <span className="mt-1 block text-sm">Carbs {g(mine.carbs_g)}</span>
               </span>
             </button>
