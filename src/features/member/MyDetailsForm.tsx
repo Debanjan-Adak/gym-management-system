@@ -1,7 +1,9 @@
-import { IdentificationCard, PencilSimple } from '@phosphor-icons/react'
+import { CalendarCheck, CreditCard, IdentificationCard, PencilSimple } from '@phosphor-icons/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
+import { RowTag, StatStrip } from '@/components/shared/ListCard'
+import { TONE } from '@/components/shared/StatTile'
 import { UnderlineTabs } from '@/components/shared/UnderlineTabs'
 import { FactRow, ProfileGroup } from '@/components/shared/ProfileHero'
 import { Sheet } from '@/components/shared/Sheet'
@@ -69,22 +71,37 @@ export function MyDetailsForm({ name, email, phone, health, account }: { name: s
   if (!mine.data && !mine.isError) return null
   return (
     <>
-      {/* Phone header, the way a social profile does it: photo and three figures, then the bio lines, two buttons, then tabs. */}
+      {/* Header: photo and name with the contact lines under them, two figure tiles, the plan, then two buttons and the tabs. */}
       <section aria-label="Profile">
         <div className="flex items-center gap-4">
-          <span className="rounded-full border-[3px] border-accent p-1"><MemberPhoto path={mine.data?.avatar_path} /></span>
-          <dl className="grid min-w-0 flex-1 grid-cols-3 text-center">
-            <Stat label={daysLeft === 1 ? 'Day left' : 'Days left'} value={daysLeft != null && daysLeft > 0 ? String(daysLeft) : '–'} />
-            <Stat label="Visits" value={String(monthVisits)} />
-            <Stat label="Plan" value={status ?? 'None'} />
-          </dl>
+          <span className="shrink-0 rounded-full border-[3px] border-accent p-1"><MemberPhoto path={mine.data?.avatar_path} size="size-20" /></span>
+          <div className="min-w-0 flex-1">
+            <h1 className="break-words text-2xl font-black leading-tight">{name ?? 'Your name'}</h1>
+            <p className="mt-1 break-all text-base text-muted-foreground">{phone ?? 'No phone'}</p>
+            {email && <p className="break-all text-base text-muted-foreground">{email}</p>}
+          </div>
         </div>
-        <div className="mt-3 min-w-0">
-          <h1 className="break-words text-lg font-extrabold leading-tight">{name ?? 'Your name'}</h1>
-          {sub?.plan_name_snapshot && <p className="text-base">{sub.plan_name_snapshot}{sub.end_date ? ` · ends ${formatDate(`${sub.end_date}T00:00:00+05:30`)}` : ''}</p>}
-          <p className="text-base text-muted-foreground">{[phone, email].filter(Boolean).join(' · ') || 'No contact details'}</p>
+
+        <div className="mt-4">
+          <StatStrip items={[
+            { label: daysLeft === 1 ? 'Day left' : 'Days left', value: daysLeft != null && daysLeft > 0 ? String(daysLeft) : '–' },
+            { label: 'Visits this month', value: String(monthVisits) },
+          ]} />
         </div>
-        <div className="mt-3 grid grid-cols-2 gap-2">
+
+        <div className={`mt-3 rounded-[var(--radius-lg)] p-4 ${TONE.refBlue}`}>
+          {sub ? (
+            <>
+              <div className="flex items-start justify-between gap-3">
+                <p className="min-w-0 break-words text-lg font-extrabold leading-tight">{sub.plan_name_snapshot}</p>
+                <RowTag tone={status === 'Active' ? 'good' : 'warn'}>{status}</RowTag>
+              </div>
+              {sub.end_date && <p className="mt-2 text-base">Ends {formatDate(`${sub.end_date}T00:00:00+05:30`)}</p>}
+            </>
+          ) : <p className="text-base font-semibold">No plan yet. Ask at the front desk.</p>}
+        </div>
+
+        <div className="mt-3 grid grid-cols-2 gap-3">
           <Link to="/member/card" className={btn('primary', 'lg')}>
             <IdentificationCard size={18} weight="bold" aria-hidden="true" />
             Show my card
@@ -93,7 +110,7 @@ export function MyDetailsForm({ name, email, phone, health, account }: { name: s
         </div>
       </section>
 
-      <UnderlineTabs className="mt-4" label="Profile sections" value={tab} onChange={setTab} tabs={[{ id: 'details', label: 'Details' }, { id: 'plan', label: 'Plan' }, { id: 'health', label: 'Health' }, { id: 'account', label: 'Account' }]} />
+      <UnderlineTabs className="mt-6" label="Profile sections" value={tab} onChange={setTab} tabs={[{ id: 'details', label: 'Details' }, { id: 'plan', label: 'Plan' }, { id: 'health', label: 'Health' }, { id: 'account', label: 'Account' }]} />
       <div className="mt-4" role="tabpanel">
         {tab === 'details' && (
           <ProfileGroup title="Contact">
@@ -108,10 +125,16 @@ export function MyDetailsForm({ name, email, phone, health, account }: { name: s
           </ProfileGroup>
         )}
         {tab === 'plan' && (
-          <ProfileGroup title="Membership">
-            <FactRow label="Plan and payments" to="/member/membership">{''}</FactRow>
-            <FactRow label="Your visits" to="/member/attendance">{''}</FactRow>
-          </ProfileGroup>
+          <div className="grid grid-cols-2 gap-3">
+            <Link to="/member/membership" className={`tile flex min-h-32 flex-col justify-between rounded-[var(--radius-lg)] p-4 ${TONE.refBlue}`}>
+              <CreditCard size={24} aria-hidden="true" />
+              <span className="text-lg font-extrabold leading-tight">Plan and payments</span>
+            </Link>
+            <Link to="/member/attendance" className={`tile flex min-h-32 flex-col justify-between rounded-[var(--radius-lg)] p-4 ${TONE.refPink}`}>
+              <CalendarCheck size={24} aria-hidden="true" />
+              <span className="text-lg font-extrabold leading-tight">Your visits</span>
+            </Link>
+          </div>
         )}
         {tab === 'health' && health}
         {tab === 'account' && account}
@@ -151,14 +174,5 @@ export function MyDetailsForm({ name, email, phone, health, account }: { name: s
         </form>
       </Sheet>
     </>
-  )
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="min-w-0">
-      <dd className="truncate text-xl font-black leading-tight tabular-nums">{value}</dd>
-      <dt className="text-sm leading-tight text-muted-foreground">{label}</dt>
-    </div>
   )
 }

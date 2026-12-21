@@ -64,4 +64,4 @@ export const segItem = (on: boolean) =>
 export const segPill = 'rounded-full bg-accent'
 /** Text tabs: 2px underline. Selected = bold text with the accent underline. */
 export const underlineTab = (on: boolean) =>
-  `flex h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 text-sm transition-colors ${on ? 'border-accent font-bold text-foreground' : 'border-transparent font-medium text-muted-foreground hover:text-foreground'}`
+  `flex h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 text-base transition-colors ${on ? 'border-accent font-bold text-foreground' : 'border-transparent font-medium text-muted-foreground hover:text-foreground'}`

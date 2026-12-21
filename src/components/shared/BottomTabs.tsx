@@ -30,8 +30,9 @@ export function BottomTabs({ tabs, label, className = 'max-w-3xl' }: { tabs: Tab
         <span aria-hidden="true" className="pointer-events-none absolute inset-y-2 left-2 grid place-items-center transition-[transform,opacity] duration-[var(--dur-sheet)] ease-[var(--ease-out)] motion-reduce:transition-none" style={{ width: `calc((100% - 1rem) / ${tabs.length})`, transform: `translateX(${Math.max(active, 0) * 100}%)`, opacity: active < 0 ? 0 : 1 }}>
           <span className="size-12 rounded-full bg-[var(--accent)]" />
         </span>
-      {tabs.map(({ to, label: text, Icon, also }) => {
-        const on = inPlace(pathname, to, also)
+      {tabs.map(({ to, label: text, Icon }, i) => {
+        // Only the tab the circle sits on is selected: a page can match two tabs (Billing pages are also listed under More).
+        const on = i === active
         return (
           <NavLink
             key={to}

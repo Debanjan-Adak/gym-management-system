@@ -10,7 +10,8 @@ import { normalizeIndianPhone } from '@/lib/contact'
 import { formatDate, formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
 import { todayIst } from '../owner/ist'
-import { classLabel, uploadMemberPhoto, useFingerprintIds, useGenderAddress, usePhotoUrl, useSetGenderAddress, useSetMemberDetails, type DirectoryRow } from './members-api'
+import { uploadMemberPhoto, useFingerprintIds, useGenderAddress, usePhotoUrl, useSetGenderAddress, useSetMemberDetails, type DirectoryRow } from './members-api'
+import { TONE } from '@/components/shared/StatTile'
 import { GENDER_LABEL, GenderAddressFields } from './GenderAddressFields'
 import { ContactButtons } from './comms/ContactButtons'
 import { WelcomeCardButton } from './WelcomeCard'
@@ -132,20 +133,27 @@ export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: Re
   const days = running ? daysBetween(todayIST(), member.sub_end) + 1 : null
   return (
     <header className="mb-4">
-      {/* Phone header like a social profile: photo and three figures, bio lines, buttons. The page's tabs sit below it. */}
+      {/* Header: photo and name with the contact lines under them, two figure tiles, then the buttons. The page's tabs sit below it. */}
       <section aria-label="Member">
         <div className="flex items-center gap-4">
-          <span className="rounded-full border-[3px] border-accent p-1"><MemberPhoto path={member.avatar_path} /></span>
-          <dl className="grid min-w-0 max-w-sm flex-1 grid-cols-2 text-center">
-            <Stat label={days === 1 ? 'Day left' : 'Days left'} value={days != null && days > 0 ? String(days) : '–'} />
-            <Stat label="Plan" value={member.sub_plan ? classLabel(member) : 'None'} />
-                      </dl>
+          <span className="shrink-0 rounded-full border-[3px] border-accent p-1"><MemberPhoto path={member.avatar_path} size="size-20" /></span>
+          <h1 className="min-w-0 flex-1 break-words text-2xl font-black leading-tight">{member.full_name ?? member.email ?? 'Member'}</h1>
           {menu && <div className="-mr-2 self-start">{menu}</div>}
         </div>
         <div className="mt-3 min-w-0">
-          <h1 className="break-words text-lg font-extrabold leading-tight">{member.full_name ?? member.email ?? 'Member'}</h1>
-          {member.sub_plan && <p className="text-base">{member.sub_plan}{member.sub_end ? ` · ends ${formatDate(`${member.sub_end}T00:00:00+05:30`)}` : ''}</p>}
-          <p className="break-all text-base text-muted-foreground">{[member.phone, member.email].filter(Boolean).join(' · ') || 'No contact details'}</p>
+          <p className="break-all text-base text-muted-foreground">{member.phone ?? 'No phone'}</p>
+          {member.email && <p className="break-all text-base text-muted-foreground">{member.email}</p>}
+        </div>
+        <div className="mt-4 grid max-w-xl grid-cols-2 gap-3">
+          <div className={`rounded-[var(--radius-lg)] p-4 ${TONE.coral}`}>
+            <p className="text-base font-bold">{days === 1 ? 'Day left' : 'Days left'}</p>
+            <p className="dot-num mt-4 text-5xl">{days != null && days > 0 ? String(days) : '–'}</p>
+          </div>
+          <div className={`rounded-[var(--radius-lg)] p-4 ${TONE.refBlue}`}>
+            <p className="text-base font-bold">Plan</p>
+            <p className="mt-3 break-words text-lg font-extrabold leading-tight">{member.sub_plan ? member.sub_plan : 'None'}</p>
+            {member.sub_end && <p className="mt-1 text-base">Ends {formatDate(`${member.sub_end}T00:00:00+05:30`)}</p>}
+          </div>
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" onClick={() => setEditing(true)} aria-haspopup="dialog" className={btn('primary', 'lg', 'flex-1')}>
@@ -175,14 +183,5 @@ export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: Re
         <DetailsForm memberId={member.user_id} details={d} onDone={() => setEditing(false)} inSheet />
       </Sheet>
     </header>
-  )
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="min-w-0">
-      <dd className="truncate text-xl font-black leading-tight tabular-nums">{value}</dd>
-      <dt className="text-sm leading-tight text-muted-foreground">{label}</dt>
-    </div>
   )
 }
