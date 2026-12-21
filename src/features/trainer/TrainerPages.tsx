@@ -13,7 +13,7 @@ import { QueryList } from '@/components/shared/QueryState'
 import { RowLink } from '@/components/shared/RowLink'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useMyProfile, useOccupancy } from '@/features/member/api'
-import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm'
+import { AccountSettings } from '@/features/auth/AccountSettings'
 import { shortAgo, shortDate, shortTime } from '@/lib/short'
 import {
   useAppointments, useClientsInside, useCreateWorkout, useMyClients, useSetAppointmentStatus, useSubmitWorkout, useTrainerWorkouts,
@@ -310,7 +310,7 @@ export function TrainerMore() {
       <ul className="mb-6 flex flex-col gap-[var(--tile-gap)]">
         <li><RowLink to="/trainer/pay" label="My pay slip" Icon={Receipt} /></li>
       </ul>
-      <ChangePasswordForm />
+      <AccountSettings />
       <button onClick={signOut} className={`${dangerBtn} mt-8 inline-flex items-center justify-center gap-2 lg:w-full`}>
         <SignOut size={20} aria-hidden="true" />
         Log out

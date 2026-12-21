@@ -7,7 +7,7 @@ import { SkeletonCard } from '@/components/shared/Skeleton'
 import { QueryList } from '@/components/shared/QueryState'
 import { StatTile, TILE_LABEL, TONE } from '@/components/shared/StatTile'
 import { useAuth } from '@/features/auth/AuthProvider'
-import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm'
+import { AccountSettings } from '@/features/auth/AccountSettings'
 import { formatDays, formatINR } from '@/lib/format'
 import { CapacityForm } from './CapacityForm'
 import { useAllPlans, useGymSettings } from './api'
@@ -92,7 +92,7 @@ export function AccountPage() {
           <p className="break-all font-extrabold">{session?.user.email}</p>
         </section>
         <section className={`border bg-card ${box}`}>
-          <ChangePasswordForm />
+          <AccountSettings />
         </section>
       </div>
     </>

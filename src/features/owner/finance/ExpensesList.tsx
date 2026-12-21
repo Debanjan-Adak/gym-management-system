@@ -110,6 +110,7 @@ function Row({ e }: { e: ExpenseRow }) {
   )
   return (
     <CompactRow
+      swipe={isEquipment ? undefined : { label: 'Delete', danger: true, onAction: () => setAskDelete(true) }}
       to={isEquipment && e.equipment_id ? `/owner/equipment/${e.equipment_id}` : undefined}
       avatar={<Avatar name={isEquipment ? null : e.category}>{isEquipment ? <Wrench size={20} aria-hidden="true" /> : undefined}</Avatar>}
       title={name}

@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Eye, EyeSlash, WarningCircle } from '@phosphor-icons/react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link } from 'react-router'
 import { z } from 'zod'
@@ -9,6 +9,7 @@ import { MarkrWord } from '@/components/shared/MarkrBrand'
 import { supabase } from '@/lib/supabase/client'
 import { RESET_EMAILS_ON } from './password'
 import { Spinner } from '@/components/ui/spinner'
+import { shake } from '@/lib/motion'
 
 const schema = z.object({
   email: z.email('Enter a valid email'),
@@ -19,13 +20,14 @@ type Values = z.infer<typeof schema>
 export default function LoginPage() {
   const [failed, setFailed] = useState(false)
   const [show, setShow] = useState(false)
+  const fields = useRef<HTMLDivElement>(null)
   const { register, handleSubmit, formState } = useForm<Values>({ resolver: zodResolver(schema) })
 
   const onSubmit = async (v: Values) => {
     setFailed(false)
     const { error } = await supabase.auth.signInWithPassword(v)
     // On success the auth listener updates state and the route redirects by role.
-    if (error) setFailed(true)
+    if (error) { setFailed(true); shake(fields.current) }
   }
 
   return (
@@ -37,7 +39,8 @@ export default function LoginPage() {
 
       <div className="flex flex-col gap-6">
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6" noValidate>
-            <Field label="Email" type="email" autoComplete="email" inputMode="email" error={formState.errors.email?.message} {...register('email')} />
+            <div ref={fields} className="flex flex-col gap-6">
+            <Field label="Email" type="email" autoComplete="email" inputMode="email" aria-invalid={failed || !!formState.errors.email} error={formState.errors.email?.message} {...register('email')} />
             <div className="odl-field">
               <label htmlFor="login-password" className="odl-lab">
                 <span className="odl-name">Password</span>
@@ -46,7 +49,7 @@ export default function LoginPage() {
                     id="login-password"
                     type={show ? 'text' : 'password'}
                     autoComplete="current-password"
-                    aria-invalid={!!formState.errors.password}
+                    aria-invalid={failed || !!formState.errors.password}
                     aria-describedby={formState.errors.password ? 'login-password-err' : undefined}
                     className="odl-input w-full !pr-14"
                     {...register('password')}
@@ -68,6 +71,7 @@ export default function LoginPage() {
                   <span>{formState.errors.password.message}</span>
                 </p>
               )}
+            </div>
             </div>
             {failed && <p role="alert" className="text-sm text-[var(--danger)]">Email or password is incorrect.</p>}
             <button type="submit" disabled={formState.isSubmitting} className={`${primaryBtn} lg:w-full`}>

@@ -3,7 +3,7 @@ import { dangerBtn } from '@/components/shared/Field'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { FactRow, ProfileGroup } from '@/components/shared/ProfileHero'
 import { useAuth } from '@/features/auth/AuthProvider'
-import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm'
+import { AccountSettings } from '@/features/auth/AccountSettings'
 import { HealthProfile } from '@/features/health/HealthProfile'
 import { ShareToggle } from '@/features/progress/ShareToggle'
 import { useMyProfile } from './api'
@@ -54,7 +54,7 @@ export default function ProfilePage() {
             <CaretDown size={18} className="text-muted-foreground transition-transform duration-[var(--dur-fast)] group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
           </summary>
           <div className="px-4 pb-4">
-            <ChangePasswordForm />
+            <AccountSettings />
           </div>
         </details>
 

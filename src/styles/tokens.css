@@ -19,8 +19,8 @@
   --text-faint: #8a8a8a;
 
   /* Accent (signal) */
-  --accent: #ff4d2e;
-  --accent-fg: #000000;
+  --accent: #ff7a1a; /* the bright orange: every button, selected pill and tab underline. Ink text on it is 8.9:1, same in both themes. */
+  --accent-fg: #0a0a0a;
 
   /* Light "paper" tile and warm tile: used sparingly for bento contrast */
   /* THE tile palette: every tile colour in the app comes from these six (the --tile-* and --dusk-* names below are aliases). Matched by eye to matched by eye to design/references/ui-references/1b790938524f0b8ec571875a881ec0cb.jpg; order: orange, lilac, pink, yellow, blue, brown. Ink text on all (>= 9:1). */
@@ -164,18 +164,18 @@
 [data-theme='light'] {
   color-scheme: light;
   --skeleton-glint: rgb(255 255 255 / 0.6);
-  --bg: #f4f4ef;
+  --bg: #ffffff; /* bright mode: a plain white page */
   --nav-active: #c2410c; /* 5.2:1 on the light page */
   --markr: #d98200; /* the bright orange is too pale on light paper */
-  --surface: #ffffff;
-  --surface-2: #ecece6;
+  --surface: #f5f5f2; /* cards are a step off the white page, so they still read as cards */
+  --surface-2: #ebebe6;
   --border: #c9c9c2;
   --border-strong: #6b7280;
   --text: #0a0a0a;
   --text-muted: #3f3f3f;
   --text-faint: #5c5c5c;
-  --accent: #d9381c;
-  --accent-fg: #ffffff;
+  --accent: #ff7a1a;
+  --accent-fg: #0a0a0a;
   --dusk-coral: var(--ref-orange);
   --dusk-lilac: var(--ref-lilac);
   --dusk-mauve: var(--ref-pink);

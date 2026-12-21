@@ -11,7 +11,7 @@ import { Amount, Avatar, CompactRow, ListCard, RowTag } from '@/components/share
 import { QueryList } from '@/components/shared/QueryState'
 import { RowLink } from '@/components/shared/RowLink'
 import { useAuth } from '@/features/auth/AuthProvider'
-import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm'
+import { AccountSettings } from '@/features/auth/AccountSettings'
 import { formatDuration } from '@/lib/format'
 import { shortDate, shortTime } from '@/lib/short'
 import { PersonSheet } from '@/components/shared/PersonSheet'
@@ -215,7 +215,7 @@ export function ReceptionMorePage() {
         <li><RowLink to="/reception/community" label="Community posts" Icon={Megaphone} tone="--group-messages" /></li>
         <li><RowLink to="/reception/leaderboard" label="Leaderboard" Icon={Ranking} tone="--group-messages" /></li>
       </ul>
-      <ChangePasswordForm />
+      <AccountSettings />
       <button onClick={signOut} className={`${dangerBtn} mt-8 inline-flex items-center justify-center gap-2 lg:w-full`}>
         <SignOut size={20} aria-hidden="true" />
         Log out

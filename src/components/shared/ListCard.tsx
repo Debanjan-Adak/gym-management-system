@@ -3,8 +3,9 @@ import { usePhotoUrl } from '@/features/staff/members-api'
 import { ContactIcons } from './ContactIcons'
 import { DotText } from './Figure'
 import { TILE_LABEL, TILE_LOADING } from './StatTile'
-import { Children, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Children, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router'
+import { gsap } from '@/lib/motion'
 import { btn, tagCls, type Tone } from './styles'
 
 // The one list style for every list in the app, modelled on the notifications card: a rounded dark panel with an optional
@@ -62,9 +63,9 @@ export function ListCard({ children, empty, title, subtitle, actions, tabs, clas
     if (top.current && top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }
   return (
-    <div ref={top} className={`list-card scroll-mt-4 rounded-[var(--radius-lg)] bg-[var(--surface)] p-3 ${className}`}>
+    <div ref={top} className={`list-card scroll-mt-4 ${className}`}>
       {(title || actions || tabs) && (
-        <div className="flex flex-col gap-3 px-1 pb-3 pt-1">
+        <div className="flex flex-col gap-3 pb-3">
           {(title || actions) && (
             <div className="flex min-h-10 items-center justify-between gap-3">
               {title && (
@@ -96,12 +97,23 @@ export function IconAction({ label, onClick, disabled, children }: { label: stri
   )
 }
 
-/** A round profile icon (there are no profile photos yet), the same on every person row; or the icon passed in. */
-export function Avatar({ children, big, path }: { name?: string | null; children?: ReactNode; big?: boolean; path?: string | null }) {
+/** Avatar fills, one per person, picked from the name so a person keeps their colour on every screen. Ink on top (all pass 4.5:1). */
+const AVATAR_TONES = ['--ref-orange', '--ref-lilac', '--ref-pink', '--ref-yellow', '--ref-blue']
+const toneFor = (seed: string) => AVATAR_TONES[[...seed].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % AVATAR_TONES.length]
+const initials = (name: string) => {
+  const words = name.trim().split(/\s+/).filter(Boolean)
+  return ((words[0]?.[0] ?? '') + (words.length > 1 ? words[words.length - 1][0] : '')).toUpperCase()
+}
+
+/** A round person marker, the same on every row: their photo, else their initials on a colour of their own; or the icon passed in on the orange. */
+export function Avatar({ name, children, big, path }: { name?: string | null; children?: ReactNode; big?: boolean; path?: string | null }) {
   const photo = usePhotoUrl(path).data
+  const seed = name?.trim()
+  const letters = seed ? initials(seed) : ''
+  const fill = photo ? 'var(--surface)' : `var(${seed ? toneFor(seed) : '--ref-orange'})`
   return (
-    <span aria-hidden="true" className={`avatar grid shrink-0 place-items-center rounded-full bg-[var(--surface)] text-foreground ${big ? 'size-24 lg:size-28' : 'size-11'}`}>
-      {children ?? (photo ? <img src={photo} alt="" className="size-full rounded-full object-cover" /> : <User size={big ? 56 : 24} weight="fill" />)}
+    <span aria-hidden="true" style={{ background: fill }} className={`avatar grid shrink-0 place-items-center rounded-full text-[var(--occ-fg)] ${big ? 'size-24 text-4xl lg:size-28' : 'size-11 text-base'} font-extrabold`}>
+      {children ?? (photo ? <img src={photo} alt="" className="size-full rounded-full object-cover" /> : letters || <User size={big ? 56 : 24} weight="fill" />)}
     </span>
   )
 }
@@ -117,8 +129,63 @@ export function Amount({ value, suffix }: { value: string; suffix?: string }) {
   )
 }
 
-export function ListRow({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <li className={`cv-auto rounded-[1.25rem] bg-[var(--surface-2)] px-3 py-3 ${className}`}>{children}</li>
+/** Pulling a row left shows its one destructive or quick action (the same action also lives in the row's menu, so keyboards do not need the swipe). */
+export type RowSwipe = { label: string; onAction: () => void; danger?: boolean }
+const REACH = 96
+
+export function ListRow({ children, className = '', swipe }: { children: ReactNode; className?: string; swipe?: RowSwipe }) {
+  const face = useRef<HTMLDivElement>(null)
+  const start = useRef<{ x: number; from: number; moved: boolean } | null>(null)
+  const open = useRef(false)
+  useEffect(() => {
+    if (!swipe) return
+    // Any touch outside this row puts it back.
+    const away = (e: PointerEvent) => { if (open.current && !face.current?.parentElement?.contains(e.target as Node)) settle(0) }
+    document.addEventListener('pointerdown', away)
+    return () => document.removeEventListener('pointerdown', away)
+  })
+  const settle = (to: number) => {
+    open.current = to !== 0
+    gsap.to(face.current, { x: to, duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 0.28, ease: 'power3.out' })
+  }
+  if (!swipe) return <li className={`cv-auto rounded-[1.25rem] bg-[var(--surface-2)] px-3 py-3 ${className}`}>{children}</li>
+  return (
+    <li className={`cv-auto relative overflow-hidden rounded-[1.25rem] ${className}`}>
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-hidden="true"
+        onClick={() => { settle(0); swipe.onAction() }}
+        style={{ width: REACH }}
+        className={`absolute inset-y-0 right-0 text-base font-bold ${swipe.danger ? 'bg-[var(--danger)] text-black' : 'bg-accent text-accent-foreground'}`}
+      >{swipe.label}</button>
+      <div
+        ref={face}
+        style={{ touchAction: 'pan-y' }}
+        className="relative bg-[var(--surface-2)] px-3 py-3"
+        onPointerDown={(e) => { if (e.pointerType === 'mouse' && e.button !== 0) return; start.current = { x: e.clientX, from: Number(gsap.getProperty(face.current, 'x')), moved: false } }}
+        onPointerMove={(e) => {
+          const s = start.current
+          if (!s) return
+          const dx = e.clientX - s.x
+          if (!s.moved && Math.abs(dx) < 8) return
+          s.moved = true
+          gsap.set(face.current, { x: Math.max(-REACH - 24, Math.min(0, s.from + dx)) })
+        }}
+        onPointerUp={() => {
+          const s = start.current
+          start.current = null
+          if (!s?.moved) return
+          settle(Number(gsap.getProperty(face.current, 'x')) < -REACH / 2 ? -REACH : 0)
+        }}
+        onPointerCancel={() => { start.current = null; settle(open.current ? -REACH : 0) }}
+        // A drag is not a tap: keep it from following the row's link.
+        onClickCapture={(e) => { if (start.current?.moved || Math.abs(Number(gsap.getProperty(face.current, 'x'))) > 4) { e.preventDefault(); e.stopPropagation(); if (open.current) settle(0) } }}
+      >
+        {children}
+      </div>
+    </li>
+  )
 }
 
 /** A row in the notifications style. `who` is bold, `action` muted, `target` bold again. `aside` sits at the top right
@@ -160,7 +227,7 @@ export function ListItem({ avatar, who, action, target, date, ago, aside, unread
  * wraps, and ONE value on the right (the number the list is about, e.g. visit length or the sort metric).
  * Never a paragraph; details live on the item's own page.
  */
-export function CompactRow({ avatar, title, tag, meta, value, to, below, action, phone, onSelect, selected }: {
+export function CompactRow({ avatar, title, tag, meta, value, to, below, action, phone, onSelect, selected, swipe }: {
   avatar?: ReactNode; title: ReactNode; tag?: ReactNode; meta?: ReactNode; value?: ReactNode; to?: string; below?: ReactNode
   /** On a row that is a person: their number, for the call and WhatsApp icons at the row's right end. Pass null when there is none. */
   phone?: string | null
@@ -169,6 +236,8 @@ export function CompactRow({ avatar, title, tag, meta, value, to, below, action,
   /** The row can be picked (put a name in a preview). Pair it with `action` for any button, which sits outside the pick area. */
   onSelect?: () => void
   selected?: boolean
+  /** Pull the row left to reveal one action (Delete). */
+  swipe?: RowSwipe
 }) {
   const body = (
     <div className="flex min-h-11 items-center gap-3">
@@ -190,7 +259,7 @@ export function CompactRow({ avatar, title, tag, meta, value, to, below, action,
   )
   const pick = onSelect ? <button type="button" onClick={onSelect} aria-pressed={selected} className="block w-full rounded-md text-left">{body}</button> : null
   return (
-    <ListRow className={`${selected ? 'ring-2 ring-[var(--accent)]' : ''}`}>
+    <ListRow swipe={swipe} className={`${selected ? 'ring-2 ring-[var(--accent)]' : ''}`}>
       {action || phone !== undefined ? (
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">{pick ?? (to ? <Link to={to} className="row-link block rounded-md">{body}</Link> : body)}</div>
