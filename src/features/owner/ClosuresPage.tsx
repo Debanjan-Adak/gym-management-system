@@ -92,6 +92,7 @@ export default function ClosuresPage() {
                 key={d}
                 title={`${new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'UTC' })} ${shortDate(d)}`}
                 meta={r ?? undefined}
+                swipe={{ label: 'Reopen', onAction: () => unmark.mutate([d]) }}
                 value={<button type="button" onClick={() => { setSeveral(false); setChosen([d]); setReason(r ?? '') }} className="-my-2 min-h-11 rounded-full px-3 text-sm font-semibold underline underline-offset-4 hover:bg-foreground/10">Change</button>}
               />
             ))}

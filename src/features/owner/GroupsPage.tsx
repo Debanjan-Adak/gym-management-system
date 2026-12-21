@@ -79,6 +79,7 @@ export default function GroupsPage() {
                   key={g.id}
                   title={g.name}
                   meta={n === 1 ? '1 member' : `${n} members`}
+                  swipe={{ label: 'Delete', danger: true, onAction: () => setDropG({ id: g.id, name: g.name }) }}
                   value={
                     <RowMenu label={`Actions for ${g.name}`}>
                       {(close) => (
