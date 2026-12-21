@@ -15,7 +15,8 @@ export default function ProfilePage() {
   const email = data?.email ?? session?.user.email ?? null
 
   return (
-    <div className="max-w-xl">
+    <div className="max-w-xl lg:grid lg:max-w-6xl lg:grid-cols-2 lg:items-start lg:gap-x-8">
+     <div>
       {isPending ? (
         <SkeletonCard className="h-56 rounded-[var(--radius-lg)]" />
       ) : isError ? (
@@ -32,7 +33,9 @@ export default function ProfilePage() {
         <FactRow label="Your visits" to="/member/attendance">{''}</FactRow>
       </ProfileGroup>
 
-      <section aria-label="Goals" className="mt-6">
+     </div>
+     <div>
+      <section aria-label="Goals" className="mt-6 lg:mt-0">
         <h2 className="mb-2 text-lg font-extrabold">Health and goals</h2>
         {session && <HealthProfile memberId={session.user.id} self canEditTests={false} />}
       </section>
@@ -64,6 +67,7 @@ export default function ProfilePage() {
           Log out
         </button>
       </section>
+     </div>
     </div>
   )
 }

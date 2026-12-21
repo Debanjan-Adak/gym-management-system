@@ -10,10 +10,12 @@ export function MarkrWord({ className = '' }: { className?: string }) {
 
 /** The markr. wordmark at the top right of every signed-in screen. `className` sets the width so it lines up
  *  with the page column of each layout. */
-export function MarkrBrand({ className = '' }: { className?: string }) {
+export function MarkrBrand({ className = '', gymLogo, gymName }: { className?: string; gymLogo?: string | null; gymName?: string }) {
   return (
-    <div className={`mx-auto flex justify-end px-4 pt-3 lg:px-12 lg:pt-4 ${className}`}>
+    <div className={`mx-auto flex items-center justify-end gap-4 px-4 pt-3 lg:px-12 lg:pt-4 ${className}`}>
       <MarkrWord className="text-2xl" />
+      {/* The gym's own logo, top right on a PC; nothing when none is uploaded (the markr. mark is not the gym's logo). */}
+      {gymLogo && <img src={gymLogo} alt={gymName ?? ''} className="hidden size-12 object-contain lg:block" />}
     </div>
   )
 }

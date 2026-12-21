@@ -1,4 +1,3 @@
-import { APP_ICON } from '@/features/public/api'
 import { drawMarkr } from '@/lib/brand'
 import { formatDate } from '@/lib/format'
 import { CARD_H, CARD_W, fit, loadCardFonts, readTokens, text } from './drawCard'
@@ -35,7 +34,7 @@ export type WelcomeImages = { gym: HTMLImageElement | null; own: boolean }
 /** Fonts and both logos, before the first draw. */
 export async function loadWelcomeAssets(gymLogo?: string | null): Promise<WelcomeImages> {
   const [, logo] = await Promise.all([loadCardFonts(), gymLogo ? loadImage(gymLogo) : null])
-  return logo ? { gym: logo, own: true } : { gym: await loadImage(APP_ICON), own: false }
+  return { gym: logo, own: true }
 }
 
 /** The gym's logo as a single-colour silhouette. A transparent logo (white, black or coloured) becomes ink on the card, so it is always

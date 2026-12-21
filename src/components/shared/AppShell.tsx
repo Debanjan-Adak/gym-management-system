@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { Bell } from '@phosphor-icons/react'
 import { Outlet } from 'react-router'
 import { useAuth } from '@/features/auth/AuthProvider'
-import { APP_ICON, gymLogoUrl, useGymProfile } from '@/features/public/api'
+import { gymLogoUrl, useGymProfile } from '@/features/public/api'
 import { useNotifications } from '@/features/member/api'
 import { BackButton } from './BackButton'
 import { BottomTabs, type Tab } from './BottomTabs'
@@ -38,18 +38,19 @@ export function AppShell({ label, notificationsTo, tabs, rail, more, sections, n
   const { signOut } = useAuth()
   const { data: gym } = useGymProfile()
   const unread = useNotifications().data?.filter((n) => !n.read_at).length ?? 0
+  const logo = gymLogoUrl(gym)
   const width = narrow ? 'max-w-md' : 'max-w-3xl'
   return (
     <GestureShell>
       <SideNav
         brand={gym?.gym_name ?? 'Gym'}
-        logoUrl={gymLogoUrl(gym) ?? APP_ICON}
+        logoUrl={logo}
         items={[...rail, { to: notificationsTo, label: 'Notifications', Icon: Bell, badge: unread > 0 }]}
         more={more}
         onSignOut={signOut}
       />
       <div className="lg:pl-[var(--rail-room)]">
-        <MarkrBrand className={`${width} lg:max-w-none`} />
+        <MarkrBrand className={`${width} lg:max-w-none`} gymLogo={logo} gymName={gym?.gym_name} />
         <div style={pageStyle} className={`${pageClassName} relative mx-auto min-h-dvh ${width} px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 ${bell ? BELL : ''} lg:max-w-none lg:px-8 lg:pb-16 lg:pt-12`}>
           <BackButton tabs={tabs} />
           {sections && <SectionTabs sections={sections} />}

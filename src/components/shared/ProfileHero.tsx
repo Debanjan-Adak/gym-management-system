@@ -18,24 +18,24 @@ export function ProfileHero({ photo, name, tag, plan, days, word, menu, children
   children?: ReactNode
 }) {
   return (
-    <section aria-label="Profile" className="tile flex flex-col rounded-[var(--radius-lg)] bg-[var(--ref-lilac)] p-4 text-[var(--occ-fg)] lg:p-6">
+    <section aria-label="Profile" className="tile flex flex-col gap-6 rounded-[var(--radius-lg)] bg-[var(--ref-lilac)] p-4 text-[var(--occ-fg)] lg:p-6">
       <div className="flex items-start gap-4">
         {photo}
         <div className="min-w-0 flex-1">
           <h1 className="break-words font-heading text-2xl font-black leading-tight">{name}</h1>
           {tag && <div className="mt-2">{tag}</div>}
+          {plan && <p className="mt-2 text-base font-extrabold">{plan}</p>}
         </div>
         {menu && <div className="-mr-2 -mt-2 [&_button:hover]:bg-black/10 [&_button:hover]:text-[var(--occ-fg)] [&_button]:text-[var(--occ-fg)]">{menu}</div>}
       </div>
-      {plan && <p className="mt-6 text-base font-extrabold">{plan}</p>}
-      {days != null && days > 0 ? (
-        <Figure dotUnit value={String(days)} unit={days === 1 ? 'day left' : 'days left'} />
-      ) : word ? (
-        <div className="mt-auto flex items-end pt-4">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        {days != null && days > 0 ? (
+          <Figure dotUnit value={String(days)} unit={days === 1 ? 'day left' : 'days left'} />
+        ) : word ? (
           <p className="text-4xl font-black leading-none">{word}</p>
-        </div>
-      ) : null}
-      {children && <div className="mt-6">{children}</div>}
+        ) : null}
+        {children}
+      </div>
     </section>
   )
 }
