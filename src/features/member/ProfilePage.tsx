@@ -3,7 +3,7 @@ import { dangerBtn } from '@/components/shared/Field'
 import { btn } from '@/components/shared/styles'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useAuth } from '@/features/auth/AuthProvider'
-import { AccountSettings, PrivacyLink } from '@/features/auth/AccountSettings'
+import { AccountSettings } from '@/features/auth/AccountSettings'
 import { HealthProfile } from '@/features/health/HealthProfile'
 import { ShareToggle } from '@/features/progress/ShareToggle'
 import { useMyProfile } from './api'
@@ -49,8 +49,6 @@ export default function ProfilePage() {
               </summary>
               <div className="px-4 pb-4"><AccountSettings privacy={false} /></div>
             </details>
-            {/* Out of the folded box, so members find it without hunting. */}
-            <PrivacyLink />
             <button onClick={signOut} className={dangerBtn}>
               <SignOut size={20} aria-hidden="true" />
               Log out
