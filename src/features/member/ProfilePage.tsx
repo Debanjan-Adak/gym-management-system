@@ -25,28 +25,23 @@ export default function ProfilePage() {
         <MyDetailsForm name={data?.full_name ?? null} email={email} phone={data?.phone ?? null} />
       )}
 
-      <ProfileGroup title="Plan and payments">
-        <FactRow label="Membership and payments" to="/member/membership">{''}</FactRow>
-      </ProfileGroup>
-
-      <ProfileGroup title="Attendance">
+      <ProfileGroup title="Membership">
+        <FactRow label="Plan and payments" to="/member/membership">{''}</FactRow>
         <FactRow label="Your visits" to="/member/attendance">{''}</FactRow>
       </ProfileGroup>
 
-     </div>
-     <div>
-      <section aria-label="Goals" className="mt-6 lg:mt-0">
+      <section aria-label="Goals" className="mt-4 lg:mt-0">
         <h2 className="mb-2 text-lg font-extrabold">Health and goals</h2>
         {session && <HealthProfile memberId={session.user.id} self canEditTests={false} />}
       </section>
 
-      <section aria-label="Sharing" className="mt-6">
+      <section aria-label="Sharing" className="mt-4">
         <h2 className="mb-2 text-lg font-extrabold">Sharing</h2>
         <ShareToggle />
       </section>
 
       {/* The password form is long and rarely used: closed until asked for. */}
-      <section aria-label="Account" className="mt-6">
+      <section aria-label="Account" className="mt-4">
         <h2 className="mb-2 text-lg font-extrabold">Account</h2>
         <details className="group rounded-[var(--radius-lg)] border bg-card">
           <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-[var(--radius-lg)] px-4 font-semibold [&::-webkit-details-marker]:hidden">
