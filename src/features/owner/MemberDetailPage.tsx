@@ -8,6 +8,7 @@ import { MembershipPanel } from '../staff/MembershipPanel'
 import { PaymentsPanel } from '../staff/PaymentsPanel'
 import { InvoicesPanel } from '../staff/InvoicesPanel'
 import { TrainerPanel } from '../staff/TrainerPanel'
+import { TempPassword } from '../staff/TempPassword'
 import { MemberHeader } from '../staff/MemberDetailsPanel'
 import { HealthProfile } from '../health/HealthProfile'
 import { useMemberDirectory } from '../staff/members-api'
@@ -77,6 +78,7 @@ export default function MemberDetailPage({ desk = false }: { desk?: boolean }) {
             <div className="flex flex-col gap-4">
               {id && <MembershipPanel memberId={id} owner={!desk} />}
               {id && <TrainerPanel memberId={id} />}
+              {id && <TempPassword userId={id} name={person?.full_name} />}
             </div>
             <div>{id && <PaymentsPanel memberId={id} canVerify={!desk} />}</div>
           </div>
