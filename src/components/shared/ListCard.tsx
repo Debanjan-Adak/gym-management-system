@@ -160,13 +160,13 @@ export function ListRow({ children, className = '', swipe }: { children: ReactNo
         tabIndex={-1}
         aria-hidden="true"
         onClick={() => { settle(0); swipe.onAction() }}
-        style={{ width: REACH, visibility: 'hidden' }}
-        className={`absolute inset-y-0 ${dir === 1 ? 'left-0' : 'right-0'} text-base font-bold ${swipe.danger ? 'bg-[var(--danger)] text-black' : 'bg-accent text-accent-foreground'}`}
+        style={{ width: swipe.instant ? '100%' : REACH, visibility: 'hidden', pointerEvents: swipe.instant ? 'none' : undefined }}
+        className={`absolute inset-y-0 ${dir === 1 ? 'left-0' : 'right-0'} ${swipe.instant ? 'pl-6 text-left' : ''} text-base font-bold ${swipe.danger ? 'bg-[var(--danger)] text-black' : 'bg-accent text-accent-foreground'}`}
       >{swipe.label}</button>
       <div
         ref={face}
         style={{ touchAction: 'pan-y' }}
-        className="relative bg-[var(--surface-2)] px-3 py-3"
+        className="relative rounded-[1.25rem] bg-[var(--surface-2)] px-3 py-3"
         onPointerDown={(e) => { if (e.pointerType === 'mouse' && e.button !== 0) return; start.current = { x: e.clientX, from: Number(gsap.getProperty(face.current, 'x')), moved: false } }}
         onPointerMove={(e) => {
           const s = start.current
@@ -176,7 +176,8 @@ export function ListRow({ children, className = '', swipe }: { children: ReactNo
           s.moved = true
           if (action.current) action.current.style.visibility = 'visible'
           const x = s.from + dx
-          gsap.set(face.current, { x: dir === 1 ? Math.min(REACH * 2, Math.max(0, x)) : Math.max(-REACH - 24, Math.min(0, x)) })
+          const far = swipe.instant ? (face.current?.offsetWidth ?? 320) : REACH * 2
+          gsap.set(face.current, { x: dir === 1 ? Math.min(far, Math.max(0, x)) : Math.max(-far, Math.min(0, x)) })
         }}
         onPointerUp={() => {
           const s = start.current
@@ -185,7 +186,12 @@ export function ListRow({ children, className = '', swipe }: { children: ReactNo
           dragEnd.current = performance.now()
           const x = Number(gsap.getProperty(face.current, 'x')) * dir // distance pulled, positive
           // A long pull on a quick, non-destructive action runs it at once; otherwise the row rests open or closed.
-          if (x > REACH * 1.5 && (!swipe.danger || swipe.instant)) { settle(0); swipe.onAction(); return }
+          // An instant action (delete) runs only on a full swipe: past 60% of the row. Anything shorter springs back and changes nothing.
+          if (swipe.instant) {
+            if (x > (face.current?.offsetWidth ?? 320) * 0.6) { settle(0); swipe.onAction() } else settle(0)
+            return
+          }
+          if (x > REACH * 1.5 && !swipe.danger) { settle(0); swipe.onAction(); return }
           settle(x > REACH / 2 ? dir * REACH : 0)
         }}
         onPointerCancel={() => { start.current = null; settle(open.current ? dir * REACH : 0) }}

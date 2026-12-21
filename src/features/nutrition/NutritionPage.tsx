@@ -1,4 +1,4 @@
-import { Barbell, Coffee, Cookie, Drop, Fire, ForkKnife, Grains, MoonStars, Target as TargetIcon, Trash } from '@phosphor-icons/react'
+import { Barbell, Coffee, Cookie, Drop, Fire, ForkKnife, Grains, MoonStars, Target as TargetIcon } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
@@ -103,37 +103,6 @@ function MacroSplit({ total }: { total: { protein_g: number; carbs_g: number; fa
   )
 }
 
-/** One bar per nutrient: what was eaten against the target. */
-function Progress({ total, target }: { total: ReturnType<typeof add>; target: Target | null }) {
-  const rows = [
-    { label: 'Calories', v: total.kcal, t: target?.kcal, unit: 'kcal', Icon: Fire },
-    { label: 'Protein', v: total.protein_g, t: target?.protein_g, unit: 'g', Icon: Barbell },
-    { label: 'Carbs', v: total.carbs_g, t: target?.carbs_g, unit: 'g', Icon: Grains },
-    { label: 'Fat', v: total.fat_g, t: target?.fat_g, unit: 'g', Icon: Drop },
-  ]
-  return (
-    <section aria-label="Against your target" className={`rounded-[var(--radius-lg)] p-4 ${TONE.refYellow}`}>
-      <ul className="flex flex-col gap-4">
-        {rows.map((r) => {
-          const pct = r.t ? Math.min(100, (r.v / r.t) * 100) : 0
-          return (
-            <li key={r.label}>
-              <div className="mb-2 flex items-baseline justify-between text-sm">
-                <span className="inline-flex items-center gap-2 font-semibold"><r.Icon size={18} aria-hidden="true" />{r.label}</span>
-                <span className="tabular-nums">{kc(r.v)}{r.t ? ` of ${kc(r.t)}` : ''} {r.unit}</span>
-              </div>
-              <div role="progressbar" aria-label={r.label} aria-valuenow={Math.round(r.v)} aria-valuemin={0} aria-valuemax={r.t ?? undefined} className="h-2.5 overflow-hidden rounded-full bg-black/15">
-                <div className={`h-full rounded-full ${r.t && r.v > r.t * 1.1 ? 'bg-[var(--status-bad)]' : 'bg-[var(--tile-lime-fg)]'}`} style={{ width: `${pct}%` }} />
-              </div>
-            </li>
-          )
-        })}
-      </ul>
-    </section>
-  )
-}
-
-/** Week and month: averages, a bar for every day against the target, and the days listed. */
 function Summary({ range, view, target, onOpenDay }: { range: { from: string; to: string }; view: View; target: Target | null; onOpenDay: (d: string) => void }) {
   const log = useRangeLog(range.from, range.to)
   const days = useMemo(() => {
@@ -189,41 +158,97 @@ function Summary({ range, view, target, onOpenDay }: { range: { from: string; to
 }
 
 /** The day: what was eaten against the target, then each meal. Adding food opens in a window. */
-function DayView({ day, target }: { day: string; target: Target | null }) {
+const MEAL_TONE: Record<Meal, string> = { BREAKFAST: TONE.refBlue, LUNCH: TONE.refLilac, DINNER: TONE.refYellow, SNACK: TONE.refPink }
+const DOW = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
+
+/** The seven days (Sunday first) around the chosen day, as circles: the chosen one filled, days after today out of reach. */
+function WeekStrip({ day, today, onPick }: { day: string; today: string; onPick: (d: string) => void }) {
+  const dow = new Date(`${day}T00:00:00Z`).getUTCDay()
+  const days = Array.from({ length: 7 }, (_, i) => shift(day, i - dow))
+  return (
+    <div role="group" aria-label="Pick a day" className="grid grid-cols-7 gap-1">
+      {days.map((d, i) => {
+        const on = d === day
+        const future = d > today
+        return (
+          <button
+            key={d}
+            type="button"
+            disabled={future}
+            aria-pressed={on}
+            aria-label={new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })}
+            onClick={() => onPick(d)}
+            className="flex min-h-14 flex-col items-center justify-center gap-1 disabled:opacity-40"
+          >
+            <span className="text-sm text-muted-foreground">{DOW[i]}</span>
+            <span className={`grid size-10 place-items-center rounded-full border text-base font-semibold tabular-nums ${on ? 'border-transparent bg-foreground text-background' : ''}`}>{Number(d.slice(8))}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** The day, laid out like a food diary: calories left as the big number, one bar split by protein, carbs and fat, then a tile per meal.
+ *  Tap a meal to list what is in it (swipe a food right to remove it). */
+function DayView({ day, today, target, onPick }: { day: string; today: string; target: Target | null; onPick: (d: string) => void }) {
   const log = useDayLog(day)
   const { remove } = useLogActions(day)
   const rows = log.data ?? []
   const total = rows.reduce((t, r) => (r.foods ? add(t, nutrientsOf(r.foods, Number(r.grams))) : t), ZERO)
+  const [meal, setMeal] = useState<Meal>('BREAKFAST')
+  const goal = target?.kcal ?? 0
+  const left = goal - total.kcal
+  const parts = [
+    { name: 'Protein', kcal: total.protein_g * 4, fill: 'var(--ref-lilac)' },
+    { name: 'Carbs', kcal: total.carbs_g * 4, fill: 'var(--ref-yellow)' },
+    { name: 'Fat', kcal: total.fat_g * 9, fill: 'var(--ref-pink)' },
+  ]
+  const base = Math.max(goal, parts.reduce((s, p) => s + p.kcal, 0), 1)
+  const items = rows.filter((r) => r.meal === meal)
   return (
     <>
-      <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
-        <Progress total={total} target={target} />
-        <MacroSplit total={total} />
-      </div>
-      <div className="mt-4 grid gap-4 lg:grid-cols-2 lg:items-start [&>*]:min-w-0">
+      <WeekStrip day={day} today={today} onPick={onPick} />
+
+      <section aria-label="Calories" className="mt-4">
+        <p className="text-base text-muted-foreground">{target ? (left >= 0 ? 'Calories left' : 'Calories over') : 'Calories eaten'}</p>
+        <p className="amount text-5xl font-black leading-tight tabular-nums">{kc(target ? Math.abs(left) : total.kcal)} <span className="text-base font-semibold text-muted-foreground">kcal</span></p>
+        <div role="img" aria-label={`Protein ${g(total.protein_g)}, carbs ${g(total.carbs_g)}, fat ${g(total.fat_g)}`} className="mt-3 flex h-4 overflow-hidden rounded-full bg-secondary">
+          {parts.map((p) => <span key={p.name} style={{ width: `${(p.kcal / base) * 100}%`, background: p.fill }} />)}
+        </div>
+        <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          {parts.map((p) => <li key={p.name} className="flex items-center gap-2"><span aria-hidden="true" className="size-3 rounded-full" style={{ background: p.fill }} />{p.name} {g(p.name === 'Protein' ? total.protein_g : p.name === 'Carbs' ? total.carbs_g : total.fat_g)}</li>)}
+        </ul>
+      </section>
+
+      <div className="mt-4 grid grid-cols-2 gap-3">
         {MEALS.map((m) => {
-          const items = rows.filter((r) => r.meal === m.id)
-          const kcal = items.reduce((t, r) => t + (r.foods ? nutrientsOf(r.foods, Number(r.grams)).kcal : 0), 0)
+          const mine = rows.filter((r) => r.meal === m.id).reduce((s, r) => (r.foods ? add(s, nutrientsOf(r.foods, Number(r.grams))) : s), ZERO)
+          const I = MEAL_ICON[m.id]
           return (
-            <ListCard key={m.id} title={<span className="inline-flex items-center gap-2">{(() => { const I = MEAL_ICON[m.id]; return <I size={20} aria-hidden="true" /> })()}{m.label}{items.length ? ` · ${Math.round(kcal)} kcal` : ''}</span>} empty={items.length === 0 ? 'Nothing logged' : undefined} pageSize={0}>
-              {items.map((r) => (
-                <CompactRow
-                  key={r.id}
-                  title={r.foods?.name ?? 'Food'}
-                  meta={`${Number(r.grams)} g`}
-                  value={
-                    <span className="flex items-center gap-1">
-                      <span className="text-sm font-semibold tabular-nums">{r.foods ? Math.round(nutrientsOf(r.foods, Number(r.grams)).kcal) : 0} kcal</span>
-                      <button type="button" aria-label={`Remove ${r.foods?.name ?? 'food'}`} disabled={remove.isPending} onClick={() => remove.mutate(r.id)} className={btn('quiet', 'icon', '-my-2')}>
-                        <Trash size={18} aria-hidden="true" />
-                      </button>
-                    </span>
-                  }
-                />
-              ))}
-            </ListCard>
+            <button key={m.id} type="button" aria-pressed={meal === m.id} onClick={() => setMeal(m.id)} className={`tile flex min-h-32 flex-col justify-between rounded-[var(--radius-lg)] p-4 text-left ${MEAL_TONE[m.id]} ${meal === m.id ? 'ring-2 ring-foreground' : ''}`}>
+              <span className="flex items-center gap-2 text-base font-bold"><I size={20} aria-hidden="true" />{m.label}</span>
+              <span>
+                <span className="amount block text-3xl font-black leading-none tabular-nums">{kc(mine.kcal)}<span className="ml-1 text-base font-semibold">kcal</span></span>
+                <span className="mt-1 block text-sm">Carbs {g(mine.carbs_g)}</span>
+              </span>
+            </button>
           )
         })}
+      </div>
+
+      <div className="mt-4">
+        <ListCard title={MEALS.find((m) => m.id === meal)!.label} empty={items.length === 0 ? 'Nothing logged yet. Tap + to add food.' : undefined}>
+          {items.map((r) => (
+            <CompactRow
+              key={r.id}
+              title={r.foods?.name ?? 'Food'}
+              meta={`${Number(r.grams)} g`}
+              swipe={{ label: 'Remove', side: 'right', danger: true, instant: true, onAction: () => remove.mutate(r.id) }}
+              value={<span className="text-sm font-semibold tabular-nums">{r.foods ? Math.round(nutrientsOf(r.foods, Number(r.grams)).kcal) : 0} kcal</span>}
+            />
+          ))}
+        </ListCard>
       </div>
     </>
   )
@@ -250,7 +275,7 @@ export default function NutritionPage() {
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <FilterTabs label="Period" value={view} onChange={setView} tabs={[{ id: 'day', label: 'Day' }, { id: 'week', label: 'Week' }, { id: 'month', label: 'Month' }]} />
-        <DateNav
+        {view !== 'day' && <DateNav
           unit={view}
           label={rangeLabel(view, range)}
           onPrev={() => step(-1)}
@@ -258,12 +283,12 @@ export default function NutritionPage() {
           canPrev={range.from > limit}
           canNext={range.to < today}
           pick={{ value: day, max: today, min: limit, onPick: (d) => d && setDay(d) }}
-        />
+        />}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <div className="min-w-0">
-          {view === 'day' ? <DayView day={day} target={target} /> : <Summary range={range} view={view} target={target} onOpenDay={(d) => { setDay(d); setView('day') }} />}
+          {view === 'day' ? <DayView day={day} today={today} target={target} onPick={setDay} /> : <Summary range={range} view={view} target={target} onOpenDay={(d) => { setDay(d); setView('day') }} />}
         </div>
         <div className="lg:sticky lg:top-6"><TargetCard target={target} missing={t.data?.missing ?? []} loading={t.isPending} /></div>
       </div>

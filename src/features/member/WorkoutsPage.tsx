@@ -102,7 +102,7 @@ function WorkoutRow({ w }: { w: Workout }) {
   const response = w.workout_confirmations[0]?.response
   const n = w.workout_exercises.length
   return (
-    <ListRow className="!py-3" swipe={response ? undefined : { label: 'Done', side: 'right', onAction: () => respond.mutate({ id: w.id, response: 'CONFIRMED', comment: '' }) }}>
+    <ListRow className="!py-3" swipe={response ? undefined : { label: 'Done', side: 'right', instant: true, onAction: () => respond.mutate({ id: w.id, response: 'CONFIRMED', comment: '' }) }}>
       <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="block w-full rounded-md text-left">
         <div className="flex min-h-11 items-center gap-3">
           <Avatar><Barbell size={22} /></Avatar>
