@@ -48,7 +48,7 @@ function useRespond() {
   })
 }
 
-function Respond({ id, onFill = false, onConfirm }: { id: string; onFill?: boolean; /** Replaces the plain save for "I did this" (the deck throws its card). */ onConfirm?: () => void }) {
+function Respond({ id, onFill = false }: { id: string; onFill?: boolean }) {
   // On a coloured tile the quiet button is white with dark text, so it reads on any fill.
   const quiet = btn('secondary', 'sm', onFill ? '!border-transparent !bg-white !text-black hover:!bg-white/90' : '')
   const respond = useRespond()
@@ -58,7 +58,7 @@ function Respond({ id, onFill = false, onConfirm }: { id: string; onFill?: boole
     <div className="flex flex-col gap-2">
       {!disputing ? (
         <div className={buttonRow}>
-          <button type="button" disabled={respond.isPending} onClick={() => (onConfirm ? onConfirm() : respond.mutate({ id, response: 'CONFIRMED', comment: '' }))} className={btn('primary', 'sm')}>
+          <button type="button" disabled={respond.isPending} onClick={() => respond.mutate({ id, response: 'CONFIRMED', comment: '' })} className={btn('primary', 'sm')}>
             {respond.isPending ? <><Spinner />Saving…</> : 'I did this'}
           </button>
           <button type="button" onClick={() => setDisputing(true)} className={quiet}>Not right</button>
@@ -173,20 +173,13 @@ function WeekCard({ days, today, monday, time, done, sent }: { days: Set<string>
 
 const DECK_TILT = 12 // degrees at a full-width pull
 
-/** The workouts waiting for you as a deck of cards, Tinder style: drag the top card and it tilts with your finger.
- *  Throw it right and the workout is marked done; throw it left to skip it to the back of the pile. The next card
- *  waits underneath. The buttons and arrows do the same without a swipe. */
-function NextUp({ list: all }: { list: Workout[] }) {
+/** The workouts waiting for you as a deck of cards, Tinder style, for looking through only: drag the top card and it
+ *  tilts with your finger. Throw it left for the next workout, right for the one before; the next card waits underneath.
+ *  The arrows do the same. Marking a workout done or not right happens in the list below. */
+function NextUp({ list }: { list: Workout[] }) {
   const [i, setI] = useState(0)
-  // Workouts thrown right: hidden at once, before the list reloads; back again if the save fails.
-  const [gone, setGone] = useState<string[]>([])
-  const [failed, setFailed] = useState(false)
-  const respond = useRespond()
-  const list = all.filter((x) => !gone.includes(x.id))
   const card = useRef<HTMLElement>(null)
   const under = useRef<HTMLDivElement>(null)
-  const doneStamp = useRef<HTMLSpanElement>(null)
-  const skipStamp = useRef<HTMLSpanElement>(null)
   const start = useRef<{ x: number; t: number; moved: boolean } | null>(null)
   const dragEnd = useRef(0)
   const at = list.length ? Math.min(i, list.length - 1) : 0
@@ -194,12 +187,10 @@ function NextUp({ list: all }: { list: Workout[] }) {
   const next = list.length > 1 ? list[(at + 1) % list.length] : undefined
   const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const width = () => card.current?.offsetWidth ?? 320
-  /** Put the top card at x: it tilts, the stamp on the side it moves to fades in, and the card underneath rises. */
+  /** Put the top card at x: it tilts, and the card underneath rises. */
   const place = (x: number) => {
     const p = Math.min(1, Math.abs(x) / (width() * 0.35))
     gsap.set(card.current, { x, rotation: (x / width()) * DECK_TILT })
-    gsap.set(doneStamp.current, { opacity: x > 0 ? p : 0 })
-    gsap.set(skipStamp.current, { opacity: x < 0 ? p : 0 })
     gsap.set(under.current, { scale: 0.95 + 0.05 * p, y: 12 - 12 * p })
   }
   const home = () => gsap.to(card.current, { x: 0, rotation: 0, duration: calm() ? 0 : 0.5, ease: 'back.out(1.2)', onUpdate: () => place(Number(gsap.getProperty(card.current, 'x'))), onComplete: () => place(0) })
@@ -208,16 +199,10 @@ function NextUp({ list: all }: { list: Workout[] }) {
     place(0)
     if (!calm()) gsap.fromTo(card.current, { scale: 0.95, y: 12 }, { scale: 1, y: 0, duration: 0.25, ease: 'power3.out' })
   }
-  const skip = (step: 1 | -1 = 1) => setI((at + step + list.length) % list.length)
-  const done = (id: string) => {
-    setFailed(false)
-    setGone((g) => [...g, id])
-    respond.mutate({ id, response: 'CONFIRMED', comment: '' }, { onError: () => { setGone((g) => g.filter((x) => x !== id)); setFailed(true) } })
-  }
-  /** Throw the top card off to one side, then run what that side means. */
+  /** Throw the top card off to one side; the next card (left) or the one before (right) comes up from the pile. */
   const throwCard = (side: 1 | -1) => {
-    if (!w) return
-    const run = () => { if (side === 1) done(w.id); else skip(1); requestAnimationFrame(arrive) }
+    if (list.length < 2) { home(); return }
+    const run = () => { setI((at - side + list.length) % list.length); requestAnimationFrame(arrive) }
     if (calm()) { run(); return }
     gsap.to(card.current, { x: side * width() * 1.5, rotation: side * DECK_TILT * 2, duration: 0.3, ease: 'power2.out', onComplete: run })
   }
@@ -232,7 +217,6 @@ function NextUp({ list: all }: { list: Workout[] }) {
   }
   if (!w) return null
   const exercises = [...w.workout_exercises].sort((a, b) => a.exercise_order - b.exercise_order)
-  const stamp = 'pointer-events-none absolute top-6 z-10 rounded-xl border-4 px-3 py-1 text-2xl font-black uppercase tracking-[0.08em]'
   return (
     <div className="relative isolate">
       {/* The next card in the pile, peeking out under the top one. */}
@@ -267,8 +251,6 @@ function NextUp({ list: all }: { list: Workout[] }) {
       onClickCapture={(e) => { if (start.current?.moved || performance.now() - dragEnd.current < 120) { e.preventDefault(); e.stopPropagation() } }}
       className={`tile relative flex flex-col gap-3 rounded-[var(--radius-lg)] p-4 ${TONE.refLilac}`}
     >
-      <span ref={doneStamp} aria-hidden="true" style={{ opacity: 0, transform: 'rotate(-12deg)' }} className={`${stamp} left-4 border-[var(--occ-fg)] text-[var(--occ-fg)]`}>Done</span>
-      <span ref={skipStamp} aria-hidden="true" style={{ opacity: 0, transform: 'rotate(12deg)' }} className={`${stamp} right-4 border-[var(--occ-fg)] text-[var(--occ-fg)]`}>Skip</span>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-base font-semibold">To do · {shortDate(w.session_date)}</p>
@@ -276,9 +258,9 @@ function NextUp({ list: all }: { list: Workout[] }) {
         </div>
         {list.length > 1 && (
           <div className="flex shrink-0 items-center gap-1">
-            <button type="button" aria-label="Previous workout" onClick={() => { skip(-1); requestAnimationFrame(arrive) }} className="grid size-11 place-items-center rounded-full bg-black/10"><CaretLeft size={20} weight="bold" aria-hidden="true" /></button>
+            <button type="button" aria-label="Previous workout" onClick={() => throwCard(1)} className="grid size-11 place-items-center rounded-full bg-black/10"><CaretLeft size={20} weight="bold" aria-hidden="true" /></button>
             <span className="min-w-12 text-center text-base font-bold tabular-nums" aria-live="polite">{at + 1} of {list.length}</span>
-            <button type="button" aria-label="Skip to next workout" onClick={() => throwCard(-1)} className="grid size-11 place-items-center rounded-full bg-black/10"><CaretRight size={20} weight="bold" aria-hidden="true" /></button>
+            <button type="button" aria-label="Next workout" onClick={() => throwCard(-1)} className="grid size-11 place-items-center rounded-full bg-black/10"><CaretRight size={20} weight="bold" aria-hidden="true" /></button>
           </div>
         )}
       </div>
@@ -292,8 +274,6 @@ function NextUp({ list: all }: { list: Workout[] }) {
         {exercises.length > 3 && <li className="px-2 text-base font-semibold">+{exercises.length - 3} more in the list below</li>}
       </ul>
       {w.trainer_notes && <p className="text-base">{w.trainer_notes}</p>}
-      <Respond key={w.id} id={w.id} onFill onConfirm={() => throwCard(1)} />
-      {failed && <p role="alert" className="text-base font-semibold">Couldn&apos;t save that one. It&apos;s back in the pile.</p>}
     </section>
     </div>
   )
