@@ -21,8 +21,8 @@ const size = {
 const look = {
   /** The one main action. The only place --accent fills a shape. */
   primary: 'bg-accent text-accent-foreground hover:brightness-110',
-  /** Next to a primary: outline, no fill. */
-  secondary: 'border border-[var(--border-strong)] bg-transparent text-foreground hover:bg-foreground/10',
+  /** Next to a primary: an orange ring on a faint orange wash, so every button is recognisably the same colour. */
+  secondary: 'bg-secondary text-foreground hover:bg-[color-mix(in_oklab,var(--text)_12%,var(--surface-2))]',
   /** Text only. */
   quiet: 'bg-transparent text-muted-foreground hover:bg-foreground/10 hover:text-foreground',
   /** Leaving or deleting: a true red outline on a soft red fill, never the accent. */
@@ -60,8 +60,8 @@ export const countBadge = 'inline-flex h-6 min-w-6 shrink-0 items-center justify
 /** Pill track. Selected = solid accent (the bright orange of the Add member button), the rest transparent and muted. */
 export const segTrack = 'flex max-w-full flex-wrap rounded-full bg-secondary p-1'
 export const segItem = (on: boolean) =>
-  `flex h-11 min-w-0 flex-auto items-center justify-center gap-2 rounded-full px-4 text-sm font-bold transition-colors duration-300 ${on ? 'text-accent-foreground' : 'text-muted-foreground hover:text-foreground'}`
+  `flex h-11 min-w-0 flex-auto items-center justify-center gap-2 rounded-full px-4 text-sm font-bold transition-colors duration-[var(--dur-move)] ${on ? 'text-accent-foreground' : 'text-muted-foreground hover:text-foreground'}`
 export const segPill = 'rounded-full bg-accent'
 /** Text tabs: 2px underline. Selected = bold text with the accent underline. */
 export const underlineTab = (on: boolean) =>
-  `flex h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 text-sm transition-colors ${on ? 'border-accent font-bold text-foreground' : 'border-transparent font-medium text-muted-foreground hover:text-foreground'}`
+  `flex h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 text-base transition-colors ${on ? 'border-accent font-bold text-foreground' : 'border-transparent font-medium text-muted-foreground hover:text-foreground'}`

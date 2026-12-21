@@ -2,6 +2,7 @@ import { SearchBar, SearchField } from '@/components/shared/SearchField'
 import { ArrowsClockwise, Barbell, Footprints, IdentificationCard, Plus, UserMinus, Wallet, type Icon } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 import { useState } from 'react'
+import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
 import { Dropdown } from '@/components/shared/Dropdown'
 import { Amount, CompactRow, ListCard, ListRow, Avatar, StatStrip } from '@/components/shared/ListCard'
 import { AddAction } from '@/components/shared/ListToolbar'
@@ -12,8 +13,7 @@ import { QueryList } from '@/components/shared/QueryState'
 import { formatINR } from '@/lib/format'
 import { useDirectory, useMembers, useTrainerStats } from './api'
 import { useAssignClient, useEndClient, useSetClientFee, useSetTrainerMargin, useTrainerClients } from './people-api'
-import { Select } from '@/components/shared/Select'
-import { buttonRow } from '@/components/shared/Field'
+import { buttonRow, Field, SelectField } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
 import { btn as btnCls } from '@/components/shared/styles'
 
@@ -24,7 +24,6 @@ const PERIODS = [
   { value: '90', label: 'Last 90 days' },
   { value: '365', label: 'Last year' },
 ] as const
-const input = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base'
 
 function MarginForm({ trainer }: { trainer: Trainer }) {
   const save = useSetTrainerMargin()
@@ -40,8 +39,7 @@ function MarginForm({ trainer }: { trainer: Trainer }) {
       }}
     >
       <div className="flex-1">
-        <label htmlFor={`m-${trainer.trainer_user_id}`} className="mb-1 block text-sm text-muted-foreground">Your cut of personal-training fees (%)</label>
-        <input id={`m-${trainer.trainer_user_id}`} inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className={input} />
+        <Field label="Your cut of personal-training fees (%)" id={`m-${trainer.trainer_user_id}`} inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
       </div>
       <button type="submit" disabled={!valid || save.isPending} className={btnCls('primary', 'lg', 'lg:w-fit')}>{save.isPending ? <><Spinner />Saving…</> : 'Save'}</button>
     </form>
@@ -79,6 +77,7 @@ function Clients({ trainerId }: { trainerId: string }) {
   const [fee, setFee] = useState('')
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<string | null>(null)
+  const [dropC, setDropC] = useState<{ id: string; name: string } | null>(null)
 
   const name = (id: string) => directory.data?.get(id)?.full_name ?? directory.data?.get(id)?.email ?? 'Member'
   const mine = (links.data ?? []).filter((l) => l.trainer_user_id === trainerId)
@@ -89,6 +88,7 @@ function Clients({ trainerId }: { trainerId: string }) {
 
   return (
     <div className="flex flex-col gap-3">
+      <ConfirmSheet open={!!dropC} title={`End ${dropC?.name ?? ''} as a client?`} confirmLabel="End as client" danger pending={end.isPending} onConfirm={() => { if (dropC) end.mutate(dropC.id); setDropC(null) }} onClose={() => setDropC(null)} />
       {adding && (
         <OpensHere title="Add a trainer" onClose={() => setAdding(false)}>
           <form
@@ -98,14 +98,13 @@ function Clients({ trainerId }: { trainerId: string }) {
               if (canAdd) assign.mutate({ trainerId, memberId, fee: feeN }, { onSuccess: () => { setMemberId(''); setFee(''); setAdding(false) } })
             }}
           >
-            <label htmlFor={`a-${trainerId}`} className="text-sm text-muted-foreground">Add a client</label>
-            <Select id={`a-${trainerId}`} value={memberId} onChange={(e) => setMemberId(e.target.value)} className={input}>
+            <SelectField label="Add a client" id={`a-${trainerId}`} value={memberId} onChange={(e) => setMemberId(e.target.value)}>
               <option value="">Choose a member</option>
               {options.map((m) => (
                 <option key={m.user_id} value={m.user_id}>{name(m.user_id)}</option>
               ))}
-            </Select>
-            <input aria-label="Monthly personal-training fee in rupees" placeholder="Monthly fee (INR)" inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} className={input} />
+            </SelectField>
+            <Field label="Monthly fee (₹)" placeholder="Monthly fee" inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} />
             {assign.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't add the client. Try again.</p>}
             <div className={buttonRow}>
               <button type="submit" disabled={!canAdd || assign.isPending} className={btnCls('primary', 'lg', 'lg:w-fit')}>{assign.isPending ? <><Spinner />Adding…</> : 'Add client'}</button>
@@ -139,7 +138,7 @@ function Clients({ trainerId }: { trainerId: string }) {
                   {(close) => (
                     <>
                       <MenuItem onClick={() => { close(); setEditing(l.id) }}>Change fee</MenuItem>
-                      <MenuItem danger disabled={end.isPending} onClick={() => { close(); if (window.confirm(`End ${name(l.member_user_id)} as a client?`)) end.mutate(l.id) }}>End as client</MenuItem>
+                      <MenuItem danger disabled={end.isPending} onClick={() => { close(); setDropC({ id: l.id, name: name(l.member_user_id) }) }}>End as client</MenuItem>
                     </>
                   )}
                 </RowMenu>

@@ -29,7 +29,10 @@ export const PLAN_KINDS = [
 ] as const
 type Values = z.infer<typeof schema>
 
-function PlanForm({ id, initial }: { id?: string; initial: Values }) {
+const BLANK: Values = { name: '', description: '', duration_days: 30, price: 0, is_active: true, is_renewal: false, kind: 'GYM', free_yoga_classes: 0, carry_over_yoga: false }
+
+/** onDone: the form is in a window over the list (new plan), so it closes it instead of leaving the page, and has no preview beside it. */
+function PlanForm({ id, initial, onDone }: { id?: string; initial: Values; onDone?: () => void }) {
   const navigate = useNavigate()
   const save = useSavePlan(id)
   const { register, handleSubmit, formState, control, setValue } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: initial })
@@ -43,13 +46,10 @@ function PlanForm({ id, initial }: { id?: string; initial: Values }) {
         name: v.name, description: v.description || null, duration_days: v.duration_days, price: v.price, is_active: v.is_active, is_renewal: v.is_renewal,
         kind: v.kind, free_yoga_classes: v.kind === 'GYM' ? v.free_yoga_classes : 0, carry_over_yoga: v.kind === 'GYM' && v.carry_over_yoga,
       },
-      { onSuccess: () => navigate('/owner/plans', { replace: true }) },
+      { onSuccess: () => (onDone ? onDone() : navigate('/owner/plans', { replace: true })) },
     )
 
-  return (
-    <PreviewLayout
-      label="Preview of this plan"
-      preview={
+  const preview = (
         <PreviewCard>
           <div className="flex items-center gap-3 border-b border-dashed p-4">
             <span className="grid size-12 shrink-0 place-items-center rounded-full bg-secondary"><PlanKindIcon kind={kind} size={24} /></span>
@@ -67,8 +67,8 @@ function PlanForm({ id, initial }: { id?: string; initial: Values }) {
             {live.description && <p className="mt-3 text-base leading-relaxed text-[var(--text-muted)]">{live.description}</p>}
           </div>
         </PreviewCard>
-      }
-    >
+  )
+  const form = (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 lg:max-w-xl" noValidate>
       <div className="flex flex-col gap-2">
         <p id="kind-l" className="text-sm text-muted-foreground">Plan for</p>
@@ -94,8 +94,13 @@ function PlanForm({ id, initial }: { id?: string; initial: Values }) {
       {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save the plan. Try again.</p>}
       <button type="submit" disabled={save.isPending} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : id ? 'Save changes' : 'Create plan'}</button>
     </form>
-    </PreviewLayout>
   )
+  return onDone ? form : <PreviewLayout label="Preview of this plan" preview={preview}>{form}</PreviewLayout>
+}
+
+/** A new plan, for the window opened from the Plans list. */
+export function NewPlanForm({ onClose }: { onClose: () => void }) {
+  return <PlanForm initial={BLANK} onDone={onClose} />
 }
 
 export default function PlanEditPage() {
@@ -111,7 +116,7 @@ export default function PlanEditPage() {
         name: plan.data.name, description: plan.data.description ?? '', duration_days: plan.data.duration_days, price: Number(plan.data.price), is_active: plan.data.is_active, is_renewal: plan.data.is_renewal,
         kind: plan.data.kind as Values['kind'], free_yoga_classes: plan.data.free_yoga_classes, carry_over_yoga: plan.data.carry_over_yoga,
       }
-    : { name: '', description: '', duration_days: 30, price: 0, is_active: true, is_renewal: false, kind: 'GYM', free_yoga_classes: 0, carry_over_yoga: false }
+    : BLANK
 
   return (
     <>

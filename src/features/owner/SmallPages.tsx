@@ -1,25 +1,30 @@
+import { useState } from 'react'
 import { AddMemberButton } from '@/components/shared/AddMemberButton'
+import { OpensHere } from '@/components/shared/OpensHere'
 import { Amount, Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { PlanKindIcon } from '@/components/shared/PlanKindIcon'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { QueryList } from '@/components/shared/QueryState'
 import { StatTile, TILE_LABEL, TONE } from '@/components/shared/StatTile'
 import { useAuth } from '@/features/auth/AuthProvider'
-import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm'
+import { AccountSettings } from '@/features/auth/AccountSettings'
 import { formatDays, formatINR } from '@/lib/format'
 import { CapacityForm } from './CapacityForm'
 import { useAllPlans, useGymSettings } from './api'
+import { NewPlanForm } from './PlanEditPage'
 
 const box = 'rounded-[var(--radius-lg)] p-4'
 
 export function PlansPage() {
   const query = useAllPlans()
+  const [adding, setAdding] = useState(false)
   return (
     <>
       <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
         <h1 className="text-4xl font-black">Plans</h1>
-        <AddMemberButton to="new" label="New plan" />
+        <AddMemberButton onClick={() => setAdding(true)} label="New plan" />
       </div>
+      {adding && <OpensHere title="New plan" onClose={() => setAdding(false)}><NewPlanForm onClose={() => setAdding(false)} /></OpensHere>}
       <QueryList query={query} emptyTitle="No plans yet" emptyHint="Tap + to add your first plan.">
         {(rows) => (
           <ListCard>
@@ -54,7 +59,7 @@ export function SettingsPage() {
         <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:max-w-3xl">
           {data ? (
             <>
-              <StatTile label="Capacity" value={String(data.max_capacity)} note="people at once" className={TONE.success} />
+              <StatTile label="Capacity" value={String(data.max_capacity)} note="people at once" className={TONE.refBlue} />
               <section className={`flex flex-col justify-between gap-3 bg-tile-paper text-tile-paper-fg ${box}`}>
                 <h2 className={TILE_LABEL}>Region</h2>
                 <dl className="flex flex-col gap-2">
@@ -87,7 +92,7 @@ export function AccountPage() {
           <p className="break-all font-extrabold">{session?.user.email}</p>
         </section>
         <section className={`border bg-card ${box}`}>
-          <ChangePasswordForm />
+          <AccountSettings />
         </section>
       </div>
     </>

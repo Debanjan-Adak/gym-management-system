@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { CalendarMonth, calendarKeys } from '@/components/shared/DateInput'
-import { primaryBtn } from '@/components/shared/Field'
-import { Select } from '@/components/shared/Select'
+import { primaryBtn, SelectField } from '@/components/shared/Field'
 import { addDays, todayIst } from '@/features/owner/ist'
 import { useGymClosures, useMyClients, useScheduleSessions, type ScheduleResult } from './trainer-api'
 import { Spinner } from '@/components/ui/spinner'
@@ -13,7 +12,6 @@ const TIMES = Array.from({ length: 35 }, (_, i) => {
   const m = i % 2 ? '30' : '00'
   return { v: `${String(h).padStart(2, '0')}:${m}`, l: `${h % 12 || 12}${i % 2 ? ':30' : ''} ${h < 12 ? 'AM' : 'PM'}` }
 })
-const field = 'h-12 w-full px-4 text-base'
 // The booking function refuses days more than 60 ahead.
 const AHEAD = 60
 const LENGTHS = [30, 45, 60, 90]
@@ -84,27 +82,18 @@ export function ScheduleSessionForm({ onClose }: { onClose?: () => void }) {
         if (ready) schedule.mutate({ linkId: chosen, days: [...days].sort(), start: time, minutes })
       }}
     >
-      <label className="flex flex-col gap-2 text-sm">
-        Client
-        <Select value={chosen} onChange={(e) => setLinkId(e.target.value)} className={field}>
-          <option value="">Choose a client</option>
-          {list.map((c) => <option key={c.link_id} value={c.link_id}>{c.full_name ?? c.email ?? 'Client'}</option>)}
-        </Select>
-      </label>
+      <SelectField label="Client" value={chosen} onChange={(e) => setLinkId(e.target.value)}>
+        <option value="">Choose a client</option>
+        {list.map((c) => <option key={c.link_id} value={c.link_id}>{c.full_name ?? c.email ?? 'Client'}</option>)}
+      </SelectField>
       <div className="grid grid-cols-2 gap-4">
-        <label className="flex flex-col gap-2 text-sm">
-          Start time
-          <Select value={time} onChange={(e) => setTime(e.target.value)} className={field}>
-            <option value="">Choose a time</option>
-            {TIMES.map((t) => <option key={t.v} value={t.v}>{t.l}</option>)}
-          </Select>
-        </label>
-        <label className="flex flex-col gap-2 text-sm">
-          Length
-          <Select value={String(minutes)} onChange={(e) => setMinutes(Number(e.target.value))} className={field}>
-            {LENGTHS.map((m) => <option key={m} value={m}>{m} min</option>)}
-          </Select>
-        </label>
+        <SelectField label="Start time" value={time} onChange={(e) => setTime(e.target.value)}>
+          <option value="">Choose a time</option>
+          {TIMES.map((t) => <option key={t.v} value={t.v}>{t.l}</option>)}
+        </SelectField>
+        <SelectField label="Length" value={String(minutes)} onChange={(e) => setMinutes(Number(e.target.value))}>
+          {LENGTHS.map((m) => <option key={m} value={m}>{m} min</option>)}
+        </SelectField>
       </div>
 
       <div ref={calendar} className="odl-date-range-picker odl-date-picker [&_.is-closed]:line-through [&_.is-closed]:opacity-40" style={{ boxShadow: 'none' }} onKeyDown={calendarKeys(focus, setFocus, () => {})}>

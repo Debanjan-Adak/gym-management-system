@@ -92,6 +92,7 @@ export default function ClosuresPage() {
                 key={d}
                 title={`${new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'UTC' })} ${shortDate(d)}`}
                 meta={r ?? undefined}
+                swipe={{ label: 'Reopen', onAction: () => unmark.mutate([d]) }}
                 value={<button type="button" onClick={() => { setSeveral(false); setChosen([d]); setReason(r ?? '') }} className="-my-2 min-h-11 rounded-full px-3 text-sm font-semibold underline underline-offset-4 hover:bg-foreground/10">Change</button>}
               />
             ))}
@@ -136,7 +137,7 @@ export default function ClosuresPage() {
                   onClick={() => pick(d)}
                   aria-selected={on}
                   aria-label={`${dayFmt.format(utc(d))}${isClosed ? `, closed${why ? `, ${why}` : ''}` : weekly ? ', closed every week' : ', open'}`}
-                  className={`relative flex h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border p-2 text-left transition-colors sm:h-20 sm:items-start sm:justify-between sm:p-2 lg:h-24 lg:p-2 ${
+                  className={`relative flex aspect-square min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-full border p-2 text-center transition-colors ${
                     isClosed ? 'border-[var(--danger)] bg-[color-mix(in_oklab,var(--danger)_22%,transparent)]'
                     : weekly ? 'border-dashed border-[var(--border)] bg-transparent text-muted-foreground'
                     : 'border-transparent bg-secondary hover:bg-foreground/10'
@@ -157,9 +158,9 @@ export default function ClosuresPage() {
           </div>
 
           <ul aria-label="Key" className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
-            <li className="inline-flex items-center gap-2"><span aria-hidden="true" className="size-4 rounded-[5px] border border-[var(--danger)] bg-[color-mix(in_oklab,var(--danger)_22%,transparent)]" />Closed</li>
-            <li className="inline-flex items-center gap-2"><span aria-hidden="true" className="size-4 rounded-[5px] border border-dashed border-[var(--border)]" />Closed every week</li>
-            <li className="inline-flex items-center gap-2"><span aria-hidden="true" className="size-4 rounded-[5px] ring-2 ring-accent" />Chosen</li>
+            <li className="inline-flex items-center gap-2"><span aria-hidden="true" className="size-4 rounded-full border border-[var(--danger)] bg-[color-mix(in_oklab,var(--danger)_22%,transparent)]" />Closed</li>
+            <li className="inline-flex items-center gap-2"><span aria-hidden="true" className="size-4 rounded-full border border-dashed border-[var(--border)]" />Closed every week</li>
+            <li className="inline-flex items-center gap-2"><span aria-hidden="true" className="size-4 rounded-full ring-2 ring-accent" />Chosen</li>
           </ul>
           <p className="mt-3 text-sm text-muted-foreground">{several ? 'Tap the days to close, then save them together.' : 'Tap a day to close it or open it again.'}</p>
           {closures.isError && <p role="alert" className="mt-3 text-sm">Couldn&apos;t load closed days. <button onClick={() => closures.refetch()} className="underline">Try again</button></p>}

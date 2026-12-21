@@ -9,6 +9,14 @@ if (!url || !key) {
 }
 
 // Publishable key only. The service-role key must never be used in the browser.
+// A request that hangs (a phone drifting between wifi and mobile data) fails after 45 seconds instead of spinning forever.
+const withTimeout: typeof fetch = (input, init) => {
+  const timeout = AbortSignal.timeout(45_000)
+  const signal = init?.signal ? AbortSignal.any([init.signal, timeout]) : timeout
+  return fetch(input, { ...init, signal })
+}
+
 export const supabase = createClient<Database>(url, key, {
+  global: { fetch: withTimeout },
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
 })

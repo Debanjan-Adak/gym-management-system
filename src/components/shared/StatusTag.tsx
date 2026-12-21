@@ -18,8 +18,8 @@ export function BillStateTag({ status, label }: { status: string; label: string 
   return <RowTag tone={status === 'PAID' ? 'good' : status === 'DUE' ? 'warn' : 'neutral'}>{label}</RowTag>
 }
 
-/** The frame every data table sits in: a hairline border, rounded corners, the header on the table's own surface. */
-export const TABLE_FRAME = 'overflow-hidden rounded-lg border border-border bg-background'
+/** The frame every data table sits in: one rounded panel; every row inside it is its own soft rounded bar. */
+export const TABLE_FRAME = 'overflow-hidden rounded-[var(--radius-lg)] bg-[var(--surface)] p-2'
 
 /** The pill colour for a status word, so a status filter looks like the pills in the rows: green for good (Active, Paid,
  *  Inside), yellow for soon or waiting (Ending soon, Due, Pending, Open), red for gone or failed (Expired, Blocked, Failed),

@@ -19,7 +19,7 @@ export function NutritionCard() {
       value={String(Math.round(kcal))}
       loading={log.isPending}
       aside={<Fire size={20} aria-hidden="true" />}
-      className={`tile-hero ${FILLED} bg-[var(--streak-2)]! text-[var(--occ-fg)]`}
+      className={`tile-hero ${FILLED} bg-[var(--ref-yellow)]! text-[var(--occ-fg)]`}
       note={target ? `of ${target.toLocaleString('en-IN')} kcal` : 'Set your target in Nutrition'}
     />
   )

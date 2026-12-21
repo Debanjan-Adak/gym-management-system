@@ -4,6 +4,7 @@ import {
   type KeyboardEvent, type ReactNode, type Ref, type SelectHTMLAttributes,
 } from 'react'
 import { createPortal } from 'react-dom'
+import { usePresence } from '@/lib/usePresence'
 
 // The app's own select: a field-styled button that opens a rounded black menu with the chosen option in orange, in place of the
 // browser's white pop-up. It takes the same <option> children as a native select. Used controlled (value + onChange) or
@@ -35,6 +36,7 @@ export function Select({ children, value, defaultValue, onChange, className = ''
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
   const [box, setBox] = useState({ top: 0, left: 0, width: 0, max: 256, above: false })
+  const { mounted, closing } = usePresence(open, '--dur-menu-out')
   const [inner, setInner] = useState(String(defaultValue ?? ''))
 
   const setRefs = useCallback((el: HTMLSelectElement | null) => {
@@ -140,14 +142,16 @@ export function Select({ children, value, defaultValue, onChange, className = ''
         <span className="min-w-0 flex-1 truncate">{chosen?.label ?? ''}</span>
         <CaretDown size={18} weight="bold" aria-hidden="true" className={`shrink-0 text-muted-foreground transition-transform duration-[var(--dur-fast)] ease-[var(--ease-in-out)] ${open ? 'rotate-180' : ''}`} />
       </button>
-      {open &&
+      {mounted &&
         createPortal(
           <ul
             ref={list}
             role="listbox"
             aria-label={rest['aria-label']}
+            data-closing={closing || undefined}
+            inert={closing}
             className="menu-in fixed z-[80] overflow-y-auto rounded-2xl border border-white/10 bg-black p-2 shadow-[0_12px_32px_rgb(0_0_0/0.5)]"
-            style={{ left: box.left, width: box.width, maxHeight: box.max, ...(box.above ? { bottom: window.innerHeight - box.top } : { top: box.top }) }}
+            style={{ left: box.left, width: box.width, maxHeight: box.max, transformOrigin: box.above ? 'bottom left' : 'top left', ...(box.above ? { bottom: window.innerHeight - box.top } : { top: box.top }) }}
           >
             {options.map((o, i) => {
               const on = o.value === current

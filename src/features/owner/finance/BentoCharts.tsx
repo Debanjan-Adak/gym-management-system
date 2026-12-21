@@ -114,11 +114,11 @@ export function ProfitLine({ rows }: { rows: Month[] }) {
             <path d={netLine} fill="none" stroke={ink(45)} strokeWidth={2} strokeDasharray="4 5" strokeLinecap="round" />
             <path d={line} fill="none" stroke="var(--accent)" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" pathLength={1} className="chart-draw" />
             {/* Guide line and the dot on the month in focus, with a soft halo. */}
-            <line x1={x(at)} x2={x(at)} y1={TOP} y2={H - BOTTOM} stroke={ink(28)} strokeWidth={1} strokeDasharray="3 4" className="transition-[x1,x2] duration-300" />
+            <line x1={x(at)} x2={x(at)} y1={TOP} y2={H - BOTTOM} stroke={ink(28)} strokeWidth={1} strokeDasharray="3 4" />
             {data.map((d, i) => (
               <circle key={d.month} cx={x(i)} cy={y(d.collected)} r={i === at ? 5 : 3} fill={i === at ? 'var(--card)' : 'var(--accent)'} stroke="var(--accent)" strokeWidth={i === at ? 3 : 0} className="chart-fade" />
             ))}
-            <circle cx={x(at)} cy={y(cur.collected)} r={11} fill="var(--accent)" fillOpacity={0.22} className="pointer-events-none transition-[cx,cy] duration-300" />
+            <circle cx={x(at)} cy={y(cur.collected)} r={11} fill="var(--accent)" fillOpacity={0.22} className="pointer-events-none" />
           </svg>
         )}
       </div>
@@ -227,7 +227,7 @@ export function MethodRings({ payments }: { payments: { amount: number | string;
               onFocus={() => setFocus(i)}
               onBlur={() => setFocus(-1)}
               onClick={() => setFocus((f) => (f === i ? -1 : i))}
-              className={`flex min-h-10 w-full items-center gap-3 bg-transparent! px-0 text-left text-[0.875rem] transition-opacity duration-[var(--dur-fast)] ${focus >= 0 && focus !== i ? 'opacity-40' : ''}`}
+              className={`flex min-h-11 w-full items-center gap-3 bg-transparent! px-0 text-left text-[0.875rem] transition-opacity duration-[var(--dur-fast)] ${focus >= 0 && focus !== i ? 'opacity-40' : ''}`}
             >
               <i className="h-2.5 w-6 shrink-0 rounded-full" style={{ background: colour(i) }} />
               <span className="flex-1 opacity-80">{p.label}</span>

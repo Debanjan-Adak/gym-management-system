@@ -32,7 +32,6 @@ function presetRange(p: Exclude<Preset, 'custom'>, today: string) {
 }
 
 const span = (ms: number) => formatDuration(new Date(0).toISOString(), new Date(ms).toISOString())
-const showDay = (d: string) => shortDate(`${d}T00:00:00+05:30`)
 /** A visit's title: "Today", "Yesterday", else "Fri, 22 Nov". */
 const visitDay = (iso: string) => {
   const r = relDay(iso)
@@ -61,7 +60,6 @@ export default function AttendancePage() {
   const rows = query.data ?? []
   const done = rows.filter((s) => s.check_out)
   const totalMs = done.reduce((sum, s) => sum + (Date.parse(s.check_out!) - Date.parse(s.check_in)), 0)
-  const days = new Set(rows.map((s) => dayOf(s.check_in))).size
 
   const exportCsv = () =>
     downloadCsv(`visits-${range.from}-to-${range.to}.csv`, [
@@ -106,8 +104,6 @@ export default function AttendancePage() {
         <>
           <StatStrip
             items={[
-              { label: 'Visits', value: rows.length },
-              { label: 'Days', value: days },
               { label: 'Total time', value: span(totalMs) },
               { label: 'Average visit', value: span(done.length ? totalMs / done.length : 0) },
             ]}
@@ -115,7 +111,6 @@ export default function AttendancePage() {
 
           <ListCard
             title="Visits"
-            subtitle={`${showDay(range.from)} – ${showDay(range.to)}`}
             actions={rows.length > 0 && <CsvIconAction onClick={exportCsv} />}
             empty={rows.length === 0 ? 'No visits in these dates' : undefined}
           >

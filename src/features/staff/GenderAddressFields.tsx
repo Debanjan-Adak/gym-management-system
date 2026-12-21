@@ -22,7 +22,7 @@ export function GenderAddressFields({ gender, address, onGender, onAddress }: {
       <label className="flex flex-col gap-2 text-sm text-muted-foreground">
         Address
         <textarea rows={3} maxLength={300} value={address} onChange={(e) => onAddress(e.target.value)}
-          className="rounded-full border border-[var(--border-strong)] bg-background p-3 text-base text-foreground" />
+          className="rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-background p-3 text-base text-foreground" />
       </label>
     </>
   )

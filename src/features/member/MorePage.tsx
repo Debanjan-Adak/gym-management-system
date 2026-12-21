@@ -1,4 +1,4 @@
-import { AppleLogo, Bell, ChartLineUp, ChatCircle, ChatCircleText, Gauge, IdentificationCard, Medal, Ranking, PersonSimpleRun, SignOut, UserCircle, UsersThree } from '@phosphor-icons/react'
+import { AppleLogo, Bell, ChartLineUp, ChatCircle, ChatCircleText, Gauge, IdentificationCard, Medal, Ranking, PersonSimpleRun, ShieldCheck, SignOut, UserCircle, UsersThree } from '@phosphor-icons/react'
 import { dangerBtn } from '@/components/shared/Field'
 import { RowLink } from '@/components/shared/RowLink'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -17,6 +17,7 @@ const items = [
   { to: '/member/community', label: 'Community', Icon: UsersThree },
   { to: '/member/complaints', label: 'Complaints', Icon: ChatCircleText },
   { to: '/member/profile', label: 'Profile', Icon: UserCircle },
+  { to: '/member/privacy', label: 'Privacy policy', Icon: ShieldCheck },
 ]
 
 export default function MorePage() {

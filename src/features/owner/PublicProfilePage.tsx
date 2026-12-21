@@ -1,10 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useState } from 'react'
 import { FormSkeleton } from '@/components/shared/Skeleton'
 import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 import { Field, primaryBtn, TextAreaField } from '@/components/shared/Field'
 import { TILE_LABEL } from '@/components/shared/StatTile'
 import { PreviewCard, PreviewLayout } from '@/components/shared/PreviewLayout'
+import { IMAGE_ACCEPT, imageErrorMessage, prepareImageFile } from '@/lib/image'
 import { gymLogoUrl, useGymProfile } from '@/features/public/api'
 import { usePublicProfileEdit, useSavePublicProfile } from './api'
 import { useRemoveGymLogo, useUploadGymLogo } from './media-api'
@@ -55,7 +57,7 @@ function ProfileForm({ initial }: { initial: Values }) {
     <PreviewCard>
       <div className="flex items-center gap-4 border-b p-4">
         <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-black text-white ring-2 ring-[var(--success)]">
-          {logo ? <img src={logo} alt="" className="size-full object-cover" /> : <span className="font-heading text-2xl font-black">{(live.gym_name || 'G').charAt(0)}</span>}
+          {logo ? <img src={logo} alt="" className="size-full object-cover" /> : <span className="font-heading text-2xl font-black">{[...(live.gym_name || 'G')][0]}</span>}
         </span>
         <p className="min-w-0 break-words text-2xl font-black leading-tight">{live.gym_name?.trim() || 'Your gym'}</p>
       </div>
@@ -114,11 +116,20 @@ function LogoSection() {
   const remove = useRemoveGymLogo()
   const url = gymLogoUrl(gym)
   const busy = upload.isPending || remove.isPending
+  const [photoError, setPhotoError] = useState<string | null>(null)
+  const pickLogo = async (f: File) => {
+    setPhotoError(null)
+    try {
+      upload.mutate(await prepareImageFile(f, { maxSide: 512, quality: 0.9 }))
+    } catch (e) {
+      setPhotoError(imageErrorMessage(e))
+    }
+  }
 
   return (
     <section className={`${box} !flex-row flex-wrap items-center`}>
       <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-black text-white ring-2 ring-[var(--success)]">
-        {url ? <img src={url} alt="Gym logo" className="size-full object-cover" /> : <span className="font-heading text-2xl font-black">{gym?.gym_name.charAt(0) ?? 'G'}</span>}
+        {url ? <img src={url} alt="Gym logo" className="size-full object-cover" /> : <span className="font-heading text-2xl font-black">{[...(gym?.gym_name ?? 'G')][0]}</span>}
       </span>
       <div className="min-w-0 flex-1">
         <h2 className={TILE_LABEL}>Logo</h2>
@@ -129,13 +140,13 @@ function LogoSection() {
           {upload.isPending ? <><Spinner />Uploading…</> : url ? 'Change logo' : 'Add logo'}
           <input
             type="file"
-            accept="image/*"
+            accept={IMAGE_ACCEPT}
             className="sr-only"
             disabled={busy}
             onChange={(e) => {
               const f = e.target.files?.[0]
               e.target.value = ''
-              if (f) upload.mutate(f)
+              if (f) void pickLogo(f)
             }}
           />
         </label>
@@ -145,6 +156,7 @@ function LogoSection() {
           </button>
         )}
       </div>
+      {photoError && <p role="alert" className="basis-full text-sm text-[var(--danger)]">{photoError}</p>}
       {(upload.isError || remove.isError) && <p role="alert" className="basis-full text-sm text-[var(--danger)]">Couldn't save the logo. Try again.</p>}
     </section>
   )

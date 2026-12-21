@@ -9,8 +9,8 @@ const buttonVariants = cva(
       // Same look as btn() in components/shared/styles.ts: primary = the accent, the one main action.
       variant: {
         default: "bg-accent text-accent-foreground hover:brightness-110",
-        outline: "border-[var(--border-strong)] bg-transparent text-foreground hover:bg-foreground/10 aria-expanded:bg-foreground/10",
-        secondary: "border-[var(--border-strong)] bg-transparent text-foreground hover:bg-foreground/10",
+        outline: "bg-secondary text-foreground hover:bg-[color-mix(in_oklab,var(--text)_12%,var(--surface-2))] aria-expanded:bg-[color-mix(in_oklab,var(--text)_12%,var(--surface-2))]",
+        secondary: "bg-secondary text-foreground hover:bg-[color-mix(in_oklab,var(--text)_12%,var(--surface-2))]",
         ghost: "text-muted-foreground hover:bg-foreground/10 hover:text-foreground aria-expanded:bg-foreground/10",
         destructive:
           "border-[var(--danger)] bg-[color-mix(in_oklab,var(--danger)_14%,transparent)] text-[var(--danger)] hover:bg-[color-mix(in_oklab,var(--danger)_24%,transparent)]",
@@ -18,12 +18,12 @@ const buttonVariants = cva(
       },
       size: {
         default: "h-11 gap-2 px-6 [&_svg:not([class*='size-'])]:size-5",
-        xs: "h-7 gap-1 px-3 text-xs [&_svg:not([class*='size-'])]:size-4",
+        xs: "h-11 gap-1 px-3 text-xs [&_svg:not([class*='size-'])]:size-4",
         sm: "h-11 gap-2 px-4 [&_svg:not([class*='size-'])]:size-5",
         lg: "h-12 gap-2 px-6 text-base [&_svg:not([class*='size-'])]:size-5",
         icon: "size-11 [&_svg:not([class*='size-'])]:size-5",
-        "icon-xs": "size-7 [&_svg:not([class*='size-'])]:size-4",
-        "icon-sm": "size-9 [&_svg:not([class*='size-'])]:size-4",
+        "icon-xs": "size-11 [&_svg:not([class*='size-'])]:size-4",
+        "icon-sm": "size-11 [&_svg:not([class*='size-'])]:size-4",
         "icon-lg": "size-12 [&_svg:not([class*='size-'])]:size-5",
       },
     },

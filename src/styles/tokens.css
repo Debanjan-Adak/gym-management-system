@@ -8,28 +8,36 @@
 
   /* Surfaces */
   --bg: #000000;
-  --surface: #111111;
-  --surface-2: #1a1a1a;
+  --surface: #111216; /* greys lean slightly blue, so they sit calmly next to the colour tiles */
+  --surface-2: #1b1c21;
   --border: #374151;
   --border-strong: #6b7280;
 
   /* Text */
   --text: #ffffff;
-  --text-muted: #bdbdbd;
-  --text-faint: #8a8a8a;
+  --text-muted: #bec1c7;
+  --text-faint: #8b8e95;
 
   /* Accent (signal) */
-  --accent: #ff4d2e;
-  --accent-fg: #000000;
+  --accent: #ff7a1a; /* the bright orange: every button, selected pill and tab underline. Ink text on it is 8.9:1, same in both themes. */
+  --accent-fg: #0a0a0a;
 
   /* Light "paper" tile and warm tile: used sparingly for bento contrast */
+  /* THE tile palette: every tile colour in the app comes from these six (the --tile-* and --dusk-* names below are aliases). Matched by eye to matched by eye to design/references/ui-references/1b790938524f0b8ec571875a881ec0cb.jpg; order: orange, lilac, pink, yellow, blue, brown. Ink text on all (>= 9:1). */
+  --ref-orange: #f57c47;
+  --ref-lilac: #c9bdf7;
+  --ref-pink: #f3c6df;
+  --ref-yellow: #f4ee6c;
+  --ref-blue: #a8c7ee;
+  --ref-brown: #b9806a;
+  --ref-red: #f4a0a0; /* pastel red: ended or expired tiles */
   --tile-paper: #ecece6;
   --tile-paper-fg: #0a0a0a;
-  --tile-sand: #ffd9a8;
+  --tile-sand: var(--ref-pink);
   --tile-sand-fg: #0a0a0a;
-  --tile-lime: #bff03c; /* the reference's lime, softened; text on it is --tile-lime-fg (14:1) */
+  --tile-lime: var(--ref-yellow); /* the reference's lime, softened; text on it is --tile-lime-fg (14:1) */
   --tile-lime-fg: #0a0a0a;
-  --tile-cyan: #8fdbe0; /* money tiles (net revenue); ink text 13:1 */
+  --tile-cyan: var(--ref-blue); /* money tiles (net revenue); ink text 13:1 */
 
   /* Status */
   --success: #8bd5a6;
@@ -50,7 +58,7 @@
   --occ-mid-bg: #ffd166;
   --occ-high-bg: #ff8a3d;
   --nav-active: #ee7f58; /* the selected tab's icon */
-  --tile-coral: #ee7f58; /* the softer orange for tiles outside the owner dashboard, sampled from design/references/ui-references/3bff38a5c8b68d71307b91aec9d37447.jpg; buttons keep --accent */
+  --tile-coral: var(--ref-orange); /* the softer orange for tiles outside the owner dashboard, sampled from design/references/ui-references/3bff38a5c8b68d71307b91aec9d37447.jpg; buttons keep --accent */
   --occ-full-bg: #ff3b5c;
   --occ-fg: #0a0a0a;
   /* More menu group colours (icon chips, black icon on top), same in both themes. Each matches the tile colour of the
@@ -58,15 +66,18 @@
   --group-people: #ecece6;
   --group-money: var(--occ-low-bg);
   --group-equipment: var(--occ-mid-bg);
-  --tile-blue: #9ec5ff; /* tiles: coming today, messages */
-  --tile-lilac: #cdbdf7; /* tiles: birthdays */
-  /* Dusk tiles (Reports and Payments): the palette's hues, muted for a dark page, as in design/references/ui-references. White text, all above 4.5:1. */
-  --dusk-coral: #8f4429;
-  --dusk-lilac: #6c6396;
-  --dusk-olive: #7d7a2e;
-  --dusk-steel: #4f6783;
-  --dusk-green: #3f7260;
-  --dusk-fg: #ffffff;
+  --tile-blue: var(--ref-blue); /* tiles: coming today, messages */
+  --tile-lilac: var(--ref-lilac); /* tiles: birthdays */
+  /* Dusk tiles (Payments, Dues, Reports, member cards): the eight tile colours of design/references/ui-references/download (4).png,
+     one palette everywhere. White text on each, all above 4.5:1. */
+  --dusk-coral: var(--ref-orange); /* burnt orange / rust */
+  --dusk-lilac: var(--ref-lilac); /* periwinkle */
+  --dusk-mauve: var(--ref-pink); /* mauve pink */
+  --dusk-olive: var(--ref-yellow); /* olive */
+  --dusk-steel: var(--ref-blue); /* steel blue */
+  --dusk-brown: var(--ref-brown); /* brown */
+  --dusk-green: var(--ref-blue); /* teal green */
+  --dusk-fg: #0a0a0a;
   /* TILE PALETTE (soft fills, same in both themes except paper; text on every one is #0a0a0a and passes 4.5:1):
        paper  --tile-paper   neutral / people        sand   --tile-sand      warm, quiet
        coral  --occ-high-bg  gym, high occupancy     yellow --occ-mid-bg     equipment, waiting
@@ -79,6 +90,7 @@
   --status-bad: #dc2626; /* Void, Overdue, Expired, Failed */
   --status-info: #2748b8; /* Frozen, Scheduled */
   --status-neutral: #4b5563; /* anything else */
+  --status-soon: #c2410c; /* orange: membership ends within a week; white text 5.2:1 */
   --status-fg: #ffffff;
   --group-messages: #9ec5ff; /* light blue: the one group colour not already a level fill */
   --group-gym: var(--occ-high-bg);
@@ -102,7 +114,7 @@
   /* Shape */
   --radius-sm: 4px;
   --radius-md: 16px; /* boxes inside a card; one step under the tiles */
-  --radius-lg: 20px; /* bento tiles */
+  --radius-lg: 24px; /* bento tiles */
   --radius-pill: 9999px;
 
   /* Layout */
@@ -120,6 +132,7 @@
   --tile-h: 10.5rem; /* every dashboard tile is at least this tall, so a row of tiles always matches */
   --tile-h-wide: 14rem;
   --tap: 48px; /* minimum touch target */
+  --rail-room: 232px; /* PC: the left pane is 232px wide; the page uses everything right of it */
 
   /* Loading placeholders: the band of light that sweeps across them */
   --skeleton-glint: rgb(255 255 255 / 0.06);
@@ -129,6 +142,11 @@
   --dur-fast: 200ms; /* menus, tooltips, toasts, small fades */
   --dur-sheet: 260ms; /* sheets and dialogs */
   --dur-page: 350ms; /* big surfaces, tiles */
+  --dur-menu-in: 160ms; /* dropdowns, selects and row menus open */
+  --dur-menu-out: 120ms; /* ...and close: shorter than the way in */
+  --dur-sheet-out: 190ms; /* sheets and their scrim close */
+  --dur-toast-out: 150ms; /* a pop-up message leaves */
+  --dur-move: 250ms; /* something moving or resizing while it stays on screen */
   --ease-out: cubic-bezier(0.32, 0.72, 0, 1); /* things entering or answering input */
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); /* things moving on screen */
   --dur: var(--dur-press);
@@ -151,23 +169,25 @@
 [data-theme='light'] {
   color-scheme: light;
   --skeleton-glint: rgb(255 255 255 / 0.6);
-  --bg: #f4f4ef;
+  --bg: #ffffff; /* bright mode: a plain white page */
   --nav-active: #c2410c; /* 5.2:1 on the light page */
-  --markr: #d98200; /* the bright orange is too pale on light paper */
-  --surface: #ffffff;
-  --surface-2: #ecece6;
-  --border: #c9c9c2;
+  --markr: #b35c00; /* orange text on white needs 4.5:1 */
+  --surface: #f4f5f7; /* cards are a step off the white page, so they still read as cards */
+  --surface-2: #eceef1;
+  --border: #c8ccd2;
   --border-strong: #6b7280;
   --text: #0a0a0a;
-  --text-muted: #3f3f3f;
-  --text-faint: #5c5c5c;
-  --accent: #d9381c;
-  --accent-fg: #ffffff;
-  --dusk-coral: #ee7f58;
-  --dusk-lilac: #cdbdf7;
-  --dusk-olive: #bff03c;
-  --dusk-steel: #9ec5ff;
-  --dusk-green: #8fdbe0;
+  --text-muted: #3d4148;
+  --text-faint: #595d65;
+  --accent: #ff7a1a;
+  --accent-fg: #0a0a0a;
+  --dusk-coral: var(--ref-orange);
+  --dusk-lilac: var(--ref-lilac);
+  --dusk-mauve: var(--ref-pink);
+  --dusk-brown: var(--ref-brown);
+  --dusk-olive: var(--ref-yellow);
+  --dusk-steel: var(--ref-blue);
+  --dusk-green: var(--ref-blue);
   --dusk-fg: #0a0a0a;
   --tile-paper: #0a0a0a;
   --tile-paper-fg: #ffffff;

@@ -68,8 +68,7 @@ export function StreakCard() {
       aside={<Fire size={20} weight={current > 0 ? 'fill' : 'regular'} className={current > 0 ? '' : 'text-muted-foreground'} aria-hidden="true" />}
       note={query.isError ? 'Couldn’t load' : `Max ${max} ${max === 1 ? 'day' : 'days'}`}
       to="/member/attendance"
-      // No streak: a plain tile. Then light orange for 1-2 days, deeper at 3-6, full orange from a week.
-      className={`tile-hero h-full ${current > 0 ? `${FILLED} text-[var(--occ-fg)] ${current >= 7 ? 'bg-[var(--streak-3)]!' : current >= 3 ? 'bg-[var(--streak-2)]!' : 'bg-[var(--streak-1)]!'}` : ''}`}
+      className={`tile-hero h-full ${FILLED} text-[var(--occ-fg)] bg-[var(--ref-orange)]!`}
     />
   )
 }
@@ -106,7 +105,6 @@ export function ActivityCalendar() {
   const count = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate()
   const cells = Array.from({ length: count }, (_, i) => addDays(first, i))
   const attended = cells.filter((d) => days.has(d)).length
-  const off = cells.filter((d) => d <= today && !days.has(d) && closed(d)).length
   const atNow = month >= today.slice(0, 7)
   const visits = picked ? byDay.get(picked) ?? [] : []
   const slot = (n: number) => ((lead + n) % 7)
@@ -125,11 +123,11 @@ export function ActivityCalendar() {
       ) : (
         <>
           <div className="mb-6">
-            <div className="flex items-center justify-between gap-4">
-              <p className="dot-num text-[6rem] leading-none" style={{ marginBlock: 0 }}>{current}</p>
-              <Fire size={80} weight="fill" className={`shrink-0 ${current > 0 ? 'flame-flicker text-[var(--visit)]' : 'text-muted-foreground'}`} aria-hidden="true" />
+            <div className="flex items-center gap-4">
+              <p className={`dot-num leading-none ${String(current).length > 2 ? 'text-[4.5rem]' : 'text-[5.5rem]'}`} style={{ marginBlock: 0 }}>{current}</p>
+              <Fire size={String(current).length > 2 ? 64 : 80} weight="fill" className={`shrink-0 ${current > 0 ? 'flame-flicker text-[var(--visit)]' : 'text-muted-foreground'}`} aria-hidden="true" />
             </div>
-            <p className="mt-2 text-base font-semibold text-muted-foreground">{current === 1 ? 'day' : 'days'} in a row</p>
+            <p className="mt-2 text-xl font-semibold text-muted-foreground">streak {current === 1 ? 'day' : 'days'}</p>
           </div>
 
           <div className="mb-4 flex items-center justify-between">
@@ -139,10 +137,10 @@ export function ActivityCalendar() {
           </div>
 
           <dl className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)]">
-            {[{ label: 'Days attended', value: attended }, { label: 'Days off', value: off }].map((t) => (
-              <div key={t.label} className="rounded-[var(--radius-lg)] border bg-card p-4">
-                <dd className="dot-num text-4xl leading-none">{t.value}</dd>
-                <dt className="mt-2 text-sm text-muted-foreground">{t.label}</dt>
+            {[{ label: 'Days practiced', value: attended }, { label: 'Best streak', value: max }].map((t) => (
+              <div key={t.label} className="flex flex-col justify-between gap-4 rounded-[var(--radius-lg)] border bg-card p-4">
+                <dt className="truncate text-base font-semibold text-muted-foreground">{t.label}</dt>
+                <dd className="dot-num text-5xl leading-none">{t.value}</dd>
               </div>
             ))}
           </dl>
@@ -158,18 +156,18 @@ export function ActivityCalendar() {
               const shut = !seen && closed(d)
               const future = d > today
               return (
-                <div key={d} className="relative grid h-12 place-items-center">
-                  {joinL && <span aria-hidden="true" className="absolute inset-y-1 left-0 w-1/2 bg-accent/25" />}
-                  {joinR && <span aria-hidden="true" className="absolute inset-y-1 right-0 w-1/2 bg-accent/25" />}
+                <div key={d} className="relative grid h-9 place-items-center">
+                  {joinL && <span aria-hidden="true" className="absolute left-0 top-1/2 h-8 w-1/2 -translate-y-1/2" style={{ background: 'color-mix(in srgb, var(--ref-orange) 35%, transparent)' }} />}
+                  {joinR && <span aria-hidden="true" className="absolute right-0 top-1/2 h-8 w-1/2 -translate-y-1/2" style={{ background: 'color-mix(in srgb, var(--ref-orange) 35%, transparent)' }} />}
                   <button
                     type="button"
                     aria-pressed={d === picked}
                     disabled={future}
                     aria-label={`${longDay(d)}: ${seen ? plural(byDay.get(d)!.length, 'visit') : shut ? 'day off' : 'no visit'}`}
                     onClick={() => setPicked(d === picked ? null : d)}
-                    className={`relative grid size-11 place-items-center rounded-full text-base font-bold tabular-nums transition-transform duration-[var(--dur-press)] ease-[var(--ease-out)] active:scale-[0.97] motion-reduce:transition-none ${seen ? 'bg-accent text-accent-foreground' : future || shut ? 'text-muted-foreground' : ''} ${d === today ? 'ring-2 ring-foreground ring-offset-2 ring-offset-background' : d === picked ? 'ring-2 ring-muted-foreground' : ''}`}
+                    className={`relative grid size-7 min-h-0 min-w-0 place-items-center rounded-full text-base before:absolute before:left-1/2 before:top-1/2 before:size-12 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[''] font-bold tabular-nums transition-transform duration-[var(--dur-press)] ease-[var(--ease-out)] active:scale-[0.97] motion-reduce:transition-none ${seen ? 'bg-[var(--ref-orange)] text-[var(--occ-fg)]' : future || shut ? 'text-muted-foreground' : ''} ${d === today ? 'ring-2 ring-[var(--ref-lilac)] ring-offset-2 ring-offset-background' : d === picked ? 'ring-2 ring-muted-foreground' : ''}`}
                   >
-                    {seen ? <Check size={20} weight="bold" aria-hidden="true" /> : Number(d.slice(8))}
+                    {seen ? <Check size={16} weight="bold" aria-hidden="true" /> : Number(d.slice(8))}
                   </button>
                 </div>
               )
@@ -197,15 +195,6 @@ export function ActivityCalendar() {
               </div>
             )}
           </div>
-
-          <dl className="grid grid-cols-2 gap-[var(--tile-gap)]">
-            {[{ label: 'Best streak', value: max }, { label: 'Total visits', value: days.size }].map((t) => (
-              <div key={t.label} className="rounded-[var(--radius-lg)] border bg-card p-4">
-                <dd className="dot-num text-4xl leading-none">{t.value}</dd>
-                <dt className="mt-2 text-sm text-muted-foreground">{t.label}</dt>
-              </div>
-            ))}
-          </dl>
         </>
       )}
     </section>

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { supabase } from '@/lib/supabase/client'
+import { fetchAll } from '@/lib/supabase/fetchAll'
 import { useRealtimeInvalidate } from '@/lib/supabase/realtime'
 import type { Database } from '@/lib/supabase/database.types'
 import { todayIST } from './dates'
@@ -160,6 +161,48 @@ export function useMarkRead() {
   })
 }
 
+export function useDeleteNotification() {
+  const userId = useUserId()
+  const queryClient = useQueryClient()
+  const key = ['member', userId, 'notifications']
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('notifications').delete().eq('id', id).eq('user_id', userId)
+      if (error) throw error
+    },
+    // The row leaves the list at once; a failed delete brings it back.
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: key })
+      const before = queryClient.getQueryData<{ id: string }[]>(key)
+      queryClient.setQueryData<{ id: string }[]>(key, (old) => old?.filter((n) => n.id !== id))
+      return { before }
+    },
+    onError: (_e, _id, ctx) => { if (ctx?.before) queryClient.setQueryData(key, ctx.before) },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+  })
+}
+
+/** Deletes every notification of the signed-in person. The list empties at once; a failed delete brings it back. */
+export function useClearNotifications() {
+  const userId = useUserId()
+  const queryClient = useQueryClient()
+  const key = ['member', userId, 'notifications']
+  return useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.from('notifications').delete().eq('user_id', userId)
+      if (error) throw error
+    },
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: key })
+      const before = queryClient.getQueryData(key)
+      queryClient.setQueryData(key, [])
+      return { before }
+    },
+    onError: (_e, _v, ctx) => { if (ctx?.before) queryClient.setQueryData(key, ctx.before) },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+  })
+}
+
 export function useMarkAllRead() {
   const userId = useUserId()
   const queryClient = useQueryClient()
@@ -250,16 +293,17 @@ export function useMyAttendanceRange(from: string, to: string) {
     queryKey: ['member', userId, 'attendance', 'range', from, to],
     queryFn: async () => {
       const end = new Date(Date.parse(`${to}T00:00:00+05:30`) + 86_400_000).toISOString()
-      const { data, error } = await supabase
-        .from('attendance_sessions')
-        .select('id, check_in, check_out, status')
-        .eq('member_user_id', userId)
-        .gte('check_in', `${from}T00:00:00+05:30`)
-        .lt('check_in', end)
-        .order('check_in', { ascending: false })
-        .limit(1000)
-      if (error) throw error
-      return data
+      return fetchAll((a, b) =>
+        supabase
+          .from('attendance_sessions')
+          .select('id, check_in, check_out, status')
+          .eq('member_user_id', userId)
+          .gte('check_in', `${from}T00:00:00+05:30`)
+          .lt('check_in', end)
+          .order('check_in', { ascending: false })
+          .order('id')
+          .range(a, b),
+      )
     },
   })
 }
@@ -271,14 +315,15 @@ export function useMyVisitTimes() {
     // Under the 'attendance' key, so the Realtime invalidation in useMyAttendance refreshes this too.
     queryKey: ['member', userId, 'attendance', 'all-times'],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('attendance_sessions')
-        .select('check_in, check_out, status')
-        .eq('member_user_id', userId)
-        .order('check_in', { ascending: false })
-        .limit(1000)
-      if (error) throw error
-      return data
+      return fetchAll((a, b) =>
+        supabase
+          .from('attendance_sessions')
+          .select('check_in, check_out, status')
+          .eq('member_user_id', userId)
+          .order('check_in', { ascending: false })
+          .order('id')
+          .range(a, b),
+      )
     },
   })
 }

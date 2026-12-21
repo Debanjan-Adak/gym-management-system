@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
+import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
+import { dialable } from '@/components/shared/ContactIcons'
 import { Sheet } from '@/components/shared/Sheet'
 import { ListSkeleton, TableSkeleton } from '@/components/shared/Skeleton'
 import { Amount, Pager, usePaged } from '@/components/shared/ListCard'
@@ -11,7 +13,8 @@ import { TABLE_FRAME } from '@/components/shared/StatusTag'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
-import { StatTile, TONE } from '@/components/shared/StatTile'
+import { TONE } from '@/components/shared/StatTile'
+import { Kpi } from '@/components/shared/KpiTile'
 import { downloadCsv } from '@/lib/csv'
 import { formatINR } from '@/lib/format'
 import { shortAgo, shortDate } from '@/lib/short'
@@ -23,7 +26,6 @@ import { usePeriod } from './finance/period'
 import { TargetForm } from './finance/ProfitChart'
 import { PayDots, ProfitLine, TickGauge } from './finance/BentoCharts'
 import { MethodDonut } from './finance/MethodDonut'
-import { MiniBars, Spark, TileTrend } from '@/components/shared/TileCharts'
 import { todayIst } from './ist'
 import { btn } from '@/components/shared/styles'
 
@@ -44,60 +46,26 @@ const dateStamp = () => new Date().toISOString().slice(0, 10)
  *  Revenue and Expenses open their lists below. */
 function Accounts({ range, tab, open }: { range: Range; tab: Tab; open: (t: Tab) => void }) {
   const { data, isError, isPending } = useFinanceSummary(range)
-  const months = useFinanceMonthly(6).data
   const v = (n: number | undefined) => (data === undefined || n === undefined ? '–' : formatINR(n))
   const revenue = v(data?.collected)
   const expenses = v(data ? data.equipment + data.other : undefined)
   const net = v(data?.net)
-  const fit = [revenue, expenses, net].reduce((a, b) => (b.length > a.length ? b : a), '')
-  const series = (k: 'collected' | 'expenses' | 'net') => (months && months.length > 1 ? months.map((m) => m[k]) : null)
-  const col = series('collected'), exp = series('expenses'), nets = series('net')
-  // Each tile chart is the last 6 months of that figure, named under it (first and current month).
-  const mon = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', timeZone: 'UTC' })
-  const trend = (node: React.ReactNode) => (months && months.length > 1 ? <TileTrend from={mon(months[0].month)} to={mon(months[months.length - 1].month)}>{node}</TileTrend> : undefined)
   return (
     <>
       {isError && <p role="alert" className="mb-2 text-sm text-muted-foreground">Couldn't load the totals.</p>}
       <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-        <StatTile
-          className={TONE.success}
-          label="Revenue"
-          value={revenue}
-          fit={fit}
-          loading={isPending}
-          open={tab === 'payments'}
-          onOpen={() => open('payments')}
-          note={data ? `${data.payments} ${data.payments === 1 ? 'payment' : 'payments'}` : undefined}
-          chart={col ? trend(<Spark values={col} />) : undefined}
-        />
-        <StatTile
-          className={TONE.coral}
-          label="Expenses"
-          value={expenses}
-          fit={fit}
-          loading={isPending}
-          open={tab === 'expenses'}
-          onOpen={() => open('expenses')}
-          note={data ? (data.equipment + data.other === 0 ? 'None yet' : data.equipment >= data.other ? 'Mostly equipment' : 'Mostly other') : undefined}
-          chart={exp ? trend(<MiniBars values={exp} className="h-10 w-[84px]" />) : undefined}
-        />
-        <StatTile
-          label="Net"
-          value={net}
-          fit={fit}
-          loading={isPending}
-          className={TONE.paper}
-          note={data ? (data.refunds > 0 ? `After ${formatINR(data.refunds)} refunds` : 'Revenue minus expenses') : undefined}
-          chart={nets ? trend(<Spark values={nets} />) : undefined}
-        />
-        <StatTile
-          label="Average payment"
-          value={data && data.payments > 0 ? formatINR(Math.round(data.collected / data.payments)) : '–'}
-          fit={fit}
-          loading={isPending}
-          className={TONE.paper}
-          note={data ? `${data.payments} in this period` : undefined}
-        />
+        <Kpi tone={TONE.refOrange} label="Revenue" value={revenue} loading={isPending} open={tab === 'payments'} onOpen={() => open('payments')}>
+          {data && <p className="text-sm font-semibold">{data.payments} {data.payments === 1 ? 'payment' : 'payments'}</p>}
+        </Kpi>
+        <Kpi tone={TONE.refLilac} label="Expenses" value={expenses} loading={isPending} open={tab === 'expenses'} onOpen={() => open('expenses')}>
+          {data && <p className="text-sm font-semibold">{data.equipment + data.other === 0 ? 'None yet' : data.equipment >= data.other ? 'Mostly equipment' : 'Mostly other'}</p>}
+        </Kpi>
+        <Kpi tone={TONE.refPink} label="Net" value={net} loading={isPending}>
+          {data && <p className="text-sm font-semibold">{data.refunds > 0 ? `After ${formatINR(data.refunds)} refunds` : 'Revenue minus expenses'}</p>}
+        </Kpi>
+        <Kpi tone={TONE.refYellow} label="Average payment" value={data && data.payments > 0 ? formatINR(Math.round(data.collected / data.payments)) : '–'} loading={isPending}>
+          {data && <p className="text-sm font-semibold">{data.payments} in this period</p>}
+        </Kpi>
       </div>
     </>
   )
@@ -113,6 +81,7 @@ function StatusDot({ s }: { s: string }) {
 /** The payments in the chosen period, like the Corbel orders queue: a status switch with counts, method chips and a
  *  search, then a table on PC (rows on phones). Tapping a payment opens its details. */
 function Payments({ range, label }: { range: Range; label: string }) {
+  const navigate = useNavigate()
   const query = usePaymentsInRange(range)
   const directory = useDirectory()
   const name = (id: string) => { const p = directory.data?.get(id); return p?.full_name ?? p?.email ?? 'Member' }
@@ -165,6 +134,7 @@ function Payments({ range, label }: { range: Range; label: string }) {
                 <TableHead>Method</TableHead>
                 <TableHead className="text-right">Amount</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead className="w-16"><span className="sr-only">Actions</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -175,24 +145,43 @@ function Payments({ range, label }: { range: Range; label: string }) {
                   <TableCell>{METHOD[p.payment_method] ?? p.payment_method}</TableCell>
                   <TableCell className="text-right font-semibold tabular-nums">{formatINR(p.amount)}</TableCell>
                   <TableCell><StatusDot s={p.status} /></TableCell>
+                  <TableCell className="w-16 text-right" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                    <RowMenu label={`Actions for ${name(p.member_user_id)}'s payment`}>
+                      {(close) => (
+                        <>
+                          <MenuItem onClick={() => { close(); setOpen(p) }}>Payment details</MenuItem>
+                          <MenuItem onClick={() => { close(); navigate(`/owner/members/${p.member_user_id}?tab=money`) }}>Open member's payments</MenuItem>
+                        </>
+                      )}
+                    </RowMenu>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
-          {/* Phones: the shared person row, status tag beside the name, amount under it, call and WhatsApp at the end. */}
-          <ul className="divide-y divide-dashed px-4 lg:hidden">
+          {/* Phones: the shared person row, status tag beside the name, amount under it, a ... menu (open, call, WhatsApp) at the end. */}
+          <ul className="divide-y divide-dashed px-4 lg:hidden [&>li]:!px-0">
             {paged.rows.map((p) => (
-              <li key={p.id} className="[&>*]:!px-0">
-                <CompactRow
+              <CompactRow
+                key={p.id}
                   to={`/owner/members/${p.member_user_id}?tab=money`}
                   avatar={<Avatar name={name(p.member_user_id)} />}
                   title={name(p.member_user_id)}
                   tag={<StatusDot s={p.status} />}
-                  phone={directory.data?.get(p.member_user_id)?.phone ?? null}
+                  action={
+                    <RowMenu label={`Actions for ${name(p.member_user_id)}`}>
+                      {(close) => (
+                        <>
+                          <MenuItem onClick={() => { close(); navigate(`/owner/members/${p.member_user_id}?tab=money`) }}>Open member</MenuItem>
+                          <MenuItem disabled={!dialable(directory.data?.get(p.member_user_id)?.phone)} onClick={() => { close(); window.location.href = `tel:${dialable(directory.data?.get(p.member_user_id)?.phone)}` }}>Call</MenuItem>
+                          <MenuItem disabled={!dialable(directory.data?.get(p.member_user_id)?.phone)} onClick={() => { close(); window.open(`https://wa.me/${dialable(directory.data?.get(p.member_user_id)?.phone)!.replace('+', '')}`, '_blank', 'noopener,noreferrer') }}>WhatsApp</MenuItem>
+                        </>
+                      )}
+                    </RowMenu>
+                  }
                   meta={`${shortDate(p.paid_at ?? p.created_at)} · ${METHOD[p.payment_method] ?? p.payment_method}`}
                   value={<Amount value={formatINR(p.amount)} />}
                 />
-              </li>
             ))}
           </ul>
           <div className="px-4 lg:px-6"><Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} /></div>
@@ -301,7 +290,7 @@ export default function PaymentsPage() {
 // Chart tiles. --ring-gap is the tile's own fill, used for the gap inside a focus ring.
 const DARK = 'rounded-[var(--radius-lg)] border bg-card p-4 [--ring-gap:var(--card)]'
 const GREEN = 'rounded-[var(--radius-lg)] bg-[var(--occ-low-bg)] p-4 text-[var(--occ-fg)] lg:p-4 [--ring-gap:var(--occ-low-bg)]'
-const PAPER = 'rounded-[var(--radius-lg)] bg-tile-paper p-4 text-tile-paper-fg lg:p-4 [--ring-gap:var(--tile-paper)]'
+const PAPER = 'rounded-[var(--radius-lg)] bg-[var(--ref-blue)] p-4 text-[var(--occ-fg)] lg:p-4 [--ring-gap:var(--ref-blue)]'
 
 function ProfitTile() {
   const q = useFinanceMonthly(12)

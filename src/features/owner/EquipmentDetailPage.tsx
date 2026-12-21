@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
 import { Link, useParams } from 'react-router'
 import { Amount, CompactRow, ListCard, ListRow, RowTag, StatStrip } from '@/components/shared/ListCard'
 import { AddAction } from '@/components/shared/ListToolbar'
@@ -42,7 +43,7 @@ function CostForm({ issue }: { issue: Issue }) {
         if (valid) save.mutate({ issueId: issue.id, cost: n })
       }}
     >
-      <input aria-label="Repair cost in rupees" placeholder="Cost (₹)" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className={`${field} h-12 w-32 text-sm tabular-nums`} />
+      <input aria-label="Repair cost in rupees" placeholder="Cost (₹)" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className={`${field} h-12 w-32 tabular-nums`} />
       {valid && changed && (
         <button type="submit" disabled={save.isPending} className={btn('primary', 'lg', 'shrink-0')}>
           {save.isPending ? <><Spinner />Saving…</> : 'Save cost'}
@@ -97,6 +98,7 @@ function CostRow({ c }: { c: Cost }) {
   const update = useUpdateCost()
   const del = useDeleteCost()
   const [editing, setEditing] = useState(false)
+  const [askDelete, setAskDelete] = useState(false)
   if (editing) {
     return (
       <ListRow>
@@ -121,11 +123,12 @@ function CostRow({ c }: { c: Cost }) {
       value={
         <span className="flex items-center gap-1">
           <Amount value={formatINR(Number(c.amount))} />
+          <ConfirmSheet open={askDelete} title={`Delete this ${kind.toLowerCase()} cost?`} body={`${formatINR(Number(c.amount))}. This cannot be undone.`} confirmLabel="Delete cost" danger pending={del.isPending} onConfirm={() => { del.mutate(c.id); setAskDelete(false) }} onClose={() => setAskDelete(false)} />
           <RowMenu label={`Actions for ${kind} cost`}>
             {(close) => (
               <>
                 <MenuItem onClick={() => { close(); setEditing(true) }}>Edit</MenuItem>
-                <MenuItem danger disabled={del.isPending} onClick={() => { close(); if (window.confirm(`Delete this ${kind.toLowerCase()} cost, ${formatINR(Number(c.amount))}? This cannot be undone.`)) del.mutate(c.id) }}>Delete</MenuItem>
+                <MenuItem danger disabled={del.isPending} onClick={() => { close(); setAskDelete(true) }}>Delete</MenuItem>
               </>
             )}
           </RowMenu>

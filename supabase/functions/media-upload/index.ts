@@ -101,9 +101,11 @@ Deno.serve(async (req) => {
 
     const prefix = { post: `posts/${target}`, member: `members/${target}`, branding: "branding", equipment: "equipment" }[kind]!;
     const key = `${prefix}/${crypto.randomUUID()}.${ext}`;
+    // content-type and content-length are part of the signature (allHeaders), so R2 refuses a file whose type or size
+    // differs from what was checked above. The browser sets both itself from the Blob it sends.
     const signed = await r2.sign(
-      new Request(`${objectUrl(key)}?X-Amz-Expires=300`, { method: "PUT", headers: { "content-type": contentType } }),
-      { aws: { signQuery: true } },
+      new Request(`${objectUrl(key)}?X-Amz-Expires=300`, { method: "PUT", headers: { "content-type": contentType, "content-length": String(size) } }),
+      { aws: { signQuery: true, allHeaders: true } },
     );
     return json({ success: true, key, upload_url: signed.url });
   } catch (e) {

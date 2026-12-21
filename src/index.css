@@ -11,11 +11,11 @@
   --font-weight-normal: 500;
   --font-weight-medium: 500;
   --font-weight-semibold: 700;
-  /* Small text one step up for an older owner on a phone: 13px and 15px instead of Tailwind's 12px and 14px. */
-  --text-xs: 0.8125rem;
-  --text-xs--line-height: 1.125rem;
-  --text-sm: 0.9375rem;
-  --text-sm--line-height: 1.375rem;
+  /* Body text is never under 16px (CLAUDE.md UI rule 2): text-sm is 16px, text-xs (captions only) 14px. */
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.25rem;
+  --text-sm: 1rem;
+  --text-sm--line-height: 1.5rem;
   --font-sans: var(--font-body);
   --font-heading: var(--font-display);
   --color-background: var(--bg);
@@ -58,8 +58,12 @@
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
+    /* A card thrown off screen (the Workouts deck, a swiped row) must never widen the page: a wider page
+       lets the phone pan sideways and the fixed tab bar slides out of view. clip, not hidden, so sticky still works. */
+    overflow-x: clip;
   }
   body {
+    overflow-x: clip;
     @apply bg-background text-foreground font-sans font-normal antialiased;
     min-height: 100dvh;
     overscroll-behavior-y: none;
@@ -113,9 +117,11 @@
       filter: brightness(1.12);
     }
   }
-  button:not(:disabled):active {
+  /* Wide buttons (full-width) darken on press instead of scaling: 3% of a wide surface is a jump. */
+  button:not(:disabled, .w-full):active {
     transform: scale(0.97);
   }
+  button.w-full:not(:disabled):active { filter: brightness(1.2); }
   /* Links and tabs that look like buttons answer the pointer the same way. */
   a.rounded-full:not(.tile), [role='tab'], summary { transition: background-color var(--dur) var(--ease), filter var(--dur) var(--ease), transform var(--dur) var(--ease); }
   @media (hover: hover) {
@@ -123,7 +129,7 @@
   }
   a.rounded-full:not(.tile):active, [role='tab']:active { transform: scale(0.97); }
   @media (prefers-reduced-motion: reduce) {
-    button:not(:disabled):active { transform: none; }
+    button:not(:disabled, .w-full):active { transform: none; }
   }
 }
 
@@ -144,28 +150,23 @@ a.tile > img { transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1); }
 /* The shade sits on the row's <li>: rows use content-visibility, which would clip a shade that overhangs the link. */
 /* A row with its one button beside it (CompactRow `action`) is matched by the second selector. */
 :is(li:has(> .row-link), li:has(> div > div > .row-link)) { margin-inline: calc(-1 * var(--row-bleed, 0.5rem)); padding-inline: var(--row-bleed, 0.5rem); border-radius: var(--radius-md); }
-/* In a list card the shade fills the card from edge to edge (the bleed equals the card's side padding). The dashed
-   divider stays where it was, inset to the text, drawn inside the row so content-visibility cannot clip it. */
-.list-card { --row-bleed: 1rem; }
-@media (min-width: 64rem) { .list-card { --row-bleed: 1.5rem; } }
-.list-card :is(li:has(> .row-link), li:has(> div > div > .row-link)) { position: relative; border-radius: 0; }
-.list-card :is(li:has(> .row-link), li:has(> div > div > .row-link)):not(:first-child) { border-top-color: transparent; }
-.list-card :is(li:has(> .row-link), li:has(> div > div > .row-link)):not(:first-child)::after { content: ''; position: absolute; top: 0; inset-inline: var(--row-bleed); border-top: 1px dashed var(--color-border); pointer-events: none; }
-/* Rows on the card's rounded top or bottom edge follow its corners. */
-.list-card > ul:first-child > :is(li:has(> .row-link), li:has(> div > div > .row-link)):first-child { border-top-left-radius: calc(var(--radius-lg) - 1px); border-top-right-radius: calc(var(--radius-lg) - 1px); }
-.list-card > ul:last-child > :is(li:has(> .row-link), li:has(> div > div > .row-link)):last-child { border-bottom-left-radius: calc(var(--radius-lg) - 1px); border-bottom-right-radius: calc(var(--radius-lg) - 1px); }
+/* In a list card each row is its own rounded bar (bg and radius on the <li>), so no bleed and no dividers; the bar
+   brightens on hover and press (a utility background would beat a background rule, so it is a filter). */
+.list-card { --row-bleed: 0px; }
+.list-card li:has(> .row-link:hover), .list-card li:has(> div > div > .row-link:hover) { filter: brightness(1.2); background-color: var(--surface-2); }
+.list-card li:has(> .row-link:active), .list-card li:has(> div > div > .row-link:active) { filter: brightness(1.3); }
 @media (hover: hover) {
   a.tile:hover, button.tile:hover { border-color: var(--text-muted); }
   a.tile:hover > img { transform: scale(1.05); }
   li:has(> .row-link:hover), li:has(> div > div > .row-link:hover) { background-color: color-mix(in srgb, var(--text) 6%, transparent); }
   .row-link:hover .avatar { border-color: var(--accent); }
 }
-a.tile:active, button.tile:active, .row-link:active { transform: scale(0.985); }
+a.tile:active, button.tile:active { transform: scale(0.985); }
 /* Phones have no hover, so pressing is the feedback: a pressed row shades like a hovered one. */
 li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-color: color-mix(in srgb, var(--text) 8%, transparent); }
 /* Menu options ease their shade as the pointer or arrow keys move, and dip when tapped. */
 .menu-opt { transition: background-color var(--dur-press) var(--ease), transform var(--dur-press) var(--ease); }
-.menu-opt:active { transform: scale(0.98); }
+.menu-opt:active { filter: brightness(1.2); }
 /* Bottom tabs: the icon dips under the thumb and the newly chosen one settles in with a small pop. */
 .tab-link svg { transition: transform var(--dur) var(--ease), color var(--dur) var(--ease); }
 .tab-link:active svg { transform: scale(0.86); }
@@ -272,9 +273,9 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
 }
 @keyframes page-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-  a.tile:active, button.tile:active, .row-link:active, a.tile:hover > img { transform: none; }
+  a.tile:active, button.tile:active, a.tile:hover > img { transform: none; }
   .page-in { animation-name: page-fade; }
-  .menu-opt:active, .tab-link:active svg { transform: none; }
+  .tab-link:active svg { transform: none; }
   .tab-link[aria-current='page'] svg { animation: none; }
   @keyframes page-fade { from { opacity: 0; } to { opacity: 1; } }
 }
@@ -323,9 +324,11 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
   from { opacity: 0; transform: translateY(-12px); }
   to { opacity: 1; transform: none; }
 }
+@keyframes toast-out { to { opacity: 0; transform: translateY(-8px); } }
 .toast-in { animation: toast-in var(--dur-fast) var(--ease-out) both; }
+.toast-in[data-closing] { animation: toast-out var(--dur-toast-out) var(--ease-out) forwards; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) {
-  .toast-in { animation: none; }
+  .toast-in, .toast-in[data-closing] { animation: none; }
 }
 
 /* PC: lists of cards sit in two columns instead of one long strip. Phones keep a single column. */
@@ -379,25 +382,34 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
 
 /* Dropdown lists: a short eased fade and 4px drop, 200ms, the curve Nothing uses on its selects. */
 @keyframes menu-in {
-  from { opacity: 0; transform: translateY(-4px) scale(0.96); }
+  from { opacity: 0; transform: translateY(-4px) scale(0.95); }
   to { opacity: 1; transform: none; }
 }
-.menu-in { transform-origin: top; animation: menu-in var(--dur-fast) var(--ease-out) both; }
+@keyframes menu-out { to { opacity: 0; transform: scale(0.95); } }
+/* Grows from its trigger (each menu sets transform-origin inline) and leaves quicker than it came. */
+.menu-in { transform-origin: top; animation: menu-in var(--dur-menu-in) var(--ease-out) both; }
+.menu-in[data-closing] { animation: menu-out var(--dur-menu-out) var(--ease-out) forwards; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) {
-  .menu-in { transform-origin: top; animation: none; }
+  .menu-in, .menu-in[data-closing] { animation: none; }
 }
 
 /* Bottom sheet: slides up above the tab bar on phones, fades in as a centered panel on PC. */
 .sheet { animation: sheet-up var(--dur-sheet) var(--ease-out) both; }
 .sheet * { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
-.sheet-scrim { animation: sheet-fade var(--dur-fast) var(--ease-out) both; }
+/* Sheet and scrim are one object: same duration and curve in, and again (shorter) out. The sheet leaves back down the way it came. */
+.sheet-scrim { animation: sheet-fade var(--dur-sheet) var(--ease-out) both; }
 @keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes sheet-down { to { transform: translateY(100%); } }
 @keyframes sheet-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sheet-fade-out { to { opacity: 0; } }
+.sheet[data-closing] { animation: sheet-down var(--dur-sheet-out) var(--ease-out) forwards; pointer-events: none; }
+.sheet-scrim[data-closing] { animation: sheet-fade-out var(--dur-sheet-out) var(--ease-out) forwards; pointer-events: none; }
 @media (min-width: 1024px) {
   .sheet { animation: sheet-fade var(--dur-sheet) var(--ease-out) both; }
+  .sheet[data-closing] { animation: sheet-fade-out var(--dur-sheet-out) var(--ease-out) forwards; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sheet, .sheet-scrim { animation: none; }
+  .sheet, .sheet-scrim, .sheet[data-closing], .sheet-scrim[data-closing] { animation: none; }
 }
 
 /* One-line fields are pills; a multi-line box cannot be, so it takes the box corner. */
@@ -420,17 +432,19 @@ textarea { border-radius: var(--radius-md); }
 .dot-num .pct { font-family: var(--font-body); font-weight: 800; font-size: 0.6em; margin-left: 0.08em; }
 .dot-num .rupee { font-family: var(--font-body); font-size: 0.62em; font-weight: 500; margin-right: 0.11em; opacity: 0.8; line-height: 0; } /* line-height 0: the body-font sign never makes a money tile taller than a count tile */
 /* Unit words inside a dot-matrix duration ("1 hr 05 min"): the same dot font at 0.4 of the size, so the digits carry it and it fits a phone tile. */
-.dot-num .unit { font-size: 0.55em; margin: 0 0.45em 0 0.3em; }
+.dot-num .unit { font-family: var(--font-body); font-weight: 700; font-size: 0.4em; margin: 0 0.5em 0 0.3em; opacity: 0.85; }
 /* At list-row size (text-lg, 18px) the digits stay dotted, but anything smaller than that, like the unit words, is
    too fine for older eyes as dots: it switches to the body font. */
 .dot-num.amount .unit, .dot-num.text-2xl .unit, .dot-num.text-xl .unit, .dot-num.text-lg .unit, .dot-num.text-base .unit, .dot-num.text-sm .unit { font-family: var(--font-body); font-weight: 600; font-size: 0.7em; }
 /* Same for the unit after a small dot number in a list row ("1 day"): 0.4em of 24px is 10px of dots, unreadable.
    Body font at 0.6em (about 14px) instead. */
 .dot-num:is(.text-lg, .text-xl, .text-2xl, .text-3xl) .fig-unit { font-family: var(--font-body); font-weight: 600; font-size: 0.6em; opacity: 0.85; }
+/* A unit that is itself a number ("/30" capacity) stays in the dot font, like the count it belongs to. */
+.fig-unit.fig-unit-dot { font-family: var(--font-dot); font-weight: 900; font-variation-settings: 'ROND' 100; font-size: 0.45em; letter-spacing: 0.02em; opacity: 0.9; }
 /* A missing value ("–") in a dot-number slot: plain muted type, because the dot font draws a dash as a row of dots that looks like a loader. */
 .dot-num .missing { font-family: var(--font-body); font-weight: 400; color: var(--text-faint); }
 /* The unit after a big number ("days left", "pm", "/ 30"): same dot font, 0.4 of the number, one gap. Figure counts its width. */
-.fig-unit { font-size: 0.4em; margin-left: 0.3em; opacity: 0.75; white-space: nowrap; }
+.fig-unit { font-family: var(--font-body); font-weight: 700; font-size: 0.35em; margin-left: 0.4em; opacity: 0.85; white-space: nowrap; }
 
 /* Page titles: full 36px from a 360px screen up; on narrower phones (a 280px fold cover) they shrink with the width
    so the title, its action button and the bell fit on one line. */

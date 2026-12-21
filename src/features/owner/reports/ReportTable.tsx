@@ -1,6 +1,7 @@
 import { CsvButton } from '@/components/shared/ListToolbar'
 import type { ReactNode } from 'react'
 import { Pager, usePaged } from '@/components/shared/ListCard'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { downloadCsv } from '@/lib/csv'
 import { btn } from '@/components/shared/styles'
 
@@ -20,8 +21,8 @@ export function ReportTable<T>({ title, columns, rows, filename, empty = 'Nothin
   const paged = usePaged(rows)
   const shown = limit ? rows.slice(0, limit) : paged.rows
   return (
-    <div className="rounded-[var(--radius-lg)] border bg-card p-4">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <div className="rounded-[var(--radius-lg)] bg-[var(--surface)] p-2">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-2 pt-2">
         {title && <h2 className="text-lg font-extrabold leading-none">{title}</h2>}
         <div className="ml-auto">
           <ExportButton disabled={rows.length === 0} onClick={() => downloadCsv(filename, [columns.map((c) => c.label), ...rows.map((r) => columns.map((c) => c.csv(r)))])} />
@@ -31,9 +32,9 @@ export function ReportTable<T>({ title, columns, rows, filename, empty = 'Nothin
         <p className="py-6 text-center text-sm text-muted-foreground">{empty}</p>
       ) : (
         <>
-          <ul className="divide-y divide-dashed divide-border lg:hidden">
+          <ul className="flex flex-col gap-1 lg:hidden">
             {shown.map((r, i) => (
-              <li key={i} className="py-3">
+              <li key={i} className="rounded-[12px] bg-foreground/[0.05] p-4">
                 <p className="min-w-0 break-words font-semibold">{columns[0].show ? columns[0].show(r) : (columns[0].csv(r) ?? '')}</p>
                 <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2">
                   {columns.slice(1).map((c) => (
@@ -46,25 +47,21 @@ export function ReportTable<T>({ title, columns, rows, filename, empty = 'Nothin
               </li>
             ))}
           </ul>
-          <div className="hidden overflow-x-auto lg:block">
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs text-muted-foreground">
-              <tr>
-                {columns.map((c) => (
-                  <th key={c.key} scope="col" className={`py-2 pr-4 font-medium last:pr-0 ${c.num ? 'text-right' : ''}`}>{c.label}</th>
+          <div className="hidden lg:block">
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  {columns.map((c) => <TableHead key={c.key} scope="col" className={c.num ? 'text-right' : ''}>{c.label}</TableHead>)}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {shown.map((r, i) => (
+                  <TableRow key={i}>
+                    {columns.map((c) => <TableCell key={c.key} className={c.num ? 'text-right' : ''}>{c.show ? c.show(r) : (c.csv(r) ?? '')}</TableCell>)}
+                  </TableRow>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((r, i) => (
-                <tr key={i} className="border-t border-dashed border-border">
-                  {columns.map((c) => (
-                    <td key={c.key} className={`py-2 pr-4 align-top last:pr-0 ${c.num ? 'text-right tabular-nums' : ''}`}>{c.show ? c.show(r) : (c.csv(r) ?? '')}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+              </TableBody>
+            </Table>
           </div>
           {!limit && <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />}
           {limit && rows.length > limit && <p className="mt-2 text-xs text-[var(--text-faint)]">Showing {limit} of {rows.length}. The CSV has all of them.</p>}

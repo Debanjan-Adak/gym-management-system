@@ -1,6 +1,7 @@
 import { CaretDown, Check } from '@phosphor-icons/react'
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { usePresence } from '@/lib/usePresence'
 
 export type Option<T extends string> = { value: T; label: string }
 
@@ -17,6 +18,7 @@ export function Dropdown<T extends string>({
   // The list is drawn at page level (portal, fixed position) so a tile's own layer (hover scale, z-index) can never
   // put a neighbouring tile on top of it.
   const [pos, setPos] = useState<CSSProperties>({})
+  const { mounted, closing } = usePresence(open, '--dur-menu-out')
   const current = options.find((o) => o.value === value)
 
   const show = () => {
@@ -73,13 +75,13 @@ export function Dropdown<T extends string>({
         onClick={() => (open ? setOpen(false) : show())}
         onKeyDown={onKey}
         // Text-only trigger: no shaded box under the pointer (it reads as a stain on a colour tile); the label dims and the caret dips.
-        className={`group relative inline-flex items-center gap-2 rounded-full text-base font-extrabold hover:bg-transparent hover:opacity-80 hover:filter-none ${compact ? "h-6 min-h-0 leading-none before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-['']" : 'h-9 px-1'}`}
+        className={`group relative inline-flex items-center gap-2 rounded-full text-base font-extrabold hover:bg-transparent hover:opacity-80 hover:filter-none ${compact ? "h-6 min-h-0 leading-none before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-['']" : 'h-11 px-1'}`}
       >
         {children ?? current?.label}
         <CaretDown size={16} weight="bold" aria-hidden="true" className={`transition-transform duration-[var(--dur-fast)] ease-[var(--ease-in-out)] ${open ? 'rotate-180' : 'group-hover:translate-y-0.5'}`} />
       </button>
-      {open && createPortal(
-        <ul ref={list} role="listbox" aria-label={label} style={pos} className="menu-in fixed z-[80] min-w-44 max-w-[calc(100vw-2rem)] rounded-2xl border border-white/10 bg-black p-2 shadow-[0_12px_32px_rgb(0_0_0/0.5)]">
+      {mounted && createPortal(
+        <ul ref={list} role="listbox" aria-label={label} data-closing={closing || undefined} inert={closing} style={{ ...pos, transformOrigin: pos.right !== undefined ? 'top right' : 'top left' }} className="menu-in fixed z-[80] min-w-44 max-w-[calc(100vw-2rem)] rounded-2xl border border-white/10 bg-black p-2 shadow-[0_12px_32px_rgb(0_0_0/0.5)]">
           {options.map((o, i) => {
             const on = o.value === value
             return (
@@ -89,7 +91,7 @@ export function Dropdown<T extends string>({
                 aria-selected={on}
                 onMouseEnter={() => setActive(i)}
                 onClick={() => pick(o.value)}
-                className={`menu-opt flex h-12 cursor-pointer items-center gap-3 whitespace-nowrap rounded-lg px-4 text-sm font-semibold ${on ? 'bg-accent text-black' : i === active ? 'bg-white/15 text-white' : 'text-white'}`}
+                className={`menu-opt flex h-12 cursor-pointer items-center gap-3 whitespace-nowrap rounded-lg px-4 text-base font-semibold ${on ? 'bg-accent text-black' : i === active ? 'bg-white/15 text-white' : 'text-white'}`}
               >
                 <span className="flex-1">{o.label}</span>
                 {on && <Check size={16} weight="bold" aria-hidden="true" />}

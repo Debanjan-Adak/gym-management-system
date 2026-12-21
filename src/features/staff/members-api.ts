@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { resizeImage } from '@/lib/image'
 import { isMediaKey, mediaUrl, uploadImage } from '@/lib/media'
 import { supabase } from '@/lib/supabase/client'
+import { fetchAll } from '@/lib/supabase/fetchAll'
 import type { Database } from '@/lib/supabase/database.types'
 
 // Member admin shared by owner, front desk and trainer screens. Every database function checks the caller's role;
@@ -22,9 +23,27 @@ export function useMemberDirectory(includeDeleted = false) {
   return useQuery({
     queryKey: ['staff', 'directory', includeDeleted],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('staff_member_directory', { p_include_deleted: includeDeleted })
+      return fetchAll((a, b) =>
+        supabase.rpc('staff_member_directory', { p_include_deleted: includeDeleted }).order('full_name').order('user_id').range(a, b),
+      )
+    },
+  })
+}
+
+/** A member's latest visit (staff may read attendance). Only runs once `userId` is set, i.e. while the quick view is open. */
+export function useLastVisit(userId: string | null) {
+  return useQuery({
+    queryKey: ['staff', 'last-visit', userId],
+    enabled: !!userId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('attendance_sessions')
+        .select('check_in, check_out')
+        .eq('member_user_id', userId!)
+        .order('check_in', { ascending: false })
+        .limit(1)
       if (error) throw error
-      return data
+      return data[0] ?? null
     },
   })
 }

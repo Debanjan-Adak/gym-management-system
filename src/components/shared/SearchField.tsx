@@ -1,6 +1,6 @@
 import { MagnifyingGlass } from '@phosphor-icons/react'
 
-/** The one search box: a compact rounded pill with a small glass on the left (16px text on phones so iOS does not
+/** The one search box: a compact rounded pill with a small glass on the left (16px text so iOS does not
  *  zoom, 14px from tablet up). `className` sizes the outer label (width, margins). */
 export function SearchField({ value, onChange, label, placeholder = label, className = '' }: {
   value: string
@@ -18,7 +18,7 @@ export function SearchField({ value, onChange, label, placeholder = label, class
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={label}
-        className="h-12 w-full rounded-full border border-[var(--border-strong)] bg-background pl-9 pr-4 text-base text-foreground transition-colors placeholder:text-muted-foreground hover:bg-foreground/5 focus:border-foreground sm:text-sm"
+        className="h-12 w-full rounded-full border border-[var(--border-strong)] bg-background pl-9 pr-4 text-base text-foreground transition-colors placeholder:text-muted-foreground hover:bg-foreground/5 focus:border-foreground"
       />
     </label>
   )

@@ -1,12 +1,15 @@
 import { Star } from '@phosphor-icons/react'
-import { useState } from 'react'
-import { formatDate } from '@/lib/format'
+import { useState, type ReactNode } from 'react'
+import { shortDate } from '@/lib/short'
 import { useComplaintAction, useRateComplaintAction, useSetComplaintAction } from './complaints-api'
 import { Spinner } from '@/components/ui/spinner'
 import { btn } from '@/components/shared/styles'
+import { TextAreaField } from '@/components/shared/Field'
 
-const textarea = 'rounded-full border border-[var(--border-strong)] bg-background px-4 py-3 text-base'
 const RATING_WORD = ['', 'Very bad', 'Bad', 'Okay', 'Good', 'Very good']
+
+// A grey bar like a list row, for blocks that are not list items.
+const Bar = ({ children }: { children: ReactNode }) => <div className="rounded-[1.25rem] bg-[var(--surface-2)] px-3 py-3">{children}</div>
 
 function Stars({ value, size = 20 }: { value: number; size?: number }) {
   return (
@@ -15,6 +18,19 @@ function Stars({ value, size = 20 }: { value: number; size?: number }) {
         <Star key={n} size={size} weight={n <= value ? 'fill' : 'regular'} aria-hidden="true" />
       ))}
     </span>
+  )
+}
+
+/** The member's rating of what was done, as one bar: stars and the word, then their note. */
+function RatingBar({ value, note, label }: { value: number; note?: string | null; label: string }) {
+  return (
+    <Bar>
+      <div className="flex items-center justify-between gap-3">
+        <p className="font-bold">{label}</p>
+        <span className="flex items-center gap-2"><Stars value={value} /><span className="text-sm font-semibold">{RATING_WORD[value]}</span></span>
+      </div>
+      {note && <p className="mt-2 whitespace-pre-wrap text-base">{note}</p>}
+    </Bar>
   )
 }
 
@@ -28,39 +44,29 @@ export function OwnerActionTaken({ id }: { id: string }) {
   const changed = text.trim() !== '' && text.trim() !== (a?.action_taken ?? '')
 
   return (
-    <div className="mt-6 flex flex-col gap-2 border-t pt-4">
-      <label htmlFor="action-taken" className="text-sm text-muted-foreground">Action taken</label>
-      <textarea
+    <div className="flex flex-col gap-3">
+      <TextAreaField
+        label="Action taken"
         id="action-taken"
         rows={3}
         maxLength={2000}
         placeholder="What did you do about it?"
         value={text}
         onChange={(e) => setDraft(e.target.value)}
-        className={textarea}
       />
       <button
         type="button"
         disabled={!changed || save.isPending}
         onClick={() => save.mutate(text, { onSuccess: () => setDraft(null) })}
-        className={btn('primary', 'lg')}
+        className={btn('secondary', 'lg')}
       >
         {save.isPending ? <><Spinner />Saving…</> : a?.action_taken ? 'Update action' : 'Save action'}
       </button>
       {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save. Try again.</p>}
       {a?.action_taken && (
-        <div className="mt-1 text-sm">
-          {a.satisfaction_rating ? (
-            <>
-              <p className="flex items-center gap-2">
-                Member's rating: <Stars value={a.satisfaction_rating} /> <span className="font-semibold">{RATING_WORD[a.satisfaction_rating]}</span>
-              </p>
-              {a.satisfaction_note && <p className="mt-1 whitespace-pre-wrap rounded-lg bg-secondary p-3">{a.satisfaction_note}</p>}
-            </>
-          ) : (
-            <p className="text-muted-foreground">Saved {a.action_taken_at ? formatDate(a.action_taken_at) : ''}. Waiting for the member to rate it.</p>
-          )}
-        </div>
+        a.satisfaction_rating
+          ? <RatingBar value={a.satisfaction_rating} note={a.satisfaction_note} label="Member's rating" />
+          : <p className="text-sm text-muted-foreground">Waiting for the member to rate it.</p>
       )}
     </div>
   )
@@ -79,49 +85,51 @@ export function MemberActionTaken({ id, mine }: { id: string; mine: boolean }) {
   const value = pick ?? 0
 
   return (
-    <section aria-labelledby="action" className="mt-6 rounded-[var(--radius-lg)] border bg-card p-4">
-      <h2 id="action" className="text-lg font-extrabold">What the gym did</h2>
-      {a.action_taken_at && <p className="text-xs text-muted-foreground">{formatDate(a.action_taken_at)}</p>}
-      <p className="mt-2 whitespace-pre-wrap">{a.action_taken}</p>
+    <section aria-labelledby="action" className="rounded-[var(--radius-lg)] bg-[var(--surface)] p-3">
+      <div className="flex items-baseline justify-between gap-3 px-1 pb-3 pt-1">
+        <h2 id="action" className="text-lg font-extrabold leading-none">What the gym did</h2>
+        {a.action_taken_at && <p className="text-sm font-medium text-[var(--text-muted)]">{shortDate(a.action_taken_at)}</p>}
+      </div>
+      <div className="flex flex-col gap-2">
+        <Bar><p className="whitespace-pre-wrap text-base">{a.action_taken}</p></Bar>
 
-      {rated ? (
-        <div className="mt-4 border-t pt-4 text-sm">
-          <p className="flex items-center gap-2">{mine ? 'Your rating:' : 'Rating:'} <Stars value={rated} /> <span className="font-semibold">{RATING_WORD[rated]}</span></p>
-          {a.satisfaction_note && <p className="mt-1 whitespace-pre-wrap text-muted-foreground">{a.satisfaction_note}</p>}
-        </div>
-      ) : mine ? (
-        <form
-          className="mt-4 flex flex-col gap-3 border-t pt-4"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (pick) rate.mutate({ rating: pick, note })
-          }}
-        >
-          <p id="rate-label" className="font-semibold">Are you happy with this?</p>
-          <div role="radiogroup" aria-labelledby="rate-label" className="flex items-center gap-1">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button
-                key={n}
-                type="button"
-                role="radio"
-                aria-checked={pick === n}
-                aria-label={`${n} of 5, ${RATING_WORD[n]}`}
-                onClick={() => setPick(n)}
-                className={btn('quiet', 'icon', 'text-accent size-12')}
-              >
-                <Star size={32} weight={n <= value ? 'fill' : 'regular'} aria-hidden="true" />
+        {rated ? (
+          <RatingBar value={rated} note={a.satisfaction_note} label={mine ? 'Your rating' : 'Rating'} />
+        ) : mine ? (
+          <Bar>
+            <form
+              className="flex flex-col gap-3"
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (pick) rate.mutate({ rating: pick, note })
+              }}
+            >
+              <p id="rate-label" className="font-bold">Are you happy with this?</p>
+              <div role="radiogroup" aria-labelledby="rate-label" className="flex items-center gap-1">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    role="radio"
+                    aria-checked={pick === n}
+                    aria-label={`${n} of 5, ${RATING_WORD[n]}`}
+                    onClick={() => setPick(n)}
+                    className={btn('quiet', 'icon', 'text-accent size-12')}
+                  >
+                    <Star size={32} weight={n <= value ? 'fill' : 'regular'} aria-hidden="true" />
+                  </button>
+                ))}
+                {pick && <span className="ml-2 text-sm font-semibold">{RATING_WORD[pick]}</span>}
+              </div>
+              <TextAreaField label="Anything to add? (optional)" id="rate-note" rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
+              {rate.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't send your rating. Try again.</p>}
+              <button type="submit" disabled={!pick || rate.isPending} className={btn('primary', 'lg')}>
+                {rate.isPending ? <><Spinner />Sending…</> : 'Send rating'}
               </button>
-            ))}
-            {pick && <span className="ml-2 text-sm font-semibold">{RATING_WORD[pick]}</span>}
-          </div>
-          <label htmlFor="rate-note" className="text-sm text-muted-foreground">Anything to add? (optional)</label>
-          <textarea id="rate-note" rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} className={textarea} />
-          {rate.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't send your rating. Try again.</p>}
-          <button type="submit" disabled={!pick || rate.isPending} className={btn('primary', 'lg')}>
-            {rate.isPending ? <><Spinner />Sending…</> : 'Send rating'}
-          </button>
-        </form>
-      ) : null}
+            </form>
+          </Bar>
+        ) : null}
+      </div>
     </section>
   )
 }

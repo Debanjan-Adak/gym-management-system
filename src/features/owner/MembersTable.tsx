@@ -1,7 +1,8 @@
-import { WhatsappLogo } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
-import { Avatar, rowActionBtn } from '@/components/shared/ListCard'
+import { Link, useNavigate } from 'react-router'
+import { Avatar } from '@/components/shared/ListCard'
+import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
+import { dialable } from '@/components/shared/ContactIcons'
 import { DataPagination, SortLabel } from '@/components/shared/DataTable'
 import { MemberStatusTag, TABLE_FRAME } from '@/components/shared/StatusTag'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -24,6 +25,7 @@ export function MembersTable({ rows, stats, inside, fingerIds, daysLeft, remind,
   remind: (m: DirectoryRow, left: number) => string | null
   ago: (iso: string) => string
 }) {
+  const navigate = useNavigate()
   const [sort, setSort] = useState<{ key: Key; dir: 'asc' | 'desc' } | null>(null)
   const status = (m: DirectoryRow) => (inside.has(m.user_id) ? 'In gym' : classLabel(m))
   const sorted = useMemo(() => {
@@ -64,6 +66,7 @@ export function MembersTable({ rows, stats, inside, fingerIds, daysLeft, remind,
               <Th k="name">Member</Th>{show('phone') && <TableHead className="h-11">Phone</TableHead>}
               <Th k="plan">Plan</Th><Th k="ends">Ends</Th><Th k="seen">Last visit</Th>
               <Th k="visits" right>Visits</Th><Th k="time" right>Time</Th><Th k="status">Status</Th>
+              <TableHead className="h-11 w-16"><span className="sr-only">Actions</span></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -74,6 +77,7 @@ export function MembersTable({ rows, stats, inside, fingerIds, daysLeft, remind,
               const left = daysLeft(m)
               const wa = left !== null && left <= 7 ? remind(m, left) : null
               const id = idLabel(fingerIds?.get(m.user_id))
+              const num = dialable(m.phone)
               return (
                 <TableRow key={m.user_id}>
                   {show('name') && (
@@ -92,20 +96,25 @@ export function MembersTable({ rows, stats, inside, fingerIds, daysLeft, remind,
                   {show('time') && <TableCell className="text-right tabular-nums">{formatMinutes(st?.total_minutes ?? 0)}</TableCell>}
                   {show('status') && (
                     <TableCell>
-                      <span className="flex items-center gap-2">
-                        <MemberStatusTag label={cls} left={left} inside={inside.has(m.user_id)} />
-                        {wa && (
-                          <a href={wa} target="_blank" rel="noreferrer" aria-label={`Send ${name} a renewal reminder on WhatsApp`} className={rowActionBtn}>
-                            <WhatsappLogo size={18} weight="regular" aria-hidden="true" />Remind
-                          </a>
-                        )}
-                      </span>
+                      <MemberStatusTag label={cls} left={left} inside={inside.has(m.user_id)} />
                     </TableCell>
                   )}
+                  <TableCell className="w-16 text-right">
+                    <RowMenu label={`Actions for ${name}`}>
+                      {(close) => (
+                        <>
+                          <MenuItem onClick={() => { close(); navigate(m.user_id) }}>Open profile</MenuItem>
+                          <MenuItem disabled={!num} onClick={() => { close(); window.location.href = `tel:${num}` }}>Call</MenuItem>
+                          <MenuItem disabled={!num} onClick={() => { close(); window.open(`https://wa.me/${num?.replace('+', '')}`, '_blank', 'noopener') }}>WhatsApp</MenuItem>
+                          {wa && <MenuItem onClick={() => { close(); window.open(wa, '_blank', 'noopener') }}>Send renewal reminder</MenuItem>}
+                        </>
+                      )}
+                    </RowMenu>
+                  </TableCell>
                 </TableRow>
               )
             })}
-            {sorted.length === 0 && <TableRow><TableCell colSpan={8} className="h-24 text-center text-muted-foreground">{empty}</TableCell></TableRow>}
+            {sorted.length === 0 && <TableRow><TableCell colSpan={9} className="h-24 text-center text-muted-foreground">{empty}</TableCell></TableRow>}
           </TableBody>
         </Table>
       </div>

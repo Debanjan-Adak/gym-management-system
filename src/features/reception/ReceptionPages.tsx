@@ -5,15 +5,16 @@ import { Ranking, ChatText, ClockCountdown, CurrencyInr, QrCode, Megaphone, Plus
 import { useDeferredValue, useState } from 'react'
 import { Link } from 'react-router'
 import { Dropdown } from '@/components/shared/Dropdown'
-import { primaryBtn } from '@/components/shared/Field'
+import { dangerBtn } from '@/components/shared/Field'
 import { StatTile, TONE } from '@/components/shared/StatTile'
 import { Amount, Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { RowLink } from '@/components/shared/RowLink'
 import { useAuth } from '@/features/auth/AuthProvider'
-import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm'
+import { AccountSettings } from '@/features/auth/AccountSettings'
 import { formatDuration } from '@/lib/format'
 import { shortDate, shortTime } from '@/lib/short'
+import { PersonSheet } from '@/components/shared/PersonSheet'
 import { QuickTile } from '@/components/shared/QuickTile'
 import { ClipboardText, Users, UserPlus, Wallet } from '@phosphor-icons/react'
 import { idLabel, useFingerprintIds } from '../staff/members-api'
@@ -21,6 +22,7 @@ import { addDays, todayIst } from '../owner/ist'
 import { ComingToday } from './ComingToday'
 import MemberDetailPage from '../owner/MemberDetailPage'
 import { useDesk, useMemberSearch } from './reception-api'
+import { TrainerPasswords } from './TrainerPasswords'
 import { btn } from '@/components/shared/styles'
 
 const SUB: Record<string, string> = { ACTIVE: 'Active', FROZEN: 'Frozen', SCHEDULED: 'Starts soon', EXPIRED: 'Expired' }
@@ -31,8 +33,10 @@ const val = 'whitespace-nowrap text-sm font-semibold tabular-nums'
 export function DeskPage() {
   const desk = useDesk()
   const [today] = useState(todayIst)
+  const [person, setPerson] = useState<string | null>(null)
   return (
     <>
+      <PersonSheet userId={person} base="/reception/members" onClose={() => setPerson(null)} />
       <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
         <h1 className="text-4xl font-black">Desk</h1>
         <AddMemberButton to="/reception/invitations?add=1" />
@@ -44,17 +48,17 @@ export function DeskPage() {
       ) : (
         <>
           <div className="tile-grid mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
-            <StatTile label="In the gym now" value={desk.data.occupancy === null ? '–' : String(desk.data.occupancy)} note="Live count" className={TONE.success} />
-            {/* Green: live. Orange: requests to review. White: plans ending (owner rule). */}
-            <StatTile to="/reception/registrations" label="To review" value={desk.data.pendingRegs === null ? '–' : String(desk.data.pendingRegs)} note="New members" className={TONE.coral} />
-            <StatTile to="/reception/members" label="Ending soon" value={String(desk.data.ending.length)} note="Next 7 days" className="col-span-2 lg:col-span-1" />
+            <StatTile label="In the gym now" value={desk.data.occupancy === null ? '–' : String(desk.data.occupancy)} note="Live count" className={TONE.refBlue} />
+            {/* Pastel palette tiles, no two alike side by side. */}
+            <StatTile to="/reception/registrations" label="To review" value={desk.data.pendingRegs === null ? '–' : String(desk.data.pendingRegs)} note="New members" className={TONE.refBrown} />
+            <StatTile to="/reception/members" label="Ending soon" value={String(desk.data.ending.length)} note="Next 7 days" className={`col-span-2 lg:col-span-1 ${TONE.refPink}`} />
           </div>
           {/* The desk's quick tools, in the same tiles as the owner's Overview. */}
           <section aria-label="Quick tools" className="tile-grid mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-            <QuickTile to="/reception/invitations?add=1" label="Add member" icon={UserPlus} note="Invite or sign up" tone={TONE.lilac} />
-            <QuickTile to="/reception/registrations" label="Registrations" icon={ClipboardText} note={desk.data.pendingRegs ? `${desk.data.pendingRegs} to review` : 'Nothing waiting'} tone={desk.data.pendingRegs ? TONE.sand : undefined} />
-            <QuickTile to="/reception/members" label="Members" icon={Users} note="Find and renew" tone={TONE.blue} />
-            <QuickTile to="/reception/pay" label="Payments" icon={Wallet} note="Record a payment" tone={TONE.lime} />
+            <QuickTile to="/reception/invitations?add=1" label="Add member" icon={UserPlus} note="Invite or sign up" tone={TONE.refOrange} />
+            <QuickTile to="/reception/registrations" label="Registrations" icon={ClipboardText} note={desk.data.pendingRegs ? `${desk.data.pendingRegs} to review` : 'Nothing waiting'} tone={TONE.refLilac} />
+            <QuickTile to="/reception/members" label="Members" icon={Users} note="Find and renew" tone={TONE.refPink} />
+            <QuickTile to="/reception/pay" label="Payments" icon={Wallet} note="Record a payment" tone={TONE.refYellow} />
           </section>
           {/* PC: who is inside and who is ending side by side. */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
@@ -63,7 +67,7 @@ export function DeskPage() {
               {desk.data.inside.map((s) => (
                 <CompactRow
                   key={s.id}
-                  to={`/reception/members/${s.member_user_id}`}
+                  onSelect={() => setPerson(s.member_user_id)}
                   avatar={<Avatar name={s.name} />}
                   title={s.name}
                   meta={`In since ${shortTime(s.check_in)}`}
@@ -199,6 +203,7 @@ export function ReceptionMorePage() {
       <ul className="mb-6 flex flex-col gap-[var(--tile-gap)]">
         <li><RowLink to="/reception/invitations" label="Invite links" Icon={QrCode} tone="--group-people" /></li>
       </ul>
+      <TrainerPasswords />
       <h2 className="mb-2 text-lg font-extrabold">Billing</h2>
       <ul className="mb-6 flex flex-col gap-[var(--tile-gap)]">
         <li><RowLink to="/reception/payments" label="Payments" Icon={CurrencyInr} tone="--group-money" /></li>
@@ -212,8 +217,8 @@ export function ReceptionMorePage() {
         <li><RowLink to="/reception/community" label="Community posts" Icon={Megaphone} tone="--group-messages" /></li>
         <li><RowLink to="/reception/leaderboard" label="Leaderboard" Icon={Ranking} tone="--group-messages" /></li>
       </ul>
-      <ChangePasswordForm />
-      <button onClick={signOut} className={`${primaryBtn} mt-6 inline-flex w-full items-center justify-center gap-2`}>
+      <AccountSettings />
+      <button onClick={signOut} className={`${dangerBtn} mt-8 inline-flex items-center justify-center gap-2 lg:w-full`}>
         <SignOut size={20} aria-hidden="true" />
         Log out
       </button>

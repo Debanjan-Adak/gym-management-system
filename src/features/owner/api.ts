@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase/client'
+import { fetchAll } from '@/lib/supabase/fetchAll'
 import { callFunction } from '@/lib/supabase/functions'
 import { useRealtimeInvalidate } from '@/lib/supabase/realtime'
 import type { Database } from '@/lib/supabase/database.types'
@@ -36,7 +37,9 @@ export function useOverview() {
           count(supabase.from('membership_plans').select('id', head).eq('is_active', true)),
           supabase.from('occupancy_state').select('current_occupancy').eq('id', 1).maybeSingle().then((r) => r.data?.current_occupancy ?? null),
           supabase.from('gym_settings').select('max_capacity').eq('id', 1).maybeSingle().then((r) => r.data?.max_capacity ?? null),
-          supabase.from('payments').select('amount').eq('status', 'SUCCESS').gte('paid_at', since).then((r) => (r.error ? null : r.data.reduce((s, p) => s + Number(p.amount), 0))),
+          fetchAll((a, b) => supabase.from('payments').select('amount').eq('status', 'SUCCESS').gte('paid_at', since).order('id').range(a, b))
+            .then((rows) => rows.reduce((s, p) => s + Number(p.amount), 0))
+            .catch(() => null),
           // Equipment costs, repair costs and other expenses over the same 30 days.
           supabase
             .rpc('owner_finance_summary', { p_from: addDays(today, -30), p_to: today })
@@ -53,8 +56,7 @@ export function useDirectory() {
   return useQuery({
     queryKey: ['owner', 'directory'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('profiles').select('id, full_name, email, phone')
-      if (error) throw error
+      const data = await fetchAll((a, b) => supabase.from('profiles').select('id, full_name, email, phone').order('id').range(a, b))
       return new Map(data.map((p) => [p.id, p]))
     },
   })
@@ -80,14 +82,19 @@ export function useMembers() {
     queryKey: ['owner', 'members'],
     queryFn: async () => {
       const [roles, subs] = await Promise.all([
-        supabase.from('user_roles').select('user_id, role, status'),
-        supabase.from('subscriptions').select('member_user_id, plan_name_snapshot, status, end_date, created_at').order('created_at', { ascending: false }),
+        fetchAll((a, b) => supabase.from('user_roles').select('user_id, role, status').order('user_id').range(a, b)),
+        fetchAll((a, b) =>
+          supabase
+            .from('subscriptions')
+            .select('id, member_user_id, plan_name_snapshot, status, end_date, created_at')
+            .order('created_at', { ascending: false })
+            .order('id')
+            .range(a, b),
+        ),
       ])
-      if (roles.error) throw roles.error
-      if (subs.error) throw subs.error
-      const latest = new Map<string, (typeof subs.data)[number]>()
-      for (const s of subs.data) if (!latest.has(s.member_user_id)) latest.set(s.member_user_id, s)
-      return roles.data.filter((r) => r.role === 'MEMBER').map((r) => ({ ...r, subscription: latest.get(r.user_id) ?? null }))
+      const latest = new Map<string, (typeof subs)[number]>()
+      for (const s of subs) if (!latest.has(s.member_user_id)) latest.set(s.member_user_id, s)
+      return roles.filter((r) => r.role === 'MEMBER').map((r) => ({ ...r, subscription: latest.get(r.user_id) ?? null }))
     },
   })
 }

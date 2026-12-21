@@ -8,6 +8,8 @@ import { Amount, Avatar, CompactRow, ListCard, Pager, RowTag, rowActionBtn, useP
 import { QueryList } from '@/components/shared/QueryState'
 import { Sheet } from '@/components/shared/Sheet'
 import { SkeletonCard } from '@/components/shared/Skeleton'
+import { TABLE_FRAME } from '@/components/shared/StatusTag'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatINR } from '@/lib/format'
 import { isoWeekday, useClosedWeekdays } from '@/features/public/api'
 import { useDirectory, useStaff, useTrainerStats } from './api'
@@ -23,6 +25,7 @@ import {
 } from './staff-api'
 import { Spinner } from '@/components/ui/spinner'
 import { btn } from '@/components/shared/styles'
+import { TempPassword } from '../staff/TempPassword'
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 const roleName = (r: string) => r.charAt(0) + r.slice(1).toLowerCase()
@@ -115,29 +118,31 @@ function StaffAttendance({ people, names, phones, month }: { people: { user_id: 
     return { ...g, first: ins[0], last: open ? null : outs[outs.length - 1] ?? null, mins: minutesIn(g.scans), open, auto }
   })
   const paged = usePaged(days)
-  const cols = 'grid grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_7.5rem] items-center gap-4'
   const label = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
   const status = (d: (typeof days)[number]) => (d.open ? <RowTag tone="good">Inside</RowTag> : d.auto ? <RowTag tone="warn">Auto-closed</RowTag> : <RowTag tone="good">Present</RowTag>)
   return (
     <QueryList query={scans} emptyTitle="No staff scans this month" emptyHint="Ins and outs appear here once staff use the fingerprint reader.">
       {() => (
         <>
-          <div className="hidden rounded-[var(--radius-lg)] border bg-card px-6 lg:block">
-            <div role="row" className={`${cols} border-b border-dashed border-border py-4 text-sm font-semibold text-muted-foreground`}>
-              <span>Staff</span><span>Role</span><span>Date</span><span>Check-in</span><span>Check-out</span><span>Status</span>
-            </div>
-            <ul className="divide-y divide-dashed divide-border">
-              {paged.rows.map((d) => (
-                <li key={`${d.date}-${d.user_id}`} className={`${cols} cv-auto py-3 text-base tabular-nums`}>
-                  <span className="flex min-w-0 items-center gap-3"><Avatar name={names.get(d.user_id)} /><span className="min-w-0 truncate font-bold">{names.get(d.user_id) ?? 'Staff'}</span></span>
-                  <span className="truncate text-[var(--text-muted)]">{roles.get(d.user_id)}</span>
-                  <span>{label(d.date)}</span>
-                  <span>{clock(d.first)}</span>
-                  <span className="text-[var(--text-muted)]">{d.last ? `${clock(d.last)}${d.mins ? ` · ${hm(d.mins)}` : ''}` : '–'}</span>
-                  <span>{status(d)}</span>
-                </li>
-              ))}
-            </ul>
+          <div className={`hidden lg:block ${TABLE_FRAME}`}>
+            <Table>
+              <caption className="sr-only">Staff attendance</caption>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent"><TableHead>Staff</TableHead><TableHead>Role</TableHead><TableHead>Date</TableHead><TableHead>Check-in</TableHead><TableHead>Check-out</TableHead><TableHead>Status</TableHead></TableRow>
+              </TableHeader>
+              <TableBody>
+                {paged.rows.map((d) => (
+                  <TableRow key={`${d.date}-${d.user_id}`}>
+                    <TableCell><span className="flex min-w-0 items-center gap-3"><Avatar name={names.get(d.user_id)} /><span className="min-w-0 truncate font-bold">{names.get(d.user_id) ?? 'Staff'}</span></span></TableCell>
+                    <TableCell className="text-[var(--text-muted)]">{roles.get(d.user_id)}</TableCell>
+                    <TableCell>{label(d.date)}</TableCell>
+                    <TableCell>{clock(d.first)}</TableCell>
+                    <TableCell className="text-[var(--text-muted)]">{d.last ? `${clock(d.last)}${d.mins ? ` · ${hm(d.mins)}` : ''}` : '–'}</TableCell>
+                    <TableCell>{status(d)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
             <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
           </div>
           <ListCard className="lg:hidden">
@@ -502,12 +507,12 @@ function DaysTab({ userId, month }: { userId: string; month: string }) {
                 <div className="grid grid-cols-7 gap-1 text-center text-xs font-semibold text-muted-foreground" aria-hidden="true">
                   {WEEKDAYS.map((w) => <span key={w} className="pb-1"><span className="sm:hidden">{w.slice(0, 1)}</span><span className="hidden sm:inline">{w.slice(0, 3)}</span></span>)}
                 </div>
-                <div className="grid flex-1 auto-rows-[minmax(2.25rem,1fr)] grid-cols-7 gap-1">
+                <div className="grid flex-1 auto-rows-auto grid-cols-7 gap-1">
                   {Array.from({ length: lead }, (_, k) => <span key={`b${k}`} />)}
                   {Array.from({ length: total }, (_, k) => {
                     const date = iso(k + 1)
                     const d = byDay.get(date)
-                    if (!d) return <span key={date} className="grid h-full w-full min-w-0 place-items-center rounded-xl text-sm tabular-nums text-[var(--text-faint)] opacity-50">{k + 1}</span>
+                    if (!d) return <span key={date} className="grid aspect-square min-h-11 w-full min-w-0 place-items-center rounded-full text-sm tabular-nums text-[var(--text-faint)] opacity-50">{k + 1}</span>
                     const kind = KIND[kindOf(d)]
                     const on = sel?.work_date === date
                     return (
@@ -517,7 +522,7 @@ function DaysTab({ userId, month }: { userId: string; month: string }) {
                         onClick={() => setPicked(date)}
                         aria-pressed={on}
                         aria-label={`${dayLabel(date)}: ${kind.label}${d.state === 'INSIDE' ? ', at work now' : ''}`}
-                        className={`relative grid h-full min-h-9 w-full min-w-0 place-items-center rounded-lg text-sm font-bold tabular-nums transition-colors hover:brightness-110 ${kind.cell} ${on ? 'outline outline-2 outline-offset-2 outline-foreground' : ''}`}
+                        className={`relative grid aspect-square min-h-11 w-full min-w-0 place-items-center rounded-full text-sm font-bold tabular-nums transition-colors hover:brightness-110 ${kind.cell} ${on ? 'outline outline-2 outline-offset-2 outline-foreground' : ''}`}
                       >
                         <span className="inline-flex items-center gap-1 sm:gap-1">
                           {k + 1}
@@ -531,7 +536,7 @@ function DaysTab({ userId, month }: { userId: string; month: string }) {
                 <ul aria-label="Days by kind" className="mt-auto flex pt-3 flex-wrap gap-x-3 gap-y-1 text-xs">
                   {(Object.keys(KIND) as Kind[]).filter((k) => counts.get(k)).map((k) => (
                     <li key={k} className="inline-flex items-center gap-2">
-                      {k === 'issue' ? <Warning size={16} weight="bold" aria-hidden="true" className="text-[var(--danger)]" /> : <span aria-hidden="true" className={`size-3 rounded-[4px] ${KIND[k].dot}`} />}
+                      {k === 'issue' ? <Warning size={16} weight="bold" aria-hidden="true" className="text-[var(--danger)]" /> : <span aria-hidden="true" className={`size-3 rounded-full ${KIND[k].dot}`} />}
                       {KIND[k].label}<span className="font-semibold tabular-nums">{counts.get(k)}</span>
                     </li>
                   ))}
@@ -623,22 +628,15 @@ function ShiftTab({ userId }: { userId: string }) {
   }
   // The habit-tracker card: the week as seven circles (tap to put a day on shift; closed days are dashed and
   // locked), then the times. One set of times for every day unless "Different times each day" is ticked.
-  const time = 'h-11 w-full min-w-0 rounded-full border border-[var(--border-strong)] bg-background px-4 text-base tabular-nums'
   const key = (d: DayForm) => `${d.start}|${d.end}|${d.hours}`
   const perDay = perDayPick ?? new Set(working.map(key)).size > 1
   const lead = working[0] ?? week[0]
   const setAll = (v: Partial<DayForm>) => { save.reset(); setWeek((w) => w!.map((d) => ({ ...d, ...v }))) }
   const timeInputs = (d: DayForm, name: string, apply: (v: Partial<DayForm>) => void) => (
     <>
-      <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-muted-foreground">Entry
-        <input type="time" aria-label={`${name} entry`} className={time} value={d.start} onChange={(e) => apply({ start: e.target.value, hours: e.target.value && d.end ? hoursText(Math.max(0, span(e.target.value, d.end))) : d.hours })} />
-      </label>
-      <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-muted-foreground">Exit
-        <input type="time" aria-label={`${name} exit`} className={time} value={d.end} onChange={(e) => apply({ end: e.target.value, hours: d.start && e.target.value ? hoursText(Math.max(0, span(d.start, e.target.value))) : d.hours })} />
-      </label>
-      <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-muted-foreground">Hours
-        <input inputMode="decimal" aria-label={`${name} hours needed`} className={time} value={d.hours} onChange={(e) => apply({ hours: e.target.value })} />
-      </label>
+      <Field label="Entry" type="time" aria-label={`${name} entry`} value={d.start} onChange={(e) => apply({ start: e.target.value, hours: e.target.value && d.end ? hoursText(Math.max(0, span(e.target.value, d.end))) : d.hours })} />
+      <Field label="Exit" type="time" aria-label={`${name} exit`} value={d.end} onChange={(e) => apply({ end: e.target.value, hours: d.start && e.target.value ? hoursText(Math.max(0, span(d.start, e.target.value))) : d.hours })} />
+      <Field label="Hours" inputMode="decimal" aria-label={`${name} hours needed`} value={d.hours} onChange={(e) => apply({ hours: e.target.value })} />
     </>
   )
   const firstError = errors.find(Boolean)
@@ -1008,6 +1006,7 @@ export function StaffDetailPage() {
         </div>
         <div className="flex w-full flex-col items-center gap-3 lg:w-auto lg:items-end">
           {person?.phone && <ContactButtons phone={person.phone} sms={false} />}
+          {!roles.includes('OWNER') && <TempPassword userId={id} name={person?.full_name} />}
           <MonthSwitch month={month} onChange={setMonth} className="justify-center lg:ml-0" />
         </div>
       </header>

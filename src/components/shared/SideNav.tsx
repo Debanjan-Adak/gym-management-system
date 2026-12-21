@@ -9,17 +9,14 @@ export type NavItem = { to: string; label: string; Icon: Icon; badge?: boolean; 
 export const inPlace = (pathname: string, to: string, also: string[] = []) =>
   [to, ...also].some((p) => pathname === p || pathname.startsWith(`${p}/`))
 
-// The PC navigation: a slim icon rail down the left edge that opens ONLY while the pointer is over it, to show what each icon
-// is, the way Instagram's web app does. At rest it is always collapsed. It overlays the page (the page keeps a fixed 72px gutter), so nothing shifts.
+// The PC navigation: a pane down the left edge, always the same width, icon and name on every row. The page
+// keeps a fixed gutter beside it and uses all the width that is left. The selected page's pill slides between rows.
 // Phones never see it: it is hidden below the lg breakpoint and the bottom tab bar is used instead.
 
-const label =
-  'whitespace-nowrap text-base opacity-0 -translate-x-1 transition-[opacity,transform] duration-[var(--dur-fast)] delay-75 motion-reduce:transition-none ' +
-  'group-hover:translate-x-0 group-hover:opacity-100 ' +
-  'group-data-[open=true]:translate-x-0 group-data-[open=true]:opacity-100'
+const label = 'whitespace-nowrap text-base'
 
 const row =
-  'flex h-12 w-full items-center gap-4 overflow-hidden rounded-lg px-3 text-left transition-colors duration-[var(--dur-press)] hover:bg-foreground/10 motion-reduce:transition-none'
+  'relative z-10 flex h-12 w-full items-center gap-4 overflow-hidden rounded-lg px-3 text-left transition-colors duration-[var(--dur-press)] hover:bg-foreground/10 motion-reduce:transition-none'
 
 function RailLink({ to, label: text, Icon, badge, also }: NavItem) {
   const { pathname } = useLocation()
@@ -29,10 +26,10 @@ function RailLink({ to, label: text, Icon, badge, also }: NavItem) {
       {() => (
         <>
           <span className="relative shrink-0">
-            <Icon size={26} weight={on ? 'fill' : 'regular'} className={`${on ? 'text-[var(--nav-active)] ' : ''}transition-transform duration-[var(--dur-press)] group-hover/item:scale-105 motion-reduce:transition-none`} aria-hidden="true" />
+            <Icon size={26} weight={on ? 'fill' : 'regular'} className={`${on ? 'text-accent-foreground ' : ''}transition-transform duration-[var(--dur-press)] group-hover/item:scale-105 motion-reduce:transition-none`} aria-hidden="true" />
             {badge && <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-accent ring-2 ring-background" aria-hidden="true" />}
           </span>
-          <span className={`${label} ${on ? 'font-bold' : ''}`}>{text}</span>
+          <span className={`${label} ${on ? 'font-bold text-accent-foreground' : ''}`}>{text}</span>
         </>
       )}
     </NavLink>
@@ -50,6 +47,7 @@ export function SideNav({
   const setOpen = (v: boolean | ((o: boolean) => boolean)) => setOpenOn((prev) => ((typeof v === 'function' ? v(prev === pathname) : v) ? pathname : null))
   const ref = useRef<HTMLElement>(null)
   // Colour-grouped menus stack in one column so each colour stays together; long plain ones use two.
+  const active = items.findIndex((i) => inPlace(pathname, i.to, i.also))
   const columns = more.length > 8 && !more.some((i) => i.tone)
 
   useEffect(() => {
@@ -70,25 +68,17 @@ export function SideNav({
     <nav
       ref={ref}
       aria-label="Main"
-      className="group fixed inset-y-0 left-0 z-40 hidden w-[72px] flex-col border-r bg-background px-3 pb-4 pt-6 transition-[width] duration-[var(--dur-fast)] ease-[var(--ease)] hover:w-[244px] motion-reduce:transition-none lg:flex"
+      className="group fixed inset-y-0 left-0 z-40 hidden w-[232px] flex-col border-r bg-background px-3 pb-4 pt-6 lg:flex"
     >
-      {/* The gym's logo, centred in the rail; without a logo, the first letter, then the full name. */}
-      {logoUrl ? (
-        <div className="mb-6 flex h-12 items-center justify-center overflow-hidden" aria-label={brand} role="img">
-          <img src={logoUrl} alt="" className="size-12 shrink-0 object-contain" />
-        </div>
-      ) : (
-        <div className="relative mb-6 h-12 overflow-hidden px-3" aria-label={brand} role="img">
-          <span className="absolute inset-y-0 left-3 flex items-center font-heading text-3xl font-black leading-none transition-opacity duration-[var(--dur-press)] group-hover:opacity-0">
-            {brand.charAt(0)}
-          </span>
-          <span className="absolute inset-y-0 left-3 flex items-center whitespace-nowrap font-heading text-2xl font-black leading-none opacity-0 transition-opacity duration-[var(--dur-fast)] delay-75 group-hover:opacity-100">
-            {brand}
-          </span>
-        </div>
-      )}
+      {/* The gym's logo and name, always shown. */}
+      <div className="mb-6 flex h-12 items-center gap-3 px-3" aria-label={brand} role="img">
+        {logoUrl && <img src={logoUrl} alt="" className="size-10 shrink-0 object-contain" />}
+        <span className="min-w-0 truncate font-heading text-xl font-black leading-none">{brand}</span>
+      </div>
 
-      <ul className="flex flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden">
+      <ul className="relative flex flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden">
+        {/* One pill that slides to the selected page (48px row + 4px gap = 52px a step); hidden on pages the rail doesn't list. */}
+        <li aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-12 rounded-full bg-accent transition-[transform,opacity] duration-[var(--dur-move)] ease-[var(--ease-in-out)] motion-reduce:transition-none" style={{ transform: `translateY(${Math.max(active, 0) * 52}px)`, opacity: active < 0 ? 0 : 1 }} />
         {items.map((i) => (
           <li key={i.to}>
             <RailLink {...i} />
@@ -102,7 +92,7 @@ export function SideNav({
           <div
             role="menu"
             aria-label="More"
-            className={`absolute bottom-full left-0 mb-2 max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain rounded-2xl border bg-card p-2 shadow-[0_8px_32px_rgb(0_0_0/0.45)] ${columns ? 'grid w-[460px] grid-cols-2 gap-x-1' : 'w-[264px]'}`}
+            className={`absolute bottom-full left-0 z-20 mb-2 max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-2)] p-2 opacity-100 shadow-[0_8px_32px_rgb(0_0_0/0.6)] ${columns ? 'grid w-[460px] grid-cols-2 gap-x-1' : 'w-[264px]'}`}
           >
             {more.map(({ to, label: text, Icon, tone }, n) => (
               <Fragment key={to}>

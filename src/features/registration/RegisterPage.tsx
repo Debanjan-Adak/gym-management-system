@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { z } from 'zod'
 import { Field, primaryBtn } from '@/components/shared/Field'
 import { FullScreenMessage } from '@/components/shared/FullScreenMessage'
@@ -65,6 +65,11 @@ function useDraft(token: string) {
   return [values, setValues, clear] as const
 }
 
+/** The sign-up details typed so far in this tab, if any. */
+function savedBase(key: string): Partial<Values> {
+  try { return JSON.parse(sessionStorage.getItem(key) ?? '{}') } catch { return {} }
+}
+
 /** "Strength, Yoga , cardio" -> ["Strength", "Yoga", "cardio"] */
 const list = (s: string) => s.split(/[,\n]/).map((x) => x.trim()).filter(Boolean).slice(0, 20)
 
@@ -110,6 +115,7 @@ export default function RegisterPage() {
   })
   const trainer = setup.data?.invite.registration_type === 'TRAINER'
 
+  const baseKey = `register-base-${token}`
   const submit = useMutation({
     mutationFn: async (v: Values) => {
       const formData: Record<string, unknown> = v.date_of_birth ? { date_of_birth: v.date_of_birth } : {}
@@ -136,10 +142,10 @@ export default function RegisterPage() {
       })
       if (!r.data.success) throw new Error(r.data.error ?? 'failed')
     },
-    onSuccess: clearDraft,
+    onSuccess: () => { clearDraft(); try { sessionStorage.removeItem(baseKey) } catch { /* ignore */ } },
   })
 
-  const { register, handleSubmit, formState, setError, trigger, getValues } = useForm<Values>({
+  const { register, handleSubmit, formState, setError, trigger, getValues, watch } = useForm<Values>({
     resolver: zodResolver(schema),
     values: setup.data
       ? {
@@ -148,9 +154,16 @@ export default function RegisterPage() {
           email: setup.data.invite.intended_email ?? '',
           phone: setup.data.invite.intended_phone?.replace(/^\+91/, '') ?? '',
           date_of_birth: '', experience_years: '', specializations: '', qualifications: '', bio: '', address: '',
+          ...savedBase(baseKey),
         }
       : undefined,
   })
+
+  // Keep what they typed (this tab only), so a reload or a discarded background tab does not lose it.
+  useEffect(() => {
+    const sub = watch((v) => { try { sessionStorage.setItem(baseKey, JSON.stringify(v)) } catch { /* ignore */ } })
+    return () => sub.unsubscribe()
+  }, [watch, baseKey])
 
   const onSubmit = (v: Values) => {
     if (trainer) {
@@ -238,9 +251,10 @@ export default function RegisterPage() {
           <Field label="Certificates and courses (optional)" placeholder="e.g. ACE Personal Trainer, First aid" error={formState.errors.qualifications?.message} {...register('qualifications')} />
           <label className="flex flex-col gap-2 text-sm text-muted-foreground">
             About you (optional)
-            <textarea rows={4} maxLength={600} className="rounded-full border border-[var(--border-strong)] bg-background p-3 text-base text-foreground" {...register('bio')} />
+            <textarea rows={4} maxLength={600} className="rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-background p-3 text-base text-foreground" {...register('bio')} />
           </label>
           {submit.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't submit. Check your details and try again.</p>}
+          <p className="text-base text-muted-foreground">By continuing you agree to the <Link to="/privacy" target="_blank" className="underline">Privacy policy</Link>.</p>
           <button type="submit" disabled={submit.isPending} className={primaryBtn}>{submit.isPending ? <><Spinner />Sending…</> : 'Send application'}</button>
         </form>
       </main>
@@ -283,7 +297,7 @@ export default function RegisterPage() {
             <label className="flex flex-col gap-2 text-sm text-muted-foreground">
               Address
               <textarea rows={3} maxLength={300} autoComplete="street-address" aria-invalid={!!formState.errors.address}
-                className="rounded-full border border-[var(--border-strong)] bg-background p-3 text-base text-foreground" {...register('address')} />
+                className="rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-background p-3 text-base text-foreground" {...register('address')} />
               {formState.errors.address && <span role="alert" className="text-sm text-[var(--danger)]">{formState.errors.address.message}</span>}
             </label>
           </>
@@ -335,6 +349,7 @@ export default function RegisterPage() {
         )}
 
         {submit.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't submit. Check your details and try again.</p>}
+        {last && <p className="text-base text-muted-foreground">By continuing you agree to the <Link to="/privacy" target="_blank" className="underline">Privacy policy</Link>.</p>}
         <div className="sticky bottom-0 -mx-4 flex gap-3 border-t bg-background px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
           {step > 0 && (
             <button type="button" onClick={() => go(step - 1)} className={btn('secondary', 'lg')}>Back</button>

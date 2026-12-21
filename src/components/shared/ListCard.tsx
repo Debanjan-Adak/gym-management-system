@@ -3,12 +3,13 @@ import { usePhotoUrl } from '@/features/staff/members-api'
 import { ContactIcons } from './ContactIcons'
 import { DotText } from './Figure'
 import { TILE_LABEL, TILE_LOADING } from './StatTile'
-import { Children, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Children, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router'
+import { gsap, calm, DUR, EASE_IN_OUT, EASE_OUT } from '@/lib/motion'
 import { btn, tagCls, type Tone } from './styles'
 
-// The one list style for every list in the app, modelled on the notifications card: a single bordered card with an optional
-// header (title, small icon actions, tabs), then rows split by dashed dividers. A row is an avatar, a line of
+// The one list style for every list in the app, modelled on the notifications card: a rounded dark panel with an optional
+// header (title, small icon actions, tabs), then rows as separate rounded grey bars. A row is an avatar, a line of
 // "name action target", the date on the left and the time ago on the right, and an optional shaded message block.
 
 /** Rows per page in every list, on every screen size. */
@@ -31,17 +32,17 @@ export function Pager({ page, pages, total, size, onPage }: { page: number; page
   if (pages <= 1) return null
   const from = page * size + 1
   const to = Math.min(total, from + size - 1)
-  const btn = 'inline-flex h-12 items-center gap-1 rounded-full border px-4 text-sm font-semibold disabled:opacity-40'
+  const pageBtn = btn('secondary', 'lg', 'gap-1')
   return (
-    <nav aria-label="Pages" className="flex items-center justify-between gap-2 border-t border-dashed border-border py-3">
-      <button type="button" onClick={() => onPage(page - 1)} disabled={page === 0} className={btn}>
+    <nav aria-label="Pages" className="flex items-center justify-between gap-2 pt-3">
+      <button type="button" onClick={() => onPage(page - 1)} disabled={page === 0} className={pageBtn}>
         <CaretLeft size={16} weight="bold" aria-hidden="true" />Prev
       </button>
       <p className="text-center text-sm tabular-nums text-muted-foreground" aria-live="polite">
         <span className="font-semibold text-foreground">{from}–{to}</span> of {total}
         <span className="block text-sm">Page {page + 1} of {pages}</span>
       </p>
-      <button type="button" onClick={() => onPage(page + 1)} disabled={page >= pages - 1} className={btn}>
+      <button type="button" onClick={() => onPage(page + 1)} disabled={page >= pages - 1} className={pageBtn}>
         Next<CaretRight size={16} weight="bold" aria-hidden="true" />
       </button>
     </nav>
@@ -62,9 +63,9 @@ export function ListCard({ children, empty, title, subtitle, actions, tabs, clas
     if (top.current && top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }
   return (
-    <div ref={top} className={`list-card scroll-mt-4 rounded-[var(--radius-lg)] border bg-card px-4 lg:px-6 ${className}`}>
+    <div ref={top} className={`list-card scroll-mt-4 ${className}`}>
       {(title || actions || tabs) && (
-        <div className="flex flex-col gap-3 border-b border-dashed border-border pb-4 pt-4">
+        <div className="flex flex-col gap-3 pb-3">
           {(title || actions) && (
             <div className="flex min-h-10 items-center justify-between gap-3">
               {title && (
@@ -81,7 +82,7 @@ export function ListCard({ children, empty, title, subtitle, actions, tabs, clas
       )}
       {empty && <p className="py-8 text-center text-sm text-muted-foreground">{empty}</p>}
       {/* Keyed by page, so a new page fades in and reads as new rows, not a flicker. */}
-      <ul key={paged.page} className={`divide-y divide-dashed divide-border ${paged.page > 0 ? 'page-in' : ''}`}>{paged.rows}</ul>
+      <ul key={paged.page} className={`flex flex-col gap-2 ${paged.page > 0 ? 'page-in' : ''}`}>{paged.rows}</ul>
       {pageSize !== 0 && <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={go} />}
     </div>
   )
@@ -96,12 +97,23 @@ export function IconAction({ label, onClick, disabled, children }: { label: stri
   )
 }
 
-/** A round profile icon (there are no profile photos yet), the same on every person row; or the icon passed in. */
-export function Avatar({ children, big, path }: { name?: string | null; children?: ReactNode; big?: boolean; path?: string | null }) {
+/** Avatar fills, one per person, picked from the name so a person keeps their colour on every screen. Ink on top (all pass 4.5:1). */
+const AVATAR_TONES = ['--ref-orange', '--ref-lilac', '--ref-pink', '--ref-yellow', '--ref-blue']
+const toneFor = (seed: string) => AVATAR_TONES[[...seed].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % AVATAR_TONES.length]
+const initials = (name: string) => {
+  const words = name.trim().split(/\s+/).filter(Boolean)
+  return (([...(words[0] ?? '')][0] ?? '') + (words.length > 1 ? [...words[words.length - 1]][0] : '')).toUpperCase()
+}
+
+/** A round person marker, the same on every row: their photo, else their initials on a colour of their own; or the icon passed in on the orange. */
+export function Avatar({ name, children, big, path }: { name?: string | null; children?: ReactNode; big?: boolean; path?: string | null }) {
   const photo = usePhotoUrl(path).data
+  const seed = name?.trim()
+  const letters = seed ? initials(seed) : ''
+  const fill = photo ? 'var(--surface)' : `var(${seed ? toneFor(seed) : '--ref-orange'})`
   return (
-    <span aria-hidden="true" className={`avatar grid shrink-0 place-items-center rounded-full bg-secondary text-foreground ${big ? 'size-24 lg:size-28' : 'size-11'}`}>
-      {children ?? (photo ? <img src={photo} alt="" className="size-full rounded-full object-cover" /> : <User size={big ? 56 : 24} weight="fill" />)}
+    <span aria-hidden="true" style={{ background: fill }} className={`avatar grid shrink-0 place-items-center rounded-full text-[var(--occ-fg)] ${big ? 'size-24 text-4xl lg:size-28' : 'size-11 text-base'} font-extrabold`}>
+      {children ?? (photo ? <img src={photo} alt="" className="size-full rounded-full object-cover" /> : letters || <User size={big ? 56 : 24} weight="fill" />)}
     </span>
   )
 }
@@ -117,8 +129,94 @@ export function Amount({ value, suffix }: { value: string; suffix?: string }) {
   )
 }
 
-export function ListRow({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <li className={`cv-auto py-4 ${className}`}>{children}</li>
+/** Pulling a row left shows its one destructive or quick action (the same action also lives in the row's menu, so keyboards do not need the swipe). */
+/** A swipeable row slides straight under the finger and uncovers a flat strip with the action's name. Past 40% of the width
+ *  (or a quick flick) it slides the rest of the way out and the action runs; let go earlier and it slides back. A delete that
+ *  happens at once (instant) then closes the gap; any other action slides the row back in. */
+export type RowSwipe = { label: string; onAction: () => void; danger?: boolean; /** The action removes the row at once: after it slides out, the row closes. */ instant?: boolean; /** Which way to pull. Default left; 'right' for a positive action such as Done. */ side?: 'left' | 'right' }
+
+export function ListRow({ children, className = '', swipe }: { children: ReactNode; className?: string; swipe?: RowSwipe }) {
+  const root = useRef<HTMLLIElement>(null)
+  const face = useRef<HTMLDivElement>(null)
+  const stamp = useRef<HTMLDivElement>(null)
+  const start = useRef<{ x: number; t: number; moved: boolean } | null>(null)
+  const dragEnd = useRef(0)
+  const dir = swipe?.side === 'right' ? 1 : -1
+  // Rows below a removed row, lifted by transform while the gap closes; cleared in the same commit that removes the row.
+  const lifted = useRef<HTMLElement[]>([])
+  useLayoutEffect(() => () => { if (lifted.current.length) gsap.set(lifted.current, { clearProps: 'transform' }) }, [])
+  const width = () => face.current?.offsetWidth ?? 320
+  /** Put the row at x; the strip behind shows only on the action's side. */
+  const place = (x: number) => {
+    gsap.set(face.current, { x })
+    gsap.set(stamp.current, { opacity: x * dir > 0 ? 1 : 0 })
+  }
+  const home = () => gsap.to(face.current, { x: 0, duration: calm() ? 0 : DUR.move, ease: EASE_OUT, onComplete: () => place(0) })
+  const fly = () => {
+    const w = width()
+    const done = () => swipe?.onAction()
+    if (calm()) { place(0); done(); return }
+    const tl = gsap.timeline()
+    tl.to(face.current, { x: dir * w, duration: 0.2, ease: EASE_OUT })
+    if (swipe?.instant) {
+      // Close the gap with transforms (no height or margin): the rows below move up by the row's height plus the gap.
+      const li = root.current
+      const below: HTMLElement[] = []
+      for (let n = li?.nextElementSibling; n; n = n.nextElementSibling) below.push(n as HTMLElement)
+      const lift = li && below[0] ? below[0].getBoundingClientRect().top - li.getBoundingClientRect().top : 0
+      lifted.current = below
+      tl.to(li, { opacity: 0, duration: DUR.press, ease: EASE_OUT })
+      if (below.length) tl.to(below, { y: -lift, duration: DUR.move, ease: EASE_IN_OUT }, '<')
+      tl.call(done)
+    } else {
+      tl.call(done)
+      tl.to(face.current, { x: 0, duration: DUR.move, ease: EASE_OUT, delay: 0.15, onComplete: () => place(0) })
+    }
+  }
+  /** Finger lifted, or the browser took the touch over: decide from where the card is now. A cancel never snaps the card back mid-pull. */
+  const release = () => {
+    const s = start.current
+    start.current = null
+    if (!s?.moved || !swipe) return
+    dragEnd.current = performance.now()
+    const x = Number(gsap.getProperty(face.current, 'x')) * dir
+    const flick = x / Math.max(1, performance.now() - s.t) > 0.6
+    if (x > width() * 0.4 || (flick && x > 40)) fly(); else home()
+  }
+  if (!swipe) return <li className={`cv-auto rounded-[1.25rem] bg-[var(--surface-2)] px-3 py-3 ${className}`}>{children}</li>
+  return (
+    <li ref={root} data-swipe-row="" className="relative rounded-[1.25rem]">
+      <div
+        ref={stamp}
+        aria-hidden="true"
+        style={{ opacity: 0 }}
+        className={`pointer-events-none absolute inset-0 flex items-center rounded-[1.25rem] px-6 text-base font-bold ${dir === 1 ? 'justify-start' : 'justify-end'} ${swipe.danger ? 'bg-[var(--danger)] text-black' : 'bg-accent text-accent-foreground'}`}
+      >{swipe.label}</div>
+      <div
+        ref={face}
+        style={{ touchAction: 'pan-y', willChange: 'transform', userSelect: 'none', WebkitUserDrag: 'none' } as React.CSSProperties}
+        className={`relative rounded-[1.25rem] bg-[var(--surface-2)] px-3 py-3 ${className}`}
+        onDragStart={(e) => e.preventDefault()}
+        onPointerDown={(e) => { if (e.pointerType === 'mouse' && e.button !== 0) return; gsap.killTweensOf(face.current); start.current = { x: e.clientX - Number(gsap.getProperty(face.current, 'x')), t: performance.now(), moved: false } }}
+        onPointerMove={(e) => {
+          const s = start.current
+          if (!s) return
+          const dx = e.clientX - s.x
+          if (!s.moved && Math.abs(dx) < 8) return
+          if (!s.moved) { s.t = performance.now(); try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* pointer already gone */ } }
+          s.moved = true
+          // The wrong way barely moves, so the card feels attached to a direction.
+          place(dx * dir >= 0 ? dx : dx * 0.15)
+        }}
+        onPointerUp={release}
+        onPointerCancel={release}
+        // A drag is not a tap: keep it from following the row's link.
+        onClickCapture={(e) => { if (start.current?.moved || performance.now() - dragEnd.current < 120 || Math.abs(Number(gsap.getProperty(face.current, 'x'))) > 4) { e.preventDefault(); e.stopPropagation() } }}
+      >
+        {children}
+      </div>
+    </li>
+  )
 }
 
 /** A row in the notifications style. `who` is bold, `action` muted, `target` bold again. `aside` sits at the top right
@@ -160,7 +258,7 @@ export function ListItem({ avatar, who, action, target, date, ago, aside, unread
  * wraps, and ONE value on the right (the number the list is about, e.g. visit length or the sort metric).
  * Never a paragraph; details live on the item's own page.
  */
-export function CompactRow({ avatar, title, tag, meta, value, to, below, action, phone, onSelect, selected }: {
+export function CompactRow({ avatar, title, tag, meta, value, to, below, action, phone, onSelect, selected, swipe }: {
   avatar?: ReactNode; title: ReactNode; tag?: ReactNode; meta?: ReactNode; value?: ReactNode; to?: string; below?: ReactNode
   /** On a row that is a person: their number, for the call and WhatsApp icons at the row's right end. Pass null when there is none. */
   phone?: string | null
@@ -169,15 +267,17 @@ export function CompactRow({ avatar, title, tag, meta, value, to, below, action,
   /** The row can be picked (put a name in a preview). Pair it with `action` for any button, which sits outside the pick area. */
   onSelect?: () => void
   selected?: boolean
+  /** Pull the row left to reveal one action (Delete). */
+  swipe?: RowSwipe
 }) {
   const body = (
     <div className="flex min-h-11 items-center gap-3">
       {avatar}
       <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2">
-          <p className="min-w-0 break-words font-bold leading-snug">{title}</p>
-          {tag}
-        </div>
+        <p className="min-w-0 break-words font-bold leading-snug">{title}</p>
+        {/* The tag always sits on its own line under the name, so every row's tags line up on one edge,
+            whatever the length of the name. */}
+        {tag && <div className="mt-1 flex">{tag}</div>}
         {meta && <p className={`mt-1 text-sm font-medium [overflow-wrap:anywhere] text-[var(--text-muted)] ${phone !== undefined ? 'line-clamp-3' : 'line-clamp-2'}`}>{meta}</p>}
         {/* On phones the figure sits under the text, so the name and the two icons keep the width. */}
         {phone !== undefined && value != null && <div className="mt-1 lg:hidden">{value}</div>}
@@ -190,7 +290,7 @@ export function CompactRow({ avatar, title, tag, meta, value, to, below, action,
   )
   const pick = onSelect ? <button type="button" onClick={onSelect} aria-pressed={selected} className="block w-full rounded-md text-left">{body}</button> : null
   return (
-    <ListRow className={`!py-3 ${selected ? 'rounded-xl bg-secondary px-3' : ''}`}>
+    <ListRow swipe={swipe} className={`${selected ? 'ring-2 ring-[var(--accent)]' : ''}`}>
       {action || phone !== undefined ? (
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">{pick ?? (to ? <Link to={to} className="row-link block rounded-md">{body}</Link> : body)}</div>
@@ -219,18 +319,18 @@ export function RowTag({ children, tone = 'neutral' }: { children: ReactNode; to
 }
 
 /** Summary of a list as label/value pairs (big dot numbers): 2 columns on phones, one row on wide screens. Replaces run-on sentences. */
+// Report strips (Dues, Reports): the bright tile set, one colour per tile, ink on top.
 const DUSK_TONE = [
-  'bg-[var(--dusk-green)] text-[var(--dusk-fg)]',
-  'bg-[var(--dusk-coral)] text-[var(--dusk-fg)]',
-  'bg-[var(--dusk-lilac)] text-[var(--dusk-fg)]',
+  'bg-[var(--ref-orange)] text-[var(--occ-fg)]',
+  'bg-[var(--ref-lilac)] text-[var(--occ-fg)]',
+  'bg-[var(--ref-pink)] text-[var(--occ-fg)]',
+  'bg-[var(--ref-yellow)] text-[var(--occ-fg)]',
+  'bg-[var(--ref-blue)] text-[var(--occ-fg)]',
+  'bg-[var(--ref-brown)] text-[var(--occ-fg)]',
 ]
-const STRIP_TONE = [
-  'bg-[var(--occ-low-bg)] text-[var(--occ-fg)]',
-  'bg-accent text-accent-foreground',
-  'bg-tile-paper text-tile-paper-fg',
-]
+const STRIP_TONE = DUSK_TONE
 
-export function StatStrip({ items: raw, loading = false, uniform = false, dusk = false }: { dusk?: boolean; items: { label: string; value: ReactNode; loading?: boolean; trend?: number | null }[]; loading?: boolean; uniform?: boolean }) {
+export function StatStrip({ items: raw, loading = false, uniform = true, dusk = false }: { dusk?: boolean; items: { label: string; value: ReactNode; loading?: boolean; trend?: number | null }[]; loading?: boolean; uniform?: boolean }) {
   // Summaries round durations to whole hours ("2 hr 43 min" -> "3 hr"), so they fit at full size next to counts.
   const items = raw.map((it) => ({ ...it, value: roundHours(it.value) }))
   const narrow = items.flatMap((it, i) => (dotEm(it.value) > 3 ? [] : [i]))
@@ -245,8 +345,7 @@ export function StatStrip({ items: raw, loading = false, uniform = false, dusk =
   const fitLg = `min(var(--strip-cap), ${items.map((_, i) => `calc(((100cqi - ${cols - 1} * var(--tile-gap)) / ${cols} - 2.5rem) / ${em(i)})`).join(', ')})`
   const sizeOf = (i: number) => (uniform ? {} : { fontSize: fitSize(items[i].value) })
   return (
-    // Summary strips, one tile per number. The first two are the main figures (green, then orange); the rest are
-    // white sub tiles. Owner rule: green, orange and white only.
+    // Summary strips, one tile per number, colours cycling through the palette.
     // A bento grid, not a wrapping row: every tile the same width and height (2 across on phones, up to 4 on PC),
     // so an odd tile out keeps its size instead of stretching across the row.
     <dl style={uniform ? ({ '--fit-sm': fitSm, '--fit-lg': fitLg, '--strip-cols': cols } as CSSProperties) : ({ '--strip-cols': cols } as CSSProperties)} className={`${uniform ? '@container' : ''} mb-4 grid grid-flow-dense grid-cols-2 gap-[var(--tile-gap)] [--strip-cap:3.5rem] lg:[--strip-cap:4.5rem] md:grid-cols-[repeat(var(--strip-cols),minmax(0,1fr))]`}>
@@ -254,7 +353,7 @@ export function StatStrip({ items: raw, loading = false, uniform = false, dusk =
         // A wide value (an amount like "₹12,500") gets a double-width tile on phones, so it stays the size of the counts.
         // An odd narrow tile left over takes the whole row too, so no row has a hole.
         // Loading (the whole strip or one tile): the Overview's tile skeleton, the tile in its colour with one sweep, never a dash.
-        <div key={it.label} aria-busy={loading || it.loading || undefined} className={`${loading || it.loading ? TILE_LOADING : ''} strip-tile ${uniform ? '' : '@container'} flex h-32 min-w-0 flex-col rounded-[var(--radius-lg)] p-4 lg:h-40 lg:p-4 ${dotEm(it.value) > 3 || i === lastOddNarrow ? 'col-span-2 md:col-span-1' : ''} ${(dusk ? DUSK_TONE : STRIP_TONE)[Math.min(i, 2)]}`}>
+        <div key={it.label} aria-busy={loading || it.loading || undefined} className={`${loading || it.loading ? TILE_LOADING : ''} strip-tile ${uniform ? '' : '@container'} flex h-32 min-w-0 flex-col rounded-[var(--radius-lg)] p-4 lg:h-40 lg:p-4 ${dotEm(it.value) > 3 || i === lastOddNarrow ? 'col-span-2 md:col-span-1' : ''} ${(dusk ? DUSK_TONE : STRIP_TONE)[i % 6]}`}>
           <dt className={`${TILE_LABEL} justify-between gap-2`}>
             <span className="min-w-0 truncate">{it.label}</span>
             {it.trend != null && <Trend pct={it.trend} />}

@@ -18,7 +18,10 @@ const schema = z.object({
 })
 type Values = z.infer<typeof schema>
 
-function ServiceForm({ id, initial }: { id?: string; initial: Values }) {
+const BLANK: Values = { kind: 'PERSONAL_TRAINING', name: '', description: '', price: 0, duration: '30', is_active: true }
+
+/** onDone: the form is in a window over the list (new item), so it closes it instead of leaving the page. */
+function ServiceForm({ id, initial, onDone }: { id?: string; initial: Values; onDone?: () => void }) {
   const navigate = useNavigate()
   const save = useSaveServicePlan(id)
   const { register, handleSubmit, formState } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: initial })
@@ -27,7 +30,7 @@ function ServiceForm({ id, initial }: { id?: string; initial: Values }) {
   const onSubmit = (v: Values) =>
     save.mutate(
       { kind: v.kind, name: v.name, description: v.description || null, price: v.price, duration_days: v.duration === '' ? null : Number(v.duration), is_active: v.is_active },
-      { onSuccess: () => navigate('/owner/services', { replace: true }) },
+      { onSuccess: () => (onDone ? onDone() : navigate('/owner/services', { replace: true })) },
     )
 
   return (
@@ -47,6 +50,11 @@ function ServiceForm({ id, initial }: { id?: string; initial: Values }) {
   )
 }
 
+/** A new PT plan or service, for the window opened from the list. */
+export function NewServicePlanForm({ onClose }: { onClose: () => void }) {
+  return <ServiceForm initial={BLANK} onDone={onClose} />
+}
+
 export default function ServicePlanEditPage() {
   const { id } = useParams()
   const plan = useServicePlan(id)
@@ -60,7 +68,7 @@ export default function ServicePlanEditPage() {
         kind: plan.data.kind === 'SERVICE' ? 'SERVICE' : 'PERSONAL_TRAINING', name: plan.data.name, description: plan.data.description ?? '',
         price: Number(plan.data.price), duration: plan.data.duration_days ? String(plan.data.duration_days) : '', is_active: plan.data.is_active,
       }
-    : { kind: 'PERSONAL_TRAINING', name: '', description: '', price: 0, duration: '30', is_active: true }
+    : BLANK
 
   return (
     <>

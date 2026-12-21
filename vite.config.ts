@@ -13,21 +13,22 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['icons/markr-favicon-32.png', 'icons/markr-favicon-64.png', 'icons/markr-favicon-180.png', 'og-image.png'],
       manifest: {
-        name: 'Gym Management',
-        short_name: 'Gym',
+        name: 'markr.',
+        short_name: 'markr.',
         description: 'Gym management app',
         start_url: '/',
         display: 'standalone',
+        orientation: 'portrait',
         // Placeholder values; replace when brand colors are decided (see docs/md/UI.md).
-        theme_color: '#111111',
-        background_color: '#ffffff',
+        theme_color: '#000000',
+        background_color: '#000000',
         icons: [
-          { src: 'icons/transform-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: 'icons/transform-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: 'icons/transform-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icons/markr-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icons/markr-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'icons/markr-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {

@@ -113,7 +113,7 @@ export function GuideOverlay() {
       >
         <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
           <span>{total > 1 ? `Step ${Math.min(step + 1, total)} of ${total}` : ''}</span>
-          <button type="button" onClick={stop} aria-label="Stop the guide" className={btn('quiet', 'icon', '!size-8')}>
+          <button type="button" onClick={stop} aria-label="Stop the guide" className={btn('quiet', 'icon')}>
             <X size={18} aria-hidden="true" />
           </button>
         </div>

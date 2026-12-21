@@ -68,7 +68,7 @@ export function OccupancyTile({ count, capacity }: { count: number; capacity: nu
     <section
       aria-label={`In the gym now: ${count} of ${capacity}, ${level.label}`}
       aria-live="polite"
-      className="tile-hero flex flex-col rounded-[var(--radius-lg)] p-4 text-[var(--occ-fg)] transition-[background-color] duration-300 lg:p-4"
+      className="tile-hero flex flex-col rounded-[var(--radius-lg)] p-4 text-[var(--occ-fg)] transition-[background-color] duration-[var(--dur-fast)] lg:p-4"
       style={{ backgroundColor: levelFill(level.key) }}
     >
       <p className={`${TILE_LABEL} opacity-90`}>In the gym now</p>

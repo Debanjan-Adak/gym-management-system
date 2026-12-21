@@ -9,7 +9,8 @@ import { inPlace } from './SideNav'
  *     Opening a tab's own page resets that trail; arriving from a page of another tab starts a fresh trail,
  *     so the trail never holds pages from an earlier, unrelated visit.
  *  2. Back goes to the previous entry of that trail.
- *  3. With no previous entry (opened from a link, or after a reload on a new tab): one level up the URL,
+ *  3. A page opened from a page of another tab (Home -> Leaderboard) goes back to that page.
+ *     With no previous entry at all (opened from a link, or after a reload on a new tab): one level up the URL,
  *     or the tab's own page when the page is only one level deep.
  *  4. Back never leaves the app, and tab pages themselves have no Back.
  * Pages that finish a form (save, delete, create) navigate with { replace: true } so Back never returns to the finished form.
@@ -18,7 +19,7 @@ import { inPlace } from './SideNav'
 
 const KEY = 'markr.navTrail'
 const MAX = 30
-type Store = { last: string | null; trails: Record<string, string[]> }
+type Store = { last: string | null; trails: Record<string, string[]>; from?: Record<string, string> }
 
 let tabs: Tab[] = []
 export const registerTabs = (t: Tab[]) => { tabs = t }
@@ -45,7 +46,11 @@ function record(pathname: string) {
     const at = trail.lastIndexOf(pathname)
     trail = at >= 0 ? trail.slice(0, at + 1) : [...trail, pathname].slice(-MAX)
   }
-  write({ last: pathname, trails: { ...s.trails, [tab.to]: trail } })
+  // Opened from a page of another tab: remember it, so Back returns there instead of the tab this page is filed under.
+  const crossed = !isTabRoot(pathname) && !!s.last && !!prevTab && prevTab.to !== tab.to
+  const { [pathname]: _old, ...rest } = s.from ?? {}
+  const from = crossed && s.last ? { ...rest, [pathname]: s.last } : rest
+  write({ last: pathname, trails: { ...s.trails, [tab.to]: trail }, from })
 }
 
 /** Where Back goes from this page, or null when there is no Back (tab pages). */
@@ -55,6 +60,8 @@ export function backTarget(pathname: string): string | null {
   const trail = read().trails[tab.to] ?? []
   const at = trail.lastIndexOf(pathname)
   if (at > 0) return trail[at - 1]
+  const origin = read().from?.[pathname]
+  if (origin && origin !== pathname) return origin
   const parts = pathname.split('/').filter(Boolean)
   return parts.length > 2 ? `/${parts.slice(0, -1).join('/')}` : tab.to
 }

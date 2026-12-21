@@ -30,6 +30,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(next)
       if (event === 'SIGNED_OUT') {
         queryClient.clear() // drop all user-scoped cache
+        try { sessionStorage.clear() } catch { /* storage blocked */ } // Markr chat answer, nav trail, form drafts
         useToasts.getState().clear()
       }
     })
@@ -59,6 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut: async () => {
         await supabase.auth.signOut()
         queryClient.clear()
+        try { sessionStorage.clear() } catch { /* storage blocked */ }
       },
     }),
     [initialised, userId, rolesQuery.isPending, rolesQuery.data, session, queryClient],

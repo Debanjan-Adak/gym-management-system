@@ -1,7 +1,7 @@
 import { TILE_LABEL } from '@/components/shared/StatTile'
 import WheelPicker, { type WheelColumn } from '@/components/ui/wheel-picker'
-import { X } from '@phosphor-icons/react'
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { Sheet } from '@/components/shared/Sheet'
+import { useEffect, useState } from 'react'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useSetVote, useTodayVote } from './api'
 import { Spinner } from '@/components/ui/spinner'
@@ -55,9 +55,6 @@ function suggested(first: number): number {
  */
 function ArrivalSheet({ open, onClose, saved, voteId }: { open: boolean; onClose: () => void; saved?: string; voteId?: string }) {
   const setVote = useSetVote()
-  const closeBtn = useRef<HTMLButtonElement>(null)
-  const panel = useRef<HTMLDivElement>(null)
-  const drag = useRef<{ y: number; dy: number } | null>(null)
   const [first, setFirst] = useState<number | null>(firstSlot)
   const [time, setTime] = useState(0)
 
@@ -68,43 +65,12 @@ function ArrivalSheet({ open, onClose, saved, voteId }: { open: boolean; onClose
     // The saved time is kept when it is still ahead; a passed one starts the wheel at the first open slot.
     if (f != null) setTime(saved && toMin(saved) >= f ? toMin(saved) : suggested(f))
     setVote.reset()
-    closeBtn.current?.focus()
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    document.addEventListener('keydown', esc)
-    return () => document.removeEventListener('keydown', esc)
   }, [open])
 
   if (!open) return null
 
   const save = (status: 'PLANNED' | 'CANCELLED', t: string) =>
     setVote.mutate({ existingId: voteId, status, time: t }, { onSuccess: onClose })
-
-  // Phones: pull the sheet down by its handle or title to close it, like a native sheet. Short pulls spring back.
-  const style = (dy: number, animate: boolean) => {
-    const el = panel.current
-    if (!el) return
-    el.style.transition = animate ? 'transform 200ms cubic-bezier(0.16, 1, 0.3, 1)' : 'none'
-    el.style.transform = dy ? `translateY(${dy}px)` : ''
-  }
-  const dragStart = (e: PointerEvent) => {
-    if (window.matchMedia('(min-width: 1024px)').matches) return
-    drag.current = { y: e.clientY, dy: 0 }
-    // The open animation holds its end transform, which would win over the drag offset.
-    if (panel.current) panel.current.style.animation = 'none'
-  }
-  const dragMove = (e: PointerEvent) => {
-    if (!drag.current) return
-    drag.current.dy = Math.max(0, e.clientY - drag.current.y)
-    if (drag.current.dy > 4) (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
-    style(drag.current.dy, false)
-  }
-  const dragEnd = () => {
-    const d = drag.current
-    drag.current = null
-    if (!d) return
-    if (d.dy > 80) onClose()
-    else style(0, true)
-  }
 
   const hhmm = fromMin(time)
   const shown = display(hhmm)
@@ -118,64 +84,33 @@ function ArrivalSheet({ open, onClose, saved, voteId }: { open: boolean; onClose
   }
 
   return (
-    <>
-      <div aria-hidden="true" onClick={onClose} className="sheet-scrim fixed inset-0 z-30 bg-black/60" />
-      <div
-        ref={panel}
-        role="dialog"
-        aria-modal="false"
-        aria-labelledby="arrival-title"
-        className="sheet fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-50 max-h-[calc(85dvh-4.25rem)] overflow-hidden rounded-t-[var(--radius-lg)] border border-b-0 bg-background text-foreground lg:inset-x-auto lg:bottom-auto lg:left-1/2 lg:top-1/2 lg:w-full lg:max-w-md lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-[var(--radius-lg)] lg:border-b"
-      >
-        <div className="flex flex-col px-4 pb-4 pt-2 lg:p-6">
-          <div onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd} className="touch-none lg:touch-auto">
-          <span aria-hidden="true" className="mx-auto mb-2 block h-1 w-10 rounded-full bg-foreground/25 lg:hidden" />
-          <div className="flex items-center justify-between gap-3">
-            <h2 id="arrival-title" className="font-heading text-2xl font-black">{saved ? 'Change your time' : 'When are you coming?'}</h2>
-            <button ref={closeBtn} type="button" aria-label="Close" onClick={onClose} className={btn('quiet', 'icon', '-mr-2')}>
-              <X size={22} weight="bold" aria-hidden="true" />
+    <Sheet open={open} onClose={onClose} title={saved ? 'Change your time' : 'When are you coming?'}>
+      {first == null ? (
+        <p className="py-8 text-base text-muted-foreground">No times left today. Plan tomorrow’s visit tomorrow.</p>
+      ) : (
+        <div className="flex flex-col gap-4">
+          <p className="text-base text-muted-foreground">Others see only how many are coming each hour, never who.</p>
+          <WheelPicker
+            label="Arrival time"
+            columns={columnsFrom(first, Math.floor(time / 60))}
+            value={{ hour: String(Math.floor(time / 60)), minute: pad(time % 60) }}
+            onValueChange={onWheel}
+            className="border-0 bg-transparent"
+          />
+          <div className="flex flex-col gap-2">
+            <button type="button" disabled={setVote.isPending || unchanged} onClick={() => save('PLANNED', hhmm)} className={btn('primary', 'lg')}>
+              {setVote.isPending ? <><Spinner />Saving…</> : unchanged ? 'Turn the wheel to change' : `I’m coming at ${shown.clock} ${shown.meridiem}`}
             </button>
+            {saved && (
+              <button type="button" disabled={setVote.isPending} onClick={() => save('CANCELLED', saved)} className={btn('secondary', 'lg')}>
+                I’m not coming
+              </button>
+            )}
           </div>
-          </div>
-
-          {first == null ? (
-            <p className="py-8 text-sm text-muted-foreground">No times left today. Plan tomorrow’s visit tomorrow.</p>
-          ) : (
-            <>
-              <p className="mt-1 text-sm text-muted-foreground">Others see only how many are coming each hour, never who.</p>
-              <WheelPicker
-                label="Arrival time"
-                columns={columnsFrom(first, Math.floor(time / 60))}
-                value={{ hour: String(Math.floor(time / 60)), minute: pad(time % 60) }}
-                onValueChange={onWheel}
-                className="mt-4 border-0 bg-transparent"
-              />
-              <div className="mt-4 flex flex-col gap-2">
-                <button
-                  type="button"
-                  disabled={setVote.isPending || unchanged}
-                  onClick={() => save('PLANNED', hhmm)}
-                  className={btn('primary', 'lg')}
-                >
-                  {setVote.isPending ? <><Spinner />Saving…</> : unchanged ? 'Turn the wheel to change' : `I’m coming at ${shown.clock} ${shown.meridiem}`}
-                </button>
-                {saved && (
-                  <button
-                    type="button"
-                    disabled={setVote.isPending}
-                    onClick={() => save('CANCELLED', saved)}
-                    className={btn('secondary', 'lg')}
-                  >
-                    I’m not coming
-                  </button>
-                )}
-              </div>
-            </>
-          )}
-          {setVote.isError && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">Couldn’t save. Check your connection and try again.</p>}
         </div>
-      </div>
-    </>
+      )}
+      {setVote.isError && <p role="alert" className="mt-2 text-base text-[var(--danger)]">Couldn’t save. Check your connection and try again.</p>}
+    </Sheet>
   )
 }
 
@@ -205,7 +140,7 @@ export function ArrivalVoteCard() {
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-label={shown ? `You’re coming at ${shown.clock} ${shown.meridiem}. Change` : 'Are you coming today? Pick a time'}
-        className="tile-hero flex w-full flex-col rounded-[var(--radius-lg)] bg-[var(--tile-coral)] p-4 text-left text-[var(--occ-fg)] transition-[transform,filter] duration-[var(--dur-page)] ease-[var(--ease-out)] hover:brightness-110 active:scale-[0.98] lg:p-4"
+        className="tile-hero flex w-full flex-col rounded-[var(--radius-lg)] bg-[var(--ref-blue)] p-4 text-left text-[var(--occ-fg)] transition-[transform,filter] duration-[var(--dur-page)] ease-[var(--ease-out)] hover:brightness-110 active:scale-[0.98] lg:p-4"
       >
         {/* One anatomy: label, then hours over minutes at the size of the gym count, then the footer.
             No time picked yet: three dots in the middle of the tile instead. */}
@@ -216,7 +151,7 @@ export function ArrivalVoteCard() {
               <span className="block">{shown.hh}</span>
               <span className="block">{shown.mm}</span>
             </span>
-            <span className="mb-1 whitespace-nowrap font-dot text-[1.6rem] leading-none opacity-75 lg:text-[2rem]">{shown.meridiem}</span>
+            <span className="mb-1 whitespace-nowrap text-[1.6rem] font-bold leading-none opacity-75 lg:text-[2rem]">{shown.meridiem}</span>
           </span>
         ) : (
           <span aria-hidden="true" className="flex flex-1 items-center justify-center gap-2 opacity-40">

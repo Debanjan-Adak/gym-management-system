@@ -1,6 +1,7 @@
 import { AddAction, CsvIconAction, EmptyAdd } from '@/components/shared/ListToolbar'
 import { Wrench } from '@phosphor-icons/react'
 import { useState } from 'react'
+import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
 import { Amount, Avatar, CompactRow, ListCard } from '@/components/shared/ListCard'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { OpensHere } from '@/components/shared/OpensHere'
@@ -11,14 +12,12 @@ import { shortDate } from '@/lib/short'
 import { toast } from '@/lib/toast'
 import { todayIst } from '../ist'
 import { useAddExpense, useDeleteExpense, useExpenseList, useUpdateExpense, type ExpenseInput, type ExpenseRow, type Range } from '../finance-api'
-import { buttonRow } from '@/components/shared/Field'
+import { buttonRow, Field } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
-import { DateInput } from '@/components/shared/DateInput'
 import { btn } from '@/components/shared/styles'
 
 const PRESETS = ['Electricity', 'AC service', 'Fan', 'Cleaning', 'Software', 'Rent', 'Salary'] as const
 const SOURCE_LABEL = { EXPENSE: 'Expense', EQUIPMENT_COST: 'Equipment', REPAIR: 'Repair' } as const
-const field = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base text-foreground'
 const chip = (on: boolean) =>
   `h-10 rounded-full border px-4 text-sm font-medium ${on ? 'border-foreground bg-foreground text-background' : 'border-[var(--border-strong)] hover:bg-foreground/10'}`
 
@@ -54,25 +53,13 @@ function ExpenseForm({ initial, submitLabel, pending, onSubmit, onCancel }: {
         </div>
       </fieldset>
       {preset === 'Custom' && (
-        <label className="flex flex-col gap-2 text-sm text-muted-foreground">
-          Name
-          <input className={field} value={custom} maxLength={40} onChange={(e) => setCustom(e.target.value)} placeholder="For example: Water" />
-        </label>
+        <Field label="Name" value={custom} maxLength={40} onChange={(e) => setCustom(e.target.value)} placeholder="For example: Water" />
       )}
       <div className="grid grid-cols-2 gap-2">
-        <label className="flex flex-col gap-2 text-sm text-muted-foreground">
-          Amount (₹)
-          <input className={`${field} tabular-nums`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
-        </label>
-        <label className="flex flex-col gap-2 text-sm text-muted-foreground">
-          Date
-          <DateInput className={field} value={date} max={todayIst()} onChange={(e) => setDate(e.target.value)} />
-        </label>
+        <Field label="Amount (₹)" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <Field label="Date" type="date" value={date} max={todayIst()} onChange={(e) => setDate(e.target.value)} />
       </div>
-      <label className="flex flex-col gap-2 text-sm text-muted-foreground">
-        Note (optional)
-        <input className={field} value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
-      </label>
+      <Field label="Note (optional)" value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
       <div className={buttonRow}>
         <button type="submit" disabled={!valid || pending} className={btn('primary', 'lg')}>
           {pending ? <><Spinner />Saving…</> : submitLabel}
@@ -89,6 +76,7 @@ const failed = () => toast({ tone: 'info', title: "Couldn't save", body: 'Please
 
 function Row({ e }: { e: ExpenseRow }) {
   const [editing, setEditing] = useState(false)
+  const [askDelete, setAskDelete] = useState(false)
   const update = useUpdateExpense()
   const remove = useDeleteExpense()
   if (editing) {
@@ -108,17 +96,21 @@ function Row({ e }: { e: ExpenseRow }) {
   const name = isEquipment ? (e.equipment_name ?? 'Equipment') : e.category
   const meta = [shortDate(e.incurred_on), isEquipment ? e.category.toLowerCase() : null, e.note].filter(Boolean).join(' · ')
   const menu = !isEquipment && (
+    <>
+    <ConfirmSheet open={askDelete} title={`Delete ${e.category}?`} body={formatINR(e.amount)} confirmLabel="Delete expense" danger pending={remove.isPending} onConfirm={() => { remove.mutate(e.id, { onError: failed }); setAskDelete(false) }} onClose={() => setAskDelete(false)} />
     <RowMenu label={`Actions for ${e.category}`}>
       {(close) => (
         <>
           <MenuItem onClick={() => { close(); setEditing(true) }}>Edit</MenuItem>
-          <MenuItem danger disabled={remove.isPending} onClick={() => { close(); if (window.confirm(`Delete ${e.category}, ${formatINR(e.amount)}?`)) remove.mutate(e.id, { onError: failed }) }}>Delete</MenuItem>
+          <MenuItem danger disabled={remove.isPending} onClick={() => { close(); setAskDelete(true) }}>Delete</MenuItem>
         </>
       )}
     </RowMenu>
+    </>
   )
   return (
     <CompactRow
+      swipe={isEquipment ? undefined : { label: 'Delete', danger: true, onAction: () => setAskDelete(true) }}
       to={isEquipment && e.equipment_id ? `/owner/equipment/${e.equipment_id}` : undefined}
       avatar={<Avatar name={isEquipment ? null : e.category}>{isEquipment ? <Wrench size={20} aria-hidden="true" /> : undefined}</Avatar>}
       title={name}
