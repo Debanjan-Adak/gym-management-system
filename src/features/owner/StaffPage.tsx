@@ -25,6 +25,7 @@ import {
 } from './staff-api'
 import { Spinner } from '@/components/ui/spinner'
 import { btn } from '@/components/shared/styles'
+import { TempPassword } from '../staff/TempPassword'
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 const roleName = (r: string) => r.charAt(0) + r.slice(1).toLowerCase()
@@ -1005,6 +1006,7 @@ export function StaffDetailPage() {
         </div>
         <div className="flex w-full flex-col items-center gap-3 lg:w-auto lg:items-end">
           {person?.phone && <ContactButtons phone={person.phone} sms={false} />}
+          {!roles.includes('OWNER') && <TempPassword userId={id} name={person?.full_name} />}
           <MonthSwitch month={month} onChange={setMonth} className="justify-center lg:ml-0" />
         </div>
       </header>

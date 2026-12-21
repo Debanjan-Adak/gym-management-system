@@ -22,6 +22,7 @@ import { addDays, todayIst } from '../owner/ist'
 import { ComingToday } from './ComingToday'
 import MemberDetailPage from '../owner/MemberDetailPage'
 import { useDesk, useMemberSearch } from './reception-api'
+import { TrainerPasswords } from './TrainerPasswords'
 import { btn } from '@/components/shared/styles'
 
 const SUB: Record<string, string> = { ACTIVE: 'Active', FROZEN: 'Frozen', SCHEDULED: 'Starts soon', EXPIRED: 'Expired' }
@@ -202,6 +203,7 @@ export function ReceptionMorePage() {
       <ul className="mb-6 flex flex-col gap-[var(--tile-gap)]">
         <li><RowLink to="/reception/invitations" label="Invite links" Icon={QrCode} tone="--group-people" /></li>
       </ul>
+      <TrainerPasswords />
       <h2 className="mb-2 text-lg font-extrabold">Billing</h2>
       <ul className="mb-6 flex flex-col gap-[var(--tile-gap)]">
         <li><RowLink to="/reception/payments" label="Payments" Icon={CurrencyInr} tone="--group-money" /></li>

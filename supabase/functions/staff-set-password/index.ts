@@ -1,6 +1,6 @@
 // Sets a one-time temporary password for a person who cannot log in, while backend email is off (GitHub issue #7).
 // Owner: any member, trainer or receptionist (never another owner, never themselves).
-// Receptionist: members only.
+// Receptionist (runs accounts day to day): members and trainers.
 // The actor comes from the verified JWT, never from the body. Every reset is written to audit_logs.
 // The password is returned once, to be read out to the person, and is never stored or logged.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -62,6 +62,22 @@ Deno.serve(async (req) => {
     if (!isOwner && !myRoles.has("RECEPTIONIST")) return json({ success: false, error: "Insufficient permissions" }, 403);
 
     const body = await req.json().catch(() => ({}));
+
+    // The front desk has no staff screens, so it gets the trainer list (name and id only) from here.
+    if (body.list === "trainers") {
+      const { data: tr, error: trError } = await admin
+        .from("user_roles").select("user_id").eq("role", "TRAINER").eq("status", "ACTIVE");
+      if (trError) throw trError;
+      const ids = [...new Set((tr ?? []).map((r) => String(r.user_id)))];
+      if (!ids.length) return json({ success: true, trainers: [] });
+      const { data: people, error: peopleError } = await admin.from("profiles").select("id, full_name").in("id", ids);
+      if (peopleError) throw peopleError;
+      const trainers = (people ?? [])
+        .map((p) => ({ user_id: p.id, full_name: p.full_name }))
+        .sort((a, b) => String(a.full_name ?? "").localeCompare(String(b.full_name ?? "")));
+      return json({ success: true, trainers });
+    }
+
     const target = String(body.user_id ?? "").trim();
     if (!/^[0-9a-f-]{36}$/i.test(target)) return json({ success: false, error: "A person is required" }, 400);
     if (target === user.id) return json({ success: false, error: "Use Change password for your own account" }, 400);
@@ -71,8 +87,9 @@ Deno.serve(async (req) => {
     const theirRoles = new Set((theirs ?? []).map((r) => String(r.role)));
     if (!theirRoles.size) return json({ success: false, error: "No such person" }, 404);
     if (theirRoles.has("OWNER")) return json({ success: false, error: "An owner's password can't be reset here" }, 403);
-    const onlyMember = [...theirRoles].every((r) => r === "MEMBER");
-    if (!isOwner && !onlyMember) return json({ success: false, error: "Only the owner can reset a staff password" }, 403);
+    // The front desk handles accounts: members and trainers. Another receptionist's password is the owner's call.
+    const deskMayReset = [...theirRoles].every((r) => r === "MEMBER" || r === "TRAINER");
+    if (!isOwner && !deskMayReset) return json({ success: false, error: "Only the owner can reset a front-desk password" }, 403);
 
     const password = tempPassword();
     const { error: updateError } = await admin.auth.admin.updateUserById(target, { password });
