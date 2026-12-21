@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { z } from 'zod'
 import { Field, primaryBtn } from '@/components/shared/Field'
 import { FullScreenMessage } from '@/components/shared/FullScreenMessage'
@@ -254,6 +254,7 @@ export default function RegisterPage() {
             <textarea rows={4} maxLength={600} className="rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-background p-3 text-base text-foreground" {...register('bio')} />
           </label>
           {submit.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't submit. Check your details and try again.</p>}
+          <p className="text-base text-muted-foreground">By continuing you agree to the <Link to="/privacy" target="_blank" className="underline">Privacy policy</Link>.</p>
           <button type="submit" disabled={submit.isPending} className={primaryBtn}>{submit.isPending ? <><Spinner />Sending…</> : 'Send application'}</button>
         </form>
       </main>
@@ -348,6 +349,7 @@ export default function RegisterPage() {
         )}
 
         {submit.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't submit. Check your details and try again.</p>}
+        {last && <p className="text-base text-muted-foreground">By continuing you agree to the <Link to="/privacy" target="_blank" className="underline">Privacy policy</Link>.</p>}
         <div className="sticky bottom-0 -mx-4 flex gap-3 border-t bg-background px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
           {step > 0 && (
             <button type="button" onClick={() => go(step - 1)} className={btn('secondary', 'lg')}>Back</button>

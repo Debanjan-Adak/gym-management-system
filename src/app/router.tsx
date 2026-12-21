@@ -28,6 +28,7 @@ export const router = createBrowserRouter([
           { path: '/trainers', lazy: async () => ({ Component: (await import('@/features/public/TrainersPage')).default }) },
           { path: '/equipment', lazy: async () => ({ Component: (await import('@/features/public/EquipmentPage')).default }) },
           { path: '/offers', lazy: async () => ({ Component: (await import('@/features/public/OffersPage')).default }) },
+          { path: '/privacy', lazy: async () => ({ Component: (await import('@/features/public/PrivacyPage')).default }) },
         ],
       },
       {

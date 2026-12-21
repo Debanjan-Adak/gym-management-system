@@ -79,6 +79,7 @@ export default function LoginPage() {
             </button>
           </form>
         {RESET_EMAILS_ON && <Link to="/forgot-password" className="inline-flex min-h-12 items-center justify-center text-sm text-muted-foreground underline">Forgot password?</Link>}
+        <Link to="/privacy" className="inline-flex min-h-12 items-center justify-center text-base text-muted-foreground underline">Privacy policy</Link>
       </div>
     </main>
   )
