@@ -17,7 +17,13 @@ export function Sheet({ open, onClose, title, children, footer, size = 'md', act
     close.current?.focus()
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onCloseRef.current() }
     document.addEventListener('keydown', esc)
-    return () => { document.removeEventListener('keydown', esc); back?.focus?.() }
+    // On a phone the keyboard covers the lower half: after a field takes focus, scroll it into the visible part of the sheet.
+    const lift = (e: FocusEvent) => {
+      const el = e.target as HTMLElement
+      if (el.closest('.sheet') && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 300)
+    }
+    document.addEventListener('focusin', lift)
+    return () => { document.removeEventListener('keydown', esc); document.removeEventListener('focusin', lift); back?.focus?.() }
   }, [open])
   if (!open) return null
   return createPortal(
