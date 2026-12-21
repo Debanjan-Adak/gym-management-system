@@ -272,14 +272,14 @@ export function MarkrChat() {
       {noMatch && status === 'done' && (
         <div className="flex max-h-52 flex-wrap gap-2 overflow-y-auto">
           {OWNER_TASKS.map((t) => (
-            <button key={t.id} type="button" onClick={() => showTask(t, t.label)} className={btn('secondary', 'sm', 'border-accent')}>{t.label}</button>
+            <button key={t.id} type="button" onClick={() => showTask(t, t.label)} className={btn('secondary', 'sm')}>{t.label}</button>
           ))}
         </div>
       )}
       {status === 'idle' && (
         <div className="flex flex-wrap gap-2">
           {OWNER_TASKS.slice(0, 5).map((t) => (
-            <button key={t.id} type="button" onClick={() => showTask(t, t.label)} className={btn('secondary', 'sm', 'border-accent')}>{t.label}</button>
+            <button key={t.id} type="button" onClick={() => showTask(t, t.label)} className={btn('secondary', 'sm')}>{t.label}</button>
           ))}
           {SUGGESTIONS.map((q) => (
             <button key={q} type="button" onClick={() => void ask(q)} className={btn('quiet', 'sm', 'bg-[var(--surface-2)]')}>{q}</button>
