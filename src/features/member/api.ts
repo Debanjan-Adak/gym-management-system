@@ -160,6 +160,27 @@ export function useMarkRead() {
   })
 }
 
+export function useDeleteNotification() {
+  const userId = useUserId()
+  const queryClient = useQueryClient()
+  const key = ['member', userId, 'notifications']
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('notifications').delete().eq('id', id).eq('user_id', userId)
+      if (error) throw error
+    },
+    // The row leaves the list at once; a failed delete brings it back.
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: key })
+      const before = queryClient.getQueryData<{ id: string }[]>(key)
+      queryClient.setQueryData<{ id: string }[]>(key, (old) => old?.filter((n) => n.id !== id))
+      return { before }
+    },
+    onError: (_e, _id, ctx) => { if (ctx?.before) queryClient.setQueryData(key, ctx.before) },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+  })
+}
+
 export function useMarkAllRead() {
   const userId = useUserId()
   const queryClient = useQueryClient()

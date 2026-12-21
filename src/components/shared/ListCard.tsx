@@ -130,7 +130,7 @@ export function Amount({ value, suffix }: { value: string; suffix?: string }) {
 }
 
 /** Pulling a row left shows its one destructive or quick action (the same action also lives in the row's menu, so keyboards do not need the swipe). */
-export type RowSwipe = { label: string; onAction: () => void; danger?: boolean; /** 'right': pull the row right to reveal the action on its left edge (a quick positive action such as Done); a long pull runs it at once. */ side?: 'left' | 'right' }
+export type RowSwipe = { label: string; onAction: () => void; danger?: boolean; /** A long pull runs the action at once even when it is a delete (only for easily repeated, low-stakes ones). */ instant?: boolean; /** 'right': pull the row right to reveal the action on its left edge (a quick positive action such as Done); a long pull runs it at once. */ side?: 'left' | 'right' }
 const REACH = 96
 
 export function ListRow({ children, className = '', swipe }: { children: ReactNode; className?: string; swipe?: RowSwipe }) {
@@ -180,7 +180,7 @@ export function ListRow({ children, className = '', swipe }: { children: ReactNo
           if (!s?.moved) return
           const x = Number(gsap.getProperty(face.current, 'x')) * dir // distance pulled, positive
           // A long pull on a quick, non-destructive action runs it at once; otherwise the row rests open or closed.
-          if (x > REACH * 1.5 && !swipe.danger) { settle(0); swipe.onAction(); return }
+          if (x > REACH * 1.5 && (!swipe.danger || swipe.instant)) { settle(0); swipe.onAction(); return }
           settle(x > REACH / 2 ? dir * REACH : 0)
         }}
         onPointerCancel={() => { start.current = null; settle(open.current ? dir * REACH : 0) }}

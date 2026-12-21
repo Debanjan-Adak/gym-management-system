@@ -2,7 +2,7 @@ import { ArrowsClockwise, Barbell, Bell, CalendarBlank, ChatCircle, Megaphone, R
 import { useNavigate } from 'react-router'
 import { ListCard, ListRow } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
-import { useMarkAllRead, useMarkRead, useNotifications } from './api'
+import { useDeleteNotification, useMarkAllRead, useMarkRead, useNotifications } from './api'
 import { agoShort } from './dates'
 import { btn } from '@/components/shared/styles'
 
@@ -24,6 +24,7 @@ const iconFor = (type: string | null) => KIND.find(([re]) => re.test(type ?? '')
  *  Tapping it marks it read and, when it points at a page in the app, opens that page. */
 function NoteRow({ n }: { n: Note }) {
   const markRead = useMarkRead()
+  const remove = useDeleteNotification()
   const navigate = useNavigate()
   const unread = !n.read_at
   // A notification may carry an in-app page to open (for example the owner's chat records page).
@@ -52,7 +53,7 @@ function NoteRow({ n }: { n: Note }) {
     </div>
   )
   return (
-    <ListRow className="!py-4">
+    <ListRow className="!py-4" swipe={{ label: 'Delete', side: 'right', danger: true, instant: true, onAction: () => remove.mutate(n.id) }}>
       {tappable ? (
         <button type="button" onClick={open} className="block w-full rounded-md text-left">{body}</button>
       ) : body}
