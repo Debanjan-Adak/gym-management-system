@@ -1,7 +1,6 @@
 import { DownloadSimple } from '@phosphor-icons/react'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { primaryBtn } from '@/components/shared/Field'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import { gymLogoUrl, useGymProfile } from '@/features/public/api'
@@ -58,9 +57,27 @@ export default function MemberCardPage() {
   const broken = profile.isError || facts.isError || subs.isError
   const refetch = () => { void profile.refetch(); void facts.refetch(); void subs.refetch() }
 
+  const download = async () => {
+    if (!ref.current) return
+    setSaving(true)
+    setFailed(false)
+    try {
+      await shareOrDownload(await canvasPng(ref.current), 'member-card.png', { title: 'Member card' })
+    } catch {
+      setFailed(true)
+    } finally {
+      setSaving(false)
+    }
+  }
+
   return (
     <>
-      <h1 className="mb-4 text-4xl font-black">Member card</h1>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h1 className="text-4xl font-black">Member card</h1>
+        <button type="button" aria-label="Download card" title="Download card" disabled={saving || loading || broken || !img} onClick={download} className={btn('primary', 'icon')}>
+          {saving ? <Spinner /> : <DownloadSimple size={22} weight="bold" aria-hidden="true" />}
+        </button>
+      </div>
       {broken ? (
         <div role="alert" className="rounded-[var(--radius-lg)] border p-4">
           <p className="font-semibold">Couldn&apos;t load your card</p>
@@ -75,28 +92,8 @@ export default function MemberCardPage() {
             height={CARD_H}
             role="img"
             aria-label={`Member card for ${data.name ?? 'member'}`}
-            className={`block h-auto w-full rounded-[var(--radius-lg)] border ${loading ? 'hidden' : ''}`}
+            className={`block h-auto w-full rounded-[var(--radius-lg)] ${loading ? 'hidden' : ''}`}
           />
-          <button
-            type="button"
-            disabled={saving || loading || !img}
-            onClick={async () => {
-              if (!ref.current) return
-              setSaving(true)
-              setFailed(false)
-              try {
-                await shareOrDownload(await canvasPng(ref.current), 'member-card.png', { title: 'Member card' })
-              } catch {
-                setFailed(true)
-              } finally {
-                setSaving(false)
-              }
-            }}
-            className={`${primaryBtn} inline-flex items-center justify-center gap-2`}
-          >
-            <DownloadSimple size={20} aria-hidden="true" />
-            {saving ? <><Spinner />Saving…</> : 'Download card'}
-          </button>
           {failed && <p role="alert" className="text-sm text-[var(--danger)]">Couldn&apos;t save the card. Try again.</p>}
         </div>
       )}

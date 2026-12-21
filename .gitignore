@@ -19,3 +19,4 @@ assets-src/
 # local preview harnesses (fake sample data, project ref)
 src/dev/
 *-preview.html
+card-preview.html

@@ -29,12 +29,49 @@ function loadImage(src: string) {
   })
 }
 
-export type WelcomeImages = { gym: HTMLImageElement | null }
+/** `gym` is the logo to draw; `own` means it is the gym's own upload (turned into a black silhouette), not the markr. fallback icon. */
+export type WelcomeImages = { gym: HTMLImageElement | null; own: boolean }
 
 /** Fonts and both logos, before the first draw. */
 export async function loadWelcomeAssets(gymLogo?: string | null): Promise<WelcomeImages> {
   const [, logo] = await Promise.all([loadCardFonts(), gymLogo ? loadImage(gymLogo) : null])
-  return { gym: logo ?? (await loadImage(APP_ICON)) }
+  return logo ? { gym: logo, own: true } : { gym: await loadImage(APP_ICON), own: false }
+}
+
+/** The gym's logo as a single-colour silhouette. A transparent logo (white, black or coloured) becomes ink on the card, so it is always
+ *  visible; a logo with a solid background keeps its own picture, inside a white rounded square. */
+function drawLogo(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, size: number, ink: string, silhouette: boolean) {
+  if (!silhouette) { ctx.drawImage(img, x, y, size, size); return }
+  const probe = document.createElement('canvas')
+  probe.width = probe.height = size
+  const p = probe.getContext('2d', { willReadFrequently: true })
+  if (!p) return
+  const s = Math.min(size / img.width, size / img.height)
+  const w = img.width * s
+  const h = img.height * s
+  p.drawImage(img, (size - w) / 2, (size - h) / 2, w, h)
+  const corner = p.getImageData(0, 0, 1, 1).data[3]
+  if (corner > 200) {
+    ctx.save()
+    ctx.fillStyle = '#ffffff'
+    ctx.beginPath()
+    ctx.roundRect(x, y, size, size, size / 4)
+    ctx.fill()
+    ctx.clip()
+    ctx.drawImage(probe, x, y)
+    ctx.restore()
+    return
+  }
+  // A logo that is already dark keeps its detail; a light or coloured one becomes ink.
+  const px = p.getImageData(0, 0, size, size).data
+  let sum = 0
+  let n = 0
+  for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 128) { sum += 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]; n++ }
+  if (n > 0 && sum / n < 90) { ctx.drawImage(probe, x, y); return }
+  p.globalCompositeOperation = 'source-in'
+  p.fillStyle = ink
+  p.fillRect(0, 0, size, size)
+  ctx.drawImage(probe, x, y)
 }
 
 export function drawWelcomeCard(canvas: HTMLCanvasElement, d: WelcomeData, img: WelcomeImages) {
@@ -46,57 +83,57 @@ export function drawWelcomeCard(canvas: HTMLCanvasElement, d: WelcomeData, img: 
   const css = getComputedStyle(document.documentElement)
   const ink = css.getPropertyValue('--occ-fg').trim() || '#0a0a0a'
   const P = 56
+  // The card shows at about a third of its size on a phone, so every size here is three times what the same text would be on the page:
+  // nothing under 40px, which lands at 14px or more on screen.
   ctx.clearRect(0, 0, CARD_W, CARD_H)
   ctx.save()
   ctx.beginPath()
   ctx.roundRect(0, 0, CARD_W, CARD_H, 40)
   ctx.clip()
 
-  // A membership pass: the soft lilac of the app's tiles, two round shapes behind the lower right.
-  ctx.fillStyle = css.getPropertyValue('--ref-lilac').trim() || '#c9bdf7'
+  // The bright orange field, with a matrix of dots at the top right (the app's visual language).
+  ctx.fillStyle = t.accent
   ctx.fillRect(0, 0, CARD_W, CARD_H)
-  ctx.fillStyle = css.getPropertyValue('--ref-pink').trim() || '#f3c6df'
-  ctx.beginPath()
-  ctx.arc(CARD_W - 40, CARD_H + 20, 250, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.fillStyle = css.getPropertyValue('--ref-yellow').trim() || '#f4ee6c'
-  ctx.beginPath()
-  ctx.arc(CARD_W - 40, CARD_H + 20, 120, 0, Math.PI * 2)
-  ctx.fill()
+  const on = [[1, 1, 0, 1], [1, 0, 1, 1], [1, 1, 0, 1], [1, 0, 1, 1], [1, 0, 0, 1]] // an "m" in dots, like the markr. mark
+  for (let r = 0; r < 5; r++) {
+    for (let c = 0; c < 4; c++) {
+      ctx.globalAlpha = on[r][c] ? 0.9 : 0.14
+      ctx.fillStyle = ink
+      ctx.beginPath()
+      ctx.arc(CARD_W - P - 14 - (3 - c) * 40, P + 14 + r * 40, 13, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+  ctx.globalAlpha = 1
 
-  // Top: the gym's logo and name.
-  const logo = 88
-  if (img.gym) ctx.drawImage(img.gym, P, P - 16, logo, logo)
+  // Top left: the gym's logo (black) and name.
+  const logo = 96
+  if (img.gym) drawLogo(ctx, img.gym, P, P - 8, logo, ink, img.own)
   const gym = d.gym?.trim() || 'Gym'
   const gx = img.gym ? P + logo + 20 : P
-  const gymPx = fit(ctx, gym, CARD_W - gx - P, 40, (px) => `800 ${px}px ${t.display}`, 22)
-  text(ctx, gym, gx, P + 40, { font: `800 ${gymPx}px ${t.display}`, color: ink })
+  const gymPx = fit(ctx, gym, CARD_W - gx - P - 4 * 40 - 24, 52, (px) => `800 ${px}px ${t.display}`, 40)
+  text(ctx, gym, gx, P + 56, { font: `800 ${gymPx}px ${t.display}`, color: ink })
 
-  // Big name, then the plan as a dark pill.
+  // The name, as large as it fits, then the plan as a black pill.
   const name = d.name?.trim() || 'Member'
-  const namePx = fit(ctx, name, CARD_W - 2 * P, 96, (px) => `800 ${px}px ${t.display}`, 36)
-  text(ctx, name, P, 300, { font: `800 ${namePx}px ${t.display}`, color: ink })
+  const namePx = fit(ctx, name, CARD_W - 2 * P, 104, (px) => `800 ${px}px ${t.display}`, 56)
+  text(ctx, name, P, 350, { font: `800 ${namePx}px ${t.display}`, color: ink })
   const plan = d.plan?.trim() || 'No plan yet'
-  const planPx = fit(ctx, plan, CARD_W - 2 * P - 64, 32, (px) => `700 ${px}px ${t.body}`, 20)
-  ctx.font = `700 ${planPx}px ${t.body}`
-  const pill = Math.min(ctx.measureText(plan).width + 64, CARD_W - 2 * P)
+  const planPx = fit(ctx, plan, CARD_W - 2 * P - 72, 48, (px) => `800 ${px}px ${t.body}`, 40)
+  ctx.font = `800 ${planPx}px ${t.body}`
+  const pill = Math.min(ctx.measureText(plan).width + 72, CARD_W - 2 * P)
   ctx.fillStyle = ink
   ctx.beginPath()
-  ctx.roundRect(P, 336, pill, 64, 32)
+  ctx.roundRect(P, 384, pill, 84, 42)
   ctx.fill()
-  text(ctx, plan, P + 32, 336 + 42, { font: `700 ${planPx}px ${t.body}`, color: '#ffffff' })
+  text(ctx, plan, P + 36, 384 + 56, { font: `800 ${planPx}px ${t.body}`, color: '#ffffff' })
 
-  // Valid till, large, and the day they joined.
+  // Valid till: the one date that matters, large. markr. sits at the right.
   const end = day(d.end)
-  text(ctx, 'Valid till', P, 470, { font: `600 24px ${t.body}`, color: ink, alpha: 0.7 })
-  text(ctx, end ?? '–', P, 530, { font: `800 56px ${t.display}`, color: ink })
-  if (d.registeredOn) {
-    text(ctx, 'Member since', 480, 470, { font: `600 24px ${t.body}`, color: ink, alpha: 0.7 })
-    text(ctx, formatDate(d.registeredOn), 480, 530, { font: `800 40px ${t.display}`, color: ink })
-  }
-
-  // Bottom right: markr. (dot font, loaded by loadCardFonts).
-  drawMarkr(ctx, CARD_W - P, CARD_H - P + 4, 40, 'right')
+  text(ctx, 'Valid till', P, 532, { font: `700 40px ${t.body}`, color: ink, alpha: 0.8 })
+  const endPx = fit(ctx, end ?? '–', 520, 72, (px) => `800 ${px}px ${t.display}`, 48)
+  text(ctx, end ?? '–', P, 596, { font: `800 ${endPx}px ${t.display}`, color: ink })
+  drawMarkr(ctx, CARD_W - P, CARD_H - P + 4, 56, 'right', ink)
   ctx.restore()
 }
 
