@@ -78,7 +78,7 @@ export function SideNav({
 
       <ul className="relative flex flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden">
         {/* One pill that slides to the selected page (48px row + 4px gap = 52px a step); hidden on pages the rail doesn't list. */}
-        <li aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-12 rounded-full bg-accent transition-[transform,opacity] duration-[var(--dur-sheet)] ease-[var(--ease-out)] motion-reduce:transition-none" style={{ transform: `translateY(${Math.max(active, 0) * 52}px)`, opacity: active < 0 ? 0 : 1 }} />
+        <li aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-12 rounded-full bg-accent transition-[transform,opacity] duration-[var(--dur-move)] ease-[var(--ease-in-out)] motion-reduce:transition-none" style={{ transform: `translateY(${Math.max(active, 0) * 52}px)`, opacity: active < 0 ? 0 : 1 }} />
         {items.map((i) => (
           <li key={i.to}>
             <RailLink {...i} />

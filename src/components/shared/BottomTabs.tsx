@@ -27,7 +27,7 @@ export function BottomTabs({ tabs, label, className = 'max-w-3xl' }: { tabs: Tab
           {tabs.map(({ to }) => <span key={to} className="grid h-12 place-items-center"><span className="size-12 rounded-full bg-[var(--surface-2)]" /></span>)}
         </div>
         {/* The filled circle slides to the selected tab (transform only). */}
-        <span aria-hidden="true" className="pointer-events-none absolute inset-y-2 left-2 grid place-items-center transition-[transform,opacity] duration-[var(--dur-sheet)] ease-[var(--ease-out)] motion-reduce:transition-none" style={{ width: `calc((100% - 1rem) / ${tabs.length})`, transform: `translateX(${Math.max(active, 0) * 100}%)`, opacity: active < 0 ? 0 : 1 }}>
+        <span aria-hidden="true" className="pointer-events-none absolute inset-y-2 left-2 grid place-items-center transition-[transform,opacity] duration-[var(--dur-move)] ease-[var(--ease-in-out)] motion-reduce:transition-none" style={{ width: `calc((100% - 1rem) / ${tabs.length})`, transform: `translateX(${Math.max(active, 0) * 100}%)`, opacity: active < 0 ? 0 : 1 }}>
           <span className="size-12 rounded-full bg-[var(--accent)]" />
         </span>
       {tabs.map(({ to, label: text, Icon }, i) => {

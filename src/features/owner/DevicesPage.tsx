@@ -109,8 +109,8 @@ function serverMessage(error: unknown, fallback: string) {
 function Switch({ on, label, disabled, onChange }: { on: boolean; label: string; disabled?: boolean; onChange: (next: boolean) => void }) {
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)} className="grid h-11 w-12 shrink-0 place-items-center disabled:opacity-50">
-      <span className={`relative h-6 w-11 rounded-full transition-colors ${on ? 'bg-accent' : 'bg-[var(--border-strong)]'}`}>
-        <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-[left] ${on ? 'left-[22px]' : 'left-0.5'}`} />
+      <span className={`relative h-6 w-11 rounded-full transition-colors duration-[var(--dur-fast)] ${on ? 'bg-accent' : 'bg-[var(--border-strong)]'}`}>
+        <span className={`absolute left-0.5 top-0.5 size-5 rounded-full bg-white shadow transition-transform duration-[var(--dur-fast)] ease-[var(--ease-in-out)] motion-reduce:transition-none ${on ? 'translate-x-5' : ''}`} />
       </span>
     </button>
   )

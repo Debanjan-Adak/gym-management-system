@@ -142,6 +142,11 @@
   --dur-fast: 200ms; /* menus, tooltips, toasts, small fades */
   --dur-sheet: 260ms; /* sheets and dialogs */
   --dur-page: 350ms; /* big surfaces, tiles */
+  --dur-menu-in: 160ms; /* dropdowns, selects and row menus open */
+  --dur-menu-out: 120ms; /* ...and close: shorter than the way in */
+  --dur-sheet-out: 190ms; /* sheets and their scrim close */
+  --dur-toast-out: 150ms; /* a pop-up message leaves */
+  --dur-move: 250ms; /* something moving or resizing while it stays on screen */
   --ease-out: cubic-bezier(0.32, 0.72, 0, 1); /* things entering or answering input */
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); /* things moving on screen */
   --dur: var(--dur-press);

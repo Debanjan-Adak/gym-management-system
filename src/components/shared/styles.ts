@@ -60,7 +60,7 @@ export const countBadge = 'inline-flex h-6 min-w-6 shrink-0 items-center justify
 /** Pill track. Selected = solid accent (the bright orange of the Add member button), the rest transparent and muted. */
 export const segTrack = 'flex max-w-full flex-wrap rounded-full bg-secondary p-1'
 export const segItem = (on: boolean) =>
-  `flex h-11 min-w-0 flex-auto items-center justify-center gap-2 rounded-full px-4 text-sm font-bold transition-colors duration-300 ${on ? 'text-accent-foreground' : 'text-muted-foreground hover:text-foreground'}`
+  `flex h-11 min-w-0 flex-auto items-center justify-center gap-2 rounded-full px-4 text-sm font-bold transition-colors duration-[var(--dur-move)] ${on ? 'text-accent-foreground' : 'text-muted-foreground hover:text-foreground'}`
 export const segPill = 'rounded-full bg-accent'
 /** Text tabs: 2px underline. Selected = bold text with the accent underline. */
 export const underlineTab = (on: boolean) =>

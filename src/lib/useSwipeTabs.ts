@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { gsap } from 'gsap'
+import { gsap, calm, DUR, EASE_OUT } from '@/lib/motion'
 
 /** Swipe left or right on the page body to change tab. The content follows the finger; let go past a quarter of the width (or flick)
  *  and it slides out as the next tab slides in, otherwise it springs back. Scrolling up and down is untouched.
@@ -7,9 +7,8 @@ import { gsap } from 'gsap'
 export function useSwipeTabs<T extends string>(ids: readonly T[], value: T, onChange: (id: T) => void) {
   const el = useRef<HTMLDivElement>(null)
   const s = useRef<{ x: number; y: number; t: number; lock: 'x' | 'y' | null } | null>(null)
-  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
   const target = (dx: number) => ids[ids.indexOf(value) + (dx < 0 ? 1 : -1)]
-  const settle = () => gsap.to(el.current, { x: 0, duration: calm() ? 0 : 0.45, ease: 'elastic.out(1, 0.75)', clearProps: 'transform' })
+  const settle = () => gsap.to(el.current, { x: 0, duration: calm() ? 0 : DUR.move, ease: EASE_OUT, clearProps: 'transform' })
   const end = (e: React.PointerEvent) => {
     const p = s.current
     s.current = null
@@ -21,7 +20,7 @@ export function useSwipeTabs<T extends string>(ids: readonly T[], value: T, onCh
     if (!next || (Math.abs(dx) < w * 0.25 && !fast)) { settle(); return }
     if (calm()) { gsap.set(el.current, { x: 0 }); onChange(next); return }
     const dir = dx < 0 ? -1 : 1
-    gsap.to(el.current, { x: dir * w, duration: 0.2, ease: 'power2.in', onComplete: () => { onChange(next); gsap.fromTo(el.current, { x: -dir * w * 0.4, opacity: 0.4 }, { x: 0, opacity: 1, duration: 0.32, ease: 'power3.out', clearProps: 'transform,opacity' }) } })
+    gsap.to(el.current, { x: dir * w, duration: 0.2, ease: EASE_OUT, onComplete: () => { onChange(next); gsap.fromTo(el.current, { x: -dir * w * 0.4, opacity: 0.4 }, { x: 0, opacity: 1, duration: DUR.move, ease: EASE_OUT, clearProps: 'transform,opacity' }) } })
   }
   return {
     ref: el,

@@ -1,6 +1,7 @@
 import { DotsThree } from '@phosphor-icons/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { usePresence } from '@/lib/usePresence'
 
 /** The "..." button at the end of a row. Its items are the rare or risky actions.
  *  The menu is drawn in a portal with fixed position: list rows use content-visibility, which clips anything that
@@ -10,6 +11,10 @@ export function RowMenu({ label, note, children }: { label: string; note?: strin
   const button = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLDivElement>(null)
   const close = () => setPos(null)
+  // The menu stays drawn where it was while it fades out.
+  const shown = useRef(pos)
+  if (pos) shown.current = pos
+  const { mounted, closing } = usePresence(!!pos, '--dur-menu-out')
   // Anchored to the button: below it, or above it when there is not enough room below.
   const place = () => {
     const r = button.current?.getBoundingClientRect()
@@ -40,8 +45,8 @@ export function RowMenu({ label, note, children }: { label: string; note?: strin
       <button ref={button} type="button" aria-label={label} aria-haspopup="menu" aria-expanded={!!pos} onClick={toggle} className="grid size-12 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground">
         <DotsThree size={24} weight="bold" aria-hidden="true" />
       </button>
-      {pos && createPortal(
-        <div ref={menu} role="menu" aria-label={label} style={pos} className="fixed z-50 min-w-56 rounded-[var(--radius-lg)] border border-[var(--border-strong)] bg-card p-1 shadow-[0_8px_24px_rgb(0_0_0/0.5)]">
+      {mounted && shown.current && createPortal(
+        <div ref={menu} role="menu" aria-label={label} data-closing={closing || undefined} inert={closing} style={{ ...shown.current, transformOrigin: shown.current.bottom !== undefined ? 'bottom right' : 'top right' }} className="menu-in fixed z-50 min-w-56 rounded-[var(--radius-lg)] border border-[var(--border-strong)] bg-card p-1 shadow-[0_8px_24px_rgb(0_0_0/0.5)]">
           {note && <p className="px-3 py-2 text-xs text-muted-foreground">{note}</p>}
           {children(close)}
         </div>,

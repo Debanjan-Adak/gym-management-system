@@ -3,9 +3,9 @@ import { usePhotoUrl } from '@/features/staff/members-api'
 import { ContactIcons } from './ContactIcons'
 import { DotText } from './Figure'
 import { TILE_LABEL, TILE_LOADING } from './StatTile'
-import { Children, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Children, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { gsap } from '@/lib/motion'
+import { gsap, calm, DUR, EASE_IN_OUT, EASE_OUT } from '@/lib/motion'
 import { btn, tagCls, type Tone } from './styles'
 
 // The one list style for every list in the app, modelled on the notifications card: a rounded dark panel with an optional
@@ -134,7 +134,6 @@ export function Amount({ value, suffix }: { value: string; suffix?: string }) {
  *  (or a quick flick) it slides the rest of the way out and the action runs; let go earlier and it slides back. A delete that
  *  happens at once (instant) then closes the gap; any other action slides the row back in. */
 export type RowSwipe = { label: string; onAction: () => void; danger?: boolean; /** The action removes the row at once: after it slides out, the row closes. */ instant?: boolean; /** Which way to pull. Default left; 'right' for a positive action such as Done. */ side?: 'left' | 'right' }
-const OUT = 'power3.out' // close to cubic-bezier(0.32, 0.72, 0, 1)
 
 export function ListRow({ children, className = '', swipe }: { children: ReactNode; className?: string; swipe?: RowSwipe }) {
   const root = useRef<HTMLLIElement>(null)
@@ -143,26 +142,35 @@ export function ListRow({ children, className = '', swipe }: { children: ReactNo
   const start = useRef<{ x: number; t: number; moved: boolean } | null>(null)
   const dragEnd = useRef(0)
   const dir = swipe?.side === 'right' ? 1 : -1
-  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+  // Rows below a removed row, lifted by transform while the gap closes; cleared in the same commit that removes the row.
+  const lifted = useRef<HTMLElement[]>([])
+  useLayoutEffect(() => () => { if (lifted.current.length) gsap.set(lifted.current, { clearProps: 'transform' }) }, [])
   const width = () => face.current?.offsetWidth ?? 320
   /** Put the row at x; the strip behind shows only on the action's side. */
   const place = (x: number) => {
     gsap.set(face.current, { x })
     gsap.set(stamp.current, { opacity: x * dir > 0 ? 1 : 0 })
   }
-  const home = () => gsap.to(face.current, { x: 0, duration: calm() ? 0 : 0.25, ease: OUT, onComplete: () => place(0) })
+  const home = () => gsap.to(face.current, { x: 0, duration: calm() ? 0 : DUR.move, ease: EASE_OUT, onComplete: () => place(0) })
   const fly = () => {
     const w = width()
     const done = () => swipe?.onAction()
     if (calm()) { place(0); done(); return }
     const tl = gsap.timeline()
-    tl.to(face.current, { x: dir * w, duration: 0.2, ease: OUT })
+    tl.to(face.current, { x: dir * w, duration: 0.2, ease: EASE_OUT })
     if (swipe?.instant) {
-      tl.to(root.current, { height: 0, marginTop: 0, marginBottom: 0, opacity: 0, duration: 0.2, ease: 'power2.inOut' })
+      // Close the gap with transforms (no height or margin): the rows below move up by the row's height plus the gap.
+      const li = root.current
+      const below: HTMLElement[] = []
+      for (let n = li?.nextElementSibling; n; n = n.nextElementSibling) below.push(n as HTMLElement)
+      const lift = li && below[0] ? below[0].getBoundingClientRect().top - li.getBoundingClientRect().top : 0
+      lifted.current = below
+      tl.to(li, { opacity: 0, duration: DUR.press, ease: EASE_OUT })
+      if (below.length) tl.to(below, { y: -lift, duration: DUR.move, ease: EASE_IN_OUT }, '<')
       tl.call(done)
     } else {
       tl.call(done)
-      tl.to(face.current, { x: 0, duration: 0.25, ease: OUT, delay: 0.15, onComplete: () => place(0) })
+      tl.to(face.current, { x: 0, duration: DUR.move, ease: EASE_OUT, delay: 0.15, onComplete: () => place(0) })
     }
   }
   /** Finger lifted, or the browser took the touch over: decide from where the card is now. A cancel never snaps the card back mid-pull. */

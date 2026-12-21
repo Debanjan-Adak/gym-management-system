@@ -41,7 +41,7 @@ export function Figure({ dotUnit, value, suffix, unit, unitBelow, fit, fitEm, lo
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     text.current?.animate(
       [{ opacity: 0.35, transform: 'translateY(0.12em)' }, { opacity: 1, transform: 'none' }],
-      { duration: 350, easing: 'ease-out' },
+      { duration: 250, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' },
     )
   }, [value])
   useLayoutEffect(() => {

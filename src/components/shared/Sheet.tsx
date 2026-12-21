@@ -1,11 +1,14 @@
 import { X } from '@phosphor-icons/react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { usePresence } from '@/lib/usePresence'
 
 /** A details panel: slides up from the bottom on phones, a centred card on PC (the .sheet styles in index.css).
  *  Escape, the scrim and the close button close it; focus goes to the close button and back to where it came from. */
 export function Sheet({ open, onClose, title, children, footer, size = 'md', actions }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; size?: 'md' | 'lg' | 'xl'; actions?: ReactNode }) {
   const close = useRef<HTMLButtonElement>(null)
+  // Stays mounted while it slides out (shorter than the way in); inert meanwhile.
+  const { mounted, closing } = usePresence(open, '--dur-sheet-out')
   // The latest onClose lives in a ref so a parent re-render (every keystroke in a form) never re-runs the effect below,
   // which would pull focus back to the close button.
   const onCloseRef = useRef(onClose)
@@ -25,14 +28,16 @@ export function Sheet({ open, onClose, title, children, footer, size = 'md', act
     document.addEventListener('focusin', lift)
     return () => { document.removeEventListener('keydown', esc); document.removeEventListener('focusin', lift); back?.focus?.() }
   }, [open])
-  if (!open) return null
+  if (!mounted) return null
   return createPortal(
     <>
-      <div aria-hidden="true" onClick={onClose} className="sheet-scrim fixed inset-0 z-[60] bg-black/60" />
+      <div aria-hidden="true" onClick={onClose} data-closing={closing || undefined} className="sheet-scrim fixed inset-0 z-[60] bg-black/60" />
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
+        data-closing={closing || undefined}
+        inert={closing}
         className={`sheet fixed inset-x-0 bottom-0 z-[61] flex max-h-[88dvh] flex-col overflow-hidden rounded-t-[var(--radius-lg)] border border-b-0 bg-background lg:inset-x-auto lg:bottom-auto lg:left-1/2 lg:top-1/2 lg:w-full ${size === 'xl' ? 'lg:max-w-5xl' : size === 'lg' ? 'lg:max-w-2xl' : 'lg:max-w-md'} lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-[var(--radius-lg)] lg:border-b`}
       >
         <div className="flex items-center gap-3 border-b px-4 py-3">
