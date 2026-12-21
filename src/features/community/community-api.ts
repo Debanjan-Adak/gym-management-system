@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useRef } from 'react'
 import { useUserId } from '@/features/member/api'
 import { resizeImage } from '@/lib/image'
 import { isMediaKey, mediaUrl, uploadImage } from '@/lib/media'
@@ -105,28 +106,35 @@ export type NewPost = { postType: PostType; audience: Audience; title: string; b
 export function useCreatePost() {
   const userId = useUserId()
   const queryClient = useQueryClient()
+  // A second tap before the first save settles joins it instead of creating a second post (state updates lag a tap).
+  const inFlight = useRef<Promise<string> | null>(null)
   return useMutation({
-    mutationFn: async (p: NewPost) => {
-      const { data: id, error } = await supabase.rpc('create_post', {
-        p_post_type: p.postType,
-        p_audience: p.audience,
-        p_title: p.title,
-        p_body: p.body || undefined,
-        p_expires_at: p.expiresAt ?? undefined,
-      })
-      if (error) throw error
-      if (p.image) {
-        const blob = await resizeImage(p.image, 1600)
-        const path = await uploadImage('post', blob, id).catch(() => {
-          throw new Error('The post is live, but the photo did not upload.')
-        })
-        const { error: setError } = await supabase.rpc('set_post_media', { p_post_id: id, p_path: path })
-        if (setError) throw new Error('The post is live, but the photo did not attach.')
-      }
-      return id
+    mutationFn: (p: NewPost) => {
+      inFlight.current ??= createPost(p).finally(() => { inFlight.current = null })
+      return inFlight.current
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['community', userId] }),
   })
+}
+
+async function createPost(p: NewPost) {
+  const { data: id, error } = await supabase.rpc('create_post', {
+    p_post_type: p.postType,
+    p_audience: p.audience,
+    p_title: p.title,
+    p_body: p.body || undefined,
+    p_expires_at: p.expiresAt ?? undefined,
+  })
+  if (error) throw error
+  if (p.image) {
+    const blob = await resizeImage(p.image, 1600)
+    const path = await uploadImage('post', blob, id).catch(() => {
+      throw new Error('The post is live, but the photo did not upload.')
+    })
+    const { error: setError } = await supabase.rpc('set_post_media', { p_post_id: id, p_path: path })
+    if (setError) throw new Error('The post is live, but the photo did not attach.')
+  }
+  return id
 }
 
 export function useModeratePost() {

@@ -38,14 +38,42 @@ const TABLE_KEYS: Record<string, string[]> = {
   arrival_votes: ['expected-arrivals', 'member', 'owner'],
 }
 
+type Sub = { table: string; filter?: string }
+
+/** A member only hears about their own rows (and the gym-wide tables their screens show). Staff, owner and trainers hear every table. */
+function memberSubs(uid: string): Sub[] {
+  const mine = (table: string, col = 'member_user_id'): Sub => ({ table, filter: `${col}=eq.${uid}` })
+  return [
+    mine('notifications', 'user_id'),
+    mine('attendance_sessions'),
+    mine('workout_sessions'),
+    mine('payments'),
+    mine('subscriptions'),
+    mine('invoices'),
+    mine('body_measurements'),
+    mine('arrival_votes'),
+    mine('training_appointments'),
+    mine('trainer_clients'),
+    mine('complaints', 'created_by'),
+    { table: 'occupancy_state' },
+    { table: 'messages' },
+    { table: 'gym_posts' },
+    { table: 'gym_closures' },
+    { table: 'membership_plans' },
+    { table: 'complaint_comments' },
+  ]
+}
+
 /** One channel for the whole signed-in app. Changes are collected for 300 ms, then each affected key root refetches once. */
 export function RealtimeBridge() {
   const queryClient = useQueryClient()
-  const { session } = useAuth()
+  const { session, roles } = useAuth()
   const userId = session?.user.id
+  const rolesKey = roles.join(',')
 
   useEffect(() => {
-    if (!userId) return
+    if (!userId || !rolesKey) return // roles still loading
+    const memberOnly = rolesKey === 'MEMBER'
     const pending = new Set<string>()
     let timer: ReturnType<typeof setTimeout> | undefined
     const flush = () => {
@@ -53,14 +81,15 @@ export function RealtimeBridge() {
       for (const root of pending) queryClient.invalidateQueries({ queryKey: [root] })
       pending.clear()
     }
+    const subs: Sub[] = memberOnly ? memberSubs(userId) : Object.keys(TABLE_KEYS).map((table) => ({ table }))
     const onChange = (table: string) => {
       for (const root of TABLE_KEYS[table]) pending.add(root)
       timer ??= setTimeout(flush, 300)
     }
 
     let channel = supabase.channel('app-realtime')
-    for (const table of Object.keys(TABLE_KEYS)) {
-      channel = channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => onChange(table))
+    for (const { table, filter } of subs) {
+      channel = channel.on('postgres_changes', { event: '*', schema: 'public', table, ...(filter ? { filter } : {}) }, () => onChange(table))
     }
     channel.subscribe((status) => {
       // After a dropped connection comes back, catch up on anything missed.
@@ -71,7 +100,7 @@ export function RealtimeBridge() {
       if (timer) clearTimeout(timer)
       supabase.removeChannel(channel)
     }
-  }, [queryClient, userId])
+  }, [queryClient, userId, rolesKey])
 
   return null
 }

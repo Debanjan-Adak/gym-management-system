@@ -1,5 +1,5 @@
 import { ListSkeleton } from '@/components/shared/Skeleton'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { Amount, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { AddAction } from '@/components/shared/ListToolbar'
@@ -8,7 +8,7 @@ import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { Select } from '@/components/shared/Select'
 import { formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
-import { KIND_LABEL, METHODS, useMemberInvoices, useRecordInvoicePayment, useReopenInvoice, useUpdateInvoiceDetails, useVoidInvoice, type BillWithLines } from './billing-api'
+import { KIND_LABEL, METHODS, hasRecentSamePayment, useMemberInvoices, useRecordInvoicePayment, useReopenInvoice, useUpdateInvoiceDetails, useVoidInvoice, type BillWithLines } from './billing-api'
 import { DateInput } from '@/components/shared/DateInput'
 import { newBillPath } from './NewBillFlow'
 import { sendBill } from './bill-share'
@@ -36,6 +36,9 @@ export function BillForm({ bill, mode, onClose }: { bill: BillWithLines; mode: B
   const [reference, setReference] = useState('')
   const [reason, setReason] = useState('')
   const [key, setKey] = useState(() => crypto.randomUUID())
+  const [dupWarn, setDupWarn] = useState(false)
+  const [checking, setChecking] = useState(false)
+  const checkingRef = useRef(false)
   const amt = Number(amount)
   const valid = Number.isFinite(amt) && amt > 0 && amt <= balance
   const err = pay.error ?? voidIt.error ?? reopen.error ?? edit.error
@@ -48,23 +51,30 @@ export function BillForm({ bill, mode, onClose }: { bill: BillWithLines; mode: B
             className="flex flex-col gap-4"
             onSubmit={(e) => {
               e.preventDefault()
-              if (!valid) return
-              pay.mutate({ invoiceId: bill.id, amount: amt, method, reference: reference.trim(), key }, { onSuccess: () => { setKey(crypto.randomUUID()); onClose() } })
+              if (!valid || checkingRef.current) return
+              const save = () => pay.mutate({ invoiceId: bill.id, amount: amt, method, reference: reference.trim(), key }, { onSuccess: () => { setKey(crypto.randomUUID()); onClose() } })
+              if (dupWarn) return save() // staff saw the warning and confirmed
+              checkingRef.current = true
+              setChecking(true)
+              hasRecentSamePayment(bill.id, amt, method)
+                .then((dup) => (dup ? setDupWarn(true) : save()))
+                .finally(() => { checkingRef.current = false; setChecking(false) })
             }}
           >
             <div className="grid grid-cols-2 gap-4">
-              <Field label="Amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+              <Field label="Amount" inputMode="decimal" value={amount} onChange={(e) => { setAmount(e.target.value); setDupWarn(false) }} />
               <label className="flex flex-col gap-2 text-sm">
                 Payment method
-                <Select value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)} className={field}>
+                <Select value={method} onChange={(e) => { setMethod(e.target.value as PaymentMethod); setDupWarn(false) }} className={field}>
                   {METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
                 </Select>
               </label>
             </div>
             <Field label="Reference or UTR (optional)" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={100} />
             {!valid && <p role="alert" className="text-sm text-[var(--danger)]">Enter an amount up to {formatINR(balance)}.</p>}
+            {dupWarn && <p role="alert" className="text-sm text-[var(--danger)]">A payment of {formatINR(amt)} by the same method was recorded on this bill in the last 10 minutes. Save again only if this is a separate payment.</p>}
             <div className={buttonRow}>
-              <button type="submit" disabled={!valid || pay.isPending} className={btnCls('primary', 'lg', 'lg:w-fit')}>{pay.isPending ? <><Spinner />Saving…</> : 'Save payment'}</button>
+              <button type="submit" disabled={!valid || pay.isPending || checking} className={btnCls('primary', 'lg', 'lg:w-fit')}>{pay.isPending || checking ? <><Spinner />{pay.isPaused ? 'Waiting for connection…' : 'Saving…'}</> : dupWarn ? 'Save anyway' : 'Save payment'}</button>
               <button type="button" onClick={onClose} className={btnCls('secondary', 'lg', 'lg:w-fit')}>Back</button>
             </div>
           </form>
@@ -108,7 +118,7 @@ export function BillForm({ bill, mode, onClose }: { bill: BillWithLines; mode: B
               <input value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} className={`${field} text-foreground`} />
             </label>
             <div className={buttonRow}>
-              <button type="submit" disabled={!dueOn || edit.isPending} className={btnCls('primary', 'lg', 'lg:w-fit')}>{edit.isPending ? <><Spinner />Saving…</> : 'Save changes'}</button>
+              <button type="submit" disabled={!dueOn || edit.isPending} className={btnCls('primary', 'lg', 'lg:w-fit')}>{edit.isPending ? <><Spinner />{edit.isPaused ? 'Waiting for connection…' : 'Saving…'}</> : 'Save changes'}</button>
               <button type="button" onClick={onClose} className={btnCls('secondary', 'lg', 'lg:w-fit')}>Back</button>
             </div>
           </form>

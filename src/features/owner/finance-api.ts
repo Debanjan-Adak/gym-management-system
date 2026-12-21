@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase/client'
+import { fetchAll } from '@/lib/supabase/fetchAll'
 import { addDays, istStart } from './ist'
 
 // Owner money and report reads. The database functions refuse anyone who is not an active owner;
@@ -72,14 +73,15 @@ export function usePaymentsInRange({ from, to }: Range, enabled = true) {
     queryFn: async () => {
       const a = istStart(from)
       const b = istStart(addDays(to, 1))
-      const { data, error } = await supabase
-        .from('payments')
-        .select('id, member_user_id, amount, payment_method, status, paid_at, created_at, provider_reference')
-        .or(`and(paid_at.gte.${a},paid_at.lt.${b}),and(paid_at.is.null,created_at.gte.${a},created_at.lt.${b})`)
-        .order('created_at', { ascending: false })
-        .limit(1000)
-      if (error) throw error
-      return data
+      return fetchAll((x, y) =>
+        supabase
+          .from('payments')
+          .select('id, member_user_id, amount, payment_method, status, paid_at, created_at, provider_reference')
+          .or(`and(paid_at.gte.${a},paid_at.lt.${b}),and(paid_at.is.null,created_at.gte.${a},created_at.lt.${b})`)
+          .order('created_at', { ascending: false })
+          .order('id')
+          .range(x, y),
+      )
     },
   })
 }
@@ -150,15 +152,16 @@ export function useMembershipsInRange({ from, to }: Range, enabled = true) {
     queryKey: ['owner', 'memberships-range', from, to],
     enabled,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('subscriptions')
-        .select('id, member_user_id, plan_name_snapshot, start_date, end_date, price_at_purchase, discount_amount, final_amount, status')
-        .gte('start_date', from)
-        .lte('start_date', to)
-        .order('start_date', { ascending: false })
-        .limit(1000)
-      if (error) throw error
-      return data
+      return fetchAll((x, y) =>
+        supabase
+          .from('subscriptions')
+          .select('id, member_user_id, plan_name_snapshot, start_date, end_date, price_at_purchase, discount_amount, final_amount, status')
+          .gte('start_date', from)
+          .lte('start_date', to)
+          .order('start_date', { ascending: false })
+          .order('id')
+          .range(x, y),
+      )
     },
   })
 }

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { supabase } from '@/lib/supabase/client'
+import { fetchAll } from '@/lib/supabase/fetchAll'
 import { useRealtimeInvalidate } from '@/lib/supabase/realtime'
 import type { Database } from '@/lib/supabase/database.types'
 import { todayIST } from './dates'
@@ -292,16 +293,17 @@ export function useMyAttendanceRange(from: string, to: string) {
     queryKey: ['member', userId, 'attendance', 'range', from, to],
     queryFn: async () => {
       const end = new Date(Date.parse(`${to}T00:00:00+05:30`) + 86_400_000).toISOString()
-      const { data, error } = await supabase
-        .from('attendance_sessions')
-        .select('id, check_in, check_out, status')
-        .eq('member_user_id', userId)
-        .gte('check_in', `${from}T00:00:00+05:30`)
-        .lt('check_in', end)
-        .order('check_in', { ascending: false })
-        .limit(1000)
-      if (error) throw error
-      return data
+      return fetchAll((a, b) =>
+        supabase
+          .from('attendance_sessions')
+          .select('id, check_in, check_out, status')
+          .eq('member_user_id', userId)
+          .gte('check_in', `${from}T00:00:00+05:30`)
+          .lt('check_in', end)
+          .order('check_in', { ascending: false })
+          .order('id')
+          .range(a, b),
+      )
     },
   })
 }
@@ -313,14 +315,15 @@ export function useMyVisitTimes() {
     // Under the 'attendance' key, so the Realtime invalidation in useMyAttendance refreshes this too.
     queryKey: ['member', userId, 'attendance', 'all-times'],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('attendance_sessions')
-        .select('check_in, check_out, status')
-        .eq('member_user_id', userId)
-        .order('check_in', { ascending: false })
-        .limit(1000)
-      if (error) throw error
-      return data
+      return fetchAll((a, b) =>
+        supabase
+          .from('attendance_sessions')
+          .select('check_in, check_out, status')
+          .eq('member_user_id', userId)
+          .order('check_in', { ascending: false })
+          .order('id')
+          .range(a, b),
+      )
     },
   })
 }

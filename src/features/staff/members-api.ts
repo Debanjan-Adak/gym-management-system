@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { resizeImage } from '@/lib/image'
 import { isMediaKey, mediaUrl, uploadImage } from '@/lib/media'
 import { supabase } from '@/lib/supabase/client'
+import { fetchAll } from '@/lib/supabase/fetchAll'
 import type { Database } from '@/lib/supabase/database.types'
 
 // Member admin shared by owner, front desk and trainer screens. Every database function checks the caller's role;
@@ -22,9 +23,9 @@ export function useMemberDirectory(includeDeleted = false) {
   return useQuery({
     queryKey: ['staff', 'directory', includeDeleted],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('staff_member_directory', { p_include_deleted: includeDeleted })
-      if (error) throw error
-      return data
+      return fetchAll((a, b) =>
+        supabase.rpc('staff_member_directory', { p_include_deleted: includeDeleted }).order('full_name').order('user_id').range(a, b),
+      )
     },
   })
 }

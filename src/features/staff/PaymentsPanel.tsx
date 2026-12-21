@@ -37,7 +37,7 @@ function RefundForm({ pay, left, onClose }: { pay: Pay; left: number; onClose: (
       <p className="text-xs text-[var(--text-faint)]">Up to {formatINR(left)}. The owner confirms it before it counts.</p>
       <div className={buttonRow}>
         <button type="submit" disabled={!valid || initiate.isPending} className={btn('primary', 'lg')}>
-          {initiate.isPending ? <><Spinner />Sending…</> : 'Request refund'}
+          {initiate.isPending ? <><Spinner />{initiate.isPaused ? 'Waiting for connection…' : 'Sending…'}</> : 'Request refund'}
         </button>
         <button type="button" onClick={onClose} className={btn('secondary', 'lg')}>Back</button>
       </div>

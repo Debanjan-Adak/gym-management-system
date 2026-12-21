@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase/client'
+import { fetchAll } from '@/lib/supabase/fetchAll'
 
 // Owner reads and writes for individual members, trainers and repair costs.
 // The database decides who may do what; owner-only functions check the role themselves.
@@ -30,14 +31,16 @@ export function useMemberRecent(memberId: string | undefined, days = 90) {
     enabled: !!memberId,
     queryFn: async () => {
       const since = new Date(Date.now() - days * 86_400_000).toISOString()
-      const { data, error } = await supabase
-        .from('attendance_sessions')
-        .select('check_in')
-        .eq('member_user_id', memberId!)
-        .gte('check_in', since)
-        .limit(1000)
-      if (error) throw error
-      return data
+      return fetchAll((a, b) =>
+        supabase
+          .from('attendance_sessions')
+          .select('check_in')
+          .eq('member_user_id', memberId!)
+          .gte('check_in', since)
+          .order('check_in', { ascending: false })
+          .order('id')
+          .range(a, b),
+      )
     },
   })
 }

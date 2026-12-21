@@ -209,6 +209,17 @@ export function useRecordInvoicePayment() {
   })
 }
 
+/** True when a payment of the same amount and method was already recorded on this bill in the last 10 minutes. */
+export async function hasRecentSamePayment(invoiceId: string, amount: number, method: PaymentMethod) {
+  const since = new Date(Date.now() - 10 * 60_000).toISOString()
+  const { data, error } = await supabase
+    .from('payments').select('id')
+    .eq('invoice_id', invoiceId).eq('status', 'SUCCESS').eq('amount', amount).eq('payment_method', method).gte('created_at', since)
+    .limit(1)
+  if (error) return false // the warning is a courtesy; never block saving on it
+  return data.length > 0
+}
+
 export function useVoidInvoice() {
   const refresh = useRefresh()
   return useMutation({
