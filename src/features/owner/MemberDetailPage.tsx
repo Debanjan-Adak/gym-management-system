@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { FilterTabs } from '@/components/shared/FilterTabs'
+import { useSwipeTabs } from '@/lib/useSwipeTabs'
 import { UnderlineTabs } from '@/components/shared/UnderlineTabs'
 import { MembershipPanel } from '../staff/MembershipPanel'
 import { PaymentsPanel } from '../staff/PaymentsPanel'
@@ -17,7 +18,7 @@ import { EntryCalendar } from './WeekCalendar'
 const TABS = [
   { id: 'profile', label: 'Profile' },
   { id: 'health', label: 'Health' },
-  { id: 'money', label: 'Payments' },
+  { id: 'money', label: 'Money' },
   { id: 'visits', label: 'Visits' },
 ] as const
 type Tab = (typeof TABS)[number]['id']
@@ -33,6 +34,8 @@ export default function MemberDetailPage({ desk = false }: { desk?: boolean }) {
   const [params, setParams] = useSearchParams()
   const tab: Tab = TABS.some((t) => t.id === params.get('tab')) ? (params.get('tab') as Tab) : 'profile'
   const setTab = (t: Tab) => setParams((p) => { p.set('tab', t); return p }, { replace: true })
+  const swipe = useSwipeTabs(TABS.map((t) => t.id), tab, setTab)
+  const [money, setMoney] = useState<'payments' | 'bills'>('payments')
 
   const week = useMemberSessions(id, istStart(thisWeek), istStart(addDays(thisWeek, 7)))
   const recent = useMemberRecent(id, 90)
@@ -53,7 +56,7 @@ export default function MemberDetailPage({ desk = false }: { desk?: boolean }) {
   const weekMinutes = (week.data ?? []).reduce((s, v) => s + (v.check_out ? (new Date(v.check_out).getTime() - new Date(v.check_in).getTime()) / 60000 : 0), 0)
 
   return (
-    <>
+    <div {...swipe}>
       {person ? <MemberHeader member={person} menu={desk ? undefined : <MemberAdminMenu a={admin} />} /> : <h1 className="mb-4 text-3xl font-black lg:text-4xl">Member</h1>}
       {person && !desk && <MemberAdminPanel a={admin} />}
 
@@ -77,10 +80,16 @@ export default function MemberDetailPage({ desk = false }: { desk?: boolean }) {
       {tab === 'health' && id && <HealthProfile memberId={id} self={false} canEditTests={!desk} />}
 
       {tab === 'money' && id && (
-        <div className="grid gap-4 lg:grid-cols-2 lg:items-start [&>*]:min-w-0">
-          <div><InvoicesPanel memberId={id} owner={!desk} printBase={desk ? '/reception/invoices' : '/owner/invoices'} /></div>
-          <div><PaymentsPanel memberId={id} canVerify={!desk} /></div>
-        </div>
+        <>
+          {/* Phones: Payments (what was paid) first, Bills (a long list) one tap away. PC shows both side by side. */}
+          <div className="mb-3 lg:hidden">
+            <FilterTabs label="Money views" value={money} onChange={setMoney} tabs={[{ id: 'payments', label: 'Payments' }, { id: 'bills', label: 'Bills' }]} />
+          </div>
+          <div className="grid gap-4 lg:grid-cols-2 lg:items-start [&>*]:min-w-0">
+            <div className={money === 'bills' ? '' : 'max-lg:hidden'}><InvoicesPanel memberId={id} owner={!desk} printBase={desk ? '/reception/invoices' : '/owner/invoices'} /></div>
+            <div className={money === 'payments' ? '' : 'max-lg:hidden'}><PaymentsPanel memberId={id} canVerify={!desk} /></div>
+          </div>
+        </>
       )}
 
       {tab === 'visits' && (
@@ -115,6 +124,6 @@ export default function MemberDetailPage({ desk = false }: { desk?: boolean }) {
           </div>
         </>
       )}
-    </>
+    </div>
   )
 }
