@@ -7,6 +7,8 @@ import { btn } from './styles'
 
 type Props = InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string; ref?: Ref<HTMLInputElement> }
 
+const isTextType = (t?: string) => !t || ['text', 'search', 'email', 'url', 'tel'].includes(t)
+
 function FieldError({ id, error }: { id?: string; error?: string }) {
   if (!error) return null
   return (
@@ -43,7 +45,7 @@ export function Field({ label, error, id, ref, ...rest }: Props) {
             className="odl-input"
           />
         ) : (
-          <input id={fieldId} aria-invalid={!!error} aria-describedby={error ? `${fieldId}-err` : undefined} className="odl-input" ref={ref} {...rest} />
+          <input id={fieldId} aria-invalid={!!error} aria-describedby={error ? `${fieldId}-err` : undefined} className="odl-input" ref={ref} dir={isTextType(rest.type) ? 'auto' : undefined} {...rest} />
         )}
       </label>
       <FieldError id={`${fieldId}-err`} error={error} />
@@ -72,7 +74,7 @@ export function TextAreaField({ label, error, id, ...rest }: TextareaHTMLAttribu
     <div className="odl-field">
       <label htmlFor={fieldId} className="odl-lab">
         <span className="odl-name">{label}</span>
-        <textarea id={fieldId} rows={4} aria-invalid={!!error} className="odl-input" {...rest} />
+        <textarea id={fieldId} rows={4} dir="auto" aria-invalid={!!error} className="odl-input" {...rest} />
       </label>
       <FieldError error={error} />
     </div>

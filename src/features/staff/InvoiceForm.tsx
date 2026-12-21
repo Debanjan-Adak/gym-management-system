@@ -20,6 +20,8 @@ type Row = { id: string; kind: LineKind; pick: string; qty: string; dKind: 'FIXE
 const newRow = (kind: LineKind): Row => ({ id: crypto.randomUUID(), kind, pick: '', qty: '1', dKind: 'FIXED', dValue: '', desc: '', price: '' })
 const num = (s: string) => (s.trim() === '' ? 0 : Number(s))
 
+type SavedDraft = { rows: Row[]; dueOn: string; notes: string; payNow: string; method: PaymentMethod; reference: string }
+
 /** What the form holds right now, for a live preview next to it. */
 export type BillDraft = {
   lines: { label: string; qty: number; unit: number; discount: number; amount: number }[]
@@ -43,12 +45,18 @@ export function InvoiceForm({ memberId, owner, onDone, renewing, onSaveAndSend, 
   const ptFees = useMemberPtFees(memberId)
   const settings = useBillingSettings()
   const create = useCreateInvoice()
-  const [rows, setRows] = useState<Row[]>([newRow('MEMBERSHIP')])
-  const [dueOn, setDueOn] = useState(todayIst())
-  const [notes, setNotes] = useState('')
-  const [payNow, setPayNow] = useState('')
-  const [method, setMethod] = useState<PaymentMethod>('CASH')
-  const [reference, setReference] = useState('')
+  // A half-made bill survives a reload or a discarded background tab (this tab only); cleared once it is saved.
+  const draftKey = `invoice-draft-${memberId}`
+  const [saved] = useState(() => { try { return JSON.parse(sessionStorage.getItem(draftKey) ?? 'null') as Partial<SavedDraft> | null } catch { return null } })
+  const [rows, setRows] = useState<Row[]>(saved?.rows?.length ? saved.rows : [newRow('MEMBERSHIP')])
+  const [dueOn, setDueOn] = useState(saved?.dueOn ?? todayIst())
+  const [notes, setNotes] = useState(saved?.notes ?? '')
+  const [payNow, setPayNow] = useState(saved?.payNow ?? '')
+  const [method, setMethod] = useState<PaymentMethod>(saved?.method ?? 'CASH')
+  const [reference, setReference] = useState(saved?.reference ?? '')
+  useEffect(() => {
+    try { sessionStorage.setItem(draftKey, JSON.stringify({ rows, dueOn, notes, payNow, method, reference })) } catch { /* ignore */ }
+  }, [draftKey, rows, dueOn, notes, payNow, method, reference])
   const [key, setKey] = useState(() => crypto.randomUUID()) // one key per bill, so a double tap cannot bill twice
   const [send, setSend] = useState(false)
 
@@ -128,7 +136,7 @@ export function InvoiceForm({ memberId, owner, onDone, renewing, onSaveAndSend, 
             notes: [renewing === undefined ? '' : renewing ? 'Renewal' : 'New membership', notes.trim()].filter(Boolean).join(' · '),
             payment: pay > 0 ? { amount: pay, method, reference: reference.trim() } : null,
           },
-          { onSuccess: (id) => { setKey(crypto.randomUUID()); if (send) void onSaveAndSend?.(id); onDone() } },
+          { onSuccess: (id) => { try { sessionStorage.removeItem(draftKey) } catch { /* ignore */ } setKey(crypto.randomUUID()); if (send) void onSaveAndSend?.(id); onDone() } },
         )
       }}
     >
@@ -236,11 +244,11 @@ export function InvoiceForm({ memberId, owner, onDone, renewing, onSaveAndSend, 
 
       <div className="flex flex-wrap items-center gap-3 [&>button]:max-lg:flex-1">
         <button type="submit" onClick={() => setSend(false)} disabled={!allReady || !payValid || create.isPending} className={btnCls('primary', 'lg', 'lg:w-fit')}>
-          {create.isPending && !send ? <><Spinner />Saving…</> : 'Save bill'}
+          {create.isPending && !send ? <><Spinner />{create.isPaused ? 'Waiting for connection…' : 'Saving…'}</> : 'Save bill'}
         </button>
         {onSaveAndSend && (
           <button type="submit" onClick={() => setSend(true)} disabled={!allReady || !payValid || create.isPending} className={btnCls('secondary', 'lg', 'lg:w-fit')}>
-            {create.isPending && send ? <><Spinner />Saving…</> : 'Save and send'}
+            {create.isPending && send ? <><Spinner />{create.isPaused ? 'Waiting for connection…' : 'Saving…'}</> : 'Save and send'}
           </button>
         )}
         <button type="button" onClick={onDone} className={btnCls('quiet', 'lg', 'lg:w-fit')}>Close</button>

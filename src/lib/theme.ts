@@ -3,7 +3,12 @@ import { create } from 'zustand'
 export type Theme = 'dark' | 'light'
 const KEY = 'markr-theme'
 
-const stored = (): Theme => (localStorage.getItem(KEY) === 'light' ? 'light' : 'dark')
+// A saved choice wins; with none, follow the phone's light/dark setting.
+const stored = (): Theme => {
+  const v = localStorage.getItem(KEY)
+  if (v === 'light' || v === 'dark') return v
+  return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+}
 
 /** Paints the theme on <html> (tokens.css reads data-theme) and the browser bar colour. */
 function paint(theme: Theme) {

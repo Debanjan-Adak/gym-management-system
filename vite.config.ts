@@ -13,7 +13,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['icons/markr-favicon-32.png', 'icons/markr-favicon-64.png', 'icons/markr-favicon-180.png', 'og-image.png'],
       manifest: {
         name: 'markr.',

@@ -9,7 +9,7 @@ export function RequireRole({ role }: { role: AppRole }) {
   const location = useLocation()
 
   if (loading) return <FullScreenSpinner />
-  if (!session) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  if (!session) return <Navigate to="/login" replace state={{ from: location.pathname + location.search + location.hash }} />
   if (roles.length === 0) return <Navigate to="/no-access" replace />
   if (!roles.includes(role)) return <Navigate to={pickHome(roles)!} replace />
   return <Outlet />

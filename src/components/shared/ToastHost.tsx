@@ -11,9 +11,10 @@ function ToastItem({ toast }: { toast: Toast }) {
   // Leaving plays first (shorter than the way in), then the toast is removed.
   const [leaving, setLeaving] = useState(false)
   useEffect(() => {
+    if (toast.sticky) return
     const id = setTimeout(() => setLeaving(true), 6000)
     return () => clearTimeout(id)
-  }, [])
+  }, [toast.sticky])
   useEffect(() => {
     if (!leaving) return
     const id = setTimeout(() => dismiss(toast.id), calm() ? 0 : cssMs('--dur-toast-out'))
@@ -38,6 +39,11 @@ function ToastItem({ toast }: { toast: Toast }) {
         <p className="font-heading text-lg font-black leading-tight">{toast.title}</p>
         {toast.body && <p className="text-sm">{toast.body}</p>}
       </div>
+      {toast.action && (
+        <button type="button" onClick={toast.action.run} className="inline-flex h-12 shrink-0 items-center rounded-full bg-black/15 px-4 text-base font-bold">
+          {toast.action.label}
+        </button>
+      )}
       <button type="button" onClick={() => setLeaving(true)} aria-label="Dismiss" className="flex size-12 shrink-0 items-center justify-center rounded-full transition-colors duration-[var(--dur-press)] hover:bg-black/10">
         <X size={18} weight="bold" aria-hidden="true" />
       </button>

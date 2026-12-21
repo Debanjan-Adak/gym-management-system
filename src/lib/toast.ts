@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-export type Toast = { id: number; tone: 'in' | 'out' | 'info'; title: string; body?: string }
+export type Toast = { id: number; tone: 'in' | 'out' | 'info'; title: string; body?: string; /** A button on the toast. */ action?: { label: string; run: () => void }; /** Stays until dismissed. */ sticky?: boolean }
 
 type ToastState = {
   toasts: Toast[]

@@ -102,7 +102,7 @@ const AVATAR_TONES = ['--ref-orange', '--ref-lilac', '--ref-pink', '--ref-yellow
 const toneFor = (seed: string) => AVATAR_TONES[[...seed].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % AVATAR_TONES.length]
 const initials = (name: string) => {
   const words = name.trim().split(/\s+/).filter(Boolean)
-  return ((words[0]?.[0] ?? '') + (words.length > 1 ? words[words.length - 1][0] : '')).toUpperCase()
+  return (([...(words[0] ?? '')][0] ?? '') + (words.length > 1 ? [...words[words.length - 1]][0] : '')).toUpperCase()
 }
 
 /** A round person marker, the same on every row: their photo, else their initials on a colour of their own; or the icon passed in on the orange. */

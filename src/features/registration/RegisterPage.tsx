@@ -65,6 +65,11 @@ function useDraft(token: string) {
   return [values, setValues, clear] as const
 }
 
+/** The sign-up details typed so far in this tab, if any. */
+function savedBase(key: string): Partial<Values> {
+  try { return JSON.parse(sessionStorage.getItem(key) ?? '{}') } catch { return {} }
+}
+
 /** "Strength, Yoga , cardio" -> ["Strength", "Yoga", "cardio"] */
 const list = (s: string) => s.split(/[,\n]/).map((x) => x.trim()).filter(Boolean).slice(0, 20)
 
@@ -110,6 +115,7 @@ export default function RegisterPage() {
   })
   const trainer = setup.data?.invite.registration_type === 'TRAINER'
 
+  const baseKey = `register-base-${token}`
   const submit = useMutation({
     mutationFn: async (v: Values) => {
       const formData: Record<string, unknown> = v.date_of_birth ? { date_of_birth: v.date_of_birth } : {}
@@ -136,10 +142,10 @@ export default function RegisterPage() {
       })
       if (!r.data.success) throw new Error(r.data.error ?? 'failed')
     },
-    onSuccess: clearDraft,
+    onSuccess: () => { clearDraft(); try { sessionStorage.removeItem(baseKey) } catch { /* ignore */ } },
   })
 
-  const { register, handleSubmit, formState, setError, trigger, getValues } = useForm<Values>({
+  const { register, handleSubmit, formState, setError, trigger, getValues, watch } = useForm<Values>({
     resolver: zodResolver(schema),
     values: setup.data
       ? {
@@ -148,9 +154,16 @@ export default function RegisterPage() {
           email: setup.data.invite.intended_email ?? '',
           phone: setup.data.invite.intended_phone?.replace(/^\+91/, '') ?? '',
           date_of_birth: '', experience_years: '', specializations: '', qualifications: '', bio: '', address: '',
+          ...savedBase(baseKey),
         }
       : undefined,
   })
+
+  // Keep what they typed (this tab only), so a reload or a discarded background tab does not lose it.
+  useEffect(() => {
+    const sub = watch((v) => { try { sessionStorage.setItem(baseKey, JSON.stringify(v)) } catch { /* ignore */ } })
+    return () => sub.unsubscribe()
+  }, [watch, baseKey])
 
   const onSubmit = (v: Values) => {
     if (trainer) {

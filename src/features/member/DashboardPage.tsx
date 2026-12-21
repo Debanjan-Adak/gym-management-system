@@ -14,7 +14,7 @@ import { NutritionCard } from '../nutrition/NutritionCard'
 function useGreetingName() {
   const { data } = useMyProfile()
   const name = data?.full_name?.trim().split(/\s+/)[0] ?? data?.email?.split('@')[0].split(/[._-]/)[0] ?? ''
-  return name ? name.charAt(0).toUpperCase() + name.slice(1) : ''
+  return name ? [...name][0].toUpperCase() + [...name].slice(1).join('') : ''
 }
 
 export default function DashboardPage() {
