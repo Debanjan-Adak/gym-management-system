@@ -91,6 +91,11 @@ export function useFoodFinder() {
   return useMutation({
     mutationFn: async (text: string) => {
       const { data, error } = await supabase.functions.invoke('food-finder', { body: { text } })
+      if (error) {
+        // invoke drops the body on a non-2xx answer; the response is still on the error.
+        const res = (error as { context?: Response }).context
+        if (res?.status === 429) throw new Error("You've used today's food searches. Add the food from the list, or try again tomorrow.")
+      }
       if (error || !data?.success) throw new Error(data?.error ?? 'The food finder could not answer. Try again.')
       return data.items as Found[]
     },
