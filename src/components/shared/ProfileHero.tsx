@@ -1,6 +1,7 @@
 import { CaretRight } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import { Figure } from './Figure'
 
 /** The top of a person's profile: one pastel tile with the photo, name and status tag, the plan name, the one figure
  *  that matters (days left, or a word when there is no count), and the page's one action. `menu` is the "..." button. */
@@ -17,24 +18,24 @@ export function ProfileHero({ photo, name, tag, plan, days, word, menu, children
   children?: ReactNode
 }) {
   return (
-    <section aria-label="Profile" className="tile flex flex-col gap-4 rounded-[var(--radius-lg)] bg-[var(--ref-lilac)] p-4 text-[var(--occ-fg)] lg:p-6">
+    <section aria-label="Profile" className="tile flex flex-col rounded-[var(--radius-lg)] bg-[var(--ref-lilac)] p-4 text-[var(--occ-fg)] lg:p-6">
       <div className="flex items-start gap-4">
         {photo}
         <div className="min-w-0 flex-1">
           <h1 className="break-words font-heading text-2xl font-black leading-tight">{name}</h1>
           {tag && <div className="mt-2">{tag}</div>}
-          {plan && <p className="mt-2 text-base font-extrabold">{plan}</p>}
         </div>
         {menu && <div className="-mr-2 -mt-2 [&_button:hover]:bg-black/10 [&_button:hover]:text-[var(--occ-fg)] [&_button]:text-[var(--occ-fg)]">{menu}</div>}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-        {days != null && days > 0 ? (
-          <p className="dot-num !my-0 text-5xl leading-none">{days}<span className="unit">{days === 1 ? 'day left' : 'days left'}</span></p>
-        ) : word ? (
+      {plan && <p className="mt-6 text-base font-extrabold">{plan}</p>}
+      {days != null && days > 0 ? (
+        <Figure dotUnit value={String(days)} unit={days === 1 ? 'day left' : 'days left'} />
+      ) : word ? (
+        <div className="mt-auto flex items-end pt-4">
           <p className="text-4xl font-black leading-none">{word}</p>
-        ) : null}
-        {children}
-      </div>
+        </div>
+      ) : null}
+      {children && <div className="mt-6">{children}</div>}
     </section>
   )
 }
@@ -42,7 +43,7 @@ export function ProfileHero({ photo, name, tag, plan, days, word, menu, children
 /** A quiet group: its title sits outside, above one card of rows. */
 export function ProfileGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section aria-label={title} className="mt-4">
+    <section aria-label={title} className="mt-6">
       <h2 className="mb-2 text-lg font-extrabold">{title}</h2>
       <div className="flex flex-col gap-2 rounded-[var(--radius-lg)] border bg-card p-4">{children}</div>
     </section>
