@@ -9,6 +9,7 @@ import { MarkrWord } from '@/components/shared/MarkrBrand'
 import { supabase } from '@/lib/supabase/client'
 import { RESET_EMAILS_ON } from './password'
 import { Spinner } from '@/components/ui/spinner'
+import { FullScreenSpinner } from '@/components/shared/Spinner'
 import { shake } from '@/lib/motion'
 
 const schema = z.object({
@@ -31,6 +32,8 @@ export default function LoginPage() {
   }
 
   return (
+    <>
+    {formState.isSubmitting && <FullScreenSpinner overlay />}
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))]">
       <h1 className="flex flex-1 items-center justify-center py-8">
         <MarkrWord className="text-7xl min-[400px]:text-8xl" />
@@ -81,5 +84,6 @@ export default function LoginPage() {
         {RESET_EMAILS_ON && <Link to="/forgot-password" className="inline-flex min-h-12 items-center justify-center text-sm text-muted-foreground underline">Forgot password?</Link>}
       </div>
     </main>
+    </>
   )
 }
