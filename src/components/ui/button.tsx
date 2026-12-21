@@ -9,8 +9,8 @@ const buttonVariants = cva(
       // Same look as btn() in components/shared/styles.ts: primary = the accent, the one main action.
       variant: {
         default: "bg-accent text-accent-foreground hover:brightness-110",
-        outline: "border-2 border-accent bg-[color-mix(in_oklab,var(--accent)_12%,transparent)] text-foreground hover:bg-[color-mix(in_oklab,var(--accent)_26%,transparent)] aria-expanded:bg-[color-mix(in_oklab,var(--accent)_26%,transparent)]",
-        secondary: "border-2 border-accent bg-[color-mix(in_oklab,var(--accent)_12%,transparent)] text-foreground hover:bg-[color-mix(in_oklab,var(--accent)_26%,transparent)]",
+        outline: "bg-secondary text-foreground hover:bg-[color-mix(in_oklab,var(--text)_12%,var(--surface-2))] aria-expanded:bg-[color-mix(in_oklab,var(--text)_12%,var(--surface-2))]",
+        secondary: "bg-secondary text-foreground hover:bg-[color-mix(in_oklab,var(--text)_12%,var(--surface-2))]",
         ghost: "text-muted-foreground hover:bg-foreground/10 hover:text-foreground aria-expanded:bg-foreground/10",
         destructive:
           "border-[var(--danger)] bg-[color-mix(in_oklab,var(--danger)_14%,transparent)] text-[var(--danger)] hover:bg-[color-mix(in_oklab,var(--danger)_24%,transparent)]",

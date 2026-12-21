@@ -22,7 +22,7 @@ const look = {
   /** The one main action. The only place --accent fills a shape. */
   primary: 'bg-accent text-accent-foreground hover:brightness-110',
   /** Next to a primary: an orange ring on a faint orange wash, so every button is recognisably the same colour. */
-  secondary: 'border-2 border-accent bg-[color-mix(in_oklab,var(--accent)_12%,transparent)] text-foreground hover:bg-[color-mix(in_oklab,var(--accent)_26%,transparent)]',
+  secondary: 'bg-secondary text-foreground hover:bg-[color-mix(in_oklab,var(--text)_12%,var(--surface-2))]',
   /** Text only. */
   quiet: 'bg-transparent text-muted-foreground hover:bg-foreground/10 hover:text-foreground',
   /** Leaving or deleting: a true red outline on a soft red fill, never the accent. */
