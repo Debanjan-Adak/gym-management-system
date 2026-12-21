@@ -135,6 +135,8 @@ const REACH = 96
 
 export function ListRow({ children, className = '', swipe }: { children: ReactNode; className?: string; swipe?: RowSwipe }) {
   const face = useRef<HTMLDivElement>(null)
+  const action = useRef<HTMLButtonElement>(null)
+  const dragEnd = useRef(0)
   const start = useRef<{ x: number; from: number; moved: boolean } | null>(null)
   const open = useRef(false)
   const dir = swipe?.side === 'right' ? 1 : -1 // direction the face moves
@@ -147,17 +149,18 @@ export function ListRow({ children, className = '', swipe }: { children: ReactNo
   })
   const settle = (to: number) => {
     open.current = to !== 0
-    gsap.to(face.current, { x: to, duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 0.28, ease: 'power3.out' })
+    gsap.to(face.current, { x: to, duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 0.28, ease: 'power3.out', onComplete: () => { if (to === 0 && action.current) action.current.style.visibility = 'hidden' } })
   }
   if (!swipe) return <li className={`cv-auto rounded-[1.25rem] bg-[var(--surface-2)] px-3 py-3 ${className}`}>{children}</li>
   return (
     <li className={`cv-auto relative overflow-hidden rounded-[1.25rem] ${className}`}>
       <button
+        ref={action}
         type="button"
         tabIndex={-1}
         aria-hidden="true"
         onClick={() => { settle(0); swipe.onAction() }}
-        style={{ width: REACH }}
+        style={{ width: REACH, visibility: 'hidden' }}
         className={`absolute inset-y-0 ${dir === 1 ? 'left-0' : 'right-0'} text-base font-bold ${swipe.danger ? 'bg-[var(--danger)] text-black' : 'bg-accent text-accent-foreground'}`}
       >{swipe.label}</button>
       <div
@@ -171,6 +174,7 @@ export function ListRow({ children, className = '', swipe }: { children: ReactNo
           const dx = e.clientX - s.x
           if (!s.moved && Math.abs(dx) < 8) return
           s.moved = true
+          if (action.current) action.current.style.visibility = 'visible'
           const x = s.from + dx
           gsap.set(face.current, { x: dir === 1 ? Math.min(REACH * 2, Math.max(0, x)) : Math.max(-REACH - 24, Math.min(0, x)) })
         }}
@@ -178,6 +182,7 @@ export function ListRow({ children, className = '', swipe }: { children: ReactNo
           const s = start.current
           start.current = null
           if (!s?.moved) return
+          dragEnd.current = performance.now()
           const x = Number(gsap.getProperty(face.current, 'x')) * dir // distance pulled, positive
           // A long pull on a quick, non-destructive action runs it at once; otherwise the row rests open or closed.
           if (x > REACH * 1.5 && (!swipe.danger || swipe.instant)) { settle(0); swipe.onAction(); return }
@@ -185,7 +190,7 @@ export function ListRow({ children, className = '', swipe }: { children: ReactNo
         }}
         onPointerCancel={() => { start.current = null; settle(open.current ? dir * REACH : 0) }}
         // A drag is not a tap: keep it from following the row's link.
-        onClickCapture={(e) => { if (start.current?.moved || Math.abs(Number(gsap.getProperty(face.current, 'x'))) > 4) { e.preventDefault(); e.stopPropagation(); if (open.current) settle(0) } }}
+        onClickCapture={(e) => { if (start.current?.moved || Math.abs(Number(gsap.getProperty(face.current, 'x'))) > 4) { e.preventDefault(); e.stopPropagation(); if (open.current && performance.now() - dragEnd.current > 80) settle(0) } }}
       >
         {children}
       </div>
