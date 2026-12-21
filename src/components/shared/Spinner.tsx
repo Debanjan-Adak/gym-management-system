@@ -11,12 +11,10 @@ export function Spinner({ size = 32, label = 'Loading' }: { size?: number; label
 }
 
 /** Centered spinner for whole-screen waits (checking the sign-in, opening a link). */
-/** The markr. dot loader on a black stage: shown while the app signs people in or finds their role. `overlay` covers the page you are on (the login button). */
-export function FullScreenSpinner({ overlay = false }: { overlay?: boolean }) {
-  const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+export function FullScreenSpinner() {
   return (
-    <main role="status" aria-label="Loading" className={`grid place-items-center bg-black ${overlay ? 'fixed inset-0 z-[100]' : 'min-h-dvh'}`}>
-      {still ? <Spinner size={40} /> : <img src="/loader.gif" alt="" width={320} height={138} className="w-[min(320px,70vw)] mix-blend-screen [filter:contrast(1.6)]" />}
+    <main className="grid min-h-dvh place-items-center">
+      <Spinner size={40} />
     </main>
   )
 }
