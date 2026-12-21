@@ -6,6 +6,7 @@ import { AddAction, EmptyAdd } from '@/components/shared/ListToolbar'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { QueryList } from '@/components/shared/QueryState'
+import { GroupMembersSheet } from './GroupMembersSheet'
 import { actionError } from '../staff/staff-api'
 import { useGroupActions, useGroups, useMemberDirectory } from '../staff/members-api'
 
@@ -21,6 +22,7 @@ export default function GroupsPage() {
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null)
   const [adding, setAdding] = useState(false)
   const [dropG, setDropG] = useState<{ id: string; name: string } | null>(null)
+  const [openG, setOpenG] = useState<{ id: string; name: string } | null>(null)
   const sizes = new Map<string, number>()
   for (const m of directory.data ?? []) for (const g of m.group_ids) sizes.set(g, (sizes.get(g) ?? 0) + 1)
   const err = create.error ?? rename.error ?? remove.error
@@ -29,6 +31,8 @@ export default function GroupsPage() {
     <>
       <h1 className="mb-4 text-4xl font-black">Groups</h1>
       <ConfirmSheet open={!!dropG} title={`Delete the group ${dropG?.name ?? ''}?`} confirmLabel="Delete group" danger pending={remove.isPending} onConfirm={() => { if (dropG) remove.mutate(dropG.id); setDropG(null) }} onClose={() => setDropG(null)} />
+
+      <GroupMembersSheet group={openG} onClose={() => setOpenG(null)} />
 
       {adding && (
         <OpensHere title="New group" onClose={() => setAdding(false)}>
@@ -79,8 +83,9 @@ export default function GroupsPage() {
                   key={g.id}
                   title={g.name}
                   meta={n === 1 ? '1 member' : `${n} members`}
+                  onSelect={() => setOpenG({ id: g.id, name: g.name })}
                   swipe={{ label: 'Delete', danger: true, onAction: () => setDropG({ id: g.id, name: g.name }) }}
-                  value={
+                  action={
                     <RowMenu label={`Actions for ${g.name}`}>
                       {(close) => (
                         <>
