@@ -1,8 +1,7 @@
-import { NoValue } from '@/components/shared/NoValue'
-import { ClipboardText, CurrencyInr, MagnifyingGlass, UserPlus, UsersThree, Wallet } from '@phosphor-icons/react'
+import { ClipboardText, Clock, CurrencyInr, MagnifyingGlass, UserPlus, UsersThree, Wallet } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { Block, DotColumns, PageHead, Row, RowGroup } from '@/components/kit'
+import { Block, PageHead, Row, RowGroup } from '@/components/kit'
 import { ContactIcons } from '@/components/shared/ContactIcons'
 import { Avatar } from '@/components/shared/ListCard'
 import { PersonSheet } from '@/components/shared/PersonSheet'
@@ -20,21 +19,12 @@ import { ComingToday } from './ComingToday'
 import { useDues } from '../staff/billing-api'
 import { birthdayText, dueText, planText } from '../staff/comms/wa-text'
 import { plainContact } from './contactPlain'
-import { useDesk, useFinancialSummary, useMemberSearch } from './reception-api'
+import { useComingToday, useDesk, useFinancialSummary, useMemberSearch } from './reception-api'
 import { useCapped } from './useCapped'
 import { openNewBill, openRegister } from '@/features/staff/windows'
 
 type Desk = NonNullable<ReturnType<typeof useDesk>['data']>
 const daysTo = (day: string, today: string) => Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000)
-const hourOf = (at: string | number) => Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Kolkata' }).format(new Date(at)))
-
-/** Check-ins per hour for the twelve hours up to now (fewer early in the day), from today's visits. */
-function byHour(visits: { check_in: string }[], now: number) {
-  const hours = visits.map((v) => hourOf(v.check_in))
-  const last = hourOf(now)
-  const first = Math.max(0, last - 11, Math.min(last - 5, ...hours))
-  return Array.from({ length: last - first + 1 }, (_, i) => ({ label: `${(first + i) % 12 || 12}`, value: hours.filter((h) => h === first + i).length }))
-}
 
 /** The thing the desk does most: find a member. */
 function Search() {
@@ -63,19 +53,6 @@ function Search() {
         </ul>
       )}
     </search>
-  )
-}
-
-/** The one colour block besides the tiles: how many are in, beside today's check-ins by hour. */
-function Inside({ count, loading, hours }: { count: number | null | undefined; loading: boolean; hours: { label: string; value: number }[] | null }) {
-  return (
-    <section aria-label="In the gym" aria-busy={loading || undefined} className={`kit-tone-blue kit-card kit-enter flex h-34 min-w-0 flex-1 items-center gap-6 rounded-[var(--radius-lg)] p-4 ${loading ? 'skeleton tile-loading' : ''}`}>
-      <div className="flex shrink-0 flex-col justify-between self-stretch">
-        <p className="text-base font-bold leading-5">In the gym</p>
-        <p className="dot-num text-6xl">{loading ? '' : (count ?? <NoValue />)}</p>
-      </div>
-      {hours && <div className="min-w-0 flex-1"><DotColumns caption="Check-ins today by hour" data={hours} highlight={hours.length - 1} maxDots={4} /></div>}
-    </section>
   )
 }
 
@@ -177,12 +154,15 @@ function Birthdays({ gym }: { gym: string }) {
 function Today({ desk, loading, today }: { desk: Desk | undefined; loading: boolean; today: string }) {
   const paid = useFinancialSummary(today, today)
   const dues = useDues(null)
+  const coming = useComingToday()
   const money = (rows: { n: number }[] | undefined) => (rows ? formatINR(rows.reduce((s, r) => s + r.n, 0)) : '–')
   const taken = money(paid.data?.map((r) => ({ n: Number(r.net) })))
   const owed = money(dues.data?.map((r) => ({ n: Number(r.balance) })))
   const fit = taken.length > owed.length ? taken : owed
   return (
-    <section aria-label="Today" className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
+    <section aria-label="Today" className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-6">
+      <Block tone="blue" icon={UsersThree} label="In the gym" figure={desk?.occupancy != null ? String(desk.occupancy) : '–'} fit={fit} loading={loading} />
+      <Block tone="brown" icon={Clock} label="Coming today" figure={coming.data ? String(coming.data.length) : '–'} fit={fit} loading={coming.isPending} />
       <Block tone="yellow" label="Visits today" figure={desk?.visits ? String(desk.visits.length) : '–'} fit={fit} loading={loading} />
       <Block tone="pink" label="Ending" figure={desk ? String(desk.ending.length) : '–'} fit={fit} loading={loading} to="/reception/members" />
       <Block tone="lilac" label="Paid today" figure={taken} fit={fit} loading={paid.isPending} to="/reception/payments" />
@@ -200,7 +180,6 @@ export function DeskPage() {
   const [today] = useState(todayIst)
   const [person, setPerson] = useState<string | null>(null)
   const data = desk.data
-  const hours = data?.visits?.length ? byHour(data.visits, now) : null
   return (
     <>
       <PersonSheet userId={person} base="/reception/members" onClose={() => setPerson(null)} />
@@ -210,17 +189,13 @@ export function DeskPage() {
         <Search />
         <button type="button" onClick={() => openRegister('MEMBER')} className={btn('primary', 'cta', 'lg:h-14')}><UserPlus weight="fill" aria-hidden="true" />Register member</button>
       </div>
-      {/* PC: the tiles and who is inside share one line. */}
-      <div className="mb-4 flex flex-col gap-4 lg:flex-row">
-        <div className="min-w-0 lg:shrink-0">
-          <QuickTiles>
-            <QuickTile to="/reception/members" label="Members" icon={UsersThree} tone={TONE.refOrange} />
-            <QuickTile to="/reception/registrations" label="Registrations" icon={ClipboardText} count={data?.pendingRegs ?? 0} tone={TONE.refLilac} />
-            <QuickTile onClick={() => openNewBill()} label="Take payment" icon={CurrencyInr} tone={TONE.refPink} />
-            <QuickTile to="/reception/payments" label="Payments" icon={Wallet} tone={TONE.refYellow} />
-          </QuickTiles>
-        </div>
-        <Inside count={data?.occupancy} loading={desk.isPending} hours={hours} />
+      <div className="mb-4">
+        <QuickTiles>
+          <QuickTile to="/reception/members" label="Members" icon={UsersThree} tone={TONE.refOrange} />
+          <QuickTile to="/reception/registrations" label="Registrations" icon={ClipboardText} count={data?.pendingRegs ?? 0} tone={TONE.refLilac} />
+          <QuickTile onClick={() => openNewBill()} label="Take payment" icon={CurrencyInr} tone={TONE.refPink} />
+          <QuickTile to="/reception/payments" label="Payments" icon={Wallet} tone={TONE.refYellow} />
+        </QuickTiles>
       </div>
       <Today desk={data} loading={desk.isPending} today={today} />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
