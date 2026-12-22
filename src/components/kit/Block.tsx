@@ -71,10 +71,10 @@ export function Block({ tone = 'ink', size = 'small', label, icon: Icon, figure,
             {(shownFigure !== undefined || note) && (
               <div className="kit-figure-col min-w-0">
                 {shownFigure !== undefined && (
-                  <div className="kit-fig">
+                  <div className="kit-fig" data-len={Math.min(18, Math.ceil(figureEms(fit ?? shownFigure, unit) * 2))}>
                     <p className="dot-num flex flex-wrap items-baseline break-words" style={{ '--fig-ems': figureEms(fit ?? shownFigure, unit) } as CSSProperties}>
                       <span className="whitespace-nowrap"><DotText value={shownFigure} /></span>
-                      {unit && <span className={`kit-unit ${/\d/.test(unit) ? 'kit-unit-dot' : ''}`}>{unit}</span>}
+                      {unit && <span className="kit-unit">{unit}</span>}
                     </p>
                   </div>
                 )}

@@ -3,7 +3,7 @@ import { RoundButton, type RoundAction } from './RoundButton'
 
 export type PageHeadProps = {
   title: string
-  /** Round buttons on the right, same line as the title (add, filter, search). Two at most on a phone; the layout's bell is already there. */
+  /** Round buttons on the right, same line as the title (add, filter, search). Two at most on a phone; on Home the layout adds its bell. */
   actions?: RoundAction[]
   /** Usually <Avatar name={...} path={...} />, or a Link around it. */
   avatar?: ReactNode

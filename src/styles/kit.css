@@ -16,8 +16,8 @@
 
   .kit-card, .kit-block { background-color: var(--kit-bg); color: var(--kit-fg); }
   .kit-note { color: var(--kit-note, var(--text-muted)); }
-  .kit-block .kit-round { background-color: color-mix(in srgb, var(--kit-fg) 12%, transparent); color: var(--kit-fg); }
-  section.kit-card .kit-round { background-color: color-mix(in srgb, var(--kit-fg) 12%, transparent); }
+  .kit-block .kit-round:not(.kit-card) { background-color: color-mix(in srgb, var(--kit-fg) 12%, transparent); color: var(--kit-fg); }
+  section.kit-card .kit-round:not(.kit-card) { background-color: color-mix(in srgb, var(--kit-fg) 12%, transparent); }
 
   .kit-block-small, .kit-block-wide { min-height: var(--block-h); }
   .kit-block-tall { min-height: calc(var(--block-h) * 2 + var(--space-sm)); }
@@ -39,7 +39,6 @@
   .kit-block-hero { --fig-cap: 10rem; }
   .kit-split { display: flex; flex-direction: column; gap: var(--space-md); }
   .kit-unit { font-family: var(--font-body); font-weight: 700; font-size: max(1rem, 0.3em); margin-left: 0.4em; white-space: nowrap; }
-  .kit-unit-dot { font-family: var(--font-dot); font-weight: 900; }
   @container (min-width: 28rem) {
     :is(.kit-block-wide, .kit-block-hero) .kit-split { flex-direction: row; align-items: flex-end; gap: var(--space-xl); }
     :is(.kit-block-wide, .kit-block-hero) :is(.kit-figure-col, .kit-visual) { flex: 1 1 0; }
@@ -54,11 +53,13 @@
   .kit-dot-soft { background-color: color-mix(in srgb, var(--kit-mark, var(--accent)) 55%, transparent); }
   .kit-dot-empty { background-color: color-mix(in srgb, var(--kit-fg, var(--text)) 12%, transparent); }
 
-  .kit-track { background-color: color-mix(in srgb, var(--kit-fg, var(--text)) 16%, transparent); }
-  .kit-seg-0 { background-color: var(--kit-mark, var(--accent)); }
-  .kit-seg-1 { background-color: color-mix(in srgb, var(--kit-mark, var(--accent)) 60%, transparent); }
-  .kit-seg-2 { background-color: color-mix(in srgb, var(--kit-mark, var(--accent)) 35%, transparent); }
-  .kit-marker { background-color: var(--kit-fg, var(--text)); box-shadow: 0 0 0 2px var(--kit-bg, var(--bg)); }
+  .kit-seg-rest { fill: color-mix(in srgb, var(--kit-fg, var(--text)) 18%, transparent); }
+  .kit-seg-0 { --seg: var(--kit-mark, var(--accent)); }
+  .kit-seg-1 { --seg: color-mix(in srgb, var(--kit-mark, var(--accent)) 60%, transparent); }
+  .kit-seg-2 { --seg: color-mix(in srgb, var(--kit-mark, var(--accent)) 35%, transparent); }
+  .kit-seg-tone { --seg: var(--kit-bg); }
+  .kit-seg { fill: var(--seg); background-color: var(--seg); }
+  .kit-marker { fill: var(--kit-fg, var(--text)); }
 
   .kit-ring-track { stroke: color-mix(in srgb, var(--kit-fg, var(--text)) 16%, transparent); }
   .kit-ring-arc { stroke: var(--kit-mark, var(--accent)); }

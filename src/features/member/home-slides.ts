@@ -6,7 +6,8 @@ export function homeSlides(v: {
   hasMembership: boolean
   /** Expiring, expired or awaiting payment. */
   urgent: boolean
-  hasRank: boolean
+  /** Everyone but yoga-only members, ranked or not yet. */
+  hasBoard: boolean
   hasCalorieTarget: boolean
   hasPost: boolean
   reducedMotion: boolean
@@ -14,7 +15,7 @@ export function homeSlides(v: {
   const slides: Slide[] = []
   // Membership is listed first, so an urgent one is already in front.
   if (v.hasMembership) slides.push('membership')
-  if (v.hasRank) slides.push('leaderboard')
+  if (v.hasBoard) slides.push('leaderboard')
   if (v.hasCalorieTarget) slides.push('calories')
   else if (v.hasPost) slides.push('post')
   return { slides, auto: slides.length > 1 && !v.urgent && !v.reducedMotion }

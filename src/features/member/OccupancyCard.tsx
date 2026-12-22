@@ -1,9 +1,7 @@
 import { ArrowClockwise } from '@phosphor-icons/react'
 import { useIsFetching, useQueryClient } from '@tanstack/react-query'
-import { LEVELS, levelFill, occupancyLevel } from '@/lib/occupancy'
-import { Figure } from '@/components/shared/Figure'
-import { TILE, TILE_LABEL, TILE_NOTE, TileFoot } from '@/components/shared/StatTile'
-import { SkeletonCard } from '@/components/shared/Skeleton'
+import { occupancyLevel } from '@/lib/occupancy'
+import { Block, SplitBar } from '@/components/kit'
 import { useGymCapacity, useOccupancy, useTrainersPresent } from './api'
 import { btn } from '@/components/shared/styles'
 
@@ -29,59 +27,35 @@ function ReloadButton() {
   )
 }
 
-/**
- * The live "how busy is it" tile. Same anatomy as the owner's tile: label, count over capacity, the level in the dot
- * font and a 4-step meter, so the level never depends on color alone. Home and Busy show the same tile at the same size.
- */
-export function OccupancyCard() {
-  const { data, isPending, isError } = useOccupancy()
+type CardProps = { size?: 'tall' | 'small'; to?: string }
+
+const HOW_BUSY = { low: 'Quiet', mid: 'Not too busy', high: 'Very busy', full: 'Full' }
+
+/** The live "how busy is it" card: the count over capacity and the level in words, so it never depends on colour.
+ *  Tall (Busy page) adds a bar; small is the one on Home. */
+export function OccupancyCard({ size = 'tall', to }: CardProps) {
+  const { data, isPending, isError, refetch } = useOccupancy()
   const { data: capacity } = useGymCapacity()
 
-  if (isPending) return <SkeletonCard className="tile-hero rounded-[var(--radius-lg)]" />
-  if (isError || !data) {
-    return (
-      <section className={`${TILE} tile-hero`}>
-        <p className={TILE_LABEL}>In the gym now</p>
-        <p className="mt-auto text-sm text-muted-foreground">Live count unavailable right now</p>
-      </section>
-    )
-  }
+  if (isPending) return <Block tone="pink" size={size} label="Busy now" loading />
+  if (isError || !data) return <Block tone="pink" size={size} label="Busy now" figure="–" note="Couldn’t load" action={{ label: 'Try again', Icon: ArrowClockwise, onClick: () => void refetch() }} />
 
   // Without a capacity there is no level to show: just the count.
-  if (!capacity || capacity <= 0) {
-    return (
-      <section className={`${TILE} tile-hero`} aria-live="polite">
-        <p className={TILE_LABEL}>In the gym now</p>
-        <Figure value={String(data.current_occupancy)} top />
-        <TileFoot><p className={TILE_NOTE}>People in the gym</p></TileFoot>
-      </section>
-    )
-  }
+  if (!capacity || capacity <= 0) return <Block tone="pink" size={size} label="Busy now" figure={String(data.current_occupancy)} note="In the gym" to={to} />
 
-  return <OccupancyTile count={data.current_occupancy} capacity={capacity} />
+  return <OccupancyTile count={data.current_occupancy} capacity={capacity} size={size} to={to} />
 }
 
-/** The colored level tile. Pure (no data loading), so it can be shown for any count. */
-export function OccupancyTile({ count, capacity }: { count: number; capacity: number }) {
-  const level = occupancyLevel(count, capacity)
+/** The level card. Pure (no data loading), so it can be shown for any count. */
+export function OccupancyTile({ count, capacity, size = 'tall', to }: CardProps & { count: number; capacity: number }) {
   return (
-    <section
-      aria-label={`In the gym now: ${count} of ${capacity}, ${level.label}`}
-      aria-live="polite"
-      className="tile-hero flex flex-col rounded-[var(--radius-lg)] p-4 text-[var(--occ-fg)] transition-[background-color] duration-[var(--dur-fast)] lg:p-4"
-      style={{ backgroundColor: levelFill(level.key) }}
-    >
-      <p className={`${TILE_LABEL} opacity-90`}>In the gym now</p>
-      <Figure value={String(count)} fit={String(count)} top unit={`/${capacity}`} />
-      <TileFoot>
-        <p className="font-dot text-xl leading-none lg:text-2xl">{level.label}</p>
-        <div className="mt-2 grid grid-cols-4 gap-1" aria-hidden="true">
-          {LEVELS.map((l) => (
-            <span key={l.key} className={`h-1.5 rounded-full ${l.step <= level.step ? 'bg-[var(--occ-fg)]' : 'bg-[color-mix(in_srgb,var(--occ-fg)_20%,transparent)]'}`} />
-          ))}
-        </div>
-      </TileFoot>
-    </section>
+    <Block
+      tone="pink" size={size} label="Busy now" to={to}
+      figure={String(count)}
+      unit={`/${capacity}`}
+      note={HOW_BUSY[occupancyLevel(count, capacity).key]}
+      visual={size === 'tall' ? <SplitBar label="Gym capacity used" segments={[{ label: 'Inside', value: count }]} total={capacity} legend={false} /> : undefined}
+    />
   )
 }
 

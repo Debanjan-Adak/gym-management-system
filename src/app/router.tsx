@@ -66,7 +66,7 @@ export const router = createBrowserRouter([
               { path: 'complaints', lazy: async () => ({ Component: (await import('@/features/member/complaints/ComplaintsPage')).default }) },
               { path: 'complaints/:id', lazy: async () => ({ Component: (await import('@/features/member/complaints/ComplaintDetailPage')).default }) },
               { path: 'profile', lazy: async () => ({ Component: (await import('@/features/member/ProfilePage')).default }) },
-              { path: 'card', element: <Navigate to="/member/membership" replace /> },
+              { path: 'card', element: <Navigate to="/member/profile" replace /> },
             ],
           },
         ],

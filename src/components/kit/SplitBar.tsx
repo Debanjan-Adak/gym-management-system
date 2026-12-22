@@ -1,5 +1,7 @@
-import { splitBar } from './geometry'
+import { segmentDots, splitBar } from './geometry'
 import type { Tone } from './types'
+
+const DOTS = 20
 
 export type SplitBarProps = {
   /** `text` is what is shown and read for the value (default the number). `tone` overrides the block's own colour. */
@@ -16,26 +18,25 @@ export type SplitBarProps = {
 }
 
 /**
- * One thick rounded bar in segments: a goal, used and left, or shares.
+ * One row of 20 round dots, coloured in segments: a goal, days left, or shares. What is left of the total stays faint, so it needs no segment.
  *
  * @example
- * <SplitBar label="Membership days" segments={[{ label: 'Used', value: 62 }, { label: 'Left', value: 28, tone: 'paper' }]} />
+ * <SplitBar label="Membership days" total={90} segments={[{ label: 'Left', value: 28 }]} />
  */
 export function SplitBar({ segments, label, total, marker, legend = true, loading }: SplitBarProps) {
-  if (loading) return <div role="status" aria-busy="true" aria-label={`Loading ${label}`} className="flex flex-col gap-2 py-1"><div className="skeleton h-8 rounded-full" />{legend && <div className="h-5" />}</div>
+  if (loading) return <div role="status" aria-busy="true" aria-label={`Loading ${label}`} className="flex flex-col gap-2 py-1"><div className="skeleton h-4 rounded-full" />{legend && <div className="h-5" />}</div>
   const g = splitBar(segments.map((s) => s.value), total, marker?.at)
   const said = segments.map((s) => `${s.label} ${s.value == null ? 'no data' : (s.text ?? s.value)}`)
   if (total != null) said.push(`of ${total}`)
   if (marker) said.push(marker.label)
-  const fill = (i: number) => (segments[i].tone ? `kit-tone-${segments[i].tone} kit-card` : `kit-seg-${Math.min(i, 2)}`)
+  const fill = (i: number) => `kit-seg ${segments[i].tone ? `kit-tone-${segments[i].tone} kit-seg-tone` : `kit-seg-${Math.min(i, 2)}`}`
   return (
     <div role="img" aria-label={`${label}: ${said.join(', ')}`} className="flex min-w-0 flex-col gap-2 py-1">
-      <div className="relative">
-        <div className="kit-track flex h-8 overflow-hidden rounded-full">
-          {g.widths.map((w, i) => w > 0 && <span key={i} className={`h-full min-w-2 ${fill(i)}`} style={{ width: `${w}%` }} />)}
-        </div>
-        {g.marker !== null && <span className="kit-marker absolute -inset-y-1 w-1 -translate-x-1/2 rounded-full" style={{ left: `${g.marker}%` }} />}
-      </div>
+      {/* The marker is a taller bar between two dots. */}
+      <svg viewBox={`0 -2 ${DOTS * 10} 14`} preserveAspectRatio="xMinYMid meet" className="block max-h-7 w-full">
+        {segmentDots(g.widths, DOTS).map((s, i) => <circle key={i} cx={i * 10 + 5} cy={5} r={4} className={s < 0 ? 'kit-seg-rest' : fill(s)} />)}
+        {g.marker !== null && <rect x={Math.min(DOTS - 1, Math.max(1, Math.round((g.marker / 100) * DOTS))) * 10 - 1} y={-2} width={2} height={14} rx={1} className="kit-marker" />}
+      </svg>
       {legend && (
         <ul aria-hidden="true" className="flex min-h-5 flex-wrap gap-x-4 gap-y-1 text-sm leading-5">
           {segments.map((s, i) => (

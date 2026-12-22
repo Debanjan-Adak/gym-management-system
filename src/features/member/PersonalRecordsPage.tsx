@@ -1,9 +1,10 @@
-import { CaretDown, MagnifyingGlass, Medal, PencilSimple, Plus, Trash } from '@phosphor-icons/react'
+import { MagnifyingGlass, Medal, PencilSimple, Plus, Trash } from '@phosphor-icons/react'
 import { useId, useState, type FormEvent } from 'react'
 import { Field, primaryBtn, SelectField } from '@/components/shared/Field'
-import { Avatar, ListCard, ListRow, RowTag } from '@/components/shared/ListCard'
-import { AddAction, EmptyAdd } from '@/components/shared/ListToolbar'
-import { QueryList } from '@/components/shared/QueryState'
+import { Block } from '@/components/kit/Block'
+import { PageHead } from '@/components/kit/PageHead'
+import { Row, RowGroup } from '@/components/kit/RowGroup'
+import { RowTag } from '@/components/shared/ListCard'
 import { Sheet } from '@/components/shared/Sheet'
 import { btn } from '@/components/shared/styles'
 import { Spinner } from '@/components/ui/spinner'
@@ -66,13 +67,13 @@ function PrForm({ unit, initial, busy, error, submitLabel, onSubmit }: {
       )}
       {unit === 'DISTANCE' && <Field label="Distance (km)" type="number" inputMode="decimal" min="0" step="0.01" value={km} onChange={(e) => setKm(e.target.value)} />}
       <Field label="Date" type="date" max={todayIst()} value={date} onChange={(e) => setDate(e.target.value)} />
-      {(problem || error) && <p role="alert" className="text-sm text-[var(--danger)]">{problem || error}</p>}
+      {(problem || error) && <p role="alert" className="text-base text-[var(--danger)]">{problem || error}</p>}
       <button type="submit" disabled={busy} className={primaryBtn}>{busy ? <><Spinner />Saving…</> : submitLabel}</button>
     </form>
   )
 }
 
-/** Step 1: type a name and pick a suggestion (or add what you typed). Step 2: log the first PR, or skip it. */
+/** Step 1: type a name and pick a suggestion (or add what you typed). Step 2: log the first record, or skip it. */
 function AddExercise({ onDone }: { onDone: () => void }) {
   const actions = usePrActions()
   const search = useExerciseSearch()
@@ -89,17 +90,17 @@ function AddExercise({ onDone }: { onDone: () => void }) {
       <div className="flex flex-col gap-4">
         <div>
           <p className="text-lg font-extrabold">{picked.name}</p>
-          <p className="text-sm text-muted-foreground">{[picked.muscle_group, UNIT_LABEL[picked.unit]].filter(Boolean).join(' · ')}</p>
+          <p className="text-base text-muted-foreground">{[picked.muscle_group, UNIT_LABEL[picked.unit]].filter(Boolean).join(' · ')}</p>
         </div>
         <PrForm
           unit={picked.unit}
           busy={actions.add.isPending}
           error={actions.add.isError ? 'Couldn’t save. Try again.' : undefined}
-          submitLabel="Save PR"
+          submitLabel="Save record"
           onSubmit={(pr) => actions.add.mutate({ exercise: picked, pr }, { onSuccess: onDone })}
         />
         <button type="button" disabled={actions.add.isPending} onClick={() => actions.add.mutate({ exercise: picked, pr: null }, { onSuccess: onDone })} className={btn('secondary', 'sm')}>
-          Add without a PR yet
+          Add without a record
         </button>
         <button type="button" onClick={() => setPicked(null)} className={btn('quiet', 'sm', '-ml-4')}>Pick a different exercise</button>
       </div>
@@ -120,9 +121,9 @@ function AddExercise({ onDone }: { onDone: () => void }) {
           </button>
         </div>
       </form>
-      {search.isError && <p role="alert" className="text-sm text-[var(--danger)]">{search.error.message}</p>}
-      {search.data?.note && <p className="text-sm text-muted-foreground">{search.data.note}</p>}
-      {search.data && items.length === 0 && <p className="text-sm text-muted-foreground">No match. You can add “{typed}” yourself below.</p>}
+      {search.isError && <p role="alert" className="text-base text-[var(--danger)]">{search.error.message}</p>}
+      {search.data?.note && <p className="text-base text-muted-foreground">{search.data.note}</p>}
+      {search.data && items.length === 0 && <p className="text-base text-muted-foreground">No match</p>}
       {items.length > 0 && (
         <ul className="flex flex-col gap-2">
           {items.map((s) => (
@@ -150,92 +151,113 @@ function AddExercise({ onDone }: { onDone: () => void }) {
   )
 }
 
-function ExerciseRow({ g, onLog, onEdit }: { g: ExerciseGroup; onLog: () => void; onEdit: (p: Pr) => void }) {
-  const [open, setOpen] = useState(false)
+/** One exercise's records: log a new one, or edit an old one. */
+function ExerciseDetail({ g, onLog, onEdit }: { g: ExerciseGroup; onLog: () => void; onEdit: (p: Pr) => void }) {
   const { exercise, best, prs } = g
   return (
-    <ListRow className="!py-3">
-      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="block w-full rounded-md text-left">
-        <div className="flex min-h-11 items-center gap-3">
-          <Avatar><Medal size={22} weight="fill" /></Avatar>
-          <div className="min-w-0 flex-1">
-            <p className="truncate font-semibold leading-snug">{exercise.name}</p>
-            <p className="mt-1 truncate text-sm text-muted-foreground">{best ? `Best ${formatPr(exercise.unit, best)}` : 'No PR yet'}</p>
-          </div>
-          <CaretDown size={16} weight="fill" aria-hidden="true" className={`shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`} />
-        </div>
-      </button>
-      {open && (
-        <div className="mt-2 flex flex-col gap-3 pl-14">
-          {prs.length === 0 ? <p className="text-sm text-muted-foreground">Log your first PR for this exercise.</p> : (
-            <ul className="flex flex-col">
-              {prs.map((p) => (
-                <li key={p.id} className="flex min-h-11 items-center gap-2 text-sm">
-                  <span className="min-w-0 flex-1 truncate"><span className="font-semibold">{formatPr(exercise.unit, p)}</span> · {shortDate(p.achieved_on)}{p.id === best?.id && <span className="ml-2"><RowTag tone="good">Best</RowTag></span>}</span>
-                  <button type="button" onClick={() => onEdit(p)} aria-label={`Edit ${formatPr(exercise.unit, p)} on ${shortDate(p.achieved_on)}`} className={btn('quiet', 'icon')}>
-                    <PencilSimple size={18} weight="fill" aria-hidden="true" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <button type="button" onClick={onLog} className={btn('primary', 'sm', 'w-fit')}>
-            <Plus size={16} weight="bold" aria-hidden="true" />Log a PR
-          </button>
-        </div>
+    <div className="flex flex-col gap-4">
+      {prs.length === 0 ? <p className="text-base text-muted-foreground">No record yet</p> : (
+        <ul className="flex flex-col gap-2">
+          {prs.map((p) => (
+            <li key={p.id} className="kit-tone-ink kit-card flex min-h-16 items-center gap-3 rounded-[var(--radius-md)] px-4 py-2 text-base">
+              <span className="min-w-0 flex-1"><span className="block font-bold">{formatPr(exercise.unit, p)}</span><span className="kit-note block">{shortDate(p.achieved_on)}</span></span>
+              {p.id === best?.id && <RowTag tone="good">Best</RowTag>}
+              <button type="button" onClick={() => onEdit(p)} aria-label={`Edit ${formatPr(exercise.unit, p)} on ${shortDate(p.achieved_on)}`} className={btn('quiet', 'icon')}>
+                <PencilSimple size={18} weight="fill" aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
-    </ListRow>
+      <button type="button" onClick={onLog} className={btn('primary', 'cta', 'w-full')}>
+        <Plus size={20} weight="bold" aria-hidden="true" />Add record
+      </button>
+    </div>
   )
+}
+
+/** The newest record as the one big block. */
+function Latest({ list, onOpen }: { list: ExerciseGroup[]; onOpen: (g: ExerciseGroup) => void }) {
+  const [latest] = list.flatMap((g) => g.prs.map((p) => ({ g, p }))).sort((a, b) => b.p.achieved_on.localeCompare(a.p.achieved_on))
+  if (!latest) return null
+  const { g, p } = latest
+  const unit = g.exercise.unit
+  const s = p.duration_seconds ?? 0
+  const [figure, word] = unit === 'TIME' ? [s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : String(s), s >= 60 ? 'min' : 's']
+    : unit === 'DISTANCE' ? [String(+((p.distance_m ?? 0) / 1000).toFixed(2)), 'km']
+      : p.weight_kg ? [String(p.weight_kg), 'kg'] : [String(p.reps ?? 0), 'reps']
+  const reps = unit === 'WEIGHT_REPS' && p.weight_kg && p.reps ? `${p.reps} reps, ` : ''
+  return <Block tone="orange" size="hero" label={g.exercise.name} figure={figure} unit={word} note={`${reps}${shortDate(p.achieved_on)}`} onOpen={() => onOpen(g)} />
 }
 
 export default function PersonalRecordsPage() {
   const query = useMyPrs()
   const actions = usePrActions()
   const [adding, setAdding] = useState(false)
+  const [openId, setOpenId] = useState<string | null>(null)
   const [logging, setLogging] = useState<ExerciseGroup | null>(null)
   const [editing, setEditing] = useState<{ g: ExerciseGroup; pr: Pr } | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const closeEdit = () => { setEditing(null); setConfirmDelete(false) }
+  const list = query.data ?? []
+  const opened = list.find((g) => g.exercise.id === openId)
+  // One card for each muscle group, so no list runs long.
+  const groups = [...new Set(list.map((g) => g.exercise.muscle_group ?? 'Other'))]
+  const open = (g: ExerciseGroup) => setOpenId(g.exercise.id)
   return (
-    <>
-      <WorkoutSections />
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h1 className="text-4xl font-black">Personal records</h1>
-        <AddAction label="Add exercise" onClick={() => setAdding(true)} />
-      </div>
-      <QueryList query={query} emptyTitle="No exercises yet" emptyHint="Add an exercise to start tracking your PRs.">
-        {(list) => (
-          <ListCard>
-            {list.map((g) => <ExerciseRow key={g.exercise.id} g={g} onLog={() => setLogging(g)} onEdit={(pr) => setEditing({ g, pr })} />)}
-          </ListCard>
+    <div className="lg:max-w-5xl max-lg:[&>header>div:first-child]:pr-[var(--bell-room,3.5rem)]">
+      <PageHead title="Records" tabs={<WorkoutSections />} actions={[{ label: 'Add exercise', Icon: Plus, onClick: () => setAdding(true) }]} />
+      {query.isError ? (
+        <div role="alert" className="kit-tone-ink kit-card flex flex-col items-start gap-3 rounded-[var(--radius-lg)] p-4">
+          <p className="text-base font-semibold">Couldn’t load. Try again.</p>
+          <button type="button" onClick={() => query.refetch()} className={btn('secondary', 'lg')}>Try again</button>
+        </div>
+      ) : query.isPending ? <Block tone="orange" size="hero" label="Latest record" loading />
+        : list.length === 0 ? (
+          <Block tone="orange" size="hero" label="No records yet" icon={Medal} action={{ label: 'Add exercise', Icon: Plus, onClick: () => setAdding(true) }} />
+        ) : (
+          <div className="flex flex-col gap-2">
+            <Latest list={list} onOpen={open} />
+            <div className="grid grid-cols-1 items-start gap-2 lg:grid-cols-2">
+              {groups.map((name) => {
+                const mine = list.filter((g) => (g.exercise.muscle_group ?? 'Other') === name)
+                return (
+                  <RowGroup key={name} title={name} count={mine.length}>
+                    {mine.map((g) => <Row key={g.exercise.id} title={g.exercise.name} line={g.best ? `Best ${formatPr(g.exercise.unit, g.best)}` : 'No record yet'} icon={Medal} onClick={() => open(g)} />)}
+                  </RowGroup>
+                )
+              })}
+            </div>
+          </div>
         )}
-      </QueryList>
-      {query.data?.length === 0 && <div className="mt-4"><EmptyAdd label="Add exercise" onClick={() => setAdding(true)} /></div>}
 
+      <Sheet open={!!opened} onClose={() => setOpenId(null)} title={opened?.exercise.name ?? ''}>
+        {opened && <ExerciseDetail g={opened} onLog={() => setLogging(opened)} onEdit={(pr) => setEditing({ g: opened, pr })} />}
+      </Sheet>
       <Sheet open={adding} onClose={() => setAdding(false)} title="Add exercise"><AddExercise onDone={() => setAdding(false)} /></Sheet>
-      <Sheet open={!!logging} onClose={() => setLogging(null)} title={logging ? `Log a PR · ${logging.exercise.name}` : ''}>
+      <Sheet open={!!logging} onClose={() => setLogging(null)} title={logging ? `New record · ${logging.exercise.name}` : ''}>
         {logging && (
-          <PrForm unit={logging.exercise.unit} busy={actions.log.isPending} error={actions.log.isError ? 'Couldn’t save. Try again.' : undefined} submitLabel="Save PR"
+          <PrForm unit={logging.exercise.unit} busy={actions.log.isPending} error={actions.log.isError ? 'Couldn’t save. Try again.' : undefined} submitLabel="Save record"
             onSubmit={(pr) => actions.log.mutate({ exerciseId: logging.exercise.id, pr }, { onSuccess: () => setLogging(null) })} />
         )}
       </Sheet>
-      <Sheet open={!!editing} onClose={closeEdit} title={editing ? `Edit PR · ${editing.g.exercise.name}` : ''}>
+      <Sheet open={!!editing} onClose={closeEdit} title={editing ? `Edit record · ${editing.g.exercise.name}` : ''}>
         {editing && (
           <div className="flex flex-col gap-4">
             <PrForm unit={editing.g.exercise.unit} initial={editing.pr} busy={actions.edit.isPending} error={actions.edit.isError ? 'Couldn’t save. Try again.' : undefined} submitLabel="Save changes"
               onSubmit={(pr) => actions.edit.mutate({ id: editing.pr.id, pr }, { onSuccess: closeEdit })} />
             {!confirmDelete ? (
               <button type="button" onClick={() => setConfirmDelete(true)} className={btn('danger', 'sm')}>
-                <Trash size={18} weight="fill" aria-hidden="true" />Delete this PR
+                <Trash size={18} weight="fill" aria-hidden="true" />Delete record
               </button>
             ) : (
               <button type="button" disabled={actions.remove.isPending} onClick={() => actions.remove.mutate(editing.pr.id, { onSuccess: closeEdit })} className={btn('dangerSolid', 'sm')}>
-                {actions.remove.isPending ? <><Spinner />Deleting…</> : 'Tap again to delete for good'}
+                {actions.remove.isPending ? <><Spinner />Deleting…</> : 'Tap again to delete'}
               </button>
             )}
           </div>
         )}
       </Sheet>
-    </>
+    </div>
   )
 }

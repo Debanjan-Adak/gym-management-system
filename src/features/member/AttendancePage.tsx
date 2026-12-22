@@ -1,19 +1,15 @@
-import { CalendarCheck, CaretDown, Clock, Fire, SignIn, Timer, Trophy } from '@phosphor-icons/react'
+import { CalendarCheck, Clock, DownloadSimple, Fire, SignIn, Trophy } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { Amount, Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
-import { CsvIconAction } from '@/components/shared/ListToolbar'
-import { SkeletonCard } from '@/components/shared/Skeleton'
+import { Block, PageHead, Row, RowGroup, WeekDots } from '@/components/kit'
+import { btn, tagCls } from '@/components/shared/styles'
 import { downloadCsv } from '@/lib/csv'
 import { formatDuration, formatTime } from '@/lib/format'
-import { ActivityCalendar, useStreaks } from './ActivityCalendar'
+import { ActivityCalendar, useStreaks, useWeekDays } from './ActivityCalendar'
 import { useMyVisitTimes, useYogaOnly } from './api'
-import { monthStats, visitDate } from './attendance-stats'
+import { monthStats, visitDate, weekOf } from './attendance-stats'
 import { relDay, shortDate, timeRange, todayIST } from './dates'
-import { IconStrip } from './IconStrip'
-import { WeekRings } from './WeekRings'
-import { btn } from '@/components/shared/styles'
 
-/** Short enough for half a phone: whole hours past one hour, else minutes. */
+/** Short enough for a card: whole hours past one hour, else minutes. */
 const span = (ms: number) => (ms >= 3_600_000 ? `${Math.round(ms / 3_600_000)} hr` : `${Math.round(ms / 60_000)} min`)
 /** A visit's title: "Today", "Yesterday", else "Fri, 22 Nov". */
 const visitDay = (iso: string) => {
@@ -25,14 +21,25 @@ export default function AttendancePage() {
   const [today] = useState(todayIST)
   const yoga = useYogaOnly()
   const [month, setMonth] = useState(today.slice(0, 7))
+  const [all, setAll] = useState(false)
   const query = useMyVisitTimes()
   const visits = query.data ?? []
   const days = new Set(visits.map((v) => visitDate(v.check_in)))
   const { current, max } = useStreaks(days)
-  // The tiles and the list follow the month the calendar shows: its arrows are the only date control.
-  const { rows, totalMs, averageMs, change, difference } = monthStats(visits, month, today)
+  const week = useWeekDays(days)
+  // The cards and the list follow the month the calendar shows: its arrows are the only date control.
+  const { rows, totalMs, averageMs, difference } = monthStats(visits, month, today)
   const remark = month !== today.slice(0, 7) || difference == null ? null
     : difference > 0 ? 'Up on last month' : difference < 0 ? 'Behind last month' : 'Level with last month'
+  // The list is grouped by week, newest first; only the newest week shows until "Show all".
+  const thisWeek = weekOf(today)[0]
+  const byWeek = new Map<string, typeof rows>()
+  for (const s of rows) {
+    const monday = weekOf(visitDate(s.check_in))[0]
+    byWeek.set(monday, [...(byWeek.get(monday) ?? []), s])
+  }
+  const weeks: [string, typeof rows][] = byWeek.size ? [...byWeek].slice(0, all ? undefined : 1) : [[thisWeek, []]]
+  const loading = query.isPending
 
   const exportCsv = () =>
     downloadCsv(`visits-${month}.csv`, [
@@ -48,71 +55,70 @@ export default function AttendancePage() {
 
   return (
     <>
-      <h1 className="mb-4 text-4xl font-black">Attendance</h1>
-      {query.isPending ? (
-        <div className="flex flex-col gap-4">
-          <SkeletonCard className="h-32 rounded-[var(--radius-lg)]" label="Loading attendance" />
-          <SkeletonCard className="h-64 rounded-[var(--radius-lg)]" i={1} />
-        </div>
-      ) : query.isError ? (
-        <div role="alert" className="rounded-[var(--radius-lg)] border p-4">
-          <p className="font-semibold">Couldn&apos;t load your visits</p>
-          <button onClick={() => query.refetch()} className={btn('secondary', 'sm', 'mt-3')}>Try again</button>
+      <PageHead title="Attendance" actions={rows.length > 0 ? [{ label: 'Download visits as CSV', Icon: DownloadSimple, onClick: exportCsv }] : []} />
+      {query.isError ? (
+        <div role="alert" className="kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4">
+          <p className="text-lg font-bold">Couldn’t load your visits. Try again.</p>
+          <button onClick={() => query.refetch()} className={btn('secondary', 'md', 'mt-4')}>Try again</button>
         </div>
       ) : (
-        <div className="flex flex-col gap-6">
-          {!yoga && (
-            <div className="flex flex-col gap-4">
-              <div>
-                <div className="flex items-center gap-4">
-                  <p className={`dot-num leading-none ${String(current).length > 2 ? 'text-[4.5rem]' : 'text-[5.5rem]'}`} style={{ marginBlock: 0 }}>{current}</p>
-                  <Fire size={String(current).length > 2 ? 64 : 80} weight="fill" className={`shrink-0 ${current > 0 ? 'flame-flicker text-[var(--visit)]' : 'text-muted-foreground'}`} aria-hidden="true" />
+        <div className="grid gap-2 lg:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-2">
+            {!yoga && (
+              <section aria-label="Day streak" aria-busy={loading || undefined} className={`kit-tone-orange kit-card kit-enter flex min-h-72 flex-1 flex-col justify-between gap-4 rounded-[var(--radius-lg)] p-4 ${loading ? 'skeleton tile-loading' : ''}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <p className={`dot-num ${String(current).length > 2 ? 'text-[6rem]' : 'text-[8rem]'}`}>{current}</p>
+                  <Fire size={String(current).length > 2 ? 96 : 128} weight={current > 0 ? 'fill' : 'regular'} className="shrink-0" aria-hidden="true" />
                 </div>
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <p className="text-xl font-semibold text-muted-foreground">streak {current === 1 ? 'day' : 'days'}</p>
-                  {remark && <RowTag tone={difference! < 0 ? 'warn' : 'good'}>{remark}</RowTag>}
+                <div className="flex min-h-7 flex-wrap items-center gap-2">
+                  <p className="text-xl font-black">day streak</p>
+                  {remark && <span className={tagCls(difference! < 0 ? 'warn' : 'good')}>{remark}</span>}
                 </div>
-              </div>
-              <WeekRings days={days} />
+                <WeekDots days={week} loading={loading} />
+              </section>
+            )}
+            <div className="grid grid-cols-2 gap-2">
+              <Block
+                icon={CalendarCheck} label="Visits" loading={loading} figure={String(rows.length)} fit="000"
+              />
+              {yoga
+                ? <Block icon={Clock} label="Total time" loading={loading} figure={span(totalMs)} />
+                : <Block icon={Trophy} label="Best streak" loading={loading} figure={String(max)} unit={max === 1 ? 'day' : 'days'} fit="000" />}
             </div>
-          )}
+          </div>
 
-          <IconStrip
-            columns="grid-cols-2"
-            items={[
-              { label: 'Total time', value: span(totalMs), Icon: Clock },
-              { label: 'Visits', value: String(rows.length), Icon: CalendarCheck, change },
-              { label: 'Average visit', value: span(averageMs), Icon: Timer },
-              ...(yoga ? [] : [{ label: 'Best streak', value: String(max), Icon: Trophy }]),
-            ]}
-          />
+          <ActivityCalendar month={month} onMonth={(m) => { setMonth(m); setAll(false) }} />
 
-          <ActivityCalendar month={month} onMonth={setMonth} />
+          <div className="lg:col-span-2">
+            <Block
+              size="wide" icon={Clock} loading={loading} className="[--fig-cap:4rem]"
+              label={yoga ? 'Average visit' : 'Total time'}
+              figure={span(yoga ? averageMs : totalMs)}
+              note={yoga ? undefined : `Average ${span(averageMs)}`}
+            />
+          </div>
 
-          <details className="group">
-            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-[var(--radius-lg)] border bg-card px-4 font-semibold [&::-webkit-details-marker]:hidden">
-              Visit list
-              <CaretDown size={18} className="text-muted-foreground group-open:rotate-180" aria-hidden="true" />
-            </summary>
-            <div className="mt-2">
-              <ListCard
-                title="Visits"
-                actions={rows.length > 0 && <CsvIconAction onClick={exportCsv} />}
-                empty={rows.length === 0 ? 'No visits this month' : undefined}
-              >
-                {rows.map((s) => (
-                  <CompactRow
-                    key={s.check_in}
-                    avatar={<Avatar><SignIn size={22} /></Avatar>}
-                    title={visitDay(s.check_in)}
-                    tag={!s.check_out ? <RowTag tone="good">Inside</RowTag> : undefined}
-                    meta={`${timeRange(s.check_in, s.check_out)}${s.status === 'MANUALLY_CLOSED' ? ' · auto-closed' : ''}`}
-                    value={s.check_out ? <Amount value={formatDuration(s.check_in, s.check_out)} /> : undefined}
-                  />
-                ))}
-              </ListCard>
-            </div>
-          </details>
+          {weeks.map(([monday, list]) => (
+            <RowGroup
+              key={monday}
+              title={list.length === 0 ? 'Visits' : monday === thisWeek ? 'This week' : `Week of ${shortDate(`${monday}T00:00:00+05:30`)}`}
+              count={list.length || undefined}
+              loading={loading}
+              empty="No visits this month."
+              className="lg:col-span-2"
+            >
+              {list.map((s) => (
+                <Row
+                  key={s.check_in}
+                  icon={SignIn}
+                  title={visitDay(s.check_in)}
+                  line={`${timeRange(s.check_in, s.check_out).replace('–', 'to')}${s.status === 'MANUALLY_CLOSED' ? ', auto-closed' : ''}`}
+                  status={!s.check_out ? { label: 'Inside', tone: 'good' } : { label: formatDuration(s.check_in, s.check_out), tone: 'neutral' }}
+                />
+              ))}
+            </RowGroup>
+          ))}
+          {!all && byWeek.size > 1 && <button type="button" onClick={() => setAll(true)} className={btn('secondary', 'lg', 'lg:col-span-2')}>Show all {rows.length} visits</button>}
         </div>
       )}
     </>

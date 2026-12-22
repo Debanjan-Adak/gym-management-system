@@ -1,7 +1,6 @@
 import { CalendarBlank } from '@phosphor-icons/react'
 import { useQuery } from '@tanstack/react-query'
-import { Amount, Avatar, CompactRow, ListCard } from '@/components/shared/ListCard'
-import { formatDuration } from '@/lib/format'
+import { Row, RowGroup } from '@/components/kit'
 import { supabase } from '@/lib/supabase/client'
 import { useUserId } from './api'
 import { relDay, shortDate, timeRange } from './dates'
@@ -32,18 +31,12 @@ export function UpcomingSessions() {
   const { data, isPending, isError } = useUpcomingSessions()
   if (isError) return null // a failed load should not push an error onto Home
   return (
-    <div className="col-span-2 lg:col-span-4">
-      <ListCard title="Upcoming sessions" empty={!isPending && data?.length === 0 ? 'No sessions booked' : undefined}>
-        {(data ?? []).map((s) => (
-          <CompactRow
-            key={s.id}
-            avatar={<Avatar><CalendarBlank size={22} /></Avatar>}
-            title="Training session"
-            meta={`${['today', 'tomorrow'].includes(relDay(s.starts_at)) ? relDay(s.starts_at).replace(/^./, (c) => c.toUpperCase()) : shortDate(s.starts_at)}, ${timeRange(s.starts_at, s.ends_at)}`}
-            value={<Amount value={formatDuration(s.starts_at, s.ends_at)} />}
-          />
-        ))}
-      </ListCard>
-    </div>
+    <RowGroup title="Sessions" empty="No sessions booked." loading={isPending} skeletonRows={1} className="col-span-2 lg:col-span-4">
+      {(data ?? []).map((s) => {
+        const near = relDay(s.starts_at)
+        const day = near === 'today' ? 'Today' : near === 'tomorrow' ? 'Tomorrow' : shortDate(s.starts_at)
+        return <Row key={s.id} icon={CalendarBlank} title="Training" line={`${day}, ${timeRange(s.starts_at, s.ends_at).replace('–', 'to')}`} />
+      })}
+    </RowGroup>
   )
 }

@@ -68,6 +68,19 @@ export function splitBar(values: (number | null | undefined)[], total?: number, 
   return { widths: parts.map((v) => (v / whole) * 100), marker: finite(marker) ? clamp01(marker / whole) * 100 : null }
 }
 
+/** The bar as `count` dots: each dot holds the index of its segment, or -1 for what is left. Any amount above zero gets
+ *  at least one dot, what is left included, so 99% never looks finished. */
+export function segmentDots(widths: number[], count: number): number[] {
+  const rest = 100 - widths.reduce((a, b) => a + b, 0)
+  const shares = [...widths, rest > 0.001 ? rest : 0].map((w) => (w / 100) * count)
+  const dots = shares.map((s) => (s > 0 ? Math.max(1, Math.floor(s)) : 0))
+  const used = () => dots.reduce((a, b) => a + b, 0)
+  const pick = (score: (i: number) => number) => shares.reduce((best, _, i) => (score(i) > score(best) ? i : best), 0)
+  while (used() < count) dots[pick((i) => (shares[i] > 0 ? shares[i] - dots[i] : -Infinity))]++
+  while (used() > count) dots[pick((i) => (dots[i] > 1 ? dots[i] - shares[i] : -Infinity))]--
+  return dots.flatMap((n, i) => Array<number>(n).fill(i === widths.length ? -1 : i))
+}
+
 /** A progress ring. `fraction` is the arc drawn (0 to 1); `extra` is the second lap once past the goal; `percent` is the
  *  true figure, never capped. */
 export function ringArc(value: number | null | undefined, max = 100): { fraction: number; extra: number; percent: number | null } {

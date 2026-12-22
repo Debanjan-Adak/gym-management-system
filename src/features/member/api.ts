@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { supabase } from '@/lib/supabase/client'
 import { fetchAll } from '@/lib/supabase/fetchAll'
@@ -381,4 +381,22 @@ export function useInsideNow() {
   const query = useMyAttendance()
   const open = query.data?.find((s) => s.status === 'ACTIVE') ?? null
   return { open, isPending: query.isPending }
+}
+
+// ---- Leaderboard boards (RPC member_leaderboard; own row is included even outside the top) ----
+export type Board = 'STREAK' | 'WEEK' | 'ALL'
+export const BOARD_LIMIT = 20
+export function useLeaderboardBoard(board: Board) {
+  const userId = useUserId()
+  return useQuery({
+    queryKey: ['member', userId, 'leaderboard', board],
+    // The board before stays on screen while the next one loads.
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('member_leaderboard', { p_board: board, p_limit: BOARD_LIMIT })
+      if (error) throw error
+      // The generated type says number, but a member who was not ranked before comes back null.
+      return data as (Omit<(typeof data)[number], 'previous_rank'> & { previous_rank: number | null })[]
+    },
+  })
 }

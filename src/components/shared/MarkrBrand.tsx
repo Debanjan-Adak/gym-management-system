@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
  *  (the dot font would draw it as a cluster of dots). Size it with a text-* class. */
 export function MarkrWord({ className = '' }: { className?: string }) {
   return (
-    <span className={`dot-num !my-0 text-[var(--markr)] ${className}`}>
+    <span className={`dot-num markr-word !my-0 text-[var(--markr)] ${className}`}>
       markr<span aria-hidden className="ml-[0.06em] inline-block size-[0.17em] rounded-full bg-current" /><span className="sr-only">.</span>
     </span>
   )

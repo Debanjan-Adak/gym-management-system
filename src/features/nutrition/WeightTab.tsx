@@ -1,22 +1,22 @@
-import { CaretRight, Plus } from '@phosphor-icons/react'
+import { ChartLineUp, Flag, Plus } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Block } from '@/components/kit/Block'
+import { RowGroup, Row } from '@/components/kit/RowGroup'
 import { Sheet } from '@/components/shared/Sheet'
-import { SkeletonCard } from '@/components/shared/Skeleton'
 import { btn } from '@/components/shared/styles'
-import { Spark } from '@/components/shared/TileCharts'
 import { useHealthProfile } from '../health/health-api'
+import { MeasureBars } from '../progress/MeasureBars'
 import { MeasureHero } from '../progress/MeasureHero'
 import { MeasurementForm } from '../progress/MeasurementForm'
 import { useMeasurements } from '../progress/progress-api'
 
-/** Nutrition's Progress tab: current weight against the goal weight, its change and a small line. */
+/** Nutrition's Progress tab: current weight filling towards the goal weight, and its bars. */
 export function WeightTab({ userId }: { userId: string }) {
   const measurements = useMeasurements(userId)
   const health = useHealthProfile(userId)
   const [adding, setAdding] = useState(false)
 
-  if (measurements.isPending || health.isPending) return <SkeletonCard className="h-48 rounded-[var(--radius-lg)]" />
+  if (measurements.isPending || health.isPending) return <Block tone="orange" size="hero" label="Body weight" loading />
   if (measurements.isError || health.isError) {
     return (
       <div role="alert" className="flex flex-col items-start gap-2">
@@ -30,28 +30,18 @@ export function WeightTab({ userId }: { userId: string }) {
   const goal = health.data?.target_weight_kg ? Number(health.data.target_weight_kg) : null
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2">
       {points.length > 0 ? (
-        <MeasureHero label="Weight" unit="kg" points={points} goal={goal}>
-          <Spark values={points.map((p) => p.value)} className="mt-4 h-16 w-full" />
-        </MeasureHero>
+        <MeasureHero label="Body weight" unit="kg" points={points} goal={goal} />
       ) : (
-        <div className="flex flex-col items-start gap-2">
-          <p className="text-base font-semibold">No weight logged yet.{goal ? ` Your goal is ${goal} kg.` : ''}</p>
-          <button type="button" onClick={() => setAdding(true)} className={btn('primary', 'md')}><Plus weight="bold" aria-hidden="true" />Add weight</button>
-        </div>
+        <Block tone="orange" size="hero" label="Body weight" figure="–" note={goal ? `Goal ${goal} kg` : 'No weight yet'}
+          action={{ label: 'Add weight', Icon: Plus, onClick: () => setAdding(true) }} />
       )}
-      {!goal && (
-        <div className="flex flex-col items-start gap-2">
-          <p className="text-base font-semibold">No goal weight yet.</p>
-          <Link to="/member/profile" className={btn('secondary', 'md')}>Add goal weight</Link>
-        </div>
-      )}
-      {points.length > 0 && (
-        <Link to="/member/progress" className="flex min-h-11 items-center justify-between gap-2 text-base font-semibold">
-          Full progress<CaretRight size={18} aria-hidden="true" />
-        </Link>
-      )}
+      {points.length >= 2 && <MeasureBars label="Weight readings" unit="kg" points={points} />}
+      <RowGroup title="More">
+        {!goal && <Row title="Set a goal weight" icon={Flag} to="/member/profile" />}
+        <Row title="All measurements" icon={ChartLineUp} to="/member/progress" />
+      </RowGroup>
       <Sheet open={adding} onClose={() => setAdding(false)} title="Add measurements">
         <MeasurementForm memberId={userId} self rows={measurements.data} onDone={() => setAdding(false)} />
       </Sheet>

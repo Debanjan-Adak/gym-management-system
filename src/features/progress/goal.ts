@@ -18,8 +18,8 @@ export function goalProgress(start: number, current: number, goal: number) {
   const reached = way === 0 ? diff === 0 : diff * way >= 0
   const fill = reached ? 1 : way === 0 ? 0 : Math.min(1, Math.max(0, (current - start) / (goal - start)))
   const past = reached && diff !== 0
-  const text = past ? `${Math.abs(diff)} kg past your ${goal} kg goal`
-    : reached ? `At your ${goal} kg goal`
-      : `${Math.abs(diff)} kg to your ${goal} kg goal`
+  const text = past ? `${Math.abs(diff)} kg past goal`
+    : reached ? 'At your goal'
+      : `${Math.abs(diff)} kg to go`
   return { fill, reached, text }
 }

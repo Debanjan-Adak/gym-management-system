@@ -2,18 +2,18 @@ import { describe, expect, it } from 'vitest'
 import { homeSlides } from '@/features/member/home-slides'
 import { monthStats, weekOf } from '@/features/member/attendance-stats'
 
-const all = { hasMembership: true, urgent: false, hasRank: true, hasCalorieTarget: true, hasPost: true, reducedMotion: false }
+const all = { hasMembership: true, urgent: false, hasBoard: true, hasCalorieTarget: true, hasPost: true, reducedMotion: false }
 
 describe('homeSlides', () => {
-  it('shows membership, rank and calories and moves by itself', () => {
+  it('shows membership, leaderboard and calories and moves by itself', () => {
     expect(homeSlides(all)).toEqual({ slides: ['membership', 'leaderboard', 'calories'], auto: true })
   })
   it('shows the newest post only when there is no calorie target', () => {
     expect(homeSlides({ ...all, hasCalorieTarget: false }).slides).toEqual(['membership', 'leaderboard', 'post'])
   })
   it('skips slides with no data', () => {
-    expect(homeSlides({ ...all, hasMembership: false, hasRank: false, hasCalorieTarget: false, hasPost: false })).toEqual({ slides: [], auto: false })
-    expect(homeSlides({ ...all, hasRank: false, hasCalorieTarget: false, hasPost: false })).toEqual({ slides: ['membership'], auto: false })
+    expect(homeSlides({ ...all, hasMembership: false, hasBoard: false, hasCalorieTarget: false, hasPost: false })).toEqual({ slides: [], auto: false })
+    expect(homeSlides({ ...all, hasBoard: false, hasCalorieTarget: false, hasPost: false })).toEqual({ slides: ['membership'], auto: false })
   })
   it('keeps an expiring or expired membership first and still', () => {
     const r = homeSlides({ ...all, urgent: true })

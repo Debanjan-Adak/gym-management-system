@@ -1,7 +1,8 @@
+import { Plus } from '@phosphor-icons/react'
 import { useState } from 'react'
+import { PageHead } from '@/components/kit/PageHead'
 import { Field, primaryBtn } from '@/components/shared/Field'
 import { Amount, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
-import { AddAction } from '@/components/shared/ListToolbar'
 import { QueryList } from '@/components/shared/QueryState'
 import { Sheet } from '@/components/shared/Sheet'
 import { useAllFoods, useLoadStarterFoods, useSaveFood, type Food } from './nutrition-api'
@@ -71,10 +72,7 @@ export default function FoodsPage() {
   const load = useLoadStarterFoods()
   return (
     <>
-      <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
-        <h1 className="text-4xl font-black">Food list</h1>
-        <AddAction label="Add food" onClick={() => setEditing('new')} />
-      </div>
+      <PageHead title="Food list" actions={[{ label: 'Add food', Icon: Plus, onClick: () => setEditing('new') }]} />
       {foods.data?.length === 0 && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border p-4">
           <p className="min-w-0 flex-1 text-sm text-muted-foreground">Start with about 1,000 Indian foods and dishes from the open Indian Nutrient Databank (values per 100 g). You can edit or hide any of them.</p>

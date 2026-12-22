@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dotCounts, figureEms, pillBars, ringArc, shownLabels, splitBar } from './geometry'
+import { dotCounts, figureEms, pillBars, ringArc, segmentDots, shownLabels, splitBar } from './geometry'
 
 describe('figureEms', () => {
   it('is wider for longer values and for a unit', () => {
@@ -58,6 +58,21 @@ describe('splitBar', () => {
   })
   it('draws nothing for missing, negative or empty', () => {
     expect(splitBar([null, -5])).toEqual({ widths: [0, 0], marker: null })
+  })
+})
+
+describe('segmentDots', () => {
+  const count = (dots: number[], i: number) => dots.filter((d) => d === i).length
+  it('fills in order and always draws every dot', () => {
+    expect(segmentDots([50], 4)).toEqual([0, 0, -1, -1])
+    expect(segmentDots([33.3, 33.3, 33.4], 20)).toHaveLength(20)
+    expect(segmentDots([], 3)).toEqual([-1, -1, -1])
+  })
+  it('never looks finished or empty when it is not', () => {
+    expect(count(segmentDots([99.9], 20), -1)).toBe(1)
+    expect(count(segmentDots([0.1], 20), 0)).toBe(1)
+    expect(count(segmentDots([100], 20), -1)).toBe(0)
+    expect(count(segmentDots([0], 20), 0)).toBe(0)
   })
 })
 

@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { Bell } from '@phosphor-icons/react'
-import { Link, Outlet } from 'react-router'
+import { Link, Outlet, useLocation } from 'react-router'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { gymLogoUrl, useGymProfile } from '@/features/public/api'
 import { useMyProfile, useNotifications } from '@/features/member/api'
@@ -18,7 +18,7 @@ import { SideNav, type NavItem } from './SideNav'
 
 const BELL = 'max-lg:[&>h1:first-child]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*:has(>h1)]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*>*:has(>h1)]:pr-[var(--bell-room,3.5rem)] max-lg:[&>nav:first-child]:pr-[var(--bell-room,3.5rem)]'
 
-export function AppShell({ label, notificationsTo, tabs, rail, more, sections, narrow = false, bell = true, pageStyle, pageClassName = '', children }: {
+export function AppShell({ label, notificationsTo, tabs, rail, more, sections, narrow = false, pageStyle, pageClassName = '', children }: {
   /** Names the bottom bar for screen readers ("Owner"). */
   label: string
   notificationsTo: string
@@ -29,8 +29,6 @@ export function AppShell({ label, notificationsTo, tabs, rail, more, sections, n
   sections?: Section[]
   /** Phones-and-tablets column: member screens are narrower than the staff ones. */
   narrow?: boolean
-  /** False on a page that puts its own buttons where the bell sits. */
-  bell?: boolean
   pageStyle?: CSSProperties
   pageClassName?: string
   /** Extras that float over the page (assistant buttons, guides). */
@@ -43,6 +41,8 @@ export function AppShell({ label, notificationsTo, tabs, rail, more, sections, n
   const name = useMyProfile().data?.full_name
   // Owner and reception on a PC: the bell and the profile sit beside markr. at the top right, not in the rail.
   const headerActions = label === 'Owner' || label === 'Reception'
+  // On a phone the bell sits on Home only (the first tab); other pages keep the whole title row.
+  const bell = useLocation().pathname === tabs[0].to
   const width = narrow ? 'max-w-md' : 'max-w-3xl'
   return (
     <GestureShell>
@@ -65,7 +65,7 @@ export function AppShell({ label, notificationsTo, tabs, rail, more, sections, n
             </>
           )}
         </MarkrBrand>
-        <div style={pageStyle} className={`${pageClassName} relative mx-auto min-h-dvh ${width} px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 ${bell ? BELL : ''} lg:max-w-none lg:px-8 lg:pb-16 lg:pt-12`}>
+        <div style={pageStyle} className={`${pageClassName} relative mx-auto min-h-dvh ${width} px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 ${bell ? BELL : '[--bell-room:0px]'} lg:max-w-none lg:px-8 lg:pb-16 lg:pt-4`}>
           <BackButton tabs={tabs} />
           {sections && <SectionTabs sections={sections} />}
           <Outlet />

@@ -1,5 +1,4 @@
 import { SignIn } from '@phosphor-icons/react'
-import { DotUnits } from '@/components/shared/Figure'
 import { formatDuration } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
 import { useInsideNow } from './api'
@@ -15,18 +14,14 @@ export function InGymBanner() {
     <section
       role="status"
       aria-live="polite"
-      className="flex items-center gap-4 rounded-[var(--radius-lg)] bg-[var(--success)] p-4 text-black"
+      className="kit-tone-ink kit-card flex items-center gap-4 rounded-[var(--radius-lg)] p-4"
     >
-      <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-black/10">
-        <SignIn size={26} weight="bold" aria-hidden="true" />
-      </span>
+      <SignIn size={28} weight="fill" className="shrink-0 text-[var(--success)]" aria-hidden="true" />
       <div className="min-w-0">
-        <p className="font-heading text-2xl font-black leading-tight">You're in the gym</p>
-        <p className="text-sm">
-          Checked in at {shortTime(open.check_in)}
-        </p>
-        <p className="dot-num mt-1 text-lg" aria-label="Time in the gym so far">
-          <DotUnits text={formatDuration(open.check_in, new Date(now).toISOString())} />
+        <p className="text-lg font-black leading-6">You’re in the gym</p>
+        <p className="kit-note text-base">Since {shortTime(open.check_in)}</p>
+        <p className="text-base font-bold tabular-nums" aria-label="Time in the gym so far">
+          {formatDuration(open.check_in, new Date(now).toISOString())}
         </p>
       </div>
     </section>

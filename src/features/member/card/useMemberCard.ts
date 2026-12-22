@@ -1,19 +1,20 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
 import { gymLogoUrl, useGymProfile } from '@/features/public/api'
+import { usePhotoUrl } from '@/features/staff/members-api'
 import { supabase } from '@/lib/supabase/client'
-import { useMyProfile, useMySubscriptions, useUserId } from '../api'
-import { drawWelcomeCard, loadWelcomeAssets, type WelcomeData, type WelcomeImages } from './welcomeCard'
+import { useMyMemberCard, useMyProfile, useMySubscriptions, useUserId } from '../api'
+import { cardSub, drawWelcomeCard, loadWelcomeAssets, type WelcomeData, type WelcomeImages } from './welcomeCard'
 
-/** The member's own facts for the card: gender, address and the day they joined (their own profile row). */
-function useMyCardFacts() {
+/** The member's own photo. The key sits under 'details', so saving on the profile page refreshes it. */
+function useMyPhotoPath() {
   const userId = useUserId()
   return useQuery({
-    queryKey: ['member', userId, 'card-facts'],
+    queryKey: ['member', userId, 'details', 'card'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('profiles').select('gender, address, created_at').eq('id', userId).maybeSingle()
+      const { data, error } = await supabase.from('profiles').select('avatar_path').eq('id', userId).maybeSingle()
       if (error) throw error
-      return data ?? { gender: null, address: null, created_at: null }
+      return data?.avatar_path ?? null
     },
   })
 }
@@ -24,31 +25,36 @@ export const canShareImage = () =>
 
 /** What the member card says and how to draw it: shared by the Plan page and the profile's share button. */
 export function useMemberCard() {
+  const userId = useUserId()
   const profile = useMyProfile()
-  const facts = useMyCardFacts()
+  const path = useMyPhotoPath()
   const subs = useMySubscriptions()
+  const number = useMyMemberCard() // the member's own fingerprint number (my_member_card)
   const { data: gym } = useGymProfile()
-  const [img, setImg] = useState<WelcomeImages | null>(null)
+  const photo = usePhotoUrl(path.data)
+  const [assets, setAssets] = useState<{ key: string; img: WelcomeImages } | null>(null)
   const logo = gymLogoUrl(gym)
 
-  // The running plan, else the next one to start.
-  const sub = subs.data?.find((s) => s.status === 'ACTIVE') ?? subs.data?.find((s) => s.status === 'SCHEDULED') ?? null
+  const sub = cardSub(subs.data)
+  const no = number.data?.member_no
   const data: WelcomeData = useMemo(() => ({
-    name: profile.data?.full_name ?? null, gender: facts.data?.gender ?? null, registeredOn: facts.data?.created_at ?? null,
-    plan: sub?.plan_name_snapshot ?? null, start: sub?.start_date ?? null, end: sub?.end_date ?? null,
-    address: facts.data?.address ?? null, gym: gym?.gym_name ?? null,
-  }), [profile.data, facts.data, sub, gym])
+    id: userId, name: profile.data?.full_name ?? null, memberNo: no || null,
+    plan: sub?.plan_name_snapshot ?? null, end: sub?.end_date ?? null, status: sub?.status ?? null, gym: gym?.gym_name ?? null,
+  }), [userId, profile.data, no, sub, gym])
 
+  const key = `${logo ?? ''}|${photo.data ?? ''}`
   useEffect(() => {
     let live = true
-    loadWelcomeAssets(logo).then((i) => live && setImg(i))
+    loadWelcomeAssets(logo, photo.data).then((img) => live && setAssets({ key, img }))
     return () => { live = false }
-  }, [logo])
+  }, [key, logo, photo.data])
 
-  const loading = profile.isPending || facts.isPending || subs.isPending
-  const broken = profile.isError || facts.isError || subs.isError
-  const refetch = () => { void profile.refetch(); void facts.refetch(); void subs.refetch() }
-  const draw = useMemo(() => (img ? (canvas: HTMLCanvasElement) => drawWelcomeCard(canvas, data, img) : null), [data, img])
+  const loading = profile.isPending || path.isPending || subs.isPending || number.isPending
+  const broken = profile.isError || path.isError || subs.isError
+  const refetch = () => { void profile.refetch(); void path.refetch(); void subs.refetch(); void number.refetch() }
+  const draw = useMemo(() => (assets ? (canvas: HTMLCanvasElement) => drawWelcomeCard(canvas, data, assets.img) : null), [data, assets])
+  // A photo still on its way would be missing from a saved picture.
+  const photoPending = !!path.data && photo.isPending
 
-  return { data, draw, loading, broken, refetch, ready: !!draw && !loading && !broken }
+  return { data, draw, loading, broken, refetch, ready: !!draw && assets?.key === key && !photoPending && !loading && !broken }
 }

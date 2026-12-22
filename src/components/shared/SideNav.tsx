@@ -98,13 +98,7 @@ export function SideNav({
               <Fragment key={to}>
               {n > 0 && tone !== more[n - 1].tone && <div className="my-1 border-t" />}
               <NavLink to={to} role="menuitem" onClick={() => setOpenOn(null)} className={`flex items-center gap-3 rounded-lg px-3 text-sm hover:bg-foreground/10 ${more.length > 8 ? 'h-10' : 'h-12'}`}>
-                {tone ? (
-                  <span className="grid size-7 shrink-0 place-items-center rounded-full text-[var(--occ-fg)]" style={{ backgroundColor: `var(${tone})` }}>
-                    <Icon size={16} weight="regular" aria-hidden="true" />
-                  </span>
-                ) : (
-                  <Icon size={20} weight="regular" aria-hidden="true" className="shrink-0" />
-                )}
+                <Icon size={20} weight="fill" aria-hidden="true" className="shrink-0" />
                 <span className="truncate">{text}</span>
               </NavLink>
               </Fragment>

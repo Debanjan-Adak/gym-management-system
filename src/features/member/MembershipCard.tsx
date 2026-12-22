@@ -1,11 +1,7 @@
-import { Link } from 'react-router'
-import { Figure } from '@/components/shared/Figure'
-import { TILE_LABEL, TileFoot } from '@/components/shared/StatTile'
-import { PlanKindIcon } from '@/components/shared/PlanKindIcon'
-import { SkeletonCard } from '@/components/shared/Skeleton'
-import { daysBetween, shortDate, todayIST } from './dates'
+import { ArrowClockwise, IdentificationCard } from '@phosphor-icons/react'
+import { Block, SplitBar, type Tone } from '@/components/kit'
+import { daysBetween, todayIST } from './dates'
 import { pickCurrent, useMySubscriptions } from './api'
-import { btn } from '@/components/shared/styles'
 
 /** Days left at or under which a running membership shows orange. */
 const EXPIRING_DAYS = 7
@@ -28,75 +24,50 @@ export function useMembershipUrgent() {
   return sub.status === 'EXPIRED' || sub.status === 'CANCELLED' || sub.status === 'PENDING_PAYMENT' || (sub.status === 'ACTIVE' && daysLeft <= EXPIRING_DAYS)
 }
 
-/** Plan, days left and end date. `to` makes the whole tile a link (Home). */
-export function MembershipCard({ to }: { to?: string }) {
+type Sub = NonNullable<ReturnType<typeof useMySubscriptions>['data']>[number]
+
+const dayMonth = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+const dayMonthYear = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+
+/** Days left as the large figure over a bar. `to` makes the card a link (Home). `sub` picks a plan other than the current one.
+ */
+export function MembershipCard({ to, tone = 'orange', className = '', sub: given }: { to?: string; tone?: Tone; className?: string; sub?: Sub }) {
   const { data, isPending, isError, refetch } = useMySubscriptions()
+  const size = 'hero'
+  const icon = IdentificationCard
 
-  if (isPending) return <SkeletonCard className="tile-hero rounded-[var(--radius-lg)]" />
-  if (isError) {
-    return (
-      <div role="alert" className="rounded-[var(--radius-lg)] border p-4">
-        <p className="font-semibold">Couldn’t load your membership</p>
-        <button onClick={() => refetch()} className={btn('secondary', 'sm', 'mt-3')}>Try again</button>
-      </div>
-    )
-  }
+  if (isPending) return <Block tone={tone} size={size} label="Plan" loading className={className} />
+  if (isError) return <Block tone={tone} size={size} label="Plan" icon={icon} figure="–" note="Couldn’t load" action={{ label: 'Try again', Icon: ArrowClockwise, onClick: () => void refetch() }} className={className} />
 
-  const sub = pickCurrent(data)
-  if (!sub) {
-    return (
-      <section className="tile-hero rounded-[var(--radius-lg)] bg-[var(--ref-pink)] p-4 text-[var(--occ-fg)] lg:p-6">
-        <h2 className="text-2xl font-black">No membership yet</h2>
-        <p className="mt-2 text-sm">Ask at the front desk to start one</p>
-      </section>
-    )
-  }
+  const sub = given ?? pickCurrent(data)
+  if (!sub) return <Block tone={tone} size={size} label="No plan yet" icon={icon} figure="–" note="Ask at the desk" className={className} />
 
   const today = todayIST()
   const daysLeft = daysBetween(today, sub.end_date) + 1 // end date is inclusive
   const counting = sub.status === 'ACTIVE' && daysLeft > 0
-  // White while valid, orange in the last week, red once ended; other states take their status colour. Pastel fills with dark text, like every tile.
-  const tone =
-    sub.status === 'EXPIRED' || sub.status === 'CANCELLED' || (sub.status === 'ACTIVE' && daysLeft <= 0) ? 'bad'
-    : sub.status === 'ACTIVE' ? (daysLeft <= EXPIRING_DAYS ? 'soon' : 'good')
-    : sub.status === 'PENDING_PAYMENT' ? 'soon'
-    : 'info'
-  const headline =
-    sub.status === 'ACTIVE' ? (daysLeft > 0 ? `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left` : 'Ended')
-    : sub.status === 'FROZEN' ? 'Frozen'
-    : STATUS_TEXT[sub.status] ?? sub.status
-  const day = (d: string) => shortDate(`${d}T00:00:00+05:30`)
-  // The footer adds the date and what to do next; it never repeats the headline.
+  const total = daysBetween(sub.start_date, sub.end_date) + 1
+  const headline = sub.status === 'ACTIVE' ? 'Ended' : STATUS_TEXT[sub.status] ?? sub.status
+  // The year only when the date is far enough off to be unclear.
+  const day = (d: string) => (Math.abs(daysBetween(today, d)) < 180 ? dayMonth : dayMonthYear).format(new Date(`${d}T00:00:00Z`))
+  // What to know or do next, in four words or fewer.
   const foot =
-    counting ? `Active, ends ${day(sub.end_date)}`
-    : sub.status === 'ACTIVE' ? 'Renew at the front desk'
+    counting ? `${daysLeft <= EXPIRING_DAYS ? 'Renew by' : 'Ends'} ${day(sub.end_date)}`
+    : sub.status === 'ACTIVE' || sub.status === 'EXPIRED' ? 'Renew at the desk'
     : sub.status === 'FROZEN' ? `Ends ${day(sub.end_date)}`
     : sub.status === 'SCHEDULED' ? `Starts ${day(sub.start_date)}`
-    : sub.status === 'EXPIRED' ? `Ended ${day(sub.end_date)}, renew at the front desk`
-    : sub.status === 'PENDING_PAYMENT' ? 'Pay at the front desk to start'
+    : sub.status === 'PENDING_PAYMENT' ? 'Pay at the desk'
     : `Ended ${day(sub.end_date)}`
-  // Gym plans: free yoga classes for Sundays; yoga plans say which days they cover.
-  const extra = sub.plan_kind === 'GYM' && sub.yoga_classes_left > 0 ? ` · ${sub.yoga_classes_left} free yoga ${sub.yoga_classes_left === 1 ? 'class' : 'classes'}`
-    : sub.plan_kind === 'YOGA' ? ' · Sat and Sun' : ''
 
-  const cls = `tile flex flex-col rounded-[var(--radius-lg)] p-4 text-[var(--occ-fg)] lg:p-4 ${tone === 'good' ? 'bg-white' : tone === 'soon' ? 'bg-[var(--ref-orange)]' : tone === 'bad' ? 'bg-[var(--ref-red)]' : 'bg-[var(--ref-blue)]'}`
-  const body = (
-    <>
-      <div className="flex h-6 items-center justify-between gap-3">
-        <p className={`${TILE_LABEL} gap-2 opacity-90`}><PlanKindIcon kind={sub.plan_kind} size={16} />{sub.plan_name_snapshot}</p>
-      </div>
-      {counting ? (
-        <Figure dotUnit value={String(daysLeft)} unit={daysLeft === 1 ? 'day left' : 'days left'} />
-      ) : (
-        // A word, not a number: regular display type in the zone the number would use, so the tile keeps its shape.
-        <div className="mt-auto flex h-[5.5rem] items-end pt-4 lg:h-[7rem]">
-          <p className="text-4xl font-black leading-none lg:text-5xl" style={{ marginBottom: '-0.15em' }}>{headline}</p>
-        </div>
-      )}
-      <TileFoot>
-        <p className="text-xs opacity-80 lg:text-sm">{foot}{counting ? extra : ''}</p>
-      </TileFoot>
-    </>
+  return (
+    <Block
+      tone={tone} size={size} icon={icon} label={sub.plan_name_snapshot} to={to} className={`[--fig-cap:6rem] ${className}`}
+      figure={counting ? String(daysLeft) : undefined}
+      unit={counting ? (daysLeft === 1 ? 'day left' : 'days left') : undefined}
+      note={counting ? foot : undefined}
+      visual={counting && total > 0
+        ? <SplitBar label="Plan days" legend={false} segments={[{ label: 'Left', value: daysLeft }]} total={total} />
+        // A state is a word, not a figure: the dot font would run off the card.
+        : counting ? undefined : <div className="flex flex-col gap-2"><p className="break-words text-4xl font-black leading-10">{headline}</p><p className="text-base">{foot}</p></div>}
+    />
   )
-  return to ? <Link to={to} className={cls}>{body}</Link> : <section className={cls}>{body}</section>
 }

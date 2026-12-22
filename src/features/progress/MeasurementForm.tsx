@@ -45,9 +45,9 @@ export function MeasurementForm({ memberId, self, rows, onDone }: { memberId: st
       }}
     >
       {self && (weightLocked || tapeLocked) && (
-        <p className="text-sm text-muted-foreground">
-          {weightLocked && 'Weight is done for this week. '}
-          {tapeLocked && 'Body measurements are done for this month.'}
+        <p className="text-base text-muted-foreground">
+          {weightLocked && 'Weight done this week. '}
+          {tapeLocked && 'Tape done this month.'}
         </p>
       )}
       <div className="grid grid-cols-2 gap-3">
@@ -56,7 +56,7 @@ export function MeasurementForm({ memberId, self, rows, onDone }: { memberId: st
           const isBad = bad.includes(p.key)
           return (
             <div key={p.key} className={`flex flex-col gap-2 ${p.key === 'weight_kg' ? 'col-span-2' : ''}`}>
-              <label htmlFor={id} className="text-sm text-muted-foreground">{p.label} ({p.unit})</label>
+              <label htmlFor={id} className="text-base text-muted-foreground">{p.label} ({p.unit})</label>
               <input
                 id={id}
                 inputMode="decimal"
@@ -67,13 +67,13 @@ export function MeasurementForm({ memberId, self, rows, onDone }: { memberId: st
                 onChange={(e) => setValues((v) => ({ ...v, [p.key]: e.target.value }))}
                 className={input}
               />
-              {isBad && <p role="alert" className="text-xs text-[var(--danger)]">Between {p.min} and {p.max}</p>}
+              {isBad && <p role="alert" className="text-base text-[var(--danger)]">Between {p.min} and {p.max}</p>}
             </div>
           )
         })}
       </div>
-      {log.isError && <p role="alert" className="text-sm text-[var(--danger)]">{log.error.message || "Couldn't save. Try again."}</p>}
-      {saved && !log.isError && <p className="text-sm text-[var(--success)]">Saved</p>}
+      {log.isError && <p role="alert" className="text-base text-[var(--danger)]">{log.error.message || 'Couldn’t save. Try again.'}</p>}
+      {saved && !log.isError && <p className="text-base text-[var(--success)]">Saved</p>}
       <button type="submit" disabled={!ready || log.isPending} className={primaryBtn}>{log.isPending ? <><Spinner />Saving…</> : 'Save measurements'}</button>
     </form>
   )
