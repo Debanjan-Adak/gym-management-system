@@ -61,14 +61,3 @@ export function useBirthdaysToday() {
     },
   })
 }
-
-/** A WhatsApp chat link with a birthday wish ready to send, or null without a usable phone number.
- *  Ten-digit numbers are taken as Indian (+91). */
-export function whatsAppWishLink(phone: string | null, name: string | null, gym: string) {
-  const digits = (phone ?? '').replace(/\D/g, '').replace(/^0(\d{10})$/, '$1')
-  const intl = digits.length === 10 ? `91${digits}` : digits.length === 12 && digits.startsWith('91') ? digits : null
-  if (!intl) return null
-  const first = (name ?? '').trim().split(/\s+/)[0]
-  const text = `Happy birthday${first ? ` ${first}` : ''}! Wishing you a great year ahead. From all of us at ${gym}.`
-  return `https://wa.me/${intl}?text=${encodeURIComponent(text)}`
-}

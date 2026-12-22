@@ -7,6 +7,7 @@ import { FilterTabs } from '@/components/shared/FilterTabs'
 import { DataPagination } from '@/components/shared/DataTable'
 import { FilterChips, FilterPick, FilterRow } from '@/components/shared/FilterChips'
 import { CsvIconAction } from '@/components/shared/ListToolbar'
+import { RoleTags } from '@/components/shared/StatusTag'
 import { SearchField } from '@/components/shared/SearchField'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { QueryList } from '@/components/shared/QueryState'
@@ -23,6 +24,7 @@ import { ComingToday } from '../reception/ComingToday'
 import { DateRangeInput } from '@/components/shared/DateInput'
 import { btn, tagCls, type Tone } from '@/components/shared/styles'
 import { useWide } from './MemberPanel'
+import { roleName } from './StaffPage'
 import { TeamAttendance } from './staff/TeamAttendance'
 import { BusyHoursTile } from './UtilizationChart'
 import { CELL, HEAD_ROW, TABLE_CARD } from './table-parts'
@@ -115,7 +117,7 @@ function Pick({ f, k, label, opts, def, pills }: { f: Filters; k: string; label:
   const v = f.get(k, opts.map((o) => o[0]), def)
   const change = (x: string | null) => f.set({ [k]: x === def ? null : x })
   return pills
-    ? <FilterChips value={v === def ? null : v} options={choices(opts.filter((o) => o[0] !== def))} onChange={change} />
+    ? <FilterChips status={k === 'status' || k === 'result'} value={v === def ? null : v} options={choices(opts.filter((o) => o[0] !== def))} onChange={change} />
     : <FilterPick label={label} value={v} usual={def} options={choices(opts)} onChange={change} />
 }
 
@@ -136,8 +138,8 @@ function Toolbar({ f, title, count, searchLabel, extra, secondary, onExport, exp
   }, [text])
   return (
     <>
-      <div className="mb-3 flex items-center gap-2">
-        <h2 className="mr-auto min-w-0 truncate text-lg font-extrabold max-lg:hidden">{title} <span className="ml-2 tabular-nums text-muted-foreground">{count}</span></h2>
+      <h2 className="mb-2 text-lg font-extrabold max-lg:hidden">{title} <span className="ml-2 tabular-nums text-muted-foreground">{count}</span></h2>
+      <div className="mb-2 flex items-center justify-between gap-2">
         <SearchField value={text} onChange={setText} label={searchLabel} placeholder="Search" className="min-w-0 max-lg:flex-1 lg:w-80" />
         {!exportDisabled && <CsvIconAction onClick={onExport} />}
       </div>
@@ -158,7 +160,7 @@ function LoadMore({ shown, limit, max, onMore, busy }: { shown: number; limit: n
   return <button type="button" onClick={onMore} disabled={busy} className={btn('secondary', 'lg', 'mt-3 w-full lg:mx-auto lg:flex lg:w-fit lg:items-center lg:px-8')}>Load more</button>
 }
 
-const WHO = [['all', 'Everyone'], ['member', 'Members'], ['trainer', 'Trainers']] as const
+const WHO = [['all', 'Everyone'], ['member', 'Members'], ['trainer', 'Trainers'], ['desk', 'Receptionists']] as const
 const STATUS = [['all', 'All'], ['inside', 'Inside now'], ['finished', 'Finished'], ['auto', 'Auto-closed']] as const
 const SORT = [['newest', 'Newest'], ['oldest', 'Oldest'], ['longest', 'Longest visit'], ['shortest', 'Shortest visit'], ['name', 'Name A–Z']] as const
 const EXTRA = ['who', 'status', 'sort']
@@ -171,7 +173,12 @@ function Sessions() {
   const query = useSessionsRange(f.from, f.to, limit)
   const directory = useDirectory()
   const staff = useStaff()
-  const trainerIds = useMemo(() => new Set((staff.data ?? []).filter((r) => r.role === 'TRAINER' && r.status === 'ACTIVE').map((r) => r.user_id)), [staff.data])
+  /** Staff only: anyone not in here is a member. */
+  const roles = useMemo(() => {
+    const m = new Map<string, string>()
+    for (const r of staff.data ?? []) if (r.status === 'ACTIVE') m.set(r.user_id, m.has(r.user_id) ? `${m.get(r.user_id)}, ${roleName(r.role)}` : roleName(r.role))
+    return m
+  }, [staff.data])
   const who = f.get('who', WHO.map((o) => o[0]), 'all')
   const status = f.get('status', STATUS.map((o) => o[0]), 'all')
   const sort = f.get('sort', SORT.map((o) => o[0]), 'newest')
@@ -179,8 +186,9 @@ function Sessions() {
   const nameOf = (id: string) => { const p = directory.data?.get(id); return p?.full_name ?? p?.email ?? 'Member' }
 
   const pass = (s: { member_user_id: string; check_out: string | null; status: string }) => {
-      if (who === 'trainer' && !trainerIds.has(s.member_user_id)) return false
-      if (who === 'member' && trainerIds.has(s.member_user_id)) return false
+      if (who === 'trainer' && !roles.get(s.member_user_id)?.includes('Trainer')) return false
+      if (who === 'desk' && !roles.get(s.member_user_id)?.includes('Receptionist')) return false
+      if (who === 'member' && roles.has(s.member_user_id)) return false
       if (status === 'inside' && s.check_out) return false
       if (status === 'finished' && !(s.check_out && s.status !== 'MANUALLY_CLOSED')) return false
       if (status === 'auto' && s.status !== 'MANUALLY_CLOSED') return false
@@ -203,13 +211,13 @@ function Sessions() {
     }
     return list.sort(by[sort])
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query.data, directory.data, trainerIds, who, status, sort, q])
+  }, [query.data, directory.data, roles, who, status, sort, q])
 
   const exportCsv = () =>
     downloadCsv(`visits-${f.from}-to-${f.to}.csv`, [
       ['Name', 'Role', 'Check in', 'Check out', 'Duration', 'Status'],
       ...rows.map((s) => [
-        nameOf(s.member_user_id), trainerIds.has(s.member_user_id) ? 'Trainer' : 'Member',
+        nameOf(s.member_user_id), roles.get(s.member_user_id) ?? 'Member',
         formatDateTime(s.check_in), s.check_out ? formatDateTime(s.check_out) : '',
         s.check_out ? formatDuration(s.check_in, s.check_out) : 'Inside now',
         s.status === 'MANUALLY_CLOSED' ? 'Auto-closed' : s.check_out ? 'Finished' : 'Inside now',
@@ -225,8 +233,8 @@ function Sessions() {
       <PersonSheet userId={person} base="/owner/members" onClose={() => setPerson(null)} />
       <QueryList skeleton={wide ? <TableSkeleton toolbar={false} cols={4} /> : <RowGroup title={rangeTitle('Visits', f.kind)} loading skeletonRows={5} />} query={{ ...query, data: query.data ? rows : undefined } as typeof query} emptyTitle="No visits match" emptyHint="Try a wider date range.">
         {(list) => wide
-          ? <VisitsTable list={list} nameOf={nameOf} isTrainer={(id) => trainerIds.has(id)} onPerson={setPerson} />
-          : <VisitRows list={list} nameOf={nameOf} isTrainer={(id) => trainerIds.has(id)} onPerson={setPerson} />}
+          ? <VisitsTable list={list} nameOf={nameOf} roleOf={(id) => roles.get(id)} onPerson={setPerson} />
+          : <VisitRows list={list} nameOf={nameOf} roleOf={(id) => roles.get(id)} onPerson={setPerson} />}
       </QueryList>
       <LoadMore shown={query.data?.length ?? 0} limit={limit} max={5000} busy={query.isFetching} onMore={() => setLimit((l) => l + PAGE)} />
     </>
@@ -234,20 +242,20 @@ function Sessions() {
 }
 
 type Visit = { id: string; member_user_id: string; check_in: string; check_out: string | null; status: string }
-type ListProps = { list: Visit[]; nameOf: (id: string) => string; isTrainer: (id: string) => boolean; onPerson: (id: string) => void }
+type ListProps = { list: Visit[]; nameOf: (id: string) => string; roleOf: (id: string) => string | undefined; onPerson: (id: string) => void }
 
 /** The pill on a visit: still inside, closed by the system, or done. */
 const visitState = (s: Visit): { label: string; tone: Tone } =>
   !s.check_out ? { label: 'Inside', tone: 'good' } : s.status === 'MANUALLY_CLOSED' ? { label: 'Auto-closed', tone: 'warn' } : { label: 'Finished', tone: 'neutral' }
 
-/** A phone row is narrow. A system close has no real leaving time; a trainer's row gives the check-in, and the pill the length. */
-const rowTime = (s: Visit, trainer: boolean) =>
-  trainer ? `Trainer, ${shortTime(s.check_in)}`
+/** A phone row is narrow. A system close has no real leaving time; a staff row gives the role and the check-in, and the pill the length. */
+const rowTime = (s: Visit, role: string | undefined) =>
+  role ? `${role}, ${shortTime(s.check_in)}`
   : s.status === 'MANUALLY_CLOSED' ? `From ${shortTime(s.check_in)}`
   : timeRange(s.check_in, s.check_out)
 
 /** Phones: one row per visit under its day. The pill says how long a finished visit lasted. */
-function VisitRows({ list, nameOf, isTrainer, onPerson }: ListProps) {
+function VisitRows({ list, nameOf, roleOf, onPerson }: ListProps) {
   const paged = usePaged(list)
   // Rows that follow each other on the same day share one heading.
   const days: { day: string; visits: Visit[] }[] = []
@@ -269,7 +277,7 @@ function VisitRows({ list, nameOf, isTrainer, onPerson }: ListProps) {
               onClick={!s.check_out ? () => onPerson(s.member_user_id) : undefined}
               avatar={<Avatar name={name} />}
               title={name}
-              line={rowTime(s, isTrainer(s.member_user_id))}
+              line={rowTime(s, roleOf(s.member_user_id))}
               status={done ? { label: formatDuration(s.check_in, s.check_out!).replace(' hr', 'h').replace(' min', 'm'), tone: 'neutral' } : visitState(s)}
             />
           )
@@ -297,7 +305,7 @@ function InOut({ s }: { s: Visit }) {
 }
 
 /** PC: the visits as a table. */
-function VisitsTable({ list, nameOf, isTrainer, onPerson }: ListProps) {
+function VisitsTable({ list, nameOf, roleOf, onPerson }: ListProps) {
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(10)
   const at = Math.min(page, Math.max(0, Math.ceil(list.length / size) - 1))
@@ -307,7 +315,7 @@ function VisitsTable({ list, nameOf, isTrainer, onPerson }: ListProps) {
         <Table className="border-spacing-y-0">
           <caption className="sr-only">Visits</caption>
           <TableHeader>
-            <TableRow className={HEAD_ROW}><TableHead className="h-11">Member</TableHead><TableHead className="h-11">Check in and out</TableHead><TableHead className="h-11">Date</TableHead><TableHead className="h-11">Status</TableHead></TableRow>
+            <TableRow className={HEAD_ROW}><TableHead className="h-11">Name</TableHead><TableHead className="h-11">Role</TableHead><TableHead className="h-11">Check in and out</TableHead><TableHead className="h-11">Date</TableHead><TableHead className="h-11">Status</TableHead></TableRow>
           </TableHeader>
           <TableBody>
             {list.slice(at * size, at * size + size).map((s) => {
@@ -316,7 +324,7 @@ function VisitsTable({ list, nameOf, isTrainer, onPerson }: ListProps) {
               const who = (
                 <>
                   <Avatar name={name} />
-                  <span className="min-w-0"><span className="block truncate font-bold">{name}</span>{isTrainer(s.member_user_id) && <span className="block text-sm text-muted-foreground">Trainer</span>}</span>
+                  <span className="min-w-0"><span className="block truncate font-bold">{name}</span></span>
                 </>
               )
               return (
@@ -325,7 +333,8 @@ function VisitsTable({ list, nameOf, isTrainer, onPerson }: ListProps) {
                     {s.check_out ? <span className="flex min-w-0 items-center gap-3">{who}</span>
                       : <button type="button" onClick={() => onPerson(s.member_user_id)} className="flex min-h-11 min-w-0 items-center gap-3 text-left">{who}<CaretRight size={16} weight="bold" className="shrink-0 text-muted-foreground" aria-hidden="true" /></button>}
                   </TableCell>
-                  <TableCell className={`${CELL} w-1/2`}><InOut s={s} /></TableCell>
+                  <TableCell className={CELL}>{roleOf(s.member_user_id) ? <RoleTags roles={roleOf(s.member_user_id)!} /> : 'Member'}</TableCell>
+                  <TableCell className={`${CELL} w-2/5`}><InOut s={s} /></TableCell>
                   <TableCell className={`${CELL} tabular-nums`}>{shortDay(s.check_in)}</TableCell>
                   <TableCell className={CELL}><span className={tagCls(state.tone)}>{state.label}</span></TableCell>
                 </TableRow>

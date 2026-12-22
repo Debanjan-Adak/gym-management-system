@@ -10,6 +10,7 @@ import { FilterChips, FilterRow } from '@/components/shared/FilterChips'
 import { Avatar, RowTag } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
+import { RoleTags } from '@/components/shared/StatusTag'
 import { SearchField } from '@/components/shared/SearchField'
 import { btn } from '@/components/shared/styles'
 import { Block, Row, RowGroup } from '@/components/kit'
@@ -80,6 +81,7 @@ export function AttendanceDay({ people, tiles = true, onAdd, onCorrect }: {
   const date = raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) && raw <= today ? raw : today
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
+  const [role, setRole] = useState<string | null>(null)
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(10)
@@ -94,8 +96,9 @@ export function AttendanceDay({ people, tiles = true, onAdd, onCorrect }: {
   const dayOf = new Map((days.data ?? []).map((d) => [d.user_id, d]))
   const scansOf = new Map(scansByDay(scans.data ?? []).filter((g) => g.date === date).map((g) => [g.user_id, g.scans]))
   const all: Row[] = people.map((x) => ({ ...x, day: dayOf.get(x.user_id), j: judgeDay(dayOf.get(x.user_id), scansOf.get(x.user_id) ?? [], date === today) }))
+  const roleNames = [...new Set(people.flatMap((x) => x.roles.split(', ')))].filter(Boolean)
   const needle = q.trim().toLowerCase()
-  const rows = all.filter((r) => PASS[filter](r.j) && `${r.name} ${r.email ?? ''}`.toLowerCase().includes(needle))
+  const rows = all.filter((r) => PASS[filter](r.j) && (!role || r.roles.split(', ').includes(role)) && `${r.name} ${r.email ?? ''} ${r.phone ?? ''} ${r.roles}`.toLowerCase().includes(needle))
   const at = Math.min(page, Math.max(0, Math.ceil(rows.length / size) - 1))
   const chosen = rows.filter((r) => picked.has(r.user_id))
   const loading = days.isPending || scans.isPending
@@ -123,17 +126,18 @@ export function AttendanceDay({ people, tiles = true, onAdd, onCorrect }: {
       </div>}
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
+        <SearchField value={q} onChange={(v) => { setQ(v); setPage(0) }} label="Search staff" className="min-w-0 max-lg:w-full lg:w-64" />
         <DateNav unit="day" label={dayName(date)} onPrev={() => setDate(addDays(date, -1))} onNext={() => setDate(addDays(date, 1))} canNext={date < today} className="!ml-0"
           pick={{ value: date, max: today, onPick: setDate }} />
         <div className="ml-auto flex flex-wrap items-center gap-2 max-lg:w-full">
-          <SearchField value={q} onChange={(v) => { setQ(v); setPage(0) }} label="Search staff" className="min-w-0 flex-1 lg:w-64 lg:flex-none" />
           {tiles && <Dropdown label="Filter" value={filter} options={[...FILTERS]} onChange={pickFilter} />}
           {onAdd && <button type="button" onClick={onAdd} className={btn('primary', 'lg', 'max-sm:w-full')}><Plus weight="bold" aria-hidden="true" />Add trainer</button>}
         </div>
       </div>
       {!tiles && (
         <FilterRow>
-          <FilterChips value={filter === 'all' ? null : filter} onChange={(v) => pickFilter(v ?? 'all')}
+          {roleNames.length > 1 && <FilterChips value={role} onChange={(v) => { setRole(v); setPage(0) }} options={roleNames.map((r) => ({ value: r, label: r === 'Trainer' ? 'Trainers' : 'Receptionists' }))} />}
+          <FilterChips status value={filter === 'all' ? null : filter} onChange={(v) => pickFilter(v ?? 'all')}
             options={FILTERS.slice(1).map((o) => ({ ...o, count: loading || failed ? undefined : all.filter((r) => PASS[o.value](r.j)).length }))} />
         </FilterRow>
       )}
@@ -156,7 +160,7 @@ export function AttendanceDay({ people, tiles = true, onAdd, onCorrect }: {
                     <TableRow className={HEAD_ROW}>
                       <TableHead className="w-11 px-2"><Tick label={`Select all ${rows.length}`} checked={chosen.length === rows.length && rows.length > 0} mixed={chosen.length > 0 && chosen.length < rows.length}
                         onChange={(on) => setPicked(new Set(on ? rows.map((r) => r.user_id) : []))} /></TableHead>
-                      <TableHead>Employee name</TableHead><TableHead>Clock-in &amp; Out</TableHead><TableHead>Overtime</TableHead><TableHead>Status</TableHead><TableHead>Action</TableHead>
+                      <TableHead>Employee name</TableHead><TableHead>Role</TableHead><TableHead>Clock-in &amp; Out</TableHead><TableHead>Overtime</TableHead><TableHead>Status</TableHead><TableHead>Action</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -168,10 +172,11 @@ export function AttendanceDay({ people, tiles = true, onAdd, onCorrect }: {
                             <Avatar name={r.name} />
                             <span className="min-w-0 max-w-48">
                               <span className="block truncate font-bold">{r.name}</span>
-                              <span className="block truncate text-sm text-muted-foreground">{r.email ?? r.roles}</span>
+                              <span className="block truncate text-sm text-muted-foreground">{r.email ?? r.phone}</span>
                             </span>
                           </span>
                         </TableCell>
+                        <TableCell className={CELL}><RoleTags roles={r.roles} /></TableCell>
                         <TableCell className={CELL}><InOut j={r.j} /></TableCell>
                         <TableCell className={`${CELL} whitespace-nowrap`}>{r.j.overtime ? hm(r.j.overtime) : <NoValue />}</TableCell>
                         <TableCell className={CELL}><RowTag tone={r.j.tone}>{r.j.label}</RowTag></TableCell>
@@ -200,9 +205,7 @@ export function AttendanceDay({ people, tiles = true, onAdd, onCorrect }: {
                   avatar={<Avatar name={r.name} />}
                   title={r.name}
                   status={{ label: r.j.label, tone: r.j.tone }}
-                  line={r.j.in ? (
-                    <><Time iso={r.j.in} flag={r.j.late ? 'late' : undefined} />{r.j.worked ? ` · ${hm(r.j.worked)}` : ''}</>
-                  ) : r.roles}
+                  line={<>{r.roles}{r.j.in && <>, <Time iso={r.j.in} flag={r.j.late ? 'late' : undefined} /></>}</>}
                 />
               ))}
             </RowGroup>

@@ -1,4 +1,4 @@
-import { ArrowRight, ChartLineUp, ChatCircleText, ClipboardText, Fingerprint, IdentificationCard, Money, Plus, UserPlus, Wallet, WhatsappLogo } from '@phosphor-icons/react'
+import { ArrowRight, Cake, ChartLineUp, ChatCircleText, ClipboardText, Fingerprint, IdentificationCard, Money, Plus, UserPlus, Wallet, WhatsappLogo } from '@phosphor-icons/react'
 import { MarkrTile } from './MarkrAnalysis'
 import { useEffect, useState } from 'react'
 import { useIsFetching } from '@tanstack/react-query'
@@ -7,14 +7,19 @@ import { Block, PageHead, PillBars, Row, RowGroup } from '@/components/kit'
 import { Avatar } from '@/components/shared/ListCard'
 import { Dropdown } from '@/components/shared/Dropdown'
 import { QuickTile, QuickTiles } from '@/components/shared/QuickTile'
+import { Sheet } from '@/components/shared/Sheet'
 import { TONE } from '@/components/shared/StatTile'
 import { Block as Skel } from '@/components/shared/Skeleton'
 import { useGymProfile } from '@/features/public/api'
 import { formatINR } from '@/lib/format'
 import { useDues } from '../staff/billing-api'
 import { useWaiting } from '../staff/useWaiting'
-import { useMovement, useOverview, useRevenueSeries, type Grain } from './api'
-import { useBirthdaysToday, useMemberClasses, useMemberCounts, useToday, whatsAppWishLink } from './dashboard-api'
+import { ContactIcons } from '@/components/shared/ContactIcons'
+import { waHref } from '@/lib/contact'
+import { plainContact } from '../reception/contactPlain'
+import { birthdayText, planText } from '../staff/comms/wa-text'
+import { useDirectory, useMovement, useOverview, useRevenueSeries, type Grain } from './api'
+import { useBirthdaysToday, useMemberClasses, useMemberCounts, useToday } from './dashboard-api'
 import { BusyHoursTile } from './UtilizationChart'
 
 const dash = '–'
@@ -86,66 +91,36 @@ function SlowerFigures() {
   const now = data?.[data.length - 1]
   return (
     <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-      <div className="col-span-2 grid"><BusyHoursTile /></div>
+      <div className="col-span-2 grid lg:row-span-2"><BusyHoursTile /></div>
       <Block
-        tone="brown" size={open ? undefined : 'wide'} icon={UserPlus} label="New members" to="/owner/reports?report=movement" loading={isPending} className={open ? '' : 'col-span-2 max-lg:hidden'}
+        tone="brown" size={open ? undefined : 'wide'} icon={UserPlus} label="Joined" to="/owner/reports?report=movement" loading={isPending} className={open ? '' : 'col-span-2 max-lg:hidden'}
         figure={now ? String(now.new_members) : dash}
         note={isError ? 'Couldn’t load' : now?.churned ? `${now.churned} did not renew` : 'This month'}
         visual={!open && data && data.length > 1 && <PillBars caption="New members by month" data={data.map((m) => ({ label: LABEL.month(new Date(`${m.bucket}T00:00:00Z`)), value: m.new_members }))} />}
       />
       {open > 0 && <Block tone="yellow" icon={ChatCircleText} label="Complaints" to="/owner/complaints" figure={String(open)} note="To answer" />}
+      <BirthdayTile />
     </div>
   )
 }
 
-/** The jobs the owner opens most. What waits for a yes shows as a count on its own button. */
-function QuickTools() {
-  const waiting = useWaiting()
-  return (
-    <QuickTiles label="Quick tools">
-      <QuickTile to="/owner/invitations?add=1" label="Add member" icon={UserPlus} tone={TONE.refOrange} />
-      <QuickTile to="/owner/registrations" label="Registrations" icon={ClipboardText} count={waiting?.registrations} tone={TONE.refLilac} />
-      <QuickTile to="/owner/attendance" label="Attendance" icon={Fingerprint} tone={TONE.refPink} />
-      <QuickTile to="/owner/payments" label="Payments" icon={Wallet} count={waiting?.payments} tone={TONE.refYellow} />
-    </QuickTiles>
-  )
-}
-
-const shortDay = (d: string) => new Date(`${d}T12:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
-
-/** Plans ending soon and today's birthdays. Each list shows only when it has something; side by side on a PC. */
-function People() {
-  const classes = useMemberClasses()
-  const counts = useMemberCounts().data
+/** Whose birthday is today. Opens the names, each with a wish ready to send on WhatsApp. */
+function BirthdayTile() {
   const birthdays = useBirthdaysToday()
   const gym = useGymProfile().data?.gym_name ?? 'the gym'
-  const [all, setAll] = useState(false)
-  const risky = (classes.data ?? []).filter((m) => m.member_class === 'ACTIVE' && m.days_left >= 0 && m.days_left <= 7).sort((a, b) => a.days_left - b.days_left)
-  const later = counts?.ends_8_15 ?? 0
+  const [open, setOpen] = useState(false)
   const born = birthdays.data ?? []
-  const ending = classes.isError || risky.length > 0 || later > 0
-  const wishing = birthdays.isError || born.length > 0
-  if (!ending && !wishing) return null
-  const link = 'kit-row flex min-h-12 w-full items-center justify-between gap-2 text-left text-base font-bold'
+  const first = born[0]?.full_name?.trim().split(/\s+/)[0] ?? 'Member'
   return (
-    <div className={`grid grid-cols-1 gap-[var(--tile-gap)] ${ending && wishing ? 'lg:grid-cols-2' : ''}`}>
-      {ending && (
-        <div id="at-risk" className="grid min-w-0 grid-cols-1 scroll-mt-4">
-          <RowGroup title="Plans ending" count={risky.length} empty={classes.isError ? 'Couldn’t load' : 'None this week'}
-            action={{ label: 'View all members ending soon', Icon: ArrowRight, to: '/owner/members?show=ends-0-3' }}>
-            {(all ? risky : risky.slice(0, 5)).map((m) => (
-              <Row key={m.user_id} to={`/owner/members/${m.user_id}`} avatar={<Avatar name={m.full_name} />} title={m.full_name || 'Member'}
-                line={`${m.plan_name} · ends ${shortDay(m.end_date)}`} status={{ label: m.days_left === 0 ? 'Today' : m.days_left === 1 ? '1 day' : `${m.days_left} days`, tone: m.days_left <= 3 ? 'bad' : 'warn' }} />
-            ))}
-            {risky.length > 5 && <li><button type="button" onClick={() => setAll((v) => !v)} className={link}>{all ? 'Show fewer' : `Show all ${risky.length}`}</button></li>}
-            {later > 0 && <li><Link to="/owner/members?show=ends-8-15" className={link}>{later} more within 15 days<ArrowRight size={20} weight="bold" aria-hidden="true" /></Link></li>}
-          </RowGroup>
-        </div>
-      )}
-      {wishing && (
-        <RowGroup title="Birthdays" count={born.length} empty="Couldn’t load">
+    <>
+      <Block tone="pink" size="wide" icon={Cake} label="Birthdays today" className="!col-span-2" loading={birthdays.isPending}
+        figure={birthdays.data ? String(born.length) : dash}
+        note={birthdays.isError ? 'Couldn’t load' : born.length === 0 ? 'Nobody today' : born.length === 1 ? first : `${first} and ${born.length - 1} more`}
+        onOpen={born.length ? () => setOpen(true) : undefined} />
+      <Sheet open={open} onClose={() => setOpen(false)} title="Birthdays today">
+        <ul className="grid grid-cols-1 gap-2">
           {born.map((b) => {
-            const wa = whatsAppWishLink(b.phone, b.full_name, gym)
+            const wa = waHref(b.phone, birthdayText(b.full_name, gym))
             return (
               <Row key={b.user_id} to={`/owner/members/${b.user_id}`} avatar={<Avatar name={b.full_name} />} title={b.full_name ?? 'Member'}
                 line={[b.turns > 0 ? `Turns ${b.turns}` : null, wa ? null : 'No phone number'].filter(Boolean).join(' · ')}
@@ -156,9 +131,51 @@ function People() {
                 ) : undefined} />
             )
           })}
-        </RowGroup>
-      )}
-    </div>
+        </ul>
+      </Sheet>
+    </>
+  )
+}
+
+/** The jobs the owner opens most. What waits for a yes shows as a count on its own button. */
+function QuickTools() {
+  const waiting = useWaiting()
+  return (
+    <QuickTiles label="Quick tools">
+      <QuickTile to="/owner/registrations?invite=member" label="Register" icon={UserPlus} tone={TONE.refOrange} />
+      <QuickTile to="/owner/registrations" label="Registrations" icon={ClipboardText} count={waiting?.registrations} tone={TONE.refLilac} />
+      <QuickTile to="/owner/attendance" label="Attendance" icon={Fingerprint} tone={TONE.refPink} />
+      <QuickTile to="/owner/payments" label="Payments" icon={Wallet} count={waiting?.payments} tone={TONE.refYellow} />
+    </QuickTiles>
+  )
+}
+
+const shortDay = (d: string) => new Date(`${d}T12:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
+
+/** Plans ending soon. Shows only when there is one. */
+function People() {
+  const classes = useMemberClasses()
+  const counts = useMemberCounts().data
+  const phones = useDirectory()
+  const gym = useGymProfile().data?.gym_name ?? 'the gym'
+  const [all, setAll] = useState(false)
+  const risky = (classes.data ?? []).filter((m) => m.member_class === 'ACTIVE' && m.days_left >= 0 && m.days_left <= 7).sort((a, b) => a.days_left - b.days_left)
+  const later = counts?.ends_8_15 ?? 0
+  if (!classes.isError && risky.length === 0 && later === 0) return null
+  const link = 'kit-row flex min-h-12 w-full items-center justify-between gap-2 text-left text-base font-bold'
+  return (
+        <div id="at-risk" className="grid min-w-0 grid-cols-1 scroll-mt-4">
+          <RowGroup title="Plans ending" count={risky.length} empty={classes.isError ? 'Couldn’t load' : 'None this week'}
+            action={{ label: 'View all members ending soon', Icon: ArrowRight, to: '/owner/members?show=ends-0-3' }}>
+            {(all ? risky : risky.slice(0, 5)).map((m) => (
+              <Row key={m.user_id} to={`/owner/members/${m.user_id}`} avatar={<Avatar name={m.full_name} />} title={m.full_name || 'Member'}
+                line={`${m.plan_name} · ends ${shortDay(m.end_date)}`} status={{ label: m.days_left === 0 ? 'Today' : m.days_left === 1 ? '1 day' : `${m.days_left} days`, tone: m.days_left <= 3 ? 'bad' : 'warn' }}
+                menu={<span className={plainContact}><ContactIcons phone={phones.data?.get(m.user_id)?.phone} name={m.full_name} text={planText(m.full_name, m.plan_name, m.days_left, gym)} only="whatsapp" /></span>} />
+            ))}
+            {risky.length > 5 && <li><button type="button" onClick={() => setAll((v) => !v)} className={link}>{all ? 'Show fewer' : `Show all ${risky.length}`}</button></li>}
+            {later > 0 && <li><Link to="/owner/members?show=ends-8-15" className={link}>{later} more within 15 days<ArrowRight size={20} weight="bold" aria-hidden="true" /></Link></li>}
+          </RowGroup>
+        </div>
   )
 }
 
@@ -194,7 +211,7 @@ export default function OwnerDashboardPage() {
     <>
       {!ready && <><PageHead title="Overview" /><DashboardSkeleton /></>}
       <div className={ready ? '' : 'hidden'} aria-hidden={!ready}>
-        <PageHead title="Overview" actions={[{ label: 'Add a member or trainer', Icon: Plus, to: '/owner/invitations?add=1' }]} />
+        <PageHead title="Overview" actions={[{ label: 'Add a member or trainer', Icon: Plus, to: '/owner/registrations' }]} />
 
         {overview.isError && (
           <div role="alert" className="kit-tone-ink kit-card mb-2 rounded-[var(--radius-lg)] p-4 text-base">

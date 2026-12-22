@@ -13,7 +13,7 @@ const PERIODS = [
 type Days = (typeof PERIODS)[number]['value']
 
 /** Busy hours on the Overview: the busiest hour as the figure, the average count by hour as dot columns. */
-export function BusyHoursTile({ className = '', page = false }: { className?: string; /** On the Attendance page: tall, blue, and it opens nothing. */ page?: boolean }) {
+export function BusyHoursTile({ className = '', page = false }: { className?: string; /** On the Attendance page: blue, and it opens nothing. */ page?: boolean }) {
   const [days, setDays] = useState<Days>('30')
   const { data, isPending, isError } = useUtilization(Number(days))
 
@@ -28,7 +28,7 @@ export function BusyHoursTile({ className = '', page = false }: { className?: st
   return (
     <div className={`relative grid min-w-0 ${className}`}>
       <Block
-        size={page ? 'tall' : 'wide'}
+        size="tall"
         tone={page ? 'blue' : 'ink'}
         icon={Clock}
         label="Busy hours"
