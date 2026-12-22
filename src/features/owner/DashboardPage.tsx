@@ -117,7 +117,7 @@ function BirthdayTile({ half }: { half: boolean }) {
     <>
       <Block tone="pink" size="wide" icon={Cake} label={half ? 'Birthdays' : 'Birthdays today'} className={half ? '!col-span-1 lg:!col-span-2' : '!col-span-2'} loading={birthdays.isPending}
         figure={birthdays.data ? String(born.length) : dash}
-        note={birthdays.isError ? 'Couldn’t load' : born.length === 0 ? 'Nobody today' : born.length === 1 ? first : `${first} and ${born.length - 1} more`}
+        note={birthdays.isError ? 'Couldn’t load' : born.length === 0 ? 'Nobody today' : born.length === 1 ? first : `${first} +${born.length - 1}`}
         onOpen={born.length ? () => setOpen(true) : undefined} />
       <Sheet open={open} onClose={() => setOpen(false)} title="Birthdays today">
         <ul className="grid grid-cols-1 gap-2">

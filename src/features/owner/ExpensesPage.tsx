@@ -18,7 +18,7 @@ export default function ExpensesPage() {
       <PeriodDates period={period} />
       {isError && <p role="alert" className="mb-2 text-base">Couldn’t load totals. <button onClick={() => refetch()} className="min-h-11 underline">Try again</button></p>}
       <div className="mb-6 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
-        <Block tone="orange" icon={CurrencyInr} label="Spent" figure={total} fit={total} loading={isPending} className="max-lg:col-span-2" />
+        <Block tone="orange" icon={CurrencyInr} label="Spent" figure={total} fit={total} loading={isPending} className="kit-span max-lg:col-span-2" />
         <Block tone="pink" icon={Wrench} label="Equipment" figure={v(data?.equipment)} fit={total} loading={isPending} />
         <Block tone="lilac" icon={Receipt} label="Other" figure={v(data?.other)} fit={total} loading={isPending} />
       </div>

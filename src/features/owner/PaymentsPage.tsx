@@ -50,7 +50,7 @@ function Accounts({ range, search }: { range: Range; search: string }) {
       <div className="grid grid-cols-2 gap-[var(--tile-gap)]">
         <Block tone="orange" icon={ChartLineUp} label={data && data.net < 0 ? 'Loss' : 'Profit'} figure={net} fit={fit} loading={isPending} note="After expenses" />
         <Block tone="yellow" icon={Target} label="Goal" loading={monthly.isPending} figure={target ? `${Math.round(((cur?.collected ?? 0) / target) * 100)}%` : '–'}
-          note={target ? `of ${goal.figure}${goal.unit ?? ''} this month` : 'Set a goal'} onOpen={monthly.data ? () => setEditing(true) : undefined} />
+          note={target ? `of ${goal.figure}${goal.unit ?? ''}` : 'Set a goal'} onOpen={monthly.data ? () => setEditing(true) : undefined} />
         <Block tone="lilac" icon={Money} label="Revenue" figure={revenue} fit={fit} loading={isPending} note={data ? `${data.payments} ${data.payments === 1 ? 'payment' : 'payments'}` : undefined} />
         <Block tone="pink" icon={Receipt} label="Expenses" figure={expenses} fit={fit} loading={isPending} note="See all" to={`/owner/expenses${search}`} />
       </div>

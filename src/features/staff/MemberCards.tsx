@@ -98,7 +98,7 @@ export function MemberCards({ rows, ids, state, message, selection, owner = fals
                 <QuickAction label="WhatsApp" Icon={WhatsappLogo} colour="#25D366" href={wa ?? undefined} onClick={noPhone} />
                 <QuickAction label="Visits" Icon={CalendarCheck} to={`${m.user_id}?tab=visits`} />
                 <QuickAction label="Renew" Icon={Receipt} onClick={() => openNewBill(m.user_id)} />
-                {owner && <QuickAction label={blocked ? 'Unblock' : 'Block'} Icon={Prohibit} onClick={() => { if (blocked) setBlocked(m, false); else setAsk({ is: 'block', m }) }} />}
+                {owner && <QuickAction label={blocked ? 'Unblock' : 'Block'} Icon={Prohibit} colour={blocked ? undefined : 'var(--danger)'} onClick={() => { if (blocked) setBlocked(m, false); else setAsk({ is: 'block', m }) }} />}
               </div>
             </li>
           )

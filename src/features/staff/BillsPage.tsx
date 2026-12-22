@@ -239,11 +239,15 @@ export default function BillsPage() {
       <PageHead title="Bills" actions={wide ? [] : [{ label: 'New bill', Icon: Plus, onClick: newBill }]} />
 
       {outstanding > 0 || bills.isPending ? (
-        <div className="mb-4 grid">
-          <Block tone="orange" size="wide" label="To collect" figure={money} loading={bills.isPending} note={`${due.length} unpaid ${due.length === 1 ? 'bill' : 'bills'}`}
+        <div className={wide ? 'mb-4 grid' : 'mb-4 grid grid-cols-2 gap-[var(--tile-gap)]'}>
+          {!wide && <>
+            <Block tone="orange" label="To collect" figure={money} fit={money} loading={bills.isPending} note={`${due.length} unpaid`} onOpen={() => pickStatus('DUE')} />
+            <Block tone="lilac" icon={CurrencyInr} label="Part paid" figure={bills.data ? formatINR(partly) : '–'} fit={money} loading={bills.isPending} note="Already in" onOpen={() => pickStatus('DUE')} />
+          </>}
+          {wide && <Block tone="orange" size="wide" label="To collect" figure={money} loading={bills.isPending} note={`${due.length} unpaid ${due.length === 1 ? 'bill' : 'bills'}`}
             onOpen={() => pickStatus('DUE')} visual={partly > 0 ? (
               <SplitBar label="Unpaid bills" total={outstanding + partly} segments={[{ label: 'Paid so far', value: partly, text: formatINR(partly) }]} />
-            ) : undefined} />
+            ) : undefined} />}
         </div>
       ) : null}
 

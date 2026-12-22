@@ -236,7 +236,7 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
           <Block tone="orange" className={role ? 'col-span-2 lg:col-span-1' : ''} label="To pay" figure={money(toPay)} fit={fit} loading={payroll.isPending} note={noPay === 0 && people.length > 0 ? 'Payroll ready' : `${noPay} to set up`} />
           <Block tone="lilac" label="Salaries" figure={money(sum((p) => Number(p.monthly_salary)))} fit={fit} loading={payroll.isPending} note="This month" />
           <Block tone="pink" label="Late cuts" figure={money(sum((p) => Number(p.total_cut)))} fit={fit} loading={payroll.isPending} note="This month" />
-          {!role && <Block tone="yellow" label="From trainers" figure={figures[3]} fit={fit} loading={trainerStats.isPending} note="Last 30 days" />}
+          {!role && <Block tone="yellow" label="Trainers" figure={figures[3]} fit={fit} loading={trainerStats.isPending} note="Last 30 days" />}
         </div>
       )}
 

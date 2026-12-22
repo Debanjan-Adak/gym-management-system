@@ -41,8 +41,12 @@
     .kit-filters > .kit-pill > div, .kit-filters > .kit-pill > div > button { flex: 1; justify-content: center; }
   }
 
-  /* Over two half-width blocks on a phone: its number gets their width, so all three share one size. */
-  @media (max-width: 1023px) { .kit-span .kit-figure-col { width: calc(50% - var(--space-md) - var(--space-sm)); } }
+  /* Over two half-width blocks on a phone: its number gets their width, so all three share one size, and the note sits beside it. */
+  @media (max-width: 1023px) {
+    .kit-span .kit-figure-col { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-md); }
+    .kit-span .kit-fig { flex: none; width: calc(50% - var(--space-md) - var(--space-sm)); }
+    .kit-span .kit-note { margin-top: 0; }
+  }
 
   /* The link or button that makes a whole block open, under the block's own action button. */
   .kit-cover { position: absolute; inset: 0; border-radius: inherit; }

@@ -36,7 +36,7 @@
   --tile-ink: #222329; /* the dark card beside the colour blocks: clearly not the black page */
   --tabs-bg: #222329; /* the floating tab bar: dark in both themes */
   --tabs-fg: #bec1c7;
-  --block-h: 10rem; /* a small or wide kit block; tall and hero are about twice this */
+  --block-h: 8rem; /* a small or wide kit block; tall and hero are about twice this */
   --tile-sand: var(--ref-pink);
   --tile-sand-fg: #0a0a0a;
   --tile-lime: var(--ref-yellow); /* the reference's lime, softened; text on it is --tile-lime-fg (14:1) */
