@@ -281,6 +281,18 @@ export function useSaveEquipment(id: string | undefined) {
   })
 }
 
+/** Working, in repair or retired, straight from the list. */
+export function useSetEquipmentStatus() {
+  const refresh = useRefreshOwnerAndPublic()
+  return useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: 'AVAILABLE' | 'MAINTENANCE' | 'RETIRED' }) => {
+      const { error } = await supabase.from('equipment').update({ status }).eq('id', id)
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+}
+
 /** The owner logs an issue on a machine themselves (members and staff report from their own screens). */
 export function useReportIssue() {
   const refresh = useRefreshOwnerAndPublic()

@@ -26,8 +26,8 @@ export const TABLE_FRAME = 'overflow-hidden rounded-[var(--radius-lg)] bg-[var(-
  *  blue for Frozen, grey for everything else (All, Inactive, Void, Closed). */
 export function toneOf(label: string): 'good' | 'warn' | 'bad' | 'info' | 'neutral' {
   const l = label.toLowerCase()
-  if (/^(active|paid|inside|recorded|success|present)/.test(l)) return 'good'
-  if (/^(ending|ends|due|pending|open|late|auto-closed|refused)/.test(l)) return 'warn'
+  if (/^(active|paid|inside|recorded|success|present|working)/.test(l)) return 'good'
+  if (/^(ending|ends|due|pending|open|late|auto-closed|refused|repair)/.test(l)) return 'warn'
   if (/^(expired|blocked|failed|rejected|absent)/.test(l)) return 'bad'
   if (/^frozen/.test(l)) return 'info'
   return 'neutral'

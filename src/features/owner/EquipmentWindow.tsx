@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { PencilSimple, Plus } from '@phosphor-icons/react'
-import { useParams } from 'react-router'
+import { CurrencyInr, PencilSimple, Warning } from '@phosphor-icons/react'
+import { useParams, useSearchParams } from 'react-router'
 import { Block, Row, RowGroup } from '@/components/kit'
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
 import { Field, TextAreaField } from '@/components/shared/Field'
@@ -35,29 +35,31 @@ const options = <T extends string>(names: Record<T, string>) => Object.entries(n
 const error = 'text-base text-[var(--danger)]'
 
 /** What the window shows. Everything about one machine happens here: nothing opens on another page or over this window. */
-type View = { is: 'details' } | { is: 'edit' } | { is: 'report' } | { is: 'issue'; id: string } | { is: 'cost'; id?: string }
+export type View = { is: 'details' } | { is: 'edit' } | { is: 'report' } | { is: 'issue'; id: string } | { is: 'cost'; id?: string }
 
 /** One machine in a window over whatever was open: its state, what it cost, its issues, and the forms to change them. */
-export function EquipmentWindow({ id, onClose }: { id: string; onClose: () => void }) {
+export function EquipmentWindow({ id, start, onClose }: { id: string; /** Opens on this step (a problem, a form) instead of the machine itself; finishing it closes the window. */ start?: View; onClose: () => void }) {
   const query = useEquipmentDetail(id)
-  const [view, setView] = useState<View>({ is: 'details' })
+  const [view, setView] = useState<View>(start ?? { is: 'details' })
   const back = () => setView({ is: 'details' })
+  // Straight from the list to one job: done means back to the list.
+  const done = start && view === start ? onClose : back
   const e = query.data?.equipment
   const issue = view.is === 'issue' ? query.data?.issues.find((i) => i.id === view.id) : undefined
   const cost = view.is === 'cost' ? query.data?.costs.find((c) => c.id === view.id) : undefined
-  const title = view.is === 'edit' ? 'Edit equipment' : view.is === 'report' ? 'Report an issue' : view.is === 'issue' ? 'Issue' : view.is === 'cost' ? (view.id ? 'Edit cost' : 'Add cost') : (e?.name ?? 'Equipment')
+  const title = view.is === 'edit' ? 'Edit equipment' : view.is === 'report' ? 'Report a problem' : view.is === 'issue' ? 'Problem' : view.is === 'cost' ? (view.id ? 'Edit cost' : 'Add cost') : (e?.name ?? 'Equipment')
   return (
     <Window open onClose={onClose} onBack={view.is === 'details' ? undefined : back} title={title} size="lg"
       actions={e && view.is === 'details' ? <button type="button" onClick={() => setView({ is: 'edit' })} className={btn('secondary', 'md')}><PencilSimple size={20} weight="fill" aria-hidden="true" />Edit</button> : undefined}>
       {query.isPending ? <FormSkeleton fields={4} title={false} />
         : query.isError || !e ? <p role="alert" className="flex flex-wrap items-center gap-3 text-base">Couldn’t load this equipment. <button type="button" onClick={() => query.refetch()} className={btn('secondary', 'md')}>Try again</button></p>
         : view.is === 'edit' ? (
-          <EquipmentForm id={e.id} imagePath={e.image_path ?? null} onDone={back}
+          <EquipmentForm id={e.id} imagePath={e.image_path ?? null} onDone={done}
             initial={{ name: e.name, category: e.category ?? '', brand: e.brand ?? '', model: e.model ?? '', public_description: e.public_description ?? '', status: e.status, is_public: e.is_public }} />
         )
-        : view.is === 'report' ? <ReportForm equipmentId={e.id} onDone={back} />
-        : issue ? <IssueView key={issue.id} issue={issue} onDone={back} />
-        : view.is === 'cost' ? <CostView equipmentId={e.id} cost={cost} onDone={back} />
+        : view.is === 'report' ? <ReportForm equipmentId={e.id} name={e.name} onDone={done} />
+        : issue ? <IssueView key={issue.id} issue={issue} name={e.name} onDone={done} />
+        : view.is === 'cost' ? <CostView equipmentId={e.id} cost={cost} onDone={done} />
         : <Details e={e} issues={query.data.issues} costs={query.data.costs} open={setView} />}
     </Window>
   )
@@ -66,7 +68,14 @@ export function EquipmentWindow({ id, onClose }: { id: string; onClose: () => vo
 /** /owner/equipment/:id, over the list. */
 export default function EquipmentRoute() {
   const { id = '' } = useParams()
-  return <EquipmentWindow key={id} id={id} onClose={useCloseToList()} />
+  const [params] = useSearchParams()
+  const [start] = useState<View | undefined>(() => {
+    const issue = params.get('problem')
+    if (issue) return { is: 'issue', id: issue }
+    const job = params.get('do')
+    return job === 'edit' || job === 'report' || job === 'cost' ? { is: job } : undefined
+  })
+  return <EquipmentWindow key={id} id={id} start={start} onClose={useCloseToList()} />
 }
 
 function Details({ e, issues, costs, open }: { e: Machine; issues: Issue[]; costs: Cost[]; open: (v: View) => void }) {
@@ -90,18 +99,22 @@ function Details({ e, issues, costs, open }: { e: Machine; issues: Issue[]; cost
           {credit && <a href={credit.page} target="_blank" rel="noreferrer" className="text-sm text-muted-foreground underline-offset-2 hover:underline">{credit.text}</a>}
         </div>
       </div>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <button type="button" onClick={() => open({ is: 'report' })} className={btn('primary', 'cta', 'w-full')}><Warning weight="fill" aria-hidden="true" />Report a problem</button>
+        <button type="button" onClick={() => open({ is: 'cost' })} className={btn('secondary', 'cta', 'w-full')}><CurrencyInr weight="bold" aria-hidden="true" />Add a cost</button>
+      </div>
       <div className="grid grid-cols-2 gap-2">
         <Block tone="orange" label="Spent" figure={spent} fit={spent} />
-        <Block tone="lilac" label="Open issues" figure={String(openIssues)} fit={spent} />
+        <Block tone="lilac" label="Problems" figure={String(openIssues)} fit={spent} />
       </div>
-      <RowGroup title="Issues" count={issues.length} action={{ label: 'Report an issue', Icon: Plus, onClick: () => open({ is: 'report' }) }} empty="No issues reported">
+      <RowGroup title="Problems" count={issues.length} empty="No problems reported">
         {issues.map((i) => (
           <Row key={i.id} title={i.title} onClick={() => open({ is: 'issue', id: i.id })}
             line={[priorityPill(i.priority).label, shortAgo(i.created_at), i.repair_cost === null ? null : formatINR(Number(i.repair_cost))].filter(Boolean).join(' · ')}
             status={{ label: ISSUE_STATUS[i.status as IssueStatus], tone: ISSUE_TONE[i.status as IssueStatus] }} />
         ))}
       </RowGroup>
-      <RowGroup title="Costs" count={costs.length} action={{ label: 'Add cost', Icon: Plus, onClick: () => open({ is: 'cost' }) }} empty="No costs entered yet">
+      <RowGroup title="Costs" count={costs.length} empty="No costs entered yet">
         {costs.map((c) => <CostRow key={c.id} c={c} onEdit={() => open({ is: 'cost', id: c.id })} />)}
       </RowGroup>
     </div>
@@ -167,7 +180,7 @@ function CostView({ equipmentId, cost, onDone }: { equipmentId: string; cost?: C
   )
 }
 
-function ReportForm({ equipmentId, onDone }: { equipmentId: string; onDone: () => void }) {
+function ReportForm({ equipmentId, name, onDone }: { equipmentId: string; name: string; onDone: () => void }) {
   const report = useReportIssue()
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -181,19 +194,20 @@ function ReportForm({ equipmentId, onDone }: { equipmentId: string; onDone: () =
       setTried(true)
       if (!bad) report.mutate({ equipment_id: equipmentId, title: title.trim(), description: description.trim(), priority }, { onSuccess: onDone })
     }}>
+      <p className="text-base text-muted-foreground">{name}</p>
       <Field label="What is wrong" maxLength={120} placeholder="Cable frayed near the pulley" value={title} onChange={(ev) => setTitle(ev.target.value)} error={tried && bad ? 'Write a few words' : undefined} />
       <Choice label="How urgent" value={priority} options={[...PRIORITIES]} onChange={setPriority} />
       <TextAreaField label="Details (optional)" maxLength={1000} rows={3} value={description} onChange={(ev) => setDescription(ev.target.value)} />
       <div className={formFoot}>
         {report.isError && <p role="alert" className={error}>Couldn’t save. Try again.</p>}
-        <button type="submit" disabled={report.isPending} className={btn('primary', 'cta', 'w-full')}>{report.isPending ? <><Spinner />Saving…</> : 'Report issue'}</button>
+        <button type="submit" disabled={report.isPending} className={btn('primary', 'cta', 'w-full')}>{report.isPending ? <><Spinner />Saving…</> : 'Report problem'}</button>
       </div>
     </form>
   )
 }
 
 /** One issue: what was reported, where it stands and what the repair cost. One Save for both; the cost comes off revenue. */
-function IssueView({ issue, onDone }: { issue: Issue; onDone: () => void }) {
+function IssueView({ issue, name, onDone }: { issue: Issue; name: string; onDone: () => void }) {
   const setStatus = useSetIssueStatus()
   const setCost = useSetRepairCost()
   const was = issue.repair_cost === null ? '' : String(issue.repair_cost)
@@ -224,7 +238,7 @@ function IssueView({ issue, onDone }: { issue: Issue; onDone: () => void }) {
     <form className="flex flex-col gap-6" onSubmit={(ev) => { ev.preventDefault(); if (dirty && valid) void save() }}>
       <div className="flex flex-col gap-2">
         <h3 className="break-words text-xl font-black">{issue.title}</h3>
-        <p className="flex flex-wrap items-center gap-2 text-base text-muted-foreground"><span className={tagCls(pill.tone)}>{pill.label}</span>Reported {shortAgo(issue.created_at)}</p>
+        <p className="flex flex-wrap items-center gap-2 text-base text-muted-foreground"><span className={tagCls(pill.tone)}>{pill.label}</span>{name}, reported {shortAgo(issue.created_at)}</p>
         {issue.description && <p className="text-base">{issue.description}</p>}
       </div>
       <Choice label="Where it stands" value={status} options={options(ISSUE_STATUS)} onChange={pick} />

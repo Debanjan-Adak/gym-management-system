@@ -16,7 +16,7 @@ export const TILE_ICON: Record<string, Icon | undefined> = {
   // Bills and payments
   Due: ClockCountdown, Paid: CheckCircle, Pending: ClockCountdown, Void: Prohibit,
   // Equipment and complaints
-  Working: Barbell, Repair: Wrench, Retired: Archive, 'Open issues': WarningCircle, Open: ClipboardText, New: WarningCircle, Closed: CheckCircle, 'To share': ShareNetwork,
+  Working: Barbell, Repair: Wrench, Retired: Archive, Problems: WarningCircle, Open: ClipboardText, New: WarningCircle, Closed: CheckCircle, 'To share': ShareNetwork,
   // Times
   'Best day': CalendarCheck, 'Best time': Timer, 'In progress': PlayCircle,
 }
