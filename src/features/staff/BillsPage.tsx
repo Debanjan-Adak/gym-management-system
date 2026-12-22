@@ -6,8 +6,8 @@ import {
   createColumnHelper, flexRender, getCoreRowModel, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, useReactTable,
   type SortingState,
 } from '@tanstack/react-table'
-import { Block, PageHead, Row, RowGroup, type Tone } from '@/components/kit'
-import { SelectField } from '@/components/shared/Field'
+import { Block, PageHead, Row, RowGroup, SplitBar } from '@/components/kit'
+import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Amount, Avatar } from '@/components/shared/ListCard'
 import { DataPagination } from '@/components/shared/DataTable'
 import { SearchField } from '@/components/shared/SearchField'
@@ -26,7 +26,7 @@ import { useAllInvoices, type BillWithLines } from './billing-api'
 import { BillForm, type BillMode } from './InvoicesPanel'
 import { newBillPath } from './NewBillFlow'
 import { classLabel, useMemberDirectory, type DirectoryRow } from './members-api'
-import { btn, countBadge } from '@/components/shared/styles'
+import { btn } from '@/components/shared/styles'
 import { useWide } from '../owner/MemberPanel'
 import { CELL, HEAD_ROW, TABLE_CARD } from '../owner/table-parts'
 
@@ -250,12 +250,9 @@ export default function BillsPage() {
 
   const count = (st: Status) => (bills.data ? String(st === 'all' ? rows.length : rows.filter((b) => b.status === st).length) : '–')
   const money = bills.data ? formatINR(outstanding) : '–'
-  const tiles: { tone: Tone; label: string; figure: string; status: Status }[] = [
-    { tone: 'orange', label: 'To collect', figure: money, status: 'DUE' },
-    { tone: 'lilac', label: 'Due', figure: count('DUE'), status: 'DUE' },
-    { tone: 'pink', label: 'Paid', figure: count('PAID'), status: 'PAID' },
-    { tone: 'yellow', label: 'Void', figure: count('VOID'), status: 'VOID' },
-  ]
+  const due = rows.filter((b) => b.status === 'DUE')
+  // How much of the unpaid bills has already come in.
+  const partly = due.reduce((n, b) => n + Number(b.amount_paid), 0)
   const pickStatus = (v: Status) => { setStatus(v); setPagination((p) => ({ ...p, pageIndex: 0 })) }
   const title = status === 'all' ? 'All bills' : `${STATUS_LABEL[status]} bills`
   const emptyText = q ? 'No bill matches that search' : rows.length === 0 ? 'No bills yet' : 'No bills here'
@@ -265,38 +262,31 @@ export default function BillsPage() {
     <>
       <PageHead title="Bills" actions={wide ? [] : [{ label: 'New bill', Icon: Plus, onClick: newBill }]} />
 
-      <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
-        {tiles.map((t) => (
-          <Block key={t.label} tone={t.tone} label={t.label} figure={t.figure} fit={money.length > 3 ? money : '000'} loading={bills.isPending} onOpen={() => pickStatus(t.status)} />
-        ))}
-      </div>
+      {outstanding > 0 || bills.isPending ? (
+        <div className="mb-4 grid">
+          <Block tone="orange" size="wide" label="To collect" figure={money} loading={bills.isPending} note={`${due.length} unpaid ${due.length === 1 ? 'bill' : 'bills'}`}
+            onOpen={() => pickStatus('DUE')} visual={partly > 0 ? (
+              <SplitBar label="Unpaid bills" total={outstanding + partly} segments={[{ label: 'Paid so far', value: partly, text: formatINR(partly) }]} />
+            ) : undefined} />
+        </div>
+      ) : null}
 
-      {/* One line: what is listed, search, filter, add. */}
-      <div className="mb-4 flex items-center gap-2">
-        <h2 className="mr-auto min-w-0 truncate text-lg font-extrabold max-lg:hidden">{title} <span className="ml-2 tabular-nums text-muted-foreground">{bills.data ? shown : ''}</span></h2>
+      {/* Which bills, then search, the columns (PC) and add. */}
+      <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center">
+        <div className="lg:mr-auto"><FilterTabs<Status> label="Bills to show" value={status} onChange={pickStatus} tabs={([['all', 'All'], ['DUE', 'Due'], ['PAID', 'Paid'], ['VOID', 'Void']] as [Status, string][]).map(([id, label]) => ({ id, label, count: bills.data ? Number(count(id)) : undefined }))} /></div>
+        <div className="flex items-center gap-2">
         <SearchField value={q} onChange={setQ} label="Search name, email, phone, plan or bill number" placeholder="Search bills" className="min-w-0 max-lg:flex-1 lg:w-80" />
-        <button type="button" aria-haspopup="dialog" onClick={() => setFiltering(true)} className={btn('secondary', 'lg', 'max-sm:size-12 max-sm:px-0')}>
-          <SlidersHorizontal size={20} weight="bold" aria-hidden="true" /><span className="max-sm:sr-only">Filter</span>{status !== 'all' && <span className={countBadge}>1</span>}
-        </button>
+        {wide && <button type="button" aria-haspopup="dialog" onClick={() => setFiltering(true)} className={btn('secondary', 'lg')}><SlidersHorizontal weight="bold" aria-hidden="true" />Columns</button>}
         {wide && <button type="button" aria-label="New bill" onClick={newBill} className={btn('primary', 'lg')}><Plus weight="bold" aria-hidden="true" />New bill</button>}
+        </div>
       </div>
 
-      <Sheet open={filtering} onClose={() => setFiltering(false)} title="Filter bills">
-        <div className="flex flex-col gap-4">
-          <SelectField label="Status" value={status} onChange={(e) => pickStatus(e.target.value as Status)}>
-            {([['all', 'All'], ['DUE', 'Due'], ['PAID', 'Paid'], ['VOID', 'Void']] as [Status, string][]).map(([value, label]) => <option key={value} value={value}>{label} ({count(value)})</option>)}
-          </SelectField>
-          {wide && (
-            <fieldset className="flex flex-col gap-2">
-              <legend className="mb-2 text-base font-bold">Table columns</legend>
-              <div className="flex flex-wrap gap-2">
-                {[['phone', 'Phone'], ['planEnd', 'Plan ends'], ['issued_on', 'Bill'], ['status', 'State'], ['total', 'Total']].map(([id, label]) => {
-                  const on = table.getColumn(id)?.getIsVisible() ?? true
-                  return <button key={id} type="button" aria-pressed={on} onClick={() => table.getColumn(id)?.toggleVisibility(!on)} className={btn(on ? 'primary' : 'secondary', 'sm')}>{label}</button>
-                })}
-              </div>
-            </fieldset>
-          )}
+      <Sheet open={filtering} onClose={() => setFiltering(false)} title="Table columns">
+        <div className="flex flex-wrap gap-2">
+          {[['phone', 'Phone'], ['planEnd', 'Plan ends'], ['issued_on', 'Bill'], ['status', 'State'], ['total', 'Total']].map(([id, label]) => {
+            const on = table.getColumn(id)?.getIsVisible() ?? true
+            return <button key={id} type="button" aria-pressed={on} onClick={() => table.getColumn(id)?.toggleVisibility(!on)} className={btn(on ? 'primary' : 'secondary', 'sm')}>{label}</button>
+          })}
         </div>
       </Sheet>
 

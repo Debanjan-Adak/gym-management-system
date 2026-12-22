@@ -1,3 +1,4 @@
+import { Money } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
@@ -77,7 +78,6 @@ export function ReceptionPaymentsPage() {
   const refunds = summary.data ? formatINR(refunded) : '–'
   // Both money figures share one number size: equal widths, fitted to the longer one, under one cap.
   const fit = collected.length >= refunds.length ? collected : refunds
-  const figures = '[--fig-cap:3rem]'
   const when = (p: (typeof rows)[number]) => p.paid_at ?? p.created_at
   const flip = (key: Key) => setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: key === 'member' || key === 'method' ? 'asc' : 'desc' }))
   const csv = () => downloadCsv(`payments-${from}-to-${to}.csv`, [
@@ -104,11 +104,11 @@ export function ReceptionPaymentsPage() {
       )}
       <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-12">
         <Block
-          tone="orange" size="hero" label="Net collected" figure={collected} fit={fit} loading={summary.isPending} className={`${figures} lg:col-span-8`}
+          tone="orange" size="hero" icon={Money} label="Net collected" figure={collected} fit={fit} loading={summary.isPending} className={`lg:col-span-8`}
           visual={rows.some((p) => p.status === 'SUCCESS') && days.length > 1 && <PillBars caption="Money taken by day" format={formatINR} data={days} size="lg" />}
         />
         <div className="col-span-2 grid grid-cols-2 gap-2 lg:col-span-4">
-          <Block label="Refunded" figure={refunds} loading={summary.isPending} className={`${figures} col-span-2`} />
+          <Block label="Refunded" figure={refunds} loading={summary.isPending} className="col-span-2" />
           <Block label="Paid" figure={query.data ? String(count('SUCCESS')) : '–'} loading={query.isPending} />
           <Block label="Pending" figure={query.data ? String(count('PENDING')) : '–'} loading={query.isPending} onOpen={() => setStatus('PENDING')} />
         </div>

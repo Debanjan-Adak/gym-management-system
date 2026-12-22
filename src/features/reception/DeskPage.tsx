@@ -1,3 +1,4 @@
+import { NoValue } from '@/components/shared/NoValue'
 import { ClipboardText, CurrencyInr, MagnifyingGlass, UserPlus, UsersThree, Wallet } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Link } from 'react-router'
@@ -63,7 +64,7 @@ function Inside({ count, loading, hours }: { count: number | null | undefined; l
     <section aria-label="In the gym" aria-busy={loading || undefined} className={`kit-tone-blue kit-card kit-enter flex h-34 min-w-0 flex-1 items-center gap-6 rounded-[var(--radius-lg)] p-4 ${loading ? 'skeleton tile-loading' : ''}`}>
       <div className="flex shrink-0 flex-col justify-between self-stretch">
         <p className="text-base font-bold leading-5">In the gym</p>
-        <p className="dot-num text-6xl">{loading ? '' : (count ?? '–')}</p>
+        <p className="dot-num text-6xl">{loading ? '' : (count ?? <NoValue />)}</p>
       </div>
       {hours && <div className="min-w-0 flex-1"><DotColumns caption="Check-ins today by hour" data={hours} highlight={hours.length - 1} maxDots={4} /></div>}
     </section>

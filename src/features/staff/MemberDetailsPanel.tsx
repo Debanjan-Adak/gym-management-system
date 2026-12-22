@@ -1,12 +1,12 @@
-import { Cake, Camera, CaretDown, ChatText, CurrencyInr, Envelope, Fingerprint, MapPin, PencilSimple, Phone, User, type Icon as IconType } from '@phosphor-icons/react'
-import { Block, SplitBar } from '@/components/kit'
+import { Cake, CalendarCheck, Camera, CaretDown, ChatText, Check, Copy, Envelope, Fingerprint, HourglassMedium, MapPin, Money, PencilSimple, Phone, User, type Icon as IconType } from '@phosphor-icons/react'
+import { Block } from '@/components/kit'
 import { IMAGE_ACCEPT, imageErrorMessage, prepareImageFile } from '@/lib/image'
 import { deleteImage } from '@/lib/media'
-import { Fragment, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
+import { Link, useLocation } from 'react-router'
 import { Field, primaryBtn, buttonRow } from '@/components/shared/Field'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { Sheet } from '@/components/shared/Sheet'
-import { daysBetween } from '../member/dates'
 import { normalizeIndianPhone, smsHref } from '@/lib/contact'
 import { ContactIcons } from '@/components/shared/ContactIcons'
 import { MemberStatusTag } from '@/components/shared/StatusTag'
@@ -16,6 +16,8 @@ import { shortDate } from '@/lib/short'
 import { endsIn, planDaysLeft, todayIst } from '../owner/ist'
 import { classLabel, uploadMemberPhoto, useFingerprintIds, useGenderAddress, usePhotoUrl, useSetGenderAddress, useSetMemberDetails, type DirectoryRow } from './members-api'
 import { GENDER_LABEL, GenderAddressFields } from './GenderAddressFields'
+import { newBillPath } from './NewBillFlow'
+import { YogaTile } from './YogaClasses'
 import { WelcomeCardButton } from './WelcomeCard'
 import { Photo } from '@/components/shared/Photo'
 import { actionError, useMemberPayments, useMemberSubscriptions } from './staff-api'
@@ -142,15 +144,20 @@ const breakable = (text: string) => (
   </span>
 )
 
-/** Who the member is: photo, name, status, the contact buttons and Edit. A row on phones, a centred column on PC.
- *  `menu` is the "..." button, in the corner. */
+/** Round contact buttons in the card's own tint, so the orange button is the only loud one. */
+const quietContact = 'contents [&_a]:!bg-foreground/10 [&_a]:!text-foreground [&_a]:!shadow-none [&_a:hover]:!bg-foreground/20 [&_button]:!bg-foreground/10 [&_button]:!text-foreground [&_button]:!shadow-none'
+
+/** Who the member is: photo, name, status, the contact buttons and Edit. A row on phones, a centred column on PC, where
+ *  selling or renewing the plan is the main button. `menu` is the "..." button, in the corner. */
 export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: ReactNode }) {
   const [editing, setEditing] = useState(false)
+  const { pathname } = useLocation()
   const days = daysLeftOf(member)
+  const open = member.member_class !== 'DELETED' && member.member_class !== 'BLOCKED'
   return (
     <section aria-label="Member" className="kit-tone-ink kit-card relative flex flex-col gap-4 rounded-[var(--radius-lg)] p-4">
-      <div className="flex items-start gap-3 @4xl:flex-col @4xl:items-center @4xl:pt-8 @4xl:text-center">
-        <span className="vt-face shrink-0 rounded-full border-[3px] border-accent p-1"><MemberPhoto path={member.avatar_path} size="size-16 @4xl:size-32" /></span>
+      <div className="flex items-start gap-3 @4xl:flex-col @4xl:items-center @4xl:pt-4 @4xl:text-center">
+        <span className="vt-face shrink-0 rounded-full border-[3px] border-accent p-1"><MemberPhoto path={member.avatar_path} size="size-16 @4xl:size-24" /></span>
         <div className="flex min-w-0 flex-1 flex-col items-start gap-2 @4xl:w-full @4xl:flex-none @4xl:items-center">
           <h1 className="vt-name max-w-full text-2xl font-black leading-8">{breakable(member.full_name ?? member.email ?? 'Member')}</h1>
           {days != null && days >= 0 && days <= 15 && classLabel(member) === 'Active'
@@ -160,12 +167,15 @@ export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: Re
         {menu && <div className="@4xl:absolute @4xl:right-2 @4xl:top-2">{menu}</div>}
       </div>
       <div className="flex items-center gap-2 @4xl:justify-center">
-        <ContactIcons phone={member.phone} name={member.full_name} />
-        <SmsIcon phone={member.phone} />
-        <button type="button" onClick={() => setEditing(true)} aria-haspopup="dialog" aria-label="Edit details" title="Edit details" className={btn('primary', 'icon', 'ml-auto @4xl:ml-0 @4xl:size-12')}>
-          <PencilSimple size={20} weight="bold" aria-hidden="true" />
-        </button>
+        <span className={quietContact}>
+          <ContactIcons phone={member.phone} name={member.full_name} />
+          <SmsIcon phone={member.phone} />
+          <button type="button" onClick={() => setEditing(true)} aria-haspopup="dialog" aria-label="Edit details" title="Edit details" className="kit-press ml-auto grid size-11 shrink-0 place-items-center rounded-full hover:!bg-foreground/20 @4xl:ml-0 lg:size-12">
+            <PencilSimple size={24} weight="fill" aria-hidden="true" />
+          </button>
+        </span>
       </div>
+      {open && <Link to={newBillPath(pathname, member.user_id)} className={btn('primary', 'lg', 'hidden w-full @4xl:inline-flex')}>{member.sub_end ? 'Renew plan' : 'Sell a plan'}</Link>}
 
       {/* Editing opens over the page in a sheet (bottom on phones, centred on PC), so the page does not jump. */}
       <Sheet open={editing} onClose={() => setEditing(false)} title="Edit details">
@@ -186,65 +196,75 @@ function SmsIcon({ phone }: { phone: string | null | undefined }) {
 /** Days left on a running plan (0 = ends today); null without one. */
 const daysLeftOf = (m: DirectoryRow) => (m.member_class === 'ACTIVE' && m.sub_status === 'ACTIVE' && m.sub_end ? planDaysLeft(m.sub_end) : null)
 
-/** The figures of a member: days left in colour, then plan end, visits, this week and the last payment in ink.
- *  Narrow (phone) shows the first three. */
-export function MemberFigures({ member, visits90, week }: {
+/** One strip of small colour tiles: days left, visits, yoga classes (gym plans only) and the last payment. */
+export function MemberFigures({ member, visits90 }: {
   member: DirectoryRow
   /** Visits in the last 90 days; null while unknown. */
   visits90: number | null
-  /** Visits and minutes this week; null while unknown. */
-  week: { visits: number; time: string } | null
 }) {
   const days = daysLeftOf(member)
   const sub = useMemberSubscriptions(member.user_id).data?.find((s) => s.status === 'ACTIVE')
   const payments = useMemberPayments(member.user_id)
   const last = payments.data?.find((p) => p.status === 'SUCCESS')
-  const whole = sub ? daysBetween(sub.start_date, sub.end_date) + 1 : 0
   const running = days != null && days >= 0
+  const paid = last ? formatINR(Number(last.amount)) : '–'
+  const yoga = sub?.plan_kind === 'GYM'
+  const fit = paid.length > 3 ? paid : '000'
   return (
     <div className="@container">
-    <div className="grid grid-cols-2 gap-2 @2xl:grid-cols-3">
-      <Block
-        tone="orange"
-        size="tall"
-        className="row-span-2"
-        label={days === 1 ? 'Day left' : 'Days left'}
-        figure={running ? String(days) : '–'}
-        note={running ? undefined : 'No plan'}
-        visual={running && whole >= days ? <SplitBar label="Membership days" total={whole} legend={false} segments={[{ label: 'Left', value: days }]} /> : undefined}
-      />
-      <Block tone="ink" label="Plan ends" figure={member.sub_end ? shortDate(member.sub_end) : '–'} note={member.sub_plan ?? undefined} />
-      <Block tone="ink" label="Visits" figure={visits90 == null ? '–' : String(visits90)} note="90 days" />
-      <Block tone="ink" className="hidden @2xl:flex" label="This week" figure={week ? String(week.visits) : '–'} unit={week?.visits === 1 ? 'visit' : 'visits'} note={week?.time} />
-      <Block tone="ink" className="hidden @2xl:flex" label="Last paid" loading={payments.isPending} figure={last ? formatINR(Number(last.amount)) : '–'} note={last ? shortDate(last.paid_at ?? last.created_at) : 'None yet'} />
-    </div>
+      <div className={`grid grid-cols-2 gap-2 ${yoga ? '@2xl:grid-cols-4' : '[&>:first-child]:max-@2xl:col-span-2 @2xl:grid-cols-3'}`}>
+        <Block tone="orange" icon={HourglassMedium} label={days === 1 ? 'Day left' : 'Days left'} figure={running ? String(days) : '–'} fit={fit} note={running && member.sub_end ? `Ends ${shortDate(member.sub_end)}` : 'No plan'} />
+        <Block tone="lilac" icon={CalendarCheck} label="Visits" figure={visits90 == null ? '–' : String(visits90)} fit={fit} note="Last 90 days" />
+        {yoga && <YogaTile memberId={member.user_id} left={sub.yoga_classes_left ?? 0} fit={fit} />}
+        <Block tone="yellow" icon={Money} label="Last paid" loading={payments.isPending} figure={paid} fit={fit} note={last ? shortDate(last.paid_at ?? last.created_at) : 'None yet'} />
+      </div>
     </div>
   )
 }
 
-/** The rest of what is saved about a member: a "More details" fold on phones, an open card in the PC profile column. */
+/** Copies a phone number or email; the icon turns into a tick for a moment. */
+function CopyButton({ text, what }: { text: string; what: string }) {
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    if (!copied) return
+    const id = setTimeout(() => setCopied(false), 1500)
+    return () => clearTimeout(id)
+  }, [copied])
+  const Icon = copied ? Check : Copy
+  return (
+    <button
+      type="button" aria-label={copied ? `${what} copied` : `Copy ${what}`} title={copied ? 'Copied' : 'Copy'}
+      onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true), () => toast({ tone: 'info', title: 'Couldn’t copy' }))}
+      className={`kit-press grid size-11 shrink-0 place-items-center rounded-full hover:bg-foreground/10 ${copied ? 'text-[var(--success)]' : 'text-muted-foreground'}`}
+    >
+      <Icon key={String(copied)} size={20} weight={copied ? 'bold' : 'fill'} aria-hidden="true" className="kit-swap" />
+    </button>
+  )
+}
+
+/** What is saved about a member, and only that: a "More details" fold on phones, an open card in the PC profile column. */
 export function MemberFacts({ member }: { member: DirectoryRow }) {
   const ids = useFingerprintIds().data?.get(member.user_id)
   const card = useGenderAddress(member.user_id).data
-  const last = useMemberPayments(member.user_id).data?.find((p) => p.status === 'SUCCESS')
-  const facts: [string, IconType, ReactNode][] = [
-    ['Phone', Phone, member.phone ?? 'Not saved'],
-    ['Email', Envelope, member.email ? breakable(member.email) : 'Not saved'],
-    ['Birthday', Cake, member.date_of_birth ? formatDate(`${member.date_of_birth}T00:00:00+05:30`) : 'Not saved'],
-    ['Gender', User, card?.gender ? GENDER_LABEL[card.gender] : 'Not saved'],
-    ['Address', MapPin, card?.address ?? 'Not saved'],
-    ['Last payment', CurrencyInr, last ? `${formatINR(Number(last.amount))} on ${shortDate(last.paid_at ?? last.created_at)}` : 'None yet'],
-    ...(ids?.length ? [['Fingerprint ID', Fingerprint, ids.join(', ')] as [string, IconType, ReactNode]] : []),
+  const facts: { label: string; Icon: IconType; value: ReactNode; copy?: string }[] = [
+    ...(member.phone ? [{ label: 'Phone', Icon: Phone, value: member.phone, copy: member.phone }] : []),
+    ...(member.email ? [{ label: 'Email', Icon: Envelope, value: breakable(member.email), copy: member.email }] : []),
+    ...(member.date_of_birth ? [{ label: 'Birthday', Icon: Cake, value: formatDate(`${member.date_of_birth}T00:00:00+05:30`) }] : []),
+    ...(card?.gender ? [{ label: 'Gender', Icon: User, value: GENDER_LABEL[card.gender] }] : []),
+    ...(card?.address ? [{ label: 'Address', Icon: MapPin, value: card.address }] : []),
+    ...(ids?.length ? [{ label: 'Fingerprint ID', Icon: Fingerprint, value: ids.join(', ') }] : []),
   ]
+  if (facts.length === 0) return null
   const rows = (
-    <ul className="flex flex-col gap-3 @4xl:pr-12">
-      {facts.map(([label, Icon, value]) => (
+    <ul className="flex flex-col gap-3">
+      {facts.map(({ label, Icon, value, copy }) => (
         <li key={label} className="flex items-center gap-3">
-          <Icon size={28} weight="fill" className="shrink-0" aria-hidden="true" />
+          <Icon size={24} weight="fill" className="shrink-0" aria-hidden="true" />
           <span className="min-w-0 flex-1">
             <span className="block text-sm leading-5 text-muted-foreground">{label}</span>
             <span className="block text-base font-bold leading-6 [overflow-wrap:anywhere]">{value}</span>
           </span>
+          {copy && <CopyButton text={copy} what={label.toLowerCase()} />}
         </li>
       ))}
     </ul>

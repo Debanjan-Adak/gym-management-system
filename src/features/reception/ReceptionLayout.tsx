@@ -2,6 +2,7 @@ import { AppShell } from '@/components/shared/AppShell'
 import { type Section } from '@/components/shared/SectionTabs'
 import { ChatText, ClipboardText, ClockCountdown, CurrencyInr, DotsThreeCircle, Fingerprint, House, Lock, Megaphone, Receipt, UsersThree } from '@phosphor-icons/react'
 import { type Tab } from '@/components/shared/BottomTabs'
+import { useWaiting } from '@/features/staff/useWaiting'
 import { type NavItem } from '@/components/shared/SideNav'
 
 // Phones: icon-only bottom bar. PC: the left rail. Each icon keeps an aria-label.
@@ -34,5 +35,8 @@ const RECEPTION_SECTIONS: Section[] = [
 ]
 
 export default function ReceptionLayout() {
-  return <AppShell label="Reception" notificationsTo="/reception/notifications" tabs={tabs} rail={railItems} more={railMore} sections={RECEPTION_SECTIONS} />
+  const waiting = useWaiting()
+  const counts: Record<string, number | undefined> = { '/reception/registrations': waiting?.registrations, '/reception/payments': waiting?.payments }
+  const counted = <T extends { to: string }>(list: T[]) => list.map((i) => ({ ...i, count: counts[i.to] }))
+  return <AppShell label="Reception" notificationsTo="/reception/notifications" tabs={counted(tabs)} rail={counted(railItems)} more={railMore} sections={RECEPTION_SECTIONS} />
 }

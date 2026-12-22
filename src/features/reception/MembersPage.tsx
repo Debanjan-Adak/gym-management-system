@@ -1,3 +1,4 @@
+import { NoValue } from '@/components/shared/NoValue'
 import { Plus } from '@phosphor-icons/react'
 import { useDeferredValue, useState } from 'react'
 import { Link } from 'react-router'
@@ -68,13 +69,13 @@ function List({ rows, week, ids }: { rows: Member[]; week: string; ids: Map<stri
                     <Avatar name={name(m)} />
                     <span className="min-w-0">
                       <span className="block break-words text-base font-bold">{name(m)}</span>
-                      <span className="block text-sm text-muted-foreground">{m.phone ?? m.email ?? '–'}</span>
+                      <span className="block text-sm text-muted-foreground">{m.phone ?? m.email ?? <NoValue />}</span>
                     </span>
                   </Link>
                 </TableCell>
-                <TableCell className="whitespace-nowrap text-base">{idLabel(ids?.get(m.user_id)) || '–'}</TableCell>
-                <TableCell className="text-base">{m.sub_plan ?? '–'}</TableCell>
-                <TableCell className="whitespace-nowrap text-base">{m.sub_end ? shortDate(m.sub_end) : '–'}</TableCell>
+                <TableCell className="whitespace-nowrap text-base">{idLabel(ids?.get(m.user_id)) || <NoValue />}</TableCell>
+                <TableCell className="text-base">{m.sub_plan ?? <NoValue />}</TableCell>
+                <TableCell className="whitespace-nowrap text-base">{m.sub_end ? shortDate(m.sub_end) : <NoValue />}</TableCell>
                 <TableCell><span className={tagCls(state(m, week).tone)}>{state(m, week).label}</span></TableCell>
                 <TableCell className="w-32"><span className={plainContact}><ContactIcons phone={m.phone} name={name(m)} /></span></TableCell>
               </TableRow>
@@ -90,7 +91,7 @@ function List({ rows, week, ids }: { rows: Member[]; week: string; ids: Map<stri
             to={m.user_id}
             avatar={<Avatar name={name(m)} />}
             title={name(m)}
-            line={m.sub_end ? `Till ${shortDate(m.sub_end)}` : (m.phone ?? m.email ?? '–')}
+            line={m.sub_end ? `Till ${shortDate(m.sub_end)}` : (m.phone ?? m.email ?? <NoValue />)}
             status={state(m, week).label === 'Active' ? undefined : state(m, week).label === 'Ending soon' ? { label: 'Ending', tone: 'warn' } : state(m, week)}
           />
         ))}

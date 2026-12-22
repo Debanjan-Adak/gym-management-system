@@ -1,3 +1,4 @@
+import { MarkrWord } from '@/components/shared/MarkrBrand'
 import { ChatText, ClockCountdown, CurrencyInr, Megaphone, QrCode, Ranking, Receipt, SignOut } from '@phosphor-icons/react'
 import { PageHead } from '@/components/kit'
 import { dangerBtn } from '@/components/shared/Field'
@@ -21,7 +22,7 @@ export function ReceptionMorePage() {
   const { signOut, session } = useAuth()
   return (
     <>
-      <PageHead title="More" />
+      <PageHead title="More" avatar={<MarkrWord className="text-2xl lg:hidden" />} />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <MenuGroup title="People" links={[{ to: '/reception/invitations', label: 'Invite links', Icon: QrCode }]} />
         <MenuGroup title="Billing" links={[

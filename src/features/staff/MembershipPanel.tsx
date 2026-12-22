@@ -1,8 +1,6 @@
 import { Plus } from '@phosphor-icons/react'
 import { Row, RowGroup } from '@/components/kit'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { supabase } from '@/lib/supabase/client'
 import { Sheet } from '@/components/shared/Sheet'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { formatINR } from '@/lib/format'
@@ -25,30 +23,6 @@ const dateOf = (d: string) => shortDate(d)
 type Sub = NonNullable<ReturnType<typeof useMemberSubscriptions>['data']>[number]
 
 const KIND: Record<string, string> = { GYM: 'Gym', YOGA: 'Yoga', GYM_YOGA: 'Gym + Yoga' }
-
-/** Free yoga classes on a gym plan: shown with − and + for the owner or front desk. */
-function YogaClasses({ sub }: { sub: Sub }) {
-  const qc = useQueryClient()
-  const adjust = useMutation({
-    mutationFn: async (delta: number) => {
-      const { error } = await supabase.rpc('staff_adjust_yoga_classes', { p_member: sub.member_user_id, p_delta: delta })
-      if (error) throw error
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['staff', 'subscriptions'] }),
-  })
-  return (
-    <Row
-      title="Free yoga classes"
-      line={adjust.isError ? 'Couldn’t change' : `${sub.yoga_classes_left} left`}
-      menu={
-        <div className="flex shrink-0 gap-2">
-          <button type="button" aria-label="Remove a yoga class" disabled={adjust.isPending || sub.yoga_classes_left <= 0} onClick={() => adjust.mutate(-1)} className={btnCls('secondary', 'icon')}>−</button>
-          <button type="button" aria-label="Add a yoga class" disabled={adjust.isPending} onClick={() => adjust.mutate(1)} className={btnCls('secondary', 'icon')}>+</button>
-        </div>
-      }
-    />
-  )
-}
 
 function SubRow({ sub, resumesOn }: { sub: Sub; resumesOn?: string }) {
   const freeze = useFreeze()
@@ -83,7 +57,6 @@ function SubRow({ sub, resumesOn }: { sub: Sub; resumesOn?: string }) {
           </RowMenu>
         ) : undefined}
       />
-      {sub.status === 'ACTIVE' && sub.plan_kind === 'GYM' && <YogaClasses sub={sub} />}
       {err && !mode && <li>{error}</li>}
       <Sheet open={mode === 'view'} onClose={close} title={sub.plan_name_snapshot}>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 text-base">
@@ -91,6 +64,7 @@ function SubRow({ sub, resumesOn }: { sub: Sub; resumesOn?: string }) {
             ['Status', status.label],
             ['Type', KIND[sub.plan_kind] ?? sub.plan_kind],
             ['Dates', dates],
+            ...(live && sub.plan_kind === 'GYM' ? [['Yoga classes', `${sub.yoga_classes_left} left`]] : []),
             ['Price', formatINR(Number(sub.final_amount ?? 0))],
             ...(sub.status === 'FROZEN' && resumesOn ? [['Resumes', dateOf(resumesOn)]] : []),
             ...(sub.notes ? [['Note', sub.notes]] : []),
