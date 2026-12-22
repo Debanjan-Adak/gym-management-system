@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useParams } from 'react-router'
+import { PageHead } from '@/components/kit'
 import { RowTag } from '@/components/shared/ListCard'
 import { ListSkeleton } from '@/components/shared/Skeleton'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -13,10 +14,10 @@ import { buttonRow } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
 import { btn, btn as btnCls } from '@/components/shared/styles'
 
-const box = 'rounded-[var(--radius-lg)] border bg-card p-4'
+const box = 'kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4'
 const stepTitle = 'mb-3 text-lg font-extrabold'
 
-/** One new sign-up on one screen, top to bottom: their details, approve with plan and payment, fingerprint,
+/** One new registration on one screen, top to bottom: their details, approve with plan and payment, fingerprint,
  *  account, then the welcome card to send. Owner and front desk (the server lets only the owner decide trainers). */
 export default function RegistrationDetailPage() {
   const { id } = useParams()
@@ -36,14 +37,14 @@ export default function RegistrationDetailPage() {
   if (q.isPending) return <ListSkeleton rows={4} />
   if (q.isError) {
     return (
-      <div role="alert" className="rounded-[var(--radius-lg)] border p-4">
+      <div role="alert" className={box}>
         <p className="font-semibold">Couldn't load this</p>
         <button onClick={() => q.refetch()} className={btn('secondary', 'sm', 'mt-3')}>Try again</button>
       </div>
     )
   }
   const r = q.data
-  if (!r) return <h1 className="text-3xl font-black">Sign-up not found</h1>
+  if (!r) return <PageHead title="Registration not found" />
 
   const member = r.registration_type === 'MEMBER'
   const plan = plans.data?.find((p) => p.id === r.chosen_plan)
@@ -65,8 +66,8 @@ export default function RegistrationDetailPage() {
   ]
   return (
     <>
-      <h1 className="break-words text-4xl font-black">{r.full_name}</h1>
-      <p className="mb-4 mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+      <PageHead title={r.full_name} />
+      <p className="mb-4 flex flex-wrap items-center gap-2 text-base text-muted-foreground">
         <RowTag tone={pending ? 'warn' : approved ? 'good' : 'neutral'}>{REVIEW[r.status] ?? r.status}</RowTag>
         {member ? 'New member' : 'Trainer application'}
       </p>

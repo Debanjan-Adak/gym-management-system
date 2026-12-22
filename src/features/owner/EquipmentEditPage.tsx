@@ -15,9 +15,10 @@ import { uploadEquipmentImage } from './media-api'
 import { Spinner } from '@/components/ui/spinner'
 import { PreviewLayout } from '@/components/shared/PreviewLayout'
 import { EquipmentPreview } from './EquipmentPreview'
+import { EQUIPMENT_STATUS } from './equipment-status'
+import { PageHead } from '@/components/kit'
 import { btn } from '@/components/shared/styles'
 
-const STATUSES = { AVAILABLE: 'Available', MAINTENANCE: 'Under maintenance', RETIRED: 'Retired' } as const
 
 const schema = z.object({
   name: z.string().trim().min(2, 'Add a name').max(100, 'Keep it under 100 characters'),
@@ -87,11 +88,11 @@ function PhotoPicker({ current, file, onPick, onClear }: { current: string | nul
 export const NEW_EQUIPMENT: Values = { name: '', category: '', brand: '', model: '', public_description: '', status: 'AVAILABLE', is_public: true }
 
 /** A titled group: the title sits outside, the related fields share one container. */
-function Group({ title, children }: { title: string; children: ReactNode }) {
+function Group({ title, flat, children }: { title: string; flat: boolean; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-3">
       <h2 className="text-lg font-extrabold">{title}</h2>
-      <div className="flex flex-col gap-4 rounded-[var(--radius-lg)] bg-[var(--surface)] p-4">{children}</div>
+      <div className={`flex flex-col gap-4 ${flat ? '' : 'kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4'}`}>{children}</div>
     </section>
   )
 }
@@ -131,8 +132,8 @@ export function EquipmentForm({ id, initial, imagePath, onDone }: { id?: string;
   useEffect(() => () => void (picked && URL.revokeObjectURL(picked)), [picked])
 
   const form = (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-8 lg:max-w-xl" noValidate>
-      <Group title="Photo">
+    <form onSubmit={handleSubmit(onSubmit)} className={`flex flex-col ${onDone ? 'gap-6' : 'gap-8 lg:max-w-xl'}`} noValidate>
+      <Group title="Photo" flat={!!onDone}>
         <PhotoPicker
           current={equipmentImageUrl(keepPath)}
           file={file}
@@ -143,18 +144,20 @@ export function EquipmentForm({ id, initial, imagePath, onDone }: { id?: string;
           }}
         />
       </Group>
-      <Group title="Details">
+      <Group title="Details" flat={!!onDone}>
         <Field label="Name" maxLength={100} error={formState.errors.name?.message} {...register('name')} />
-        <Field label="Category (optional)" maxLength={60} error={formState.errors.category?.message} {...register('category')} />
-        <Field label="Brand (optional)" maxLength={60} error={formState.errors.brand?.message} {...register('brand')} />
-        <Field label="Model (optional)" maxLength={60} error={formState.errors.model?.message} {...register('model')} />
-        <SelectField label="Status" {...register('status')}>
-          {Object.entries(STATUSES).map(([v, l]) => (
-            <option key={v} value={v}>{l}</option>
-          ))}
-        </SelectField>
+        <div className="grid grid-cols-2 items-end gap-3">
+          <Field label="Category (optional)" maxLength={60} error={formState.errors.category?.message} {...register('category')} />
+          <SelectField label="Status" {...register('status')}>
+            {Object.entries(EQUIPMENT_STATUS).map(([v, l]) => (
+              <option key={v} value={v}>{l}</option>
+            ))}
+          </SelectField>
+          <Field label="Brand (optional)" maxLength={60} error={formState.errors.brand?.message} {...register('brand')} />
+          <Field label="Model (optional)" maxLength={60} error={formState.errors.model?.message} {...register('model')} />
+        </div>
       </Group>
-      <Group title="Public page">
+      <Group title="Public page" flat={!!onDone}>
         <TextAreaField label="Description shown to the public (optional)" maxLength={500} error={formState.errors.public_description?.message} {...register('public_description')} />
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" disabled className={btn('secondary', 'lg', 'opacity-50')}>
@@ -167,7 +170,7 @@ export function EquipmentForm({ id, initial, imagePath, onDone }: { id?: string;
       </Group>
       {uploadFailed && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't upload the photo. Try again.</p>}
       {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save. Try again.</p>}
-      <button type="submit" disabled={busy} className={primaryBtn}>{uploading ? <><Spinner />Uploading photo…</> : save.isPending ? 'Saving…' : id ? 'Save changes' : 'Add equipment'}</button>
+      <button type="submit" disabled={busy} className={primaryBtn}>{uploading ? <><Spinner />Uploading photo…</> : save.isPending ? <><Spinner />Saving…</> : id ? 'Save changes' : 'Add equipment'}</button>
     </form>
   )
   if (onDone) return form
@@ -196,7 +199,7 @@ export default function EquipmentEditPage() {
 
   return (
     <>
-      <h1 className="mb-4 text-4xl font-black">{id ? 'Edit equipment' : 'Add equipment'}</h1>
+      <PageHead title={id ? 'Edit equipment' : 'Add equipment'} />
       <EquipmentForm id={id} initial={initial} imagePath={d?.image_path ?? null} />
     </>
   )

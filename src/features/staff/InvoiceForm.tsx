@@ -122,7 +122,7 @@ export function InvoiceForm({ memberId, owner, onDone, renewing, onSaveAndSend, 
   const serviceOptions = (services.data ?? []).filter((s) => s.kind === 'SERVICE').map((s) => ({ value: `svc:${s.id}`, label: `${s.name} · ${formatINR(Number(s.price))}` }))
 
   const planOptions = (plans.data ?? []).filter((pl) => renewing !== false || !pl.is_renewal)
-  const sectionTitle = 'text-sm font-bold text-muted-foreground'
+  const sectionTitle = 'text-base font-bold'
 
   return (
     <form
@@ -148,7 +148,7 @@ export function InvoiceForm({ memberId, owner, onDone, renewing, onSaveAndSend, 
           const r = p.row
           const options = r.kind === 'PERSONAL_TRAINING' ? ptOptions : serviceOptions
           return (
-            <fieldset key={r.id} className="flex flex-col gap-4 rounded-[var(--radius-lg)] border bg-card p-4">
+            <fieldset key={r.id} className="kit-tone-ink kit-card flex flex-col gap-4 rounded-[var(--radius-lg)] p-4">
               <legend className="sr-only">Item {i + 1}</legend>
               <div className="flex items-end gap-3">
                 <div className="min-w-0 flex-1">
@@ -230,7 +230,7 @@ export function InvoiceForm({ memberId, owner, onDone, renewing, onSaveAndSend, 
       <section aria-label="Payment" className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <h3 className={sectionTitle}>Paid now</h3>
-          <button type="button" onClick={() => setPayNow(String(totals.total))} disabled={!allReady} className="text-sm font-semibold text-accent disabled:opacity-40">Paid in full</button>
+          <button type="button" onClick={() => setPayNow(String(totals.total))} disabled={!allReady} className={btnCls('secondary', 'sm')}>Paid in full</button>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Amount" placeholder={`Up to ${formatINR(totals.total)}`} inputMode="decimal" value={payNow} onChange={(e) => setPayNow(e.target.value)} />

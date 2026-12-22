@@ -66,7 +66,7 @@ export function OwnerActionTaken({ id }: { id: string }) {
       {a?.action_taken && (
         a.satisfaction_rating
           ? <RatingBar value={a.satisfaction_rating} note={a.satisfaction_note} label="Member's rating" />
-          : <p className="text-sm text-muted-foreground">Waiting for the member to rate it.</p>
+          : <p className="text-sm text-muted-foreground">Not rated yet</p>
       )}
     </div>
   )

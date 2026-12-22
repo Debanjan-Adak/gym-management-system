@@ -1,11 +1,11 @@
-import { Check, Copy } from '@phosphor-icons/react'
+import { Check, Copy, Plus } from '@phosphor-icons/react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { primaryBtn, SelectField } from '@/components/shared/Field'
-import { CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
-import { AddAction, EmptyAdd } from '@/components/shared/ListToolbar'
+import { PageHead, Row, RowGroup } from '@/components/kit'
+import { Pager, RowTag, usePaged } from '@/components/shared/ListCard'
 import { Sheet } from '@/components/shared/Sheet'
 import { QueryList } from '@/components/shared/QueryState'
 import { appUrl } from '@/lib/app-url'
@@ -40,6 +40,7 @@ export default function InvitationsPage() {
   const [type, setType] = useState<'MEMBER' | 'TRAINER'>(params.get('type') === 'trainer' && canInviteTrainer ? 'TRAINER' : 'MEMBER')
   const [adding, setAdding] = useState(params.get('add') === '1')
   const [minutes, setMinutes] = useState('1440')
+  const paged = usePaged(list.data ?? [])
 
   // The person enters their own name and contact on the link; staff only choose member/trainer and how long it lasts.
   const onCreate = () =>
@@ -56,7 +57,7 @@ export default function InvitationsPage() {
 
   return (
     <>
-      <h1 className="mb-4 text-4xl font-black">Sign-ups</h1>
+      <PageHead title="Invites" actions={[{ label: 'New invitation', Icon: Plus, onClick: () => setAdding(true) }]} />
 
       <Sheet open={adding} onClose={() => setAdding(false)} title="New invitation" size="md">
         <form onSubmit={(e) => { e.preventDefault(); onCreate() }} className="flex flex-col gap-6">
@@ -79,7 +80,7 @@ export default function InvitationsPage() {
         </form>
       </Sheet>
 
-      <Sheet open={!!link} onClose={() => setLink(null)} title="Sign-up link" size="md">
+      <Sheet open={!!link} onClose={() => setLink(null)} title="Registration link" size="md">
         {link && (
           <div className="flex flex-col gap-4">
             {/* The pass: the gym's own mark and name over the accent, the code on a white plate, the link under it. */}
@@ -96,7 +97,7 @@ export default function InvitationsPage() {
                 <div className="rounded-[var(--radius-lg)] bg-white p-4 shadow-[0_8px_24px_-12px_rgb(0_0_0/0.45)]">
                   <QRCodeSVG value={link.url} size={176} level="M" fgColor="#111111" />
                 </div>
-                <p className="text-sm font-semibold text-muted-foreground">Scan with the phone camera, or send the link</p>
+                <p className="text-sm font-semibold text-muted-foreground">Scan or send the link</p>
               </div>
               <div className="flex items-center gap-2 border-t border-dashed px-4 py-3">
                 <p className="min-w-0 flex-1 break-all font-mono text-xs text-muted-foreground">{link.url}</p>
@@ -135,24 +136,23 @@ export default function InvitationsPage() {
         )}
       </Sheet>
 
-      {list.data?.length === 0 && !adding ? (
-        <EmptyAdd label="New invitation" hint="No invitations yet." onClick={() => setAdding(true)} />
-      ) : (
-        <QueryList query={list} emptyTitle="No invitations yet">
-          {(rows) => (
-            <ListCard title="Recent" actions={!adding && <AddAction label="New invitation" onClick={() => setAdding(true)} />}>
-              {rows.map((i) => (
-                <CompactRow
+      <QueryList query={list} emptyTitle="No invitations yet" emptyHint="Tap + to make a link." skeleton={<RowGroup title="Recent" loading />}>
+        {(rows) => (
+          <>
+            <RowGroup title="Recent" count={rows.length} className="[&>ul]:lg:grid [&>ul]:lg:grid-cols-2 [&>ul]:xl:grid-cols-3">
+              {paged.rows.map((i) => (
+                <Row
                   key={i.id}
                   title={i.intended_name.trim() || (i.registration_type === 'TRAINER' ? 'Trainer invite' : 'Member invite')}
-                  tag={<RowTag tone={i.status === 'REDEEMED' ? 'good' : i.status === 'REVOKED' ? 'warn' : 'neutral'}>{STATUS[i.status] ?? i.status}</RowTag>}
-                  meta={`${i.registration_type === 'TRAINER' ? 'Trainer · ' : ''}${i.status === 'ACTIVE' ? 'Expires' : 'Expired'} ${shortDate(i.expires_at)}, ${shortTime(i.expires_at)}`}
+                  line={`${i.registration_type === 'TRAINER' ? 'Trainer · ' : ''}${i.status === 'ACTIVE' ? 'Expires' : 'Expired'} ${shortDate(i.expires_at)}, ${shortTime(i.expires_at)}`}
+                  status={{ label: STATUS[i.status] ?? i.status, tone: i.status === 'REDEEMED' ? 'good' : i.status === 'REVOKED' ? 'warn' : 'neutral' }}
                 />
               ))}
-            </ListCard>
-          )}
-        </QueryList>
-      )}
+            </RowGroup>
+            <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
+          </>
+        )}
+      </QueryList>
     </>
   )
 }

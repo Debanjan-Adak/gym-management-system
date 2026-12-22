@@ -1,9 +1,9 @@
-import { ListSkeleton } from '@/components/shared/Skeleton'
+import { Plus } from '@phosphor-icons/react'
+import { Row, RowGroup } from '@/components/kit'
 import { useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { Amount, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
-import { AddAction } from '@/components/shared/ListToolbar'
 import { OpensHere } from '@/components/shared/OpensHere'
+import { Sheet } from '@/components/shared/Sheet'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { Select } from '@/components/shared/Select'
 import { formatINR } from '@/lib/format'
@@ -15,7 +15,7 @@ import { sendBill } from './bill-share'
 import { actionError, type PaymentMethod } from './staff-api'
 import { buttonRow, Field } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
-import { btn as btnCls } from '@/components/shared/styles'
+import { btn as btnCls, tagCls } from '@/components/shared/styles'
 
 const field = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base transition-[border-color,background-color] duration-[var(--dur-fast)] ease-[var(--ease-in-out)] hover:bg-foreground/5 focus:border-foreground'
 const dateOf = (d: string) => shortDate(d)
@@ -87,7 +87,7 @@ export function BillForm({ bill, mode, onClose }: { bill: BillWithLines; mode: B
               voidIt.mutate({ id: bill.id, reason: reason.trim() }, { onSuccess: onClose })
             }}
           >
-            <p className="text-sm">Void this bill? A membership started by it is cancelled. The bill keeps its number, and you can reopen it later.</p>
+            <p className="text-sm">Void this bill? The plan it started is cancelled. You can reopen the bill later.</p>
             <Field label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
             <div className={buttonRow}>
               <button type="submit" disabled={voidIt.isPending} className={btnCls('dangerSolid', 'lg', 'lg:w-fit')}>{voidIt.isPending ? <><Spinner />Voiding…</> : 'Void bill'}</button>
@@ -97,7 +97,7 @@ export function BillForm({ bill, mode, onClose }: { bill: BillWithLines; mode: B
         )}
         {mode === 'reopen' && (
           <div className="flex flex-col gap-2">
-            <p className="text-sm">Reopen this bill? It goes back to due, and a membership the void cancelled comes back.</p>
+            <p className="text-sm">Reopen this bill? It goes back to due, and a plan the void cancelled comes back.</p>
             <div className={buttonRow}>
               <button type="button" disabled={reopen.isPending} onClick={() => reopen.mutate(bill.id, { onSuccess: onClose })} className={btnCls('primary', 'lg', 'lg:w-fit')}>{reopen.isPending ? <><Spinner />Reopening…</> : 'Reopen bill'}</button>
               <button type="button" onClick={onClose} className={btnCls('secondary', 'lg', 'lg:w-fit')}>Back</button>
@@ -129,38 +129,55 @@ export function BillForm({ bill, mode, onClose }: { bill: BillWithLines; mode: B
   )
 }
 
+const MODE_TITLE: Record<BillMode, string> = { pay: 'Record payment', void: 'Void bill', edit: 'Edit bill', reopen: 'Reopen bill' }
+
 function BillRow({ b, owner, printBase }: { b: BillWithLines; owner: boolean; printBase: string }) {
   const navigate = useNavigate()
-  const [mode, setMode] = useState<BillMode | null>(null)
+  const [mode, setMode] = useState<BillMode | 'view' | null>(null)
   const balance = Number(b.total) - Number(b.amount_paid)
   const kinds = [...new Set(b.invoice_lines.map((l) => KIND_LABEL[l.line_kind] ?? l.line_kind))].join(', ')
-  const meta = [
-    kinds,
-    b.status === 'DUE' ? `pay by ${dateOf(b.due_on)}` : dateOf(b.issued_on),
-    b.status === 'DUE' && Number(b.amount_paid) > 0 ? `${formatINR(balance)} left` : b.status === 'VOID' ? b.void_reason : null,
-  ].filter(Boolean).join(' · ')
+  const status = { label: STATUS[b.status] ?? b.status, tone: b.status === 'PAID' ? 'good' as const : b.status === 'DUE' ? 'warn' as const : 'neutral' as const }
+  const when = b.status === 'DUE' ? `Pay by ${dateOf(b.due_on)}` : dateOf(b.issued_on)
+  const canVoid = owner && b.status === 'DUE' && Number(b.amount_paid) === 0
+  const print = () => navigate(`${printBase}/${b.id}/print`)
   return (
-    <CompactRow
-      title={b.invoice_number}
-      tag={<RowTag tone={b.status === 'PAID' ? 'good' : b.status === 'DUE' ? 'warn' : 'neutral'}>{STATUS[b.status] ?? b.status}</RowTag>}
-      meta={meta}
-      value={
-        <span className="flex items-center gap-1">
-          <Amount value={formatINR(Number(b.total))} />
+    <>
+      <Row
+        title={b.invoice_number}
+        line={`${formatINR(Number(b.total))} \u00b7 ${b.status === 'DUE' ? dateOf(b.due_on) : dateOf(b.issued_on)}`}
+        status={status}
+        onClick={() => setMode('view')}
+        menu={
           <RowMenu label={`Actions for bill ${b.invoice_number}`}>
             {(close) => (
               <>
                 {b.status === 'DUE' && <MenuItem onClick={() => { close(); setMode('pay') }}>Record payment</MenuItem>}
                 <MenuItem onClick={() => { close(); void sendBill(b) }}>Send on WhatsApp</MenuItem>
-                <MenuItem onClick={() => { close(); navigate(`${printBase}/${b.id}/print`) }}>Print</MenuItem>
-                {owner && b.status === 'DUE' && Number(b.amount_paid) === 0 && <MenuItem danger onClick={() => { close(); setMode('void') }}>Void</MenuItem>}
+                <MenuItem onClick={() => { close(); print() }}>Print</MenuItem>
+                {canVoid && <MenuItem danger onClick={() => { close(); setMode('void') }}>Void</MenuItem>}
               </>
             )}
           </RowMenu>
-        </span>
-      }
-      below={mode && <BillForm key={`${b.status}-${b.amount_paid}-${mode}`} bill={b} mode={mode} onClose={() => setMode(null)} />}
-    />
+        }
+      />
+      <Sheet open={mode === 'view'} onClose={() => setMode(null)} title={`Bill ${b.invoice_number}`}>
+        <div className="flex flex-col gap-4 text-base">
+          <p className="flex flex-wrap items-center gap-2"><span className={tagCls(status.tone)}>{status.label}</span><span className="font-semibold">{formatINR(Number(b.total))}</span></p>
+          <p className="text-muted-foreground">{[kinds, when, b.status === 'DUE' && Number(b.amount_paid) > 0 ? `${formatINR(balance)} left` : b.status === 'VOID' ? b.void_reason : null].filter(Boolean).join(' · ')}</p>
+          {b.status === 'DUE' && <button type="button" onClick={() => setMode('pay')} className={btnCls('primary', 'lg')}>Record payment</button>}
+          <div className={buttonRow}>
+            <button type="button" onClick={() => void sendBill(b)} className={btnCls('secondary', 'lg')}>WhatsApp</button>
+            <button type="button" onClick={print} className={btnCls('secondary', 'lg')}>Print</button>
+          </div>
+          {canVoid && <button type="button" onClick={() => setMode('void')} className={btnCls('danger', 'lg')}>Void bill</button>}
+        </div>
+      </Sheet>
+      {mode && mode !== 'view' && (
+        <Sheet open onClose={() => setMode(null)} title={MODE_TITLE[mode]}>
+          <BillForm key={`${b.status}-${b.amount_paid}-${mode}`} bill={b} mode={mode} onClose={() => setMode(null)} />
+        </Sheet>
+      )}
+    </>
   )
 }
 
@@ -172,22 +189,21 @@ export function InvoicesPanel({ memberId, owner = false, printBase }: { memberId
   const owed = (bills.data ?? []).filter((b) => b.status === 'DUE').reduce((s, b) => s + Number(b.total) - Number(b.amount_paid), 0)
 
   return (
-    <div className="mt-4 flex flex-col gap-3">
+    <div className="flex flex-col gap-3">
       {bills.isPending ? (
-        <ListSkeleton rows={2} />
+        <RowGroup title="Bills" loading skeletonRows={2} />
       ) : bills.isError ? (
-        <p role="alert" className="text-sm">Couldn&apos;t load bills. <button onClick={() => bills.refetch()} className="underline">Try again</button></p>
+        <p role="alert" className="flex flex-wrap items-center gap-3 text-base">Couldn&apos;t load bills. <button type="button" onClick={() => bills.refetch()} className={btnCls('secondary', 'md')}>Try again</button></p>
       ) : (
-        <ListCard
-          title="Bills"
-          subtitle={owed > 0 ? `${formatINR(owed)} left to pay` : undefined}
-          actions={<AddAction label="New bill" text="New bill" onClick={() => navigate(newBillPath(pathname, memberId))} />}
-          empty={bills.data.length === 0 ? 'No bills yet' : undefined}
+        <RowGroup
+          title={owed > 0 ? `Bills · ${formatINR(owed)} due` : 'Bills'}
+          action={{ label: 'New bill', Icon: Plus, onClick: () => navigate(newBillPath(pathname, memberId)) }}
+          empty="No bills yet"
         >
           {bills.data.map((b) => (
             <BillRow key={b.id} b={b} owner={owner} printBase={printBase} />
           ))}
-        </ListCard>
+        </RowGroup>
       )}
     </div>
   )

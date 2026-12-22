@@ -1,20 +1,17 @@
-import { ListSkeleton } from '@/components/shared/Skeleton'
+import { Plus } from '@phosphor-icons/react'
+import { Row, RowGroup } from '@/components/kit'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { supabase } from '@/lib/supabase/client'
-import { Amount, Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
-import { PlanKindIcon } from '@/components/shared/PlanKindIcon'
-import { AddAction } from '@/components/shared/ListToolbar'
-import { OpensHere } from '@/components/shared/OpensHere'
+import { Sheet } from '@/components/shared/Sheet'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
 import {
   actionError, useCancelSubscription, useFreeze, useMemberSubscriptions, useOpenFreezes, useUnfreeze,
 } from './staff-api'
-import { Select } from '@/components/shared/Select'
 import { addDays, todayIst } from '@/features/owner/ist'
-import { buttonRow, Field } from '@/components/shared/Field'
+import { buttonRow, Field, SelectField } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
 import { useLocation, useNavigate } from 'react-router'
 import { newBillPath } from './NewBillFlow'
@@ -23,8 +20,6 @@ import { btn as btnCls } from '@/components/shared/styles'
 const STATUS: Record<string, string> = {
   ACTIVE: 'Active', FROZEN: 'Frozen', SCHEDULED: 'Starts soon', PENDING_PAYMENT: 'Awaiting payment', EXPIRED: 'Expired', CANCELLED: 'Cancelled',
 }
-const field = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base transition-[border-color,background-color] duration-[var(--dur-fast)] ease-[var(--ease-in-out)] hover:bg-foreground/5 focus:border-foreground'
-
 const dateOf = (d: string) => shortDate(d)
 
 type Sub = NonNullable<ReturnType<typeof useMemberSubscriptions>['data']>[number]
@@ -42,12 +37,16 @@ function YogaClasses({ sub }: { sub: Sub }) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['staff', 'subscriptions'] }),
   })
   return (
-    <div className="flex items-center gap-3">
-      <span className="min-w-0 flex-1 text-sm">Free yoga classes left: <span className="font-semibold tabular-nums">{sub.yoga_classes_left}</span></span>
-      <button type="button" aria-label="Remove a yoga class" disabled={adjust.isPending || sub.yoga_classes_left <= 0} onClick={() => adjust.mutate(-1)} className={btnCls('secondary', 'icon')}>−</button>
-      <button type="button" aria-label="Add a yoga class" disabled={adjust.isPending} onClick={() => adjust.mutate(1)} className={btnCls('secondary', 'icon')}>+</button>
-      {adjust.isError && <span role="alert" className="text-sm text-[var(--danger)]">Couldn’t change</span>}
-    </div>
+    <Row
+      title="Free yoga classes"
+      line={adjust.isError ? 'Couldn’t change' : `${sub.yoga_classes_left} left`}
+      menu={
+        <div className="flex shrink-0 gap-2">
+          <button type="button" aria-label="Remove a yoga class" disabled={adjust.isPending || sub.yoga_classes_left <= 0} onClick={() => adjust.mutate(-1)} className={btnCls('secondary', 'icon')}>−</button>
+          <button type="button" aria-label="Add a yoga class" disabled={adjust.isPending} onClick={() => adjust.mutate(1)} className={btnCls('secondary', 'icon')}>+</button>
+        </div>
+      }
+    />
   )
 }
 
@@ -55,87 +54,93 @@ function SubRow({ sub, resumesOn }: { sub: Sub; resumesOn?: string }) {
   const freeze = useFreeze()
   const unfreeze = useUnfreeze()
   const cancel = useCancelSubscription()
-  const [mode, setMode] = useState<'freeze' | 'cancel' | null>(null)
+  const [mode, setMode] = useState<'view' | 'freeze' | 'cancel' | null>(null)
   const [days, setDays] = useState('7')
   const [reason, setReason] = useState('')
   const err = freeze.error ?? unfreeze.error ?? cancel.error
   const live = sub.status !== 'EXPIRED' && sub.status !== 'CANCELLED'
-  const meta = [KIND[sub.plan_kind] ?? sub.plan_kind, `${dateOf(sub.start_date)} to ${dateOf(sub.end_date)}`, sub.status === 'FROZEN' && resumesOn ? `resumes ${dateOf(resumesOn)}` : null, sub.notes].filter(Boolean).join(' · ')
+  const dates = `${dateOf(sub.start_date)} to ${dateOf(sub.end_date)}`
+  const status = { label: STATUS[sub.status] ?? sub.status, tone: sub.status === 'ACTIVE' ? 'good' as const : sub.status === 'EXPIRED' || sub.status === 'CANCELLED' ? 'neutral' as const : 'warn' as const }
+  const close = () => setMode(null)
+  const error = err && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(err, "That didn't work. Try again.")}</p>
 
   return (
-    <CompactRow
-      avatar={<Avatar><PlanKindIcon kind={sub.plan_kind} size={18} /></Avatar>}
-      title={sub.plan_name_snapshot}
-      tag={<RowTag tone={sub.status === 'ACTIVE' ? 'good' : sub.status === 'EXPIRED' || sub.status === 'CANCELLED' ? 'neutral' : 'warn'}>{STATUS[sub.status] ?? sub.status}</RowTag>}
-      meta={meta}
-      value={
-        <span className="flex items-center gap-1">
-          <Amount value={formatINR(Number(sub.final_amount ?? 0))} />
-          {live && (
-            <RowMenu label={`Actions for ${sub.plan_name_snapshot}`}>
-              {(close) => (
-                <>
-                  {sub.status === 'ACTIVE' && <MenuItem onClick={() => { close(); setMode('freeze') }}>Freeze</MenuItem>}
-                  {sub.status === 'FROZEN' && <MenuItem disabled={unfreeze.isPending} onClick={() => { close(); unfreeze.mutate(sub.id) }}>Resume now</MenuItem>}
-                  <MenuItem danger onClick={() => { close(); setMode('cancel') }}>Cancel membership</MenuItem>
-                </>
-              )}
-            </RowMenu>
-          )}
-        </span>
-      }
-      below={
-        (mode || err || (sub.status === 'ACTIVE' && sub.plan_kind === 'GYM')) && (
-          <>
-            {sub.status === 'ACTIVE' && sub.plan_kind === 'GYM' && <YogaClasses sub={sub} />}
-            {mode === 'freeze' && (
-              <OpensHere title="Freeze membership" onClose={() => setMode(null)}>
-                <form
-                  className="flex flex-col gap-4"
-                  onSubmit={(e) => {
-                    e.preventDefault()
-                    freeze.mutate({ id: sub.id, resumeOn: addDays(todayIst(), Number(days)), reason: reason.trim() }, { onSuccess: () => setMode(null) })
-                  }}
-                >
-                  <label className="flex flex-col gap-2 text-sm">
-                    Freeze length
-                    <Select value={days} onChange={(e) => setDays(e.target.value)} className={field}>
-                      {[3, 7, 10, 14, 21, 30].map((d) => (
-                        <option key={d} value={d}>{d} days (resumes {dateOf(addDays(todayIst(), d))})</option>
-                      ))}
-                    </Select>
-                  </label>
-                  <Field label="Reason (optional)" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
-                  <div className={buttonRow}>
-                    <button type="submit" disabled={freeze.isPending} className={btnCls('primary', 'lg', 'lg:w-fit')}>{freeze.isPending ? <><Spinner />Freezing…</> : 'Freeze'}</button>
-                    <button type="button" onClick={() => setMode(null)} className={btnCls('secondary', 'lg', 'lg:w-fit')}>Back</button>
-                  </div>
-                </form>
-              </OpensHere>
+    <>
+      <Row
+        title={sub.plan_name_snapshot}
+        line={sub.status === 'FROZEN' && resumesOn ? `Resumes ${dateOf(resumesOn)}` : dates}
+        status={status}
+        onClick={() => setMode('view')}
+        menu={live ? (
+          <RowMenu label={`Actions for ${sub.plan_name_snapshot}`}>
+            {(shut) => (
+              <>
+                {sub.status === 'ACTIVE' && <MenuItem onClick={() => { shut(); setMode('freeze') }}>Freeze</MenuItem>}
+                {sub.status === 'FROZEN' && <MenuItem disabled={unfreeze.isPending} onClick={() => { shut(); unfreeze.mutate(sub.id) }}>Resume now</MenuItem>}
+                <MenuItem danger onClick={() => { shut(); setMode('cancel') }}>Cancel membership</MenuItem>
+              </>
             )}
-            {mode === 'cancel' && (
-              <OpensHere title="Cancel membership" onClose={() => setMode(null)}>
-                <form
-                  className="flex flex-col gap-4"
-                  onSubmit={(e) => {
-                    e.preventDefault()
-                    cancel.mutate({ id: sub.id, reason: reason.trim() }, { onSuccess: () => setMode(null) })
-                  }}
-                >
-                  <p className="text-sm">Cancel this membership? This cannot be undone.</p>
-                  <Field label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
-                  <div className={buttonRow}>
-                    <button type="submit" disabled={cancel.isPending} className={btnCls('dangerSolid', 'lg', 'lg:w-fit')}>{cancel.isPending ? <><Spinner />Cancelling…</> : 'Cancel membership'}</button>
-                    <button type="button" onClick={() => setMode(null)} className={btnCls('secondary', 'lg', 'lg:w-fit')}>Keep it</button>
-                  </div>
-                </form>
-              </OpensHere>
-            )}
-            {err && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(err, "That didn't work. Try again.")}</p>}
-          </>
-        )
-      }
-    />
+          </RowMenu>
+        ) : undefined}
+      />
+      {sub.status === 'ACTIVE' && sub.plan_kind === 'GYM' && <YogaClasses sub={sub} />}
+      {err && !mode && <li>{error}</li>}
+      <Sheet open={mode === 'view'} onClose={close} title={sub.plan_name_snapshot}>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 text-base">
+          {[
+            ['Status', status.label],
+            ['Type', KIND[sub.plan_kind] ?? sub.plan_kind],
+            ['Dates', dates],
+            ['Price', formatINR(Number(sub.final_amount ?? 0))],
+            ...(sub.status === 'FROZEN' && resumesOn ? [['Resumes', dateOf(resumesOn)]] : []),
+            ...(sub.notes ? [['Note', sub.notes]] : []),
+          ].map(([k, v]) => (
+            <div key={k} className="contents">
+              <dt className="text-muted-foreground">{k}</dt>
+              <dd className="min-w-0 text-right font-semibold [overflow-wrap:anywhere]">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </Sheet>
+      <Sheet open={mode === 'freeze'} onClose={close} title="Freeze membership">
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(e) => {
+            e.preventDefault()
+            freeze.mutate({ id: sub.id, resumeOn: addDays(todayIst(), Number(days)), reason: reason.trim() }, { onSuccess: close })
+          }}
+        >
+          <SelectField label="Freeze length" value={days} onChange={(e) => setDays(e.target.value)}>
+            {[3, 7, 10, 14, 21, 30].map((d) => (
+              <option key={d} value={d}>{d} days (resumes {dateOf(addDays(todayIst(), d))})</option>
+            ))}
+          </SelectField>
+          <Field label="Reason (optional)" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
+          {error}
+          <div className={buttonRow}>
+            <button type="submit" disabled={freeze.isPending} className={btnCls('primary', 'lg', 'lg:w-fit')}>{freeze.isPending ? <><Spinner />Freezing…</> : 'Freeze'}</button>
+            <button type="button" onClick={close} className={btnCls('secondary', 'lg', 'lg:w-fit')}>Back</button>
+          </div>
+        </form>
+      </Sheet>
+      <Sheet open={mode === 'cancel'} onClose={close} title="Cancel membership">
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(e) => {
+            e.preventDefault()
+            cancel.mutate({ id: sub.id, reason: reason.trim() }, { onSuccess: close })
+          }}
+        >
+          <p className="text-base">Cancel this membership? This cannot be undone.</p>
+          <Field label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
+          {error}
+          <div className={buttonRow}>
+            <button type="submit" disabled={cancel.isPending} className={btnCls('dangerSolid', 'lg', 'lg:w-fit')}>{cancel.isPending ? <><Spinner />Cancelling…</> : 'Cancel membership'}</button>
+            <button type="button" onClick={close} className={btnCls('secondary', 'lg', 'lg:w-fit')}>Keep it</button>
+          </div>
+        </form>
+      </Sheet>
+    </>
   )
 }
 
@@ -149,21 +154,21 @@ export function MembershipPanel({ memberId }: { memberId: string; owner?: boolea
   const navigate = useNavigate()
 
   return (
-    <div className="mb-4 flex flex-col gap-3">
+    <div className="flex flex-col gap-3">
       {subs.isPending ? (
-        <ListSkeleton rows={2} />
+        <RowGroup title="Memberships" loading skeletonRows={2} />
       ) : subs.isError ? (
-        <p role="alert" className="text-sm">Couldn&apos;t load memberships. <button onClick={() => subs.refetch()} className="underline">Try again</button></p>
+        <p role="alert" className="flex flex-wrap items-center gap-3 text-base">Couldn&apos;t load memberships. <button type="button" onClick={() => subs.refetch()} className={btnCls('secondary', 'md')}>Try again</button></p>
       ) : (
-        <ListCard
+        <RowGroup
           title="Memberships"
-          actions={<AddAction label="Sell or renew a membership" text="Sell or renew" onClick={() => navigate(newBillPath(pathname, memberId))} />}
-          empty={subs.data.length === 0 ? 'No memberships yet' : undefined}
+          action={{ label: 'Sell or renew a membership', Icon: Plus, onClick: () => navigate(newBillPath(pathname, memberId)) }}
+          empty="No memberships yet"
         >
           {subs.data.map((s) => (
             <SubRow key={s.id} sub={s} resumesOn={freezes.data?.get(s.id)?.scheduled_resume_on} />
           ))}
-        </ListCard>
+        </RowGroup>
       )}
     </div>
   )

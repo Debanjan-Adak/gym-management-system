@@ -1,17 +1,19 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { TableSkeleton } from '@/components/shared/Skeleton'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
-import { CaretDown, CaretUp, CaretUpDown, CurrencyInr, DownloadSimple, PaperPlaneTilt, Printer, WhatsappLogo } from '@phosphor-icons/react'
+import { CaretDown, CaretUp, CaretUpDown, CurrencyInr, DownloadSimple, PaperPlaneTilt, Plus, Printer, SlidersHorizontal, WhatsappLogo } from '@phosphor-icons/react'
 import {
   createColumnHelper, flexRender, getCoreRowModel, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, useReactTable,
   type SortingState,
 } from '@tanstack/react-table'
-import { Amount, Avatar, CompactRow, ListCard } from '@/components/shared/ListCard'
-import { DataPagination, DataToolbar } from '@/components/shared/DataTable'
-import { BillStateTag, TABLE_FRAME } from '@/components/shared/StatusTag'
+import { Block, PageHead, Row, RowGroup, type Tone } from '@/components/kit'
+import { SelectField } from '@/components/shared/Field'
+import { Amount, Avatar } from '@/components/shared/ListCard'
+import { DataPagination } from '@/components/shared/DataTable'
+import { SearchField } from '@/components/shared/SearchField'
+import { BillStateTag } from '@/components/shared/StatusTag'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
-import { AddAction } from '@/components/shared/ListToolbar'
 import { QueryList } from '@/components/shared/QueryState'
 import { Sheet } from '@/components/shared/Sheet'
 import { formatINR } from '@/lib/format'
@@ -24,7 +26,9 @@ import { useAllInvoices, type BillWithLines } from './billing-api'
 import { BillForm, type BillMode } from './InvoicesPanel'
 import { newBillPath } from './NewBillFlow'
 import { classLabel, useMemberDirectory, type DirectoryRow } from './members-api'
-import { btn } from '@/components/shared/styles'
+import { btn, countBadge } from '@/components/shared/styles'
+import { useWide } from '../owner/MemberPanel'
+import { CELL, HEAD_ROW, TABLE_CARD } from '../owner/table-parts'
 
 type Status = 'all' | 'DUE' | 'PAID' | 'VOID'
 const STATUS_LABEL: Record<string, string> = { DUE: 'Due', PAID: 'Paid', VOID: 'Void' }
@@ -44,7 +48,8 @@ const dateWords = (iso: string | null | undefined) => {
 
 /** The state as one plain phrase, the way the members table writes it. */
 const stateText = (b: BillWithLines) => (b.status === 'DUE' && Number(b.amount_paid) > 0 ? `${formatINR(left(b))} left` : (STATUS_LABEL[b.status] ?? b.status))
-const dotOf = (b: BillWithLines) => (b.status === 'PAID' ? 'bg-[var(--success)]' : b.status === 'DUE' ? 'bg-[var(--warning,#f5b400)]' : 'bg-muted-foreground')
+
+const pillText = (b: BillWithLines) => (b.status === 'DUE' && Number(b.amount_paid) > 0 ? 'Part paid' : (STATUS_LABEL[b.status] ?? b.status))
 
 const col = createColumnHelper<Row>()
 
@@ -130,7 +135,7 @@ function BillWindow({ b, owner, base, onClose }: { b: Row; owner: boolean; base:
           </div>
           <div className="shrink-0 text-right">
             <p className="text-2xl font-black tabular-nums">{formatINR(due ? left(b) : Number(b.total))}</p>
-            <div className="mt-1 flex justify-end"><BillStateTag status={b.status} label={due && Number(b.amount_paid) > 0 ? 'Part paid' : (STATUS_LABEL[b.status] ?? b.status)} /></div>
+            <div className="mt-1 flex justify-end"><BillStateTag status={b.status} label={pillText(b)} /></div>
           </div>
         </div>
         <BillPreview bill={b} />
@@ -155,6 +160,8 @@ export default function BillsPage() {
   const [q, setQ] = useState('')
   const [sorting, setSorting] = useState<SortingState>([{ id: 'issued_on', desc: true }])
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 })
+  const [filtering, setFiltering] = useState(false)
+  const wide = useWide()
 
   const setView = (next: Record<string, string | null>) => {
     const p = new URLSearchParams(params)
@@ -224,10 +231,7 @@ export default function BillsPage() {
       case 'name':
         return (
           <span className="flex min-w-0 items-center gap-3">
-            <span className="relative">
-              <Avatar name={b.name} />
-              <span aria-hidden="true" className={`absolute bottom-0 right-0 size-3 rounded-full border-2 border-background ${dotOf(b)}`} />
-            </span>
+            <Avatar name={b.name} />
             <span className="min-w-0">
               <span className="block truncate font-bold">{b.name}</span>
               <span className="block truncate text-sm text-muted-foreground">{b.email || b.phone}</span>
@@ -242,46 +246,70 @@ export default function BillsPage() {
       default: return <BillActions b={b} onOpen={() => openBill(b.id)} />
     }
   }
-  const hide = (id: string) => (id === 'phone' ? 'max-xl:hidden' : '')
+  const hide = (id: string) => (id === 'phone' || id === 'planEnd' ? 'max-xl:hidden' : '')
+
+  const count = (st: Status) => (bills.data ? String(st === 'all' ? rows.length : rows.filter((b) => b.status === st).length) : '–')
+  const money = bills.data ? formatINR(outstanding) : '–'
+  const tiles: { tone: Tone; label: string; figure: string; status: Status }[] = [
+    { tone: 'orange', label: 'To collect', figure: money, status: 'DUE' },
+    { tone: 'lilac', label: 'Due', figure: count('DUE'), status: 'DUE' },
+    { tone: 'pink', label: 'Paid', figure: count('PAID'), status: 'PAID' },
+    { tone: 'yellow', label: 'Void', figure: count('VOID'), status: 'VOID' },
+  ]
+  const pickStatus = (v: Status) => { setStatus(v); setPagination((p) => ({ ...p, pageIndex: 0 })) }
+  const title = status === 'all' ? 'All bills' : `${STATUS_LABEL[status]} bills`
+  const emptyText = q ? 'No bill matches that search' : rows.length === 0 ? 'No bills yet' : 'No bills here'
+  const newBill = () => navigate(newBillPath(pathname))
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-4xl font-black">Bills</h1>
-        <div className="flex items-end gap-4">
-          <div className="text-right max-md:hidden">
-            <p className="whitespace-nowrap text-xs text-muted-foreground">Left to collect</p>
-            <p className="text-lg font-semibold tabular-nums">{formatINR(outstanding)}</p>
-          </div>
-          <AddAction label="New bill" text="New bill" onClick={() => navigate(newBillPath(pathname))} />
-        </div>
+      <PageHead title="Bills" actions={wide ? [] : [{ label: 'New bill', Icon: Plus, onClick: newBill }]} />
+
+      <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
+        {tiles.map((t) => (
+          <Block key={t.label} tone={t.tone} label={t.label} figure={t.figure} fit={money.length > 3 ? money : '000'} loading={bills.isPending} onOpen={() => pickStatus(t.status)} />
+        ))}
       </div>
 
-      <DataToolbar
-        search={q}
-        onSearch={setQ}
-        placeholder="Search name, email, plan end…"
-        status={{ value: status, onChange: (v) => { setStatus(v as Status); setPagination((p) => ({ ...p, pageIndex: 0 })) }, options: [
-          { value: 'all', label: 'All', count: rows.length },
-          { value: 'DUE', label: 'Due', count: rows.filter((b) => b.status === 'DUE').length },
-          { value: 'PAID', label: 'Paid', count: rows.filter((b) => b.status === 'PAID').length },
-          { value: 'VOID', label: 'Void', count: rows.filter((b) => b.status === 'VOID').length },
-        ] }}
-        columns={[['phone', 'Phone'], ['planEnd', 'Plan ends'], ['issued_on', 'Bill'], ['status', 'State'], ['total', 'Total']].map(([id, label]) => ({ id, label, visible: table.getColumn(id)?.getIsVisible() ?? true, onToggle: (v: boolean) => table.getColumn(id)?.toggleVisibility(v) }))}
-        action={<p className="text-xs text-muted-foreground"><span className="font-semibold tabular-nums text-foreground">{shown}</span> {shown === 1 ? 'bill' : 'bills'}<span className="md:hidden"> · <span className="font-semibold tabular-nums text-foreground">{formatINR(outstanding)}</span> left to collect</span></p>}
-      />
+      {/* One line: what is listed, search, filter, add. */}
+      <div className="mb-4 flex items-center gap-2">
+        <h2 className="mr-auto min-w-0 truncate text-lg font-extrabold max-lg:hidden">{title} <span className="ml-2 tabular-nums text-muted-foreground">{bills.data ? shown : ''}</span></h2>
+        <SearchField value={q} onChange={setQ} label="Search name, email, phone, plan or bill number" placeholder="Search bills" className="min-w-0 max-lg:flex-1 lg:w-80" />
+        <button type="button" aria-haspopup="dialog" onClick={() => setFiltering(true)} className={btn('secondary', 'lg', 'max-sm:size-12 max-sm:px-0')}>
+          <SlidersHorizontal size={20} weight="bold" aria-hidden="true" /><span className="max-sm:sr-only">Filter</span>{status !== 'all' && <span className={countBadge}>1</span>}
+        </button>
+        {wide && <button type="button" aria-label="New bill" onClick={newBill} className={btn('primary', 'lg')}><Plus weight="bold" aria-hidden="true" />New bill</button>}
+      </div>
 
-      <QueryList skeleton={<TableSkeleton toolbar={false} phoneList cols={6} />} query={bills} emptyTitle="No bills yet">
+      <Sheet open={filtering} onClose={() => setFiltering(false)} title="Filter bills">
+        <div className="flex flex-col gap-4">
+          <SelectField label="Status" value={status} onChange={(e) => pickStatus(e.target.value as Status)}>
+            {([['all', 'All'], ['DUE', 'Due'], ['PAID', 'Paid'], ['VOID', 'Void']] as [Status, string][]).map(([value, label]) => <option key={value} value={value}>{label} ({count(value)})</option>)}
+          </SelectField>
+          {wide && (
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-2 text-base font-bold">Table columns</legend>
+              <div className="flex flex-wrap gap-2">
+                {[['phone', 'Phone'], ['planEnd', 'Plan ends'], ['issued_on', 'Bill'], ['status', 'State'], ['total', 'Total']].map(([id, label]) => {
+                  const on = table.getColumn(id)?.getIsVisible() ?? true
+                  return <button key={id} type="button" aria-pressed={on} onClick={() => table.getColumn(id)?.toggleVisibility(!on)} className={btn(on ? 'primary' : 'secondary', 'sm')}>{label}</button>
+                })}
+              </div>
+            </fieldset>
+          )}
+        </div>
+      </Sheet>
+
+      <QueryList skeleton={wide ? <TableSkeleton toolbar={false} cols={6} /> : <RowGroup title={title} loading skeletonRows={5} />} query={bills} emptyTitle="No bills yet">
         {() => (
           <>
-            {/* Desktop and tablet: the shared table, the same frame as every other table. */}
-            <div className="hidden md:block">
-              <div className={TABLE_FRAME}>
+            {wide ? (
+              <div className={TABLE_CARD}>
                 <Table>
                   <caption className="sr-only">Bills</caption>
                   <TableHeader>
                     {table.getHeaderGroups().map((g) => (
-                      <TableRow key={g.id} className="hover:bg-transparent">
+                      <TableRow key={g.id} className={`${HEAD_ROW} hover:bg-transparent`}>
                         {g.headers.map((h) => (
                           <TableHead key={h.id} className={`h-11 whitespace-nowrap ${hide(h.column.id)}`}>
                             {h.isPlaceholder ? null : flexRender(h.column.columnDef.header, h.getContext())}
@@ -292,39 +320,37 @@ export default function BillsPage() {
                   </TableHeader>
                   <TableBody>
                     {table.getRowModel().rows.map((r) => (
-                      <TableRow key={r.id} onClick={() => openBill(r.original.id)} data-state={r.original.id === openId ? 'selected' : undefined} className="cursor-pointer">
+                      <TableRow key={r.id} onClick={() => openBill(r.original.id)} data-state={r.original.id === openId ? 'selected' : undefined} className="group/row cursor-pointer">
                         {r.getVisibleCells().map((c, i) => (
-                          <TableCell key={c.id} className={`${c.column.id === 'total' ? 'w-28' : ''} ${c.column.id === 'actions' ? 'w-16' : ''} ${hide(c.column.id)}`}>
+                          <TableCell key={c.id} className={`${CELL} ${c.column.id === 'total' ? 'w-28' : ''} ${c.column.id === 'actions' ? 'w-16' : ''} ${hide(c.column.id)}`}>
                             {i === 0 ? (
-                              <button type="button" aria-label={`Open bill ${r.original.invoice_number} for ${r.original.name}`} className="block w-full min-w-0 text-left">{cell(r.original, c.column.id)}</button>
+                              <button type="button" aria-label={`Open bill ${r.original.invoice_number} for ${r.original.name}`} className="block min-h-11 w-full min-w-0 text-left">{cell(r.original, c.column.id)}</button>
                             ) : cell(r.original, c.column.id)}
                           </TableCell>
                         ))}
                       </TableRow>
                     ))}
                     {shown === 0 && (
-                      <TableRow><TableCell colSpan={columns.length} className="h-24 text-center text-muted-foreground">{q ? 'No bill matches that search' : 'No bills here'}</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={columns.length} className="h-24 text-center text-base text-muted-foreground">{emptyText}</TableCell></TableRow>
                     )}
                   </TableBody>
                 </Table>
               </div>
-            </div>
-
-            {/* Phones: one row per bill with the three send icons under it. */}
-            <div className="md:hidden">
-              <ListCard empty={shown ? undefined : q ? 'No bill matches that search' : 'No bills here'} pageSize={0}>
+            ) : (
+              // Phones: one row per bill; tapping it opens the bill, with send, print and payment there.
+              <RowGroup title={title} count={shown} empty={emptyText}>
                 {pageRows.map((b) => (
-                  <CompactRow
+                  <Row
                     key={b.id}
                     avatar={<Avatar name={b.name} />}
-                    title={<button type="button" onClick={() => openBill(b.id)} className="text-left">{b.name}</button>}
-                    meta={`${b.invoice_number} · ${shortDate(b.issued_on)} · ${stateText(b)}`}
-                    value={<Amount value={formatINR(Number(b.total))} />}
-                    action={<BillActions b={b} onOpen={() => openBill(b.id)} />}
+                    title={b.name}
+                    line={`${formatINR(Number(b.total))} · ${shortDate(b.issued_on)}`}
+                    status={{ label: pillText(b), tone: b.status === 'PAID' ? 'good' : b.status === 'DUE' ? 'warn' : 'neutral' }}
+                    onClick={() => openBill(b.id)}
                   />
                 ))}
-              </ListCard>
-            </div>
+              </RowGroup>
+            )}
 
             <DataPagination
               page={pagination.pageIndex}

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
-import { Dropdown } from '@/components/shared/Dropdown'
+import { SelectField } from '@/components/shared/Field'
 import { FilterTabs } from '@/components/shared/FilterTabs'
-import { Avatar, CompactRow, ListCard, RowTag, rowActionPrimary } from '@/components/shared/ListCard'
+import { PageHead, Row, RowGroup } from '@/components/kit'
+import { Avatar, Pager, RowTag, usePaged } from '@/components/shared/ListCard'
+import { btn } from '@/components/shared/styles'
 import { SearchField } from '@/components/shared/SearchField'
-import { ListSkeleton } from '@/components/shared/Skeleton'
 import { PreviewLayout } from '@/components/shared/PreviewLayout'
 import { shortDate } from '@/lib/short'
 import { sendBill } from './bill-share'
@@ -49,6 +50,7 @@ export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onCl
   const [tab, setTab] = useState<TabId>('all')
   const text = q.trim().toLowerCase()
   const shown = (directory.data ?? []).filter((m) => inTab(m, tab) && (!text || `${m.full_name ?? ''} ${m.phone ?? ''} ${m.email ?? ''}`.toLowerCase().includes(text)))
+  const paged = usePaged(shown)
   useEffect(() => {
     if (!memberId || picked) return
     const m = directory.data?.find((x) => x.user_id === memberId)
@@ -60,33 +62,33 @@ export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onCl
     <div>
       {!picked ? (
         <>
-          <SearchField value={q} onChange={setQ} label="Search member" placeholder="Search member by name or phone" className="mb-3" />
-          <div className="mb-3">
-            <Dropdown label="Status" value={tab} onChange={setTab} options={TABS.map((t) => ({ value: t.id, label: `${t.label} (${(directory.data ?? []).filter((m) => inTab(m, t.id)).length})` }))} />
+          <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-end">
+            <SearchField value={q} onChange={setQ} label="Search member" placeholder="Search member by name or phone" className="min-w-0 lg:w-80" />
+            <SelectField label="Status" value={tab} onChange={(e) => setTab(e.target.value as TabId)}>
+              {TABS.map((t) => <option key={t.id} value={t.id}>{t.label} ({(directory.data ?? []).filter((m) => inTab(m, t.id)).length})</option>)}
+            </SelectField>
           </div>
-          {directory.isPending ? (
-            <ListSkeleton rows={5} label="Loading members" />
-          ) : (
-            <ListCard empty={shown.length === 0 ? 'No member matches that' : undefined}>
-              {shown.map((m) => {
-                const left = daysLeft(m)
-                return (
-                  <CompactRow
-                    key={m.user_id}
-                    avatar={<Avatar name={m.full_name} />}
-                    title={m.full_name ?? m.email ?? 'Member'}
-                    tag={<RowTag tone={m.member_class === 'ACTIVE' ? (left !== null && left <= 15 ? 'warn' : 'good') : m.member_class === 'INACTIVE' ? 'neutral' : 'bad'}>{m.member_class === 'ACTIVE' && left !== null && left <= 15 ? (left <= 0 ? 'Ends today' : `Ends in ${left}d`) : classLabel(m)}</RowTag>}
-                    meta={[m.phone, m.sub_plan ? `${m.sub_plan} · ends ${shortDate(m.sub_end)}` : 'No plan yet'].filter(Boolean).join(' · ')}
-                    action={<button type="button" onClick={() => pick(toHit(m))} aria-label={`Bill ${m.full_name ?? 'member'}`} className={rowActionPrimary}>Bill</button>}
-                  />
-                )
-              })}
-            </ListCard>
-          )}
+          <RowGroup title="Pick a member" count={shown.length} loading={directory.isPending} skeletonRows={5} empty="No member matches that" className="[&>ul]:lg:grid [&>ul]:lg:grid-cols-2 [&>ul]:xl:grid-cols-3">
+            {paged.rows.map((m) => {
+              const left = daysLeft(m)
+              const ending = m.member_class === 'ACTIVE' && left !== null && left <= 15
+              return (
+                <Row
+                  key={m.user_id}
+                  avatar={<Avatar name={m.full_name} />}
+                  title={m.full_name ?? m.email ?? 'Member'}
+                  line={m.sub_plan ? `${m.sub_plan} · ${shortDate(m.sub_end)}` : 'No plan yet'}
+                  status={{ label: ending ? (left <= 0 ? 'Ends today' : `Ends in ${left}d`) : classLabel(m), tone: m.member_class === 'ACTIVE' ? (ending ? 'warn' : 'good') : m.member_class === 'INACTIVE' ? 'neutral' : 'bad' }}
+                  onClick={() => pick(toHit(m))}
+                />
+              )
+            })}
+          </RowGroup>
+          <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
         </>
       ) : (
         <PreviewLayout label="Preview of the bill" preview={<BillPreview draft={draft} memberName={picked.full_name} memberPhone={picked.phone} renewing={renewing} />}>
-          <div className="flex items-center gap-3 rounded-[var(--radius-lg)] border bg-card p-4">
+          <div className="kit-tone-ink kit-card flex flex-wrap items-center gap-3 rounded-[var(--radius-lg)] p-4">
             <Avatar name={picked.full_name} />
             <div className="min-w-0 flex-1">
               <p className="truncate font-semibold">{picked.full_name}</p>
@@ -95,7 +97,7 @@ export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onCl
               </p>
             </div>
             {picked.sub_plan && <RowTag tone={STATUS_TONE[picked.sub_status] ?? 'neutral'}>{STATUS_LABEL[picked.sub_status] ?? picked.sub_status}</RowTag>}
-            {!memberId && <button type="button" onClick={() => setPicked(null)} className="shrink-0 text-sm font-medium underline-offset-4 hover:underline">Change</button>}
+            {!memberId && <button type="button" onClick={() => setPicked(null)} className={btn('secondary', 'sm')}>Change</button>}
           </div>
 
           <div className="self-start">
@@ -133,7 +135,7 @@ export default function NewBillPage() {
   const back = memberId ? `${owner ? '/owner' : '/reception'}/members/${memberId}` : `${owner ? '/owner' : '/reception'}/bills`
   return (
     <>
-      <h1 className="mb-4 text-4xl font-black">New bill</h1>
+      <PageHead title="New bill" />
       <NewBillFlow owner={owner} onClose={() => navigate(back, { replace: true })} memberId={memberId} />
     </>
   )

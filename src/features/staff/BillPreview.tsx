@@ -78,7 +78,7 @@ export function BillPreview({ draft, memberName, memberPhone, renewing, bill }: 
         </thead>
         <tbody>
           {(d?.lines ?? []).length === 0 ? (
-            <tr><td colSpan={3} className="border-t border-dashed border-neutral-300 py-6 text-center text-xs text-neutral-400">Pick a plan to see the bill take shape</td></tr>
+            <tr><td colSpan={3} className="border-t border-dashed border-neutral-300 py-6 text-center text-xs text-neutral-400">No items yet</td></tr>
           ) : d!.lines.map((l, i) => (
             <tr key={i} className="border-t border-neutral-200 align-top">
               <td className="py-2 pr-2">

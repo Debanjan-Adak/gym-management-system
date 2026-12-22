@@ -1,6 +1,7 @@
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useParams } from 'react-router'
 import { ContactIcons } from '@/components/shared/ContactIcons'
+import { btn } from '@/components/shared/styles'
 import { useUserId } from '../member/api'
 import { useComplaint } from '../member/complaints/api'
 import { ComplaintHero, ComplaintThread } from '../member/complaints/ui'
@@ -14,7 +15,7 @@ export default function OwnerComplaintDetailPage() {
   const directory = useDirectory()
 
   if (complaint.isPending) return <SkeletonCard className="h-40 rounded-[var(--radius-lg)]" />
-  if (complaint.isError) return <p role="alert">Couldn't load this complaint</p>
+  if (complaint.isError) return <p role="alert" className="flex flex-wrap items-center gap-3 text-base">Couldn't load this complaint. <button type="button" onClick={() => complaint.refetch()} className={btn('secondary', 'md')}>Try again</button></p>
   if (!complaint.data) return <p>This complaint isn't available.</p>
 
   const c = complaint.data

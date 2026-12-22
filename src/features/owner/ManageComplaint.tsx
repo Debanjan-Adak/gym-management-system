@@ -46,11 +46,11 @@ export function ManageComplaint({ id, status, visibility }: { id: string; status
   const del = useDeleteComplaint(id)
 
   return (
-    <section aria-labelledby="manage" className="flex flex-col gap-4 rounded-[var(--radius-lg)] bg-[var(--surface)] p-3">
-      <h2 id="manage" className="px-1 pt-1 text-lg font-extrabold leading-none">Manage</h2>
+    <section aria-labelledby="manage" className="kit-tone-ink kit-card flex flex-col gap-4 rounded-[var(--radius-lg)] p-4">
+      <h2 id="manage" className="text-lg font-extrabold leading-6">Manage</h2>
 
       {visibility === 'COMMUNITY_PENDING' && (
-        <div className="flex flex-col gap-3 rounded-[1.25rem] bg-[var(--surface-2)] p-3">
+        <div className="flex flex-col gap-3">
           <p className="font-bold">Share with members?</p>
           <div className={buttonRow}>
             <button type="button" disabled={review.isPending} onClick={() => review.mutate(true)} className={btn('secondary', 'lg')}>Share</button>
@@ -62,7 +62,7 @@ export function ManageComplaint({ id, status, visibility }: { id: string; status
 
       <OwnerActionTaken id={id} />
 
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-3">
         <button type="button" onClick={() => { setNext(status); setPicking(true) }} className={btn('secondary', 'lg')}>Set status</button>
         <button type="button" onClick={() => setDeleting(true)} className={btn('danger', 'lg')}>
           <Trash size={20} aria-hidden="true" />

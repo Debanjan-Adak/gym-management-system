@@ -1,10 +1,11 @@
-export const EQUIPMENT_STATUS = { AVAILABLE: 'Available', MAINTENANCE: 'Maintenance', RETIRED: 'Retired' } as const
+export const EQUIPMENT_STATUS = { AVAILABLE: 'Working', MAINTENANCE: 'Repair', RETIRED: 'Retired' } as const
 export type EquipmentStatus = keyof typeof EQUIPMENT_STATUS
 
-/** One pastel per state, ink text on top (the tile set of every owner page). Used for the hero of one machine
- *  and for the round marker in a list row. */
-export const STATUS_FILL: Record<EquipmentStatus, string> = {
-  AVAILABLE: 'bg-[var(--occ-low-bg)]!',
-  MAINTENANCE: 'bg-[var(--ref-orange)]!',
-  RETIRED: 'bg-[var(--ref-brown)]!',
-}
+/** The status pill of a machine, the same on every equipment screen. */
+export const STATUS_TONE = { AVAILABLE: 'good', MAINTENANCE: 'warn', RETIRED: 'neutral' } as const
+
+/** An issue's priority as a pill: capitalised, loud only when it is high. */
+export const priorityPill = (p: string) => ({
+  label: p.charAt(0) + p.slice(1).toLowerCase(),
+  tone: p === 'CRITICAL' ? 'bad' as const : p === 'HIGH' ? 'warn' as const : 'neutral' as const,
+})
