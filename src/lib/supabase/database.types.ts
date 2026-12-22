@@ -3703,6 +3703,16 @@ export type Database = {
         Args: { p_conversation_id: string }
         Returns: undefined
       }
+      member_leaderboard: {
+        Args: { p_board: string; p_limit?: number }
+        Returns: {
+          display_name: string
+          is_me: boolean
+          previous_rank: number
+          rank: number
+          value: number
+        }[]
+      }
       member_streak_leaderboard: {
         Args: { p_limit?: number }
         Returns: {
@@ -4328,6 +4338,14 @@ export type Database = {
           p_trainer_details?: Json
         }
         Returns: string
+      }
+      take_ai_quota: {
+        Args: {
+          p_feature: Database["public"]["Enums"]["ai_feature_type"]
+          p_limit: number
+          p_user: string
+        }
+        Returns: boolean
       }
       trainer_my_clients: {
         Args: Record<PropertyKey, never>
