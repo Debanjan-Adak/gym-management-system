@@ -32,15 +32,15 @@ export function Spark({ values, className = 'h-10 w-[84px]' }: { values: number[
 }
 
 /** Bars in shallow wells, oldest first; the last bar (now) is solid, the rest half strength. */
-export function MiniBars({ values, className = 'h-12 w-24' }: { values: number[]; className?: string }) {
+export function MiniBars({ values, className = 'h-12 w-28' }: { values: number[]; className?: string }) {
   if (values.length === 0) return null
   const max = Math.max(1, ...values)
   return (
     <span aria-hidden="true" className={`flex items-stretch gap-1 ${className}`}>
       {values.map((v, i) => (
-        <span key={i} className="relative flex-1 overflow-hidden rounded-[4px] bg-current/10">
+        <span key={i} className="relative flex-1 overflow-hidden rounded-full bg-current/10">
           <span
-            className={`chart-grow absolute inset-x-0 bottom-0 rounded-[4px] bg-current ${i === values.length - 1 ? '' : 'opacity-45'}`}
+            className={`chart-grow absolute inset-x-0 bottom-0 rounded-full bg-current ${i === values.length - 1 ? '' : 'opacity-45'}`}
             style={{ height: `${Math.max(6, (v / max) * 100)}%`, animationDelay: `${i * 50}ms` }}
           />
         </span>

@@ -1,12 +1,14 @@
 import { Barbell, BowlFood, CaretDown, CaretLeft, CaretRight, type Icon } from '@phosphor-icons/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { Avatar, ListCard, ListRow, RowTag } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
-import { StatTile, TONE } from '@/components/shared/StatTile'
+import { SectionTabs } from '@/components/shared/SectionTabs'
+import { StatTile, TILE, TILE_LABEL, TONE } from '@/components/shared/StatTile'
 import { UnderConstruction } from '@/components/shared/UnderConstruction'
 import { supabase } from '@/lib/supabase/client'
-import { useMyAttendanceRange, useUserId } from './api'
+import { useMyAttendanceRange, useUserId, useYogaOnly } from './api'
 import { addDays, DAY_LETTERS, istParts, mondayOf, todayIst } from '../owner/ist'
 import { shortDate } from './dates'
 import { buttonRow } from '@/components/shared/Field'
@@ -83,24 +85,32 @@ function Respond({ id, onFill = false }: { id: string; onFill?: boolean }) {
   )
 }
 
+/** Workouts and personal records share one place: a tab for each. Yoga plans have no Workouts page, so no tabs. */
+export function WorkoutSections() {
+  if (useYogaOnly()) return null
+  return <SectionTabs sections={[{ title: 'Training', items: [{ to: '/member/workouts', label: 'Workouts' }, { to: '/member/records', label: 'Records' }] }]} />
+}
+
 // AI features are not built yet (owner decision). They sit at the very end of the page, after everything people can use,
 // one card each so it is clear what is coming. The meal log is built (Nutrition), so it is not listed here. No sample content.
 function ComingLater() {
-  const items: { Icon: Icon; title: string }[] = [
-    { Icon: Barbell, title: 'Monthly AI workout plan' },
-    { Icon: BowlFood, title: 'Monthly AI diet chart' },
+  const items: { Icon: Icon; title: string; line: string }[] = [
+    { Icon: Barbell, title: 'AI workout plan', line: 'A new workout plan every month.' },
+    { Icon: BowlFood, title: 'AI diet chart', line: 'A new diet chart every month.' },
   ]
   return (
-    <section aria-label="Coming later" className="mt-8 rounded-[var(--radius-lg)] bg-card p-4">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="text-lg font-extrabold">Coming later</h2>
-        <UnderConstruction />
-      </div>
+    <section aria-label="Coming soon" className="mt-8">
       <ul className="flex flex-col gap-2">
-        {items.map(({ Icon, title }) => (
-          <li key={title} className="flex min-h-12 items-center gap-3 rounded-2xl bg-[var(--surface-2)] px-3">
-            <Icon size={22} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-            <span className="min-w-0 flex-1 text-base font-semibold">{title}</span>
+        {items.map(({ Icon, title, line }) => (
+          <li key={title} className="flex items-center gap-3 rounded-[var(--radius-lg)] border bg-card p-4">
+            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[var(--surface-2)]"><Icon size={22} aria-hidden="true" /></span>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base font-extrabold">{title}</h2>
+                <UnderConstruction />
+              </div>
+              <p className="mt-1 text-base text-muted-foreground">{line}</p>
+            </div>
           </li>
         ))}
       </ul>
@@ -278,20 +288,39 @@ function NextUp({ list }: { list: Workout[] }) {
   )
 }
 
-/** Home tile: leads with what is waiting for you ("6 left"); once nothing waits it shows workouts done this week. Opens Workouts. */
+/** Home tile: the next workout waiting for you, with its first three exercises; once nothing waits it shows workouts
+ *  done this week. Opens Workouts. */
 export function WorkoutsCard() {
   const query = useMyWorkouts()
   const monday = mondayOf(todayIst())
   const sunday = addDays(monday, 6)
   const rows = query.data ?? []
   const done = rows.filter((w) => w.session_date >= monday && w.session_date <= sunday && w.workout_confirmations[0]?.response === 'CONFIRMED').length
-  const waiting = rows.filter((w) => !w.workout_confirmations[0]).length
+  const next = rows.find((w) => !w.workout_confirmations[0])
+  if (next) {
+    const exercises = [...next.workout_exercises].sort((a, b) => a.exercise_order - b.exercise_order)
+    return (
+      <Link to="/member/workouts" className={`${TILE} tile-hero h-full gap-2 ${TONE.refLilac}`}>
+        <p className={TILE_LABEL}>Next workout</p>
+        <p className="break-words text-lg font-black leading-tight">{next.title ?? 'Workout'}</p>
+        <ul className="divide-y divide-current/20">
+          {exercises.slice(0, 3).map((e) => (
+            <li key={e.id} className="py-2">
+              <p className="break-words text-base font-semibold leading-snug">{e.exercise_name}</p>
+              {e.sets ? <p className="text-base tabular-nums">{e.sets} x {e.reps ?? '?'}</p> : null}
+            </li>
+          ))}
+        </ul>
+        {exercises.length > 3 && <p className="text-base font-bold">+{exercises.length - 3} more</p>}
+      </Link>
+    )
+  }
   return (
     <StatTile
-      label={waiting ? 'Workouts left' : 'Workouts done'}
-      value={query.isError ? '–' : String(waiting || done)}
+      label="Workouts done"
+      value={query.isError ? '–' : String(done)}
       loading={query.isPending}
-      note={query.isError ? 'Couldn’t load' : waiting ? `${done} done this week` : 'This week'}
+      note={query.isError ? 'Couldn’t load' : 'This week'}
       to="/member/workouts"
       className={`tile-hero h-full ${TONE.refLilac}`}
     />
@@ -313,6 +342,7 @@ export default function WorkoutsPage() {
   const pending = rows.filter((w) => !w.workout_confirmations[0])
   return (
     <>
+      <WorkoutSections />
       <h1 className="mb-4 text-4xl font-black">Workouts</h1>
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start">
         <div className="flex flex-col gap-4">

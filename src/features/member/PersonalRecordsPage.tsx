@@ -13,6 +13,7 @@ import {
   formatPr, UNIT_LABEL, useExerciseSearch, useMyPrs, usePrActions,
   type ExerciseGroup, type Pr, type PrInput, type Suggestion, type Unit,
 } from './pr-api'
+import { WorkoutSections } from './WorkoutsPage'
 
 const num = (s: string) => (s.trim() === '' ? null : Number(s))
 
@@ -197,6 +198,7 @@ export default function PersonalRecordsPage() {
   const closeEdit = () => { setEditing(null); setConfirmDelete(false) }
   return (
     <>
+      <WorkoutSections />
       <div className="mb-4 flex items-center justify-between gap-3">
         <h1 className="text-4xl font-black">Personal records</h1>
         <AddAction label="Add exercise" onClick={() => setAdding(true)} />
