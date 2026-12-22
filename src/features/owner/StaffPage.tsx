@@ -253,7 +253,7 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
           <h2 className="mb-2 text-lg font-extrabold max-lg:hidden">{role ? 'Receptionists' : 'Staff and pay'} <span className="ml-2 tabular-nums text-muted-foreground">{staff.data ? found.length : ''}</span></h2>
           <div className="mb-4 flex items-center justify-between gap-2">
             <SearchField value={q} onChange={setQ} label={role ? 'Search receptionists' : 'Search the team'} className="min-w-0 max-lg:flex-1 lg:w-80" />
-            {wide && !role && <button type="button" onClick={addTrainer} className={btn('primary', 'lg')}><Plus weight="bold" aria-hidden="true" />Add trainer</button>}
+            {wide && !role && <button type="button" aria-label="Add a trainer" onClick={addTrainer} className={btn('primary', 'lg')}><Plus weight="bold" aria-hidden="true" />Add a trainer</button>}
           </div>
           <QueryList query={staff} emptyTitle={role ? 'No receptionists' : 'No staff accounts'}>
             {() => <TeamList title={role ? 'Receptionists' : 'Staff'} rows={team} wide={wide} month={month} />}

@@ -253,7 +253,7 @@ export default function BillsPage() {
         placeholder="Search bills"
         status={{ value: status, onChange: (v) => pickStatus(v as Status), options: (['all', 'DUE', 'PAID', 'VOID'] as Status[]).map((v) => ({ value: v, label: STATUS_LABEL[v], count: bills.data ? Number(count(v)) : undefined })) }}
         columns={[['phone', 'Phone'], ['planEnd', 'Plan ends'], ['issued_on', 'Bill'], ['status', 'State'], ['total', 'Total']].map(([id, label]) => ({ id, label, visible: table.getColumn(id)?.getIsVisible() ?? true, onToggle: (v) => table.getColumn(id)?.toggleVisibility(v) }))}
-        action={wide && <button type="button" onClick={newBill} className={btn('primary', 'lg')}><Plus weight="bold" aria-hidden="true" />New bill</button>}
+        action={wide && <button type="button" aria-label="New bill" onClick={newBill} className={btn('primary', 'lg')}><Plus weight="bold" aria-hidden="true" />New bill</button>}
       />
 
       <QueryList skeleton={wide ? <TableSkeleton toolbar={false} cols={6} /> : <RowGroup title={title} loading skeletonRows={5} />} query={bills} emptyTitle="No bills yet">
