@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useParams, useSearchParams } from 'react-router'
+import { useLocation, useParams, useSearchParams } from 'react-router'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { useSwipeTabs } from '@/lib/useSwipeTabs'
 import { SkeletonCard } from '@/components/shared/Skeleton'
@@ -9,10 +9,11 @@ import { PaymentsPanel } from '../staff/PaymentsPanel'
 import { InvoicesPanel } from '../staff/InvoicesPanel'
 import { TrainerPanel } from '../staff/TrainerPanel'
 import { TempPassword } from '../staff/TempPassword'
-import { MemberHeader } from '../staff/MemberDetailsPanel'
+import { MemberFacts, MemberHeader, MemberTiles } from '../staff/MemberDetailsPanel'
 import { HealthProfile } from '../health/HealthProfile'
 import { useMemberDirectory } from '../staff/members-api'
-import { MemberAdminMenu, MemberAdminPanel, MemberGroupChips, useMemberAdmin } from './MemberAdmin'
+import { MemberMenu } from './MemberMenu'
+import { MemberAdminPanel, MemberGroupChips, useMemberAdmin } from './MemberAdmin'
 import { useMemberRecent, useMemberSessions } from './people-api'
 import { addDays, DAY_NAMES, formatMinutes, istParts, istStart, mondayOf, todayIst } from './ist'
 import { EntryCalendar } from './WeekCalendar'
@@ -29,13 +30,20 @@ type Tab = (typeof TABS)[number]['id']
  *  Profile (details, groups, plan, trainer), Health (the health form), Money (bills, payments), Visits (how often, which days, the week). */
 export default function MemberDetailPage({ desk = false }: { desk?: boolean }) {
   const { id } = useParams()
+  return <MemberDetail key={id} id={id} desk={desk} />
+}
+
+/** The body of a member's page, also shown in the panel over a list (MemberPanel). On PC: tiles and tabs on the left,
+ *  the profile column on the right; it needs no second route, only the id. */
+export function MemberDetail({ id, desk = false }: { id: string | undefined; desk?: boolean }) {
+  const { state } = useLocation()
   const directory = useMemberDirectory(!desk)
   const person = id ? directory.data?.find((m) => m.user_id === id) : undefined
   const thisWeek = mondayOf(todayIst())
   const [vview, setVview] = useState<'chart' | 'days' | 'list'>('chart')
   const [params, setParams] = useSearchParams()
   const tab: Tab = TABS.some((t) => t.id === params.get('tab')) ? (params.get('tab') as Tab) : 'profile'
-  const setTab = (t: Tab) => setParams((p) => { p.set('tab', t); return p }, { replace: true })
+  const setTab = (t: Tab) => setParams((p) => { p.set('tab', t); return p }, { replace: true, state })
   const swipe = useSwipeTabs(TABS.map((t) => t.id), tab, setTab)
   const [money, setMoney] = useState<'payments' | 'bills'>('payments')
 
@@ -59,14 +67,31 @@ export default function MemberDetailPage({ desk = false }: { desk?: boolean }) {
 
   return (
     <div {...swipe}>
-      {person ? <MemberHeader member={person} menu={desk ? undefined : <MemberAdminMenu a={admin} />} /> : (
+      {person && !desk && <MemberAdminPanel a={admin} />}
+      {!person && (
         <div className="mb-6">
-          <h1 className="mb-4 text-3xl font-black lg:text-4xl">Member</h1>
-          {!desk && directory.isPending ? <SkeletonCard className="h-40 rounded-[var(--radius-lg)]" label="Loading member" /> : directory.isError ? <p role="alert" className="text-base text-[var(--danger)]">Couldn’t load this member. Try again in a moment.</p> : null}
+          {!directory.isPending && <h1 className="mb-4 text-3xl font-black lg:text-4xl">Member</h1>}
+          {directory.isPending ? <SkeletonCard className="h-40 rounded-[var(--radius-lg)]" label="Loading member" />
+            : directory.isError ? <p role="alert" className="text-base text-[var(--danger)]">Couldn’t load this member. Try again in a moment.</p>
+            : <p className="text-base text-muted-foreground">No member found.</p>}
         </div>
       )}
-      {person && !desk && <MemberAdminPanel a={admin} />}
 
+      {/* Phones: profile, then tiles and tabs. PC: the profile is a fixed column on the right. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+        {person && (
+          <aside aria-label="Profile" className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-start-1">
+            <div className="lg:rounded-[var(--radius-lg)] lg:border lg:bg-card lg:p-4"><MemberHeader member={person} menu={<MemberMenu memberId={person.user_id} admin={desk ? undefined : admin} />} /></div>
+            <div className="hidden lg:block"><MemberFacts member={person} /></div>
+          </aside>
+        )}
+        <div className="@container min-w-0 lg:col-start-1 lg:row-start-1">
+          {person && (
+            <div className="mb-4 flex flex-col gap-2">
+              <MemberTiles member={person} />
+              <div className="lg:hidden"><MemberFacts member={person} /></div>
+            </div>
+          )}
       <div className="sticky top-0 z-10 -mx-4 mb-4 bg-background px-4 py-2 lg:static lg:mx-0 lg:px-0">
         <UnderlineTabs label="Member sections" tabs={[...TABS]} value={tab} onChange={setTab} />
       </div>
@@ -74,7 +99,7 @@ export default function MemberDetailPage({ desk = false }: { desk?: boolean }) {
       {tab === 'profile' && (
         <>
           {person && <MemberGroupChips member={person} />}
-          <div className="grid gap-4 lg:grid-cols-2 lg:items-start [&>*]:min-w-0">
+          <div className="grid gap-4 @3xl:grid-cols-2 @3xl:items-start [&>*]:min-w-0">
             <div className="flex flex-col gap-4">
               {id && <MembershipPanel memberId={id} owner={!desk} />}
               {id && <TrainerPanel memberId={id} />}
@@ -85,17 +110,21 @@ export default function MemberDetailPage({ desk = false }: { desk?: boolean }) {
         </>
       )}
 
-      {tab === 'health' && id && <HealthProfile memberId={id} self={false} canEditTests={!desk} />}
+      {tab === 'health' && id && (
+        <div className="@max-2xl:[&_[class*=columns-2]]:!columns-1">
+          <HealthProfile memberId={id} self={false} canEditTests={!desk} />
+        </div>
+      )}
 
       {tab === 'money' && id && (
         <>
-          {/* Phones: Payments (what was paid) first, Bills (a long list) one tap away. PC shows both side by side. */}
-          <div className="mb-3 lg:hidden">
+          {/* Narrow: Payments (what was paid) first, Bills (a long list) one tap away. Wide shows both side by side. */}
+          <div className="mb-3 @3xl:hidden">
             <FilterTabs label="Money views" value={money} onChange={setMoney} tabs={[{ id: 'payments', label: 'Payments' }, { id: 'bills', label: 'Bills' }]} />
           </div>
-          <div className="grid gap-4 lg:grid-cols-2 lg:items-start [&>*]:min-w-0">
-            <div className={money === 'bills' ? '' : 'max-lg:hidden'}><InvoicesPanel memberId={id} owner={!desk} printBase={desk ? '/reception/invoices' : '/owner/invoices'} /></div>
-            <div className={money === 'payments' ? '' : 'max-lg:hidden'}><PaymentsPanel memberId={id} canVerify={!desk} /></div>
+          <div className="grid gap-4 @3xl:grid-cols-2 @3xl:items-start [&>*]:min-w-0">
+            <div className={money === 'bills' ? '' : '@max-3xl:hidden'}><InvoicesPanel memberId={id} owner={!desk} printBase={desk ? '/reception/invoices' : '/owner/invoices'} /></div>
+            <div className={money === 'payments' ? '' : '@max-3xl:hidden'}><PaymentsPanel memberId={id} canVerify={!desk} /></div>
           </div>
         </>
       )}
@@ -132,6 +161,8 @@ export default function MemberDetailPage({ desk = false }: { desk?: boolean }) {
           </div>
         </>
       )}
+        </div>
+      </div>
     </div>
   )
 }

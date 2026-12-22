@@ -21,6 +21,7 @@ import { idLabel, useFingerprintIds } from '../staff/members-api'
 import { addDays, todayIst } from '../owner/ist'
 import { ComingToday } from './ComingToday'
 import MemberDetailPage from '../owner/MemberDetailPage'
+import { useMemberPanel } from '../owner/MemberPanel'
 import { useDesk, useMemberSearch } from './reception-api'
 import { TrainerPasswords } from './TrainerPasswords'
 import { btn } from '@/components/shared/styles'
@@ -118,6 +119,7 @@ export function ReceptionMembersPage() {
   const query = useDeferredValue(text.trim())
   const search = useMemberSearch(query)
   const fingerIds = useFingerprintIds()
+  const panel = useMemberPanel(true)
 
   const week = addDays(today, 7)
   const matches = (m: NonNullable<typeof search.data>[number], f: Filter) =>
@@ -150,6 +152,7 @@ export function ReceptionMembersPage() {
         ] }}
         filters={<Dropdown label="Sort by" value={sort} options={[...SORTS]} onChange={setSort} />}
       />
+      <div onClickCapture={panel.onClickCapture}>
       <QueryList skeleton={<TableSkeleton toolbar={false} phoneList cols={6} />} query={search} emptyTitle={query ? 'No member found' : 'No members yet'}>
         {(rows) => {
           const shown = rows.filter((m) => matches(m, filter)).sort((a, b) =>
@@ -177,6 +180,8 @@ export function ReceptionMembersPage() {
           )
         }}
       </QueryList>
+      </div>
+      {panel.element}
     </>
   )
 }

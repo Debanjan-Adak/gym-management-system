@@ -17,6 +17,7 @@ import { useGymAvgVisit, useSessions, useVisitStats } from './api'
 import { formatMinutes } from './ist'
 import { shortDate } from '@/lib/short'
 import { MembersTable } from './MembersTable'
+import { useMemberPanel } from './MemberPanel'
 import { Kpi } from '@/components/shared/KpiTile'
 import { TONE } from '@/components/shared/StatTile'
 import { btn, countBadge, tagCls } from '@/components/shared/styles'
@@ -97,6 +98,7 @@ export default function MembersPage() {
   const [q, setQ] = useState('')
   const [filtersOpen, setFiltersOpen] = useState(false)
   const navigate = useNavigate()
+  const panel = useMemberPanel()
   const [period, setPeriod] = useState<(typeof PERIODS)[number]['value']>('30')
   const days = Number(period)
 
@@ -226,7 +228,7 @@ export default function MembersPage() {
           )
           return (
             <>
-            <MembersTable empty={needle ? 'No one matches that search' : 'No members match this filter'} hidden={hiddenCols} rows={sorted} stats={statsById} inside={inside} fingerIds={fingerIds.data} daysLeft={daysLeft} ago={shortAgo} remind={(m, n) => waHref(m.phone, reminder(m, n))} />
+            <div onClickCapture={panel.onClickCapture}><MembersTable onOpen={panel.open} empty={needle ? 'No one matches that search' : 'No members match this filter'} hidden={hiddenCols} rows={sorted} stats={statsById} inside={inside} fingerIds={fingerIds.data} daysLeft={daysLeft} ago={shortAgo} remind={(m, n) => waHref(m.phone, reminder(m, n))} /></div>
             <div className="lg:hidden">
               {sorted.length === 0 ? <p className="py-8 text-center text-base text-muted-foreground">{needle ? 'No one matches that search' : 'No members match this filter'}</p> : (
               <ul className="flex flex-col gap-2">
@@ -267,6 +269,7 @@ export default function MembersPage() {
           )
         }}
       </QueryList>
+      {panel.element}
     </>
   )
 }

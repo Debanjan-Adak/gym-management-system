@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 import { Avatar } from '@/components/shared/ListCard'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { dialable } from '@/components/shared/ContactIcons'
@@ -14,7 +14,9 @@ type Key = 'name' | 'plan' | 'ends' | 'seen' | 'visits' | 'time' | 'status'
 type Stat = { visits: number; total_minutes: number; last_visit: string | null }
 
 /** Members as a table on wide screens: a column per fact, a sort button on every header, tags for status. Narrower screens keep the rows. */
-export function MembersTable({ rows, stats, inside, fingerIds, daysLeft, remind, ago, hidden, empty = 'No members here' }: {
+export function MembersTable({ onOpen, rows, stats, inside, fingerIds, daysLeft, remind, ago, hidden, empty = 'No members here' }: {
+  /** Show a member over the table. Plain clicks on the name link are taken by the page (useMemberPanel). */
+  onOpen: (id: string) => void
   hidden?: Set<string>
   empty?: string
   rows: DirectoryRow[]
@@ -25,7 +27,6 @@ export function MembersTable({ rows, stats, inside, fingerIds, daysLeft, remind,
   remind: (m: DirectoryRow, left: number) => string | null
   ago: (iso: string) => string
 }) {
-  const navigate = useNavigate()
   const [sort, setSort] = useState<{ key: Key; dir: 'asc' | 'desc' } | null>(null)
   const status = (m: DirectoryRow) => (inside.has(m.user_id) ? 'In gym' : classLabel(m))
   const sorted = useMemo(() => {
@@ -103,7 +104,7 @@ export function MembersTable({ rows, stats, inside, fingerIds, daysLeft, remind,
                     <RowMenu label={`Actions for ${name}`}>
                       {(close) => (
                         <>
-                          <MenuItem onClick={() => { close(); navigate(m.user_id) }}>Open profile</MenuItem>
+                          <MenuItem onClick={() => { close(); onOpen(m.user_id) }}>Open profile</MenuItem>
                           <MenuItem disabled={!num} onClick={() => { close(); window.location.href = `tel:${num}` }}>Call</MenuItem>
                           <MenuItem disabled={!num} onClick={() => { close(); window.open(`https://wa.me/${num?.replace('+', '')}`, '_blank', 'noopener') }}>WhatsApp</MenuItem>
                           {wa && <MenuItem onClick={() => { close(); window.open(wa, '_blank', 'noopener') }}>Send renewal reminder</MenuItem>}

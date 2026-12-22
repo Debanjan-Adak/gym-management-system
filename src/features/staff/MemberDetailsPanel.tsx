@@ -1,20 +1,22 @@
-import { Camera, CaretDown, PencilSimple, User } from '@phosphor-icons/react'
+import { Camera, CaretDown, ChatText, PencilSimple, User } from '@phosphor-icons/react'
 import { IMAGE_ACCEPT, imageErrorMessage, prepareImageFile } from '@/lib/image'
 import { deleteImage } from '@/lib/media'
-import { useState, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import { Field, primaryBtn, buttonRow } from '@/components/shared/Field'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { Sheet } from '@/components/shared/Sheet'
 import { FactRow } from '@/components/shared/ProfileHero'
 import { daysBetween, todayIST } from '../member/dates'
-import { normalizeIndianPhone } from '@/lib/contact'
+import { normalizeIndianPhone, smsHref } from '@/lib/contact'
+import { ContactIcons } from '@/components/shared/ContactIcons'
+import { MemberStatusTag } from '@/components/shared/StatusTag'
+import { toast } from '@/lib/toast'
 import { formatDate, formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
 import { todayIst } from '../owner/ist'
-import { uploadMemberPhoto, useFingerprintIds, useGenderAddress, usePhotoUrl, useSetGenderAddress, useSetMemberDetails, type DirectoryRow } from './members-api'
+import { classLabel, uploadMemberPhoto, useFingerprintIds, useGenderAddress, usePhotoUrl, useSetGenderAddress, useSetMemberDetails, type DirectoryRow } from './members-api'
 import { TILE_LABEL, TONE } from '@/components/shared/StatTile'
 import { GENDER_LABEL, GenderAddressFields } from './GenderAddressFields'
-import { ContactButtons } from './comms/ContactButtons'
 import { WelcomeCardButton } from './WelcomeCard'
 import { actionError, useMemberPayments } from './staff-api'
 import { Spinner } from '@/components/ui/spinner'
@@ -133,75 +135,101 @@ export function MemberDetailsPanel({ memberId, details }: { memberId: string; de
   )
 }
 
-/** The top of a member's page: the hero tile (photo, name, status, plan, days left, Edit), then quiet groups for contact and for
- *  plan and payments. `menu` is the owner's actions menu, in the hero's corner. */
+/** An email or name that only wraps after @ or before a dot, never inside a word unless a part is wider than the line. */
+const breakable = (text: string) => (
+  <span className="[overflow-wrap:anywhere]">
+    {text.split(/(?<=@)|(?=\.)/).map((part, i) => <Fragment key={i}>{i > 0 && <wbr />}{part}</Fragment>)}
+  </span>
+)
+
+/** Who the member is: photo, name, status, the contact buttons and Edit. A row on phones, a centred column on PC.
+ *  `menu` is the "..." button, in the corner. */
 export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: ReactNode }) {
-  const ids = useFingerprintIds().data?.get(member.user_id)
   const [editing, setEditing] = useState(false)
-  const d = detailsOf(member)
-  const card = useGenderAddress(member.user_id).data
-  const last = useMemberPayments(member.user_id).data?.find((p) => p.status === 'SUCCESS')
-  const running = member.member_class === 'ACTIVE' && member.sub_status === 'ACTIVE' && member.sub_end
-  const days = running ? daysBetween(todayIST(), member.sub_end) + 1 : null
+  const days = daysLeftOf(member)
   return (
-    <header className="mb-6">
-      {/* Phones: who (photo, name, contact), the two figure tiles, then the actions. PC: who and actions on the left, tiles on the right. */}
-      <section aria-label="Member" className="grid gap-4 lg:grid-cols-2 lg:items-start">
-        <div className="min-w-0 lg:col-start-1">
-          <div className="flex items-center gap-4">
-            <span className="shrink-0 rounded-full border-[3px] border-accent p-1"><MemberPhoto path={member.avatar_path} size="size-20" /></span>
-            <div className="min-w-0 flex-1">
-              <h1 className="break-words text-2xl font-black leading-8">{member.full_name ?? member.email ?? 'Member'}</h1>
-              <p className="break-all text-base leading-6 text-muted-foreground">{member.phone ?? 'No phone'}</p>
-              {member.email && <p className="break-all text-base leading-6 text-muted-foreground">{member.email}</p>}
-            </div>
-            {menu && <div className="-mr-2 self-start">{menu}</div>}
-          </div>
+    <section aria-label="Member" className="relative flex flex-col gap-2">
+      <div className="flex items-start gap-3 lg:flex-col lg:items-center lg:text-center">
+        <span className="shrink-0 rounded-full border-[3px] border-accent p-1"><MemberPhoto path={member.avatar_path} size="size-16 lg:size-24" /></span>
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-1 lg:w-full lg:flex-none lg:items-center">
+          <h1 className="max-w-full text-2xl font-black leading-8">{breakable(member.full_name ?? member.email ?? 'Member')}</h1>
+          <MemberStatusTag label={classLabel(member)} left={days == null ? null : days - 1} />
         </div>
-
-        <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <div className={`flex h-32 min-w-0 flex-col rounded-[var(--radius-lg)] p-4 lg:h-40 ${TONE.coral}`}>
-            <p className={TILE_LABEL}><span className="min-w-0 truncate">{days === 1 ? 'Day left' : 'Days left'}</span></p>
-            <p className="dot-num whitespace-nowrap text-[3.5rem]" style={{ marginTop: 'auto' }}>{days != null && days > 0 ? String(days) : '–'}</p>
-          </div>
-          <div className={`flex h-32 min-w-0 flex-col rounded-[var(--radius-lg)] p-4 lg:h-40 ${TONE.refBlue}`}>
-            <p className={TILE_LABEL}><span className="min-w-0 truncate">Plan</span></p>
-            <div className="mt-auto min-w-0">
-              <p className="line-clamp-2 break-words text-lg font-extrabold leading-6">{member.sub_plan ? member.sub_plan : 'None'}</p>
-              {member.sub_end && <p className="truncate text-base leading-6">Ends {formatDate(`${member.sub_end}T00:00:00+05:30`)}</p>}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-2 lg:col-start-1">
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => setEditing(true)} aria-haspopup="dialog" className={btn('primary', 'lg', 'flex-1')}>
-              <PencilSimple size={18} weight="bold" aria-hidden="true" />
-              Edit details
-            </button>
-            {member.phone && <ContactButtons phone={member.phone} />}
-            <WelcomeCardButton memberId={member.user_id} />
-          </div>
-          <details className="group rounded-[var(--radius-lg)] border bg-card">
-            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 font-semibold [&::-webkit-details-marker]:hidden">
-              More details
-              <CaretDown size={18} className="text-muted-foreground transition-transform duration-[var(--dur-fast)] group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
-            </summary>
-            <div className="flex flex-col gap-2 px-4 pb-4">
-              <FactRow label="Birthday">{member.date_of_birth ? formatDate(`${member.date_of_birth}T00:00:00+05:30`) : 'Not saved'}</FactRow>
-              <FactRow label="Gender">{card?.gender ? GENDER_LABEL[card.gender] : 'Not saved'}</FactRow>
-              <FactRow label="Address">{card?.address ?? 'Not saved'}</FactRow>
-              <FactRow label="Last payment">{last ? `${formatINR(Number(last.amount))} on ${shortDate(last.paid_at ?? last.created_at)}` : 'None yet'}</FactRow>
-              {ids?.length ? <FactRow label="Fingerprint ID">{ids.join(', ')}</FactRow> : null}
-            </div>
-          </details>
-        </div>
-      </section>
+        {menu && <div className="lg:absolute lg:right-0 lg:top-0">{menu}</div>}
+      </div>
+      <div className="flex items-center gap-2 lg:justify-center">
+        <ContactIcons phone={member.phone} name={member.full_name} />
+        <SmsIcon phone={member.phone} />
+        <button type="button" onClick={() => setEditing(true)} aria-haspopup="dialog" aria-label="Edit details" title="Edit details" className={btn('secondary', 'icon', 'ml-auto lg:ml-0 lg:size-12')}>
+          <PencilSimple size={20} weight="bold" aria-hidden="true" />
+        </button>
+      </div>
 
       {/* Editing opens over the page in a sheet (bottom on phones, centred on PC), so the page does not jump. */}
       <Sheet open={editing} onClose={() => setEditing(false)} title="Edit details">
-        <DetailsForm memberId={member.user_id} details={d} onDone={() => setEditing(false)} inSheet />
+        <DetailsForm memberId={member.user_id} details={detailsOf(member)} onDone={() => setEditing(false)} inSheet />
       </Sheet>
-    </header>
+    </section>
+  )
+}
+
+function SmsIcon({ phone }: { phone: string | null | undefined }) {
+  const href = smsHref([phone])
+  const cls = 'grid size-11 shrink-0 place-items-center rounded-full bg-white text-black max-[359px]:size-10 lg:size-12'
+  return href
+    ? <a href={href} aria-label="SMS" title="SMS" className={cls}><ChatText size={24} weight="fill" aria-hidden="true" /></a>
+    : <button type="button" aria-label="SMS: no number saved" onClick={() => toast({ tone: 'info', title: 'No phone number saved', body: "Add a number to their details first." })} className={cls}><ChatText size={24} weight="fill" aria-hidden="true" /></button>
+}
+
+/** Days left on a running plan, today included; null without one. */
+const daysLeftOf = (m: DirectoryRow) => (m.member_class === 'ACTIVE' && m.sub_status === 'ACTIVE' && m.sub_end ? daysBetween(todayIST(), m.sub_end) + 1 : null)
+
+/** Days left and Plan, the two figures of a member. */
+export function MemberTiles({ member }: { member: DirectoryRow }) {
+  const days = daysLeftOf(member)
+  return (
+    <div className="grid grid-cols-2 gap-[var(--tile-gap)]">
+      <div className={`flex h-28 min-w-0 flex-col rounded-[var(--radius-lg)] p-4 lg:h-40 ${TONE.coral}`}>
+        <p className={TILE_LABEL}><span className="min-w-0 truncate">{days === 1 ? 'Day left' : 'Days left'}</span></p>
+        <p className="dot-num whitespace-nowrap text-[3.5rem]" style={{ marginTop: 'auto' }}>{days != null && days > 0 ? String(days) : '–'}</p>
+      </div>
+      <div className={`flex h-28 min-w-0 flex-col rounded-[var(--radius-lg)] p-4 lg:h-40 ${TONE.refBlue}`}>
+        <p className={TILE_LABEL}><span className="min-w-0 truncate">Plan</span></p>
+        <div className="mt-auto min-w-0">
+          <p className="line-clamp-1 break-words text-lg font-extrabold leading-6 lg:line-clamp-2">{member.sub_plan ? member.sub_plan : 'None'}</p>
+          {member.sub_end && <p className="truncate text-base leading-6">Ends {formatDate(`${member.sub_end}T00:00:00+05:30`)}</p>}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** The rest of what is saved about a member: a "More details" fold on phones, an open card in the PC profile column. */
+export function MemberFacts({ member }: { member: DirectoryRow }) {
+  const ids = useFingerprintIds().data?.get(member.user_id)
+  const card = useGenderAddress(member.user_id).data
+  const last = useMemberPayments(member.user_id).data?.find((p) => p.status === 'SUCCESS')
+  const rows = (
+    <>
+      <FactRow label="Phone">{member.phone ?? 'Not saved'}</FactRow>
+      <FactRow label="Email">{member.email ? breakable(member.email) : 'Not saved'}</FactRow>
+      <FactRow label="Birthday">{member.date_of_birth ? formatDate(`${member.date_of_birth}T00:00:00+05:30`) : 'Not saved'}</FactRow>
+      <FactRow label="Gender">{card?.gender ? GENDER_LABEL[card.gender] : 'Not saved'}</FactRow>
+      <FactRow label="Address">{card?.address ?? 'Not saved'}</FactRow>
+      <FactRow label="Last payment">{last ? `${formatINR(Number(last.amount))} on ${shortDate(last.paid_at ?? last.created_at)}` : 'None yet'}</FactRow>
+      {ids?.length ? <FactRow label="Fingerprint ID">{ids.join(', ')}</FactRow> : null}
+    </>
+  )
+  return (
+    <>
+      <details className="group rounded-[var(--radius-lg)] border bg-card lg:hidden">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 font-semibold [&::-webkit-details-marker]:hidden">
+          More details
+          <CaretDown size={18} className="text-muted-foreground transition-transform duration-[var(--dur-fast)] group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+        </summary>
+        <div className="flex flex-col gap-2 px-4 pb-4">{rows}</div>
+      </details>
+      <section aria-label="Details" className="hidden flex-col gap-2 rounded-[var(--radius-lg)] border bg-card p-4 lg:flex">{rows}</section>
+    </>
   )
 }

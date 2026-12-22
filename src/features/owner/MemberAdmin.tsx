@@ -1,4 +1,3 @@
-import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -21,27 +20,6 @@ export function useMemberAdmin(member: DirectoryRow) {
   return { member, block, archive, restore, step, setStep, reason, setReason, err }
 }
 type Admin = ReturnType<typeof useMemberAdmin>
-
-/** The header "..." menu: block or unblock, delete, restore. */
-export function MemberAdminMenu({ a }: { a: Admin }) {
-  const { member, block, restore, setStep } = a
-  const deleted = member.member_class === 'DELETED'
-  const blocked = member.member_class === 'BLOCKED'
-  return (
-    <RowMenu label="Member actions">
-      {(close) =>
-        deleted ? (
-          <MenuItem disabled={restore.isPending} onClick={() => { close(); restore.mutate(member.user_id) }}>Restore member</MenuItem>
-        ) : (
-          <>
-            <MenuItem disabled={block.isPending} onClick={() => { close(); block.mutate({ id: member.user_id, blocked: !blocked }) }}>{blocked ? 'Unblock' : 'Block'}</MenuItem>
-            <MenuItem danger onClick={() => { close(); setStep(1) }}>Delete member</MenuItem>
-          </>
-        )
-      }
-    </RowMenu>
-  )
-}
 
 export function MemberAdminPanel({ a }: { a: Admin }) {
   const { member, archive, step, setStep, reason, setReason, err } = a
