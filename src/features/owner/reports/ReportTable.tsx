@@ -39,7 +39,7 @@ export function ReportTable<T>({ title, columns, rows, filename, empty = 'Nothin
                 <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2">
                   {columns.slice(1).map((c) => (
                     <div key={c.key} className="min-w-0">
-                      <dt className="text-xs text-muted-foreground">{c.label}</dt>
+                      <dt className="text-sm text-muted-foreground">{c.label}</dt>
                       <dd className={`break-words text-sm ${c.num ? 'tabular-nums' : ''}`}>{c.show ? c.show(r) : (c.csv(r) ?? '–')}</dd>
                     </div>
                   ))}

@@ -2,7 +2,7 @@ import { ArrowDown, ArrowUp, Barbell, ClipboardText, Fingerprint, UserPlus, Wall
 import { MarkrTile } from './MarkrAnalysis'
 import { AddMemberButton } from '@/components/shared/AddMemberButton'
 import { Spark } from '@/components/shared/TileCharts'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { useIsFetching } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { Dropdown } from '@/components/shared/Dropdown'
@@ -19,6 +19,9 @@ import { levelFill, LEVELS, occupancyLevel } from '@/lib/occupancy'
 import { CATEGORY_LABEL, STATUS_LABEL } from '../member/complaints/api'
 import { useExpectedArrivals } from '../member/api'
 import { useAllComplaints, useDirectory, useMovement, useOverview, useRevenueSeries, type Grain } from './api'
+import { addDays, todayIst } from './ist'
+import { usePaymentsInRange } from './finance-api'
+import { attention, type AttentionKey } from './reports/attention'
 import { useBirthdaysToday, useMemberClasses, useMemberCounts, useToday, whatsAppWishLink } from './dashboard-api'
 import { BusyHoursTile } from './UtilizationChart'
 import { btn, tagCls } from '@/components/shared/styles'
@@ -26,10 +29,10 @@ import { btn, tagCls } from '@/components/shared/styles'
 const dash = '–'
 const n = (v: number | null) => (v === null ? dash : String(v))
 
-/** The extra line a tile shows while it is widened under the pointer (see lib/hover-grid.ts and .tile-more). */
-function More({ children }: { children: ReactNode }) {
-  return <span className="tile-more whitespace-nowrap text-[0.875rem] font-semibold"><span>{children}</span></span>
-}
+/** The extra detail beside a tile's figure, PC only; the figure gives up the room (SIDE) so they never overlap. */
+const PANEL = 'pointer-events-none absolute bottom-[4.75rem] right-4 hidden lg:block'
+const SIDE = 'lg:[&_[data-fig]]:mr-[13rem]'
+const SIDE_NARROW = 'lg:[&_[data-fig]]:mr-[11rem]'
 
 const LABEL: Record<Grain, (d: Date) => string> = {
   day: (d) => String(d.getUTCDate()),
@@ -38,16 +41,15 @@ const LABEL: Record<Grain, (d: Date) => string> = {
   year: (d) => `'${String(d.getUTCFullYear()).slice(2)}`,
 }
 
-/** Net per period as a small line, oldest on the left, each period named underneath and the current one marked.
- *  Shown in the widened Net revenue tile. */
+/** Net per period as a small line, oldest on the left, the first and current period named underneath.
+ *  Always on in the Net revenue tile on a PC. */
 function MiniLine({ points, grain }: { points: { bucket: string; net: number }[]; grain: Grain }) {
   const vals = points.map((p) => p.net)
   const last = points.length - 1
   return (
-    <div aria-hidden="true" className="tile-panel bottom-[4.75rem] right-4 w-[126px] lg:right-5">
-      <Spark values={vals} className="h-[60px] w-[126px]" />
-      {/* First and latest period only: six names do not fit 126px. */}
-      <div className="mt-1 flex justify-between text-xs leading-none">
+    <div aria-hidden="true" className={`${PANEL} w-48`}>
+      <Spark values={vals} className="h-24 w-48" />
+      <div className="mt-1 flex justify-between text-sm leading-none">
         <span className="opacity-70">{LABEL[grain](new Date(`${points[0].bucket.slice(0, 10)}T00:00:00Z`))}</span>
         <span className="font-extrabold">{LABEL[grain](new Date(`${points[last].bucket.slice(0, 10)}T00:00:00Z`))}</span>
       </div>
@@ -55,15 +57,15 @@ function MiniLine({ points, grain }: { points: { bucket: string; net: number }[]
   )
 }
 
-/** Members split into active / expired / no plan / blocked: one bar, then the counts. Shown in the widened Active members tile. */
+/** Members split into active / expired / no plan / blocked: one bar, then the counts. Always on in the Active members tile on a PC. */
 function Breakdown({ parts }: { parts: { label: string; n: number; tone: string }[] }) {
   const sum = Math.max(1, parts.reduce((a, p) => a + p.n, 0))
   return (
-    <div aria-hidden="true" className="tile-panel bottom-[4.75rem] right-4 w-28 lg:right-5">
+    <div className={`${PANEL} w-40`}>
       <div className="flex h-2.5 overflow-hidden rounded-full">
         {parts.map((p) => <span key={p.label} className={p.tone} style={{ width: `${(p.n / sum) * 100}%` }} />)}
       </div>
-      <ul className="mt-2 space-y-1 text-xs font-semibold">
+      <ul className="mt-2 space-y-1 text-base font-semibold">
         {parts.slice(1).map((p) => (
           <li key={p.label} className="flex items-center gap-2">
             <span className={`size-2 rounded-full ${p.tone}`} />
@@ -76,12 +78,10 @@ function Breakdown({ parts }: { parts: { label: string; n: number; tone: string 
   )
 }
 
-/** The live count as a level-colored tile (like the member app); plain when no capacity is set.
- *  Widened under the pointer, it also says how many said they are coming today. */
-function OccupancyStat({ count, capacity, loading, planned }: { count: number | null; capacity: number | null; loading?: boolean; planned?: number }) {
-  const coming = planned === undefined ? null : <More>{planned} coming today</More>
+/** The live count as a level-colored tile (like the member app); plain when no capacity is set. */
+function OccupancyStat({ count, capacity, loading }: { count: number | null; capacity: number | null; loading?: boolean }) {
   if (loading || count === null || !capacity) {
-    return <StatTile to="/owner/attendance" label="In the gym now" value={count === null ? dash : String(count)} note={loading ? '' : capacity ? `Capacity ${capacity}` : 'Capacity not set'} loading={loading} aside={coming} />
+    return <StatTile to="/owner/attendance" label="In the gym now" value={count === null ? dash : String(count)} note={loading ? '' : capacity ? `Capacity ${capacity}` : 'Capacity not set'} loading={loading} />
   }
   const level = occupancyLevel(count, capacity)
   return (
@@ -93,7 +93,6 @@ function OccupancyStat({ count, capacity, loading, planned }: { count: number | 
     >
       <div className="flex h-6 items-center justify-between gap-2">
         <p className={`${TILE_LABEL} opacity-90`}>In the gym now</p>
-        {coming}
       </div>
       <Figure value={String(count)} unit={`/${capacity}`} />
       <TileFoot>
@@ -120,7 +119,7 @@ const PREV_NOTE: Record<Grain, string> = { day: 'yesterday', week: 'last week', 
 /** Revenue for the current day / week / month / year, chosen from the dropdown. */
 function RevenueTile() {
   const [grain, setGrain] = useState<Grain>('month')
-  // Two periods: this one for the figure, the one before for the comparison shown when the tile is widened.
+  // The one before this period gives the comparison (PC); all six draw the line.
   const { data, isPending, isError } = useRevenueSeries(grain, 6)
   const row = data?.[data.length - 1]
   const prev = data && data.length > 1 ? data[data.length - 2] : undefined
@@ -135,19 +134,17 @@ function RevenueTile() {
   const note = `${PERIOD_NOTE[grain]}${repairs > 0 ? ` · ${formatINR(repairs)} expenses` : ''}`
   return (
     <section className="relative [&>.tile]:h-full">
-      <Link to="/owner/payments" aria-label={`Revenue ${PERIOD_NOTE[grain].toLowerCase()}: ${value}. Open payments`} className="absolute inset-0 rounded-[var(--radius-lg)]" />
+      <Link to="/owner/payments" aria-label={`Revenue ${PERIOD_NOTE[grain].toLowerCase()}: ${value}. Open payments`} className="absolute inset-0 z-10 rounded-[var(--radius-lg)]" />
       <StatTile
-        label="Net revenue" value={value} note={isPending ? '' : note} loading={isPending} className={TONE.refBlue}
+        label="Net revenue" value={value} note={isPending ? '' : note} loading={isPending} className={`${TONE.refBlue} ${SIDE}`}
         extra={data && data.length > 1 ? <MiniLine grain={grain} points={data.map((r) => ({ bucket: String(r.bucket), net: netOf(r) }))} /> : undefined}
         aside={
           <div className="relative z-20 flex items-center">
             {change !== null && (
-              <More>
-                <span className="mr-4 inline-flex items-center gap-1">
-                  {change >= 0 ? <ArrowUp size={14} weight="bold" aria-hidden="true" /> : <ArrowDown size={14} weight="bold" aria-hidden="true" />}
-                  {Math.abs(change)}% vs {PREV_NOTE[grain]}
-                </span>
-              </More>
+              <span className="mr-4 inline-flex items-center gap-1 whitespace-nowrap text-base font-semibold max-lg:hidden">
+                {change >= 0 ? <ArrowUp size={14} weight="bold" aria-hidden="true" /> : <ArrowDown size={14} weight="bold" aria-hidden="true" />}
+                {Math.abs(change)}% vs {PREV_NOTE[grain]}
+              </span>
             )}
             <Dropdown label="Revenue period" value={grain} options={[...PERIODS]} onChange={setGrain} align="right" compact />
           </div>
@@ -164,8 +161,8 @@ function ActiveMembersTile({ value, loading }: { value: number | null; loading?:
   const total = counts?.total
   return (
     <StatTile
-      to="/owner/members" label="Active members" value={value === null ? dash : String(value)} loading={loading} className={TONE.refLilac}
-      aside={total === undefined ? undefined : <More>{total} in all</More>}
+      to="/owner/members" label="Active members" value={value === null ? dash : String(value)} loading={loading} className={`${TONE.refLilac} ${SIDE_NARROW}`}
+      aside={total === undefined ? undefined : <span className="whitespace-nowrap text-base font-semibold max-lg:hidden">{total} in all</span>}
       extra={counts ? <Breakdown parts={[
         { label: 'Active', n: counts.active, tone: 'bg-current' },
         { label: 'Expired', n: counts.expired, tone: 'bg-current/55' },
@@ -196,53 +193,85 @@ function EquipmentTile({ open, loading }: { open: number | null; loading?: boole
   )
 }
 
-const CARD = 'rounded-[var(--radius-lg)] border bg-card'
-// Counts inside multi-number tiles use the hero size (same as Figure's counts: 64px phone, 96px PC).
+// The waiting counts use the hero size (same as Figure's counts: 64px phone, 96px PC).
 const BIG = 'dot-num text-[4rem] lg:text-[6rem]'
 
-/** Today: member visits (a count only) and money collected, each half opening its own page. */
+/** Today: money collected and member visits (a count only), each half opening its own page. */
 function TodayTile() {
   const today = useToday()
   const t = today.data
+  const collected = t ? formatINR(t.collected) : dash
+  const visits = t ? String(t.visits) : dash
+  // One number size for both halves: both are sized on the longer one.
+  const fit = collected.length > visits.length ? collected : visits
   const half = 'flex flex-col p-4 hover:bg-foreground/5 lg:p-4'
   return (
-    <section aria-label="Today" aria-busy={today.isPending} className={`${today.isPending ? TILE_LOADING : ''} tile col-span-2 grid grid-cols-1 divide-y overflow-hidden lg:grid-cols-2 lg:divide-x lg:divide-y-0 lg:divide-current/20 divide-current/20 rounded-[var(--radius-lg)] ${TONE.refBlue}`}>
-      <Link to="/owner/attendance" className={half}>
-        <p className={TILE_LABEL}>Visits today</p>
-        <Figure value={t ? String(t.visits) : dash} loading={today.isPending} />
-        <TileFoot><p className={TILE_NOTE}>{t ? `${t.members} ${t.members === 1 ? 'member' : 'members'}` : today.isError ? 'Could not load' : ''}</p></TileFoot>
-      </Link>
+    <section aria-label="Today" aria-busy={today.isPending} className={`${today.isPending ? TILE_LOADING : ''} tile grid grid-cols-1 divide-y overflow-hidden lg:grid-cols-2 lg:divide-x lg:divide-y-0 lg:divide-current/20 divide-current/20 rounded-[var(--radius-lg)] ${TONE.refBlue}`}>
       <Link to="/owner/payments" className={half}>
         <p className={TILE_LABEL}>Collected today</p>
-        <Figure value={t ? formatINR(t.collected) : dash} loading={today.isPending} />
+        <Figure value={collected} fit={fit} loading={today.isPending} />
         <TileFoot><p className={TILE_NOTE}>{t ? `${t.payments} ${t.payments === 1 ? 'payment' : 'payments'}` : today.isError ? 'Could not load' : ''}</p></TileFoot>
+      </Link>
+      <Link to="/owner/attendance" className={half}>
+        <p className={TILE_LABEL}>Visits today</p>
+        <Figure value={visits} fit={fit} loading={today.isPending} />
+        <TileFoot><p className={TILE_NOTE}>{t ? `${t.members} ${t.members === 1 ? 'member' : 'members'}` : today.isError ? 'Could not load' : ''}</p></TileFoot>
       </Link>
     </section>
   )
 }
 
-/** A number with a label under it, as a link. Used inside the wide tiles that hold several. */
-function Part({ to, value, label, hot, loading }: { to: string; value: number | null | undefined; label: string; hot?: boolean; loading?: boolean }) {
-  return (
-    <Link to={to} className="flex flex-col justify-end rounded-[var(--radius-md)] p-2 hover:bg-foreground/10">
-      {loading ? <Block className="h-12 w-16 rounded-[var(--radius-md)] lg:h-16 lg:w-20" /> : <span className={`${BIG} ${hot && value ? 'text-accent' : ''}`}>{value ?? <span className="missing">–</span>}</span>}
-      <span className="mt-2 text-xs font-medium text-tile-sand-fg lg:text-sm">{label}</span>
-    </Link>
-  )
+const ATTENTION_TO: Record<AttentionKey, string> = {
+  registrations: '/owner/registrations',
+  payments: '/owner/payments',
+  plans: '#at-risk',
+  complaints: '/owner/complaints',
 }
 
-/** Active plans ending soon, by days left. Each count opens the list of those members. */
-function EndingTile() {
+/** What needs the owner, first on the page and the only loud thing on it. Nothing waiting: one quiet line. */
+function Attention() {
+  const overview = useOverview()
   const counts = useMemberCounts()
+  // Payments still marked pending, from the last year.
+  const day = todayIst()
+  const payments = usePaymentsInRange({ from: addDays(day, -365), to: day })
+  if (overview.isPending || counts.isPending || payments.isPending) {
+    return <div role="status" aria-busy="true" aria-label="Loading what needs you" className="skeleton mb-4 h-32 rounded-[var(--radius-lg)]" />
+  }
   const c = counts.data
+  const { items, unknown } = attention({
+    registrations: overview.data?.pendingRegs,
+    payments: payments.data?.filter((p) => p.status === 'PENDING').length,
+    plans: c ? c.ends_0_3 + c.ends_4_7 : undefined,
+    complaints: overview.data?.openComplaints,
+  })
+  const retry = () => { overview.refetch(); counts.refetch(); payments.refetch() }
   return (
-    <section aria-labelledby="ending" aria-busy={counts.isPending} className={`tile col-span-2 flex flex-col p-4 rounded-[var(--radius-lg)] ${TONE.refPink} ${counts.isPending ? TILE_LOADING : ''}`}>
-      <h2 id="ending" className={TILE_LABEL}>Plans ending</h2>
-      <div className="mt-auto grid grid-cols-3 gap-1 pt-4">
-        <Part to="/owner/members?show=ends-0-3" value={c?.ends_0_3} label="0–3 days" hot loading={counts.isPending} />
-        <Part to="/owner/members?show=ends-4-7" value={c?.ends_4_7} label="4–7 days" loading={counts.isPending} />
-        <Part to="/owner/members?show=ends-8-15" value={c?.ends_8_15} label="8–15 days" loading={counts.isPending} />
-      </div>
+    <section aria-label="Needs your attention" className="mb-4">
+      {items.length > 0 && (
+        <ul className="flex flex-wrap gap-[var(--tile-gap)]">
+          {items.map((i) => {
+            const body = (
+              <>
+                <span className={BIG}>{i.count}</span>
+                <span className="mt-2 text-base font-extrabold leading-tight">{i.label}</span>
+              </>
+            )
+            const cls = 'flex h-full flex-col justify-end rounded-[var(--radius-lg)] bg-accent p-4 text-accent-foreground hover:brightness-105 active:brightness-95'
+            const to = ATTENTION_TO[i.key]
+            return (
+              <li key={i.key} className="min-w-0 flex-1 basis-32">
+                {to.startsWith('#') ? <a href={to} className={cls}>{body}</a> : <Link to={to} className={cls}>{body}</Link>}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {unknown.length > 0 ? (
+        <p role="alert" className={`text-base text-muted-foreground ${items.length ? 'mt-2' : ''}`}>
+          Couldn't check everything waiting. <button onClick={retry} className="underline">Try again</button>
+        </p>
+      ) : items.length === 0 && <p className="text-base text-muted-foreground">Nothing is waiting for you.</p>}
     </section>
   )
 }
@@ -253,7 +282,7 @@ function BirthdaysTile() {
   const gym = useGymProfile().data?.gym_name ?? 'the gym'
   const rows = birthdays.data ?? []
   return (
-    <section aria-labelledby="birthdays" aria-busy={birthdays.isPending} className={`tile col-span-2 flex flex-col p-4 rounded-[var(--radius-lg)] ${TONE.refLilac} ${birthdays.isPending ? TILE_LOADING : ''}`}>
+    <section aria-labelledby="birthdays" aria-busy={birthdays.isPending} className={`tile col-span-2 flex flex-col p-4 lg:col-span-4 rounded-[var(--radius-lg)] ${TONE.refLilac} ${birthdays.isPending ? TILE_LOADING : ''}`}>
       <h2 id="birthdays" className={TILE_LABEL}>Birthdays today</h2>
       {birthdays.isError ? (
         <p className="mt-auto text-sm text-muted-foreground">Could not load</p>
@@ -286,12 +315,12 @@ function BirthdaysTile() {
   )
 }
 
-/** The jobs the owner opens most, as small tiles above the Overview's numbers. */
-function QuickTools({ regs, loading }: { regs: number | null | undefined; loading: boolean }) {
+/** The jobs the owner opens most, as small tiles above the Overview's other numbers. */
+function QuickTools() {
   return (
-    <section aria-label="Quick tools" className="tile-grid mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
+    <section aria-label="Quick tools" className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
       <QuickTile to="/owner/invitations?add=1" label="Add member" icon={UserPlus} tone={TONE.refOrange} />
-      <QuickTile to="/owner/registrations" label="Registrations" icon={ClipboardText} count={regs ?? 0} tone={TONE.refLilac} loading={loading} />
+      <QuickTile to="/owner/registrations" label="Registrations" icon={ClipboardText} tone={TONE.refLilac} />
       <QuickTile to="/owner/attendance" label="Attendance" icon={Fingerprint} tone={TONE.refPink} />
       <QuickTile to="/owner/payments" label="Payments" icon={Wallet} tone={TONE.refYellow} />
     </section>
@@ -302,15 +331,14 @@ function QuickTools({ regs, loading }: { regs: number | null | undefined; loadin
 function MembersAtRisk() {
   const classes = useMemberClasses()
   const risky = (classes.data ?? []).filter((m) => m.member_class === 'ACTIVE' && m.days_left >= 0 && m.days_left <= 7).sort((a, b) => a.days_left - b.days_left)
+  // Nobody at risk: the block at the top of the page already says nothing is waiting.
+  if (classes.data && risky.length === 0) return null
   return (
-    <div className="mt-8">
+    <div id="at-risk" className="mt-8">
       <QueryList query={classes} emptyTitle="No members at risk">
-        {() => risky.length === 0 ? (
-          <p className={`${CARD} p-4 text-sm text-muted-foreground`}>Nobody’s plan ends in the next 7 days.</p>
-        ) : (
+        {() => (
           <ListCard
             title="Members at risk"
-            subtitle={`${risky.length} ${risky.length === 1 ? 'plan ends' : 'plans end'} within 7 days`}
             actions={<Link to="/owner/members?show=ends-0-3" className={textAction}>View all</Link>}
             pageSize={5}
           >
@@ -333,28 +361,26 @@ function MembersAtRisk() {
   )
 }
 
-/** The overview in outline: the real grid's placements, every tile one flat block of the same colour. */
+/** The overview in outline: what is waiting, the money, then the other tiles, every tile one flat block. */
 function DashboardSkeleton() {
   const b = 'rounded-[var(--radius-lg)] min-h-32 lg:min-h-40'
   return (
     <div role="status" aria-busy="true" aria-label="Loading the overview" className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-      <Block className={`${b} row-start-1`} />
-      <Block className={`${b} col-span-2 row-start-2 lg:col-start-2 lg:row-start-1`} i={1} />
-      <Block className={`${b} col-start-2 row-start-1 lg:col-start-4`} i={2} />
-      <Block className={`${b} col-span-2 row-start-3 min-h-64 lg:col-span-3 lg:row-span-2 lg:row-start-2`} i={3} />
-      <Block className={`${b} row-start-4 lg:col-start-4 lg:row-start-2`} i={4} />
+      <Block className={`${b} col-span-2 lg:col-span-4`} />
+      <Block className={`${b} col-span-2 lg:col-span-4`} i={1} />
+      <Block className={`${b} col-span-2 lg:col-span-4`} i={2} />
+      <Block className={b} i={3} />
+      <Block className={`${b} lg:col-span-2`} i={4} />
       <Block className={b} i={5} />
-      <Block className={`${b} col-span-2`} i={6} />
-      <Block className={b} i={7} />
-      <Block className={b} i={8} />
-      <Block className={`${b} col-span-2`} i={9} />
-      <Block className={`${b} col-span-2`} i={10} />
+      <Block className={`${b} col-span-2 min-h-64 lg:col-span-3`} i={6} />
+      <Block className={`${b} col-span-2 lg:col-span-1`} i={7} />
     </div>
   )
 }
 
 export default function OwnerDashboardPage() {
   const overview = useOverview()
+  const counts = useMemberCounts()
   const complaints = useAllComplaints()
   const directory = useDirectory()
   const arrivals = useExpectedArrivals()
@@ -387,38 +413,39 @@ export default function OwnerDashboardPage() {
         </div>
       )}
 
-      <QuickTools regs={o?.pendingRegs} loading={overview.isPending} />
+      {/* What needs action, then the money, then everything else. */}
+      <Attention />
+
+      <div className="mb-4 flex flex-col gap-[var(--tile-gap)]">
+        <div className="[&>section]:h-full">
+          <RevenueTile />
+        </div>
+        <TodayTile />
+      </div>
+
+      <QuickTools />
 
       {/* The real grid renders at once; each tile shows its own skeleton until its data arrives, so nothing jumps. */}
-      {(
-        <div className="tile-grid grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4" aria-busy={overview.isPending}>
-          <div className="row-start-1 [&>a]:h-full [&>div]:h-full">
-            <OccupancyStat count={o?.occupancy ?? null} capacity={o?.capacity ?? null} loading={overview.isPending} planned={planned} />
-          </div>
-          <div className="col-span-2 row-start-2 lg:col-span-2 lg:col-start-2 lg:row-start-1 [&>section]:h-full">
-            <RevenueTile />
-          </div>
-          <div className="col-start-2 row-start-1 lg:col-start-4 [&>a]:h-full">
-            <ActiveMembersTile value={o?.activeSubs ?? null} loading={overview.isPending} />
-          </div>
-
-          <BusyHoursTile className="col-span-2 row-start-3 lg:col-span-3 lg:row-span-2 lg:row-start-2" />
-
-          <div className="row-start-4 lg:col-start-4 lg:row-start-2 [&>a]:h-full">
-            <EquipmentTile open={o?.openIssues ?? null} loading={overview.isPending} />
-          </div>
-          <StatTile to="/owner/complaints" label="Open complaints" value={n(o?.openComplaints ?? null)} loading={overview.isPending} className={o?.openComplaints ? TONE.red : TONE.refPink} />
-
-          <TodayTile />
-          <StatTile to="/owner/attendance" label="Coming today" value={planned === undefined ? dash : String(planned)} loading={arrivals.isPending} className={TONE.refYellow} />
-          {/* Half tiles pair up: Registrations sits beside Coming today now that Average visit moved to Members. */}
-          <StatTile to="/owner/registrations" label="Registrations to review" value={n(o?.pendingRegs ?? null)} loading={overview.isPending} className={TONE.refOrange} />
-          <EndingTile />
-          <BirthdaysTile />
-
-          <MarkrTile />
+      <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4" aria-busy={overview.isPending}>
+        <div className="[&>a]:h-full [&>div]:h-full">
+          <OccupancyStat count={o?.occupancy ?? null} capacity={o?.capacity ?? null} loading={overview.isPending} />
         </div>
-      )}
+        <div className="lg:col-span-2 [&>a]:h-full">
+          <ActiveMembersTile value={o?.activeSubs ?? null} loading={overview.isPending} />
+        </div>
+
+        <BusyHoursTile className="col-span-2 lg:col-span-3 lg:col-start-1 lg:row-span-2 lg:row-start-2" />
+
+        <div className="lg:col-start-4 lg:row-start-1 [&>a]:h-full">
+          <EquipmentTile open={o?.openIssues ?? null} loading={overview.isPending} />
+        </div>
+        <StatTile to="/owner/attendance" label="Coming today" value={planned === undefined ? dash : String(planned)} loading={arrivals.isPending} className={`lg:col-start-4 lg:row-start-2 ${TONE.refYellow}`} />
+        {/* Plans ending within 7 days are at the top of the page; this is the week after. */}
+        <StatTile to="/owner/members?show=ends-8-15" label="Ending in 8–15 days" value={n(counts.data?.ends_8_15 ?? null)} loading={counts.isPending} className={`col-span-2 lg:col-span-1 lg:col-start-4 lg:row-start-3 ${TONE.refPink}`} />
+        <BirthdaysTile />
+
+        <MarkrTile />
+      </div>
 
       <MembersAtRisk />
 

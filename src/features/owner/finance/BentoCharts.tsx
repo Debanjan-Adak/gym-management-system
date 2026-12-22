@@ -11,24 +11,13 @@ type Month = { month: string; collected: number; expenses: number; net: number; 
 const monthShort = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', timeZone: 'UTC' })
 const monthLong = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 const trim = (n: number) => n.toFixed(1).replace(/\.0$/, '')
-const compact = (v: number) => (v >= 100_000 ? `₹${trim(v / 100_000)}L` : v >= 1000 ? `₹${trim(v / 1000)}k` : `₹${Math.round(v)}`)
+const compact = (v: number): string => (v < 0 ? `−${compact(-v)}` : v >= 100_000 ? `₹${trim(v / 100_000)}L` : v >= 1000 ? `₹${trim(v / 1000)}k` : `₹${Math.round(v)}`)
 const niceMax = (v: number) => {
   if (v <= 0) return 1000
   const p = 10 ** Math.floor(Math.log10(v))
   return ([1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find((m) => m * p >= v * 1.05) ?? 10) * p
 }
 const ink = (pct: number) => `color-mix(in oklab, currentColor ${pct}%, transparent)`
-
-/** A smooth curve through the points: Catmull-Rom turned into cubic Beziers. */
-function spline(xy: [number, number][]) {
-  const at = (i: number) => xy[Math.max(0, Math.min(xy.length - 1, i))]
-  const f = (n: number) => n.toFixed(1)
-  return xy.reduce((d, [x, y], i) => {
-    if (i === 0) return `M${f(x)} ${f(y)}`
-    const [x0, y0] = at(i - 2), [x1, y1] = at(i - 1), [x3, y3] = at(i + 1)
-    return `${d} C${f(x1 + (x - x0) / 6)} ${f(y1 + (y - y0) / 6)} ${f(x - (x3 - x1) / 6)} ${f(y - (y3 - y1) / 6)} ${f(x)} ${f(y)}`
-  }, '')
-}
 
 /** Width of an element, kept current: SVG charts are drawn at their real pixel size, so strokes and dots never stretch. */
 function useWidth<T extends HTMLElement>() {
@@ -44,7 +33,8 @@ function useWidth<T extends HTMLElement>() {
   return [ref, w] as const
 }
 
-/** Money collected by month as a smooth line in the accent, net as a quiet dashed line, hairline gridlines. Pointing
+/** Money collected by month as a line in the accent, straight from month to month (nothing is drawn that was not
+ *  recorded), net as a quiet dashed line, hairline gridlines. Pointing
  *  at the chart (or the arrow keys) moves a guide line and a dot to the nearest month and shows its numbers in the
  *  header readout. */
 export function ProfitLine({ rows }: { rows: Month[] }) {
@@ -57,13 +47,19 @@ export function ProfitLine({ rows }: { rows: Month[] }) {
 
   const at = hover ?? last
   const cur = data[at]
-  const H = 220, TOP = 12, BOTTOM = 26, AXIS = 44
+  const H = 220, TOP = 12, BOTTOM = 32, AXIS = 60
   const max = niceMax(Math.max(...data.map((d) => Math.max(d.collected, d.net))))
-  const plot = Math.max(0, w - AXIS - 34)
+  // A month of losses takes the scale below zero rather than sitting on the zero line.
+  const lowest = Math.min(0, ...data.map((d) => d.net))
+  const min = lowest < 0 ? -niceMax(-lowest) : 0
+  const plot = Math.max(0, w - AXIS - 38)
+  // At 16px a month name needs about 44px: name every month that fits, counting back from the latest.
+  const every = Math.max(1, Math.ceil(44 / (last === 0 ? 44 : plot / last || 44)))
   const x = (i: number) => AXIS + 14 + (last === 0 ? plot / 2 : (i * plot) / last)
-  const y = (v: number) => TOP + (1 - Math.max(0, v) / max) * (H - TOP - BOTTOM)
-  const line = spline(data.map((d, i) => [x(i), y(d.collected)]))
-  const netLine = spline(data.map((d, i) => [x(i), y(d.net)]))
+  const y = (v: number) => TOP + ((max - v) / (max - min)) * (H - TOP - BOTTOM)
+  const path = (value: (d: Month) => number) => data.map((d, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(value(d)).toFixed(1)}`).join(' ')
+  const line = path((d) => d.collected)
+  const netLine = path((d) => d.net)
   const nearest = (clientX: number, rect: DOMRect) => Math.max(0, Math.min(last, Math.round(((clientX - rect.left - AXIS - 14) / (plot || 1)) * last)))
   const onKey = (e: KeyboardEvent) => {
     const n = e.key === 'ArrowRight' ? at + 1 : e.key === 'ArrowLeft' ? at - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? last : -1
@@ -74,10 +70,10 @@ export function ProfitLine({ rows }: { rows: Month[] }) {
 
   return (
     <div className="flex flex-col">
-      <div className="mb-2 flex items-end justify-between gap-3">
+      <div className="mb-2 flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
         <div className="min-w-0">
-          <p className="text-[0.875rem] font-semibold">{monthLong(cur.month)}</p>
-          <p className="truncate text-[0.8125rem] opacity-70">Net {formatINR(cur.net)} · Expenses {formatINR(cur.expenses)}</p>
+          <p className="text-base font-semibold">{monthLong(cur.month)}</p>
+          <p className="text-base opacity-70"><span className="whitespace-nowrap">Net {formatINR(cur.net)}</span> · <span className="whitespace-nowrap">Expenses {formatINR(cur.expenses)}</span></p>
         </div>
         <p className="dot-num whitespace-nowrap text-3xl leading-none text-accent lg:text-4xl" aria-live="polite">{formatINR(cur.collected)}</p>
       </div>
@@ -98,16 +94,17 @@ export function ProfitLine({ rows }: { rows: Month[] }) {
             onBlur={() => setHover(null)}
           >
             {[0, 1, 2, 3, 4].map((k) => {
-              const gy = y((max * k) / 4)
+              const value = min + ((max - min) * k) / 4
+              const gy = y(value)
               return (
                 <g key={k}>
                   <line x1={AXIS} x2={w} y1={gy} y2={gy} stroke={ink(12)} strokeWidth={1} />
-                  <text x={AXIS - 8} y={gy + 4} textAnchor="end" fontSize={11} fill={ink(55)}>{compact((max * k) / 4)}</text>
+                  <text x={AXIS - 6} y={gy + 6} textAnchor="end" fontSize={16} fill={ink(55)}>{compact(value)}</text>
                 </g>
               )
             })}
-            {data.map((d, i) => (
-              <text key={d.month} x={x(i)} y={H - 6} textAnchor="middle" fontSize={11} fontWeight={i === at ? 700 : 400} fill={i === at ? 'currentColor' : ink(55)}>
+            {data.map((d, i) => (last - i) % every === 0 && (
+              <text key={d.month} x={x(i)} y={H - 8} textAnchor="middle" fontSize={16} fontWeight={i === at ? 700 : 400} fill={i === at ? 'currentColor' : ink(55)}>
                 {monthShort(d.month)}
               </text>
             ))}
@@ -122,7 +119,7 @@ export function ProfitLine({ rows }: { rows: Month[] }) {
           </svg>
         )}
       </div>
-      <div className="mt-2 flex gap-4 text-[0.75rem] opacity-80">
+      <div className="mt-2 flex gap-4 text-base opacity-80">
         <span className="inline-flex items-center gap-2"><i className="h-1 w-4 rounded-full bg-accent" />Collected</span>
         <span className="inline-flex items-center gap-2"><i className="h-0 w-4 border-t-2 border-dashed border-current opacity-60" />Net</span>
       </div>

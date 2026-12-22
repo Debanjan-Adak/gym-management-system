@@ -115,7 +115,7 @@ export function RevenueReport() {
         <FilterTabs label="Months" value={months} onChange={setMonths} tabs={[{ id: '6', label: '6 months' }, { id: '12', label: '12 months' }, { id: '24', label: '24 months' }]} />
       </ReportControls>
       <section className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4">
-        <ProfitChart months={Number(months)} />
+        <ProfitChart months={Number(months)} monthRows={false} />
       </section>
       <Loading q={q}>{() => <ReportTable title="By month" columns={cols} rows={[...q.data!].reverse()} filename={`revenue-${months}-months-${todayIst()}.csv`} />}</Loading>
     </>
