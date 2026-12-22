@@ -1,5 +1,5 @@
 import { SlideButton } from './SlideButton'
-import { ArrowClockwise, IdentificationCard } from '@phosphor-icons/react'
+import { ArrowClockwise, IdentificationCard, PersonSimpleTaiChi } from '@phosphor-icons/react'
 import { Block, SplitBar, type Tone } from '@/components/kit'
 import { daysBetween, todayIST } from './dates'
 import { pickCurrent, useMySubscriptions } from './api'
@@ -31,6 +31,7 @@ const dayMonth = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'shor
 const dayMonthYear = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
 /** Days left as the large figure, over a row of days on the Plan page. `to` makes the card a link (Home) with a button. `sub` picks a plan other than the current one.
+ *  Yoga classes left sit in a pill at the top right.
  */
 export function MembershipCard({ to, tone = 'orange', className = '', sub: given }: { to?: string; tone?: Tone; className?: string; sub?: Sub }) {
   const { data, isPending, isError, refetch } = useMySubscriptions()
@@ -43,6 +44,8 @@ export function MembershipCard({ to, tone = 'orange', className = '', sub: given
   const sub = given ?? pickCurrent(data)
   if (!sub) return <Block tone={tone} size={size} label="No plan yet" icon={icon} figure="–" note="Ask at the desk" className={className} />
 
+  // Gym plans count free yoga classes; yoga plans have yoga included.
+  const classes = sub.status === 'ACTIVE' && sub.plan_kind === 'GYM' ? sub.yoga_classes_left ?? 0 : null
   const today = todayIST()
   const daysLeft = daysBetween(today, sub.end_date) + 1 // end date is inclusive
   const counting = sub.status === 'ACTIVE' && daysLeft > 0
@@ -67,6 +70,7 @@ export function MembershipCard({ to, tone = 'orange', className = '', sub: given
       figure={counting ? String(daysLeft) : undefined}
       unit={counting ? (daysLeft === 1 ? 'day left' : 'days left') : undefined}
       note={counting ? foot : undefined}
+      badge={classes !== null && <><PersonSimpleTaiChi size={24} weight="fill" aria-hidden="true" />{classes}<span className="sr-only"> yoga {classes === 1 ? 'class' : 'classes'} left</span></>}
       visual={counting && button ? button
         // The row of days is for the Plan page; Home shows the count alone.
         : counting && total > 0 ? <SplitBar label="Plan days" legend={false} segments={[{ label: 'Left', value: daysLeft }]} total={total} />

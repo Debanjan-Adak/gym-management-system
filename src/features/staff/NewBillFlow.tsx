@@ -98,7 +98,7 @@ export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onCl
                 {[wide && picked.phone, picked.sub_plan ? `${picked.sub_plan} · ends ${shortDate(picked.sub_end)}` : wide ? 'no plan yet' : 'No plan yet'].filter(Boolean).join(' · ')}
               </p>
             </div>
-            {picked.sub_plan && <RowTag tone={STATUS_TONE[picked.sub_status] ?? 'neutral'}>{STATUS_LABEL[picked.sub_status] ?? picked.sub_status}</RowTag>}
+            {wide && picked.sub_plan && <RowTag tone={STATUS_TONE[picked.sub_status] ?? 'neutral'}>{STATUS_LABEL[picked.sub_status] ?? picked.sub_status}</RowTag>}
             {!memberId && <button type="button" onClick={() => setPicked(null)} className={btn('secondary', 'sm')}>Change</button>}
           </div>
 

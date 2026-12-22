@@ -1,5 +1,6 @@
 import { Row, RowGroup } from '@/components/kit'
 import { useState } from 'react'
+import { Pager, usePaged } from '@/components/shared/ListCard'
 import { Sheet } from '@/components/shared/Sheet'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { formatINR } from '@/lib/format'
@@ -61,13 +62,17 @@ function VerifyRow({ refundId, amount }: { refundId: string; amount: number }) {
 /** One member's payments, with refunds. Staff request a refund; only the owner (canVerify) confirms it. */
 export function PaymentsPanel({ memberId, canVerify }: { memberId: string; canVerify: boolean }) {
   const q = useMemberPayments(memberId)
+  const paged = usePaged(q.data ?? [], 5)
   if (q.isPending) return <RowGroup title="Payments" loading />
   if (q.isError) return <p role="alert" className="flex flex-wrap items-center gap-3 text-base">Couldn&apos;t load payments. <button type="button" onClick={() => q.refetch()} className={btn('secondary', 'md')}>Try again</button></p>
 
   return (
-    <RowGroup title="Payments" empty="No payments yet">
-      {q.data.map((p) => <PayRow key={p.id} p={p} canVerify={canVerify} />)}
-    </RowGroup>
+    <div>
+      <RowGroup title="Payments" count={paged.total || undefined} empty="No payments yet">
+        {paged.rows.map((p) => <PayRow key={p.id} p={p} canVerify={canVerify} />)}
+      </RowGroup>
+      <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
+    </div>
   )
 }
 

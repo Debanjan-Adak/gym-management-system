@@ -1,4 +1,4 @@
-import { ArrowCounterClockwise, ArrowUp, CalendarX, CaretDown, ChartBar, FilePdf, HandPointing, Receipt, Sparkle, Stop, UserMinus, WhatsappLogo, X, type Icon } from '@phosphor-icons/react'
+import { ArrowCounterClockwise, ArrowUp, CalendarX, CaretDown, ChartBar, FilePdf, HandPointing, Receipt, Stop, UserMinus, WhatsappLogo, X, type Icon } from '@phosphor-icons/react'
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { btn } from '@/components/shared/styles'
@@ -8,7 +8,6 @@ import { asksHow, isHowQuestion, matchTask, OWNER_GUIDES, OWNER_TASKS, type Guid
 import { waShare } from '@/lib/contact'
 import { makePdf, plainText } from '@/lib/pdf'
 import { shareOrDownload } from '@/lib/share'
-import { useScrollAway } from '@/lib/useScrollAway'
 import { supabase } from '@/lib/supabase/client'
 import { Answer, layout, type Table } from './MarkrParts'
 
@@ -83,7 +82,6 @@ export function MarkrChat() {
   const [text, setText] = useState('')
   const [guides, setGuides] = useState(false)
   const [pdfBusy, setPdfBusy] = useState(false)
-  const away = useScrollAway()
   const startGuide = useGuide((g) => g.start)
   const abort = useRef<AbortController | null>(null)
   const thread = useRef<HTMLDivElement>(null)
@@ -270,15 +268,6 @@ export function MarkrChat() {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label="Open markr. Intelligence"
-        className={`fixed bottom-[calc(max(env(safe-area-inset-bottom),1rem)+0.5rem)] right-4 z-40 grid size-14 max-[350px]:bottom-[calc(max(env(safe-area-inset-bottom),1rem)+5rem)] place-items-center rounded-full bg-accent text-accent-foreground shadow-lg shadow-black/40 transition-[transform,opacity] duration-[var(--dur-fast)] active:scale-95 lg:hidden ${open || away ? 'pointer-events-none scale-75 opacity-0' : ''}`}
-      >
-        <Sparkle size={28} weight="fill" aria-hidden="true" />
-      </button>
-
       {open && createPortal(
         <>
           <div aria-hidden="true" onClick={() => setOpen(false)} className="sheet-scrim fixed inset-0 z-[60] bg-black/60" />

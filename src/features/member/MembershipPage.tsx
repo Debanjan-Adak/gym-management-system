@@ -1,7 +1,6 @@
-import { ArrowClockwise, Money, PersonSimpleTaiChi } from '@phosphor-icons/react'
-import { useState } from 'react'
-import { Block, PageHead, Row, RowGroup } from '@/components/kit'
-import { btn } from '@/components/shared/styles'
+import { ArrowClockwise, Money } from '@phosphor-icons/react'
+import { PageHead, Row, RowGroup } from '@/components/kit'
+import { Pager, usePaged } from '@/components/shared/ListCard'
 import { formatINR } from '@/lib/format'
 import { pickCurrent, useMyPayments, useMySubscriptions } from './api'
 import { shortDate } from './dates'
@@ -10,11 +9,10 @@ import { MembershipCard } from './MembershipCard'
 
 const METHOD: Record<string, string> = { UPI: 'UPI', CASH: 'Cash', CARD: 'Card', BANK_TRANSFER: 'Bank' }
 const STATUS = { SUCCESS: { label: 'Paid', tone: 'good' }, PENDING: { label: 'Pending', tone: 'warn' }, FAILED: { label: 'Failed', tone: 'bad' } } as const
-const FIRST = 6
+const PER_PAGE = 5
 
 export default function MembershipPage() {
   const payments = useMyPayments()
-  const [all, setAll] = useState(false)
   const subs = useMySubscriptions().data ?? []
   const current = pickCurrent(subs)
   // A renewal already bought, or a second running plan, gets a page of its own.
@@ -23,27 +21,20 @@ export default function MembershipPage() {
     { key: current?.id ?? 'plan', node: <MembershipCard /> },
     ...others.map((s) => ({ key: s.id, node: <MembershipCard tone="lilac" sub={s} /> })),
   ]
-  // Gym plans count free yoga classes; yoga plans have yoga included.
-  const classes = current?.status === 'ACTIVE' && current.plan_kind === 'GYM' ? current.yoga_classes_left ?? 0 : null
-  const rows = payments.data ?? []
+  const paged = usePaged(payments.data ?? [], PER_PAGE)
   return (
     <>
       <PageHead title="Plan" />
       <div className="flex flex-col gap-2">
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-2 lg:grid-cols-[28rem_16rem]">
-          <SlidePager label="Plans" dots="top" pages={pages} />
-          {classes !== null && (
-            <Block tone="pink" icon={PersonSimpleTaiChi} label="Yoga classes" figure={String(classes)} unit="left" note={classes > 0 ? 'One each Sunday' : 'Ask at the desk'} />
-          )}
-        </div>
+        <div className="min-w-0 lg:w-[28rem]"><SlidePager label="Plans" dots="below" pages={pages} /></div>
         <RowGroup
           title="Payments"
-          count={rows.length || undefined}
+          count={paged.total || undefined}
           loading={payments.isPending}
           empty={payments.isError ? 'Couldn’t load your payments. Try again.' : 'No payments yet.'}
           action={payments.isError ? { label: 'Try again', Icon: ArrowClockwise, onClick: () => void payments.refetch() } : undefined}
         >
-          {rows.slice(0, all ? undefined : FIRST).map((p) => (
+          {paged.rows.map((p) => (
             <Row
               key={p.id}
               icon={Money}
@@ -53,7 +44,7 @@ export default function MembershipPage() {
             />
           ))}
         </RowGroup>
-        {!all && rows.length > FIRST && <button type="button" onClick={() => setAll(true)} className={btn('secondary', 'lg')}>Show all {rows.length} payments</button>}
+        <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
       </div>
     </>
   )

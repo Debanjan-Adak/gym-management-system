@@ -71,7 +71,7 @@ function TopCard() {
   const born = useBirthdaysToday().data ?? []
   const complaints = (useAllComplaints().data ?? []).filter((c) => OPEN.includes(c.status))
   const [wishing, setWishing] = useState(false)
-  const words = 'line-clamp-3 break-words text-3xl font-black leading-9'
+  const words = 'line-clamp-3 break-words pb-1 text-3xl font-black leading-[1.25]'
   const pages = [{ key: 'revenue', node: <RevenueHero /> }]
   if (complaints.length) pages.push({ key: 'complaints', node: (
     <Block tone="yellow" size="tall" icon={ChatCircleText} label={complaints.length === 1 ? 'Complaint' : `${complaints.length} complaints`} className="max-lg:!min-h-0"

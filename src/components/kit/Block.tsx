@@ -25,6 +25,8 @@ export type BlockProps = {
   action?: RoundAction
   /** A choice for this card alone (day, week, month), top right. It takes the place of the arrow. */
   picker?: ReactNode
+  /** A second small fact, top right, as a black pill. Not clickable. */
+  badge?: ReactNode
   /** A kit picture (PillBars, SplitBar, Ring, DotColumns, WeekDots). Under the figure; beside it on a wide or hero block 448px or wider. */
   visual?: ReactNode
   /** Makes the whole card a link. The visual must then hold nothing clickable. */
@@ -46,7 +48,7 @@ export type BlockProps = {
  * <Block tone="orange" size="hero" label="Net this month" figure="₹1,25,000" note="₹20,000 to go" to="/owner/payments"
  *   visual={<SplitBar label="Goal" segments={[{ label: 'Collected', value: 125000 }]} total={145000} />} />
  */
-export function Block({ tone = 'ink', size = 'small', label, icon, figure, unit, note, action, picker, visual, to, onOpen, loading, fit, className = '' }: BlockProps) {
+export function Block({ tone = 'ink', size = 'small', label, icon, figure, unit, note, action, picker, badge, visual, to, onOpen, loading, fit, className = '' }: BlockProps) {
   const Icon = icon ?? TILE_ICON[label]
   const whole = loading ? (figure ?? '00') : figure
   const short = size === 'small' && whole !== undefined ? shortMoney(whole) : undefined
@@ -71,7 +73,8 @@ export function Block({ tone = 'ink', size = 'small', label, icon, figure, unit,
         </div>
         {action && !loading && <RoundButton {...action} className="z-10" />}
         {picker && <div className="relative z-10 -mt-2 rounded-full bg-black/10 px-3">{picker}</div>}
-        {open && !action && !picker && <ArrowUpRight size={24} weight="bold" className="kit-go shrink-0 max-lg:hidden" aria-hidden="true" />}
+        {badge && !loading && <span className="-mr-1 -mt-1 inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-[var(--occ-fg)] px-4 text-base font-bold tabular-nums text-white">{badge}</span>}
+        {open && !action && !picker && !badge && <ArrowUpRight size={24} weight="bold" className="kit-go shrink-0 max-lg:hidden" aria-hidden="true" />}
       </div>
       {bigIcon ? (
         <div className="mt-auto">

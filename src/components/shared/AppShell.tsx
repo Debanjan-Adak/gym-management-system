@@ -51,7 +51,7 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
   pageClassName?: string
   /** Extras that float over the page (assistant buttons, guides). */
   children?: ReactNode
-  /** A row above More in the PC rail. On a phone the same thing floats beside the tab bar, so the bar makes room. */
+  /** A row above More in the PC rail, and the last button of the tab bar on a phone. */
   railAction?: RailAction
 }) {
   useOpenAtTop()
@@ -99,7 +99,7 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
           )}
         </div>
       </div>
-      <BottomTabs tabs={tabs} label={label} beside={!!railAction} className={narrow ? 'max-w-md' : undefined} />
+      <BottomTabs tabs={tabs} label={label} action={railAction} className={narrow ? 'max-w-md' : undefined} />
       {children}
     </GestureShell>
   )

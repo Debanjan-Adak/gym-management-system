@@ -9,6 +9,7 @@ import { FullScreenMessage } from '@/components/shared/FullScreenMessage'
 import { Block, PageSkeleton } from '@/components/shared/Skeleton'
 import { normalizeIndianPhone } from '@/lib/contact'
 import { callFunction } from '@/lib/supabase/functions'
+import { StepBar } from '@/components/shared/StepBar'
 import { HealthFields } from '@/features/health/HealthFields'
 import { Declaration } from '@/features/health/HealthProfile'
 import { useGymProfile, usePlans } from '@/features/public/api'
@@ -283,14 +284,7 @@ export default function RegisterPage() {
           <span className="min-w-0 truncate">{gym ? `Join ${gym}` : 'Join the gym'}</span>
           <span className="shrink-0">Step {step + 1} of {STEPS.length}</span>
         </div>
-        {/* One segment per step, filled up to this one. */}
-        <ol aria-label="Steps" className="mt-2 flex gap-1">
-          {STEPS.map((s, i) => (
-            <li key={s.id} aria-current={i === step ? 'step' : undefined} className={`h-2 flex-1 rounded-full transition-colors duration-[var(--dur-move)] ${i <= step ? 'bg-accent' : 'bg-foreground/15'}`}>
-              <span className="sr-only">{s.title}{i < step ? ', done' : ''}</span>
-            </li>
-          ))}
-        </ol>
+        <div className="mt-2"><StepBar steps={STEPS.map((s) => s.title)} at={step} /></div>
         <h1 ref={title} tabIndex={-1} className="mt-6 text-4xl font-black outline-none">{heading}</h1>
         {step === 0 && <p className="mt-2 text-base text-muted-foreground">Takes about 5 minutes.</p>}
       </div>

@@ -135,6 +135,23 @@ export const SECTIONS: { id: SectionId; title: string; staffOnly?: boolean; ques
 export const section = (id: SectionId) => SECTIONS.find((s) => s.id === id)!
 export const signupQuestions = (id: SectionId) => section(id).questions.filter((q) => q.signup !== false)
 
+/** The questions in short groups, at most seven at a time: the steps of the first fill, and the parts of an edit window. */
+export const GROUPS: { title: string; section: SectionId; keys: string[] }[] = [
+  { title: 'About you', section: 'about', keys: ['occupation', 'joining_date', 'trainer_preference', 'training_experience'] },
+  { title: 'Emergency contact', section: 'about', keys: ['emergency_name', 'emergency_phone'] },
+  { title: 'Health', section: 'medical', keys: ['medical_conditions', 'medical_other', 'medication', 'allergies', 'under_medical_supervision', 'medical_clearance'] },
+  { title: 'Injuries', section: 'medical', keys: ['exercise_restrictions', 'previous_surgery', 'injury_history', 'joint_pain'] },
+  { title: 'Daily life', section: 'lifestyle', keys: ['sleep_hours', 'sleep_quality', 'water_litres', 'stress', 'activity'] },
+  { title: 'Food and habits', section: 'lifestyle', keys: ['diet', 'diet_other', 'smoking', 'alcohol', 'sports'] },
+  { title: 'Goals', section: 'goals', keys: ['goals', 'target_weight_kg', 'goal_timeline', 'expectations'] },
+  { title: 'Body', section: 'body', keys: ['height_cm', 'weight_kg', 'body_fat_pct', 'muscle_mass_kg', 'body_water_pct', 'visceral_fat'] },
+  { title: 'Pulse and pressure', section: 'body', keys: ['resting_pulse', 'blood_pressure'] },
+  { title: 'Middle and chest', section: 'body', keys: ['waist_cm', 'abdomen_cm', 'hip_cm', 'chest_cm', 'shoulder_cm'] },
+  { title: 'Arms and legs', section: 'body', keys: ['right_arm_cm', 'left_arm_cm', 'right_thigh_cm', 'left_thigh_cm', 'right_calf_cm', 'left_calf_cm'] },
+  { title: 'Fitness tests', section: 'tests', keys: ['test_cardio', 'test_pushup', 'test_plank', 'test_squat', 'test_flexibility', 'test_mobility', 'test_balance'] },
+]
+export const groupQuestions = (g: (typeof GROUPS)[number]) => g.keys.map((k) => section(g.section).questions.find((q) => q.key === k)!)
+
 export const DECLARATION =
   'I confirm that the information provided is accurate to the best of my knowledge. I agree to inform my trainer about any changes in health, injuries, pain or medical conditions before participating in exercise. I understand exercise involves physical effort and that tests may be modified or stopped based on readiness or symptoms.'
 

@@ -24,7 +24,7 @@ function RankSlide() {
       visual={query.isError ? undefined : (
         <div className="flex flex-col gap-4">
           <div>
-            <p className="whitespace-pre-line break-words text-3xl font-black leading-9">{headline}</p>
+            <p className="whitespace-pre-line break-words pb-1 text-3xl font-black leading-[1.25]">{headline}</p>
             {place && <p className="mt-1 text-base font-bold">{place}</p>}
           </div>
           {rows.length > 0 && <Podium compact places={rows.slice(0, 3).map((r) => ({ rank: r.rank, name: r.display_name, isMe: r.is_me, value: r.value }))} />}
@@ -44,7 +44,7 @@ function PostSlide() {
       tone="brown" size="hero" label="Community" icon={UsersThree} to="/member/community"
       visual={
         <div className="flex flex-col gap-4">
-          <p className="line-clamp-4 break-words text-4xl font-black leading-10">{post.title}</p>
+          <p className="line-clamp-4 break-words pb-1 text-4xl font-black leading-[1.25]">{post.title}</p>
           <SlideButton>Read it</SlideButton>
         </div>
       }
