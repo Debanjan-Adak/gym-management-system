@@ -1,38 +1,45 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Image, X } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
-import { Field, primaryBtn, SelectField, TextAreaField } from '@/components/shared/Field'
+import { Field } from '@/components/shared/Field'
+import { Choice, formFoot } from '@/components/shared/FormParts'
+import { btn } from '@/components/shared/styles'
 import { IMAGE_ACCEPT, imageErrorMessage, prepareImageFile } from '@/lib/image'
 import { toast } from '@/lib/toast'
-import { AUDIENCE_LABEL, TYPE_LABEL, useCreatePost, type Audience, type PostType } from './community-api'
+import { TYPE_LABEL, useCreatePost, type Audience, type PostType } from './community-api'
+import { KINDS } from './kinds'
 import { Spinner } from '@/components/ui/spinner'
 
 const schema = z.object({
-  postType: z.enum(['ANNOUNCEMENT', 'OFFER', 'COMMUNITY', 'LOST_FOUND']),
-  audience: z.enum(['ALL', 'MEMBERS', 'TRAINERS', 'PUBLIC']),
-  title: z.string().trim().min(1, 'Write a title').max(120, 'Keep the title under 120 letters'),
+  title: z.string().trim().min(1, 'Write a headline').max(120, 'Keep the headline under 120 letters'),
   body: z.string().max(2000, 'Keep the message under 2000 letters'),
-  expiresAt: z.string().refine((v) => !v || new Date(v).getTime() > Date.now(), 'Pick a time in the future'),
 })
 type Values = z.infer<typeof schema>
 
-const STAFF_TYPES: PostType[] = ['ANNOUNCEMENT', 'OFFER', 'COMMUNITY', 'LOST_FOUND']
-const MEMBER_TYPES: PostType[] = ['COMMUNITY', 'LOST_FOUND']
-const AUDIENCES: Audience[] = ['ALL', 'MEMBERS', 'TRAINERS', 'PUBLIC']
+const AUDIENCES: { value: Audience; label: string }[] = [
+  { value: 'ALL', label: 'Members and trainers' }, { value: 'MEMBERS', label: 'Members' }, { value: 'TRAINERS', label: 'Trainers' }, { value: 'PUBLIC', label: 'Everyone and the website' },
+]
+type Stay = 'keep' | '1' | '7' | '30' | 'date'
+const STAYS: { value: Stay; label: string }[] = [
+  { value: 'keep', label: 'Until I remove it' }, { value: '1', label: '1 day' }, { value: '7', label: '1 week' }, { value: '30', label: '1 month' }, { value: 'date', label: 'Pick a time' },
+]
 
-/** Staff post straight away with an optional photo, audience and end time. Only the gym team posts. */
-export function PostComposer({ staff, onDone }: { staff: boolean; onDone?: () => void }) {
+/** Write a post. The card is the post: it takes the colour of its kind, and the headline, message and photo are written straight onto it.
+ *  Who sees it and how long it stays are already set, so a notice needs only a headline. Only the gym team posts. */
+export function PostComposer({ kind = 'ANNOUNCEMENT', onDone }: { kind?: PostType; onDone: () => void }) {
   const create = useCreatePost()
+  const [type, setType] = useState<PostType>(kind)
+  const [audience, setAudience] = useState<Audience>('ALL')
+  const [stay, setStay] = useState<Stay>('keep')
+  const [until, setUntil] = useState('')
   const [image, setImage] = useState<File | null>(null)
-  const [serverError, setServerError] = useState<string | null>(null)
-  const { register, handleSubmit, reset, formState } = useForm<Values>({
-    resolver: zodResolver(schema),
-    defaultValues: { postType: staff ? 'ANNOUNCEMENT' : 'COMMUNITY', audience: 'ALL', title: '', body: '', expiresAt: '' },
-  })
-
   const [photoError, setPhotoError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const { register, handleSubmit, formState, control } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { title: '', body: '' } })
+  const title = useWatch({ control, name: 'title' })
+
   const pickImage = async (f: File) => {
     setPhotoError(null)
     try {
@@ -41,85 +48,70 @@ export function PostComposer({ staff, onDone }: { staff: boolean; onDone?: () =>
       setPhotoError(imageErrorMessage(e))
     }
   }
-
   const preview = useMemo(() => (image ? URL.createObjectURL(image) : null), [image])
-  useEffect(() => () => {
-    if (preview) URL.revokeObjectURL(preview)
-  }, [preview])
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview) }, [preview])
 
   const onSubmit = async (v: Values) => {
-    setServerError(null)
+    setError(null)
+    const ends = stay === 'keep' ? null : stay === 'date' ? new Date(until) : new Date(Date.now() + Number(stay) * 86_400_000)
+    if (ends && !(ends.getTime() > Date.now())) return setError('Pick a time that is still to come.')
     try {
-      await create.mutateAsync({
-        postType: v.postType,
-        audience: staff ? v.audience : 'ALL',
-        title: v.title,
-        body: v.body.trim(),
-        expiresAt: staff && v.expiresAt ? new Date(v.expiresAt).toISOString() : null,
-        image: staff ? image : null,
-      })
-      toast({ tone: 'info', title: staff ? 'Posted' : 'Sent for review', body: staff ? undefined : 'The gym team will check it first.' })
-      reset()
-      setImage(null)
-      onDone?.()
+      await create.mutateAsync({ postType: type, audience, title: v.title, body: v.body.trim(), expiresAt: ends?.toISOString() ?? null, image })
+      toast({ tone: 'info', title: 'Posted' })
+      onDone()
     } catch (e) {
-      setServerError(e instanceof Error ? e.message : 'Could not post. Try again.')
+      setError(e instanceof Error ? e.message : 'Could not post. Try again.')
     }
   }
 
+  const k = KINDS.find((x) => x.type === type)!
+  const problem = formState.errors.title?.message ?? formState.errors.body?.message ?? photoError ?? error
+  const write = 'w-full resize-none bg-transparent text-current outline-none placeholder:text-current placeholder:opacity-70'
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-x-8 gap-y-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:grid-cols-2 lg:p-6">
-      <div className="flex flex-col gap-4">
-      <SelectField label="Kind of post" {...register('postType')}>
-        {(staff ? STAFF_TYPES : MEMBER_TYPES).map((t) => <option key={t} value={t}>{TYPE_LABEL[t]}</option>)}
-      </SelectField>
-      <Field label="Title" maxLength={120} error={formState.errors.title?.message} {...register('title')} />
-      <TextAreaField label="Message (optional)" maxLength={2000} error={formState.errors.body?.message} {...register('body')} />
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-6">
+      <div className={`kit-tone-${k.tone} kit-card flex flex-col gap-3 rounded-[var(--radius-lg)] p-4 transition-colors duration-[var(--dur-move)] focus-within:ring-2 focus-within:ring-ring`}>
+        <div role="radiogroup" aria-label="Kind of post" className="grid grid-cols-2 gap-2 lg:flex">
+          {KINDS.map((x) => (
+            <button key={x.type} type="button" role="radio" aria-checked={type === x.type} onClick={() => setType(x.type)}
+              className={`ui-btn flex min-h-11 items-center gap-2 rounded-full px-3 text-left text-base font-bold leading-5 ${type === x.type ? 'bg-black text-white' : 'bg-black/10'}`}>
+              <x.Icon size={20} weight="fill" aria-hidden="true" className="shrink-0" />{TYPE_LABEL[x.type]}
+            </button>
+          ))}
+        </div>
+        <textarea rows={1} dir="auto" autoFocus maxLength={120} aria-label="Headline" aria-invalid={!!formState.errors.title} placeholder={k.headline}
+          className={`${write} field-sizing-content text-2xl! font-black leading-8`} {...register('title')} />
+        <textarea rows={3} dir="auto" maxLength={2000} aria-label="Message (optional)" placeholder="Say more (optional)" className={`${write} field-sizing-content min-h-24 text-base leading-6`} {...register('body')} />
+        {preview ? (
+          <div className="relative">
+            <img src={preview} alt="Chosen photo" className="max-h-64 w-full rounded-[var(--radius-md)] object-cover" />
+            <button type="button" aria-label="Remove photo" onClick={() => setImage(null)} className="absolute right-2 top-2 grid size-11 place-items-center rounded-full bg-black text-white">
+              <X size={20} weight="bold" aria-hidden="true" />
+            </button>
+          </div>
+        ) : (
+          <label className="ui-btn flex h-11 w-fit cursor-pointer items-center gap-2 rounded-full bg-black/10 px-4 text-base font-bold focus-within:ring-2 focus-within:ring-black">
+            <Image size={20} weight="fill" aria-hidden="true" />Add a photo
+            <input type="file" accept={IMAGE_ACCEPT} className="sr-only" onChange={(e) => {
+              const f = e.target.files?.[0]
+              e.target.value = ''
+              if (f) void pickImage(f)
+            }} />
+          </label>
+        )}
       </div>
 
-      {staff && (
-        <div className="flex flex-col gap-4">
-          <SelectField label="Who sees it" {...register('audience')}>
-            {AUDIENCES.map((a) => <option key={a} value={a}>{AUDIENCE_LABEL[a]}</option>)}
-          </SelectField>
-          <Field label="Disappears on (optional)" type="datetime-local" error={formState.errors.expiresAt?.message} {...register('expiresAt')} />
+      <Choice label="Who sees it" value={audience} options={AUDIENCES} onChange={setAudience} />
+      <div className="flex flex-col gap-4">
+        <Choice label="How long it stays" value={stay} options={STAYS} onChange={setStay} />
+        {stay === 'date' && <Field label="Remove it on" type="datetime-local" value={until} onChange={(e) => setUntil(e.target.value)} />}
+      </div>
 
-          {preview ? (
-            <div className="relative w-fit">
-              <img src={preview} alt="Chosen photo" className="max-h-56 rounded-[var(--radius-lg)] border object-contain" />
-              <button
-                type="button"
-                aria-label="Remove photo"
-                onClick={() => setImage(null)}
-                className="absolute right-2 top-2 grid size-11 place-items-center rounded-full bg-background/90 text-foreground"
-              >
-                <X size={18} aria-hidden="true" />
-              </button>
-            </div>
-          ) : (
-            <label className="flex min-h-12 w-fit cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10">
-              <Image size={20} aria-hidden="true" />
-              Add a photo
-              <input
-                type="file"
-                accept={IMAGE_ACCEPT}
-                className="sr-only"
-                onChange={(e) => {
-                  const f = e.target.files?.[0]
-                  e.target.value = ''
-                  if (f) void pickImage(f)
-                }}
-              />
-            </label>
-          )}
-          {photoError && <p role="alert" className="text-sm text-[var(--danger)]">{photoError}</p>}
-        </div>
-      )}
-
-      {serverError && <p role="alert" className="text-sm text-[var(--danger)] lg:col-span-2">{serverError}</p>}
-      <button type="submit" disabled={formState.isSubmitting} className={`${primaryBtn} lg:col-span-2 lg:justify-self-end`}>
-        {formState.isSubmitting ? <><Spinner />Posting…</> : staff ? 'Post now' : 'Send for review'}
-      </button>
+      <div className={formFoot}>
+        {problem && <p role="alert" className="text-base text-[var(--danger)]">{problem}</p>}
+        <button type="submit" disabled={formState.isSubmitting || !title?.trim()} className={btn('primary', 'cta', 'w-full')}>
+          {formState.isSubmitting ? <><Spinner />Posting…</> : 'Post'}
+        </button>
+      </div>
     </form>
   )
 }
