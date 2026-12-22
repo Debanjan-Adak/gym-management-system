@@ -1,11 +1,11 @@
-import { Money } from '@phosphor-icons/react'
+import { Plus } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { dialable } from '@/components/shared/ContactIcons'
 import { DateRangeInput } from '@/components/shared/DateInput'
-import { Dropdown } from '@/components/shared/Dropdown'
-import { Block, PageHead, PillBars, Row, RowGroup } from '@/components/kit'
+import { FilterPick } from '@/components/shared/FilterChips'
+import { Block, PageHead, Row, RowGroup } from '@/components/kit'
 import { Avatar, Pager, RowTag, usePaged } from '@/components/shared/ListCard'
 import { CsvIconAction } from '@/components/shared/ListToolbar'
 import { DataToolbar, SortLabel } from '@/components/shared/DataTable'
@@ -26,11 +26,11 @@ type Dir = 'asc' | 'desc'
 
 const tone = (s: string) => (s === 'SUCCESS' ? 'good' : s === 'PENDING' ? 'warn' : 'bad') as 'good' | 'warn' | 'bad'
 
-/** The front desk's payments: the money for the period (picked on the title line), then every payment in a table you can filter, search and sort. */
+/** The front desk's payments: take one, then find any. The totals are three small tiles, for cashing up; trends are on the owner's side. */
 export function ReceptionPaymentsPage() {
   const navigate = useNavigate()
   const [today] = useState(todayIst)
-  const [period, setPeriod] = useState<Period>('week')
+  const [period, setPeriod] = useState<Period>('today')
   const [custom, setCustom] = useState({ from: addDays(today, -89), to: today })
   const [status, setStatus] = useState<'all' | 'SUCCESS' | 'PENDING' | 'FAILED'>('all')
   const [method, setMethod] = useState('all')
@@ -65,18 +65,9 @@ export function ReceptionPaymentsPage() {
     })
   }, [rows, status, method, needle, sort])
   const paged = usePaged(shown)
-  // Money taken on each day of the period (the last two weeks of a longer one), from the successful payments.
-  const days = (() => {
-    const out: string[] = []
-    for (let d = to; d >= from && out.length < 14; d = addDays(d, -1)) out.unshift(d)
-    return out.map((day) => ({
-      label: String(Number(day.slice(8))),
-      value: rows.filter((p) => p.status === 'SUCCESS' && new Date(p.paid_at ?? p.created_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) === day).reduce((s, p) => s + Number(p.amount), 0),
-    }))
-  })()
   const collected = summary.data ? formatINR(total) : '–'
   const refunds = summary.data ? formatINR(refunded) : '–'
-  // Both money figures share one number size: equal widths, fitted to the longer one, under one cap.
+  // The tiles share one number size, fitted to the longer amount.
   const fit = collected.length >= refunds.length ? collected : refunds
   const when = (p: (typeof rows)[number]) => p.paid_at ?? p.created_at
   const flip = (key: Key) => setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: key === 'member' || key === 'method' ? 'asc' : 'desc' }))
@@ -93,25 +84,15 @@ export function ReceptionPaymentsPage() {
 
   return (
     <>
-      <PageHead title="Payments" avatar={
-        <span className="kit-tone-ink kit-card inline-flex min-h-12 items-center rounded-full px-3">
-          <Dropdown label="Period" value={period} options={PERIODS} onChange={setPeriod} align="right" />
-        </span>
-      } />
+      <PageHead title="Payments" actions={[{ label: 'Take payment', Icon: Plus, to: '/reception/bills/new' }]} />
       {period === 'custom' && (
         <DateRangeInput label="Period" max={today} from={custom.from} to={custom.to} onChange={(r) => setCustom((c) => ({ from: r.from ?? c.from, to: r.to ?? c.to }))}
           className="mb-4 h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base hover:bg-foreground/5 sm:w-72" />
       )}
-      <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-12">
-        <Block
-          tone="orange" size="hero" icon={Money} label="Net collected" figure={collected} fit={fit} loading={summary.isPending} className={`lg:col-span-8`}
-          visual={rows.some((p) => p.status === 'SUCCESS') && days.length > 1 && <PillBars caption="Money taken by day" format={formatINR} data={days} size="lg" />}
-        />
-        <div className="col-span-2 grid grid-cols-2 gap-2 lg:col-span-4">
-          <Block label="Refunded" figure={refunds} loading={summary.isPending} className="col-span-2" />
-          <Block label="Paid" figure={query.data ? String(count('SUCCESS')) : '–'} loading={query.isPending} />
-          <Block label="Pending" figure={query.data ? String(count('PENDING')) : '–'} loading={query.isPending} onOpen={() => setStatus('PENDING')} />
-        </div>
+      <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-3">
+        <Block tone="orange" label="Collected" figure={collected} fit={fit} loading={summary.isPending} className="max-lg:col-span-2" />
+        <Block tone="lilac" label="Pending" figure={query.data ? String(count('PENDING')) : '–'} fit={fit} loading={query.isPending} onOpen={() => setStatus('PENDING')} />
+        <Block tone="pink" label="Refunded" figure={refunds} fit={fit} loading={summary.isPending} />
       </div>
 
       <DataToolbar
@@ -124,9 +105,10 @@ export function ReceptionPaymentsPage() {
         ] }}
         filters={
           <>
-            <Dropdown label="Method" value={method} onChange={setMethod} options={[{ value: 'all', label: 'All methods' }, ...methods.map((m) => ({ value: m, label: METHOD[m] ?? m }))]} />
+            <FilterPick label="Period" usual="today" value={period} options={PERIODS} onChange={setPeriod} />
+            <FilterPick label="Method" usual="all" value={method} onChange={setMethod} options={[{ value: 'all', label: 'All methods' }, ...methods.map((m) => ({ value: m, label: METHOD[m] ?? m }))]} />
             <div className="lg:hidden">
-              <Dropdown label="Sort" value={`${sort.key}-${sort.dir}`} onChange={(v) => { const [key, dir] = v.split('-') as [Key, Dir]; setSort({ key, dir }) }} options={[
+              <FilterPick label="Sort" usual="date-desc" value={`${sort.key}-${sort.dir}`} onChange={(v) => { const [key, dir] = v.split('-') as [Key, Dir]; setSort({ key, dir }) }} options={[
                 { value: 'date-desc', label: 'Newest first' }, { value: 'date-asc', label: 'Oldest first' },
                 { value: 'amount-desc', label: 'Highest amount' }, { value: 'amount-asc', label: 'Lowest amount' },
                 { value: 'member-asc', label: 'Member A to Z' }, { value: 'status-asc', label: 'Status' },

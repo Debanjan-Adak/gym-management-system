@@ -2,18 +2,26 @@ import { NoValue } from '@/components/shared/NoValue'
 import { ClipboardText, CurrencyInr, MagnifyingGlass, UserPlus, UsersThree, Wallet } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { DotColumns, PageHead, Row, RowGroup } from '@/components/kit'
+import { Block, DotColumns, PageHead, Row, RowGroup } from '@/components/kit'
+import { ContactIcons } from '@/components/shared/ContactIcons'
 import { Avatar } from '@/components/shared/ListCard'
 import { PersonSheet } from '@/components/shared/PersonSheet'
 import { QuickTile, QuickTiles } from '@/components/shared/QuickTile'
 import { TONE } from '@/components/shared/StatTile'
 import { btn, tagCls } from '@/components/shared/styles'
+import { formatINR } from '@/lib/format'
+import { useGymProfile } from '@/features/public/api'
 import { shortDate, shortTime } from '@/lib/short'
 import { useNow } from '@/lib/useNow'
+import { useBirthdaysToday } from '../owner/dashboard-api'
 import { todayIst } from '../owner/ist'
 import { TimeRail } from '../trainer/TimeRail'
 import { ComingToday } from './ComingToday'
-import { useDesk, useMemberSearch } from './reception-api'
+import { InviteWindow } from '../staff/invite'
+import { useDues } from '../staff/billing-api'
+import { birthdayText, dueText, planText } from '../staff/comms/wa-text'
+import { plainContact } from './contactPlain'
+import { useDesk, useFinancialSummary, useMemberSearch } from './reception-api'
 import { useCapped } from './useCapped'
 
 type Desk = NonNullable<ReturnType<typeof useDesk>['data']>
@@ -104,7 +112,7 @@ function Arrivals({ desk, now, onPick }: { desk: Desk; now: number; onPick: (id:
   )
 }
 
-function Ending({ desk, today }: { desk: Desk; today: string }) {
+function Ending({ desk, today, gym }: { desk: Desk; today: string; gym: string }) {
   const { shown, more } = useCapped(desk.ending, 4)
   return (
     <RowGroup title="Plans ending" count={desk.ending.length} empty="No plans ending">
@@ -118,6 +126,7 @@ function Ending({ desk, today }: { desk: Desk; today: string }) {
             avatar={<Avatar name={s.name} />}
             status={{ label: n <= 0 ? 'Today' : n === 1 ? '1 day' : `${n} days`, tone: n <= 1 ? 'bad' : 'warn' }}
             to={`/reception/members/${s.member_user_id}`}
+            menu={<WhatsApp phone={s.phone} name={s.name} text={planText(s.name, s.plan_name_snapshot, n, gym)} />}
           />
         )
       })}
@@ -126,10 +135,68 @@ function Ending({ desk, today }: { desk: Desk; today: string }) {
   )
 }
 
+const WhatsApp = (p: { phone: string | null; name: string | null; text: string }) => <span className={plainContact}><ContactIcons {...p} only="whatsapp" /></span>
+
+/** Unpaid bills, as the Dues page lists them. WhatsApp opens with the amount and the bill number written. */
+function Due({ gym }: { gym: string }) {
+  const dues = useDues(null)
+  const { shown, more } = useCapped(dues.data ?? [], 4)
+  return (
+    <RowGroup title="Money due" count={dues.data?.length} loading={dues.isPending} empty={dues.isError ? 'Couldn’t load' : 'Nobody owes'}>
+      {shown.map((d) => (
+        <Row
+          key={d.invoice_id}
+          title={d.member_name ?? 'Member'}
+          line={`${formatINR(Number(d.balance))} · ${d.invoice_number}`}
+          avatar={<Avatar name={d.member_name} />}
+          status={d.days_overdue > 0 ? { label: `${d.days_overdue}d late`, tone: 'bad' } : { label: shortDate(d.due_on), tone: 'warn' }}
+          to={`/reception/bills?bill=${d.invoice_id}`}
+          menu={<WhatsApp phone={d.member_phone} name={d.member_name} text={dueText(d.member_name, Number(d.balance), d.invoice_number, shortDate(d.due_on), gym)} />}
+        />
+      ))}
+      {more}
+    </RowGroup>
+  )
+}
+
+function Birthdays({ gym }: { gym: string }) {
+  const born = useBirthdaysToday()
+  const { shown, more } = useCapped(born.data ?? [], 4)
+  return (
+    <RowGroup title="Birthdays today" count={born.data?.length} loading={born.isPending} empty={born.isError ? 'Couldn’t load' : 'No birthdays today'}>
+      {shown.map((b) => (
+        <Row key={b.user_id} title={b.full_name ?? 'Member'} line={b.turns > 0 ? `Turns ${b.turns}` : undefined} avatar={<Avatar name={b.full_name} />} to={`/reception/members/${b.user_id}`}
+          menu={<WhatsApp phone={b.phone} name={b.full_name} text={birthdayText(b.full_name, gym)} />} />
+      ))}
+      {more}
+    </RowGroup>
+  )
+}
+
+/** Today in four figures. Each opens the page behind it. */
+function Today({ desk, loading, today }: { desk: Desk | undefined; loading: boolean; today: string }) {
+  const paid = useFinancialSummary(today, today)
+  const dues = useDues(null)
+  const money = (rows: { n: number }[] | undefined) => (rows ? formatINR(rows.reduce((s, r) => s + r.n, 0)) : '–')
+  const taken = money(paid.data?.map((r) => ({ n: Number(r.net) })))
+  const owed = money(dues.data?.map((r) => ({ n: Number(r.balance) })))
+  const fit = taken.length > owed.length ? taken : owed
+  return (
+    <section aria-label="Today" className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
+      <Block tone="yellow" label="Visits today" figure={desk?.visits ? String(desk.visits.length) : '–'} fit={fit} loading={loading} />
+      <Block tone="pink" label="Ending" figure={desk ? String(desk.ending.length) : '–'} fit={fit} loading={loading} to="/reception/members" />
+      <Block tone="lilac" label="Paid today" figure={taken} fit={fit} loading={paid.isPending} to="/reception/payments" />
+      <Block tone="orange" label="To collect" figure={owed} fit={fit} loading={dues.isPending} to="/reception/dues" />
+    </section>
+  )
+}
+
 /** The front desk home: a work screen. Search and the next action, who is inside, today's arrivals, who is coming and
  *  whose plan is ending. */
 export function DeskPage() {
   const desk = useDesk()
+  const [registering, setRegistering] = useState(false)
+  const gym = useGymProfile().data?.gym_name ?? 'the gym'
   const now = useNow()
   const [today] = useState(todayIst)
   const [person, setPerson] = useState<string | null>(null)
@@ -138,31 +205,35 @@ export function DeskPage() {
   return (
     <>
       <PersonSheet userId={person} base="/reception/members" onClose={() => setPerson(null)} />
+      {registering && <InviteWindow kind="MEMBER" onClose={() => setRegistering(false)} />}
       <PageHead title="Desk" />
       {desk.isError && <p role="alert" className="mb-4 text-base">Couldn’t load the desk. <button onClick={() => desk.refetch()} className="min-h-11 underline">Try again</button></p>}
       <div className="mb-4 flex flex-col gap-4 lg:flex-row lg:items-start">
         <Search />
-        <Link to="/reception/bills/new" className={btn('primary', 'lg', 'lg:h-14')}><CurrencyInr size={20} weight="bold" aria-hidden="true" />Take payment</Link>
+        <button type="button" onClick={() => setRegistering(true)} className={btn('primary', 'cta', 'lg:h-14')}><UserPlus weight="fill" aria-hidden="true" />Register member</button>
       </div>
       {/* PC: the tiles and who is inside share one line. */}
       <div className="mb-4 flex flex-col gap-4 lg:flex-row">
         <div className="min-w-0 lg:shrink-0">
           <QuickTiles>
-            <QuickTile to="/reception/invitations?add=1" label="Add member" icon={UserPlus} tone={TONE.refOrange} />
+            <QuickTile to="/reception/members" label="Members" icon={UsersThree} tone={TONE.refOrange} />
             <QuickTile to="/reception/registrations" label="Registrations" icon={ClipboardText} count={data?.pendingRegs ?? 0} tone={TONE.refLilac} />
-            <QuickTile to="/reception/members" label="Members" icon={UsersThree} tone={TONE.refPink} />
+            <QuickTile to="/reception/bills/new" label="Take payment" icon={CurrencyInr} tone={TONE.refPink} />
             <QuickTile to="/reception/payments" label="Payments" icon={Wallet} tone={TONE.refYellow} />
           </QuickTiles>
         </div>
         <Inside count={data?.occupancy} loading={desk.isPending} hours={hours} />
       </div>
+      <Today desk={data} loading={desk.isPending} today={today} />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {desk.isPending && <RowGroup title="Today’s visits" loading skeletonRows={5} className="lg:col-span-2" />}
         {data && (
           <>
             <Arrivals desk={data} now={now} onPick={setPerson} />
             <ComingToday base="/reception" />
-            <Ending desk={data} today={today} />
+            <Ending desk={data} today={today} gym={gym} />
+            <Due gym={gym} />
+            <Birthdays gym={gym} />
           </>
         )}
       </div>

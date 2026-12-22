@@ -44,7 +44,7 @@ export function useDesk() {
       if (ending.error) throw ending.error
       if (inside.error) throw inside.error
       const ids = [...new Set([...ending.data, ...inside.data, ...(visits.data ?? [])].map((s) => s.member_user_id))]
-      const { data: people, error } = ids.length ? await supabase.from('profiles').select('id, full_name, email').in('id', ids) : { data: [], error: null }
+      const { data: people, error } = ids.length ? await supabase.from('profiles').select('id, full_name, email, phone').in('id', ids) : { data: [], error: null }
       if (error) throw error
       const byId = new Map(people.map((p) => [p.id, p]))
       const nameOf = (id: string) => byId.get(id)?.full_name ?? byId.get(id)?.email ?? 'Member'
@@ -53,7 +53,7 @@ export function useDesk() {
         visits: visits.error ? null : visits.data.map((s) => ({ ...s, name: nameOf(s.member_user_id) })),
         occupancy: occupancy.data?.current_occupancy ?? null,
         pendingRegs: regs.error ? null : (regs.count ?? 0),
-        ending: ending.data.map((s) => ({ ...s, name: nameOf(s.member_user_id) })),
+        ending: ending.data.map((s) => ({ ...s, name: nameOf(s.member_user_id), phone: byId.get(s.member_user_id)?.phone ?? null })),
         inside: inside.data.map((s) => ({ ...s, name: nameOf(s.member_user_id) })),
       }
     },
