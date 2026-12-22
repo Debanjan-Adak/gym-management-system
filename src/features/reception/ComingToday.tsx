@@ -25,7 +25,6 @@ export function ComingToday({ base, className = '' }: { base: '/reception' | '/o
             line={shortTime(v.expected_at)}
             avatar={<Avatar name={v.name} />}
             onClick={() => setPerson(v.member_user_id)}
-            truncate
             menu={<span className={plainContact}><ContactIcons phone={v.phone} name={v.name} /></span>}
           />
         ))}

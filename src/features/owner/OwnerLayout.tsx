@@ -22,7 +22,7 @@ const railItems: NavItem[] = tabs.slice(0, 3)
 // Same groups and order as the phone More page (People, Billing, Talk, Gym); notifications live on the bell, not here.
 // Complaints sits in Talk: it is a conversation with members, next to Messages and Community.
 const railMore: NavItem[] = [
-  { to: '/owner/invitations', label: 'Sign-ups', Icon: QrCode, tone: '--group-people' },
+  { to: '/owner/invitations', label: 'Registrations', Icon: QrCode, tone: '--group-people' },
   { to: '/owner/team', label: 'Team and pay', Icon: PersonSimpleRun, tone: '--group-people' },
   { to: '/owner/attendance', label: 'Attendance', Icon: Fingerprint, tone: '--group-people' },
   { to: '/owner/bills', label: 'Bills', Icon: Receipt, tone: '--group-money' },
@@ -45,7 +45,7 @@ export const OWNER_SECTIONS: Section[] = [
   { title: 'Members', items: [
     { to: '/owner/members', label: 'Members' }, { to: '/owner/groups', label: 'Groups' }, { to: '/owner/members/deleted', label: 'Deleted' },
   ] },
-  { title: 'Sign-ups', items: [{ to: '/owner/invitations', label: 'Invite' }, { to: '/owner/registrations', label: 'To review' }] },
+  { title: 'Registrations', items: [{ to: '/owner/invitations', label: 'Invite' }, { to: '/owner/registrations', label: 'To review' }] },
   { title: 'Team', items: [{ to: '/owner/team', label: 'Staff and pay' }, { to: '/owner/trainers', label: 'Trainers' }, { to: '/owner/receptionists', label: 'Receptionists' }] },
   { title: 'Attendance', items: [{ to: '/owner/attendance', label: 'Visits' }, { to: '/owner/devices', label: 'Fingerprint readers' }] },
   { title: 'Billing', items: [

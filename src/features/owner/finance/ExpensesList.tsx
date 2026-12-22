@@ -88,7 +88,6 @@ function ExpenseLine({ e }: { e: ExpenseRow }) {
       avatar={isEquipment ? undefined : <Avatar name={e.category} />}
       title={name}
       line={meta}
-      truncate
       to={isEquipment && e.equipment_id ? `/owner/equipment/${e.equipment_id}` : undefined}
       menu={
         <span className="flex shrink-0 items-center gap-1">

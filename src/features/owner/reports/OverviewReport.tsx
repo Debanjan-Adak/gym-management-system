@@ -67,7 +67,7 @@ export function OverviewReport() {
     <div className="flex flex-col gap-[var(--tile-gap)]">
       <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
         <Block tone="orange" size="hero" label="Collected" figure={collected} loading={money.isPending} note={cur ? since(cur.collected, prev?.collected) : undefined} />
-        <Block label="Profit" figure={net} fit={fit} loading={money.isPending} note={cur ? since(cur.net, prev?.net) : undefined} className="max-lg:col-span-2 max-lg:[--fig-cap:1.75rem]" />
+        <Block label="Profit" figure={net} fit={fit} loading={money.isPending} note={cur ? since(cur.net, prev?.net) : undefined} className="max-lg:col-span-2 max-lg:[--fig-cap:1.5rem]" />
         <Block label="New plans" figure={joined} fit={fit} loading={admissions.isPending} note={aCur ? since(aCur.first_memberships, aPrev?.first_memberships) : undefined} />
         <Block label="Stayed" figure={stayed} fit={fit} loading={retention.isPending} note={rCur?.retention_rate != null ? since(rCur.retention_rate, rPrev?.retention_rate, 'pp') : undefined} />
       </div>

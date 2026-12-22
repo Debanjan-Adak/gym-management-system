@@ -54,8 +54,7 @@ function ClientGroup({ title, rows, insideIds }: { title: string; rows: Client[]
           key={c.link_id}
           to={`/trainer/clients/${c.member_user_id}`}
           avatar={<Avatar name={c.full_name ?? c.email} />}
-          title={c.full_name ?? c.email ?? 'Client'}
-          truncate
+          title={c.full_name ?? c.email ?? 'Client'}
           line={c.last_visit ? `Seen ${shortAgo(c.last_visit)}` : 'No visits'}
           status={insideIds.has(c.member_user_id) ? { label: 'In gym', tone: 'good' }
             : !c.sub_status ? { label: 'No plan', tone: 'neutral' }
@@ -114,7 +113,7 @@ function WorkoutGroup({ title, rows, names, empty, onOpen, className }: { title:
           key={w.id}
           icon={Barbell}
           title={w.title ?? 'Workout'}
-          line={<><span className="block truncate">{names.get(w.member_user_id) ?? 'Client'}</span>{shortDate(w.session_date)}</>}
+          line={`${names.get(w.member_user_id) ?? 'Client'} • ${shortDate(w.session_date)}`}
           status={statusOf(w)}
           onClick={() => onOpen(w.id)}
         />
@@ -256,7 +255,8 @@ export function TrainerSchedule() {
   const done = past.filter((a) => a.status !== 'SCHEDULED')
   // The next seven days, free ones included, then any day booked further out.
   const week = Array.from({ length: 7 }, (_, i) => addDays(today, i))
-  const days = [...week.map((day) => ({ day, rows: upcoming.find((g) => g.day === day)?.rows ?? [] })), ...upcoming.filter((g) => g.day > week[6])]
+  // Today always shows; a later day only when it has a session.
+  const days = [...week.map((day) => ({ day, rows: upcoming.find((g) => g.day === day)?.rows ?? [] })).filter((g) => g.day === today || g.rows.length > 0), ...upcoming.filter((g) => g.day > week[6])]
   // Colours run on through the groups, so neighbours never match.
   const order = [...toMark, ...upcoming.flatMap((g) => g.rows), ...done].map((a) => a.id)
 

@@ -47,7 +47,7 @@ function RevenueHero() {
   return (
     <div className="relative col-span-full grid min-w-0">
       <Block
-        tone="blue" size="hero" label="Net revenue" to="/owner/payments" loading={isPending} figure={value} className="max-lg:pt-6"
+        tone="blue" size="hero" label="Net revenue" to="/owner/payments" loading={isPending} figure={value} className="max-lg:[&_.kit-figure-col]:pt-4 max-lg:pt-6"
         note={isError ? 'Couldn’t load' : change === null ? PERIOD_NOTE[grain] : `${change >= 0 ? 'Up' : 'Down'} ${Math.abs(change)}%`}
         visual={data && data.length > 1 && <PillBars size="lg" caption="Net revenue by period" format={formatINR} data={data.map((r) => ({ label: LABEL[grain](new Date(`${String(r.bucket).slice(0, 10)}T00:00:00Z`)), value: netOf(r) }))} />}
       />
@@ -178,7 +178,7 @@ function People() {
           <RowGroup title="Plans ending" count={risky.length} empty={classes.isError ? 'Couldn’t load' : 'None this week'}
             action={{ label: 'View all members ending soon', Icon: ArrowRight, to: '/owner/members?show=ends-0-3' }}>
             {(all ? risky : risky.slice(0, 5)).map((m) => (
-              <Row key={m.user_id} to={`/owner/members/${m.user_id}`} avatar={<Avatar name={m.full_name} />} title={m.full_name || 'Member'} truncate
+              <Row key={m.user_id} to={`/owner/members/${m.user_id}`} avatar={<Avatar name={m.full_name} />} title={m.full_name || 'Member'}
                 line={`${m.plan_name} · ends ${shortDay(m.end_date)}`} status={{ label: m.days_left === 0 ? 'Today' : m.days_left === 1 ? '1 day' : `${m.days_left} days`, tone: m.days_left <= 3 ? 'bad' : 'warn' }} />
             ))}
             {risky.length > 5 && <li><button type="button" onClick={() => setAll((v) => !v)} className={link}>{all ? 'Show fewer' : `Show all ${risky.length}`}</button></li>}
@@ -191,7 +191,7 @@ function People() {
           {born.map((b) => {
             const wa = whatsAppWishLink(b.phone, b.full_name, gym)
             return (
-              <Row key={b.user_id} to={`/owner/members/${b.user_id}`} avatar={<Avatar name={b.full_name} />} title={b.full_name ?? 'Member'} truncate
+              <Row key={b.user_id} to={`/owner/members/${b.user_id}`} avatar={<Avatar name={b.full_name} />} title={b.full_name ?? 'Member'}
                 line={[b.turns > 0 ? `Turns ${b.turns}` : null, wa ? null : 'No phone number'].filter(Boolean).join(' · ')}
                 menu={wa ? (
                   <a href={wa} target="_blank" rel="noopener noreferrer" aria-label={`Send ${b.full_name ?? 'this member'} a birthday wish on WhatsApp`} className="kit-press grid size-12 shrink-0 place-items-center">

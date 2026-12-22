@@ -61,7 +61,7 @@ function Search() {
 function Inside({ count, loading, hours }: { count: number | null | undefined; loading: boolean; hours: { label: string; value: number }[] | null }) {
   return (
     <section aria-label="In the gym" aria-busy={loading || undefined} className={`kit-tone-blue kit-card kit-enter flex h-34 min-w-0 flex-1 items-center gap-6 rounded-[var(--radius-lg)] p-4 ${loading ? 'skeleton tile-loading' : ''}`}>
-      <div className="flex h-full shrink-0 flex-col justify-between">
+      <div className="flex shrink-0 flex-col justify-between self-stretch">
         <p className="text-base font-bold leading-5">In the gym</p>
         <p className="dot-num text-6xl">{loading ? '' : (count ?? '–')}</p>
       </div>
@@ -117,7 +117,6 @@ function Ending({ desk, today }: { desk: Desk; today: string }) {
             avatar={<Avatar name={s.name} />}
             status={{ label: n <= 0 ? 'Today' : n === 1 ? '1 day' : `${n} days`, tone: n <= 1 ? 'bad' : 'warn' }}
             to={`/reception/members/${s.member_user_id}`}
-            truncate
           />
         )
       })}

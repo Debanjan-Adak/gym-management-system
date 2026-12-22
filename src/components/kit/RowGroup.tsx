@@ -3,7 +3,6 @@ import { Children, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { tagCls, type Tone as TagTone } from '@/components/shared/styles'
 import { RoundButton, type RoundAction } from './RoundButton'
-import type { Tone } from './types'
 
 export type RowGroupProps = {
   title: string
@@ -70,15 +69,11 @@ export type RowProps = {
   avatar?: ReactNode
   /** A plain filled icon, shown when there is no avatar. Never put it in a circle. */
   icon?: IconType
-  /** @deprecated Has no effect: icons carry no colour of their own. */
-  iconTone?: Tone
   status?: { label: string; tone: TagTone }
   to?: string
   onClick?: () => void
   /** A <RowMenu> at the very end; it sits outside the link. */
   menu?: ReactNode
-  /** @deprecated Titles always stay on one line. */
-  truncate?: boolean
 }
 
 /**

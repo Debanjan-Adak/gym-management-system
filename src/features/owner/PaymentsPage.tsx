@@ -182,7 +182,7 @@ function Payments({ range, label }: { range: Range; label: string }) {
       <div className="lg:hidden">
         <RowGroup title="Transactions" count={shown.length} empty={none}>
           {paged.rows.map((p) => (
-            <Row key={p.id} onClick={() => setOpen(p)} avatar={<Avatar name={name(p.member_user_id)} />} title={name(p.member_user_id)} truncate
+            <Row key={p.id} onClick={() => setOpen(p)} avatar={<Avatar name={name(p.member_user_id)} />} title={name(p.member_user_id)}
               line={`${formatINR(p.amount)} · ${shortDate(p.paid_at ?? p.created_at)}`}
               status={{ label: STATUS[p.status] ?? p.status, tone: p.status === 'SUCCESS' ? 'good' : p.status === 'PENDING' ? 'warn' : 'bad' }} />
           ))}

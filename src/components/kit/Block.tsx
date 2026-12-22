@@ -72,7 +72,8 @@ export function Block({ tone = 'ink', size = 'small', label, icon: Icon, figure,
               <div className="kit-figure-col min-w-0">
                 {shownFigure !== undefined && (
                   <div className="kit-fig" data-len={Math.min(18, Math.ceil(figureEms(fit ?? shownFigure, unit) * 2))}>
-                    <p className="dot-num flex flex-wrap items-baseline break-words" style={{ '--fig-ems': figureEms(fit ?? shownFigure, unit) } as CSSProperties}>
+                    {/* Dots are for figures; a word such as "Sun" uses the body font. */}
+                    <p className={`dot-num flex flex-wrap items-baseline break-words ${/\d|^–$/.test(shownFigure) ? '' : 'num-plain'}`} style={{ '--fig-ems': figureEms(fit ?? shownFigure, unit) } as CSSProperties}>
                       <span className="whitespace-nowrap"><DotText value={shownFigure} /></span>
                       {unit && <span className="kit-unit">{unit}</span>}
                     </p>

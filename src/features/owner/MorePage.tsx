@@ -10,7 +10,7 @@ const tiles = [
   { to: '/owner/team', label: 'Team', Icon: PersonSimpleRun },
   { to: '/owner/plans', label: 'Plans', Icon: Ticket },
   { to: '/owner/attendance', label: 'Attendance', Icon: Fingerprint },
-  { to: '/owner/invitations', label: 'Sign-ups', Icon: QrCode },
+  { to: '/owner/invitations', label: 'Registrations', Icon: QrCode },
   { to: '/owner/messages', label: 'Messages', Icon: ChatText },
   { to: '/owner/reports', label: 'Reports', Icon: ChartBar },
 ]

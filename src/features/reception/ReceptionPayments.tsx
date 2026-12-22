@@ -175,7 +175,6 @@ export function ReceptionPaymentsPage() {
                   to={`/reception/members/${p.member_user_id}`}
                   avatar={<Avatar name={p.name} />}
                   title={p.name}
-                  truncate
                   line={<><span className="block truncate font-bold tabular-nums text-foreground">{formatINR(Number(p.amount))}</span>{shortDate(when(p))} · {METHOD[p.payment_method] ?? p.payment_method}</>}
                   status={{ label: STATUS[p.status] ?? p.status, tone: tone(p.status) }}
                 />
