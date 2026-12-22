@@ -1,100 +1,80 @@
-import { DownloadSimple } from '@phosphor-icons/react'
-import { useQuery } from '@tanstack/react-query'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { DownloadSimple, ShareNetwork } from '@phosphor-icons/react'
+import { useEffect, useRef, useState } from 'react'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { Spinner } from '@/components/ui/spinner'
-import { gymLogoUrl, useGymProfile } from '@/features/public/api'
 import { canvasPng, shareOrDownload } from '@/lib/share'
 import { dragBack } from '@/lib/motion'
-import { supabase } from '@/lib/supabase/client'
-import { useMyProfile, useMySubscriptions, useUserId } from '../api'
 import { CARD_H, CARD_W } from './drawCard'
-import { drawWelcomeCard, loadWelcomeAssets, type WelcomeData, type WelcomeImages } from './welcomeCard'
+import { canShareImage, useMemberCard } from './useMemberCard'
 import { btn } from '@/components/shared/styles'
 
-/** The member's own facts for the card: gender, address and the day they joined (their own profile row). */
-function useMyCardFacts() {
-  const userId = useUserId()
-  return useQuery({
-    queryKey: ['member', userId, 'card-facts'],
-    queryFn: async () => {
-      const { data, error } = await supabase.from('profiles').select('gender, address, created_at').eq('id', userId).maybeSingle()
-      if (error) throw error
-      return data ?? { gender: null, address: null, created_at: null }
-    },
-  })
+function save(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob)
+  const a = Object.assign(document.createElement('a'), { href: url, download: name })
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  URL.revokeObjectURL(url)
 }
 
-/** The member's card is the welcome card: name, plan and dates, drawn on a picture they can save or share. */
-export default function MemberCardPage() {
-  const profile = useMyProfile()
-  const facts = useMyCardFacts()
-  const subs = useMySubscriptions()
-  const { data: gym } = useGymProfile()
+/** The member's card is the welcome card: name, plan and dates, drawn on a picture they can save or share.
+ *  Sits at the top of the Plan page, with the page title beside its two buttons. */
+export default function MemberCardPage({ title = 'Member card' }: { title?: string }) {
+  const card = useMemberCard()
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => (ref.current ? dragBack(ref.current) : undefined), [])
-  const [img, setImg] = useState<WelcomeImages | null>(null)
-  const [saving, setSaving] = useState(false)
+  const [busy, setBusy] = useState<'download' | 'share' | null>(null)
   const [failed, setFailed] = useState(false)
-  const logo = gymLogoUrl(gym)
+  const [canShare] = useState(canShareImage)
 
-  // The running plan, else the next one to start.
-  const sub = subs.data?.find((s) => s.status === 'ACTIVE') ?? subs.data?.find((s) => s.status === 'SCHEDULED') ?? null
-  const data: WelcomeData = useMemo(() => ({
-    name: profile.data?.full_name ?? null, gender: facts.data?.gender ?? null, registeredOn: facts.data?.created_at ?? null,
-    plan: sub?.plan_name_snapshot ?? null, start: sub?.start_date ?? null, end: sub?.end_date ?? null,
-    address: facts.data?.address ?? null, gym: gym?.gym_name ?? null,
-  }), [profile.data, facts.data, sub, gym])
-
+  const { draw } = card
   useEffect(() => {
-    let live = true
-    loadWelcomeAssets(logo).then((i) => live && setImg(i))
-    return () => { live = false }
-  }, [logo])
-  useEffect(() => {
-    if (img && ref.current) drawWelcomeCard(ref.current, data, img)
-  }, [data, img])
+    if (draw && ref.current) draw(ref.current)
+  }, [draw])
 
-  const loading = profile.isPending || facts.isPending || subs.isPending
-  const broken = profile.isError || facts.isError || subs.isError
-  const refetch = () => { void profile.refetch(); void facts.refetch(); void subs.refetch() }
-
-  const download = async () => {
+  const send = async (how: 'download' | 'share') => {
     if (!ref.current) return
-    setSaving(true)
+    setBusy(how)
     setFailed(false)
     try {
-      await shareOrDownload(await canvasPng(ref.current), 'member-card.png', { title: 'Member card' })
+      const blob = await canvasPng(ref.current)
+      if (how === 'share') await shareOrDownload(blob, 'member-card.png', { title: 'Member card' })
+      else save(blob, 'member-card.png')
     } catch {
       setFailed(true)
     } finally {
-      setSaving(false)
+      setBusy(null)
     }
   }
 
   return (
     <>
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h1 className="text-4xl font-black">Member card</h1>
-        <button type="button" aria-label="Download card" title="Download card" disabled={saving || loading || broken || !img} onClick={download} className={btn('primary', 'icon')}>
-          {saving ? <Spinner /> : <DownloadSimple size={22} weight="bold" aria-hidden="true" />}
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <h1 className="min-w-0 flex-1 text-4xl font-black">{title}</h1>
+        <button type="button" aria-label="Download card" title="Download card" disabled={!!busy || !card.ready} onClick={() => send('download')} className={btn('primary', 'icon')}>
+          {busy === 'download' ? <Spinner /> : <DownloadSimple size={22} weight="bold" aria-hidden="true" />}
         </button>
+        {canShare && (
+          <button type="button" aria-label="Share card" title="Share card" disabled={!!busy || !card.ready} onClick={() => send('share')} className={btn('primary', 'icon')}>
+            {busy === 'share' ? <Spinner /> : <ShareNetwork size={22} weight="bold" aria-hidden="true" />}
+          </button>
+        )}
       </div>
-      {broken ? (
+      {card.broken ? (
         <div role="alert" className="rounded-[var(--radius-lg)] border p-4">
           <p className="font-semibold">Couldn&apos;t load your card</p>
-          <button onClick={refetch} className={btn('secondary', 'sm', 'mt-3')}>Try again</button>
+          <button onClick={card.refetch} className={btn('secondary', 'sm', 'mt-3')}>Try again</button>
         </div>
       ) : (
         <div className="flex max-w-xl flex-col gap-4">
-          {loading && <SkeletonCard className="aspect-[1012/638] w-full rounded-[var(--radius-lg)]" />}
+          {card.loading && <SkeletonCard className="aspect-[1012/638] w-full rounded-[var(--radius-lg)]" />}
           <canvas
             ref={ref}
             width={CARD_W}
             height={CARD_H}
             role="img"
-            aria-label={`Member card for ${data.name ?? 'member'}`}
-            className={`block h-auto w-full rounded-[var(--radius-lg)] ${loading ? 'hidden' : ''}`}
+            aria-label={`Member card for ${card.data.name ?? 'member'}`}
+            className={`block h-auto w-full rounded-[var(--radius-lg)] ${card.loading ? 'hidden' : ''}`}
           />
           {failed && <p role="alert" className="text-sm text-[var(--danger)]">Couldn&apos;t save the card. Try again.</p>}
         </div>

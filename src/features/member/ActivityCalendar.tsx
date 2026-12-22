@@ -8,9 +8,10 @@ import { useClosures } from '@/features/owner/closures-api'
 import { useMySubscriptions, useMyVisitTimes } from './api'
 import { timeRange, todayIST } from './dates'
 import { addDays } from '@/features/owner/ist'
+import { shiftMonth } from './attendance-stats'
 import { btn } from '@/components/shared/styles'
 
-// Attendance: the streak, then one month at a time (a green check per visited day).
+// Attendance: one month at a time (a green check per visited day), and the streak rule.
 // Days are IST calendar days. A streak is consecutive days with a visit; today does not break it until the day is over,
 // and days the member was not due in never break it: the gym's closed days and holidays, Sundays on a gym plan
 // (yoga only), and Monday to Friday on a yoga plan.
@@ -78,17 +79,19 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 type Visit = { check_in: string; check_out: string | null; status: string }
 
 const monthTitle = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' })
-const shiftMonth = (m: string, n: number) => {
-  const d = new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1 + n, 1))
-  return d.toISOString().slice(0, 7)
+
+/** The streak and the best one, counting only days the member was due in. */
+export function useStreaks(days: Set<string>) {
+  const today = todayIST()
+  const closed = useClosedDay(addDays(today, -400), today)
+  return streaks(days, today, closed)
 }
 
-/** Attendance: the streak up top, one month at a time. A visited day is a green check; runs of visited days
- *  in a week are joined by a band. Tapping a day shows its visits underneath. */
-export function ActivityCalendar() {
+/** One month at a time. A visited day is a green check; runs of visited days in a week are joined by a band.
+ *  Tapping a day shows its visits underneath. */
+export function ActivityCalendar({ month, onMonth: setMonth }: { month: string; onMonth: (m: string) => void }) {
   const query = useMyVisitTimes()
   const today = todayIST()
-  const [month, setMonth] = useState(today.slice(0, 7))
   const [picked, setPicked] = useState<string | null>(null)
 
   const byDay = new Map<string, Visit[]>()
@@ -98,19 +101,17 @@ export function ActivityCalendar() {
   }
   const days = new Set(byDay.keys())
   const closed = useClosedDay(addDays(today, -400), today)
-  const { current, max } = streaks(days, today, closed)
 
   const first = `${month}-01`
   const lead = (weekday(first) + 6) % 7 // blank cells before the 1st (week starts Monday)
   const count = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate()
   const cells = Array.from({ length: count }, (_, i) => addDays(first, i))
-  const attended = cells.filter((d) => days.has(d)).length
   const atNow = month >= today.slice(0, 7)
   const visits = picked ? byDay.get(picked) ?? [] : []
   const slot = (n: number) => ((lead + n) % 7)
 
   return (
-    <section aria-labelledby="activity-title" className="mb-4">
+    <section aria-labelledby="activity-title">
       <h2 id="activity-title" className="sr-only">Attendance</h2>
 
       {query.isPending ? (
@@ -122,28 +123,11 @@ export function ActivityCalendar() {
         </div>
       ) : (
         <>
-          <div className="mb-6">
-            <div className="flex items-center gap-4">
-              <p className={`dot-num leading-none ${String(current).length > 2 ? 'text-[4.5rem]' : 'text-[5.5rem]'}`} style={{ marginBlock: 0 }}>{current}</p>
-              <Fire size={String(current).length > 2 ? 64 : 80} weight="fill" className={`shrink-0 ${current > 0 ? 'flame-flicker text-[var(--visit)]' : 'text-muted-foreground'}`} aria-hidden="true" />
-            </div>
-            <p className="mt-2 text-xl font-semibold text-muted-foreground">streak {current === 1 ? 'day' : 'days'}</p>
-          </div>
-
           <div className="mb-4 flex items-center justify-between">
             <button type="button" aria-label="Previous month" onClick={() => { setMonth(shiftMonth(month, -1)); setPicked(null) }} className={btn('quiet', 'icon')}><CaretLeft size={24} aria-hidden="true" /></button>
             <h3 className="text-lg font-extrabold">{monthTitle(month)}</h3>
             <button type="button" aria-label="Next month" disabled={atNow} onClick={() => { setMonth(shiftMonth(month, 1)); setPicked(null) }} className={btn('quiet', 'icon')}><CaretRight size={24} aria-hidden="true" /></button>
           </div>
-
-          <dl className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)]">
-            {[{ label: 'Days practiced', value: attended }, { label: 'Best streak', value: max }].map((t) => (
-              <div key={t.label} className="flex flex-col justify-between gap-4 rounded-[var(--radius-lg)] border bg-card p-4">
-                <dt className="truncate text-base font-semibold text-muted-foreground">{t.label}</dt>
-                <dd className="dot-num text-5xl leading-none">{t.value}</dd>
-              </div>
-            ))}
-          </dl>
 
           <div role="group" aria-label={`Days in the gym, ${monthTitle(month)}`} className="mb-4 grid grid-cols-7 gap-y-2 text-center">
             {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((w, i) => <span key={i} aria-hidden="true" className="pb-2 text-sm font-semibold text-muted-foreground">{w}</span>)}

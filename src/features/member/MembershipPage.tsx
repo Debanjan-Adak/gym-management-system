@@ -5,6 +5,7 @@ import { formatINR } from '@/lib/format'
 import { useMyPayments } from './api'
 import { shortDate } from './dates'
 import { MembershipCard } from './MembershipCard'
+import MemberCard from './card/MemberCardPage'
 
 const METHOD: Record<string, string> = { UPI: 'UPI', CASH: 'Cash', CARD: 'Card', BANK_TRANSFER: 'Bank transfer' }
 
@@ -12,8 +13,8 @@ export default function MembershipPage() {
   const payments = useMyPayments()
   return (
     <>
-      <h1 className="mb-4 text-4xl font-black">Membership</h1>
-      <MembershipCard />
+      <MemberCard title="Membership" />
+      <div className="mt-4"><MembershipCard /></div>
 
       <div className="mt-6">
         <QueryList query={payments} emptyTitle="No payments recorded yet">

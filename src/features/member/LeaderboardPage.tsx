@@ -1,25 +1,35 @@
 import { Ranking } from '@phosphor-icons/react'
+import { Link } from 'react-router'
 import { LeaderboardCard as Board } from '@/components/ui/leaderboard-card'
 import { QueryList } from '@/components/shared/QueryState'
-import { StatTile, TONE } from '@/components/shared/StatTile'
+import { Figure } from '@/components/shared/Figure'
+import { TILE, TILE_LABEL, TONE } from '@/components/shared/StatTile'
+import { useMyVisitTimes } from './api'
+import { visitDate } from './attendance-stats'
+import { WeekRings } from './WeekRings'
 import { useLeaderboard } from './pr-api'
 
-const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`
-
-/** Home tile: your rank on the streak leaderboard, opening the full board. */
+/** Home slide: your rank on the streak leaderboard, with a word of praise and this week's visits. Opens the full board. */
 export function LeaderboardCard() {
-  const query = useLeaderboard(10)
-  const me = query.data?.find((r) => r.is_me)
+  const me = useLeaderboard(10).data?.find((r) => r.is_me)
+  const visits = useMyVisitTimes()
+  if (!me) return null
+  const came = new Set((visits.data ?? []).map((v) => visitDate(v.check_in)))
   return (
-    <StatTile
-      label="Leaderboard"
-      value={query.isError ? '–' : me ? `#${me.rank}` : '–'}
-      loading={query.isPending}
-      aside={<Ranking size={20} weight="fill" aria-hidden="true" />}
-      note={query.isError ? 'Couldn’t load' : me ? `${days(me.streak_days)} in a row` : 'Not ranked yet'}
-      to="/member/leaderboard"
-      className={`tile-hero h-full ${TONE.refPink}`}
-    />
+    <Link to="/member/leaderboard" className={`${TILE} tile-hero ${TONE.refPink}`}>
+      <span className="flex min-h-6 items-center justify-between gap-2">
+        <span className={TILE_LABEL}>Leaderboard</span>
+        <Ranking size={20} weight="fill" aria-hidden="true" />
+      </span>
+      <Figure value={`#${me.rank}`} />
+      {/* Praise and this week's visits, only on a streak. The day count stays on the streak tile, so it is not said twice. */}
+      {me.streak_days > 1 && (
+        <span className="mt-2 flex flex-col gap-2">
+          <span className="text-base font-semibold">Keep it up, you are on a streak!</span>
+          <WeekRings days={came} small />
+        </span>
+      )}
+    </Link>
   )
 }
 

@@ -1,4 +1,3 @@
-import { IdentificationCard } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 import { Figure } from '@/components/shared/Figure'
 import { TILE_LABEL, TileFoot } from '@/components/shared/StatTile'
@@ -29,7 +28,8 @@ export function useMembershipUrgent() {
   return sub.status === 'EXPIRED' || sub.status === 'CANCELLED' || sub.status === 'PENDING_PAYMENT' || (sub.status === 'ACTIVE' && daysLeft <= EXPIRING_DAYS)
 }
 
-export function MembershipCard() {
+/** Plan, days left and end date. `to` makes the whole tile a link (Home). */
+export function MembershipCard({ to }: { to?: string }) {
   const { data, isPending, isError, refetch } = useMySubscriptions()
 
   if (isPending) return <SkeletonCard className="tile-hero rounded-[var(--radius-lg)]" />
@@ -79,14 +79,11 @@ export function MembershipCard() {
   const extra = sub.plan_kind === 'GYM' && sub.yoga_classes_left > 0 ? ` · ${sub.yoga_classes_left} free yoga ${sub.yoga_classes_left === 1 ? 'class' : 'classes'}`
     : sub.plan_kind === 'YOGA' ? ' · Sat and Sun' : ''
 
-  return (
-    <section className={`tile flex flex-col rounded-[var(--radius-lg)] p-4 text-[var(--occ-fg)] lg:p-4 ${tone === 'good' ? 'bg-white' : tone === 'soon' ? 'bg-[var(--ref-orange)]' : tone === 'bad' ? 'bg-[var(--ref-red)]' : 'bg-[var(--ref-blue)]'}`}>
+  const cls = `tile flex flex-col rounded-[var(--radius-lg)] p-4 text-[var(--occ-fg)] lg:p-4 ${tone === 'good' ? 'bg-white' : tone === 'soon' ? 'bg-[var(--ref-orange)]' : tone === 'bad' ? 'bg-[var(--ref-red)]' : 'bg-[var(--ref-blue)]'}`
+  const body = (
+    <>
       <div className="flex h-6 items-center justify-between gap-3">
         <p className={`${TILE_LABEL} gap-2 opacity-90`}><PlanKindIcon kind={sub.plan_kind} size={16} />{sub.plan_name_snapshot}</p>
-        <Link to="/member/card" className="-my-2 -mr-2 inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-3 text-sm font-semibold hover:bg-current/10">
-          <IdentificationCard size={18} aria-hidden="true" />
-          My card
-        </Link>
       </div>
       {counting ? (
         <Figure dotUnit value={String(daysLeft)} unit={daysLeft === 1 ? 'day left' : 'days left'} />
@@ -99,6 +96,7 @@ export function MembershipCard() {
       <TileFoot>
         <p className="text-xs opacity-80 lg:text-sm">{foot}{counting ? extra : ''}</p>
       </TileFoot>
-    </section>
+    </>
   )
+  return to ? <Link to={to} className={cls}>{body}</Link> : <section className={cls}>{body}</section>
 }
