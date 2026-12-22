@@ -40,10 +40,10 @@ export function SlidePager({ label, pages, auto = false, dots = 'inside' }: { la
       >
         {pages.map((p, n) => (
           <div key={p.key} className="w-full min-w-0 shrink-0 snap-start">
-            <div className={`relative h-full [&>.kit-block]:h-full ${many ? 'kit-page' : ''} ${many && dots === 'below' ? '[&>.kit-block]:pb-12' : ''}`}>
+            <div className={`relative h-full [&>.kit-block]:h-full ${many ? 'kit-page' : ''} ${many && dots === 'below' ? '[&>.kit-block]:pb-12 lg:[&>.kit-block]:pb-16' : ''}`}>
               {p.node}
               {many && (
-                <div className={`pointer-events-none absolute right-4 z-10 flex h-11 items-center gap-2 text-[var(--occ-fg)] ${dots === 'top' ? 'top-2' : dots === 'below' ? 'bottom-0' : 'bottom-4'}`}>
+                <div className={`pointer-events-none absolute right-4 z-10 flex h-11 items-center gap-2 text-[var(--occ-fg)] ${dots === 'top' ? 'top-2' : dots === 'below' ? 'bottom-0 lg:bottom-4' : 'bottom-4'}`}>
                   <span aria-hidden="true" className="flex gap-2">
                     {pages.map((q, i) => <span key={q.key} className={`size-2 rounded-full bg-current ${i === n ? '' : 'opacity-30'}`} />)}
                   </span>
