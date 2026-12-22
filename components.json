@@ -23,6 +23,7 @@
   "menuAccent": "subtle",
   "registries": {
     "@componentry": "https://componentry.fun/r/{name}.json",
-    "@spaceui": "https://www.spaceui.one/r/{name}.json"
+    "@spaceui": "https://www.spaceui.one/r/{name}.json",
+    "@uiarc": "https://uiarc.dev/r/{name}.json"
   }
 }
