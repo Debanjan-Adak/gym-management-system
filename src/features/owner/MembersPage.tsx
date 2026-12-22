@@ -1,22 +1,24 @@
-import { ChatText, Plus, SlidersHorizontal } from '@phosphor-icons/react'
+import { ChatText, Plus } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
-import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { dialable } from '@/components/shared/ContactIcons'
-import { Dropdown } from '@/components/shared/Dropdown'
+import { ColumnsMenu, DataToolbar } from '@/components/shared/DataTable'
+import { FilterPick } from '@/components/shared/FilterChips'
 import { Avatar } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
-import { SearchField } from '@/components/shared/SearchField'
-import { Sheet } from '@/components/shared/Sheet'
 import { TableSkeleton } from '@/components/shared/Skeleton'
 import { toneOf } from '@/components/shared/StatusTag'
-import { btn, countBadge, tagCls } from '@/components/shared/styles'
 import { Block, PageHead, Row, RowGroup, type Tone } from '@/components/kit'
 import { waHref } from '@/lib/contact'
 import { shortDate } from '@/lib/short'
-import { classLabel, idLabel, useFingerprintIds, useGroups, useMemberDirectory, type DirectoryRow } from '../staff/members-api'
+import { useGymProfile } from '@/features/public/api'
+import { planText } from '../staff/comms/wa-text'
+import { PickRow, SelectionBar, useSelection } from '../staff/AddToGroup'
+import { classLabel, type DirectoryRow } from '../staff/members-api'
+import { ClearFilters, useMemberList } from '../staff/members-filter'
 import { useSessions, useVisitStats } from './api'
-import { formatMinutes, planDaysLeft, endsIn } from './ist'
+import { formatMinutes, planDaysLeft } from './ist'
 import { MembersTable } from './MembersTable'
 import { useMemberPanel, useWide } from './MemberPanel'
 
@@ -34,21 +36,14 @@ const PERIODS = [
   { value: '30', label: 'Last 30 days' },
   { value: '90', label: 'Last 90 days' },
 ] as const
-const VISITS = [
-  { value: 'any', label: 'Any' },
-  { value: 'multi', label: 'Several visits a day' },
+const VISITS: { value: Visits; label: string }[] = [
+  { value: 'any', label: 'Any visits' },
   { value: 'inside', label: 'Inside now' },
-] as const
+  { value: 'multi', label: 'Several visits a day' },
+]
 
 /** Null without a plan end. */
 const daysLeft = (m: DirectoryRow) => (m.sub_end ? planDaysLeft(m.sub_end) : null)
-
-/** A renewal reminder, ready to send from the owner's own WhatsApp (the app sends nothing itself). */
-function reminder(m: DirectoryRow, n: number) {
-  const first = m.full_name?.trim().split(/\s+/)[0] ?? ''
-  const when = n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`
-  return `Hi ${first}, your ${m.sub_plan ?? 'membership'} ends ${when}. Renew at the front desk to keep coming in.`
-}
 
 // Dashboard links: ?show=active | expired | inactive | blocked open that tab; ?show=ends-0-3 (4-7, 8-15) opens
 // "Ending soon" narrowed to that range of days left.
@@ -78,9 +73,10 @@ export default function MembersPage() {
   // Picking a tab by hand drops the dashboard's range, so "Ending soon" then means the full 0–15 days.
   const setTab = (t: Tab) => { setTabState(t); if (show) setParams({}, { replace: true }) }
   const [visits, setVisits] = useState<Visits>('any')
-  const [group, setGroup] = useState('all')
-  const [q, setQ] = useState('')
-  const [filtersOpen, setFiltersOpen] = useState(false)
+  const list = useMemberList()
+  const { directory, fingerIds } = list
+  const selection = useSelection()
+  const gym = useGymProfile().data?.gym_name ?? 'the gym'
   const navigate = useNavigate()
   const panel = useMemberPanel()
   const wide = useWide()
@@ -88,25 +84,15 @@ export default function MembersPage() {
   const days = Number(period)
 
   const stats = useVisitStats(days)
-  const directory = useMemberDirectory()
-  const groups = useGroups()
   const sessions = useSessions()
-  const fingerIds = useFingerprintIds()
 
   const statsById = useMemo(() => new Map((stats.data ?? []).map((s) => [s.member_user_id, s])), [stats.data])
   const inside = useMemo(() => new Set((sessions.data ?? []).filter((x) => x.status === 'ACTIVE').map((x) => x.member_user_id)), [sessions.data])
 
-  const all = directory.data ?? []
-  const inGroup = (m: DirectoryRow) => group === 'all' || m.group_ids.includes(group)
   const visitOk = (m: DirectoryRow) =>
     visits === 'any' ? true : visits === 'inside' ? inside.has(m.user_id) : (statsById.get(m.user_id)?.multi_visit_days ?? 0) > 0
-  const base = all.filter((m) => inGroup(m) && visitOk(m))
+  const base = list.rows.filter(visitOk)
   const count = (t: Tab) => base.filter((m) => inTab(m, t, range)).length
-  const groupOptions = [{ value: 'all', label: 'All groups' }, ...(groups.data ?? []).map((g) => ({ value: g.id, label: g.name }))]
-
-  const needle = q.trim().toLowerCase()
-  const matches = (m: DirectoryRow) => !needle || `${m.full_name ?? ''} ${m.email ?? ''} ${m.phone ?? ''} ${idLabel(fingerIds.data?.get(m.user_id)) ?? ''}`.toLowerCase().includes(needle)
-  const extra = (period !== '30' ? 1 : 0) + (sort !== 'time' ? 1 : 0) + (group !== 'all' ? 1 : 0) + (visits !== 'any' ? 1 : 0)
   // The number on the right of each row is whatever the list is sorted by.
   const sortValue = (m: DirectoryRow) => {
     const st = statsById.get(m.user_id)
@@ -116,30 +102,23 @@ export default function MembersPage() {
     return undefined
   }
 
-  const shown = base.filter((m) => inTab(m, tab, range) && matches(m))
+  const shown = base.filter((m) => inTab(m, tab, range))
   const statusOptions = ([
     ['all', 'All'], ['active', 'Active'], ['ending', ends ? `Ending in ${range[0]}–${range[1]} days` : 'Ending soon'],
     ['inactive', 'Inactive'], ['expired', 'Expired'], ['blocked', 'Blocked'], ['frozen', 'Frozen'],
   ] as [Tab, string][])
   const tabName = statusOptions.find(([v]) => v === tab)?.[1] ?? 'All'
   const listTitle = tab === 'all' ? 'All members' : tabName
-  const emptyText = needle ? 'No one matches that search' : 'No members match this filter'
+  const emptyText = 'No one matches'
   const loading = directory.isPending
-  const applied = extra + (tab !== 'all' ? 1 : 0)
   const counts: { tab: Tab; label: string; tone: Tone }[] = [
     { tab: 'all', label: 'Members', tone: 'orange' },
     { tab: 'active', label: 'Active', tone: 'lilac' },
-    { tab: 'ending', label: 'Ending soon', tone: 'pink' },
+    { tab: 'ending', label: 'Ending', tone: 'pink' },
     { tab: 'expired', label: 'Expired', tone: 'yellow' },
   ]
   const figure = (t: Tab) => (directory.data ? String(count(t)) : '–')
   const fit = counts.map((c) => figure(c.tab)).reduce((a, b) => (b.length > a.length ? b : a), '000')
-
-  const filterButton = (
-    <button type="button" aria-haspopup="dialog" onClick={() => setFiltersOpen(true)} className={btn('secondary', 'lg', 'max-sm:size-12 max-sm:px-0')}>
-      <SlidersHorizontal size={20} weight="bold" aria-hidden="true" /><span className="max-sm:sr-only">Filter</span>{applied > 0 && <span className={countBadge}>{applied}</span>}
-    </button>
-  )
 
   return (
     <>
@@ -147,7 +126,7 @@ export default function MembersPage() {
         title="Members"
         actions={[
           { label: 'Send messages', Icon: ChatText, to: '/owner/messages' },
-          ...(wide ? [] : [{ label: 'Add a member or trainer', Icon: Plus, to: '/owner/invitations?add=1' }]),
+          { label: 'Register member', Icon: Plus, to: '/owner/registrations?invite=member' },
         ]}
       />
 
@@ -157,33 +136,26 @@ export default function MembersPage() {
         ))}
       </div>
 
-      {/* One line: what is listed, search, filter, add. */}
-      <div className="mb-4 flex items-center gap-2">
-        <h2 className="mr-auto min-w-0 truncate text-lg font-extrabold max-lg:hidden">{listTitle} <span className="ml-2 tabular-nums text-muted-foreground">{directory.data ? shown.length : ''}</span></h2>
-        <SearchField value={q} onChange={setQ} label="Search name, ID, phone or email" placeholder={wide ? 'Search name, ID, phone or email' : 'Search members'} className="min-w-0 max-lg:flex-1 lg:w-80" />
-        {filterButton}
-        {wide && <Link to="/owner/invitations?add=1" className={btn('primary', 'lg')}><Plus weight="bold" aria-hidden="true" />Add member</Link>}
-      </div>
-
-      <Sheet open={filtersOpen} onClose={() => setFiltersOpen(false)} title="Filter members">
-        <div className="flex flex-col gap-4">
-          <Dropdown label="Status" value={tab} onChange={setTab} options={statusOptions.map(([value, label]) => ({ value, label: `${label} (${count(value)})` }))} />
-          <Dropdown label="Period" value={period} options={[...PERIODS]} onChange={setPeriod} />
-          <Dropdown label="Sort by" value={sort} options={[...SORTS]} onChange={setSort} />
-          <Dropdown label="Group" value={group} options={groupOptions} onChange={setGroup} />
-          <Dropdown label="Visits" value={visits} options={[...VISITS]} onChange={setVisits}>{visits === 'any' ? 'Any visits' : undefined}</Dropdown>
-          {wide && (
-            <fieldset className="flex flex-col gap-2">
-              <legend className="mb-2 text-base font-bold">Table columns</legend>
-              <div className="flex flex-wrap gap-2">
-                {COLS.map(([id, label]) => (
-                  <button key={id} type="button" aria-pressed={!hiddenCols.has(id)} onClick={() => setHiddenCols((h) => { const n = new Set(h); if (!n.delete(id)) n.add(id); return n })} className={btn(hiddenCols.has(id) ? 'secondary' : 'primary', 'sm')}>{label}</button>
-                ))}
-              </div>
-            </fieldset>
-          )}
-        </div>
-      </Sheet>
+      <DataToolbar
+        search={list.q}
+        onSearch={list.setQ}
+        placeholder="Search anything about a member"
+        filters={
+          <>
+            {list.filters}
+            <FilterPick label="Status" usual="all" value={tab} onChange={setTab} options={statusOptions.map(([value, label]) => ({ value, label: value === 'all' ? 'Any status' : `${label} (${count(value)})` }))} />
+            <FilterPick label="Visits" usual="any" value={visits} onChange={setVisits} options={VISITS} />
+            {!wide && <FilterPick label="Sort by" usual="time" value={sort} options={[...SORTS]} onChange={setSort} />}
+            {wide && <FilterPick label="Period" usual="30" value={period} options={[...PERIODS]} onChange={setPeriod} />}
+            {wide && <ColumnsMenu columns={COLS.map(([id, label]) => ({ id, label, visible: !hiddenCols.has(id), onToggle: () => setHiddenCols((h) => { const n = new Set(h); if (!n.delete(id)) n.add(id); return n }) }))} />}
+            {(list.filtered || tab !== 'all' || visits !== 'any') && <ClearFilters onClick={() => { list.clear(); setTab('all'); setVisits('any') }} />}
+          </>
+        }
+        stacked
+        action={wide
+          ? <h2 className="text-lg font-extrabold">{listTitle} <span className="ml-2 tabular-nums text-muted-foreground" aria-live="polite">{directory.data ? shown.length : ''}</span></h2>
+          : <button type="button" aria-pressed={selection.selecting} onClick={selection.toggle} className="h-12 rounded-full bg-secondary px-4 text-base font-bold aria-pressed:bg-accent aria-pressed:text-accent-foreground">Select</button>}
+      />
 
       <QueryList skeleton={wide ? <TableSkeleton toolbar={false} cols={7} /> : <RowGroup title={listTitle} loading skeletonRows={5} />} query={directory} emptyTitle="No members yet" emptyHint="Tap + to send a registration link.">
         {() => {
@@ -195,33 +167,35 @@ export default function MembersPage() {
             : sort === 'recent' ? (s(b.user_id)?.last_visit ?? '').localeCompare(s(a.user_id)?.last_visit ?? '')
             : (a.full_name ?? a.email ?? '').localeCompare(b.full_name ?? b.email ?? ''),
           )
-          if (wide) return <div onClickCapture={panel.onClickCapture}><MembersTable onOpen={panel.open} empty={emptyText} hidden={hiddenCols} rows={sorted} stats={statsById} inside={inside} fingerIds={fingerIds.data} daysLeft={daysLeft} ago={shortAgo} remind={(m, n) => waHref(m.phone, reminder(m, n))} /></div>
+          if (wide) return <div onClickCapture={panel.onClickCapture}><MembersTable selection={selection} onOpen={panel.open} empty={emptyText} hidden={hiddenCols} rows={sorted} stats={statsById} inside={inside} fingerIds={fingerIds.data} daysLeft={daysLeft} ago={shortAgo} remind={(m, n) => waHref(m.phone, planText(m.full_name, m.sub_plan, n, gym))} /></div>
           return (
+            <>
+            <SelectionBar members={sorted.filter((m) => selection.picked.has(m.user_id))} onClear={selection.clear} />
             <RowGroup title={listTitle} count={sorted.length} empty={emptyText}>
               {sorted.map((m) => {
                 const name = m.full_name ?? m.email ?? 'Member'
                 const cls = classLabel(m)
                 const left = daysLeft(m)
                 const num = dialable(m.phone)
-                const wa = left !== null && left <= 7 ? waHref(m.phone, reminder(m, left)) : null
+                const wa = left !== null && left <= 7 ? waHref(m.phone, planText(m.full_name, m.sub_plan, left, gym)) : null
                 const isIn = inside.has(m.user_id)
                 const soon = cls === 'Active' && left !== null && left <= 7
-                const ending = m.sub_end ? `ends ${shortDate(m.sub_end)}` : 'no plan'
+                const ending = m.sub_end ? `Till ${shortDate(m.sub_end)}` : 'No plan'
                 const state = isIn ? { label: 'In gym', tone: 'good' as const }
-                  : soon ? { label: endsIn(left), tone: 'warn' as const }
+                  : soon ? { label: left === 0 ? 'Today' : left === 1 ? '1 day' : `${left} days`, tone: 'warn' as const }
                   : cls === 'Active' ? null
                   : { label: cls, tone: toneOf(cls) }
                 const value = sort === 'name' ? undefined : sortValue(m)
+                const on = selection.picked.has(m.user_id)
+                if (selection.selecting) return <PickRow key={m.user_id} name={name} line={m.sub_plan ?? 'No plan'} on={on} onChange={(v) => selection.pick([m.user_id], v)} />
                 return (
                   <Row
                     key={m.user_id}
                     to={m.user_id}
                     title={name}
                     avatar={<Avatar name={name} path={m.avatar_path} />}
-                    line={<span className="flex min-w-0 items-center gap-2">
-                      {state && <span className={tagCls(state.tone)}>{state.label}</span>}
-                      <span className="truncate">{sort !== 'time' && value ? value : state && m.sub_end ? shortDate(m.sub_end) : ending}</span>
-                    </span>}
+                    line={sort !== 'time' && value ? value : ending}
+                    status={state ?? undefined}
                     menu={
                       <RowMenu label={`Actions for ${name}`}>
                         {(close) => (
@@ -238,6 +212,7 @@ export default function MembersPage() {
                 )
               })}
             </RowGroup>
+            </>
           )
         }}
       </QueryList>

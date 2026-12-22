@@ -223,3 +223,30 @@ export function useGroupActions() {
   return { create, rename, remove, add, drop }
 }
 
+/** Several members in or out of a group at once. Without a groupId the group is made first; gives back the group's id. */
+export function useGroupMembership() {
+  const refresh = useRefresh()
+  const addMany = useMutation({
+    mutationFn: async ({ groupId, name, memberIds }: { groupId?: string; name: string; memberIds: string[] }) => {
+      let id = groupId
+      if (!id) {
+        const { data, error } = await supabase.from('member_groups').insert({ name }).select('id').single()
+        if (error) throw error
+        id = data.id
+      }
+      const { error } = await supabase.from('member_group_members').insert(memberIds.map((m) => ({ group_id: id, member_user_id: m })))
+      if (error) throw error
+      return id
+    },
+    onSettled: refresh,
+  })
+  const removeMany = useMutation({
+    mutationFn: async ({ groupId, memberIds }: { groupId: string; memberIds: string[] }) => {
+      const { error } = await supabase.from('member_group_members').delete().eq('group_id', groupId).in('member_user_id', memberIds)
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+  return { addMany, removeMany }
+}
+

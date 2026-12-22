@@ -12,6 +12,7 @@ import { btn, tagCls } from '@/components/shared/styles'
 import { downloadCsv } from '@/lib/csv'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { shortDate } from '@/lib/short'
+import { SelectionBar, type useSelection } from '../staff/AddToGroup'
 import { classLabel, idLabel, type DirectoryRow } from '../staff/members-api'
 import { formatMinutes } from './ist'
 import { CELL, HEAD_ROW, TABLE_CARD, Tick } from './table-parts'
@@ -20,9 +21,10 @@ type Key = 'name' | 'plan' | 'ends' | 'seen' | 'visits' | 'time' | 'status'
 type Stat = { visits: number; total_minutes: number; last_visit: string | null }
 
 /** Members as a table on wide screens: a column per fact, a sort button on every header, tags for status. Narrower screens keep the rows. */
-export function MembersTable({ onOpen, rows, stats, inside, fingerIds, daysLeft, remind, ago, hidden, empty = 'No members here' }: {
+export function MembersTable({ onOpen, selection, rows, stats, inside, fingerIds, daysLeft, remind, ago, hidden, empty = 'No members here' }: {
   /** Show a member over the table. Plain clicks on the name link are taken by the page (useMemberPanel). */
   onOpen: (id: string) => void
+  selection: ReturnType<typeof useSelection>
   hidden?: Set<string>
   empty?: string
   rows: DirectoryRow[]
@@ -55,10 +57,9 @@ export function MembersTable({ onOpen, rows, stats, inside, fingerIds, daysLeft,
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(10)
   const pageRows = sorted.slice(page * pageSize, page * pageSize + pageSize)
-  const [picked, setPicked] = useState<Set<string>>(new Set())
+  const { picked, pick } = selection
   // Only rows still listed count as picked: a filter must not leave people ticked out of sight.
   const chosen = sorted.filter((m) => picked.has(m.user_id))
-  const pick = (ids: string[], on: boolean) => setPicked((s) => { const n = new Set(s); for (const id of ids) if (on) n.add(id); else n.delete(id); return n })
   const download = () => downloadCsv('members.csv', [
     ['Name', 'Phone', 'Email', 'Plan', 'Ends', 'Status'],
     ...chosen.map((m) => [m.full_name, m.phone, m.email, m.sub_plan, m.sub_end?.slice(0, 10), status(m)]),
@@ -73,13 +74,9 @@ export function MembersTable({ onOpen, rows, stats, inside, fingerIds, daysLeft,
     )
   return (
     <div>
-      {chosen.length > 0 && (
-        <div className="mb-4 flex items-center gap-3">
-          <p className="mr-auto text-base font-bold tabular-nums" aria-live="polite">{chosen.length} selected</p>
-          <button type="button" onClick={download} className={btn('secondary', 'md')}><DownloadSimple weight="bold" aria-hidden="true" />Download CSV</button>
-          <button type="button" onClick={() => setPicked(new Set())} className={btn('quiet', 'md')}>Clear</button>
-        </div>
-      )}
+      <SelectionBar members={chosen} onClear={selection.clear}>
+        <button type="button" onClick={download} className={btn('secondary', 'md')}><DownloadSimple weight="bold" aria-hidden="true" />Download CSV</button>
+      </SelectionBar>
       <div className={TABLE_CARD}>
         <Table className="border-spacing-y-0">
           <caption className="sr-only">Members</caption>
