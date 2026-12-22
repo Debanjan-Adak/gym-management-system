@@ -26,9 +26,20 @@ export const TABLE_FRAME = 'overflow-hidden rounded-[var(--radius-lg)] bg-[var(-
  *  blue for Frozen, grey for everything else (All, Inactive, Void, Closed). */
 export function toneOf(label: string): 'good' | 'warn' | 'bad' | 'info' | 'neutral' {
   const l = label.toLowerCase()
-  if (/^(active|paid|inside|recorded|success)/.test(l)) return 'good'
-  if (/^(ending|ends|due|pending|open)/.test(l)) return 'warn'
-  if (/^(expired|blocked|failed|rejected)/.test(l)) return 'bad'
+  if (/^(active|paid|inside|recorded|success|present)/.test(l)) return 'good'
+  if (/^(ending|ends|due|pending|open|late|auto-closed|refused)/.test(l)) return 'warn'
+  if (/^(expired|blocked|failed|rejected|absent)/.test(l)) return 'bad'
   if (/^frozen/.test(l)) return 'info'
   return 'neutral'
+}
+
+/** What a staff member does, in the role's own colour: lilac for trainers, blue for the front desk. Several roles come as "Trainer, Receptionist". */
+export function RoleTags({ roles }: { roles: string }) {
+  return (
+    <span className="flex flex-wrap gap-1">
+      {roles.split(', ').filter(Boolean).map((r) => (
+        <span key={r} className={`kit-card ${r === 'Trainer' ? 'kit-tone-lilac' : 'kit-tone-blue'} inline-flex h-7 items-center whitespace-nowrap rounded-full px-3 text-sm font-bold`}>{r}</span>
+      ))}
+    </span>
+  )
 }

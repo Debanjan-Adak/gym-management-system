@@ -14,9 +14,12 @@ export function QuickTiles({ label = 'Quick actions', children }: { label?: stri
 }
 
 /** A quick tool: its name on top, a big solid icon bottom left. `count` is what is waiting, bottom right. */
-export function QuickTile({ to, label, icon: IconC, count, tone, loading }: { to: string; label: string; icon: Icon; count?: number; tone?: string; loading?: boolean }) {
-  return (
-    <Link to={to} aria-busy={loading} className={`kit-press flex h-28 min-w-0 flex-col justify-between rounded-[var(--radius-lg)] p-4 lg:h-32 ${tone ?? 'bg-[var(--tile-ink)]'} ${loading ? TILE_LOADING : ''}`}>
+export function QuickTile({ to, onClick, label, icon: IconC, count, tone, loading }: {
+  label: string; icon: Icon; count?: number; tone?: string; loading?: boolean
+} & ({ to: string; onClick?: never } | { to?: never; onClick: () => void })) {
+  const cls = `kit-press flex h-28 min-w-0 flex-col justify-between rounded-[var(--radius-lg)] p-4 lg:h-32 ${tone ?? 'bg-[var(--tile-ink)]'} ${loading ? TILE_LOADING : ''}`
+  const body = (
+    <>
       <span className="break-words text-base font-bold leading-5">{label}</span>
       <span className="flex items-end justify-between gap-2">
         <IconC size={48} weight="fill" className="kit-icon -ml-1" aria-hidden="true" />
@@ -27,6 +30,9 @@ export function QuickTile({ to, label, icon: IconC, count, tone, loading }: { to
           </span>
         )}
       </span>
-    </Link>
+    </>
   )
+  return to
+    ? <Link to={to} aria-busy={loading} className={cls}>{body}</Link>
+    : <button type="button" onClick={onClick} aria-busy={loading} className={`${cls} text-left`}>{body}</button>
 }

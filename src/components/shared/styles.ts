@@ -43,7 +43,7 @@ export function btn(variant: BtnLook = 'primary', s: BtnSize = 'md', extra = '')
 // ---- Tags: loud solid status pills, white text. Pill, 28px, 13px bold, sentence case. Never the accent. ----
 const tag = 'inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-xs font-bold leading-4'
 export type Tone = 'neutral' | 'good' | 'warn' | 'bad' | 'info'
-const tone: Record<Tone, string> = {
+export const statusFill: Record<Tone, string> = {
   good: 'bg-[var(--status-good)]',
   warn: 'bg-[var(--status-warn)]',
   bad: 'bg-[var(--status-bad)]',
@@ -51,7 +51,7 @@ const tone: Record<Tone, string> = {
   neutral: 'bg-[var(--status-neutral)]',
 }
 /** Status tag: loud solid fill, white text. */
-export const tagCls = (t: Tone = 'neutral') => `${tag} ${tone[t]} text-[var(--status-fg)]`
+export const tagCls = (t: Tone = 'neutral') => `${tag} ${statusFill[t]} text-[var(--status-fg)]`
 /** Outline tag: 1px border, no fill. */
 export const tagOutline = `${tag} border border-[var(--border-strong)] text-foreground`
 /** Count badge: solid, ink on coral (or white on danger). */

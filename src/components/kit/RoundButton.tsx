@@ -1,8 +1,8 @@
-import type { Icon } from '@phosphor-icons/react'
+import { Plus, type Icon } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 
 export type RoundAction = {
-  /** Read by screen readers; the button shows only the icon. */
+  /** Read by screen readers. A + also slides it out beside the icon under a mouse pointer. */
   label: string
   Icon: Icon
   to?: string
@@ -13,14 +13,16 @@ export type RoundAction = {
 
 /** The round icon button used by Block, PageHead and RowGroup: 48px, filled. */
 export function RoundButton({ label, Icon, to, onClick, badge, className = '' }: RoundAction & { className?: string }) {
-  const cls = `kit-round kit-press relative grid size-12 shrink-0 place-items-center rounded-full ${className}`
+  const named = Icon === Plus
+  const cls = `kit-round kit-press relative shrink-0 rounded-full ${named ? 'kit-named flex h-12 min-w-12 items-center justify-center' : 'grid size-12 place-items-center'} ${className}`
   const body = (
     <>
-      <Icon size={24} weight="bold" aria-hidden="true" />
+      {named && <span aria-hidden="true" className="kit-name"><span>{label}</span></span>}
+      <Icon size={24} weight="bold" aria-hidden="true" className="shrink-0" />
       {badge && <span aria-hidden="true" className="absolute right-0 top-0 size-3 rounded-full bg-accent" />}
     </>
   )
   return to
-    ? <Link to={to} aria-label={label} title={label} onClick={onClick} className={cls}>{body}</Link>
-    : <button type="button" aria-label={label} title={label} onClick={onClick} className={cls}>{body}</button>
+    ? <Link to={to} aria-label={label} title={named ? undefined : label} onClick={onClick} className={cls}>{body}</Link>
+    : <button type="button" aria-label={label} title={named ? undefined : label} onClick={onClick} className={cls}>{body}</button>
 }

@@ -25,6 +25,17 @@
   @media (min-width: 1024px) { :root { --block-h: 11rem; } .kit-block-hero { min-height: 13.5rem; } .kit-block-small { --fig-cap: 4rem; } }
   .kit-block-hero, .kit-block-wide { grid-column: 1 / -1; }
 
+  /* Filter pills: each keeps its own tint of the tile colours, so the row reads as separate choices. Orange means picked. */
+  .kit-pill { --pill: var(--ref-lilac); background-color: color-mix(in srgb, var(--pill) 26%, var(--surface-2, var(--tile-ink))); }
+  .kit-filters > .kit-pill:nth-child(3n + 2) { --pill: var(--ref-pink); }
+  .kit-filters > .kit-pill:nth-child(3n + 3) { --pill: var(--ref-blue); }
+
+  /* On a phone the pills of a line share its width, so every line starts and ends on the page's own edges. */
+  @media (max-width: 1023px) {
+    .kit-filters > * { flex: 1 1 28%; max-width: calc(50% - var(--space-xs)); }
+    .kit-filters > .kit-pill > div, .kit-filters > .kit-pill > div > button { flex: 1; justify-content: center; }
+  }
+
   /* The link or button that makes a whole block open, under the block's own action button. */
   .kit-cover { position: absolute; inset: 0; border-radius: inherit; }
   button.kit-cover:hover { background-color: transparent; }
@@ -96,6 +107,12 @@
   .kit-dim { opacity: 0.35; }
   li.kit-card { transition: background-color var(--dur-press) var(--ease-out); }
 
+  /* A + button slides its name out to the left while the pointer (or keyboard) is on it. */
+  .kit-name { display: grid; grid-template-columns: 0fr; opacity: 0; white-space: nowrap; font-size: 1rem; font-weight: 700; transition: grid-template-columns var(--dur-hover) var(--ease-out), opacity var(--dur-press) var(--ease-out); }
+  .kit-name > span { overflow: hidden; }
+  .kit-named:focus-visible { padding-inline: 1rem 0.75rem; }
+  .kit-named:focus-visible .kit-name { grid-template-columns: 1fr; opacity: 1; margin-right: 0.5rem; }
+
   /* Under a mouse pointer. Colour changes always; the rest only when motion is welcome. */
   @media (hover: hover) and (pointer: fine) {
     .kit-openable:hover { background-color: color-mix(in srgb, var(--kit-bg), var(--kit-fg) 8%); }
@@ -103,13 +120,17 @@
     button.kit-row:hover { background-color: transparent; filter: none; }
     a.kit-press:not(.kit-round):hover { filter: brightness(1.08); }
     .kit-round:hover, .kit-block .kit-round:not(.kit-card):hover { background-color: color-mix(in srgb, var(--kit-fg, var(--text)) 24%, transparent); }
+    .kit-named { transition: padding var(--dur-hover) var(--ease-out), background-color var(--dur-press) var(--ease-out); }
+    .kit-named:hover { padding-inline: 1rem 0.75rem; }
+    .kit-named:hover .kit-name { grid-template-columns: 1fr; opacity: 1; margin-right: 0.5rem; }
+    .kit-named.bg-accent:hover { background-color: var(--accent); filter: brightness(1.08); }
     @media (prefers-reduced-motion: no-preference) {
       .kit-openable:hover { scale: 1.02; z-index: 1; transition-delay: 0s; }
       .kit-openable:is(.kit-block-hero, .kit-block-wide, .kit-block-tall):hover { scale: 1.01; }
       /* A swiped page sits in a scrolling track, which would cut a growing card at its edge. */
       .kit-page .kit-openable:hover { scale: none; }
       a.kit-press:not(.kit-round):hover { scale: 1.03; z-index: 1; transition-delay: 0s; }
-      .kit-round:hover { scale: 1.08; }
+      .kit-round:not(.kit-named):hover { scale: 1.08; }
       .kit-block:hover .kit-icon, .kit-press:hover .kit-icon { scale: 1.14; }
       .kit-openable:hover .kit-go { translate: 3px -3px; }
       .kit-row:hover .kit-chevron, .kit-openable:has(> .kit-cover:hover) .kit-slide-button svg { translate: 4px 0; }
@@ -132,6 +153,7 @@
   .kit-swap { animation: kit-swap var(--dur-press) var(--ease-out); }
   @media (prefers-reduced-motion: reduce) {
     .kit-enter, .kit-swap, .kit-bubble { animation: none; }
+    .kit-name, .kit-named { transition: none; }
     .kit-press:not(:disabled):active, .kit-openable:has(> .kit-cover:active) { transform: none; }
   }
 }
