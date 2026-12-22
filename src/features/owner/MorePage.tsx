@@ -12,7 +12,7 @@ const areas = [
   { title: 'People', tone: 'lilac', items: [
     { to: '/owner/team', label: 'Team', Icon: PersonSimpleRun },
     { to: '/owner/attendance', label: 'Attendance', Icon: Fingerprint },
-    { to: '/owner/invitations', label: 'Registrations', Icon: QrCode },
+    { to: '/owner/registrations', label: 'Registrations', Icon: QrCode },
   ] },
   { title: 'Money', tone: 'orange', items: [
     { to: '/owner/reports', label: 'Reports', Icon: ChartBar },
@@ -39,7 +39,7 @@ const areas = [
 export default function OwnerMorePage() {
   const { signOut, session } = useAuth()
   const waiting = useWaiting()
-  const counts: Record<string, number | undefined> = { '/owner/invitations': waiting?.registrations, '/owner/complaints': waiting?.complaints }
+  const counts: Record<string, number | undefined> = { '/owner/registrations': waiting?.registrations, '/owner/complaints': waiting?.complaints }
   return (
     <>
       <PageHead title="More" avatar={<MarkrWord className="text-2xl lg:hidden" />} />

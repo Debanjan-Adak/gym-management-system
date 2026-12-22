@@ -1,7 +1,7 @@
 import { NoValue } from '@/components/shared/NoValue'
 import { useState } from 'react'
-import { Link, useLocation, Outlet } from 'react-router'
-import { X } from '@phosphor-icons/react'
+import { Link, useLocation, Outlet, useSearchParams } from 'react-router'
+import { Barbell, Fingerprint, UserPlus, WhatsappLogo, X } from '@phosphor-icons/react'
 import { PageHead, Row, RowGroup } from '@/components/kit'
 import { Avatar, Pager, usePaged } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
@@ -10,7 +10,15 @@ import { buttonRow, Field } from '@/components/shared/Field'
 import { btn, tagCls } from '@/components/shared/styles'
 import { Spinner } from '@/components/ui/spinner'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { useAuth } from '@/features/auth/AuthProvider'
+import { FilterTabs } from '@/components/shared/FilterTabs'
+import { QuickTile } from '@/components/shared/QuickTile'
+import { SearchField } from '@/components/shared/SearchField'
+import { TONE } from '@/components/shared/StatTile'
+import { useGymProfile } from '@/features/public/api'
+import { registrationText } from '@/features/staff/comms/wa-text'
+import { InviteList, InviteWindow } from '@/features/staff/invite'
+import { waHref } from '@/lib/contact'
+import { useRealtimeInvalidate } from '@/lib/supabase/realtime'
 import { shortDate } from '@/lib/short'
 import { useCreateAccount, useDecideRegistration, useLinkFingerprintNow, useRegistrations } from './api'
 import { useWide } from './MemberPanel'
@@ -35,9 +43,12 @@ function Actions({ r, finger }: { r: Reg; finger?: Finger }) {
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
   const failed = createAccount.isError || link.isError
+  const gym = useGymProfile().data?.gym_name ?? 'the gym'
+  const wa = waHref(r.phone, registrationText(r.status, r.full_name, gym))
 
   return (
-    <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+    <div className="flex shrink-0 items-center justify-end gap-2">
+      {wa && <a href={wa} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${r.full_name}`} title="WhatsApp" className="kit-press grid size-11 place-items-center rounded-full hover:bg-foreground/10 max-lg:hidden"><WhatsappLogo size={28} weight="fill" aria-hidden="true" /></a>}
       {r.status === 'PENDING_REVIEW' && (
         <>
           {/* One way to approve, from here or from Invites: the one-screen page (details, plan, fingerprint, account, welcome card). */}
@@ -157,30 +168,48 @@ function Requests({ title, rows, fingerFor, empty }: { title: string; rows: Reg[
   )
 }
 
+type Tab = 'review' | 'done' | 'links'
+
+/** Getting people in: make a link, they fill in the form on their own phone, then approve what comes back here. */
 export default function RegistrationsPage() {
   const query = useRegistrations()
   const fingerFor = useFingers()
   // Trainer applications are the owner's to decide; the front desk sees member registrations only.
-  const isOwner = useAuth().roles.includes('OWNER')
+  const isOwner = useLocation().pathname.startsWith('/owner')
+  const [params] = useSearchParams()
+  const asked = params.get('invite')
+  const [inviting, setInviting] = useState<'MEMBER' | 'TRAINER' | null>(asked === 'trainer' && isOwner ? 'TRAINER' : asked ? 'MEMBER' : null)
+  const [tab, setTab] = useState<Tab>('review')
+  const [q, setQ] = useState('')
+  useRealtimeInvalidate({ table: 'registration_requests', queryKey: ['owner', 'invitations'] })
 
+  const all = (query.data ?? []).filter((r) => isOwner || r.registration_type === 'MEMBER')
+  const needle = q.trim().toLowerCase()
+  const found = all.filter((r) => `${r.full_name} ${r.email ?? ''} ${r.phone ?? ''}`.toLowerCase().includes(needle))
+  const waiting = found.filter((r) => r.status === 'PENDING_REVIEW')
+  const done = found.filter((r) => r.status !== 'PENDING_REVIEW')
   return (
     <>
       <PageHead title="Registrations" />
       <Outlet />
-      <QueryList query={query} emptyTitle="No registration requests">
-        {(all) => {
-          const rows = isOwner ? all : all.filter((r) => r.registration_type === 'MEMBER')
-          // Waiting requests first; everything already decided below them.
-          const waiting = rows.filter((r) => r.status === 'PENDING_REVIEW')
-          const done = rows.filter((r) => r.status !== 'PENDING_REVIEW')
-          return (
-            <div className="flex flex-col gap-6">
-              <Requests title="To review" rows={waiting} fingerFor={fingerFor} empty="Nothing waiting" />
-              {done.length > 0 && <Requests title="Done" rows={done} fingerFor={fingerFor} empty="" />}
-            </div>
-          )
-        }}
-      </QueryList>
+      {inviting && <InviteWindow kind={inviting} onClose={() => setInviting(null)} />}
+      <nav aria-label="Add someone" className="mb-6 grid grid-cols-2 gap-[var(--tile-gap)]">
+        <QuickTile onClick={() => setInviting('MEMBER')} label="New member" icon={UserPlus} tone={TONE.refOrange} />
+        {isOwner
+          ? <QuickTile onClick={() => setInviting('TRAINER')} label="New trainer" icon={Barbell} tone={TONE.refLilac} />
+          : <QuickTile to="/reception/fingerprints" label="Fingerprint" icon={Fingerprint} tone={TONE.refLilac} />}
+      </nav>
+      <div className="mb-4 flex flex-col gap-2 lg:flex-row lg:items-center">
+        {tab !== 'links' && <SearchField value={q} onChange={setQ} label="Search name, phone or email" className="min-w-0 lg:w-80" />}
+        <FilterTabs<Tab> label="Show" value={tab} onChange={setTab} tabs={[{ id: 'review', label: 'To review', count: query.data ? waiting.length : undefined }, { id: 'done', label: 'Done' }, { id: 'links', label: 'Links' }]} />
+      </div>
+      {tab === 'links' ? <InviteList /> : (
+        <QueryList query={query} emptyTitle="No registrations yet">
+          {() => tab === 'review'
+            ? <Requests key="review" title="To review" rows={waiting} fingerFor={fingerFor} empty={needle ? 'No one matches that search' : 'Nothing waiting'} />
+            : <Requests key="done" title="Done" rows={done} fingerFor={fingerFor} empty={needle ? 'No one matches that search' : 'Nothing done yet'} />}
+        </QueryList>
+      )}
     </>
   )
 }

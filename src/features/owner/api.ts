@@ -127,7 +127,7 @@ export function useRegistrations(enabled = true) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('registration_requests')
-        .select('id, invitation_id, registration_type, full_name, email, status, provisioning_status, rejection_reason, submitted_at, chosen_plan:form_data->>plan_id')
+        .select('id, invitation_id, registration_type, full_name, email, phone, status, provisioning_status, rejection_reason, submitted_at, chosen_plan:form_data->>plan_id')
         .order('submitted_at', { ascending: false })
         .limit(100)
       if (error) throw error

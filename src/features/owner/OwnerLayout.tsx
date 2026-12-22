@@ -18,10 +18,10 @@ const tabs: Tab[] = [
 ]
 
 // PC: the seven places opened most sit in the left rail, the rest behind "More". One entry per place: pages that are parts of one job
-// (Invite and To review, Payments and Dues, ...) share a place and link each other with SectionTabs.
+// (Payments and Dues, Team and Trainers, ...) share a place and link each other with SectionTabs.
 const railItems: NavItem[] = [
   ...tabs.slice(0, 3),
-  { to: '/owner/invitations', label: 'Registrations', Icon: QrCode },
+  { to: '/owner/registrations', label: 'Registrations', Icon: QrCode },
   { to: '/owner/complaints', label: 'Complaints', Icon: ChatCircleText },
   { to: '/owner/attendance', label: 'Attendance', Icon: Fingerprint },
   { to: '/owner/plans', label: 'Plans', Icon: Ticket },
@@ -30,7 +30,7 @@ const railItems: NavItem[] = [
 const railMore: NavItem[] = [
   { to: '/owner/team', label: 'Team and pay', Icon: PersonSimpleRun, tone: '--group-people' },
   { to: '/owner/attendance', label: 'Attendance', Icon: Fingerprint, tone: '--group-people' },
-  { to: '/owner/invitations', label: 'Registrations', Icon: QrCode, tone: '--group-people' },
+  { to: '/owner/registrations', label: 'Registrations', Icon: QrCode, tone: '--group-people' },
   { to: '/owner/reports', label: 'Reports', Icon: ChartBar, tone: '--group-money' },
   { to: '/owner/expenses', label: 'Expenses', Icon: Wallet, tone: '--group-money' },
   { to: '/owner/bills', label: 'Bills', Icon: Receipt, tone: '--group-money' },
@@ -53,7 +53,6 @@ export const OWNER_SECTIONS: Section[] = [
   { title: 'Members', items: [
     { to: '/owner/members', label: 'Members' }, { to: '/owner/groups', label: 'Groups' }, { to: '/owner/members/deleted', label: 'Deleted' },
   ] },
-  { title: 'Registrations', items: [{ to: '/owner/invitations', label: 'Invite' }, { to: '/owner/registrations', label: 'To review' }] },
   { title: 'Team', items: [{ to: '/owner/team', label: 'Staff and pay' }, { to: '/owner/trainers', label: 'Trainers' }, { to: '/owner/receptionists', label: 'Receptionists' }] },
   { title: 'Attendance', items: [{ to: '/owner/attendance', label: 'Visits' }, { to: '/owner/devices', label: 'Fingerprint readers' }] },
   { title: 'Billing', items: [
@@ -78,7 +77,7 @@ export default function OwnerLayout() {
   // What waits for the owner, by place; on a phone More carries the sum of the places inside it.
   const counts: Record<string, number | undefined> = {
     '/owner/payments': waiting?.payments,
-    '/owner/invitations': waiting?.registrations,
+    '/owner/registrations': waiting?.registrations,
     '/owner/complaints': waiting?.complaints,
     '/owner/more': (waiting?.registrations ?? 0) + (waiting?.complaints ?? 0),
   }
@@ -90,7 +89,7 @@ export default function OwnerLayout() {
       tabs={counted(TABS)}
       rail={counted(RAIL)}
       more={MORE}
-      sections={OWNER_SECTIONS.map((s) => ({ ...s, items: s.items.map((i) => ({ ...i, count: i.to === '/owner/registrations' ? waiting?.registrations : i.to === '/owner/payments' ? waiting?.payments : undefined })) }))}
+      sections={OWNER_SECTIONS.map((s) => ({ ...s, items: s.items.map((i) => ({ ...i, count: i.to === '/owner/payments' ? waiting?.payments : undefined })) }))}
       pageStyle={pageSummary(pathname)}
       pageClassName="page-summary"
     >
