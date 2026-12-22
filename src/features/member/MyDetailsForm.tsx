@@ -1,4 +1,4 @@
-import { ChatCircle, DownloadSimple, Heartbeat, PencilSimple, Plus, ShareNetwork, UserGear } from '@phosphor-icons/react'
+import { ChatCircle, DownloadSimple, Heartbeat, PaintBrush, PencilSimple, Plus, ShareNetwork, UserGear } from '@phosphor-icons/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -20,7 +20,7 @@ import { useLeaderboardBoard, useMySubscriptions, useMyTrainer, useMyVisitTimes,
 import { visitDate } from './attendance-stats'
 import { todayIST } from './dates'
 import { formatPr, useMyPrs, type ExerciseGroup } from './pr-api'
-import { CardColourPicker } from './card/CardColourPicker'
+import { CardStudio } from './card/CardStudio'
 import { HoloMemberCard } from './card/HoloMemberCard'
 import { useCardFile } from './card/useCardFile'
 import { useMemberCard } from './card/useMemberCard'
@@ -138,6 +138,7 @@ function Strip({ yoga }: { yoga: boolean }) {
 function CardHead() {
   const card = useMemberCard()
   const file = useCardFile(card)
+  const [designing, setDesigning] = useState(false)
   const round = 'kit-tone-ink kit-card kit-press grid size-12 shrink-0 place-items-center rounded-full disabled:opacity-50'
   return (
     <div>
@@ -145,6 +146,9 @@ function CardHead() {
         title="Profile"
         avatar={
           <>
+            <button type="button" aria-label="Design your card" title="Design your card" disabled={!card.ready} onClick={() => setDesigning(true)} className={round}>
+              <PaintBrush size={24} weight="fill" aria-hidden="true" />
+            </button>
             <button type="button" aria-label="Download card" title="Download card" disabled={!!file.busy || !card.ready} onClick={() => void file.download()} className={round}>
               {file.busy === 'download' ? <Spinner /> : <DownloadSimple size={24} weight="bold" aria-hidden="true" />}
             </button>
@@ -159,8 +163,8 @@ function CardHead() {
       {file.failed && <p role="alert" className="mb-2 text-base text-[var(--danger)]">Couldn’t save the card. Try again.</p>}
       <div className="flex flex-col gap-4 lg:max-w-md">
         <HoloMemberCard card={card} />
-        <CardColourPicker picked={card.data.colour} />
       </div>
+      <CardStudio card={card} open={designing} onClose={() => setDesigning(false)} />
     </div>
   )
 }

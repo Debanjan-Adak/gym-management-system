@@ -78,8 +78,9 @@ export function Sheet({ open, onClose, title, children, footer, size = 'md', act
     onTouchCancel: drop,
   }
   if (!mounted) return null
+  // React passes events from here on to whatever opened the window. A press in it must never also press the card or row, or send the form, behind it.
   return createPortal(
-    <>
+    <div className="contents" onClick={(e) => e.stopPropagation()} onSubmit={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation() }}>
       <div aria-hidden="true" onClick={onClose} data-closing={closing || undefined} className={`sheet-scrim fixed inset-0 ${panel ? 'z-[45]' : 'z-[60]'} bg-black/60`} />
       <div
         ref={dialog}
@@ -99,10 +100,10 @@ export function Sheet({ open, onClose, title, children, footer, size = 'md', act
             <X size={20} weight="bold" aria-hidden="true" />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] [&_.sheet-row]:ml-auto [&_.sheet-row]:justify-end">{children}</div>
+        <div className="flex-1 overflow-y-auto overscroll-contain p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] [&_.sheet-row]:ml-auto [&_.sheet-row]:justify-end">{children}</div>
         {footer && <div className="flex flex-col-reverse gap-2 border-t px-4 py-3 sm:flex-row sm:justify-end [&>*]:max-sm:!w-full">{footer}</div>}
       </div>
-    </>,
+    </div>,
     document.body,
   )
 }

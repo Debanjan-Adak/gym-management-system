@@ -14,5 +14,5 @@ export function HoloMemberCard({ card }: { card: ReturnType<typeof useMemberCard
     )
   }
   if (card.loading || !card.draw) return <SkeletonCard className="mx-auto aspect-[1012/638] w-full max-w-md rounded-[var(--radius-lg)]" />
-  return <HoloCard draw={card.draw} label={`Member card for ${card.data.name ?? 'member'}`} />
+  return <HoloCard key={card.data.colour} draw={card.draw} label={`Member card for ${card.data.name ?? 'member'}`} />
 }

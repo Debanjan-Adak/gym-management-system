@@ -62,7 +62,7 @@
   .kit-block-tall, .kit-block-wide { --fig-cap: 4rem; }
   .kit-block-hero { --fig-cap: 6rem; }
   /* Three across on a phone: no room for an icon beside the label, the word would break. */
-  @media (max-width: 1023px) { .grid-cols-3 > .kit-block .kit-label-icon { display: none; } }
+  @media (max-width: 1023px) { .grid-cols-3 > .kit-block .kit-label-icon, .grid-cols-3 > li > .kit-block .kit-label-icon { display: none; } }
   .kit-split { display: flex; flex-direction: column; gap: var(--space-md); }
   .kit-unit { font-family: var(--font-body); letter-spacing: 0; font-weight: 700; font-size: max(1rem, 0.3em); margin-left: 0.4em; white-space: nowrap; }
   @container (min-width: 28rem) {

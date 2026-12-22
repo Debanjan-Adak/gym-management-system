@@ -55,8 +55,10 @@ export function useMemberCard() {
   const broken = profile.isError || mine.isError || subs.isError
   const refetch = () => { void profile.refetch(); void mine.refetch(); void subs.refetch(); void number.refetch() }
   const draw = useMemo(() => (assets ? (canvas: HTMLCanvasElement) => drawWelcomeCard(canvas, data, assets.img) : null), [data, assets])
+  // The same card in a colour not saved yet, for the card studio.
+  const drawAs = useMemo(() => (assets ? (canvas: HTMLCanvasElement, colour: string) => drawWelcomeCard(canvas, { ...data, colour }, assets.img) : null), [data, assets])
   // A photo still on its way would be missing from a saved picture.
   const photoPending = !!path && photo.isPending
 
-  return { data, draw, loading, broken, refetch, ready: !!draw && assets?.key === key && !photoPending && !loading && !broken }
+  return { data, draw, drawAs, loading, broken, refetch, ready: !!draw && assets?.key === key && !photoPending && !loading && !broken }
 }

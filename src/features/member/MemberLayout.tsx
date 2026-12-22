@@ -47,6 +47,6 @@ export default function MemberLayout() {
   ]
 
   return (
-    <AppShell label="Member" notificationsTo="/member/notifications" tabs={navTabs} rail={rail} more={more} narrow />
+    <AppShell label="Member" notificationsTo="/member/notifications" accountTo="/member/profile" tabs={navTabs} rail={rail} more={more} narrow />
   )
 }

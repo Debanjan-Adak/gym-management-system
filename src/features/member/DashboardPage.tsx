@@ -127,7 +127,7 @@ export default function DashboardPage() {
     <>
       <PageHead
         title={name ? `Hi ${name}` : 'Hi'}
-        avatar={<Link to="/member/profile" aria-label="Your profile" className="grid size-12 place-items-center rounded-full"><Avatar name={profile?.full_name} /></Link>}
+        avatar={<Link to="/member/profile" aria-label="Your profile" className="hidden size-12 place-items-center rounded-full lg:grid"><Avatar name={profile?.full_name} /></Link>}
       />
       <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
         <div className="col-span-2 empty:hidden lg:col-span-4">

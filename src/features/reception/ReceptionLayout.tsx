@@ -38,5 +38,5 @@ export default function ReceptionLayout() {
   const waiting = useWaiting()
   const counts: Record<string, number | undefined> = { '/reception/registrations': waiting?.registrations, '/reception/payments': waiting?.payments }
   const counted = <T extends { to: string }>(list: T[]) => list.map((i) => ({ ...i, count: counts[i.to] }))
-  return <AppShell label="Reception" notificationsTo="/reception/notifications" tabs={counted(tabs)} rail={counted(railItems)} more={railMore} sections={RECEPTION_SECTIONS}><StaffWindows /></AppShell>
+  return <AppShell label="Reception" notificationsTo="/reception/notifications" accountTo="/reception/more" tabs={counted(tabs)} rail={counted(railItems)} more={railMore} sections={RECEPTION_SECTIONS}><StaffWindows /></AppShell>
 }

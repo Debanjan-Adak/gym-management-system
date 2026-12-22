@@ -57,7 +57,8 @@ export function GestureShell({ children }: { children: ReactNode }) {
       el.style.translate = y ? `0 ${y}px` : ''
     }
     const onStart = (e: TouchEvent) => {
-      if (e.touches.length !== 1) return (start.current = null)
+      // With a window open the page behind takes no gesture, wherever the finger lands.
+      if (e.touches.length !== 1 || document.getElementById('root')?.inert) return (start.current = null)
       const t = e.touches[0]
       start.current = { x: t.clientX, y: t.clientY, t: Date.now(), atTop: window.scrollY <= 0, atEnd: window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1, safe: isGestureSafe(e.target), vertical: canPull(e.target) }
     }

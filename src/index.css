@@ -66,6 +66,8 @@
        lets the phone pan sideways and the fixed tab bar slides out of view. clip, not hidden, so sticky still works. */
     overflow-x: clip;
   }
+  /* A window is open: the page behind it stays where it is. */
+  html:has(> body > #root[inert]) { overflow-y: hidden; }
   body {
     overflow-x: clip;
     @apply bg-background text-foreground font-sans font-normal antialiased;
