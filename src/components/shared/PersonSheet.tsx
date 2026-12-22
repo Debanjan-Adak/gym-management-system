@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { Avatar, RowTag } from '@/components/shared/ListCard'
 import { ContactIcons } from '@/components/shared/ContactIcons'
 import { Sheet } from '@/components/shared/Sheet'
+import { SkeletonCard } from '@/components/shared/Skeleton'
 import { btn } from '@/components/shared/styles'
 import { todayIst } from '@/features/owner/ist'
 import { classLabel, useLastVisit, useMemberDirectory } from '@/features/staff/members-api'
@@ -23,7 +24,7 @@ export function PersonSheet({ userId, base, onClose }: { userId: string | null; 
   return (
     <Sheet open={userId !== null} onClose={onClose} title={p?.full_name ?? 'Member'}>
       {directory.isPending ? (
-        <p className="py-8 text-center text-base text-muted-foreground" role="status">Loading…</p>
+        <SkeletonCard className="h-40 rounded-[var(--radius-lg)]" label="Loading member" />
       ) : !p ? (
         <p className="py-8 text-center text-base text-muted-foreground">No details for this person.</p>
       ) : (
