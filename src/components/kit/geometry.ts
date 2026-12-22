@@ -1,0 +1,77 @@
+// The numbers behind the kit's pictures. Pure functions, so they can be tested without a browser.
+
+const finite = (v: number | null | undefined): v is number => typeof v === 'number' && Number.isFinite(v)
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n))
+
+/** Width of a figure in em of its own font size, using the dot font's widths (as in Figure.tsx): digits and capitals 0.62,
+ *  punctuation 0.3, the body-font rupee sign, percent and unit words narrower. `unit` is the small word after it. */
+export function figureEms(value: string, unit = ''): number {
+  let ems = 0.05
+  for (const c of value) {
+    if (c === '₹') ems += 0.62
+    else if (c === '%') ems += 0.65
+    else if (/[a-z]/.test(c)) ems += 0.25
+    else if (/[.,: ]/.test(c)) ems += 0.3
+    else ems += 0.64
+  }
+  if (unit) ems += 0.14 + unit.length * (/\d/.test(unit) ? 0.29 : 0.2)
+  return Math.round(ems * 100) / 100
+}
+
+export type Bar = {
+  /** 'none' is a missing value: nothing is drawn but a dash. */
+  kind: 'up' | 'down' | 'zero' | 'none'
+  /** Percent of the plot height, from its bottom. */
+  bottom: number
+  height: number
+}
+
+/** Bars around a shared zero line: positive values rise from it, negative ones hang below it. */
+export function pillBars(values: (number | null | undefined)[]): { base: number; bars: Bar[] } {
+  const known = values.filter(finite)
+  const max = Math.max(0, ...known)
+  const min = Math.min(0, ...known)
+  const range = max - min || 1
+  const base = ((0 - min) / range) * 100
+  const bars = values.map((v): Bar => {
+    if (!finite(v)) return { kind: 'none', bottom: base, height: 0 }
+    const height = (Math.abs(v) / range) * 100
+    if (v > 0) return { kind: 'up', bottom: base, height }
+    if (v < 0) return { kind: 'down', bottom: base - height, height }
+    return { kind: 'zero', bottom: base, height: 0 }
+  })
+  return { base, bars }
+}
+
+/** Which of `count` short labels are written under a chart. Past seven, only every nth, so they never collide; the
+ *  highlighted one is always written and its near neighbours give way to it. */
+export function shownLabels(count: number, highlight = -1, most = 7): boolean[] {
+  const step = Math.max(1, Math.ceil(count / most))
+  return Array.from({ length: count }, (_, i) => i === highlight || (i % step === 0 && (highlight < 0 || Math.abs(i - highlight) >= step)))
+}
+
+/** Dots per column: `per` is how much one dot stands for (a whole number), and any count above zero gets at least one. */
+export function dotCounts(values: (number | null | undefined)[], maxDots = 6): { per: number; counts: number[] } {
+  const max = Math.max(0, ...values.filter(finite))
+  const per = Math.max(1, Math.ceil(max / maxDots))
+  const counts = values.map((v) => (finite(v) && v > 0 ? Math.min(maxDots, Math.max(1, Math.round(v / per))) : 0))
+  return { per, counts }
+}
+
+/** Segment widths and the marker position, in percent of the bar. The bar stands for `total` (a goal); if the segments
+ *  or the marker go past it, the bar stands for them instead, so nothing runs off the end. */
+export function splitBar(values: (number | null | undefined)[], total?: number, marker?: number): { widths: number[]; marker: number | null } {
+  const parts = values.map((v) => (finite(v) && v > 0 ? v : 0))
+  const sum = parts.reduce((a, b) => a + b, 0)
+  const whole = Math.max(finite(total) ? total : 0, sum, finite(marker) ? marker : 0)
+  if (whole <= 0) return { widths: parts.map(() => 0), marker: null }
+  return { widths: parts.map((v) => (v / whole) * 100), marker: finite(marker) ? clamp01(marker / whole) * 100 : null }
+}
+
+/** A progress ring. `fraction` is the arc drawn (0 to 1); `extra` is the second lap once past the goal; `percent` is the
+ *  true figure, never capped. */
+export function ringArc(value: number | null | undefined, max = 100): { fraction: number; extra: number; percent: number | null } {
+  if (!finite(value) || !finite(max) || max <= 0) return { fraction: 0, extra: 0, percent: null }
+  const ratio = value / max
+  return { fraction: clamp01(ratio), extra: clamp01(ratio - 1), percent: Math.round(ratio * 100) }
+}

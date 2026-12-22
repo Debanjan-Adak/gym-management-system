@@ -1,0 +1,40 @@
+import type { ReactNode } from 'react'
+import { RoundButton, type RoundAction } from './RoundButton'
+
+export type PageHeadProps = {
+  title: string
+  /** Round buttons on the right, same line as the title (add, filter, search). Two at most on a phone; the layout's bell is already there. */
+  actions?: RoundAction[]
+  /** Usually <Avatar name={...} path={...} />, or a Link around it. */
+  avatar?: ReactNode
+  /** A tab strip, on its own line under the title. */
+  tabs?: ReactNode
+  /** While loading, the actions are held as blank circles. The title is real. */
+  loading?: boolean
+}
+
+/**
+ * The top of a page: large title left, round buttons right on the same line. A long title wraps; the buttons stay put.
+ * Make it the first element of the page: the layout then keeps room for the notification bell beside it.
+ *
+ * @example
+ * <PageHead title="Members" actions={[{ label: 'Add member', Icon: Plus, onClick: openAdd }]} />
+ */
+export function PageHead({ title, actions = [], avatar, tabs, loading }: PageHeadProps) {
+  return (
+    <header className="mb-4 flex flex-col gap-4">
+      <div className="flex items-start gap-3 max-lg:-mt-1">
+        <h1 className="flex min-h-12 min-w-0 flex-1 flex-col justify-center break-words text-4xl font-extrabold leading-none">{title}</h1>
+        {(actions.length > 0 || avatar) && (
+          <div className="flex shrink-0 items-center gap-2">
+            {actions.map((a) => loading
+              ? <span key={a.label} aria-hidden="true" className="skeleton size-12 rounded-full" />
+              : <RoundButton key={a.label} {...a} className="kit-tone-ink kit-card" />)}
+            {avatar}
+          </div>
+        )}
+      </div>
+      {tabs && <div className="min-w-0">{tabs}</div>}
+    </header>
+  )
+}

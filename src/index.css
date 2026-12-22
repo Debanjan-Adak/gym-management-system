@@ -4,6 +4,7 @@
 @import '@fontsource-variable/geist/wght.css';
 @import './styles/tokens.css';
 @import './styles/odl.css';
+@import './styles/kit.css';
 
 /* Map tokens to shadcn/Tailwind names so components follow the tokens. */
 @theme inline {

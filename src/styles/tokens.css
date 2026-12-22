@@ -33,6 +33,10 @@
   --ref-red: #f4a0a0; /* pastel red: ended or expired tiles */
   --tile-paper: #ecece6;
   --tile-paper-fg: #0a0a0a;
+  --tile-ink: #222329; /* the dark card beside the colour blocks: clearly not the black page */
+  --tabs-bg: #222329; /* the floating tab bar: dark in both themes */
+  --tabs-fg: #bec1c7;
+  --block-h: 9rem; /* a small or wide kit block; tall and hero are about twice this */
   --tile-sand: var(--ref-pink);
   --tile-sand-fg: #0a0a0a;
   --tile-lime: var(--ref-yellow); /* the reference's lime, softened; text on it is --tile-lime-fg (14:1) */
@@ -174,6 +178,8 @@
   --markr: #b35c00; /* orange text on white needs 4.5:1 */
   --surface: #f4f5f7; /* cards are a step off the white page, so they still read as cards */
   --surface-2: #eceef1;
+  --tile-ink: #eceef1;
+  --tabs-bg: #17181d;
   --border: #c8ccd2;
   --border-strong: #6b7280;
   --text: #0a0a0a;
