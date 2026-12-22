@@ -1,8 +1,7 @@
 import { useState } from 'react'
-import { AddMemberButton } from '@/components/shared/AddMemberButton'
+import { Plus } from '@phosphor-icons/react'
+import { PageHead, Row, RowGroup } from '@/components/kit'
 import { OpensHere } from '@/components/shared/OpensHere'
-import { Amount, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
-import { QueryList } from '@/components/shared/QueryState'
 import { formatDays, formatINR } from '@/lib/format'
 import { useServicePlans } from '@/features/staff/billing-api'
 import { NewServicePlanForm } from './ServicePlanEditPage'
@@ -13,27 +12,19 @@ export default function ServicePlansPage() {
   const [adding, setAdding] = useState(false)
   return (
     <>
-      <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
-        <h1 className="text-4xl font-black">PT plans & services</h1>
-        <AddMemberButton onClick={() => setAdding(true)} label="New PT plan or service" />
-      </div>
+      <PageHead title="Services" actions={[{ label: 'New PT plan or service', Icon: Plus, onClick: () => setAdding(true) }]} />
       {adding && <OpensHere title="New PT plan or service" onClose={() => setAdding(false)}><NewServicePlanForm onClose={() => setAdding(false)} /></OpensHere>}
-      <QueryList query={query} emptyTitle="No PT plans or services yet" emptyHint="Add one with the + button. The desk can then put it on a bill.">
-        {(rows) => (
-          <ListCard>
-            {rows.map((p) => (
-              <CompactRow
-                key={p.id}
-                to={p.id}
-                title={p.name}
-                tag={p.is_active ? undefined : <RowTag>Inactive</RowTag>}
-                meta={`${p.kind === 'PERSONAL_TRAINING' ? 'Personal training' : 'Service'} · ${p.duration_days ? formatDays(p.duration_days) : 'one time'}`}
-                value={<Amount value={formatINR(Number(p.price))} />}
-              />
-            ))}
-          </ListCard>
-        )}
-      </QueryList>
+      {query.isError ? (
+        <p role="alert" className="text-base">Couldn’t load plans. <button onClick={() => query.refetch()} className="min-h-11 underline">Try again</button></p>
+      ) : (
+        <RowGroup title="Plans" count={query.data?.length} loading={query.isPending} empty="No PT plans yet">
+          {query.data?.map((p) => (
+            <Row key={p.id} to={p.id} title={p.name} truncate
+              line={`${formatINR(Number(p.price))} · ${p.duration_days ? formatDays(p.duration_days) : 'one time'} · ${p.kind === 'PERSONAL_TRAINING' ? 'Training' : 'Service'}`}
+              status={p.is_active ? undefined : { label: 'Inactive', tone: 'neutral' }} />
+          ))}
+        </RowGroup>
+      )}
     </>
   )
 }

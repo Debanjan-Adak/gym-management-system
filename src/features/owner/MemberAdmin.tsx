@@ -28,15 +28,15 @@ export function MemberAdminPanel({ a }: { a: Admin }) {
   const blocked = member.member_class === 'BLOCKED'
   return (
     <>
-      {deleted && <p className="mb-4 rounded-[var(--radius-lg)] border border-[var(--danger)] bg-card p-4 font-semibold">This member is deleted. They cannot log in.</p>}
-      {blocked && <p className="mb-4 text-sm font-semibold text-[var(--danger)]">Blocked. This member cannot log in or enter.</p>}
+      {deleted && <p className="mb-4 rounded-[var(--radius-lg)] border border-[var(--danger)] bg-card p-4 font-semibold">Deleted. They can’t log in.</p>}
+      {blocked && <p className="mb-4 text-sm font-semibold text-[var(--danger)]">Blocked. They can’t log in or enter.</p>}
       {step > 0 && !deleted && (
         <OpensHere title="Delete member" onClose={() => setStep(0)}>
           <div className="mb-4 rounded-[var(--radius-lg)] border border-[var(--danger)] bg-card p-4">
             {step === 1 ? (
               <>
                 <p className="font-semibold">Delete this member?</p>
-                <p className="mt-1 text-sm text-muted-foreground">They will not be able to log in. Their history stays, and you can restore them later from Deleted members.</p>
+                <p className="mt-1 text-sm text-muted-foreground">They can’t log in. You can restore them later.</p>
                 <input aria-label="Reason (optional)" placeholder="Reason (optional)" value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} className="mt-3 h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base" />
                 <div className={`mt-3 ${buttonRow}`}>
                   <button type="button" onClick={() => setStep(2)} className={btn('dangerSolid', 'lg')}>Yes, continue</button>
@@ -75,7 +75,7 @@ export function MemberGroupChips({ member }: { member: DirectoryRow }) {
   const others = (groups.data ?? []).filter((g) => !member.group_ids.includes(g.id))
   if (groups.data && groups.data.length === 0) return null
   return (
-    <section aria-label="Groups" className="mb-4">
+    <section aria-label="Groups" className="kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4">
       <h2 className="mb-2 text-lg font-extrabold">Groups</h2>
       <div className="flex flex-wrap gap-2">
         {mine.map((g) => (

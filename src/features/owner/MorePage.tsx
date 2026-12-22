@@ -1,34 +1,39 @@
 import { Ranking, CalendarX, ChartBar, ChatCircleText, ChatText, ClockCountdown, Fingerprint, Gear, Lock, Megaphone, PersonSimpleRun, QrCode, Receipt, SignOut, Storefront, Ticket, Wrench } from '@phosphor-icons/react'
+import { Link } from 'react-router'
+import { PageHead } from '@/components/kit/PageHead'
+import { Row, RowGroup } from '@/components/kit/RowGroup'
 import { dangerBtn } from '@/components/shared/Field'
-import { RowLink } from '@/components/shared/RowLink'
 import { useAuth } from '@/features/auth/AuthProvider'
 
-/** Grouped by job, each group with its own icon colour (tokens in tokens.css). */
+// The most used, as equal squares.
+const tiles = [
+  { to: '/owner/team', label: 'Team', Icon: PersonSimpleRun },
+  { to: '/owner/plans', label: 'Plans', Icon: Ticket },
+  { to: '/owner/attendance', label: 'Attendance', Icon: Fingerprint },
+  { to: '/owner/invitations', label: 'Sign-ups', Icon: QrCode },
+  { to: '/owner/messages', label: 'Messages', Icon: ChatText },
+  { to: '/owner/reports', label: 'Reports', Icon: ChartBar },
+]
+
+/** The tile colours, always in this order. */
+const TONES = ['orange', 'lilac', 'pink', 'yellow', 'blue', 'brown']
+
 const groups = [
-  { title: 'People', tone: '--group-people', items: [
-    { to: '/owner/invitations', label: 'Sign-ups', Icon: QrCode, hint: 'Invite people and review new sign-ups' },
-    { to: '/owner/team', label: 'Team and pay', Icon: PersonSimpleRun, hint: 'Staff, trainers, receptionists and their pay' },
-    { to: '/owner/attendance', label: 'Attendance', Icon: Fingerprint, hint: 'Who visited, and the fingerprint readers' },
+  { title: 'Money', items: [
+    { to: '/owner/bills', label: 'Bills', Icon: Receipt },
+    { to: '/owner/dues', label: 'Dues', Icon: ClockCountdown },
   ] },
-  { title: 'Billing', tone: '--group-money', items: [
-    { to: '/owner/bills', label: 'Bills', Icon: Receipt, hint: 'Make bills and record what is paid' },
-    { to: '/owner/dues', label: 'Dues', Icon: ClockCountdown, hint: 'See who owes and what ends soon' },
-    { to: '/owner/reports', label: 'Reports', Icon: ChartBar, hint: 'Download collections and dues' },
-    { to: '/owner/plans', label: 'Plans', Icon: Ticket, hint: 'Set membership, PT and service prices' },
+  { title: 'Members', items: [
+    { to: '/owner/complaints', label: 'Complaints', Icon: ChatCircleText },
+    { to: '/owner/community', label: 'Community', Icon: Megaphone },
+    { to: '/owner/leaderboard', label: 'Leaderboard', Icon: Ranking },
   ] },
-  // Talk: every conversation with members and the community, Complaints included.
-  { title: 'Talk', tone: '--group-messages', items: [
-    { to: '/owner/complaints', label: 'Complaints', Icon: ChatCircleText, hint: 'Read and answer what members report' },
-    { to: '/owner/messages', label: 'Messages', Icon: ChatText, hint: 'Send ready-made messages on WhatsApp' },
-    { to: '/owner/community', label: 'Community', Icon: Megaphone, hint: 'Post news to members' },
-    { to: '/owner/leaderboard', label: 'Leaderboard', Icon: Ranking, hint: 'Members ranked by days in a row' },
-  ] },
-  { title: 'Gym settings', tone: '--group-gym', items: [
-    { to: '/owner/settings', label: 'Gym settings', Icon: Gear, hint: 'Set the most people the gym holds' },
-    { to: '/owner/public-profile', label: 'Public profile', Icon: Storefront, hint: 'Edit what visitors see about the gym' },
-    { to: '/owner/closures', label: 'Holidays and closed days', Icon: CalendarX, hint: 'Mark the days the gym is shut' },
-    { to: '/owner/equipment', label: 'Equipment', Icon: Wrench, tone: '--group-equipment', hint: 'Add machines and log repairs' },
-    { to: '/owner/account', label: 'Account and password', Icon: Lock, hint: 'Change your password' },
+  { title: 'Gym', items: [
+    { to: '/owner/settings', label: 'Gym settings', Icon: Gear },
+    { to: '/owner/public-profile', label: 'Public profile', Icon: Storefront },
+    { to: '/owner/closures', label: 'Holidays', Icon: CalendarX },
+    { to: '/owner/equipment', label: 'Equipment', Icon: Wrench },
+    { to: '/owner/account', label: 'Password', Icon: Lock },
   ] },
 ]
 
@@ -36,27 +41,29 @@ export default function OwnerMorePage() {
   const { signOut, session } = useAuth()
   return (
     <>
-      <h1 className="text-4xl font-black">More</h1>
-      <p className="mt-1 text-sm text-muted-foreground">Signed in as {session?.user.email}</p>
-      {/* Phones: one column of groups. PC: groups side by side, two per row. */}
-      <div className="mt-4 grid gap-6 lg:grid-cols-2 lg:items-start">
+      <PageHead title="More" />
+      <ul className="grid grid-cols-3 gap-[var(--tile-gap)] lg:grid-cols-6">
+        {tiles.map((t, i) => (
+          <li key={t.to}>
+            <Link to={t.to} className={`kit-tone-${TONES[i]} kit-card kit-press flex aspect-square h-full w-full flex-col justify-between gap-2 rounded-[var(--radius-lg)] px-1 py-3`}>
+              <span className="text-center text-base font-extrabold leading-5">{t.label}</span>
+              <t.Icon size={48} weight="fill" aria-hidden="true" className="self-center" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-4 grid gap-4 lg:grid-cols-3">
         {groups.map((g) => (
-          <section key={g.title} aria-labelledby={`more-${g.tone}`}>
-            <h2 id={`more-${g.tone}`} className="mb-2 text-lg font-extrabold">{g.title}</h2>
-            <ul className="flex flex-col gap-[var(--tile-gap)]">
-              {g.items.map((i) => (
-                <li key={i.to}>
-                  <RowLink {...i} tone={'tone' in i ? i.tone : g.tone} />
-                </li>
-              ))}
-            </ul>
-          </section>
+          <RowGroup key={g.title} title={g.title}>
+            {g.items.map((i) => <Row key={i.to} title={i.label} icon={i.Icon} to={i.to} />)}
+          </RowGroup>
         ))}
       </div>
-      <button onClick={signOut} className={`${dangerBtn} mt-8 lg:w-full`}>
+      <button onClick={signOut} className={`${dangerBtn} mt-6 lg:w-full`}>
         <SignOut size={20} aria-hidden="true" />
         Log out
       </button>
+      <p className="mt-2 text-center text-base text-muted-foreground [overflow-wrap:anywhere]">{session?.user.email}</p>
     </>
   )
 }

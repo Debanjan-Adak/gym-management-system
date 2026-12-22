@@ -55,7 +55,7 @@ function PlanForm({ id, initial, onDone }: { id?: string; initial: Values; onDon
   const preview = (
         <PreviewCard>
           <div className="flex items-center gap-3 border-b border-dashed p-4">
-            <span className="grid size-12 shrink-0 place-items-center rounded-full bg-secondary"><PlanKindIcon kind={kind} size={24} /></span>
+            <PlanKindIcon kind={kind} size={32} />
             <div className="min-w-0 flex-1">
               <h2 className="break-words text-xl font-black">{live.name || 'Plan name'}</h2>
               <p className="text-sm text-muted-foreground">{PLAN_KINDS.find((k) => k.id === kind)?.label} · {Number(live.duration_days) || 0} days</p>
@@ -90,12 +90,12 @@ function PlanForm({ id, initial, onDone }: { id?: string; initial: Values; onDon
       {kind === 'GYM' && (
         <>
           <Field label="Free yoga classes (Sundays)" type="number" inputMode="numeric" min={0} error={formState.errors.free_yoga_classes?.message} {...register('free_yoga_classes', { valueAsNumber: true })} />
-          <CheckField label="Unused classes carry over to the member's next plan" {...register('carry_over_yoga')} />
+          <CheckField label="Carry over unused classes" {...register('carry_over_yoga')} />
         </>
       )}
       <TextAreaField label="Description (optional)" rows={2} maxLength={500} error={formState.errors.description?.message} {...register('description')} />
-      <CheckField label="Active: members can see and buy this plan" {...register('is_active')} />
-      <CheckField label="Renewal plan: only offered when a member renews, never to a new member" {...register('is_renewal')} />
+      <CheckField label="On sale" {...register('is_active')} />
+      <CheckField label="Renewals only" {...register('is_renewal')} />
       {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save the plan. Try again.</p>}
       <button type="submit" disabled={save.isPending} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : id ? 'Save changes' : 'Create plan'}</button>
     </form>

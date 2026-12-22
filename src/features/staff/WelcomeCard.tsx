@@ -1,53 +1,54 @@
 import { IdentificationCard, WhatsappLogo } from '@phosphor-icons/react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { primaryBtn } from '@/components/shared/Field'
 import { Sheet } from '@/components/shared/Sheet'
 import { gymLogoUrl, useGymProfile } from '@/features/public/api'
-import { CARD_H, CARD_W } from '@/features/member/card/drawCard'
+import { HoloCard } from '@/features/member/card/HoloCard'
 import { canvasPng, shareOrDownload } from '@/lib/share'
-import { drawWelcomeCard, loadWelcomeAssets, welcomeText, type WelcomeData, type WelcomeImages } from '@/features/member/card/welcomeCard'
+import { cardSub, drawWelcomeCard, loadWelcomeAssets, welcomeText, type WelcomeData, type WelcomeImages } from '@/features/member/card/welcomeCard'
 import { waHref } from '@/lib/contact'
-import { useGenderAddress, useMemberDirectory } from './members-api'
+import { useFingerprintIds, useMemberDirectory, usePhotoUrl } from './members-api'
 import { useMemberSubscriptions } from './staff-api'
 import { Spinner } from '@/components/ui/spinner'
+import { SkeletonCard } from '@/components/shared/Skeleton'
 
 /** A new member's card with a welcome message, sent to their WhatsApp. Phones: the share sheet carries the picture
  *  and the text (pick their chat). PC: the picture downloads and WhatsApp opens with the text, to attach it there. */
 export function WelcomeCard({ memberId }: { memberId: string }) {
   const member = useMemberDirectory().data?.find((m) => m.user_id === memberId)
-  const facts = useGenderAddress(memberId)
   const subs = useMemberSubscriptions(memberId)
   const { data: gym } = useGymProfile()
-  const ref = useRef<HTMLCanvasElement>(null)
-  const [img, setImg] = useState<WelcomeImages | null>(null)
+  const numbers = useFingerprintIds() // owner and front desk; anyone else gets none, and the card leaves it out
+  const photo = usePhotoUrl(member?.avatar_path)
+  const [assets, setAssets] = useState<{ key: string; img: WelcomeImages } | null>(null)
   const [state, setState] = useState<'idle' | 'busy' | 'downloaded' | 'error'>('idle')
   const logo = gymLogoUrl(gym)
 
-  // The plan on the card: the running one, else the next one to start.
-  const sub = subs.data?.find((s) => s.status === 'ACTIVE') ?? subs.data?.find((s) => s.status === 'SCHEDULED') ?? null
+  const sub = cardSub(subs.data)
+  const number = numbers.data?.get(memberId)?.[0] ?? null
   const data: WelcomeData = useMemo(() => ({
-    name: member?.full_name ?? null, gender: facts.data?.gender ?? null, registeredOn: facts.data?.created_at ?? null,
-    plan: sub?.plan_name_snapshot ?? null, start: sub?.start_date ?? null, end: sub?.end_date ?? null,
-    address: facts.data?.address ?? null, gym: gym?.gym_name ?? null,
-  }), [member, facts.data, sub, gym])
+    id: memberId, name: member?.full_name ?? null, memberNo: number, plan: sub?.plan_name_snapshot ?? null,
+    end: sub?.end_date ?? null, status: sub?.status ?? null, gym: gym?.gym_name ?? null,
+  }), [memberId, member, number, sub, gym])
 
+  const key = `${logo ?? ''}|${photo.data ?? ''}`
   useEffect(() => {
     let live = true
-    loadWelcomeAssets(logo).then((i) => live && setImg(i))
+    loadWelcomeAssets(logo, photo.data).then((img) => live && setAssets({ key, img }))
     return () => { live = false }
-  }, [logo])
-  useEffect(() => {
-    if (img && ref.current) drawWelcomeCard(ref.current, data, img)
-  }, [data, img])
+  }, [key, logo, photo.data])
+  const draw = useMemo(() => (assets ? (canvas: HTMLCanvasElement) => drawWelcomeCard(canvas, data, assets.img) : null), [data, assets])
 
-  const ready = !!img && !!member && facts.isSuccess && subs.isSuccess
+  const ready = assets?.key === key && !(member?.avatar_path && photo.isPending) && !!member && subs.isSuccess && !numbers.isPending
   const send = async () => {
-    if (!ref.current) return
+    if (!draw) return
     setState('busy')
     try {
+      const picture = document.createElement('canvas')
+      draw(picture)
       const text = welcomeText(data)
       const name = `${(data.name ?? 'member').replace(/[^\w]+/g, '-').toLowerCase()}-card.png`
-      const r = await shareOrDownload(await canvasPng(ref.current), name, { title: 'Member card', text })
+      const r = await shareOrDownload(await canvasPng(picture), name, { title: 'Member card', text })
       if (r === 'downloaded') {
         const wa = waHref(member?.phone, text)
         if (wa) window.open(wa, '_blank', 'noopener')
@@ -60,8 +61,8 @@ export function WelcomeCard({ memberId }: { memberId: string }) {
 
   return (
     <section aria-label="Welcome card" className="flex flex-col gap-3">
-      <canvas ref={ref} width={CARD_W} height={CARD_H} role="img" aria-label={`Member card for ${data.name ?? 'member'}`}
-        className="block h-auto w-full rounded-[var(--radius-lg)] border" />
+      {draw ? <HoloCard draw={draw} label={`Member card for ${data.name ?? 'member'}`} />
+        : <SkeletonCard className="mx-auto aspect-[1012/638] w-full max-w-md rounded-[var(--radius-lg)]" />}
       {!member?.phone && member && <p className="text-sm text-muted-foreground">No mobile number saved, so WhatsApp can't open their chat. Share the picture yourself.</p>}
       <button type="button" disabled={!ready || state === 'busy'} onClick={send} className={`${primaryBtn} inline-flex items-center justify-center gap-2`}>
         <WhatsappLogo size={20} weight="bold" aria-hidden="true" />

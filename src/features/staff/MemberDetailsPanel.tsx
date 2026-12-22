@@ -1,27 +1,26 @@
-import { Camera, CaretDown, ChatText, PencilSimple, User } from '@phosphor-icons/react'
+import { Cake, Camera, CaretDown, ChatText, CurrencyInr, Envelope, Fingerprint, MapPin, PencilSimple, Phone, User, type Icon as IconType } from '@phosphor-icons/react'
+import { Block, SplitBar } from '@/components/kit'
 import { IMAGE_ACCEPT, imageErrorMessage, prepareImageFile } from '@/lib/image'
 import { deleteImage } from '@/lib/media'
 import { Fragment, useState, type ReactNode } from 'react'
 import { Field, primaryBtn, buttonRow } from '@/components/shared/Field'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { Sheet } from '@/components/shared/Sheet'
-import { FactRow } from '@/components/shared/ProfileHero'
-import { daysBetween, todayIST } from '../member/dates'
+import { daysBetween } from '../member/dates'
 import { normalizeIndianPhone, smsHref } from '@/lib/contact'
 import { ContactIcons } from '@/components/shared/ContactIcons'
 import { MemberStatusTag } from '@/components/shared/StatusTag'
 import { toast } from '@/lib/toast'
 import { formatDate, formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
-import { todayIst } from '../owner/ist'
+import { endsIn, planDaysLeft, todayIst } from '../owner/ist'
 import { classLabel, uploadMemberPhoto, useFingerprintIds, useGenderAddress, usePhotoUrl, useSetGenderAddress, useSetMemberDetails, type DirectoryRow } from './members-api'
-import { TILE_LABEL, TONE } from '@/components/shared/StatTile'
 import { GENDER_LABEL, GenderAddressFields } from './GenderAddressFields'
 import { WelcomeCardButton } from './WelcomeCard'
 import { Photo } from '@/components/shared/Photo'
-import { actionError, useMemberPayments } from './staff-api'
+import { actionError, useMemberPayments, useMemberSubscriptions } from './staff-api'
 import { Spinner } from '@/components/ui/spinner'
-import { btn } from '@/components/shared/styles'
+import { btn, tagCls } from '@/components/shared/styles'
 
 type Details = { fullName: string | null; phone: string | null; dob: string | null; avatarPath: string | null }
 
@@ -149,19 +148,21 @@ export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: Re
   const [editing, setEditing] = useState(false)
   const days = daysLeftOf(member)
   return (
-    <section aria-label="Member" className="relative flex flex-col gap-2">
-      <div className="flex items-start gap-3 lg:flex-col lg:items-center lg:text-center">
-        <span className="vt-face shrink-0 rounded-full border-[3px] border-accent p-1"><MemberPhoto path={member.avatar_path} size="size-16 lg:size-24" /></span>
-        <div className="flex min-w-0 flex-1 flex-col items-start gap-1 lg:w-full lg:flex-none lg:items-center">
+    <section aria-label="Member" className="kit-tone-ink kit-card relative flex flex-col gap-4 rounded-[var(--radius-lg)] p-4">
+      <div className="flex items-start gap-3 @4xl:flex-col @4xl:items-center @4xl:pt-8 @4xl:text-center">
+        <span className="vt-face shrink-0 rounded-full border-[3px] border-accent p-1"><MemberPhoto path={member.avatar_path} size="size-16 @4xl:size-32" /></span>
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-2 @4xl:w-full @4xl:flex-none @4xl:items-center">
           <h1 className="vt-name max-w-full text-2xl font-black leading-8">{breakable(member.full_name ?? member.email ?? 'Member')}</h1>
-          <MemberStatusTag label={classLabel(member)} left={days == null ? null : days - 1} />
+          {days != null && days >= 0 && days <= 15 && classLabel(member) === 'Active'
+            ? <span className={tagCls('warn')}>{endsIn(days)}</span>
+            : <MemberStatusTag label={classLabel(member)} left={null} />}
         </div>
-        {menu && <div className="lg:absolute lg:right-0 lg:top-0">{menu}</div>}
+        {menu && <div className="@4xl:absolute @4xl:right-2 @4xl:top-2">{menu}</div>}
       </div>
-      <div className="flex items-center gap-2 lg:justify-center">
+      <div className="flex items-center gap-2 @4xl:justify-center">
         <ContactIcons phone={member.phone} name={member.full_name} />
         <SmsIcon phone={member.phone} />
-        <button type="button" onClick={() => setEditing(true)} aria-haspopup="dialog" aria-label="Edit details" title="Edit details" className={btn('secondary', 'icon', 'ml-auto lg:ml-0 lg:size-12')}>
+        <button type="button" onClick={() => setEditing(true)} aria-haspopup="dialog" aria-label="Edit details" title="Edit details" className={btn('primary', 'icon', 'ml-auto @4xl:ml-0 @4xl:size-12')}>
           <PencilSimple size={20} weight="bold" aria-hidden="true" />
         </button>
       </div>
@@ -182,25 +183,41 @@ function SmsIcon({ phone }: { phone: string | null | undefined }) {
     : <button type="button" aria-label="SMS: no number saved" onClick={() => toast({ tone: 'info', title: 'No phone number saved', body: "Add a number to their details first." })} className={cls}><ChatText size={24} weight="fill" aria-hidden="true" /></button>
 }
 
-/** Days left on a running plan, today included; null without one. */
-const daysLeftOf = (m: DirectoryRow) => (m.member_class === 'ACTIVE' && m.sub_status === 'ACTIVE' && m.sub_end ? daysBetween(todayIST(), m.sub_end) + 1 : null)
+/** Days left on a running plan (0 = ends today); null without one. */
+const daysLeftOf = (m: DirectoryRow) => (m.member_class === 'ACTIVE' && m.sub_status === 'ACTIVE' && m.sub_end ? planDaysLeft(m.sub_end) : null)
 
-/** Days left and Plan, the two figures of a member. */
-export function MemberTiles({ member }: { member: DirectoryRow }) {
+/** The figures of a member: days left in colour, then plan end, visits, this week and the last payment in ink.
+ *  Narrow (phone) shows the first three. */
+export function MemberFigures({ member, visits90, week }: {
+  member: DirectoryRow
+  /** Visits in the last 90 days; null while unknown. */
+  visits90: number | null
+  /** Visits and minutes this week; null while unknown. */
+  week: { visits: number; time: string } | null
+}) {
   const days = daysLeftOf(member)
+  const sub = useMemberSubscriptions(member.user_id).data?.find((s) => s.status === 'ACTIVE')
+  const payments = useMemberPayments(member.user_id)
+  const last = payments.data?.find((p) => p.status === 'SUCCESS')
+  const whole = sub ? daysBetween(sub.start_date, sub.end_date) + 1 : 0
+  const running = days != null && days >= 0
   return (
-    <div className="grid grid-cols-2 gap-[var(--tile-gap)]">
-      <div className={`flex h-28 min-w-0 flex-col rounded-[var(--radius-lg)] p-4 lg:h-40 ${TONE.coral}`}>
-        <p className={TILE_LABEL}><span className="min-w-0 truncate">{days === 1 ? 'Day left' : 'Days left'}</span></p>
-        <p className="dot-num whitespace-nowrap text-[3.5rem]" style={{ marginTop: 'auto' }}>{days != null && days > 0 ? String(days) : '–'}</p>
-      </div>
-      <div className={`flex h-28 min-w-0 flex-col rounded-[var(--radius-lg)] p-4 lg:h-40 ${TONE.refBlue}`}>
-        <p className={TILE_LABEL}><span className="min-w-0 truncate">Plan</span></p>
-        <div className="mt-auto min-w-0">
-          <p className="line-clamp-1 break-words text-lg font-extrabold leading-6 lg:line-clamp-2">{member.sub_plan ? member.sub_plan : 'None'}</p>
-          {member.sub_end && <p className="truncate text-base leading-6">Ends {formatDate(`${member.sub_end}T00:00:00+05:30`)}</p>}
-        </div>
-      </div>
+    <div className="@container">
+    <div className="grid grid-cols-2 gap-2 @2xl:grid-cols-3">
+      <Block
+        tone="orange"
+        size="tall"
+        className="row-span-2"
+        label={days === 1 ? 'Day left' : 'Days left'}
+        figure={running ? String(days) : '–'}
+        note={running ? undefined : 'No plan'}
+        visual={running && whole >= days ? <SplitBar label="Membership days" total={whole} legend={false} segments={[{ label: 'Left', value: days }]} /> : undefined}
+      />
+      <Block tone="ink" label="Plan ends" figure={member.sub_end ? shortDate(member.sub_end) : '–'} note={member.sub_plan ?? undefined} />
+      <Block tone="ink" label="Visits" figure={visits90 == null ? '–' : String(visits90)} note="90 days" />
+      <Block tone="ink" className="hidden @2xl:flex" label="This week" figure={week ? String(week.visits) : '–'} unit={week?.visits === 1 ? 'visit' : 'visits'} note={week?.time} />
+      <Block tone="ink" className="hidden @2xl:flex" label="Last paid" loading={payments.isPending} figure={last ? formatINR(Number(last.amount)) : '–'} note={last ? shortDate(last.paid_at ?? last.created_at) : 'None yet'} />
+    </div>
     </div>
   )
 }
@@ -210,27 +227,41 @@ export function MemberFacts({ member }: { member: DirectoryRow }) {
   const ids = useFingerprintIds().data?.get(member.user_id)
   const card = useGenderAddress(member.user_id).data
   const last = useMemberPayments(member.user_id).data?.find((p) => p.status === 'SUCCESS')
+  const facts: [string, IconType, ReactNode][] = [
+    ['Phone', Phone, member.phone ?? 'Not saved'],
+    ['Email', Envelope, member.email ? breakable(member.email) : 'Not saved'],
+    ['Birthday', Cake, member.date_of_birth ? formatDate(`${member.date_of_birth}T00:00:00+05:30`) : 'Not saved'],
+    ['Gender', User, card?.gender ? GENDER_LABEL[card.gender] : 'Not saved'],
+    ['Address', MapPin, card?.address ?? 'Not saved'],
+    ['Last payment', CurrencyInr, last ? `${formatINR(Number(last.amount))} on ${shortDate(last.paid_at ?? last.created_at)}` : 'None yet'],
+    ...(ids?.length ? [['Fingerprint ID', Fingerprint, ids.join(', ')] as [string, IconType, ReactNode]] : []),
+  ]
   const rows = (
-    <>
-      <FactRow label="Phone">{member.phone ?? 'Not saved'}</FactRow>
-      <FactRow label="Email">{member.email ? breakable(member.email) : 'Not saved'}</FactRow>
-      <FactRow label="Birthday">{member.date_of_birth ? formatDate(`${member.date_of_birth}T00:00:00+05:30`) : 'Not saved'}</FactRow>
-      <FactRow label="Gender">{card?.gender ? GENDER_LABEL[card.gender] : 'Not saved'}</FactRow>
-      <FactRow label="Address">{card?.address ?? 'Not saved'}</FactRow>
-      <FactRow label="Last payment">{last ? `${formatINR(Number(last.amount))} on ${shortDate(last.paid_at ?? last.created_at)}` : 'None yet'}</FactRow>
-      {ids?.length ? <FactRow label="Fingerprint ID">{ids.join(', ')}</FactRow> : null}
-    </>
+    <ul className="flex flex-col gap-3 @4xl:pr-12">
+      {facts.map(([label, Icon, value]) => (
+        <li key={label} className="flex items-center gap-3">
+          <Icon size={28} weight="fill" className="shrink-0" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm leading-5 text-muted-foreground">{label}</span>
+            <span className="block text-base font-bold leading-6 [overflow-wrap:anywhere]">{value}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
   )
   return (
     <>
-      <details className="group rounded-[var(--radius-lg)] border bg-card lg:hidden">
-        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 font-semibold [&::-webkit-details-marker]:hidden">
+      <details className="group kit-tone-ink kit-card rounded-[var(--radius-lg)] @4xl:hidden">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 font-bold [&::-webkit-details-marker]:hidden">
           More details
-          <CaretDown size={18} className="text-muted-foreground transition-transform duration-[var(--dur-fast)] group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+          <CaretDown size={20} className="text-muted-foreground transition-transform duration-[var(--dur-fast)] group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
         </summary>
-        <div className="flex flex-col gap-2 px-4 pb-4">{rows}</div>
+        <div className="px-4 pb-4">{rows}</div>
       </details>
-      <section aria-label="Details" className="hidden flex-col gap-2 rounded-[var(--radius-lg)] border bg-card p-4 lg:flex">{rows}</section>
+      <section aria-label="Details" className="kit-tone-ink kit-card hidden rounded-[var(--radius-lg)] p-4 @4xl:block">
+        <h2 className="mb-3 text-lg font-extrabold">Details</h2>
+        {rows}
+      </section>
     </>
   )
 }

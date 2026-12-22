@@ -5,7 +5,7 @@ import { FilterTabs } from '@/components/shared/FilterTabs'
 import { formatDate, formatINR } from '@/lib/format'
 import { useDirectory } from '../api'
 import { useAttendanceDaily, useExpenseList, useMembershipsInRange, usePaymentsInRange, type Range } from '../finance-api'
-import { PeriodPicker } from '../finance/PeriodPicker'
+import { PeriodDates, PeriodMenu } from '../finance/PeriodPicker'
 import { usePeriod } from '../finance/period'
 import { Loading, ReportTable, type Column } from './ReportTable'
 
@@ -47,6 +47,7 @@ const COLUMNS: Record<Dataset, Col[]> = {
   ],
 }
 
+const WORD: Record<string, string> = { CASH: 'Cash', UPI: 'UPI', CARD: 'Card', BANK_TRANSFER: 'Bank transfer', ONLINE_GATEWAY: 'Online', OTHER: 'Other', SUCCESS: 'Paid', PENDING: 'Pending', FAILED: 'Failed', ACTIVE: 'Active', EXPIRED: 'Expired', CANCELLED: 'Cancelled' }
 const SOURCE = { EXPENSE: 'Expense', EQUIPMENT_COST: 'Equipment', REPAIR: 'Repair' } as const
 
 /** Each dataset's rows as plain records, so the same picker, preview and CSV work for all of them. */
@@ -89,6 +90,7 @@ export function CustomReport() {
       const v = r[c.key]
       if (v === null || v === undefined) return ''
       if (c.money) return formatINR(Number(v))
+      if (c.key === 'method' || c.key === 'status') return WORD[String(v)] ?? String(v)
       if (c.date) return formatDate(`${v}T00:00:00+05:30`)
       return String(v)
     },
@@ -109,22 +111,23 @@ export function CustomReport() {
           ]}
         />
       </div>
-      <PeriodPicker period={period} />
+      <PeriodMenu period={period} />
+      <PeriodDates period={period} />
       </ReportControls>
-      <fieldset className="mb-4">
-        <legend className="mb-1 text-sm text-muted-foreground">Columns</legend>
+      <div role="group" aria-label="Columns" className="kit-tone-ink kit-card mb-4 rounded-[var(--radius-lg)] p-4">
+        <h2 className="mb-1 text-lg font-extrabold">Columns</h2>
         <div className="grid grid-cols-2 gap-x-4 lg:grid-cols-4">
           {all.map((c) => (
             <CheckField key={c.key} label={c.label} checked={!hidden[dataset].includes(c.key)} onChange={() => toggle(c.key)} />
           ))}
         </div>
-      </fieldset>
+      </div>
       <Loading q={q}>
         {() =>
           chosen.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Pick at least one column.</p>
+            <p className="text-base text-muted-foreground">Pick at least one column.</p>
           ) : (
-            <ReportTable title="Preview" columns={columns} rows={rows} filename={`${dataset}-${period.range.from}-to-${period.range.to}.csv`} limit={50} empty={`Nothing for ${period.label}`} />
+            <ReportTable title="Preview" columns={columns} rows={rows} filename={`${dataset}-${period.range.from}-to-${period.range.to}.csv`} empty={`Nothing for ${period.label}`} />
           )
         }
       </Loading>

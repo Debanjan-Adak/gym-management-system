@@ -13,6 +13,8 @@ const watchWide = (on: () => void) => {
   return () => q.removeEventListener('change', on)
 }
 
+export const useWide = () => useSyncExternalStore(watchWide, isWide)
+
 /** On PC a member opens in a panel over the list, with the id in the URL (?member=), so Back, reload and a shared link
  *  work. Put `onClickCapture` on an element around the list (rows stay real links to members/:id), and `element`
  *  outside that element. Below lg nothing changes: the link opens the page. `desk` is the reception view. */
@@ -20,7 +22,7 @@ export function useMemberPanel(desk = false) {
   const [params, setParams] = useSearchParams()
   const { pathname, state } = useLocation()
   const navigate = useNavigate()
-  const wide = useSyncExternalStore(watchWide, isWide)
+  const wide = useWide()
   const id = params.get('member')
   // Kept while the panel slides out.
   const [shown, setShown] = useState(id)

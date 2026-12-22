@@ -1,30 +1,26 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { DownloadSimple, Target } from '@phosphor-icons/react'
+import { Block, PageHead, PillBars, Row, RowGroup, SplitBar } from '@/components/kit'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { dialable } from '@/components/shared/ContactIcons'
 import { Sheet } from '@/components/shared/Sheet'
-import { DateRangeInput } from '@/components/shared/DateInput'
-import { ListSkeleton, TableSkeleton } from '@/components/shared/Skeleton'
-import { Amount, Pager, usePaged } from '@/components/shared/ListCard'
+import { ListSkeleton } from '@/components/shared/Skeleton'
+import { Avatar, Pager, RowTag, usePaged } from '@/components/shared/ListCard'
 import { CsvIconAction } from '@/components/shared/ListToolbar'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { DataToolbar } from '@/components/shared/DataTable'
 import { Dropdown } from '@/components/shared/Dropdown'
-import { TABLE_FRAME } from '@/components/shared/StatusTag'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
-import { QueryList } from '@/components/shared/QueryState'
-import { TONE } from '@/components/shared/StatTile'
-import { Kpi } from '@/components/shared/KpiTile'
 import { downloadCsv } from '@/lib/csv'
 import { formatINR } from '@/lib/format'
 import { shortAgo, shortDate } from '@/lib/short'
 import { useDirectory, useMovement, useRevenueSeries } from './api'
 import { useFinanceMonthly, useFinanceSummary, usePaymentsInRange, type Range } from './finance-api'
 import { ExpensesList } from './finance/ExpensesList'
-import { usePeriod, type PeriodKind } from './finance/period'
-import { TargetForm } from './finance/ProfitChart'
-import { ProfitLine } from './finance/BentoCharts'
+import { usePeriod } from './finance/period'
+import { PeriodDates, PeriodMenu } from './finance/PeriodPicker'
+import { ProfitChart, TargetForm } from './finance/ProfitChart'
 import { todayIst } from './ist'
 import { btn } from '@/components/shared/styles'
 
@@ -39,87 +35,51 @@ const bucketLabel = (iso: string, grain: Grain) =>
     ? new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' })
     : `Week of ${new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' })}`
 
+const bucketShort = (iso: string, grain: Grain) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', grain === 'month' ? { month: 'short', timeZone: 'UTC' } : { day: 'numeric', timeZone: 'UTC' })
+
 const dateStamp = () => new Date().toISOString().slice(0, 10)
 
-/** Money in and out for the chosen range: net first, revenue and expenses as smaller tiles that open their lists. */
-function Accounts({ range, tab, open }: { range: Range; tab: Tab; open: (t: Tab) => void }) {
-  const { data, isError, isPending } = useFinanceSummary(range)
+/** Net is the hero, with this month's collection goal as one bar inside it; revenue, expenses and the average
+ *  payment are small blocks that open their lists. */
+function Accounts({ range, open }: { range: Range; open: (t: Tab) => void }) {
+  const { data, isError, isPending, refetch } = useFinanceSummary(range)
+  const monthly = useFinanceMonthly(12)
+  const [editing, setEditing] = useState(false)
+  const thisMonth = `${todayIst().slice(0, 7)}-01`
+  const cur = monthly.data?.find((m) => m.month === thisMonth)
+  const target = cur?.target ?? null
+  const collected = cur?.collected ?? 0
+
   const v = (n: number | undefined) => (data === undefined || n === undefined ? '–' : formatINR(n))
   const revenue = v(data?.collected)
   const expenses = v(data ? data.equipment + data.other : undefined)
   const net = v(data?.net)
-  // One size for the small tiles: the longer of their two figures sets it.
-  const chars = Math.max(revenue.length, expenses.length)
+  const average = data && data.payments > 0 ? formatINR(Math.round(data.collected / data.payments)) : '–'
+  // One size for the small blocks: the longest of their figures sets it.
+  const fit = [revenue, expenses, average].reduce((a, b) => (b.length > a.length ? b : a))
+  const loss = !!data && data.net < 0
+
+  const note = target !== null ? `Goal ${formatINR(target)}` : 'Revenue minus expenses'
+
   return (
     <>
-      {isError && <p role="alert" className="mb-2 text-sm text-muted-foreground">Couldn't load the totals.</p>}
-      <div className="mb-3 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-        <div className="col-span-2 grid min-w-0">
-          <Kpi tone={`${TONE.refPink} [--kpi-cap:4.5rem]!`} label="Net" value={net} loading={isPending}>
-            {data && <p className="text-sm font-semibold">{data.refunds > 0 ? `After ${formatINR(data.refunds)} refunds` : 'Revenue minus expenses'}</p>}
-          </Kpi>
-        </div>
-        <Kpi tone={TONE.refOrange} label="Revenue" value={revenue} chars={chars} loading={isPending} open={tab === 'payments'} onOpen={() => open('payments')}>
-          {data && <p className="text-sm font-semibold">{data.payments} {data.payments === 1 ? 'payment' : 'payments'}</p>}
-        </Kpi>
-        <Kpi tone={TONE.refLilac} label="Expenses" value={expenses} chars={chars} loading={isPending} open={tab === 'expenses'} onOpen={() => open('expenses')}>
-          {data && <p className="text-sm font-semibold">{data.equipment + data.other === 0 ? 'None yet' : data.equipment >= data.other ? 'Mostly equipment' : 'Mostly other'}</p>}
-        </Kpi>
+      {isError && <p role="alert" className="mb-2 text-base">Couldn’t load totals. <button onClick={() => refetch()} className="min-h-11 underline">Try again</button></p>}
+      {monthly.isError && <p role="alert" className="mb-2 text-base">Couldn’t load the goal. <button onClick={() => monthly.refetch()} className="min-h-11 underline">Try again</button></p>}
+      <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
+        <Block
+          tone="orange" size="hero" label={loss ? 'Loss' : 'Profit'} figure={net} loading={isPending} note={note}
+          action={monthly.data ? { label: target === null ? 'Set a goal' : 'Change goal', Icon: Target, onClick: () => setEditing(true) } : undefined}
+          visual={target !== null && target > 0 ? <SplitBar label="This month’s goal" total={target} segments={[{ label: 'Collected', value: collected, text: formatINR(collected) }]} /> : undefined}
+        />
+        <Block label="Revenue" figure={revenue} fit={fit} loading={isPending} onOpen={() => open('payments')} className="max-lg:[--fig-cap:1.5rem]" />
+        <Block label="Expenses" figure={expenses} fit={fit} loading={isPending} onOpen={() => open('expenses')} className="max-lg:[--fig-cap:1.5rem]" />
+        <Block label="Average payment" figure={average} fit={fit} loading={isPending} onOpen={() => open('payments')} className="max-lg:col-span-2 max-lg:[--fig-cap:1.5rem]" />
       </div>
-    </>
-  )
-}
-
-/** This month's goal as one bar. It counts money collected, not net. Set, change or remove it in a sheet. */
-function Goal() {
-  const q = useFinanceMonthly(12)
-  const [editing, setEditing] = useState(false)
-  const thisMonth = `${todayIst().slice(0, 7)}-01`
-  if (q.isPending) return <div aria-busy="true" aria-label="Loading goal" className="skeleton mb-6 h-24 rounded-[var(--radius-lg)]" />
-  if (q.isError) return <p role="alert" className="mb-6 text-sm text-muted-foreground">Couldn't load the goal. <button onClick={() => q.refetch()} className="underline">Try again</button></p>
-  const cur = q.data.find((m) => m.month === thisMonth)
-  const target = cur?.target ?? null
-  const collected = cur?.collected ?? 0
-  const text = target === null ? 'No collection goal this month' : `${formatINR(collected)} of ${formatINR(target)} collected this month`
-  return (
-    <div className="mb-6 rounded-[var(--radius-lg)] border bg-card p-4">
-      <p className="text-base font-semibold">{text}</p>
-      {target !== null && target > 0 && (
-        <div role="meter" aria-label="This month's collection goal" aria-valuemin={0} aria-valuemax={target} aria-valuenow={Math.max(0, Math.min(collected, target))} aria-valuetext={text} className="mt-3 h-3 overflow-hidden rounded-full bg-secondary">
-          <div className="h-full rounded-full bg-accent" style={{ width: `${Math.max(0, Math.min(100, (collected / target) * 100))}%` }} />
-        </div>
-      )}
-      <button type="button" onClick={() => setEditing(true)} className="mt-1 min-h-11 text-base font-semibold underline underline-offset-4">{target === null ? 'Set a goal' : 'Change goal'}</button>
       <Sheet open={editing} onClose={() => setEditing(false)} title="Monthly goal">
         <TargetForm key={String(target ?? '')} month={thisMonth} current={target} onSaved={() => setEditing(false)} />
       </Sheet>
-    </div>
-  )
-}
-
-/** One dropdown for the period. It writes the same address parameters as the shared picker, so old links still work. */
-function PeriodMenu({ period }: { period: ReturnType<typeof usePeriod> }) {
-  const { kind, back, range, label, setKind, setCustom, update } = period
-  const value = kind === 'custom' ? 'custom' : `${kind}:${back}`
-  const options = [
-    { value: 'month:0', label: 'This month' },
-    { value: 'month:1', label: 'Last month' },
-    { value: 'week:0', label: 'This week' },
-    { value: 'week:1', label: 'Last week' },
-    { value: 'custom', label: 'Custom' },
-  ]
-  // A link to an older week or month shows its dates.
-  if (!options.some((o) => o.value === value)) options.push({ value, label })
-  const pick = (v: string) => {
-    if (v === 'custom') return setKind('custom')
-    const [k, n] = v.split(':') as [PeriodKind, string]
-    update({ period: k, back: n === '0' ? null : n, from: null, to: null })
-  }
-  return (
-    <div className="mb-4 flex flex-wrap items-center gap-3">
-      <Dropdown label="Period" value={value} onChange={pick} options={options} />
-      {kind === 'custom' && <DateRangeInput label="Period" className="h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base hover:bg-foreground/5 sm:w-72" from={range.from} to={range.to} onChange={setCustom} />}
-    </div>
+    </>
   )
 }
 
@@ -141,6 +101,7 @@ function Payments({ range, label }: { range: Range; label: string }) {
   const [method, setMethod] = useState('all')
   const [q, setQ] = useState('')
   const [open, setOpen] = useState<PayRow | null>(null)
+  const phone = open ? dialable(directory.data?.get(open.member_user_id)?.phone) : null
   const rows = query.data ?? []
   const count = (st: string) => rows.filter((p) => st === 'all' || p.status === st).length
   const methods = [...new Set(rows.map((p) => p.payment_method))]
@@ -155,7 +116,10 @@ function Payments({ range, label }: { range: Range; label: string }) {
   ])
 
   if (query.isPending) return <ListSkeleton rows={5} label="Loading payments" />
-  if (query.isError) return <p role="alert" className="text-sm">Couldn't load payments. <button onClick={() => query.refetch()} className="underline">Try again</button></p>
+  if (query.isError) return <p role="alert" className="text-base">Couldn’t load payments. <button onClick={() => query.refetch()} className="min-h-11 underline">Try again</button></p>
+
+  const none = rows.length === 0 ? `No payments for ${label}` : 'No matching payments'
+  const pager = <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
 
   return (
     <>
@@ -170,15 +134,14 @@ function Payments({ range, label }: { range: Range; label: string }) {
           { value: 'FAILED', label: 'Failed', count: count('FAILED') },
         ] }}
         filters={<Dropdown label="Method" value={method} onChange={setMethod} options={[{ value: 'all', label: 'All methods' }, ...methods.map((m) => ({ value: m, label: METHOD[m] ?? m }))]} />}
-        action={<><p className="text-xs text-muted-foreground"><span className="font-semibold tabular-nums text-foreground">{shown.length}</span> {shown.length === 1 ? 'payment' : 'payments'}</p>{shown.length > 0 && <CsvIconAction onClick={csv} />}</>}
+        action={shown.length > 0 ? <CsvIconAction onClick={csv} /> : undefined}
       />
 
-      {shown.length === 0 ? (
-        <p className="rounded-[var(--radius-lg)] border bg-card py-12 text-center text-sm text-muted-foreground">{rows.length === 0 ? `No payments for ${label}` : 'No payments match. Try another status, method or search.'}</p>
-      ) : (
-        <div className={TABLE_FRAME}>
-          {/* PC: the shared table. */}
-          <Table className="hidden lg:table">
+      {/* PC: a table. */}
+      <div className="kit-tone-ink kit-card hidden rounded-[var(--radius-lg)] p-4 lg:block">
+        <h2 className="flex min-h-12 items-center text-lg font-extrabold">Transactions<span className="kit-note ml-2 tabular-nums">{shown.length}</span></h2>
+        {shown.length === 0 ? <p className="kit-note py-4 text-base">{none}</p> : (
+          <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead>Member</TableHead>
@@ -211,34 +174,21 @@ function Payments({ range, label }: { range: Range; label: string }) {
               ))}
             </TableBody>
           </Table>
-          {/* Phones: the shared person row, status tag beside the name, amount under it, a ... menu (open, call, WhatsApp) at the end. */}
-          <ul className="divide-y divide-dashed px-4 lg:hidden [&>li]:!px-0">
-            {paged.rows.map((p) => (
-              <CompactRow
-                key={p.id}
-                  to={`/owner/members/${p.member_user_id}?tab=money`}
-                  avatar={<Avatar name={name(p.member_user_id)} />}
-                  title={name(p.member_user_id)}
-                  tag={<StatusDot s={p.status} />}
-                  action={
-                    <RowMenu label={`Actions for ${name(p.member_user_id)}`}>
-                      {(close) => (
-                        <>
-                          <MenuItem onClick={() => { close(); navigate(`/owner/members/${p.member_user_id}?tab=money`) }}>Open member</MenuItem>
-                          <MenuItem disabled={!dialable(directory.data?.get(p.member_user_id)?.phone)} onClick={() => { close(); window.location.href = `tel:${dialable(directory.data?.get(p.member_user_id)?.phone)}` }}>Call</MenuItem>
-                          <MenuItem disabled={!dialable(directory.data?.get(p.member_user_id)?.phone)} onClick={() => { close(); window.open(`https://wa.me/${dialable(directory.data?.get(p.member_user_id)?.phone)!.replace('+', '')}`, '_blank', 'noopener,noreferrer') }}>WhatsApp</MenuItem>
-                        </>
-                      )}
-                    </RowMenu>
-                  }
-                  meta={`${shortDate(p.paid_at ?? p.created_at)} · ${METHOD[p.payment_method] ?? p.payment_method}`}
-                  value={<Amount value={formatINR(p.amount)} />}
-                />
-            ))}
-          </ul>
-          <div className="px-4 lg:px-6"><Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} /></div>
-        </div>
-      )}
+        )}
+        {pager}
+      </div>
+
+      {/* Phones: rows. Tapping one opens its details, with call and WhatsApp there. */}
+      <div className="lg:hidden">
+        <RowGroup title="Transactions" count={shown.length} empty={none}>
+          {paged.rows.map((p) => (
+            <Row key={p.id} onClick={() => setOpen(p)} avatar={<Avatar name={name(p.member_user_id)} />} title={name(p.member_user_id)} truncate
+              line={`${formatINR(p.amount)} · ${shortDate(p.paid_at ?? p.created_at)}`}
+              status={{ label: STATUS[p.status] ?? p.status, tone: p.status === 'SUCCESS' ? 'good' : p.status === 'PENDING' ? 'warn' : 'bad' }} />
+          ))}
+        </RowGroup>
+        {pager}
+      </div>
 
       <Sheet open={!!open} onClose={() => setOpen(null)} title={open ? formatINR(open.amount) : 'Payment'}>
         {open && (
@@ -250,6 +200,12 @@ function Payments({ range, label }: { range: Range; label: string }) {
             </div>
             <div className="rounded-[var(--radius-md)] bg-secondary p-3"><dt className="text-[0.8125rem] text-muted-foreground">Reference</dt><dd className="mt-1 break-all font-semibold">{open.provider_reference ?? 'None given'}</dd></div>
             <Link to={`/owner/members/${open.member_user_id}?tab=money`} className={btn('primary', 'lg')}>Open member's payments</Link>
+            {phone && (
+              <div className="grid grid-cols-2 gap-2">
+                <a href={`tel:${phone}`} className={btn('secondary', 'lg')}>Call</a>
+                <a href={`https://wa.me/${phone.replace('+', '')}`} target="_blank" rel="noopener noreferrer" className={btn('secondary', 'lg')}>WhatsApp</a>
+              </div>
+            )}
           </dl>
         )}
       </Sheet>
@@ -262,28 +218,30 @@ function Movement({ grain }: { grain: Grain }) {
   const query = useMovement(grain, 12)
   const rev = useRevenueSeries(grain, 12)
   const revenueOf = new Map((rev.data ?? []).map((r) => [r.bucket, Number(r.revenue)]))
+  const paged = usePaged([...(query.data ?? [])].reverse(), 6)
   const csv = () =>
     downloadCsv(`membership-${grain}-${dateStamp()}.csv`, [
       ['Period starting', 'New members', 'Renewals', 'Memberships ended', 'Not renewed', 'Churn rate (%)', 'Revenue (INR)'],
       ...(query.data ?? []).map((m) => [m.bucket, m.new_members, m.renewals, m.ended, m.churned, m.churn_rate, revenueOf.get(m.bucket) ?? 0]),
     ])
+  if (query.isError) return <p role="alert" className="text-base">Couldn’t load members. <button onClick={() => query.refetch()} className="min-h-11 underline">Try again</button></p>
   return (
-    <>
-      <QueryList skeleton={<TableSkeleton toolbar={false} phoneList cols={6} />} query={query} emptyTitle="Nothing to show yet">
-        {(rows) => (
-          <ListCard title="By period" actions={<CsvIconAction onClick={csv} />}>
-            {[...rows].reverse().map((m) => (
-              <CompactRow
-                key={m.bucket}
-                title={bucketLabel(m.bucket, grain)}
-                meta={`${m.new_members} new · ${m.renewals} renewed · ${m.ended} ended · ${m.churned} not renewed`}
-                value={<Amount value={m.churn_rate === null ? '–' : `${m.churn_rate}%`} suffix="churn" />}
-              />
-            ))}
-          </ListCard>
-        )}
-      </QueryList>
-    </>
+    <div className="flex flex-col gap-[var(--tile-gap)]">
+      {!!query.data?.length && (
+        <Block size="wide" label="New members" figure={String(query.data[query.data.length - 1].new_members)} note={grain === 'week' ? 'This week' : 'This month'}
+          visual={<PillBars caption="New members by period" data={query.data.map((m) => ({ label: bucketShort(m.bucket, grain), value: m.new_members }))} />} />
+      )}
+      <RowGroup title="By period" loading={query.isPending} empty="Nothing yet"
+        action={query.data?.length ? { label: 'Export CSV', Icon: DownloadSimple, onClick: csv } : undefined}>
+        {paged.rows.map((m) => (
+          <li key={m.bucket} className="py-2">
+            <p className="text-base font-bold">{bucketLabel(m.bucket, grain)}</p>
+            <p className="kit-note text-base">{m.new_members} new · {m.renewals} renewed · {m.ended} ended · {m.churned} not renewed · {m.churn_rate === null ? '–' : `${m.churn_rate}%`} churn</p>
+          </li>
+        ))}
+      </RowGroup>
+      <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
+    </div>
   )
 }
 
@@ -292,19 +250,17 @@ export default function PaymentsPage() {
   const rawTab = period.params.get('tab') as Tab | null
   const tab: Tab = rawTab && TABS.includes(rawTab) ? rawTab : 'payments'
   const setTab = (t: Tab) => period.update({ tab: t })
+  const list = useRef<HTMLDivElement>(null)
+  // A block opens its list: pick the tab and bring it into view.
+  const open = (t: Tab) => { setTab(t); list.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) }
   return (
     <>
-      <h1 className="mb-4 text-4xl font-black">Payments</h1>
-      <PeriodMenu period={period} />
-      <Accounts range={period.range} tab={tab} open={setTab} />
-      <Goal />
+      <PageHead title="Payments" avatar={<PeriodMenu period={period} />} />
+      <PeriodDates period={period} />
+      <Accounts range={period.range} open={open} />
+      <ProfitChart />
 
-      <section className="mb-6 min-w-0 rounded-[var(--radius-lg)] border bg-card p-4">
-        <h2 className="mb-2 text-lg font-extrabold">Profit by month</h2>
-        <ProfitTile />
-      </section>
-
-      <div className="mb-4 overflow-x-auto">
+      <div ref={list} className="mb-4 mt-8 scroll-mt-4 overflow-x-auto">
         <FilterTabs
           label="Payments view"
           value={tab}
@@ -321,11 +277,4 @@ export default function PaymentsPage() {
       {tab === 'members' && <Movement grain={period.kind === 'week' ? 'week' : 'month'} />}
     </>
   )
-}
-
-function ProfitTile() {
-  const q = useFinanceMonthly(12)
-  if (q.isPending) return <div aria-busy="true" aria-label="Loading chart" className="skeleton h-64 rounded-[var(--radius-md)]" />
-  if (q.isError) return <p role="alert" className="text-sm text-muted-foreground">Couldn't load the chart. <button onClick={() => q.refetch()} className="underline">Try again</button></p>
-  return <ProfitLine rows={q.data} />
 }

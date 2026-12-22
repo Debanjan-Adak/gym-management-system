@@ -1,20 +1,21 @@
+import { DownloadSimple, Plus } from '@phosphor-icons/react'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { DataPagination } from '@/components/shared/DataTable'
 import { DateNav } from '@/components/shared/DateNav'
 import { Dropdown } from '@/components/shared/Dropdown'
-import { Avatar, CompactRow, ListCard, RowTag, StatStrip } from '@/components/shared/ListCard'
-import { AddAction, CsvButton } from '@/components/shared/ListToolbar'
+import { Avatar, RowTag } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { SearchField } from '@/components/shared/SearchField'
-import { TABLE_FRAME } from '@/components/shared/StatusTag'
-import { Checkbox } from '@/components/ui/checkbox'
+import { btn } from '@/components/shared/styles'
+import { Block, Row, RowGroup } from '@/components/kit'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { downloadCsv } from '@/lib/csv'
 import { shortTime } from '@/lib/short'
 import { addDays, todayIst } from '../ist'
+import { CELL, HEAD_ROW, TABLE_CARD, Tick } from '../table-parts'
 import { scansByDay, useStaffScans, type StaffDay } from '../staff-api'
 import { useTeamDay } from './api'
 import { hm, judgeDay, type Judged } from './day'
@@ -34,7 +35,6 @@ const PASS: Record<Filter, (j: Judged) => boolean> = {
   all: () => true, present: (j) => j.present, absent: (j) => j.absent, late: (j) => j.late, inside: (j) => j.label === 'Inside',
 }
 
-const TICK = 'size-6 rounded-full after:-inset-3'
 const dayName = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
 
 /** A clock time; late or early ones take the warning colour and say so to screen readers. */
@@ -62,7 +62,7 @@ function InOut({ j }: { j: Judged }) {
   )
 }
 
-/** One day of the whole team: four counts, then a table on PC and compact rows on phones. */
+/** One day of the whole team: four counts, then a table on PC and rows on phones. */
 export function AttendanceDay({ people, onAdd, onCorrect }: {
   people: Person[]
   /** Only trainers can be added in the app; leave out where adding makes no sense. */
@@ -98,6 +98,7 @@ export function AttendanceDay({ people, onAdd, onCorrect }: {
   const failed = days.isError || scans.isError
   const count = (f: Filter) => (failed ? '–' : String(all.filter((r) => PASS[f](r.j)).length))
 
+  const pickFilter = (f: Filter) => { setFilter(f); setPage(0) }
   const toggle = (id: string, on: boolean) => setPicked((s) => { const n = new Set(s); if (on) n.add(id); else n.delete(id); return n })
   const exportCsv = () =>
     downloadCsv(`staff-attendance-${date}.csv`, [
@@ -110,43 +111,49 @@ export function AttendanceDay({ people, onAdd, onCorrect }: {
 
   return (
     <>
-      <StatStrip items={[
-        { label: 'Total staff', value: String(people.length) },
-        { label: 'Present', value: count('present'), loading },
-        { label: 'Absent', value: count('absent'), loading },
-        { label: 'Late', value: count('late'), loading },
-      ]} />
+      <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <Block tone="orange" label="Total staff" figure={String(people.length)} fit="000" />
+        <Block tone="lilac" label="Present" figure={count('present')} fit="000" loading={loading} onOpen={() => pickFilter('present')} />
+        <Block tone="pink" label="Absent" figure={count('absent')} fit="000" loading={loading} onOpen={() => pickFilter('absent')} />
+        <Block tone="yellow" label="Late" figure={count('late')} fit="000" loading={loading} onOpen={() => pickFilter('late')} />
+      </div>
 
-      <div className="mb-3 flex flex-wrap items-center gap-3">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
         <DateNav unit="day" label={dayName(date)} onPrev={() => setDate(addDays(date, -1))} onNext={() => setDate(addDays(date, 1))} canNext={date < today} className="!ml-0"
           pick={{ value: date, max: today, onPick: setDate }} />
-        <div className="ml-auto flex flex-wrap items-center gap-3 max-lg:w-full">
-          <SearchField value={q} onChange={(v) => { setQ(v); setPage(0) }} label="Search staff" className="w-full lg:w-64" />
-          <Dropdown label="Filter" value={filter} options={[...FILTERS]} onChange={(v) => { setFilter(v); setPage(0) }} />
-          {chosen.length > 0 && <span className="flex items-center gap-2 max-lg:hidden"><span className="text-sm text-muted-foreground" aria-live="polite">{chosen.length} selected</span><CsvButton onClick={exportCsv} /></span>}
-          {onAdd && <AddAction label="Add a trainer" text="Add trainer" onClick={onAdd} />}
+        <div className="ml-auto flex flex-wrap items-center gap-2 max-lg:w-full">
+          <SearchField value={q} onChange={(v) => { setQ(v); setPage(0) }} label="Search staff" className="min-w-0 flex-1 lg:w-64 lg:flex-none" />
+          <Dropdown label="Filter" value={filter} options={[...FILTERS]} onChange={pickFilter} />
+          {onAdd && <button type="button" onClick={onAdd} className={btn('primary', 'lg', 'max-sm:w-full')}><Plus weight="bold" aria-hidden="true" />Add trainer</button>}
         </div>
       </div>
+      {chosen.length > 0 && (
+        <div className="mb-4 flex items-center gap-3 max-lg:hidden">
+          <p className="mr-auto text-base font-bold tabular-nums" aria-live="polite">{chosen.length} selected</p>
+          <button type="button" onClick={exportCsv} className={btn('secondary', 'md')}><DownloadSimple weight="bold" aria-hidden="true" />Download CSV</button>
+          <button type="button" onClick={() => setPicked(new Set())} className={btn('quiet', 'md')}>Clear</button>
+        </div>
+      )}
 
       <QueryList query={{ ...days, isPending: loading, isError: failed, data: loading || failed ? undefined : rows, refetch: () => { void scans.refetch(); return days.refetch() } } as unknown as UseQueryResult<Row[]>} emptyTitle="Nobody matches">
         {() => (
           <>
             <div className="hidden lg:block">
-              <div className={TABLE_FRAME}>
-                <Table>
+              <div className={TABLE_CARD}>
+                <Table className="border-spacing-y-0">
                   <caption className="sr-only">Staff attendance, {dayName(date)}</caption>
                   <TableHeader>
-                    <TableRow className="hover:bg-transparent">
-                      <TableHead><Checkbox className={TICK} aria-label={`Select all ${rows.length}`} checked={chosen.length === rows.length && rows.length > 0} indeterminate={chosen.length > 0 && chosen.length < rows.length}
-                        onCheckedChange={(on) => setPicked(new Set(on ? rows.map((r) => r.user_id) : []))} /></TableHead>
+                    <TableRow className={HEAD_ROW}>
+                      <TableHead className="w-11 px-2"><Tick label={`Select all ${rows.length}`} checked={chosen.length === rows.length && rows.length > 0} mixed={chosen.length > 0 && chosen.length < rows.length}
+                        onChange={(on) => setPicked(new Set(on ? rows.map((r) => r.user_id) : []))} /></TableHead>
                       <TableHead>Employee name</TableHead><TableHead>Clock-in &amp; Out</TableHead><TableHead>Overtime</TableHead><TableHead>Status</TableHead><TableHead>Action</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {rows.slice(at * size, at * size + size).map((r) => (
                       <TableRow key={r.user_id} data-state={picked.has(r.user_id) ? 'selected' : undefined}>
-                        <TableCell><Checkbox className={TICK} aria-label={`Select ${r.name}`} checked={picked.has(r.user_id)} onCheckedChange={(on) => toggle(r.user_id, on)} /></TableCell>
-                        <TableCell>
+                        <TableCell className={`${CELL} w-11 px-2`}><Tick label={`Select ${r.name}`} checked={picked.has(r.user_id)} onChange={(on) => toggle(r.user_id, on)} /></TableCell>
+                        <TableCell className={CELL}>
                           <span className="flex min-w-0 items-center gap-3">
                             <Avatar name={r.name} />
                             <span className="min-w-0 max-w-48">
@@ -155,10 +162,10 @@ export function AttendanceDay({ people, onAdd, onCorrect }: {
                             </span>
                           </span>
                         </TableCell>
-                        <TableCell><InOut j={r.j} /></TableCell>
-                        <TableCell className="whitespace-nowrap">{r.j.overtime ? hm(r.j.overtime) : '–'}</TableCell>
-                        <TableCell><RowTag tone={r.j.tone}>{r.j.label}</RowTag></TableCell>
-                        <TableCell>
+                        <TableCell className={CELL}><InOut j={r.j} /></TableCell>
+                        <TableCell className={`${CELL} whitespace-nowrap`}>{r.j.overtime ? hm(r.j.overtime) : '–'}</TableCell>
+                        <TableCell className={CELL}><RowTag tone={r.j.tone}>{r.j.label}</RowTag></TableCell>
+                        <TableCell className={CELL}>
                           <RowMenu label={`Actions for ${r.name}`}>
                             {(close) => (
                               <>
@@ -175,24 +182,20 @@ export function AttendanceDay({ people, onAdd, onCorrect }: {
               </div>
               <DataPagination page={at} pageSize={size} total={rows.length} onPage={setPage} onPageSize={(n) => { setSize(n); setPage(0) }} />
             </div>
-            <ListCard className="lg:hidden">
+            <RowGroup title="Attendance" count={rows.length} className="lg:hidden">
               {rows.map((r) => (
-                <CompactRow
+                <Row
                   key={r.user_id}
                   to={`/owner/team/${r.user_id}`}
                   avatar={<Avatar name={r.name} />}
                   title={r.name}
-                  phone={r.phone}
-                  tag={<RowTag tone={r.j.tone}>{r.j.label}</RowTag>}
-                  meta={r.j.in ? (
-                    <>
-                      <Time iso={r.j.in} flag={r.j.late ? 'late' : undefined} /> to {r.j.label === 'Inside' ? 'now' : <Time iso={r.j.out} flag={r.j.early ? 'left early' : undefined} />}
-                      {r.j.worked ? ` · ${hm(r.j.worked)}` : ''}{r.j.overtime ? ` · ${hm(r.j.overtime)} overtime` : ''}
-                    </>
+                  status={{ label: r.j.label, tone: r.j.tone }}
+                  line={r.j.in ? (
+                    <><Time iso={r.j.in} flag={r.j.late ? 'late' : undefined} />{r.j.worked ? ` · ${hm(r.j.worked)}` : ''}</>
                   ) : r.roles}
                 />
               ))}
-            </ListCard>
+            </RowGroup>
           </>
         )}
       </QueryList>

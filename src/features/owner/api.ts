@@ -548,17 +548,6 @@ export function useUtilization(days = 30) {
   })
 }
 
-export function useGymAvgVisit(days = 30) {
-  return useQuery({
-    queryKey: ['owner', 'avg-visit', days],
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc('owner_gym_avg_visit', { p_days: days })
-      if (error) throw error
-      return data[0] ?? null
-    },
-  })
-}
-
 export function useVisitStats(days = 30) {
   return useQuery({
     queryKey: ['owner', 'visit-stats', days],

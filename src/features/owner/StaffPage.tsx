@@ -1,10 +1,10 @@
-import { SearchBar, SearchField } from '@/components/shared/SearchField'
-import { CheckCircle, FilePdf, Fingerprint, Warning, Clock, Check } from '@phosphor-icons/react'
+import { SearchField } from '@/components/shared/SearchField'
+import { FilePdf, Fingerprint, Clock, Check, Minus, Phone, Plus, WhatsappLogo, X } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { CheckField, Field, primaryBtn } from '@/components/shared/Field'
 import { FilterTabs } from '@/components/shared/FilterTabs'
-import { Amount, Avatar, CompactRow, ListCard, RowTag, rowActionBtn } from '@/components/shared/ListCard'
+import { Avatar, RowTag, rowActionBtn } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { Sheet } from '@/components/shared/Sheet'
 import { SkeletonCard } from '@/components/shared/Skeleton'
@@ -14,15 +14,19 @@ import { useDirectory, useStaff, useTrainerStats } from './api'
 import { todayIst } from './ist'
 import { useEnqueueMember } from './devices-api'
 import { DateNav } from '@/components/shared/DateNav'
-import { Delta, Kpi } from '@/components/shared/KpiTile'
+import { Block, PageHead, Row, RowGroup, SplitBar } from '@/components/kit'
+import { useWide } from './MemberPanel'
+import { TeamList, type TeamRow } from './TeamList'
 import { TrainerClientsPanel } from './TrainersPage'
-import { ContactButtons } from '@/features/staff/comms/ContactButtons'
+import { Dropdown } from '@/components/shared/Dropdown'
+import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
+import { telHref, waHref } from '@/lib/contact'
 import {
   monthLabel, monthOf, shiftMonth, useHasFingerprint, usePayroll, usePaySettings, useSavePay, useSaveWeek, useSetOverride,
   scansByDay, useAllShifts, useShifts, useStaffDays, useStaffScans, type PayrollRow, type StaffDay, type StaffScan,
 } from './staff-api'
 import { Spinner } from '@/components/ui/spinner'
-import { btn } from '@/components/shared/styles'
+import { btn, tagCls } from '@/components/shared/styles'
 import { TempPassword } from '../staff/TempPassword'
 import { AttendanceDay } from './staff/AttendanceDay'
 import { hm } from './staff/day'
@@ -63,8 +67,8 @@ function issues(p: PayrollRow) {
   return parts.length ? parts.join(' · ') : null
 }
 
-/** Who has come in today: first scan time and a tick, or "Not in yet". Like the reference's staff attendance card, on real scans. */
-function StaffToday({ people, names, phones }: { people: { user_id: string; roles: string[] }[]; names: Map<string, string>; phones: Map<string, string | null> }) {
+/** Who has come in today: first scan time, or "Not in yet", on real scans. */
+function StaffToday({ people, names }: { people: { user_id: string; roles: string[] }[]; names: Map<string, string> }) {
   const today = todayIst()
   const scans = useStaffScans(people.map((x) => x.user_id), `${today.slice(0, 7)}-01`)
   const first = new Map<string, StaffScan>()
@@ -76,28 +80,22 @@ function StaffToday({ people, names, phones }: { people: { user_id: string; role
     <div className="mb-4">
       <QueryList query={scans} emptyTitle="No staff scans yet">
         {() => (
-          <ListCard title="Staff today" subtitle={`${here} of ${people.length} in`} pageSize={0}>
+          <RowGroup title={`In today: ${here} of ${people.length}`}>
             {people.map((x) => {
               const f = first.get(x.user_id)
               const name = names.get(x.user_id) ?? 'Staff'
               return (
-                <CompactRow
+                <Row
                   key={x.user_id}
                   to={`/owner/team/${x.user_id}`}
                   avatar={<Avatar name={name} />}
                   title={name}
-                  phone={phones.get(x.user_id) ?? null}
-                  meta={x.roles.map(roleName).join(', ')}
-                  value={f ? (
-                    <span className="inline-flex items-center gap-2 whitespace-nowrap font-semibold tabular-nums">
-                      {clock(f.check_in)}
-                      <CheckCircle size={24} weight="fill" className="text-[var(--success)]" aria-label="In" />
-                    </span>
-                  ) : <span className="whitespace-nowrap text-sm text-[var(--text-faint)]">Not in yet</span>}
+                  line={x.roles.map(roleName).join(', ')}
+                  status={f ? { label: clock(f.check_in), tone: 'good' } : { label: 'Not in yet', tone: 'neutral' }}
                 />
               )
             })}
-          </ListCard>
+          </RowGroup>
         )}
       </QueryList>
     </div>
@@ -114,7 +112,7 @@ function ShiftRoster({ people, names }: { people: { user_id: string }[]; names: 
   const by = new Map((shifts.data ?? []).map((s) => [`${s.user_id}|${s.weekday}`, s]))
   const today = isoWeekday(todayIst())
   return (
-    <section aria-label="Shift roster" className="mb-4 overflow-hidden rounded-[var(--radius-lg)] border bg-card px-4 lg:px-6">
+    <section aria-label="Shift roster" className="kit-tone-ink kit-card mb-4 overflow-hidden rounded-[var(--radius-lg)] px-4">
       <h2 className="pb-3 pt-4 text-lg font-extrabold lg:pt-4">Shift roster</h2>
       <div className="overflow-x-auto pb-4">
         <table className="w-full min-w-[34rem] border-separate border-spacing-y-1.5 text-sm">
@@ -132,7 +130,7 @@ function ShiftRoster({ people, names }: { people: { user_id: string }[]; names: 
                   const sh = by.get(`${x.user_id}|${i + 1}`)
                   return (
                     <td key={d} className="px-1 text-center">
-                      <span className={`inline-block w-full rounded-full border px-2 py-1 text-xs font-semibold ${sh ? 'border-[var(--success)] text-[var(--success)]' : 'border-transparent bg-secondary text-muted-foreground'}`}>
+                      <span className={`inline-block w-full rounded-full px-2 py-1 text-xs font-bold ${sh ? 'bg-accent text-accent-foreground' : 'bg-foreground/10 text-muted-foreground'}`}>
                         {sh ? shiftName(sh.start_time) : 'Off'}
                       </span>
                     </td>
@@ -147,14 +145,15 @@ function ShiftRoster({ people, names }: { people: { user_id: string }[]; names: 
   )
 }
 
-/** Team dashboard: everyone's pay for the month after cuts, and what each trainer brings in. */
-/** Team and pay. With `role`, the same page for one kind of staff (the Receptionists tab). */
+/** Team and pay: everyone's pay for the month after cuts, and what each trainer brings in.
+ *  With `role`, the same page for one kind of staff (the Receptionists tab). */
 export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
   const [month, setMonth] = useMonthParam()
   const staff = useStaff()
   const directory = useDirectory()
   const payroll = usePayroll(month)
   const trainerStats = useTrainerStats(30)
+  const wide = useWide()
   const [q, setQ] = useState('')
   const [params, setParams] = useSearchParams()
   type TeamView = 'staff' | 'today' | 'shifts' | 'log'
@@ -182,44 +181,44 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
   const brought = (trainerStats.data ?? []).reduce((s, t) => s + Number(t.membership_revenue) + Number(t.pt_fee_monthly), 0)
 
   const names = new Map(people.map((x) => { const d = directory.data?.get(x.user_id); return [x.user_id, d?.full_name ?? d?.email ?? 'Staff'] as const }))
-  const phones = new Map(people.map((x) => [x.user_id, directory.data?.get(x.user_id)?.phone ?? null] as const))
-  const prevPay = usePayroll(shiftMonth(month, -1))
-  const sumPrev = (f: (p: PayrollRow) => number) => (prevPay.data ?? []).filter((p) => shown.has(p.user_id)).reduce((t, p) => t + f(p), 0)
   const toPay = sum((p) => Number(p.net_pay))
   const noPay = people.filter((x) => !pay.get(x.user_id)?.has_settings).length
-  const monthName = monthLabel(month)
   const navigate = useNavigate()
   const [correcting, setCorrecting] = useState<{ userId: string; day: StaffDay } | null>(null)
+  const money = (n: number) => (payroll.isPending || payroll.isError ? '–' : formatINR(n))
+  const figures = [money(toPay), money(sum((p) => Number(p.monthly_salary))), money(sum((p) => Number(p.total_cut))), ...(role ? [] : [trainerStats.data ? formatINR(brought) : '–'])]
+  const fit = figures.reduce((a, b) => (b.length > a.length ? b : a))
+  const addTrainer = () => void navigate('/owner/invitations?type=trainer&add=1')
+
+  const team: TeamRow[] = found.map((s) => {
+    const p = directory.data?.get(s.user_id)
+    const row = pay.get(s.user_id)
+    const t = stats.get(s.user_id)
+    return {
+      user_id: s.user_id,
+      name: p?.full_name ?? p?.email ?? 'Staff',
+      email: p?.email ?? null,
+      phone: p?.phone ?? null,
+      roles: s.roles.map(roleName).join(', '),
+      salary: row?.has_settings ? Number(row.monthly_salary) : null,
+      net: row?.has_settings ? Number(row.net_pay) : null,
+      cut: row ? Number(row.total_cut) : 0,
+      issues: row ? issues(row) : null,
+      brought: t ? Number(t.membership_revenue) + Number(t.pt_fee_monthly) : null,
+      status: s.suspended ? { label: 'Suspended', tone: 'bad' }
+        : !row?.has_settings ? { label: 'Set up pay', tone: 'neutral' }
+        : issues(row) || Number(row.total_cut) > 0 ? { label: 'Has cuts', tone: 'warn' }
+        : { label: 'On track', tone: 'good' },
+      to: `/owner/team/${s.user_id}?month=${month}`,
+    }
+  })
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <h1 className="text-4xl font-black">{role ? 'Receptionists' : 'Team'}</h1>
-        {view !== 'log' && <MonthSwitch month={month} onChange={setMonth} />}
-      </div>
+      <PageHead title={role ? 'Receptionists' : 'Team'} actions={role || (wide && view === 'staff') || view === 'log' ? [] : [{ label: 'Add a trainer', Icon: Plus, onClick: addTrainer }]} />
 
-      {/* The same tiles as the Reports overview: label, the figure, then the change since last month. */}
-      {view !== 'log' && (
-        <div className={`mb-4 grid grid-cols-2 gap-[var(--tile-gap)] ${role ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
-          <Kpi label="To pay" value={payroll.isPending ? '–' : formatINR(toPay)} loading={payroll.isPending}>
-            <p className="text-sm font-semibold text-[var(--text-muted)]">{noPay === 0 && people.length > 0 ? 'Payroll ready' : `${noPay} to set up`} · {monthName}</p>
-          </Kpi>
-          <Kpi label="Salaries" value={formatINR(sum((p) => Number(p.monthly_salary)))} loading={payroll.isPending}>
-            {prevPay.data && <Delta now={sum((p) => Number(p.monthly_salary))} before={sumPrev((p) => Number(p.monthly_salary))} />}
-          </Kpi>
-          <Kpi label="Cut for lateness" value={formatINR(sum((p) => Number(p.total_cut)))} loading={payroll.isPending}>
-            {prevPay.data && <Delta lowIsGood now={sum((p) => Number(p.total_cut))} before={sumPrev((p) => Number(p.total_cut))} />}
-          </Kpi>
-          {!role && (
-            <Kpi label="Trainers brought in" value={formatINR(brought)} loading={trainerStats.isPending}>
-              <p className="text-sm font-semibold text-[var(--text-muted)]">Last 30 days</p>
-            </Kpi>
-          )}
-        </div>
-      )}
-
-      {view !== 'staff' && (
-        <div className="mb-4 max-w-full overflow-x-auto">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <div className="max-w-full overflow-x-auto">
           <FilterTabs label="Team views" value={view} onChange={setView} tabs={[
             { id: 'staff', label: 'Staff', count: people.length },
             { id: 'today', label: 'Today' },
@@ -227,55 +226,37 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
             { id: 'log', label: 'Attendance' },
           ]} />
         </div>
+        {view !== 'log' && <MonthSwitch month={month} onChange={setMonth} className="!ml-0 lg:!ml-auto" />}
+      </div>
+
+      {view === 'staff' && (
+        <div className={`mb-4 grid grid-cols-2 gap-2 ${role ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
+          <Block tone="orange" className={role ? 'col-span-2 lg:col-span-1' : ''} label="To pay" figure={money(toPay)} fit={fit} loading={payroll.isPending} note={noPay === 0 && people.length > 0 ? 'Payroll ready' : `${noPay} to set up`} />
+          <Block tone="lilac" label="Salaries" figure={money(sum((p) => Number(p.monthly_salary)))} fit={fit} loading={payroll.isPending} />
+          <Block tone="pink" label="Cut for lateness" figure={money(sum((p) => Number(p.total_cut)))} fit={fit} loading={payroll.isPending} />
+          {!role && <Block tone="yellow" label="Trainers brought in" figure={figures[3]} fit={fit} loading={trainerStats.isPending} note="Last 30 days" />}
+        </div>
       )}
 
-      {view === 'today' && (people.length > 0 ? <StaffToday phones={phones} people={people} names={names} /> : <p className="text-sm text-muted-foreground">Nobody to show yet</p>)}
-      {view === 'shifts' && (people.length > 0 ? <ShiftRoster people={people} names={names} /> : <p className="text-sm text-muted-foreground">Nobody to show yet</p>)}
+      {view === 'today' && (people.length > 0 ? <StaffToday people={people} names={names} /> : <p className="text-base text-muted-foreground">Nobody to show yet</p>)}
+      {view === 'shifts' && (people.length > 0 ? <ShiftRoster people={people} names={names} /> : <p className="text-base text-muted-foreground">Nobody to show yet</p>)}
       {view === 'log' && (people.length > 0 ? (
         <AttendanceDay
-          people={people.map((x) => ({ user_id: x.user_id, name: names.get(x.user_id) ?? 'Staff', email: directory.data?.get(x.user_id)?.email ?? null, phone: phones.get(x.user_id) ?? null, roles: x.roles.map(roleName).join(', ') }))}
-          onAdd={role ? undefined : () => void navigate('/owner/invitations?type=trainer&add=1')}
+          people={people.map((x) => ({ user_id: x.user_id, name: names.get(x.user_id) ?? 'Staff', email: directory.data?.get(x.user_id)?.email ?? null, phone: directory.data?.get(x.user_id)?.phone ?? null, roles: x.roles.map(roleName).join(', ') }))}
+          onAdd={role ? undefined : addTrainer}
           onCorrect={(userId, day) => setCorrecting({ userId, day })}
         />
-      ) : <p className="text-sm text-muted-foreground">Nobody to show yet</p>)}
+      ) : <p className="text-base text-muted-foreground">Nobody to show yet</p>)}
       {correcting && <DaySheet userId={correcting.userId} day={correcting.day} onClose={() => setCorrecting(null)} />}
       {view === 'staff' && (
         <>
-          <SearchBar filters={<div className="max-w-full overflow-x-auto"><FilterTabs label="Team views" value={view} onChange={setView} tabs={[
-            { id: 'staff', label: 'Staff', count: people.length },
-            { id: 'today', label: 'Today' },
-            { id: 'shifts', label: 'Shifts' },
-            { id: 'log', label: 'Attendance' },
-          ]} /></div>} count={found.length} noun={role ? ['receptionist', 'receptionists'] : ['person', 'people']}>
-            <SearchField value={q} onChange={setQ} label={role ? 'Search receptionists' : 'Search the team'} className="w-full" />
-          </SearchBar>
+          <div className="mb-4 flex items-center gap-2">
+            <h2 className="mr-auto text-lg font-extrabold max-lg:hidden">{role ? 'Receptionists' : 'Staff and pay'} <span className="ml-2 tabular-nums text-muted-foreground">{staff.data ? found.length : ''}</span></h2>
+            <SearchField value={q} onChange={setQ} label={role ? 'Search receptionists' : 'Search the team'} className="min-w-0 max-lg:flex-1 lg:w-80" />
+            {wide && !role && <button type="button" onClick={addTrainer} className={btn('primary', 'lg')}><Plus weight="bold" aria-hidden="true" />Add trainer</button>}
+          </div>
           <QueryList query={staff} emptyTitle={role ? 'No receptionists' : 'No staff accounts'}>
-            {() => (
-              <ListCard empty={found.length ? undefined : 'Nobody matches'}>
-                {found.map((s) => {
-                  const p = directory.data?.get(s.user_id)
-                  const row = pay.get(s.user_id)
-                  const t = stats.get(s.user_id)
-                  const name = p?.full_name ?? p?.email ?? 'Staff'
-                  return (
-                    <CompactRow
-                      key={s.user_id}
-                      to={`/owner/team/${s.user_id}?month=${month}`}
-                      avatar={<Avatar name={name} />}
-                      title={name}
-                      phone={p?.phone ?? null}
-                      tag={<RowTag tone={s.suspended ? 'warn' : 'info'}>{s.roles.map(roleName).join(', ')}{s.suspended ? ' · suspended' : ''}</RowTag>}
-                      meta={
-                        !row ? 'Set their shift and pay' :
-                        [issues(row) ?? 'No late days', Number(row.total_cut) > 0 && `${formatINR(Number(row.total_cut))} cut`,
-                         t && `brought in ${formatINR(Number(t.membership_revenue) + Number(t.pt_fee_monthly))}`].filter(Boolean).join(' · ')
-                      }
-                      value={row ? <Amount value={formatINR(Number(row.net_pay))} /> : undefined}
-                    />
-                  )
-                })}
-              </ListCard>
-            )}
+            {() => <TeamList title={role ? 'Receptionists' : 'Staff'} rows={team} wide={wide} month={month} />}
           </QueryList>
         </>
       )}
@@ -378,38 +359,47 @@ const minutesIn = (scans: StaffScan[]) =>
 export function ScansList({ userIds, month, names }: { userIds: string[]; month: string; names?: Map<string, string> }) {
   const scans = useStaffScans(userIds, month)
   return (
-    <QueryList query={scans} emptyTitle="No scans this month" emptyHint="Ins and outs appear here once staff use the fingerprint reader.">
+    <QueryList query={scans} emptyTitle="No scans this month" >
       {(rows) => (
-        <ListCard title={names ? 'Ins and outs' : undefined}>
+        <RowGroup title="Ins and outs">
           {scansByDay(rows).map((g) => {
             const label = new Date(`${g.date}T00:00:00+05:30`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
             const mins = minutesIn(g.scans)
+            const who = names ? names.get(g.user_id) ?? 'Staff' : label
             return (
-              <CompactRow
-                key={`${g.date}-${g.user_id}`}
-                title={names ? `${names.get(g.user_id) ?? 'Staff'}` : label}
-                meta={names ? label : undefined}
-                value={mins ? <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{hm(mins)}</span> : undefined}
-                below={<ScanPairs scans={g.scans} />}
-              />
+              <li key={`${g.date}-${g.user_id}`} className="flex flex-col gap-2 py-2">
+                <p className="flex items-center justify-between gap-3 text-base font-bold">
+                  <span className="min-w-0 break-words">{who}{names && <span className="kit-note ml-2 font-medium">{label}</span>}</span>
+                  {!!mins && <span className="shrink-0 tabular-nums">{hm(mins)}</span>}
+                </p>
+                <ScanPairs scans={g.scans} />
+              </li>
             )
           })}
-        </ListCard>
+        </RowGroup>
       )}
     </QueryList>
   )
 }
 
-// How a day reads on the month calendar. Colour is never alone: every cell's name says its state, and the legend counts them.
+// How a day reads on the month calendar. The day number stands on its own; the circle under it says how the day went
+// by shape as well as colour, and every cell's name says it in words.
 type Kind = 'ok' | 'issue' | 'absent' | 'leave' | 'off' | 'later'
-const KIND: Record<Kind, { label: string; cell: string; dot: string }> = {
-  ok: { label: 'On time', cell: 'bg-accent text-accent-foreground', dot: 'bg-accent' },
-  // Late or short: a plain cell with a red warning mark, so it reads apart from the orange on-time days.
-  issue: { label: 'Late or short', cell: 'bg-secondary ring-1 ring-inset ring-[var(--danger)]', dot: 'bg-secondary ring-1 ring-[var(--danger)]' },
-  absent: { label: 'Absent', cell: 'bg-[color-mix(in_oklab,var(--danger)_30%,transparent)]', dot: 'bg-[var(--danger)]' },
-  leave: { label: 'Paid leave', cell: 'bg-[color-mix(in_oklab,var(--info)_24%,transparent)]', dot: 'bg-[var(--info)]' },
-  off: { label: 'Day off', cell: 'text-[var(--text-faint)]', dot: 'bg-[var(--surface-2)] ring-1 ring-[var(--border)]' },
-  later: { label: 'Still to come', cell: 'text-[var(--text-faint)] border border-dashed border-[var(--border)]', dot: 'border border-dashed border-[var(--border-strong)]' },
+const KIND: Record<Kind, { label: string; mark: string }> = {
+  ok: { label: 'On time', mark: 'bg-accent' },
+  issue: { label: 'Late or short', mark: 'border-[3px] border-[var(--warning)]' },
+  absent: { label: 'Absent', mark: 'bg-[var(--status-bad)] text-[var(--status-fg)]' },
+  leave: { label: 'Paid leave', mark: 'bg-[var(--status-info)]' },
+  off: { label: 'Day off', mark: 'text-muted-foreground' },
+  later: { label: 'Still to come', mark: 'border-2 border-dashed border-[var(--border-strong)]' },
+}
+function Mark({ kind }: { kind: Kind }) {
+  return (
+    <span aria-hidden="true" className={`grid size-6 shrink-0 place-items-center rounded-full ${KIND[kind].mark}`}>
+      {kind === 'absent' && <X size={16} weight="bold" />}
+      {kind === 'off' && <Minus size={16} weight="bold" />}
+    </span>
+  )
 }
 const kindOf = (d: StaffDay): Kind =>
   d.state === 'ABSENT' ? 'absent' : d.state === 'EXCUSED' ? 'leave' : d.state === 'OFF' ? 'off' : d.state === 'UPCOMING' ? 'later'
@@ -436,7 +426,7 @@ function DaysTab({ userId, month }: { userId: string; month: string }) {
 
   return (
     <>
-      <QueryList query={days} emptyTitle="No days counted yet" emptyHint="Days are counted once their pay rules are saved, from the “Count from” date.">
+      <QueryList query={days} emptyTitle="No days counted yet" emptyHint="Save their pay rules to start counting.">
         {(rows) => {
           const byDay = new Map(rows.map((d) => [d.work_date, d]))
           const first = new Date(`${month.slice(0, 7)}-01T00:00:00Z`)
@@ -453,18 +443,18 @@ function DaysTab({ userId, month }: { userId: string; month: string }) {
             <button type="button" onClick={() => setOpen(d)} aria-label={`Correct ${dayLabel(d.work_date)}`} className="-my-2 min-h-11 rounded-full px-3 text-sm font-semibold underline underline-offset-4 hover:bg-foreground/10">Correct</button>
           )
           return (
-            <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_23rem]">
-              <section aria-label="Month calendar" className="flex flex-col rounded-[var(--radius-lg)] border bg-card p-3">
-                <div className="grid grid-cols-7 gap-1 text-center text-xs font-semibold text-muted-foreground" aria-hidden="true">
-                  {WEEKDAYS.map((w) => <span key={w} className="pb-1"><span className="sm:hidden">{w.slice(0, 1)}</span><span className="hidden sm:inline">{w.slice(0, 3)}</span></span>)}
+            <div className="grid gap-4">
+              <section aria-label="Month calendar" className="kit-tone-ink kit-card rounded-[var(--radius-lg)] px-1 py-3">
+                <div className="grid grid-cols-7 text-center text-sm font-bold text-muted-foreground" aria-hidden="true">
+                  {WEEKDAYS.map((w) => <span key={w} className="pb-2"><span className="sm:hidden">{w.slice(0, 1)}</span><span className="max-sm:hidden">{w.slice(0, 3)}</span></span>)}
                 </div>
-                <div className="grid flex-1 auto-rows-auto grid-cols-7 gap-1">
+                <div className="grid grid-cols-7">
                   {Array.from({ length: lead }, (_, k) => <span key={`b${k}`} />)}
                   {Array.from({ length: total }, (_, k) => {
                     const date = iso(k + 1)
                     const d = byDay.get(date)
-                    if (!d) return <span key={date} className="grid aspect-square min-h-11 w-full min-w-0 place-items-center rounded-full text-sm tabular-nums text-[var(--text-faint)] opacity-50">{k + 1}</span>
-                    const kind = KIND[kindOf(d)]
+                    const cell = 'flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-[var(--radius-md)] text-base tabular-nums'
+                    if (!d) return <span key={date} className={`${cell} text-[var(--text-faint)]`}>{k + 1}<span className="size-6" /></span>
                     const on = sel?.work_date === date
                     return (
                       <button
@@ -472,53 +462,51 @@ function DaysTab({ userId, month }: { userId: string; month: string }) {
                         type="button"
                         onClick={() => setPicked(date)}
                         aria-pressed={on}
-                        aria-label={`${dayLabel(date)}: ${kind.label}${d.state === 'INSIDE' ? ', at work now' : ''}`}
-                        className={`relative grid aspect-square min-h-11 w-full min-w-0 place-items-center rounded-full text-sm font-bold tabular-nums transition-colors hover:brightness-110 ${kind.cell} ${on ? 'outline outline-2 outline-offset-2 outline-foreground' : ''}`}
+                        aria-label={`${dayLabel(date)}: ${KIND[kindOf(d)].label}${d.state === 'INSIDE' ? ', at work now' : ''}${d.override_kind ? ', corrected' : ''}`}
+                        className={`${cell} font-bold hover:bg-foreground/10 ${on ? 'bg-foreground/15' : ''}`}
                       >
-                        <span className="inline-flex items-center gap-1 sm:gap-1">
-                          {k + 1}
-                          {kindOf(d) === 'issue' && <Warning size={20} weight="bold" aria-hidden="true" className="size-3.5 shrink-0 text-[var(--danger)] sm:size-5" />}
-                        </span>
-                        {d.override_kind && <span aria-hidden="true" className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-foreground" />}
+                        {k + 1}
+                        <Mark kind={kindOf(d)} />
                       </button>
                     )
                   })}
                 </div>
-                <ul aria-label="Days by kind" className="mt-auto flex pt-3 flex-wrap gap-x-3 gap-y-1 text-xs">
+                <ul aria-label="Days by kind" className="flex flex-wrap gap-x-4 gap-y-2 px-3 pt-3 text-sm">
                   {(Object.keys(KIND) as Kind[]).filter((k) => counts.get(k)).map((k) => (
-                    <li key={k} className="inline-flex items-center gap-2">
-                      {k === 'issue' ? <Warning size={16} weight="bold" aria-hidden="true" className="text-[var(--danger)]" /> : <span aria-hidden="true" className={`size-3 rounded-full ${KIND[k].dot}`} />}
-                      {KIND[k].label}<span className="font-semibold tabular-nums">{counts.get(k)}</span>
-                    </li>
+                    <li key={k} className="inline-flex items-center gap-2"><Mark kind={k} />{KIND[k].label}<span className="font-bold tabular-nums">{counts.get(k)}</span></li>
                   ))}
                 </ul>
               </section>
 
-              <div className="grid min-w-0 gap-3 md:grid-cols-2 lg:flex lg:flex-col">
               {sel && (
-                <ListCard title={dayLabel(sel.work_date)}>
-                  <CompactRow
-                    title={KIND[kindOf(sel)].label}
-                    tag={(STATE[sel.state] ?? STATE.OFF).label(sel) === KIND[kindOf(sel)].label ? undefined : <RowTag tone={(STATE[sel.state] ?? STATE.OFF).tone}>{(STATE[sel.state] ?? STATE.OFF).label(sel)}</RowTag>}
-                    meta={dayMeta(sel)}
-                    value={editable(sel) ? correct(sel) : undefined}
-                    below={(byDate.get(sel.work_date)?.length ?? 0) > 1 ? <ScanPairs scans={byDate.get(sel.work_date)!} /> : undefined}
-                  />
-                </ListCard>
+                <RowGroup title={dayLabel(sel.work_date)}>
+                  <li className="flex flex-col gap-2 py-2">
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="flex min-w-0 flex-wrap items-center gap-2 text-base font-bold">
+                        {KIND[kindOf(sel)].label}
+                        {(STATE[sel.state] ?? STATE.OFF).label(sel) !== KIND[kindOf(sel)].label && <RowTag tone={(STATE[sel.state] ?? STATE.OFF).tone}>{(STATE[sel.state] ?? STATE.OFF).label(sel)}</RowTag>}
+                      </p>
+                      {editable(sel) && correct(sel)}
+                    </div>
+                    {dayMeta(sel) && <p className="kit-note text-base">{dayMeta(sel)}</p>}
+                    {(byDate.get(sel.work_date)?.length ?? 0) > 1 && <ScanPairs scans={byDate.get(sel.work_date)!} />}
+                  </li>
+                </RowGroup>
               )}
 
-              <ListCard className="flex-1" title="Days with a problem" empty={problems.length === 0 ? 'No late, short or absent days this month' : undefined}>
+              <RowGroup title="Days with a problem" count={problems.length} empty="No late, short or absent days this month">
                 {problems.map((d) => (
-                  <CompactRow
+                  <Row
                     key={d.work_date}
                     title={dayLabel(d.work_date)}
-                    // What went wrong first, then the times: on a phone the line is cut at the end, never the cause.
-                    meta={[dayProblems(d) || (STATE[d.state] ?? STATE.OFF).label(d), d.first_in && `${clock(d.first_in)} to ${d.last_out ? clock(d.last_out) : '…'}`].filter(Boolean).join(' · ')}
-                    value={correct(d)}
+                    line={<span className="flex min-w-0 items-center gap-2">
+                      <span className={tagCls(d.state === 'ABSENT' ? 'bad' : 'warn')}>{d.is_late ? `${hm(d.late_minutes)} late` : d.is_early ? `${hm(d.early_minutes)} early` : d.is_short ? `${hm(d.short_minutes)} short` : (STATE[d.state] ?? STATE.OFF).label(d)}</span>
+                      {d.first_in && <span className="truncate max-sm:hidden">{clock(d.first_in)} to {d.last_out ? clock(d.last_out) : '\u2026'}</span>}
+                    </span>}
+                    menu={correct(d)}
                   />
                 ))}
-              </ListCard>
-              </div>
+              </RowGroup>
             </div>
           )
         }}
@@ -594,7 +582,7 @@ function ShiftTab({ userId }: { userId: string }) {
   return (
     // Bento: the week tile on the left, the times and Save beside it on PC (under it on phones), so nothing sits empty.
     <div className="grid gap-3">
-    <section className="odl-habit-tracker" aria-labelledby="shift-title">
+    <section className="odl-habit-tracker max-sm:-mx-2 max-sm:[&_.odl-habit]:!px-1" aria-labelledby="shift-title">
       <div className="odl-card h-full">
         <div className="odl-head">
           <div>
@@ -615,7 +603,7 @@ function ShiftTab({ userId }: { userId: string }) {
           <ul className="odl-list">
             <li className={`odl-habit ${working.length ? '' : 'is-cold'}`}>
               <div className="odl-name">
-                <span className="odl-icon" aria-hidden="true"><Clock size={20} /></span>
+                <Clock size={28} weight="fill" className="shrink-0" aria-hidden="true" />
                 <div>
                   <p className="odl-title">On shift</p>
                   <p className="odl-streak"><span>{working.length ? WEEKDAYS.filter((_, i) => week[i].on && !isClosed(i)).map((w) => w.slice(0, 3)).join(', ') : 'Tap the days'}</span></p>
@@ -635,7 +623,7 @@ function ShiftTab({ userId }: { userId: string }) {
 
       </div>
     </section>
-    <section aria-label="Times" className="flex flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-4">
+    <section aria-label="Times" className="kit-tone-ink kit-card flex flex-col gap-3 rounded-[var(--radius-lg)] p-4">
         {working.length === 0 && <p className="text-sm text-muted-foreground">Tap the days they work to set their times.</p>}
         {working.length > 0 && (
           <div className="flex flex-col gap-3">
@@ -667,7 +655,7 @@ function ShiftTab({ userId }: { userId: string }) {
 /** Save row shared by Shift and Pay: says whether there is anything to save, and confirms when it is saved. */
 function SaveBar({ dirty, pending, ok, failed, disabled, onSave, label }: { dirty: boolean; pending: boolean; ok: boolean; failed: boolean; disabled?: boolean; onSave: () => void; label: string }) {
   return (
-    <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] -mx-4 mt-3 flex items-center justify-end gap-3 border-t bg-card px-4 py-3 lg:static lg:mx-0 lg:border-0 lg:px-0 lg:pb-0">
+    <div className="sticky bottom-[calc(max(env(safe-area-inset-bottom),1rem)+4.5rem)] z-10 -mx-4 mt-3 flex items-center justify-end gap-3 border-t bg-[var(--tile-ink)] px-4 py-3 lg:static lg:mx-0 lg:border-0 lg:px-0 lg:pb-0">
       <span aria-live="polite" className="mr-auto text-sm">
         {failed ? <span className="text-[var(--danger)]">Couldn’t save. Try again.</span>
           : pending ? null
@@ -748,12 +736,12 @@ function PayTab({ userId }: { userId: string }) {
         f.absent && f.absentMode === 'FULL_DAY' ? `An absent day cuts ${formatINR(Math.round(dayPay))}.` : '',
       ].filter(Boolean).join(' ')
   return (
-    <section className="rounded-[var(--radius-lg)] border bg-card p-4">
+    <section className="kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4">
       <h2 className="mb-4 text-lg font-extrabold">Pay and cuts</h2>
       <div className="grid gap-6 lg:grid-cols-2">
         <Field label="Monthly salary (₹)" inputMode="decimal" value={String(f.salary)} onChange={(e) => set('salary', e.target.value)} error={err.salary || undefined} />
         <Field label="Count from" type="date" value={String(f.from)} onChange={(e) => set('from', e.target.value)} error={err.from || undefined} />
-        <Field label="Grace minutes before it counts" inputMode="numeric" value={String(f.grace)} onChange={(e) => set('grace', e.target.value)} error={err.grace || undefined} />
+        <Field label="Minutes allowed late or short" inputMode="numeric" value={String(f.grace)} onChange={(e) => set('grace', e.target.value)} error={err.grace || undefined} />
       </div>
 
       <fieldset className="mt-6">
@@ -806,7 +794,7 @@ const slipDay = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateStrin
 /** The month's pay as a short subtraction anyone can check: monthly salary, each cut with its cause (days × day
  *  pay), and the amount to pay. Day counts sit under it, and the PDF carries the same lines plus every day.
  *  Used on the owner's staff page and on the trainer's or receptionist's own pay slip. */
-export function PaySlipCard({ slip, days, month, name }: { slip: Slip; days: StaffDay[]; month: string; name: string }) {
+export function PaySlipCard({ slip, days, month, name, merged = false }: { slip: Slip; days: StaffDay[]; month: string; name: string; merged?: boolean }) {
   const [pdf, setPdf] = useState<'idle' | 'busy' | 'error'>('idle')
   const money = (n: number) => formatINR(Number(n))
   const lines: { label: string; note?: string; value: string; cut?: boolean }[] = [
@@ -851,12 +839,13 @@ export function PaySlipCard({ slip, days, month, name }: { slip: Slip; days: Sta
   // An invoice: head (who, which month, PDF), a ruled table of salary and cuts, the total row, then attendance.
   const cuts = Number(slip.total_cut)
   return (
-    <section aria-labelledby="slip-title" className="mb-4 overflow-hidden rounded-[var(--radius-lg)] border bg-card">
-      <header className="flex items-start justify-between gap-3 border-b p-4 lg:px-6">
-        <div className="min-w-0">
+    <section aria-labelledby="slip-title" className={merged ? 'kit-tone-ink bg-[var(--tile-ink)]' : 'kit-tone-ink kit-card mb-4 overflow-hidden rounded-[var(--radius-lg)]'}>
+      <header className="flex items-center justify-between gap-3 border-b p-4 lg:px-6">
+        <div className={merged ? 'sr-only' : 'min-w-0'}>
           <h2 id="slip-title" className="text-lg font-extrabold">Pay slip · {monthLabel(month)}</h2>
           <p className="truncate text-sm text-muted-foreground">{name}</p>
         </div>
+        {merged && <p aria-hidden="true" className="text-lg font-extrabold">Pay slip</p>}
         <button type="button" onClick={() => void download()} disabled={pdf === 'busy'} className={rowActionBtn}>
           <FilePdf size={18} aria-hidden="true" />
           {pdf === 'busy' ? <><Spinner />Preparing…</> : 'PDF'}
@@ -888,24 +877,24 @@ export function PaySlipCard({ slip, days, month, name }: { slip: Slip; days: Sta
             </tr>
           )}
         </tbody>
-        <tfoot>
+        {!merged && <tfoot>
           <tr className="border-t-2 border-[var(--border-strong)] bg-secondary/60">
             <th scope="row" className="px-4 py-4 text-left text-base font-extrabold lg:px-6">To pay</th>
             <td className="whitespace-nowrap px-4 py-4 text-right text-2xl font-extrabold tabular-nums lg:px-6">{money(slip.net_pay)}</td>
           </tr>
-        </tfoot>
+        </tfoot>}
       </table>
 
       <div className="border-t p-4 lg:px-6">
-        <h3 className="mb-2 text-xs font-semibold text-muted-foreground">Attendance</h3>
+        <h3 className={merged ? 'sr-only' : 'mb-2 text-xs font-semibold text-muted-foreground'}>Attendance</h3>
         {slip.working_days === 0 ? (
-          <p className="text-sm text-muted-foreground">No shift days this month, so attendance isn’t counted.</p>
+          <p className="text-sm text-muted-foreground">No shift days this month.</p>
         ) : (
-          <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-xl border bg-[var(--border)] sm:grid-cols-6">
-            {counts.map((c) => (
-              <div key={c.label} className={`bg-card px-3 py-2 ${c.value === 0 ? 'text-muted-foreground' : ''}`}>
-                <dt className="text-xs">{c.label}</dt>
-                <dd className="text-base font-bold tabular-nums">{c.value}</dd>
+          <dl className="flex flex-col gap-2">
+            {counts.filter((c) => !merged || !('Present Late Absent'.split(' ').includes(c.label))).map((c) => (
+              <div key={c.label} className={`flex items-center justify-between gap-3 text-base ${c.value === 0 ? 'text-muted-foreground' : ''}`}>
+                <dt>{c.label}</dt>
+                <dd className="font-bold tabular-nums">{c.value}</dd>
               </div>
             ))}
           </dl>
@@ -929,9 +918,12 @@ export function StaffDetailPage() {
   const fp = useHasFingerprint(id)
   const days = useStaffDays(id, month)
   const enqueue = useEnqueueMember()
+  const [password, setPassword] = useState(false)
   const person = directory.data?.get(id)
+  const name = person?.full_name ?? person?.email ?? 'Staff'
   const roles = (staff.data ?? []).filter((r) => r.user_id === id).map((r) => r.role)
   const row = payroll.data?.find((p) => p.user_id === id)
+  const slip = row?.has_settings ? row : null
   const t = trainerStats.data?.find((x) => x.trainer_user_id === id)
   // Trainers get a Clients tab (their figures, cut and clients); everyone has days, shift and pay settings.
   const tabs: { id: Tab; label: string }[] = [
@@ -939,70 +931,102 @@ export function StaffDetailPage() {
     { id: 'shift', label: 'Weekly shift' }, { id: 'pay', label: 'Pay settings' },
   ]
   const tab: Tab = tabs.some((x) => x.id === params.get('tab')) ? (params.get('tab') as Tab) : 'days'
+  const months = Array.from({ length: 24 }, (_, i) => shiftMonth(monthOf(), -i))
+  const monthOptions = (months.includes(month) ? months : [month, ...months]).map((m) => ({ value: m, label: new Date(`${m}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' }) }))
+  const tel = telHref(person?.phone)
+  const wa = tel ? waHref(person?.phone) : null
+  const round = 'grid size-12 shrink-0 place-items-center rounded-full bg-foreground/10'
 
   return (
     <>
-      {/* The shape every profile shares: ringed photo, name, role chips, Call and WhatsApp, then the month. */}
-      <header className="mb-4 flex flex-col items-center gap-4 text-center lg:flex-row lg:text-left">
-        <span className="shrink-0 rounded-full p-1 ring-2 ring-[var(--success)]">
-          <Avatar big name={person?.full_name ?? person?.email ?? 'Staff'} />
-        </span>
-        <div className="min-w-0 lg:flex-1">
-          <h1 className="max-w-full break-words text-2xl font-black leading-tight lg:text-4xl">{person?.full_name ?? person?.email ?? 'Staff'}</h1>
-          {person?.full_name && person.email && <p className="mt-1 max-w-full text-sm font-medium text-[var(--text-muted)] [overflow-wrap:anywhere]">{person.email}</p>}
-          <p className="mt-2 flex flex-wrap items-center justify-center gap-2 lg:justify-start">
-            {roles.map((r) => <RowTag key={r} tone="info">{roleName(r)}</RowTag>)}
-            {fp.data && <RowTag tone={fp.data.linked ? 'good' : 'warn'}>{fp.data.linked ? 'Fingerprint set' : 'No fingerprint'}</RowTag>}
-          </p>
-        </div>
-        <div className="flex w-full flex-col items-center gap-3 lg:w-auto lg:items-end">
-          {person?.phone && <ContactButtons phone={person.phone} sms={false} />}
-          {!roles.includes('OWNER') && <TempPassword userId={id} name={person?.full_name} />}
-          <MonthSwitch month={month} onChange={setMonth} className="justify-center lg:ml-0" />
-        </div>
-      </header>
-
-      {/* Bento: the working area (tabs and their content) on the left, the pay slip beside it on PC so nothing hides below the fold. */}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start [&>*]:min-w-0">
-        <div>
-      {fp.data && !fp.data.linked && (
-        <section className="mb-4 flex flex-wrap items-center gap-3 rounded-[var(--radius-lg)] bg-tile-sand p-4 text-tile-sand-fg">
-          <Fingerprint size={24} aria-hidden="true" />
-          <p className="min-w-48 flex-1 text-sm font-semibold">
-            {fp.data.queued ? 'Waiting at the reader: they put their finger on it to finish.' : 'No fingerprint yet, so their in and out times can’t be recorded.'}
-          </p>
-          {!fp.data.queued && (
-            <button type="button" disabled={enqueue.isPending} onClick={() => enqueue.mutate(id)} className={btn('primary', 'sm')}>
-              {enqueue.isPending ? <><Spinner />Adding…</> : 'Add fingerprint'}
-            </button>
-          )}
-          {enqueue.isError && <p role="alert" className="w-full text-sm">Couldn’t add: {enqueue.error.message}</p>}
-        </section>
-      )}
-
-      <div className="sticky top-0 z-10 -mx-4 mb-4 bg-background px-4 py-2 lg:static lg:mx-0 lg:px-0">
-        <FilterTabs label="Staff sections" tabs={tabs} value={tab} onChange={setTab} />
-      </div>
-      {tab === 'days' && <DaysTab userId={id} month={month} />}
-      {tab === 'clients' && t && <div className="flex flex-col gap-4"><TrainerClientsPanel t={t} part="main" /></div>}
-      {tab === 'shift' && <ShiftTab userId={id} />}
-      {tab === 'pay' && <PayTab userId={id} />}
-        </div>
-        <aside aria-label="Pay slip" className="flex flex-col gap-4 lg:sticky lg:top-4 lg:order-last max-lg:-order-1">
-      {payroll.isPending ? <SkeletonCard className="mb-0 h-64 rounded-[var(--radius-lg)]" />
-        : row?.has_settings ? <PaySlipCard slip={row} days={days.data ?? []} month={month} name={person?.full_name ?? person?.email ?? ''} />
-        : (
-          <section className="mb-0 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-dashed p-4">
-            <div>
-              <p className="font-semibold">Pay isn’t set up</p>
-              <p className="mt-1 text-sm text-muted-foreground">Add their salary and cut rules to see what to pay each month.</p>
+      {/* PC: the person and their pay on the right, the month on the left. Phones: person and pay first. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start">
+        <div className="flex min-w-0 flex-col gap-2 lg:col-start-2 lg:row-start-1">
+          <section aria-label="Profile" className="kit-tone-ink kit-card flex flex-col gap-4 rounded-[var(--radius-lg)] p-4">
+            <div className="flex items-center gap-3">
+              <Avatar big name={name} />
+              <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
+                <h1 className="max-w-full break-words text-xl font-black leading-7 lg:text-2xl lg:leading-8">{name}</h1>
+                <p className="flex flex-wrap items-center gap-2">
+                  {roles.map((r) => <RowTag key={r} tone="info">{roleName(r)}</RowTag>)}
+                </p>
+              </div>
             </div>
-            <button type="button" onClick={() => setTab('pay')} className={rowActionBtn}>Set up pay</button>
+            <div className="flex flex-wrap items-center gap-2">
+              {tel && <a href={tel} aria-label={`Call ${name}`} title="Call" className={round}><Phone size={24} weight="fill" aria-hidden="true" /></a>}
+              {wa && <a href={wa} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${name}`} title="WhatsApp" className={round}><WhatsappLogo size={24} weight="fill" aria-hidden="true" /></a>}
+              {!roles.includes('OWNER') && (
+                <RowMenu label="Staff actions">
+                  {(close) => <MenuItem onClick={() => { close(); setPassword(true) }}>Set a temporary password</MenuItem>}
+                </RowMenu>
+              )}
+              <div className="ml-auto"><Dropdown label="Month" align="right" value={month} options={monthOptions} onChange={setMonth} /></div>
+            </div>
+            {person?.full_name && person.email && <p className="kit-note text-base [overflow-wrap:anywhere]">{person.email}</p>}
           </section>
-        )}
+          <Sheet open={password} onClose={() => setPassword(false)} title="Temporary password">
+            <div className="flex flex-col gap-4">
+              <p className="text-base">{name}’s old password will stop working.</p>
+              <TempPassword userId={id} name={person?.full_name} />
+            </div>
+          </Sheet>
 
-          {tab === 'clients' && t && <TrainerClientsPanel t={t} part="side" />}
-        </aside>
+          {/* One block: what to pay on top, the slip that makes it up underneath. */}
+          <div className="overflow-hidden rounded-[var(--radius-lg)]">
+          <Block
+            tone="orange"
+            className="!rounded-none"
+            size="hero"
+            label="To pay"
+            loading={payroll.isPending}
+            figure={slip ? formatINR(Number(slip.net_pay)) : '\u2013'}
+            note={slip ? undefined : 'Pay not set up'}
+            visual={slip && Number(slip.monthly_salary) > 0 ? (
+              <SplitBar label="Salary kept and cut" total={Number(slip.monthly_salary)} segments={[
+                { label: 'Kept', value: Number(slip.net_pay), text: formatINR(Number(slip.net_pay)) },
+                { label: 'Cut', value: Number(slip.total_cut), text: formatINR(Number(slip.total_cut)), tone: 'paper' },
+              ]} />
+            ) : undefined}
+          />
+          {payroll.isPending ? <SkeletonCard className="h-64 rounded-[var(--radius-lg)]" />
+            : slip ? <PaySlipCard merged slip={slip} days={days.data ?? []} month={month} name={name} />
+            : (
+              <section className="kit-tone-ink p-4">
+                <button type="button" onClick={() => setTab('pay')} className={btn('primary', 'lg', 'w-full')}>Set up pay</button>
+              </section>
+            )}
+          </div>
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1">
+          <div className="grid grid-cols-3 gap-2">
+            <Block tone="ink" label="Present" loading={payroll.isPending} fit="000" figure={slip ? String(slip.days_present) : '\u2013'} note={slip ? `of ${slip.working_days}` : undefined} />
+            <Block tone="ink" label="Late" loading={payroll.isPending} fit="000" figure={slip ? String(slip.late_days) : '\u2013'} />
+            <Block tone="ink" label="Absent" loading={payroll.isPending} fit="000" figure={slip ? String(slip.absent_days) : '\u2013'} />
+          </div>
+          {fp.data && !fp.data.linked && (
+            <section aria-label="Fingerprint" className="kit-tone-ink kit-card flex flex-wrap items-center gap-3 rounded-[var(--radius-lg)] p-4">
+              <Fingerprint size={24} weight="fill" aria-hidden="true" />
+              <p className="min-w-48 flex-1 text-base">{fp.data.queued ? 'Waiting at the reader' : 'No fingerprint linked'}</p>
+              {!fp.data.queued && (
+                <button type="button" disabled={enqueue.isPending} onClick={() => enqueue.mutate(id)} className={btn('primary', 'md')}>
+                  {enqueue.isPending ? <><Spinner />Adding…</> : 'Add fingerprint'}
+                </button>
+              )}
+              {enqueue.isError && <p role="alert" className="w-full text-base text-[var(--danger)]">Couldn’t add: {enqueue.error.message}</p>}
+            </section>
+          )}
+          <div className="max-w-full overflow-x-auto">
+            <FilterTabs label="Staff sections" tabs={tabs} value={tab} onChange={setTab} />
+          </div>
+          {/* Held tall, so a new month or tab does not move the page while it loads. */}
+          <div className="flex min-h-[40rem] min-w-0 flex-col gap-4">
+            {tab === 'days' && <DaysTab userId={id} month={month} />}
+            {tab === 'clients' && t && <><TrainerClientsPanel t={t} part="main" /><TrainerClientsPanel t={t} part="side" /></>}
+            {tab === 'shift' && <ShiftTab userId={id} />}
+            {tab === 'pay' && <PayTab userId={id} />}
+          </div>
+        </div>
       </div>
     </>
   )

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { FilterTabs } from '@/components/shared/FilterTabs'
-import { StatStrip } from '@/components/shared/ListCard'
+import { Block, PageHead } from '@/components/kit'
 import { formatDate, formatINR } from '@/lib/format'
 import { KIND_LABEL, useDues, useRenewalsDue, type DueKind } from '@/features/staff/billing-api'
 import { Loading, ReportTable, type Column } from './ReportTable'
@@ -16,7 +16,7 @@ type Renewal = NonNullable<ReturnType<typeof useRenewalsDue>['data']>[number]
 /** Links to the member page of whichever area shows this report (owner or reception). */
 function MemberLink({ id, name }: { id: string; name: string | null }) {
   const area = useLocation().pathname.startsWith('/reception') ? 'reception' : 'owner'
-  return <Link to={`/${area}/members/${id}`} className="font-semibold underline-offset-2 hover:underline">{name || 'Member'}</Link>
+  return <Link to={`/${area}/members/${id}`} className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">{name || 'Member'}</Link>
 }
 const memberLink = (id: string, name: string | null) => <MemberLink id={id} name={name} />
 
@@ -62,11 +62,11 @@ export function DuesReport() {
         <Loading q={renewals}>
           {() => (
             <ReportTable
-              title="Ending in the next 15 days"
+              title="Ending in 15 days"
               columns={renewalColumns}
               rows={renewals.data ?? []}
               filename="renewals-due.csv"
-              empty="No memberships end in the next 15 days without a renewal"
+              empty="No renewals due"
             />
           )}
         </Loading>
@@ -74,13 +74,13 @@ export function DuesReport() {
         <Loading q={dues}>
           {() => (
             <>
-              {owed > 0 && <StatStrip dusk items={[{ label: 'Left to collect', value: formatINR(owed) }]} />}
+              {owed > 0 && <Block tone="orange" size="wide" label="To collect" figure={formatINR(owed)} />}
               <ReportTable
-                title={tab === 'PLAN' ? 'Unpaid membership bills' : 'Unpaid personal training bills'}
+                title={tab === 'PLAN' ? 'Unpaid plan bills' : 'Unpaid PT bills'}
                 columns={dueColumns}
                 rows={dues.data ?? []}
                 filename={tab === 'PLAN' ? 'plan-dues.csv' : 'pt-dues.csv'}
-                empty="Nothing is due"
+                empty="Nothing due"
               />
             </>
           )}
@@ -93,7 +93,7 @@ export function DuesReport() {
 export default function DuesPage() {
   return (
     <>
-      <h1 className="mb-4 text-4xl font-black">Dues</h1>
+      <PageHead title="Dues" />
       <DuesReport />
     </>
   )

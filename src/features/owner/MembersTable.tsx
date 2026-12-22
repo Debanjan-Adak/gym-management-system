@@ -1,14 +1,19 @@
+import { DownloadSimple } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { Avatar } from '@/components/shared/ListCard'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { dialable } from '@/components/shared/ContactIcons'
 import { DataPagination, SortLabel } from '@/components/shared/DataTable'
-import { MemberStatusTag, TABLE_FRAME } from '@/components/shared/StatusTag'
+import { MemberStatusTag } from '@/components/shared/StatusTag'
+import { endsIn } from './ist'
+import { btn, tagCls } from '@/components/shared/styles'
+import { downloadCsv } from '@/lib/csv'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { shortDate } from '@/lib/short'
 import { classLabel, idLabel, type DirectoryRow } from '../staff/members-api'
 import { formatMinutes } from './ist'
+import { CELL, HEAD_ROW, TABLE_CARD, Tick } from './table-parts'
 
 type Key = 'name' | 'plan' | 'ends' | 'seen' | 'visits' | 'time' | 'status'
 type Stat = { visits: number; total_minutes: number; last_visit: string | null }
@@ -49,21 +54,37 @@ export function MembersTable({ onOpen, rows, stats, inside, fingerIds, daysLeft,
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(10)
   const pageRows = sorted.slice(page * pageSize, page * pageSize + pageSize)
+  const [picked, setPicked] = useState<Set<string>>(new Set())
+  // Only rows still listed count as picked: a filter must not leave people ticked out of sight.
+  const chosen = sorted.filter((m) => picked.has(m.user_id))
+  const pick = (ids: string[], on: boolean) => setPicked((s) => { const n = new Set(s); for (const id of ids) if (on) n.add(id); else n.delete(id); return n })
+  const download = () => downloadCsv('members.csv', [
+    ['Name', 'Phone', 'Email', 'Plan', 'Ends', 'Status'],
+    ...chosen.map((m) => [m.full_name, m.phone, m.email, m.sub_plan, m.sub_end?.slice(0, 10), status(m)]),
+  ])
   const flip = (key: Key) => setSort((s) => (s?.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: key === 'name' || key === 'plan' || key === 'status' ? 'asc' : 'desc' }))
   const show = (id: Key | 'phone') => !hidden?.has(id)
   const Th = ({ k, children, right }: { k: Key; children: string; right?: boolean }) =>
     !show(k) ? null : (
       <TableHead aria-sort={sort?.key === k ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'} className={`h-11 ${right ? 'text-right' : ''}`}>
-        <button type="button" onClick={() => flip(k)} className={`inline-flex w-full items-center gap-2 ${right ? 'justify-end' : ''}`}><SortLabel label={children} sorted={sort?.key === k ? sort.dir : false} /></button>
+        <button type="button" onClick={() => flip(k)} className={`inline-flex h-11 w-full min-w-11 items-center gap-2 ${right ? 'justify-end' : ''}`}><SortLabel label={children} sorted={sort?.key === k ? sort.dir : false} /></button>
       </TableHead>
     )
   return (
-    <div className="hidden lg:block">
-      <div className={TABLE_FRAME}>
-        <Table>
+    <div>
+      {chosen.length > 0 && (
+        <div className="mb-4 flex items-center gap-3">
+          <p className="mr-auto text-base font-bold tabular-nums" aria-live="polite">{chosen.length} selected</p>
+          <button type="button" onClick={download} className={btn('secondary', 'md')}><DownloadSimple weight="bold" aria-hidden="true" />Download CSV</button>
+          <button type="button" onClick={() => setPicked(new Set())} className={btn('quiet', 'md')}>Clear</button>
+        </div>
+      )}
+      <div className={TABLE_CARD}>
+        <Table className="border-spacing-y-0">
           <caption className="sr-only">Members</caption>
           <TableHeader>
-            <TableRow className="hover:bg-transparent">
+            <TableRow className={HEAD_ROW}>
+              <TableHead className="h-11 w-11 px-2"><Tick label="Select everyone on this page" checked={pageRows.length > 0 && pageRows.every((m) => picked.has(m.user_id))} onChange={(v) => pick(pageRows.map((m) => m.user_id), v)} /></TableHead>
               <Th k="name">Member</Th>{show('phone') && <TableHead className="h-11">Phone</TableHead>}
               <Th k="plan">Plan</Th><Th k="ends">Ends</Th><Th k="seen">Last visit</Th>
               <Th k="visits" right>Visits</Th><Th k="time" right>Time</Th><Th k="status">Status</Th>
@@ -80,27 +101,30 @@ export function MembersTable({ onOpen, rows, stats, inside, fingerIds, daysLeft,
               const id = idLabel(fingerIds?.get(m.user_id))
               const num = dialable(m.phone)
               return (
-                <TableRow key={m.user_id}>
+                <TableRow key={m.user_id} data-state={picked.has(m.user_id) ? 'selected' : undefined}>
+                  <TableCell className={`${CELL} w-11 px-2`}><Tick label={`Select ${name}`} checked={picked.has(m.user_id)} onChange={(v) => pick([m.user_id], v)} /></TableCell>
                   {show('name') && (
-                    <TableCell>
+                    <TableCell className={CELL}>
                       <Link to={m.user_id} className="flex items-center gap-3">
                         <Avatar name={name} path={m.avatar_path} />
                         <span className="min-w-0"><span className="block truncate font-bold">{name}</span><span className="block truncate text-sm text-muted-foreground">{m.email ?? id}</span></span>
                       </Link>
                     </TableCell>
                   )}
-                  {show('phone') && <TableCell className="tabular-nums">{m.phone ? <a href={`tel:${m.phone}`} className="hover:underline">{m.phone}</a> : <span className="text-muted-foreground">Not saved</span>}</TableCell>}
-                  {show('plan') && <TableCell>{m.sub_plan ?? <span className="text-muted-foreground">No plan</span>}</TableCell>}
-                  {show('ends') && <TableCell className="tabular-nums">{m.sub_end ? shortDate(m.sub_end) : '–'}</TableCell>}
-                  {show('seen') && <TableCell className="text-muted-foreground">{st?.last_visit ? ago(st.last_visit) : 'Not yet'}</TableCell>}
-                  {show('visits') && <TableCell className="text-right font-semibold tabular-nums">{st?.visits ?? 0}</TableCell>}
-                  {show('time') && <TableCell className="text-right tabular-nums">{formatMinutes(st?.total_minutes ?? 0)}</TableCell>}
+                  {show('phone') && <TableCell className={`${CELL} tabular-nums`}>{m.phone ? <a href={`tel:${m.phone}`} className="inline-flex h-11 items-center hover:underline">{m.phone}</a> : <span className="text-muted-foreground">Not saved</span>}</TableCell>}
+                  {show('plan') && <TableCell className={CELL}>{m.sub_plan ?? <span className="text-muted-foreground">No plan</span>}</TableCell>}
+                  {show('ends') && <TableCell className={`${CELL} tabular-nums`}>{m.sub_end ? shortDate(m.sub_end) : '–'}</TableCell>}
+                  {show('seen') && <TableCell className={`${CELL} text-muted-foreground`}>{st?.last_visit ? ago(st.last_visit) : 'Not yet'}</TableCell>}
+                  {show('visits') && <TableCell className={`${CELL} text-right font-semibold tabular-nums`}>{st?.visits ?? 0}</TableCell>}
+                  {show('time') && <TableCell className={`${CELL} text-right tabular-nums`}>{formatMinutes(st?.total_minutes ?? 0)}</TableCell>}
                   {show('status') && (
-                    <TableCell>
-                      <MemberStatusTag label={cls} left={left} inside={inside.has(m.user_id)} />
+                    <TableCell className={CELL}>
+                      {cls === 'Active' && !inside.has(m.user_id) && left != null && left >= 0 && left <= 15
+                        ? <span className={tagCls('warn')}>{endsIn(left)}</span>
+                        : <MemberStatusTag label={cls} left={left} inside={inside.has(m.user_id)} />}
                     </TableCell>
                   )}
-                  <TableCell className="w-16 text-right">
+                  <TableCell className={`${CELL} w-16 text-right`}>
                     <RowMenu label={`Actions for ${name}`}>
                       {(close) => (
                         <>
@@ -115,7 +139,7 @@ export function MembersTable({ onOpen, rows, stats, inside, fingerIds, daysLeft,
                 </TableRow>
               )
             })}
-            {sorted.length === 0 && <TableRow><TableCell colSpan={9} className="h-24 text-center text-muted-foreground">{empty}</TableCell></TableRow>}
+            {sorted.length === 0 && <TableRow><TableCell colSpan={10} className="h-24 bg-transparent text-center text-muted-foreground">{empty}</TableCell></TableRow>}
           </TableBody>
         </Table>
       </div>

@@ -65,7 +65,6 @@ const TABS = tabs.map((t, i) => i < tabs.length - 1 ? { ...t, also: alsoOf(t.to)
   : { ...t, also: railMore.flatMap((i) => [i.to, ...(alsoOf(i.to) ?? [])]) })
 
 export default function OwnerLayout() {
-  // Members has its own two header buttons (+ and ...), so the bell steps aside there and frees the title row.
   const { pathname } = useLocation()
   return (
     <AppShell
@@ -75,7 +74,6 @@ export default function OwnerLayout() {
       rail={RAIL}
       more={MORE}
       sections={OWNER_SECTIONS}
-      bell={pathname !== '/owner/members'}
       pageStyle={pageSummary(pathname)}
       pageClassName="page-summary"
     >

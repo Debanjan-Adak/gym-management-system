@@ -11,6 +11,11 @@ export function istParts(iso: string) {
 
 export const todayIst = () => istParts(new Date().toISOString()).date
 
+/** Days from today to a plan's last day: 0 means it ends today. The one count the owner and front desk screens use. */
+export const planDaysLeft = (end: string) => Math.round((Date.parse(`${end.slice(0, 10)}T00:00:00Z`) - Date.parse(`${todayIst()}T00:00:00Z`)) / 86_400_000)
+
+export const endsIn = (days: number) => (days === 0 ? 'Ends today' : `Ends in ${days} ${days === 1 ? 'day' : 'days'}`)
+
 export function addDays(date: string, n: number) {
   const d = new Date(`${date}T00:00:00Z`)
   d.setUTCDate(d.getUTCDate() + n)
