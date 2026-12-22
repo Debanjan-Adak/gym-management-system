@@ -1,4 +1,4 @@
-import { CalendarCheck, IdentificationCard, Phone, Receipt, UserPlus, WhatsappLogo, type Icon } from '@phosphor-icons/react'
+import { CalendarCheck, IdentificationCard, Phone, Receipt, UserPlus, WhatsappLogo } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
@@ -11,15 +11,13 @@ import { waHref } from '@/lib/contact'
 import { formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
 import { toast } from '@/lib/toast'
+import { QuickAction } from './QuickAction'
 import { actionError } from './staff-api'
 import { PickRow, type useSelection } from './AddToGroup'
 import { useDues } from './billing-api'
 import { useArchiveMember, useSetBlocked, type DirectoryRow } from './members-api'
 import { WelcomeCard } from './WelcomeCard'
 import { openNewBill, openRegister } from './windows'
-
-const action = 'kit-row flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[var(--radius-md)] text-xs font-bold'
-const face = (I: Icon, label: string, colour?: string) => <><I size={24} weight="fill" color={colour} aria-hidden="true" /><span>{label}</span></>
 
 /** The members list on a phone: one card a person with what the desk is asked for, and the five things done with a member
  *  one tap away. `owner` adds block and delete to the "..." menu. */
@@ -94,11 +92,11 @@ export function MemberCards({ rows, ids, state, message, selection, owner = fals
                 </div>
               </div>
               <div role="group" aria-label={`Quick actions for ${name}`} className="-mx-2 mt-2 grid grid-cols-5">
-                <button type="button" onClick={() => setCard(m.user_id)} className={action}>{face(IdentificationCard, 'ID card')}</button>
-                {num ? <a href={`tel:${num}`} className={action}>{face(Phone, 'Call')}</a> : <button type="button" onClick={noPhone} className={action}>{face(Phone, 'Call')}</button>}
-                {wa ? <a href={wa} target="_blank" rel="noopener noreferrer" className={action}>{face(WhatsappLogo, 'WhatsApp', '#25D366')}</a> : <button type="button" onClick={noPhone} className={action}>{face(WhatsappLogo, 'WhatsApp', '#25D366')}</button>}
-                <Link to={`${m.user_id}?tab=visits`} className={action}>{face(CalendarCheck, 'Visits')}</Link>
-                <button type="button" onClick={() => openNewBill(m.user_id)} className={action}>{face(Receipt, 'Renew')}</button>
+                <QuickAction label="ID card" Icon={IdentificationCard} onClick={() => setCard(m.user_id)} />
+                <QuickAction label="Call" Icon={Phone} href={num ? `tel:${num}` : undefined} onClick={noPhone} />
+                <QuickAction label="WhatsApp" Icon={WhatsappLogo} colour="#25D366" href={wa ?? undefined} onClick={noPhone} />
+                <QuickAction label="Visits" Icon={CalendarCheck} to={`${m.user_id}?tab=visits`} />
+                <QuickAction label="Renew" Icon={Receipt} onClick={() => openNewBill(m.user_id)} />
               </div>
             </li>
           )

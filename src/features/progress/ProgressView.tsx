@@ -51,7 +51,7 @@ function Body({ memberId, canAdd, self, rows, goal, head }: { memberId: string; 
                           <span className="block text-base font-bold leading-6">{h.label}</span>
                           {h.points.length > 1 && <span className="kit-note block text-base leading-6">{signed(last - h.points[0].value, h.unit)}</span>}
                         </span>
-                        <span className="dot-num shrink-0 text-3xl">{last}<span className="unit">{h.unit}</span></span>
+                        <span className="dot-num shrink-0 text-[2.25rem]">{last}<span className="unit">{h.unit}</span></span>
                       </button>
                     </li>
                   )
@@ -70,7 +70,7 @@ function Body({ memberId, canAdd, self, rows, goal, head }: { memberId: string; 
             </RowGroup>
           </>
         ) : (
-          <Block tone="orange" size="hero" label="No measurements yet" note={canAdd ? undefined : 'Your trainer adds them.'}
+          <Block tone="orange" size="wide" label="No measurements yet" note={canAdd ? undefined : 'Your trainer adds them.'}
             action={canAdd ? { label: 'Add measurements', Icon: Plus, onClick: open } : undefined} />
         )}
       </div>
@@ -91,7 +91,7 @@ export function ProgressView({ memberId, canAdd, self, head }: { memberId: strin
     return (
       <>
         {head && <PageHead title={head} />}
-        <Block tone="orange" size="hero" label="Body weight" loading />
+        <Block tone="orange" size="wide" label="Body weight" loading />
       </>
     )
   }

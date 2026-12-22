@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { CalendarMonth, calendarKeys } from '@/components/shared/DateInput'
-import { primaryBtn, SelectField } from '@/components/shared/Field'
+import { primaryBtn } from '@/components/shared/Field'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { addDays, todayIst } from '@/features/owner/ist'
+import { ClientPicker } from './ClientPicker'
 import { stillNeeded } from './sessions'
 import { useGymClosures, useMyClients, useScheduleSessions, type ScheduleResult } from './trainer-api'
 import { Spinner } from '@/components/ui/spinner'
@@ -28,12 +29,12 @@ const RESULT: Record<ScheduleResult, string> = {
 const dayFmt = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
 
 /** Schedule a Session: pick a client, a time and a length, then tap the days on the calendar. One button books them all. */
-export function ScheduleSessionForm({ onClose }: { onClose?: () => void }) {
+export function ScheduleSessionForm({ memberId = '', onClose }: { /** Opened from this client. */ memberId?: string; onClose?: () => void }) {
   const clients = useMyClients()
   const schedule = useScheduleSessions()
   const [today] = useState(todayIst)
   const closures = useGymClosures(today, addDays(today, AHEAD))
-  const [linkId, setLinkId] = useState('')
+  const [who, setWho] = useState(memberId)
   const [time, setTime] = useState('')
   const [part, setPart] = useState<Part>(() => partOf(Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Kolkata' }).format(new Date()))))
   const [minutes, setMinutes] = useState(60)
@@ -46,7 +47,8 @@ export function ScheduleSessionForm({ onClose }: { onClose?: () => void }) {
   }, [focus])
 
   const list = clients.data ?? []
-  const chosen = list.length === 1 ? list[0].link_id : linkId
+  const client = list.length === 1 ? list[0] : list.find((c) => c.member_user_id === who)
+  const chosen = client?.link_id ?? ''
   const missing = stillNeeded(!!chosen, !!time, days.size)
   const ready = !missing
   const reset = () => { schedule.reset(); setDays(new Set()) }
@@ -84,17 +86,18 @@ export function ScheduleSessionForm({ onClose }: { onClose?: () => void }) {
   }
 
   return (
+    // No field is focused on opening: the first ones are a search over faces and the calendar, and a keyboard would cover both.
     <form
+      data-no-autofocus
       className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault()
         if (ready) schedule.mutate({ linkId: chosen, days: [...days].sort(), start: time, minutes })
       }}
     >
-      <SelectField label="Client" value={chosen} onChange={(e) => setLinkId(e.target.value)}>
-        <option value="">Choose a client</option>
-        {list.map((c) => <option key={c.link_id} value={c.link_id}>{c.full_name ?? c.email ?? 'Client'}</option>)}
-      </SelectField>
+      {clients.isPending ? <p role="status" className="flex items-center gap-2 text-base"><Spinner />Loading clients…</p>
+        : clients.isError ? <p role="alert" className="text-base">Couldn’t load your clients. <button type="button" onClick={() => void clients.refetch()} className="min-h-11 underline">Try again</button></p>
+        : <ClientPicker clients={list} value={client?.member_user_id ?? ''} onPick={setWho} />}
       <div className="flex flex-col gap-2">
         <span id="len-l" className="text-base text-muted-foreground">Length</span>
         <div role="radiogroup" aria-labelledby="len-l" className="grid grid-cols-4 gap-2">

@@ -1,8 +1,9 @@
 import { DotText } from '@/components/shared/Figure'
-import { Plus, SlidersHorizontal, Clock } from '@phosphor-icons/react'
+import { ArrowUpRight, Barbell, CalendarCheck, ChatCircle, Clock, NotePencil, Plus, Users, UsersThree, WarningCircle } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
-import { PageHead, Row, RowGroup } from '@/components/kit'
+import { Link } from 'react-router'
+import { Block, PageHead, Row, RowGroup } from '@/components/kit'
+import { OpensHere } from '@/components/shared/OpensHere'
 import { Avatar } from '@/components/shared/ListCard'
 import { tagCls } from '@/components/shared/styles'
 import { useMyChats } from '@/features/chat/chat-api'
@@ -13,6 +14,8 @@ import { useNow } from '@/lib/useNow'
 import { countdown, dayHeading, istDay, splitSessions } from './sessions'
 import { useAppointments, useClientsInside, useMyClients, useTrainerWorkouts } from './trainer-api'
 import { useNames } from './trainer-names'
+import { ScheduleSessionForm } from './ScheduleSessionForm'
+import { WorkoutForm } from './WorkoutForm'
 
 type Appointment = NonNullable<ReturnType<typeof useAppointments>['data']>[number]
 
@@ -43,8 +46,11 @@ function NextSession({ next, soon, name, today, loading, failed }: { next: Appoi
   const figure = soon ? soon.replace('in ', '') : next ? shortTime(next.starts_at) : '–'
   const day = next ? dayHeading(istDay(next.starts_at), today) : ''
   return (
-    <Link to="/trainer/schedule" aria-busy={loading || undefined} className={`kit-tone-orange kit-card kit-press kit-enter flex min-h-72 min-w-0 flex-col justify-between gap-4 rounded-[var(--radius-lg)] p-4 [container-type:inline-size] lg:col-span-8 ${loading ? 'skeleton tile-loading' : ''}`}>
-      <span className="flex items-center gap-2 text-base font-bold"><Clock size={28} weight="fill" aria-hidden="true" />{soon === 'Now' ? 'On now' : soon ? 'Next session in' : 'Next session'}</span>
+    <Link to="/trainer/schedule" aria-busy={loading || undefined} className={`kit-tone-orange kit-card kit-press kit-enter flex min-h-72 min-w-0 flex-col justify-between gap-4 rounded-[var(--radius-lg)] p-4 [container-type:inline-size] lg:col-span-7 ${loading ? 'skeleton tile-loading' : ''}`}>
+      <span className="flex items-center gap-2 text-base font-bold">
+        <Clock size={28} weight="fill" aria-hidden="true" /><span className="min-w-0 flex-1">{soon === 'Now' ? 'On now' : soon ? 'Next session in' : 'Next session'}</span>
+        <ArrowUpRight size={24} weight="bold" aria-hidden="true" className="kit-go shrink-0" />
+      </span>
       {!loading && (
         <span className="flex flex-col gap-2">
           <span className="dot-num whitespace-nowrap" style={{ fontSize: 'min(8rem, 19cqi)' }}><DotText value={figure} /></span>
@@ -56,20 +62,7 @@ function NextSession({ next, soon, name, today, loading, failed }: { next: Appoi
   )
 }
 
-/** One cell of the small strip under the hero. */
-function Cell({ to, label, figure, note }: { to: string; label: string; figure: string; note?: string }) {
-  return (
-    <Link to={to} className="kit-row flex min-w-0 flex-1 flex-col gap-2 rounded-[var(--radius-md)] p-2">
-      <span className="text-base font-bold leading-5">{label}</span>
-      <span className="flex flex-wrap items-baseline gap-2">
-        <span className="dot-num text-4xl"><DotText value={figure} /></span>
-        {note && <span className="kit-note text-base">{note}</span>}
-      </span>
-    </Link>
-  )
-}
-
-/** The next session is the hero; who is in, chats and drafts sit around it; then today's time rail. */
+/** The next session is the hero; the day in six tiles sits around it; then today's time rail. */
 export function TrainerHome() {
   const clients = useMyClients()
   const appts = useAppointments()
@@ -80,17 +73,20 @@ export function TrainerHome() {
   const occupancy = useOccupancy()
   const inside = useClientsInside((clients.data ?? []).map((c) => c.member_user_id))
   const chats = useMyChats()
-  const navigate = useNavigate()
   const now = useNow()
   const todayStr = todayIst()
-  const [leftOnly, setLeftOnly] = useState(false)
+  const [adding, setAdding] = useState<'session' | 'workout' | null>(null)
+  const close = () => setAdding(null)
 
   const day = (appts.data ?? []).filter((a) => (a.status === 'SCHEDULED' || a.status === 'COMPLETED') && istDay(a.starts_at) === todayStr)
-  const rail = leftOnly ? day.filter((a) => a.status === 'SCHEDULED' && Date.parse(a.ends_at) > now) : day
-  const next = splitSessions(appts.data ?? [], now).upcoming[0]?.rows[0]
+  const { upcoming, past } = splitSessions(appts.data ?? [], now)
+  const next = upcoming[0]?.rows[0]
+  const left = day.filter((a) => a.status === 'SCHEDULED' && Date.parse(a.ends_at) > now).length
+  const toMark = past.filter((a) => a.status === 'SCHEDULED').length
   const soon = next ? countdown(next, now) : null
   const clientsIn = clients.data?.length === 0 ? 0 : inside.data ? new Set(inside.data.map((s) => s.member_user_id)).size : null
   const drafts = (workouts.data ?? []).filter((w) => w.status === 'DRAFT').length
+  const count = (n: number | undefined) => (n == null ? '–' : String(n))
   const unreadChats = chats.data?.filter((c) => c.unread_count > 0).length
   const insideRows = inside.data ?? []
 
@@ -99,22 +95,27 @@ export function TrainerHome() {
       <PageHead
         title={first ? `Hi ${first}` : 'Hi'}
         actions={[
-          { label: 'Book a session', Icon: Plus, onClick: () => void navigate('/trainer/schedule?add=1') },
-          { label: leftOnly ? 'Show all of today' : 'Show only sessions still to come', Icon: SlidersHorizontal, badge: leftOnly, onClick: () => setLeftOnly((v) => !v) },
+          { label: 'Book a session', Icon: Plus, onClick: () => setAdding('session') },
+          { label: 'New workout', Icon: Barbell, onClick: () => setAdding('workout') },
         ]}
       />
+      {adding === 'session' && <OpensHere title="Schedule a session" onClose={close}><ScheduleSessionForm onClose={close} /></OpensHere>}
+      {adding === 'workout' && <WorkoutForm onClose={close} />}
       <div className="grid grid-cols-1 gap-2 lg:grid-cols-12">
         <NextSession next={next} soon={soon} name={names.get(next?.member_user_id ?? '') ?? 'Client'} today={todayStr} loading={appts.isPending || clients.isPending} failed={appts.isError} />
-        <div className="kit-tone-ink kit-card kit-enter flex gap-2 rounded-[var(--radius-lg)] p-2 lg:col-span-4 lg:flex-col">
-          <Cell to="/trainer/chat" label="Unread" figure={unreadChats == null ? '–' : String(unreadChats)} />
-          <Cell to="/trainer/workouts" label="Drafts" figure={workouts.data ? String(drafts) : '–'} />
-          <Cell to="/trainer/clients" label="In gym" figure={occupancy.data ? String(occupancy.data.current_occupancy) : '–'} note={clientsIn ? `${clientsIn} yours` : undefined} />
+        <div className="grid grid-cols-2 gap-2 lg:col-span-5">
+          <Block tone="lilac" icon={CalendarCheck} label="Left today" to="/trainer/schedule" loading={appts.isPending} figure={appts.data ? String(left) : '–'} note={appts.data ? `of ${day.length} ${day.length === 1 ? 'session' : 'sessions'}` : undefined} />
+          <Block tone="pink" icon={WarningCircle} label="To mark" to="/trainer/schedule" loading={appts.isPending} figure={appts.data ? String(toMark) : '–'} note="Done or no show" />
+          <Block tone="yellow" icon={ChatCircle} label="Unread" to="/trainer/chat" loading={chats.isPending} figure={count(unreadChats)} note={unreadChats === 1 ? 'chat' : 'chats'} />
+          <Block tone="blue" icon={NotePencil} label="Drafts" to="/trainer/workouts" loading={workouts.isPending} figure={workouts.data ? String(drafts) : '–'} note="Not sent yet" />
+          <Block tone="brown" icon={Users} label="Clients" to="/trainer/clients" loading={clients.isPending} figure={count(clients.data?.length)} note={clientsIn == null ? undefined : `${clientsIn} in now`} />
+          <Block icon={UsersThree} label="In gym" loading={occupancy.isPending} figure={count(occupancy.data?.current_occupancy)} note="Everyone" />
         </div>
         <section aria-label="Today" className="kit-tone-ink kit-card kit-enter mt-2 rounded-[var(--radius-lg)] p-4 lg:col-span-8">
-          <h2 className="flex min-h-12 items-center text-lg font-extrabold">Today<span className="kit-note ml-2 tabular-nums">{appts.data ? rail.length : ''}</span></h2>
+          <h2 className="flex min-h-12 items-center text-lg font-extrabold">Today<span className="kit-note ml-2 tabular-nums">{appts.data ? day.length : ''}</span></h2>
           {appts.isPending ? <div className="skeleton h-24 rounded-[var(--radius-md)]" />
-            : rail.length === 0 ? <p className="kit-note py-4 text-base">{appts.isError ? 'Couldn’t load sessions' : leftOnly && day.length ? 'None left today' : 'No sessions today'}</p>
-            : <DayRail rows={rail} names={names} now={now} />}
+            : day.length === 0 ? <p className="kit-note py-4 text-base">{appts.isError ? 'Couldn’t load sessions' : 'No sessions today'}</p>
+            : <DayRail rows={day} names={names} now={now} />}
         </section>
         <RowGroup
           title="Clients in" count={clientsIn ?? undefined} loading={clients.isPending || (!!clients.data?.length && inside.isPending)} className="mt-2 lg:col-span-4"

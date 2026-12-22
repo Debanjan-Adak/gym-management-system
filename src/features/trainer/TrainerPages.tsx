@@ -3,7 +3,6 @@ import { WorkoutForm, type WorkoutToEdit } from './WorkoutForm'
 import { setsText } from '../member/sets'
 import { Barbell, ChatCircle, ChatText, Megaphone, Plus, QrCode, Ranking, Receipt, SignOut, UsersThree, PaperPlaneTilt } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { useSearchParams } from 'react-router'
 import { Block, PageHead, Row, RowGroup, SplitBar, type Tone } from '@/components/kit'
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
 import { dangerBtn, buttonRow } from '@/components/shared/Field'
@@ -180,11 +179,8 @@ export function TrainerSchedule() {
   const appts = useAppointments()
   const setStatus = useSetAppointmentStatus()
   const names = useNames()
-  const [params, setParams] = useSearchParams()
-  const [open, setOpen] = useState(false)
-  // Home's + button arrives with ?add=1.
-  const adding = open || params.get('add') === '1'
-  const closeAdd = () => { setOpen(false); if (params.has('add')) setParams((p) => { p.delete('add'); return p }, { replace: true }) }
+  const [adding, setAdding] = useState(false)
+  const closeAdd = () => setAdding(false)
   const [cancelId, setCancelId] = useState<string | null>(null)
   const now = useNow()
   const today = todayIst()
@@ -228,7 +224,7 @@ export function TrainerSchedule() {
   return (
     <>
       <ConfirmSheet open={!!cancelId} title="Cancel this session?" confirmLabel="Cancel session" danger pending={setStatus.isPending} onConfirm={() => { if (cancelId) setStatus.mutate({ id: cancelId, status: 'CANCELLED' }); setCancelId(null) }} onClose={() => setCancelId(null)} />
-      <PageHead title="Schedule" actions={[{ label: 'Schedule a session', Icon: Plus, onClick: () => setOpen(true) }]} />
+      <PageHead title="Schedule" actions={[{ label: 'Schedule a session', Icon: Plus, onClick: () => setAdding(true) }]} />
       {adding && <OpensHere title="Schedule a session" onClose={closeAdd}><ScheduleSessionForm onClose={closeAdd} /></OpensHere>}
       <QueryList query={appts} emptyTitle="No sessions booked">
         {() => (

@@ -3,7 +3,7 @@ import { Check, Minus, Plus, Trash } from '@phosphor-icons/react'
 import { useRef, useState } from 'react'
 import { Row, RowGroup } from '@/components/kit'
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
-import { Field, SelectField, TextAreaField } from '@/components/shared/Field'
+import { Field, TextAreaField } from '@/components/shared/Field'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Sheet } from '@/components/shared/Sheet'
 import { btn } from '@/components/shared/styles'
@@ -12,6 +12,7 @@ import { addDays, istParts, todayIst } from '@/features/owner/ist'
 import { toast } from '@/lib/toast'
 import { setsText } from '../member/sets'
 import { useExerciseCatalogue, useMyClients, useSaveWorkout, useTrainerWorkouts } from './trainer-api'
+import { ClientPicker } from './ClientPicker'
 import { missing, startingRow, step, suggestTitle, toRow, type CatalogueItem, type ExerciseRow } from './workout-form'
 
 export type WorkoutToEdit = NonNullable<ReturnType<typeof useTrainerWorkouts>['data']>[number]
@@ -77,9 +78,12 @@ function Picker({ rows, catalogue, own, onToggle }: { rows: ExerciseRow[]; catal
   )
 }
 
-/** Set up a workout on a phone: who, which day, tap the exercises, change a number if needed, send. `from` fills it in from a
- *  saved workout: a draft is edited, `copy` starts a new one from it. */
-export function WorkoutForm({ from, copy, onClose }: { from?: WorkoutToEdit; copy?: boolean; onClose: () => void }) {
+const STEPS = ['Who', 'Exercises', 'Send'] as const
+
+/** Set up a workout on a phone in three steps: who and which day, tap the exercises, then check the numbers and send. A draft
+ *  can be saved as soon as there is an exercise. `from` fills it in from a saved workout: a draft is edited, `copy` starts a
+ *  new one from it. `memberId`: opened from this client. */
+export function WorkoutForm({ from, copy, memberId: forMember, onClose }: { from?: WorkoutToEdit; copy?: boolean; memberId?: string; onClose: () => void }) {
   const clients = useMyClients()
   const workouts = useTrainerWorkouts()
   const catalogue = useExerciseCatalogue()
@@ -87,14 +91,14 @@ export function WorkoutForm({ from, copy, onClose }: { from?: WorkoutToEdit; cop
   const [today] = useState(todayIst)
   const first = from && !copy ? istParts(from.session_date).date : today
   const tomorrow = addDays(today, 1)
-  const [memberId, setMemberId] = useState(from?.member_user_id ?? '')
+  const [memberId, setMemberId] = useState(from?.member_user_id ?? forMember ?? '')
   const [day, setDay] = useState<Day>(first === today ? 'today' : first === tomorrow ? 'tomorrow' : 'other')
   const [other, setOther] = useState(first)
   const [rows, setRows] = useState<ExerciseRow[]>(() => (from ? [...from.workout_exercises].sort((a, b) => a.exercise_order - b.exercise_order).map(toRow) : []))
   const [name, setName] = useState<string | null>(from?.title ?? null)
   const [notes, setNotes] = useState(from?.trainer_notes ?? '')
   const [noting, setNoting] = useState(!!from?.trainer_notes)
-  const [picking, setPicking] = useState(false)
+  const [at, setAt] = useState(from && !copy ? 2 : 0)
   const [openRow, setOpenRow] = useState<string | null>(null)
   const [leaving, setLeaving] = useState(false)
   // Set once the workout exists, so trying again after a failure never makes a second one.
@@ -125,40 +129,53 @@ export function WorkoutForm({ from, copy, onClose }: { from?: WorkoutToEdit; cop
       { onSuccess: () => { toast({ tone: 'info', title: submit ? `Sent to ${client.full_name ?? 'client'}` : 'Draft saved' }); onClose() } },
     )
   }
-  const close = () => { if (save.isPending) return; if (picking) setPicking(false); else if (changed(opened, now)) setLeaving(true); else onClose() }
+  const close = () => { if (save.isPending) return; if (changed(opened, now)) setLeaving(true); else onClose() }
   const wide = 'flex-1 max-sm:!w-auto'
+  const reach = (i: number) => i === 0 || (!!client && (i === 1 || rows.length > 0))
+  // Only what this step still needs.
+  const hint = at === 0 ? (client ? null : 'Choose a client') : need
 
   return (
     <>
       <Sheet
-        open onClose={close} title={picking ? 'Pick exercises' : from && !copy ? 'Edit draft' : 'New workout'}
-        footer={picking
-          ? <button type="button" onClick={() => setPicking(false)} className={btn('primary', 'lg')}>{rows.length ? `Done, ${rows.length} picked` : 'Done'}</button>
-          : (
-            <div className="flex w-full flex-col gap-2">
-              {save.isError ? <p role="alert" className="text-base text-[var(--danger)]">Couldn’t save the workout. Try again.</p>
-                : need && <p aria-live="polite" className="text-center text-base text-muted-foreground">{need}</p>}
-              <div className="flex gap-2">
-                <button type="button" disabled={!!need || save.isPending} onClick={() => send(false)} className={btn('secondary', 'lg', wide)}>Save draft</button>
-                <button type="button" disabled={!!need || save.isPending} onClick={() => send(true)} className={btn('primary', 'lg', wide)}>
-                  {save.isPending ? <><Spinner />Saving…</> : 'Send'}
-                </button>
-              </div>
+        open onClose={close} title={from && !copy ? 'Edit draft' : 'New workout'}
+        footer={
+          <div className="flex w-full flex-col gap-2">
+            {save.isError ? <p role="alert" className="text-base text-[var(--danger)]">Couldn’t save the workout. Try again.</p>
+              : hint && <p aria-live="polite" className="text-center text-base text-muted-foreground">{hint}</p>}
+            <div className="flex gap-2">
+              {at > 0 && <button type="button" disabled={!!need || save.isPending} onClick={() => send(false)} className={btn('secondary', 'lg', wide)}>Save draft</button>}
+              {at < 2
+                ? <button type="button" disabled={!reach(at + 1)} onClick={() => setAt(at + 1)} className={btn('primary', 'lg', wide)}>Next{at === 1 && rows.length > 0 ? ` (${rows.length})` : ''}</button>
+                : <button type="button" disabled={!!need || save.isPending} onClick={() => send(true)} className={btn('primary', 'lg', wide)}>{save.isPending ? <><Spinner />Saving…</> : 'Send'}</button>}
             </div>
-          )}
+          </div>
+        }
       >
-        {picking ? <Picker rows={rows} catalogue={catalogue} own={own} onToggle={toggle} /> : (
+        <ol aria-label="Steps" className="mb-6 grid grid-cols-3 gap-2">
+          {STEPS.map((label, i) => (
+            <li key={label}>
+              <button type="button" aria-current={i === at ? 'step' : undefined} disabled={!reach(i)} onClick={() => setAt(i)} className="flex min-h-12 w-full flex-col justify-end gap-2 text-left text-base font-bold disabled:text-muted-foreground">
+                <span>{i + 1}. {label}</span>
+                <span aria-hidden="true" className={`h-2 w-full rounded-full transition-colors duration-[var(--dur-move)] ${i <= at ? 'bg-accent' : 'bg-foreground/15'}`} />
+              </button>
+            </li>
+          ))}
+        </ol>
+        {at === 0 ? (
           <div className="flex flex-col gap-6">
-            {savedId.current ? <p className="text-xl font-black">{client?.full_name ?? 'Client'}</p> : (
-              <SelectField label="Client" value={client?.member_user_id ?? ''} onChange={(e) => setMemberId(e.target.value)}>
-                <option value="">Choose a client</option>
-                {list.map((c) => <option key={c.link_id} value={c.member_user_id}>{c.full_name ?? c.email ?? 'Client'}</option>)}
-              </SelectField>
-            )}
+            {savedId.current ? <p className="text-xl font-black">{client?.full_name ?? 'Client'}</p>
+              : clients.isPending ? <p role="status" className="flex items-center gap-2 text-base"><Spinner />Loading clients…</p>
+              : clients.isError ? <p role="alert" className="text-base">Couldn’t load your clients. <button type="button" onClick={() => void clients.refetch()} className="min-h-11 underline">Try again</button></p>
+              : <ClientPicker clients={list} value={client?.member_user_id ?? ''} onPick={setMemberId} />}
             <div className="flex flex-col gap-2">
               <FilterTabs label="Day" value={day} onChange={setDay} tabs={[{ id: 'today', label: 'Today' }, { id: 'tomorrow', label: 'Tomorrow' }, { id: 'other', label: 'Other day' }]} />
               {day === 'other' && <Field label="Date" type="date" value={other} onChange={(e) => setOther(e.target.value)} />}
             </div>
+          </div>
+        ) : at === 1 ? <Picker rows={rows} catalogue={catalogue} own={own} onToggle={toggle} /> : (
+          <div className="flex flex-col gap-6">
+            <p className="text-xl font-black">{client?.full_name ?? 'Client'}</p>
             <section aria-label="Exercises" className="flex flex-col gap-2">
               {rows.length > 0 && (
                 <RowGroup title="Exercises" count={rows.length}>
@@ -176,7 +193,6 @@ export function WorkoutForm({ from, copy, onClose }: { from?: WorkoutToEdit; cop
                   ) : <Row key={x.exercise_name} title={x.exercise_name} line={summary(x)} onClick={() => setOpenRow(x.exercise_name)} />))}
                 </RowGroup>
               )}
-              <button type="button" onClick={() => setPicking(true)} className={btn(rows.length ? 'secondary' : 'primary', 'lg', 'w-full')}><Plus size={20} weight="bold" aria-hidden="true" />Add exercises</button>
             </section>
             {rows.length > 0 && (
               <div className="flex flex-col gap-4">
