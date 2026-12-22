@@ -1,8 +1,9 @@
 import { Delta, Kpi } from '@/components/shared/KpiTile'
 import { TONE } from '@/components/shared/StatTile'
 import { formatINR } from '@/lib/format'
-import { useAdmissions, useCollectionByMethod, useFinanceMonthly, useRetention } from '../finance-api'
+import { useAdmissions, useCollectionByMethod, useFinanceMonthly, usePaymentsInRange, useRetention } from '../finance-api'
 import { todayIst } from '../ist'
+import { PayDots } from '../finance/BentoCharts'
 import { MethodDonut } from '../finance/MethodDonut'
 import { ProfitChart } from '../finance/ProfitChart'
 
@@ -13,7 +14,9 @@ export function OverviewReport() {
   const money = useFinanceMonthly(2)
   const retention = useRetention(2)
   const admissions = useAdmissions('month', 2)
-  const methods = useCollectionByMethod({ from: `${today.slice(0, 7)}-01`, to: today })
+  const thisMonth = { from: `${today.slice(0, 7)}-01`, to: today }
+  const methods = useCollectionByMethod(thisMonth)
+  const payments = usePaymentsInRange(thisMonth)
 
   const m = money.data
   const cur = m?.[m.length - 1]
@@ -53,6 +56,18 @@ export function OverviewReport() {
 
         <section aria-label="Month by month" className="rounded-[var(--radius-lg)] border bg-card p-4">
           <ProfitChart months={6} />
+        </section>
+
+        <section aria-label="When people pay" className="flex flex-col rounded-[var(--radius-lg)] border bg-card p-4 [--ring-gap:var(--card)] lg:col-span-2">
+          <h2 className="text-lg font-extrabold">When people pay</h2>
+          <p className="mb-3 mt-1 text-sm font-medium text-[var(--text-muted)]">This month</p>
+          {payments.isPending ? (
+            <div aria-busy="true" aria-label="Loading payments" className="skeleton h-40 rounded-[var(--radius-md)]" />
+          ) : payments.isError ? (
+            <p role="alert" className="text-sm text-muted-foreground">Couldn't load payments. <button onClick={() => payments.refetch()} className="underline">Try again</button></p>
+          ) : (
+            <PayDots payments={payments.data} />
+          )}
         </section>
       </div>
     </div>

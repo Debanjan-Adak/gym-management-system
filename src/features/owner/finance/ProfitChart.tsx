@@ -62,21 +62,21 @@ function Stat({ label, value, note }: { label: string; value: string; note?: str
   )
 }
 
-export function TargetForm({ month, current }: { month: string; current: number | null }) {
+export function TargetForm({ month, current, onSaved }: { month: string; current: number | null; onSaved: () => void }) {
   const save = useSetFinanceTarget()
   const [value, setValue] = useState(current === null ? '' : String(current))
   const n = Number(value)
   const valid = value.trim() !== '' && Number.isFinite(n) && n >= 0
-  const failed = () => toast({ tone: 'info', title: "Couldn't save the target", body: 'Please try again.' })
+  const failed = () => toast({ tone: 'info', title: "Couldn't save the goal", body: 'Please try again.' })
   return (
     <form
-      className="mt-4 flex flex-col gap-2"
+      className="flex flex-col gap-2"
       onSubmit={(e) => {
         e.preventDefault()
-        if (valid) save.mutate({ month, amount: n }, { onError: failed })
+        if (valid) save.mutate({ month, amount: n }, { onSuccess: onSaved, onError: failed })
       }}
     >
-      <label htmlFor="target" className="text-[0.8125rem] text-muted-foreground">Monthly target, from {monthLong(month)}</label>
+      <label htmlFor="target" className="text-base text-muted-foreground">Goal for money collected each month, from {monthLong(month)}</label>
       <div className="flex gap-2">
         <div className="relative min-w-0 flex-1">
           <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">₹</span>
@@ -85,11 +85,11 @@ export function TargetForm({ month, current }: { month: string; current: number 
         {/* Save shows only once there is something new to save; no dimmed button sitting there. */}
         {valid && n !== current && (
           <button type="submit" disabled={save.isPending} className={btn('primary', 'lg', 'shrink-0')}>
-            {save.isPending ? <><Spinner />Saving…</> : 'Save target'}
+            {save.isPending ? <><Spinner />Saving…</> : 'Save goal'}
           </button>
         )}
         {current !== null && n === current && (
-          <button type="button" disabled={save.isPending} onClick={() => save.mutate({ month, amount: null }, { onSuccess: () => setValue(''), onError: failed })} className={btn('secondary', 'lg', 'shrink-0')}>
+          <button type="button" disabled={save.isPending} onClick={() => save.mutate({ month, amount: null }, { onSuccess: () => { setValue(''); onSaved() }, onError: failed })} className={btn('secondary', 'lg', 'shrink-0')}>
             Remove
           </button>
         )}

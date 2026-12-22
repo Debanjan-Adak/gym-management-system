@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { dialable } from '@/components/shared/ContactIcons'
 import { Sheet } from '@/components/shared/Sheet'
+import { DateRangeInput } from '@/components/shared/DateInput'
 import { ListSkeleton, TableSkeleton } from '@/components/shared/Skeleton'
 import { Amount, Pager, usePaged } from '@/components/shared/ListCard'
 import { CsvIconAction } from '@/components/shared/ListToolbar'
@@ -21,11 +22,9 @@ import { shortAgo, shortDate } from '@/lib/short'
 import { useDirectory, useMovement, useRevenueSeries } from './api'
 import { useFinanceMonthly, useFinanceSummary, usePaymentsInRange, type Range } from './finance-api'
 import { ExpensesList } from './finance/ExpensesList'
-import { PeriodPicker } from './finance/PeriodPicker'
-import { usePeriod } from './finance/period'
+import { usePeriod, type PeriodKind } from './finance/period'
 import { TargetForm } from './finance/ProfitChart'
-import { PayDots, ProfitLine, TickGauge } from './finance/BentoCharts'
-import { MethodDonut } from './finance/MethodDonut'
+import { ProfitLine } from './finance/BentoCharts'
 import { todayIst } from './ist'
 import { btn } from '@/components/shared/styles'
 
@@ -42,32 +41,85 @@ const bucketLabel = (iso: string, grain: Grain) =>
 
 const dateStamp = () => new Date().toISOString().slice(0, 10)
 
-/** Money in and out for the chosen range, as four tiles with a small chart each (the last 6 months, this one solid).
- *  Revenue and Expenses open their lists below. */
+/** Money in and out for the chosen range: net first, revenue and expenses as smaller tiles that open their lists. */
 function Accounts({ range, tab, open }: { range: Range; tab: Tab; open: (t: Tab) => void }) {
   const { data, isError, isPending } = useFinanceSummary(range)
   const v = (n: number | undefined) => (data === undefined || n === undefined ? '–' : formatINR(n))
   const revenue = v(data?.collected)
   const expenses = v(data ? data.equipment + data.other : undefined)
   const net = v(data?.net)
+  // One size for the small tiles: the longer of their two figures sets it.
+  const chars = Math.max(revenue.length, expenses.length)
   return (
     <>
       {isError && <p role="alert" className="mb-2 text-sm text-muted-foreground">Couldn't load the totals.</p>}
-      <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-        <Kpi tone={TONE.refOrange} label="Revenue" value={revenue} loading={isPending} open={tab === 'payments'} onOpen={() => open('payments')}>
+      <div className="mb-3 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
+        <div className="col-span-2 grid min-w-0">
+          <Kpi tone={`${TONE.refPink} [--kpi-cap:4.5rem]!`} label="Net" value={net} loading={isPending}>
+            {data && <p className="text-sm font-semibold">{data.refunds > 0 ? `After ${formatINR(data.refunds)} refunds` : 'Revenue minus expenses'}</p>}
+          </Kpi>
+        </div>
+        <Kpi tone={TONE.refOrange} label="Revenue" value={revenue} chars={chars} loading={isPending} open={tab === 'payments'} onOpen={() => open('payments')}>
           {data && <p className="text-sm font-semibold">{data.payments} {data.payments === 1 ? 'payment' : 'payments'}</p>}
         </Kpi>
-        <Kpi tone={TONE.refLilac} label="Expenses" value={expenses} loading={isPending} open={tab === 'expenses'} onOpen={() => open('expenses')}>
+        <Kpi tone={TONE.refLilac} label="Expenses" value={expenses} chars={chars} loading={isPending} open={tab === 'expenses'} onOpen={() => open('expenses')}>
           {data && <p className="text-sm font-semibold">{data.equipment + data.other === 0 ? 'None yet' : data.equipment >= data.other ? 'Mostly equipment' : 'Mostly other'}</p>}
-        </Kpi>
-        <Kpi tone={TONE.refPink} label="Net" value={net} loading={isPending}>
-          {data && <p className="text-sm font-semibold">{data.refunds > 0 ? `After ${formatINR(data.refunds)} refunds` : 'Revenue minus expenses'}</p>}
-        </Kpi>
-        <Kpi tone={TONE.refYellow} label="Average payment" value={data && data.payments > 0 ? formatINR(Math.round(data.collected / data.payments)) : '–'} loading={isPending}>
-          {data && <p className="text-sm font-semibold">{data.payments} in this period</p>}
         </Kpi>
       </div>
     </>
+  )
+}
+
+/** This month's goal as one bar. It counts money collected, not net. Set, change or remove it in a sheet. */
+function Goal() {
+  const q = useFinanceMonthly(12)
+  const [editing, setEditing] = useState(false)
+  const thisMonth = `${todayIst().slice(0, 7)}-01`
+  if (q.isPending) return <div aria-busy="true" aria-label="Loading goal" className="skeleton mb-6 h-24 rounded-[var(--radius-lg)]" />
+  if (q.isError) return <p role="alert" className="mb-6 text-sm text-muted-foreground">Couldn't load the goal. <button onClick={() => q.refetch()} className="underline">Try again</button></p>
+  const cur = q.data.find((m) => m.month === thisMonth)
+  const target = cur?.target ?? null
+  const collected = cur?.collected ?? 0
+  const text = target === null ? 'No collection goal this month' : `${formatINR(collected)} of ${formatINR(target)} collected this month`
+  return (
+    <div className="mb-6 rounded-[var(--radius-lg)] border bg-card p-4">
+      <p className="text-base font-semibold">{text}</p>
+      {target !== null && target > 0 && (
+        <div role="meter" aria-label="This month's collection goal" aria-valuemin={0} aria-valuemax={target} aria-valuenow={Math.max(0, Math.min(collected, target))} aria-valuetext={text} className="mt-3 h-3 overflow-hidden rounded-full bg-secondary">
+          <div className="h-full rounded-full bg-accent" style={{ width: `${Math.max(0, Math.min(100, (collected / target) * 100))}%` }} />
+        </div>
+      )}
+      <button type="button" onClick={() => setEditing(true)} className="mt-1 min-h-11 text-base font-semibold underline underline-offset-4">{target === null ? 'Set a goal' : 'Change goal'}</button>
+      <Sheet open={editing} onClose={() => setEditing(false)} title="Monthly goal">
+        <TargetForm key={String(target ?? '')} month={thisMonth} current={target} onSaved={() => setEditing(false)} />
+      </Sheet>
+    </div>
+  )
+}
+
+/** One dropdown for the period. It writes the same address parameters as the shared picker, so old links still work. */
+function PeriodMenu({ period }: { period: ReturnType<typeof usePeriod> }) {
+  const { kind, back, range, label, setKind, setCustom, update } = period
+  const value = kind === 'custom' ? 'custom' : `${kind}:${back}`
+  const options = [
+    { value: 'month:0', label: 'This month' },
+    { value: 'month:1', label: 'Last month' },
+    { value: 'week:0', label: 'This week' },
+    { value: 'week:1', label: 'Last week' },
+    { value: 'custom', label: 'Custom' },
+  ]
+  // A link to an older week or month shows its dates.
+  if (!options.some((o) => o.value === value)) options.push({ value, label })
+  const pick = (v: string) => {
+    if (v === 'custom') return setKind('custom')
+    const [k, n] = v.split(':') as [PeriodKind, string]
+    update({ period: k, back: n === '0' ? null : n, from: null, to: null })
+  }
+  return (
+    <div className="mb-4 flex flex-wrap items-center gap-3">
+      <Dropdown label="Period" value={value} onChange={pick} options={options} />
+      {kind === 'custom' && <DateRangeInput label="Period" className="h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base hover:bg-foreground/5 sm:w-72" from={range.from} to={range.to} onChange={setCustom} />}
+    </div>
   )
 }
 
@@ -243,30 +295,14 @@ export default function PaymentsPage() {
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Payments</h1>
-      <PeriodPicker period={period} />
+      <PeriodMenu period={period} />
       <Accounts range={period.range} tab={tab} open={setTab} />
+      <Goal />
 
-      {/* Charts as one bento block, each chart drawn in its tile's ink: the year's line and this month's target on
-          top, then when and how people pay and a typical month. Lists below. */}
-      <div className="mb-6 grid gap-[var(--tile-gap)] lg:grid-cols-4 [&>*]:min-w-0">
-        <section className={`${DARK} lg:col-span-3`}>
-          <h2 className="mb-2 text-lg font-extrabold">Profit by month</h2>
-          <ProfitTile />
-        </section>
-        <section className={`${GREEN} flex flex-col`}>
-          <h2 className="mb-2 text-lg font-extrabold">Target this month</h2>
-          <TargetCard />
-        </section>
-        <section className={`${DARK} lg:col-span-2`}>
-          <h2 className="mb-1 text-lg font-extrabold">How people paid</h2>
-          <p className="mb-3 text-sm font-medium text-[var(--text-muted)]">{period.label}</p>
-          <PeriodPayments range={period.range} />
-        </section>
-        <section className={`${PAPER} flex flex-col lg:col-span-2`}>
-          <h2 className="mb-4 text-lg font-extrabold">When people pay · {period.label}</h2>
-          <PayDotsFor range={period.range} />
-        </section>
-      </div>
+      <section className="mb-6 min-w-0 rounded-[var(--radius-lg)] border bg-card p-4">
+        <h2 className="mb-2 text-lg font-extrabold">Profit by month</h2>
+        <ProfitTile />
+      </section>
 
       <div className="mb-4 overflow-x-auto">
         <FilterTabs
@@ -287,50 +323,9 @@ export default function PaymentsPage() {
   )
 }
 
-// Chart tiles. --ring-gap is the tile's own fill, used for the gap inside a focus ring.
-const DARK = 'rounded-[var(--radius-lg)] border bg-card p-4 [--ring-gap:var(--card)]'
-const GREEN = 'rounded-[var(--radius-lg)] bg-[var(--occ-low-bg)] p-4 text-[var(--occ-fg)] lg:p-4 [--ring-gap:var(--occ-low-bg)]'
-const PAPER = 'rounded-[var(--radius-lg)] bg-[var(--ref-blue)] p-4 text-[var(--occ-fg)] lg:p-4 [--ring-gap:var(--ref-blue)]'
-
 function ProfitTile() {
   const q = useFinanceMonthly(12)
   if (q.isPending) return <div aria-busy="true" aria-label="Loading chart" className="skeleton h-64 rounded-[var(--radius-md)]" />
   if (q.isError) return <p role="alert" className="text-sm text-muted-foreground">Couldn't load the chart. <button onClick={() => q.refetch()} className="underline">Try again</button></p>
   return <ProfitLine rows={q.data} />
-}
-
-/** The target for this month: the gauge when one is set, and the form to set, change or remove it, in one place. */
-function TargetCard() {
-  const months = useFinanceMonthly(12).data
-  const thisMonth = `${todayIst().slice(0, 7)}-01`
-  const cur = months?.find((m) => m.month === thisMonth)
-  if (!months) return <div aria-busy="true" className="skeleton h-40 rounded-[var(--radius-md)]" />
-  return (
-    <>
-      <div className="my-auto">
-        {cur?.target ? <TickGauge collected={cur.collected} target={cur.target} /> : <p className="py-6 text-center text-sm opacity-70">No target yet</p>}
-      </div>
-      <div className="[&_label]:text-current [&_label]:opacity-70">
-        <TargetForm key={String(cur?.target ?? '')} month={thisMonth} current={cur?.target ?? null} />
-      </div>
-    </>
-  )
-}
-
-/** The chosen period's successful payments by method, as a donut. */
-function PeriodPayments({ range }: { range: Range }) {
-  const q = usePaymentsInRange(range)
-  if (q.isPending) return <div aria-busy="true" className="skeleton h-40 rounded-[var(--radius-md)]" />
-  if (q.isError) return <p role="alert" className="text-sm opacity-70">Couldn't load payments.</p>
-  const by = new Map<string, number>()
-  for (const p of q.data) if (p.status === 'SUCCESS') by.set(p.payment_method, (by.get(p.payment_method) ?? 0) + Number(p.amount))
-  return <MethodDonut slices={[...by].map(([method, amount]) => ({ method, amount }))} empty="No payments in this period" />
-}
-
-/** When in the day and week people pay, as dots. */
-function PayDotsFor({ range }: { range: Range }) {
-  const q = usePaymentsInRange(range)
-  if (q.isPending) return <div aria-busy="true" className="skeleton h-40 rounded-[var(--radius-md)]" />
-  if (q.isError) return <p role="alert" className="text-sm opacity-70">Couldn't load payments.</p>
-  return <PayDots payments={q.data} />
 }

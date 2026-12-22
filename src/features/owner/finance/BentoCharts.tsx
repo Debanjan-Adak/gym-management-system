@@ -3,7 +3,7 @@ import { formatINR } from '@/lib/format'
 
 // Money charts in the widget-tile style of design/test/DESIGN.md: each chart fills its tile and is drawn in that
 // tile's own ink (currentColor), with supporting tones mixed from the ink (tracks 10-24%). Hover answers back: the
-// line shows a guide and a readout, the gauge's ticks wave, the dots ripple out from the pointer, the rings focus
+// line shows a guide and a readout, the dots ripple out from the pointer, the rings focus
 // from their legend. Round dots throughout (the app's design language). Motion stops under reduced motion.
 
 type Month = { month: string; collected: number; expenses: number; net: number; target: number | null }
@@ -46,7 +46,7 @@ function useWidth<T extends HTMLElement>() {
 
 /** Money collected by month as a smooth line in the accent, net as a quiet dashed line, hairline gridlines. Pointing
  *  at the chart (or the arrow keys) moves a guide line and a dot to the nearest month and shows its numbers in the
- *  header readout. The line draws in once. */
+ *  header readout. */
 export function ProfitLine({ rows }: { rows: Month[] }) {
   const first = rows.findIndex((r) => r.collected > 0 || r.expenses > 0)
   const data = first < 0 ? [] : rows.slice(first)
@@ -112,11 +112,11 @@ export function ProfitLine({ rows }: { rows: Month[] }) {
               </text>
             ))}
             <path d={netLine} fill="none" stroke={ink(45)} strokeWidth={2} strokeDasharray="4 5" strokeLinecap="round" />
-            <path d={line} fill="none" stroke="var(--accent)" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" pathLength={1} className="chart-draw" />
+            <path d={line} fill="none" stroke="var(--accent)" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" />
             {/* Guide line and the dot on the month in focus, with a soft halo. */}
             <line x1={x(at)} x2={x(at)} y1={TOP} y2={H - BOTTOM} stroke={ink(28)} strokeWidth={1} strokeDasharray="3 4" />
             {data.map((d, i) => (
-              <circle key={d.month} cx={x(i)} cy={y(d.collected)} r={i === at ? 5 : 3} fill={i === at ? 'var(--card)' : 'var(--accent)'} stroke="var(--accent)" strokeWidth={i === at ? 3 : 0} className="chart-fade" />
+              <circle key={d.month} cx={x(i)} cy={y(d.collected)} r={i === at ? 5 : 3} fill={i === at ? 'var(--card)' : 'var(--accent)'} stroke="var(--accent)" strokeWidth={i === at ? 3 : 0} />
             ))}
             <circle cx={x(at)} cy={y(cur.collected)} r={11} fill="var(--accent)" fillOpacity={0.22} className="pointer-events-none" />
           </svg>
@@ -126,45 +126,6 @@ export function ProfitLine({ rows }: { rows: Month[] }) {
         <span className="inline-flex items-center gap-2"><i className="h-1 w-4 rounded-full bg-accent" />Collected</span>
         <span className="inline-flex items-center gap-2"><i className="h-0 w-4 border-t-2 border-dashed border-current opacity-60" />Net</span>
       </div>
-    </div>
-  )
-}
-
-const TICKS = 41
-
-/** This month's collections against the target: a half circle of fat round ticks, lit in the tile's ink up to the
- *  share collected, the rest faint, with a small ring where the lit part ends. The ticks wave on hover. */
-export function TickGauge({ collected, target }: { collected: number; target: number }) {
-  const share = Math.max(0, Math.min(1, collected / target))
-  const lit = Math.round(share * (TICKS - 1))
-  const pt = (i: number, r: number) => {
-    const a = Math.PI - (i / (TICKS - 1)) * Math.PI
-    return [120 + r * Math.cos(a), 124 - r * Math.sin(a)] as const
-  }
-  const [mx, my] = pt(lit, 112)
-  return (
-    <div className="gauge-wave mx-auto w-full max-w-80">
-      <div className="relative">
-      <svg viewBox="0 0 240 132" className="block h-auto w-full overflow-visible" role="img" aria-label={`${Math.round(share * 100)}% of this month's target collected`}>
-        {Array.from({ length: TICKS }, (_, i) => {
-          const [x1, y1] = pt(i, 74)
-          const [x2, y2] = pt(i, 102)
-          return (
-            <line
-              key={i}
-              x1={x1} y1={y1} x2={x2} y2={y2}
-              stroke="currentColor"
-              strokeWidth={5.5}
-              strokeLinecap="round"
-              style={{ opacity: i <= lit ? 1 : 0.24, transition: 'opacity 300ms', '--d': `${i * 14}ms` } as CSSProperties}
-            />
-          )
-        })}
-        <circle cx={mx} cy={my} r={4.5} fill="none" stroke="currentColor" strokeWidth={2} />
-      </svg>
-      <b className="dot-num absolute inset-x-0 bottom-0 text-center text-4xl leading-none">{Math.round(share * 100)}<span className="ml-1 font-[family-name:var(--font-body)] text-[0.55em] font-bold">%</span></b>
-      </div>
-      <p className="mt-2 text-center text-[0.8125rem] opacity-70">{formatINR(collected)} of {formatINR(target)}</p>
     </div>
   )
 }
