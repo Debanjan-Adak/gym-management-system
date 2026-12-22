@@ -1,13 +1,15 @@
-import { PencilSimple, Warning } from '@phosphor-icons/react'
-import { useState } from 'react'
+import { CaretDown, PencilSimple, Warning } from '@phosphor-icons/react'
+import { useWide } from '@/lib/useWide'
+import { useEffect, useRef, useState } from 'react'
 import { primaryBtn } from '@/components/shared/Field'
 import { Sheet } from '@/components/shared/Sheet'
+import { StepBar } from '@/components/shared/StepBar'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { TILE_LABEL } from '@/components/shared/StatTile'
 import { HealthFields } from './HealthFields'
 import { useHealthProfile, useSaveHealth } from './health-api'
 import {
-  bmiBand, DECLARATION, display, emptyValues, healthFlags, rowToValues, SECTIONS, signupQuestions, toPayload, validate,
+  bmiBand, DECLARATION, display, emptyValues, GROUPS, groupQuestions, healthFlags, rowToValues, SECTIONS, toPayload, validate,
   type FormValues, type HealthRow, type Question, type SectionId,
 } from './health-questions'
 import { Spinner } from '@/components/ui/spinner'
@@ -52,6 +54,7 @@ function BmiTile({ row }: { row: HealthRow }) {
 
 function EditSheet({ memberId, mode, row, sectionId, onClose }: { memberId: string; mode: Mode; row: HealthRow; sectionId: SectionId; onClose: () => void }) {
   const s = SECTIONS.find((x) => x.id === sectionId)!
+  const groups = GROUPS.filter((g) => g.section === sectionId)
   const [values, setValues] = useState<FormValues>(() => rowToValues(row, s.questions))
   const [errors, setErrors] = useState<Record<string, string>>({})
   const save = useSaveHealth(memberId, mode.self)
@@ -73,30 +76,53 @@ function EditSheet({ memberId, mode, row, sectionId, onClose }: { memberId: stri
         </>
       }
     >
-      <HealthFields idPrefix={`edit-${sectionId}`} questions={s.questions} values={values} errors={errors} onChange={(k, v) => { setValues((p) => ({ ...p, [k]: v })); setErrors((e) => clearError(e, k)) }} />
+      <div className="flex flex-col gap-4">
+        {groups.map((g) => (
+          <section key={g.title} aria-label={g.title} className={groups.length > 1 ? 'kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4' : ''}>
+            {groups.length > 1 && <h3 className="mb-4 text-lg font-extrabold">{g.title}</h3>}
+            <HealthFields idPrefix={`edit-${sectionId}`} questions={groupQuestions(g)} values={values} errors={errors} onChange={(k, v) => { setValues((p) => ({ ...p, [k]: v })); setErrors((e) => clearError(e, k)) }} />
+          </section>
+        ))}
+      </div>
     </Sheet>
   )
 }
 
-/** First fill for a member who has no health profile yet (e.g. joined before the form existed): every sign-up question
- *  and the declaration, in one sheet. */
+const STEPS = GROUPS.map((g) => ({ title: g.title, questions: groupQuestions(g).filter((q) => q.signup !== false) })).filter((x) => x.questions.length > 0 && x.title !== 'Fitness tests')
+const ASKED: Question[] = STEPS.flatMap((x) => x.questions)
+const draftKey = (memberId: string) => `health-draft-${memberId}`
+type Draft = { step: number; values: FormValues }
+const readDraft = (memberId: string): Draft | null => {
+  try { return JSON.parse(sessionStorage.getItem(draftKey(memberId)) ?? 'null') } catch { return null }
+}
+
+/** First fill for a member who has no health profile yet (e.g. joined before the form existed): one short group of questions at a
+ *  time under a progress bar, the declaration last. Closing keeps the answers until the browser tab closes. */
 function FirstFillSheet({ memberId, onClose }: { memberId: string; onClose: () => void }) {
-  const ids: SectionId[] = ['about', 'medical', 'lifestyle', 'goals', 'body']
-  const all: Question[] = ids.flatMap(signupQuestions)
-  const [values, setValues] = useState<FormValues>(() => emptyValues(all))
+  const [draft] = useState(() => readDraft(memberId))
+  const [step, setStep] = useState(Math.min(draft?.step ?? 0, STEPS.length - 1))
+  const [values, setValues] = useState<FormValues>(() => ({ ...emptyValues(ASKED), ...draft?.values }))
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [consent, setConsent] = useState(false)
   const [consentErr, setConsentErr] = useState(false)
+  const heading = useRef<HTMLHeadingElement>(null)
   const save = useSaveHealth(memberId, true)
-  const submit = () => {
-    const e = validate(all, values)
+  const last = step === STEPS.length - 1
+  useEffect(() => {
+    try { sessionStorage.setItem(draftKey(memberId), JSON.stringify({ step, values } satisfies Draft)) } catch { /* ignore */ }
+  }, [memberId, step, values])
+  const go = (n: number) => {
+    setStep(n)
+    requestAnimationFrame(() => { heading.current?.closest('.overflow-y-auto')?.scrollTo({ top: 0 }); heading.current?.focus({ preventScroll: true }) })
+  }
+  const next = () => {
+    const e = validate(STEPS[step].questions, values)
     setErrors(e)
-    setConsentErr(!consent)
-    if (Object.keys(e).length || !consent) {
-      document.getElementById(`first-${Object.keys(e)[0]}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
-      return
-    }
-    save.mutate({ data: toPayload(all, values), consent: true }, { onSuccess: onClose })
+    if (last) setConsentErr(!consent)
+    const first = Object.keys(e)[0]
+    if (first) return void requestAnimationFrame(() => (document.getElementById(`first-${first}`) ?? document.getElementById(`first-${first}-l`))?.scrollIntoView({ block: 'center', behavior: 'smooth' }))
+    if (!last) return go(step + 1)
+    if (consent) save.mutate({ data: toPayload(ASKED, values), consent: true }, { onSuccess: () => { sessionStorage.removeItem(draftKey(memberId)); onClose() } })
   }
   return (
     <Sheet
@@ -104,22 +130,23 @@ function FirstFillSheet({ memberId, onClose }: { memberId: string; onClose: () =
       onClose={onClose}
       title="Health profile"
       footer={
-        <>
-          {(save.isError || Object.keys(errors).length > 0) && (
-            <p role="alert" className="mr-auto self-center text-sm text-[var(--danger)]">{save.isError ? 'Couldn’t save. Try again.' : 'Some answers are missing'}</p>
-          )}
-          <button type="button" onClick={submit} disabled={save.isPending} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : 'Save answers'}</button>
-        </>
+        <div className="flex w-full flex-col gap-2">
+          {save.isError && <p role="alert" className="text-base text-[var(--danger)]">Couldn’t save. Try again.</p>}
+          <div className="flex gap-2">
+            {step > 0 && <button type="button" onClick={() => go(step - 1)} className={btn('secondary', 'lg')}>Back</button>}
+            <button type="button" onClick={next} disabled={save.isPending} className={btn('primary', 'lg', 'flex-1')}>{save.isPending ? <><Spinner />Saving…</> : last ? 'Save answers' : 'Next'}</button>
+          </div>
+        </div>
       }
     >
-      <div className="flex flex-col gap-8">
-        {ids.map((id) => (
-          <section key={id} aria-label={SECTIONS.find((x) => x.id === id)!.title}>
-            <h3 className="mb-4 text-lg font-extrabold">{SECTIONS.find((x) => x.id === id)!.title}</h3>
-            <HealthFields idPrefix="first" questions={signupQuestions(id)} values={values} errors={errors} onChange={(k, v) => { setValues((p) => ({ ...p, [k]: v })); setErrors((e) => clearError(e, k)) }} />
-          </section>
-        ))}
-        <Declaration checked={consent} onChange={setConsent} error={consentErr} />
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-2">
+          <p className="text-base text-muted-foreground">Step {step + 1} of {STEPS.length}</p>
+          <StepBar steps={STEPS.map((x) => x.title)} at={step} />
+        </div>
+        <h3 ref={heading} tabIndex={-1} className="text-2xl font-black outline-none">{STEPS[step].title}</h3>
+        <HealthFields key={step} idPrefix="first" questions={STEPS[step].questions} values={values} errors={errors} onChange={(k, v) => { setValues((p) => ({ ...p, [k]: v })); setErrors((e) => clearError(e, k)) }} />
+        {last && <Declaration checked={consent} onChange={(v) => { setConsent(v); setConsentErr(false) }} error={consentErr} />}
       </div>
     </Sheet>
   )
@@ -128,7 +155,7 @@ function FirstFillSheet({ memberId, onClose }: { memberId: string; onClose: () =
 export function Declaration({ checked, onChange, error }: { checked: boolean; onChange: (v: boolean) => void; error?: boolean }) {
   return (
     <div className="flex flex-col gap-2">
-      <label className="flex gap-3 rounded-[var(--radius-lg)] border p-4 text-sm leading-6">
+      <label className="flex gap-3 rounded-[var(--radius-lg)] border p-4 text-base leading-6">
         <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} aria-invalid={error} className="mt-1 size-6 shrink-0 accent-[var(--accent)]" />
         <span>{DECLARATION}</span>
       </label>
@@ -145,6 +172,9 @@ export function HealthProfile({ memberId, self, canEditTests }: { memberId: stri
   const q = useHealthProfile(memberId)
   const [editing, setEditing] = useState<SectionId | null>(null)
   const [firstFill, setFirstFill] = useState(false)
+  const wide = useWide()
+  // A phone starts with every section folded, each saying how much is filled; a PC shows them all.
+  const [unfolded, setUnfolded] = useState<SectionId[]>([])
   const mode = { self, canEditTests }
 
   if (q.isPending) return <SkeletonCard className="h-64 rounded-[var(--radius-lg)]" />
@@ -158,7 +188,7 @@ export function HealthProfile({ memberId, self, canEditTests }: { memberId: stri
         <p className="mt-2 text-sm">
           {self ? 'Your medical history, lifestyle and goals help your trainer plan safe workouts. It takes about 3 minutes.' : 'The member fills this in from their profile.'}
         </p>
-        {self && <button type="button" onClick={() => setFirstFill(true)} className={`mt-4 ${primaryBtn}`}>Fill in</button>}
+        {self && <button type="button" onClick={() => setFirstFill(true)} className={`mt-4 ${primaryBtn}`}>{readDraft(memberId)?.step ? 'Continue' : 'Fill in'}</button>}
         {firstFill && <FirstFillSheet memberId={memberId} onClose={() => setFirstFill(false)} />}
       </section>
     )
@@ -191,30 +221,41 @@ export function HealthProfile({ memberId, self, canEditTests }: { memberId: stri
           const filled = items.filter((x) => display(x, row) != null)
           const list = sparse ? filled : items
           const missing = items.length - filled.length
+          const open = wide || unfolded.includes(s.id)
           return (
             <section key={s.id} className="rounded-[var(--radius-lg)] border bg-card p-4" aria-labelledby={`hs-${s.id}`}>
               <div className="flex items-center justify-between gap-3">
-                <h2 id={`hs-${s.id}`} className="text-lg font-extrabold">{s.title}</h2>
-                {canEdit && (
+                {wide ? <h2 id={`hs-${s.id}`} className="text-lg font-extrabold">{s.title}</h2> : (
+                  <h2 id={`hs-${s.id}`} className="-my-2 min-w-0 flex-1">
+                    <button type="button" aria-expanded={open} onClick={() => setUnfolded((u) => (open ? u.filter((x) => x !== s.id) : [...u, s.id]))} className="flex min-h-14 w-full items-center gap-3 text-left">
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-lg font-extrabold leading-6">{s.title}</span>
+                        <span className="kit-note block text-base leading-6">{filled.length === 0 ? 'Nothing yet' : missing === 0 ? 'Complete' : `${filled.length} of ${items.length} filled`}</span>
+                      </span>
+                      <CaretDown size={20} weight="bold" aria-hidden="true" className={`shrink-0 text-muted-foreground transition-transform duration-[var(--dur-fast)] ${open ? 'rotate-180' : ''}`} />
+                    </button>
+                  </h2>
+                )}
+                {canEdit && open && (
                   <button type="button" onClick={() => setEditing(s.id)} className={btn('quiet', 'sm', '-mr-2')}>
                     <PencilSimple size={18} aria-hidden="true" /> Edit
                   </button>
                 )}
               </div>
-              {list.length > 0 && (
+              {open && list.length > 0 && (
                 <dl className="mt-2 divide-y">
                   {list.map((x) => {
                     const v = display(x, row)
                     return (
                       <div key={x.key} className="flex flex-col gap-1 py-2 sm:flex-row sm:justify-between sm:gap-4">
-                        <dt className="text-sm text-muted-foreground">{x.label.replace(/ \(optional\)$/, '')}</dt>
-                        <dd className={`text-sm sm:text-right ${v ? 'font-semibold' : 'text-[var(--text-faint)]'}`}>{v ?? 'Not added'}</dd>
+                        <dt className="text-base text-muted-foreground">{x.label.replace(/ \(optional\)$/, '')}</dt>
+                        <dd className={`text-base sm:text-right ${v ? 'font-semibold' : 'text-[var(--text-faint)]'}`}>{v ?? 'Not added'}</dd>
                       </div>
                     )
                   })}
                 </dl>
               )}
-              {sparse && missing > 0 && (
+              {open && sparse && missing > 0 && (
                 <p className="mt-2 text-sm text-[var(--text-faint)]">
                   {filled.length === 0 ? (s.id === 'tests' ? 'No tests recorded yet' : 'Nothing measured yet') : `${missing} more not added`}
                 </p>

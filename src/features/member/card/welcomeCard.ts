@@ -1,19 +1,32 @@
-import { drawMarkr } from '@/lib/brand'
 import { formatDate } from '@/lib/format'
-import { CARD_H, CARD_W, fit, loadCardFonts, readTokens, text } from './drawCard'
+import { cardColour } from './cardColour'
+import { CARD_H, CARD_W, loadCardFonts, readTokens, text } from './drawCard'
 
-// The welcome card made for a new member: the facts the front desk hands over, with the gym's logo and markr.
-// Same canvas size and design tokens as the member's own card.
+// The member's gym card, laid out like a bank card: one flat pastel, large arcs from the bottom right, ink text.
+// Gym, plan, name, member number, gender, validity and (small) photo. No contact details.
+// The same picture is the member's own card and the welcome card staff send.
 
 export type WelcomeData = {
+  id: string // the user id: gives the card its colour until the member picks one
+  colour?: string | null // the colour they picked
   name: string | null
-  gender: string | null
-  registeredOn: string | null // ISO timestamp
+  gender?: string | null // as shown: "Female"
+  memberNo: number | string | null // the fingerprint number
   plan: string | null
-  start: string | null // yyyy-mm-dd
   end: string | null // yyyy-mm-dd
-  address: string | null
+  status: string | null // subscription status
   gym: string | null
+}
+
+const STATUS: Record<string, string> = { ACTIVE: 'Active', FROZEN: 'Frozen', SCHEDULED: 'Starts soon', EXPIRED: 'Expired' }
+
+/** The plan the card shows: running, else frozen, else upcoming, else the last expired one. Never a cancelled or unpaid one. */
+export function cardSub<T extends { status: string }>(subs: T[] | undefined): T | null {
+  for (const status of Object.keys(STATUS)) {
+    const hit = subs?.find((s) => s.status === status)
+    if (hit) return hit
+  }
+  return null
 }
 
 const day = (d: string | null) => (d ? formatDate(`${d}T00:00:00+05:30`) : null)
@@ -21,26 +34,26 @@ const day = (d: string | null) => (d ? formatDate(`${d}T00:00:00+05:30`) : null)
 function loadImage(src: string) {
   return new Promise<HTMLImageElement | null>((ok) => {
     const img = new Image()
-    img.crossOrigin = 'anonymous' // a stored logo comes from another host; without CORS the PNG could not be saved
+    img.crossOrigin = 'anonymous' // stored pictures come from another host; without CORS the PNG could not be saved
     img.onload = () => ok(img)
     img.onerror = () => ok(null)
     img.src = src
   })
 }
 
-/** `gym` is the logo to draw; `own` means it is the gym's own upload (turned into a black silhouette), not the markr. fallback icon. */
-export type WelcomeImages = { gym: HTMLImageElement | null; own: boolean }
+/** `gym` is the logo to draw; `own` means it is the gym's own upload (adapted so it shows on the card). */
+export type WelcomeImages = { gym: HTMLImageElement | null; own: boolean; photo?: HTMLImageElement | null }
 
-/** Fonts and both logos, before the first draw. */
-export async function loadWelcomeAssets(gymLogo?: string | null): Promise<WelcomeImages> {
-  const [, logo] = await Promise.all([loadCardFonts(), gymLogo ? loadImage(gymLogo) : null])
-  return { gym: logo, own: true }
+/** Fonts, the gym's logo and the person's photo, before the first draw. A picture that will not load is left out. */
+export async function loadWelcomeAssets(gymLogo?: string | null, photo?: string | null): Promise<WelcomeImages> {
+  const [, logo, face] = await Promise.all([loadCardFonts(), gymLogo ? loadImage(gymLogo) : null, photo ? loadImage(photo) : null])
+  return { gym: logo, own: true, photo: face }
 }
 
-/** The gym's logo as a single-colour silhouette. A transparent logo (white, black or coloured) becomes ink on the card, so it is always
- *  visible; a logo with a solid background keeps its own picture, inside a white rounded square. */
-function drawLogo(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, size: number, ink: string, silhouette: boolean) {
-  if (!silhouette) { ctx.drawImage(img, x, y, size, size); return }
+/** The gym's logo on the pastel card. A logo with a solid background keeps its picture, inside a white rounded square.
+ *  A transparent logo keeps its own colours when they show on a pastel; a pale one is redrawn in ink. */
+function drawLogo(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, size: number, ink: string, adapt: boolean) {
+  if (!adapt) { ctx.drawImage(img, x, y, size, size); return }
   const probe = document.createElement('canvas')
   probe.width = probe.height = size
   const p = probe.getContext('2d', { willReadFrequently: true })
@@ -49,7 +62,8 @@ function drawLogo(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: numbe
   const w = img.width * s
   const h = img.height * s
   p.drawImage(img, (size - w) / 2, (size - h) / 2, w, h)
-  const corner = p.getImageData(0, 0, 1, 1).data[3]
+  // The picture's own corner, not the square's: a wide JPG leaves the square's corner empty.
+  const corner = p.getImageData(Math.ceil((size - w) / 2) + 1, Math.ceil((size - h) / 2) + 1, 1, 1).data[3]
   if (corner > 200) {
     ctx.save()
     ctx.fillStyle = '#ffffff'
@@ -61,18 +75,50 @@ function drawLogo(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: numbe
     ctx.restore()
     return
   }
-  // A logo that is already dark keeps its detail; a light or coloured one becomes ink.
   const px = p.getImageData(0, 0, size, size).data
   let sum = 0
   let n = 0
   for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 128) { sum += 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]; n++ }
-  if (n > 0 && sum / n < 90) { ctx.drawImage(probe, x, y); return }
+  if (n === 0 || sum / n <= 140) { ctx.drawImage(probe, x, y); return }
   p.globalCompositeOperation = 'source-in'
   p.fillStyle = ink
   p.fillRect(0, 0, size, size)
   ctx.drawImage(probe, x, y)
 }
 
+/** Breaks text into lines that fit the width, using the context's current font. Nothing is cut: a word wider than
+ *  the line (an email, say) breaks after @ . - _ , and, failing that, between letters. */
+function wrap(ctx: CanvasRenderingContext2D, s: string, maxW: number) {
+  const fits = (t: string) => ctx.measureText(t.trimEnd()).width <= maxW
+  const lines: string[] = []
+  let line = ''
+  for (const word of s.trim().split(/\s+/)) {
+    const joined = line ? `${line} ${word}` : word
+    if (fits(joined)) { line = joined; continue }
+    if (line && fits(word)) { lines.push(line); line = word; continue }
+    if (line) line += ' '
+    for (const part of word.match(/[^@._,/-]*[@._,/-]?/g) ?? []) {
+      for (const piece of fits(part) ? [part] : Array.from(part)) {
+        if (line && !fits(line + piece)) { lines.push(line.trimEnd()); line = '' }
+        line += piece
+      }
+    }
+  }
+  return line ? [...lines, line] : lines
+}
+
+/** Three arcs from the bottom right, in canvas units. HoloCard lays its light inside the same circles. */
+export const ARCS = { cx: 880, cy: 735, radii: [670, 505, 340] }
+
+/** Cuts the text with an ellipsis where it would pass the width. Uses the context's current font. */
+function clip(ctx: CanvasRenderingContext2D, s: string, maxW: number) {
+  if (ctx.measureText(s).width <= maxW) return s
+  const chars = Array.from(s)
+  while (chars.length > 1 && ctx.measureText(`${chars.join('').trimEnd()}…`).width > maxW) chars.pop()
+  return `${chars.join('').trimEnd()}…`
+}
+
+/** The name is the one big line; gym, number, gender and date are one smaller size, with small labels. */
 export function drawWelcomeCard(canvas: HTMLCanvasElement, d: WelcomeData, img: WelcomeImages) {
   canvas.width = CARD_W
   canvas.height = CARD_H
@@ -80,59 +126,115 @@ export function drawWelcomeCard(canvas: HTMLCanvasElement, d: WelcomeData, img: 
   if (!ctx) return
   const t = readTokens()
   const css = getComputedStyle(document.documentElement)
-  const ink = css.getPropertyValue('--occ-fg').trim() || '#0a0a0a'
-  const P = 56
-  // The card shows at about a third of its size on a phone, so every size here is three times what the same text would be on the page:
-  // nothing under 40px, which lands at 14px or more on screen.
-  ctx.clearRect(0, 0, CARD_W, CARD_H)
+  const v = (name: string) => css.getPropertyValue(name).trim()
+  const ink = v('--pass-ink')
+  const W = CARD_W
+  const H = CARD_H
+  const P = 68 // about 22px on a phone
+  // The card shows at about a third of its size on a phone: LABEL lands at 14px there, SMALL at 16px.
+  const LABEL = 44
+  const SMALL = 50
+  const NAME = 92
+  const heavy = (px: number) => `800 ${px}px ${t.display}`
+  const plain = (px: number) => `600 ${px}px ${t.body}`
+  // Figures are in the body font: the dot face cannot be read at these sizes on a phone.
+  const digitWidth = () => Math.max(...Array.from('0123456789', (c) => ctx.measureText(c).width))
+  /** Writes (or, with no `at`, only measures) `s` with every digit in an equal cell: canvas has no tabular-nums. */
+  const figures = (s: string, px: number, at?: { x: number; y: number; gap?: number }) => {
+    ctx.save()
+    ctx.font = heavy(px)
+    ctx.fillStyle = ink
+    ctx.textAlign = 'center'
+    const cell = digitWidth()
+    let w = 0
+    for (const c of s) {
+      const cw = /\d/.test(c) ? cell : ctx.measureText(c).width
+      if (at) ctx.fillText(c, at.x + w + cw / 2, at.y)
+      w += cw + (at?.gap ?? 0)
+    }
+    ctx.restore()
+    return w
+  }
+  const write = (s: string, x: number, y: number, font: string, align: CanvasTextAlign = 'left', alpha = 1) =>
+    text(ctx, s, x, y, { font, color: ink, align, alpha })
+
+  ctx.clearRect(0, 0, W, H)
   ctx.save()
   ctx.beginPath()
-  ctx.roundRect(0, 0, CARD_W, CARD_H, 40)
+  ctx.roundRect(0, 0, W, H, 74) // 24px on a phone
   ctx.clip()
-
-  // The bright orange field, with a matrix of dots at the top right (the app's visual language).
-  ctx.fillStyle = t.accent
-  ctx.fillRect(0, 0, CARD_W, CARD_H)
-  const on = [[1, 1, 0, 1], [1, 0, 1, 1], [1, 1, 0, 1], [1, 0, 1, 1], [1, 0, 0, 1]] // an "m" in dots, like the markr. mark
-  for (let r = 0; r < 5; r++) {
-    for (let c = 0; c < 4; c++) {
-      ctx.globalAlpha = on[r][c] ? 0.9 : 0.14
-      ctx.fillStyle = ink
-      ctx.beginPath()
-      ctx.arc(CARD_W - P - 14 - (3 - c) * 40, P + 14 + r * 40, 13, 0, Math.PI * 2)
-      ctx.fill()
-    }
+  ctx.fillStyle = v(cardColour(d.id, d.colour))
+  ctx.fillRect(0, 0, W, H)
+  // The only decoration: large arcs, each a few percent darker than the one around it.
+  ctx.fillStyle = ink
+  ctx.globalAlpha = 0.045
+  for (const r of ARCS.radii) {
+    ctx.beginPath()
+    ctx.arc(ARCS.cx, ARCS.cy, r, 0, Math.PI * 2)
+    ctx.fill()
   }
   ctx.globalAlpha = 1
 
-  // Top left: the gym's logo (black) and name.
-  const logo = 96
-  if (img.gym) drawLogo(ctx, img.gym, P, P - 8, logo, ink, img.own)
-  const gym = d.gym?.trim() || 'Gym'
-  const gx = img.gym ? P + logo + 20 : P
-  const gymPx = fit(ctx, gym, CARD_W - gx - P - 4 * 40 - 24, 52, (px) => `800 ${px}px ${t.display}`, 40)
-  text(ctx, gym, gx, P + 56, { font: `800 ${gymPx}px ${t.display}`, color: ink })
+  // A running plan past its date reads as expired, whatever the row still says.
+  const state = d.status === 'ACTIVE' && d.end && d.end < new Date(Date.now() + 19_800_000).toISOString().slice(0, 10) ? 'EXPIRED' : d.status
+  const status = state && state !== 'ACTIVE' ? (STATUS[state] ?? state) : null
 
-  // The name, as large as it fits, then the plan as a black pill.
+  // Top right: the photo if there is one, and the status when the plan is not running.
+  let right = W - P
+  if (img.photo) {
+    const size = 116
+    const s = Math.max(size / img.photo.width, size / img.photo.height)
+    ctx.save()
+    ctx.beginPath()
+    ctx.arc(right - size / 2, P + size / 2, size / 2, 0, Math.PI * 2)
+    ctx.clip()
+    ctx.drawImage(img.photo, right - size / 2 - (img.photo.width * s) / 2, P + size / 2 - (img.photo.height * s) / 2, img.photo.width * s, img.photo.height * s)
+    ctx.restore()
+    right -= size + 28
+  }
+  if (status) {
+    write(status, right, P + 42, heavy(SMALL), 'right')
+    ctx.font = heavy(SMALL)
+    right -= ctx.measureText(status).width + 28
+  }
+
+  // Top left: the gym, with the plan under it, one line each.
+  const logo = 100
+  if (img.gym) drawLogo(ctx, img.gym, P, P - 2, logo, ink, img.own)
+  const gx = img.gym ? P + logo + 24 : P
+  ctx.font = heavy(SMALL)
+  write(clip(ctx, d.gym?.trim() || 'Gym', right - gx), gx, P + 40, heavy(SMALL))
+  ctx.font = plain(LABEL)
+  write(clip(ctx, d.plan?.trim() || 'No plan yet', right - gx), gx, P + 94, plain(LABEL), 'left', 0.8)
+
+  // Middle: the name, the one big line. It steps down a size, then takes two lines, before anything is cut.
   const name = d.name?.trim() || 'Member'
-  const namePx = fit(ctx, name, CARD_W - 2 * P, 104, (px) => `800 ${px}px ${t.display}`, 56)
-  text(ctx, name, P, 350, { font: `800 ${namePx}px ${t.display}`, color: ink })
-  const plan = d.plan?.trim() || 'No plan yet'
-  const planPx = fit(ctx, plan, CARD_W - 2 * P - 72, 48, (px) => `800 ${px}px ${t.body}`, 40)
-  ctx.font = `800 ${planPx}px ${t.body}`
-  const pill = Math.min(ctx.measureText(plan).width + 72, CARD_W - 2 * P)
-  ctx.fillStyle = ink
-  ctx.beginPath()
-  ctx.roundRect(P, 384, pill, 84, 42)
-  ctx.fill()
-  text(ctx, plan, P + 36, 384 + 56, { font: `800 ${planPx}px ${t.body}`, color: '#ffffff' })
+  const wide = W - 2 * P
+  const rowsAt = (px: number) => { ctx.font = heavy(px); return wrap(ctx, name, wide) }
+  const px = [NAME, 80, 70].find((n) => rowsAt(n).length === 1) ?? 64
+  let rows = rowsAt(px)
+  if (rows.length > 2) rows = [rows[0], clip(ctx, rows.slice(1).join(' '), wide)]
+  const step = Math.round(px * 1.12)
+  rows.forEach((row, i) => write(row, P, 336 - ((rows.length - 1) * step) / 2 + i * step, heavy(px)))
 
-  // Valid till: the one date that matters, large. markr. sits at the right.
+  // Bottom: member number, gender and date, each under its small label, on one baseline.
+  const base = H - P
+  const facts: { label: string; value: string }[] = []
+  if (d.memberNo) facts.push({ label: 'ID', value: String(d.memberNo).padStart(4, '0') })
+  if (d.gender) facts.push({ label: 'Gender', value: d.gender })
   const end = day(d.end)
-  text(ctx, 'Valid till', P, 532, { font: `700 40px ${t.body}`, color: ink, alpha: 0.8 })
-  const endPx = fit(ctx, end ?? '–', 520, 72, (px) => `800 ${px}px ${t.display}`, 48)
-  text(ctx, end ?? '–', P, 596, { font: `800 ${endPx}px ${t.display}`, color: ink })
-  drawMarkr(ctx, CARD_W - P, CARD_H - P + 4, 56, 'right', ink)
+  let x = P
+  for (const f of facts) {
+    write(f.label, x, base - SMALL - 8, plain(LABEL), 'left', 0.78)
+    figures(f.value, SMALL, { x, y: base })
+    ctx.font = plain(LABEL)
+    x += Math.max(figures(f.value, SMALL), ctx.measureText(f.label).width) + 56
+  }
+  if (end) {
+    const left = W - P - figures(end, SMALL)
+    write('Valid till', left, base - SMALL - 8, plain(LABEL), 'left', 0.78)
+    figures(end, SMALL, { x: left, y: base })
+  }
   ctx.restore()
 }
 
@@ -140,7 +242,9 @@ export function drawWelcomeCard(canvas: HTMLCanvasElement, d: WelcomeData, img: 
 export const welcomeText = (d: WelcomeData) => {
   const name = d.name?.trim() || 'there'
   const gym = d.gym?.trim() || 'the gym'
-  const plan = d.plan?.trim()
-  const end = day(d.end)
+  // Only a running or coming plan is worth announcing.
+  const current = d.status === 'ACTIVE' || d.status === 'SCHEDULED'
+  const plan = current ? d.plan?.trim() : null
+  const end = current ? day(d.end) : null
   return `Welcome to ${gym}, ${name}! Your membership card is attached.${plan ? ` Plan: ${plan}` : ''}${end ? `, valid till ${end}` : ''}${plan || end ? '.' : ''}`
 }

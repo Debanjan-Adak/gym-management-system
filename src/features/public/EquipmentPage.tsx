@@ -1,3 +1,4 @@
+import { Photo } from '@/components/shared/Photo'
 import { QueryList } from '@/components/shared/QueryState'
 import { equipmentImageUrl, useEquipment } from './api'
 import { photoCredit } from './photo-credits'
@@ -13,7 +14,7 @@ export default function EquipmentPage() {
             {items.map((e) => (
               <li key={e.id} className="cv-auto rounded-[var(--radius-lg)] border bg-card p-4">
                 <div className="flex items-start gap-4">
-                  {e.image_path && <img src={equipmentImageUrl(e.image_path)!} alt="" loading="lazy" className="size-16 shrink-0 rounded-[var(--radius-md)] object-cover" />}
+                  {e.image_path && <Photo src={equipmentImageUrl(e.image_path)!} alt="" loading="lazy" width={64} height={64} className="size-16 shrink-0 rounded-[var(--radius-md)] bg-secondary object-cover" />}
                   <div className="min-w-0">
                     {e.category && <p className="text-xs text-muted-foreground">{e.category}</p>}
                     <h2 className="text-lg font-extrabold">{e.name}</h2>

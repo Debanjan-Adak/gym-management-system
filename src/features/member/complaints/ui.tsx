@@ -24,13 +24,11 @@ export function StatusTag({ status }: { status: Status }) {
   return <RowTag tone={TONE[status]}>{STATUS_LABEL[status]}</RowTag>
 }
 
-/** The round icon at the start of a row: reads as open, resolved or not accepted before the tag is read. */
+/** The filled icon at the start of a row: reads as open, resolved or not accepted before the tag is read. */
 export function StatusCircle({ status }: { status: Status }) {
   const Icon = status === 'RESOLVED' ? CheckCircle : status === 'REJECTED' ? XCircle : ChatCircleText
   return (
-    <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-[var(--surface)] text-foreground">
-      <Icon size={22} weight={isOpen(status) ? 'regular' : 'fill'} />
-    </span>
+    <Icon size={28} weight="fill" aria-hidden="true" className={`shrink-0 ${isOpen(status) ? 'text-foreground' : 'text-muted-foreground'}`} />
   )
 }
 

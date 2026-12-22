@@ -1,0 +1,179 @@
+/* The kit (src/components/kit). A tone sets four colours and everything inside reads them:
+   --kit-bg / --kit-fg the card and its text, --kit-mark / --kit-mark-fg the picked-out bar or button. */
+@layer components {
+  .kit-tone-orange, .kit-tone-lilac, .kit-tone-pink, .kit-tone-yellow, .kit-tone-blue, .kit-tone-brown, .kit-tone-low, .kit-tone-mid, .kit-tone-high, .kit-tone-full {
+    --kit-fg: var(--occ-fg); --kit-mark: var(--occ-fg); --kit-note: var(--occ-fg);
+  }
+  .kit-tone-orange { --kit-bg: var(--ref-orange); --kit-mark-fg: var(--ref-orange); }
+  .kit-tone-lilac { --kit-bg: var(--ref-lilac); --kit-mark-fg: var(--ref-lilac); }
+  .kit-tone-pink { --kit-bg: var(--ref-pink); --kit-mark-fg: var(--ref-pink); }
+  .kit-tone-yellow { --kit-bg: var(--ref-yellow); --kit-mark-fg: var(--ref-yellow); }
+  .kit-tone-blue { --kit-bg: var(--ref-blue); --kit-mark-fg: var(--ref-blue); }
+  .kit-tone-brown { --kit-bg: var(--ref-brown); --kit-mark-fg: var(--ref-brown); }
+  /* How full the gym is. */
+  .kit-tone-low { --kit-bg: var(--occ-low-bg); --kit-mark-fg: var(--occ-low-bg); }
+  .kit-tone-mid { --kit-bg: var(--occ-mid-bg); --kit-mark-fg: var(--occ-mid-bg); }
+  .kit-tone-high { --kit-bg: var(--occ-high-bg); --kit-mark-fg: var(--occ-high-bg); }
+  .kit-tone-full { --kit-bg: var(--occ-full-bg); --kit-mark-fg: var(--occ-full-bg); }
+  .kit-tone-paper { --kit-bg: var(--tile-paper); --kit-fg: var(--tile-paper-fg); --kit-mark: var(--tile-paper-fg); --kit-mark-fg: var(--tile-paper); --kit-note: var(--tile-paper-fg); }
+  .kit-tone-ink { --kit-bg: var(--tile-ink); --kit-fg: var(--text); --kit-mark: var(--accent); --kit-mark-fg: var(--accent-fg); --kit-note: var(--text-muted); }
+  .kit-tone-accent { --kit-bg: var(--accent); --kit-fg: var(--accent-fg); --kit-mark: var(--accent-fg); --kit-mark-fg: var(--accent); --kit-note: var(--accent-fg); }
+
+  .kit-card, .kit-block { background-color: var(--kit-bg); color: var(--kit-fg); }
+  .kit-note { color: var(--kit-note, var(--text-muted)); }
+  .kit-block .kit-round:not(.kit-card) { background-color: color-mix(in srgb, var(--kit-fg) 12%, transparent); color: var(--kit-fg); }
+  section.kit-card .kit-round:not(.kit-card) { background-color: color-mix(in srgb, var(--kit-fg) 12%, transparent); }
+
+  .kit-block-small, .kit-block-wide { min-height: var(--block-h); }
+  .kit-block-tall { min-height: calc(var(--block-h) * 2 + var(--space-sm)); }
+  .kit-block-hero { min-height: 18rem; }
+  @media (min-width: 1024px) { :root { --block-h: 11rem; } .kit-block-hero { min-height: 13.5rem; } .kit-block-small { --fig-cap: 4rem; } }
+  .kit-block-hero, .kit-block-wide { grid-column: 1 / -1; }
+
+  /* Filter pills: each keeps its own tint of the tile colours, so the row reads as separate choices. Orange means picked. */
+  .kit-pill { --pill: var(--ref-lilac); background-color: color-mix(in srgb, var(--pill) 26%, var(--surface-2, var(--tile-ink))); }
+  .kit-filters > .kit-pill:nth-child(3n + 2) { --pill: var(--ref-pink); }
+  .kit-filters > .kit-pill:nth-child(3n + 3) { --pill: var(--ref-blue); }
+
+  /* On a phone the pills of a line share its width, so every line starts and ends on the page's own edges. */
+  @media (max-width: 1023px) {
+    .kit-filters > * { flex: 1 1 28%; max-width: calc(50% - var(--space-xs)); }
+    .kit-filters > .kit-pill > div, .kit-filters > .kit-pill > div > button { flex: 1; justify-content: center; }
+  }
+
+  /* Over two half-width blocks on a phone: its number gets their width, so all three share one size, and the note sits beside it. */
+  @media (max-width: 1023px) {
+    .kit-span .kit-figure-col { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-md); }
+    .kit-span .kit-fig { flex: none; width: calc(50% - var(--space-md) - var(--space-sm)); }
+    .kit-span .kit-note { margin-top: 0; }
+  }
+
+  /* The link or button that makes a whole block open, under the block's own action button. */
+  .kit-cover { position: absolute; inset: 0; border-radius: inherit; }
+  button.kit-cover:hover { background-color: transparent; }
+  button.kit-cover:not(:disabled):active { transform: none; }
+  .kit-cover:focus-visible { outline: 2px solid var(--kit-fg); outline-offset: -4px; }
+
+  /* The figure is sized from the width of its own column (--fig-ems comes from geometry.figureEms), so it shrinks to
+     fit and, being in its own column, never runs into the picture beside it. */
+  .kit-body { container-type: inline-size; }
+  .kit-fig { container-type: inline-size; }
+  .kit-fig > .dot-num { font-size: clamp(1.5rem, calc(100cqi / var(--fig-ems)), var(--fig-cap, 3.5rem)); font-size: clamp(1.5rem, round(down, calc(100cqi / var(--fig-ems)), 0.25rem), var(--fig-cap, 3.5rem)); }
+  .kit-block-tall, .kit-block-wide { --fig-cap: 4rem; }
+  .kit-block-hero { --fig-cap: 6rem; }
+  /* Three across on a phone: no room for an icon beside the label, the word would break. */
+  @media (max-width: 1023px) { .grid-cols-3 > .kit-block .kit-label-icon, .grid-cols-3 > li > .kit-block .kit-label-icon { display: none; } }
+  .kit-split { display: flex; flex-direction: column; gap: var(--space-md); }
+  .kit-unit { font-family: var(--font-body); letter-spacing: 0; font-weight: 700; font-size: max(1rem, 0.3em); margin-left: 0.4em; white-space: nowrap; }
+  @container (min-width: 28rem) {
+    :is(.kit-block-wide, .kit-block-hero) .kit-split { flex-direction: row; align-items: flex-end; gap: var(--space-xl); }
+    :is(.kit-block-wide, .kit-block-hero) :is(.kit-figure-col, .kit-visual) { flex: 1 1 0; }
+    /* A button under the figure, not beside it: the page dots hold the right corner. */
+    .kit-block-hero.kit-stack .kit-split { flex-direction: column; align-items: stretch; gap: var(--space-md); }
+    .kit-block-hero.kit-stack :is(.kit-figure-col, .kit-visual) { flex: none; }
+  }
+
+  .kit-bar { background-color: color-mix(in srgb, var(--kit-fg, var(--text)) 28%, transparent); }
+  .kit-bar-down { background-color: transparent; border: 2px solid color-mix(in srgb, var(--kit-fg, var(--text)) 60%, transparent); }
+  .kit-bar-on { background-color: var(--kit-mark, var(--accent)); border-color: var(--kit-mark, var(--accent)); }
+  .kit-bubble { background-color: var(--kit-mark, var(--accent)); color: var(--kit-mark-fg, var(--accent-fg)); }
+
+  .kit-dot { background-color: var(--kit-mark, var(--accent)); }
+  .kit-dot-soft { background-color: color-mix(in srgb, var(--kit-mark, var(--accent)) 55%, transparent); }
+  .kit-dot-empty { background-color: color-mix(in srgb, var(--kit-fg, var(--text)) 12%, transparent); }
+
+  .kit-seg-rest { fill: color-mix(in srgb, var(--kit-fg, var(--text)) 18%, transparent); }
+  .kit-seg-0 { --seg: var(--kit-mark, var(--accent)); }
+  .kit-seg-1 { --seg: color-mix(in srgb, var(--kit-mark, var(--accent)) 60%, transparent); }
+  .kit-seg-2 { --seg: color-mix(in srgb, var(--kit-mark, var(--accent)) 35%, transparent); }
+  .kit-seg-tone { --seg: var(--kit-bg); }
+  .kit-seg { fill: var(--seg); background-color: var(--seg); }
+  .kit-marker { fill: var(--kit-fg, var(--text)); }
+
+  .kit-ring-track { stroke: color-mix(in srgb, var(--kit-fg, var(--text)) 16%, transparent); }
+  .kit-ring-arc { stroke: var(--kit-mark, var(--accent)); }
+  .kit-ring-hole { container-type: inline-size; }
+  .kit-ring-hole > .dot-num { font-size: min(2.5rem, calc(60cqi / var(--fig-ems))); }
+
+  .kit-day-done { background-color: var(--kit-mark, var(--accent)); color: var(--kit-mark-fg, var(--accent-fg)); }
+  .kit-day-today { border: 3px solid currentColor; }
+  .kit-day-missed { background-color: color-mix(in srgb, var(--kit-fg, var(--text)) 16%, transparent); }
+  .kit-day-future { border: 2px dashed color-mix(in srgb, currentColor 50%, transparent); }
+  .kit-day-closed { color: var(--kit-note, var(--text-muted)); }
+
+  /* A swiped page: full size when it is the one in view, smaller while it waits at the edge. Follows the finger. */
+  @supports (animation-timeline: view(inline)) {
+    @media (prefers-reduced-motion: no-preference) {
+      .kit-page { animation: kit-page linear both; animation-timeline: view(inline); }
+    }
+  }
+  @keyframes kit-page { from { transform: scale(0.88); } 44%, 56% { transform: none; } to { transform: scale(0.88); } }
+
+  /* Motion: press feedback, one entrance and the swiped pages. Nothing else moves. */
+  .kit-press:not(:disabled):active, .kit-openable:has(> .kit-cover:active) { transform: scale(0.98); }
+  /* z-index waits for the card to shrink back, or its neighbour would cut across it on the way down. */
+  .kit-openable, .kit-press { transition: z-index 0s var(--dur-hover), transform var(--dur-press) var(--ease-out), scale var(--dur-hover) var(--ease-bounce), background-color var(--dur-press) var(--ease-out), filter var(--dur-press) var(--ease-out); }
+  .kit-row:active { filter: brightness(1.3); }
+  /* Heavier than the icon set's boldest line. */
+  .kit-go { stroke: currentColor; stroke-width: 12; }
+  .kit-icon, .kit-go, .kit-chevron, .kit-slide-button svg { transition: scale var(--dur-hover) var(--ease-bounce), translate var(--dur-hover) var(--ease-bounce); }
+  .kit-bar, .kit-dot, .kit-dot-soft, .kit-seg { transition: background-color var(--dur-press) var(--ease-out), opacity var(--dur-press) var(--ease-out), scale var(--dur-hover) var(--ease-bounce); }
+  .kit-bar { transform-origin: bottom; }
+  .kit-bar-down { transform-origin: top; }
+  .kit-dim { opacity: 0.35; }
+  li.kit-card { transition: background-color var(--dur-press) var(--ease-out); }
+
+  /* A + button slides its name out to the left while the pointer (or keyboard) is on it. */
+  .kit-name { display: grid; grid-template-columns: 0fr; opacity: 0; white-space: nowrap; font-size: 1rem; font-weight: 700; transition: grid-template-columns var(--dur-hover) var(--ease-out), opacity var(--dur-press) var(--ease-out); }
+  .kit-name > span { overflow: hidden; }
+  .kit-named:focus-visible { padding-inline: 1rem 0.75rem; }
+  .kit-named:focus-visible .kit-name { grid-template-columns: 1fr; opacity: 1; margin-right: 0.5rem; }
+
+  /* Under a mouse pointer. Colour changes always; the rest only when motion is welcome. */
+  @media (hover: hover) and (pointer: fine) {
+    .kit-openable:hover { background-color: color-mix(in srgb, var(--kit-bg), var(--kit-fg) 8%); }
+    li.kit-card:has(> .kit-row:hover) { background-color: color-mix(in srgb, var(--kit-bg), var(--kit-fg) 8%); }
+    button.kit-row:hover { background-color: transparent; filter: none; }
+    :is(a.kit-press:not(.kit-round), .kit-quick):hover { filter: brightness(1.08); }
+    .kit-round:hover, .kit-block .kit-round:not(.kit-card):hover { background-color: color-mix(in srgb, var(--kit-fg, var(--text)) 24%, transparent); }
+    .kit-named { transition: padding var(--dur-hover) var(--ease-out), background-color var(--dur-press) var(--ease-out); }
+    .kit-named:hover { padding-inline: 1rem 0.75rem; }
+    .kit-named:hover .kit-name { grid-template-columns: 1fr; opacity: 1; margin-right: 0.5rem; }
+    .kit-named.bg-accent:hover { background-color: var(--accent); filter: brightness(1.08); }
+    @media (prefers-reduced-motion: no-preference) {
+      .kit-openable:hover { scale: 1.02; z-index: 1; transition-delay: 0s; }
+      .kit-openable:is(.kit-block-hero, .kit-block-wide, .kit-block-tall):hover { scale: 1.01; }
+      /* A swiped page sits in a scrolling track, which would cut a growing card at its edge. */
+      .kit-page .kit-openable:hover { scale: none; }
+      :is(a.kit-press:not(.kit-round), .kit-quick):hover { scale: 1.03; z-index: 1; transition-delay: 0s; }
+      .kit-round:not(.kit-named):hover { scale: 1.08; }
+      .kit-block:hover .kit-icon, .kit-press:hover .kit-icon { scale: 1.14; }
+      .kit-openable:hover .kit-go { translate: 3px -3px; }
+      .kit-row:hover .kit-chevron, .kit-openable:has(> .kit-cover:hover) .kit-slide-button svg { translate: 4px 0; }
+      /* A wave runs along the chart once as the pointer arrives; --i is the place in the row. */
+      :is(.kit-block, .kit-chart):hover .kit-bar { animation: kit-wave 560ms var(--ease-bounce) calc(var(--i, 0) * 24ms); }
+      .kit-block:hover :is(.kit-dot, .kit-dot-soft), .kit-block:hover svg .kit-seg { animation: kit-ripple 480ms var(--ease-bounce) calc(var(--i, 0) * 18ms); }
+      svg .kit-seg { transform-box: fill-box; transform-origin: center; }
+      .kit-col:hover .kit-bar { scale: 1.08 1.03; }
+      .kit-col:hover :is(.kit-dot, .kit-dot-soft) { scale: 1.15; }
+    }
+  }
+  @keyframes kit-wave { 40% { transform: scaleY(1.08); } }
+  @keyframes kit-ripple { 35% { transform: scale(1.22); } }
+  @keyframes kit-pop { from { opacity: 0; scale: 0.8; } }
+  .kit-bubble { animation: kit-pop var(--dur-hover) var(--ease-bounce); }
+  @keyframes kit-enter { from { opacity: 0; transform: translateY(8px); } }
+  .kit-enter { animation: kit-enter var(--dur-page) var(--ease-out) backwards; }
+  /* An icon that takes another's place, such as copy turning into a tick. */
+  @keyframes kit-swap { from { opacity: 0; transform: scale(0.5); } }
+  .kit-swap { animation: kit-swap var(--dur-press) var(--ease-out); }
+  @media (prefers-reduced-motion: reduce) {
+    .kit-enter, .kit-swap, .kit-bubble { animation: none; }
+    .kit-name, .kit-named { transition: none; }
+    .kit-press:not(:disabled):active, .kit-openable:has(> .kit-cover:active) { transform: none; }
+  }
+}
+
+/* markr. Intelligence at work: the dots of its mark light up from the middle outwards. */
+@keyframes markr-dot { 0%, 60%, 100% { opacity: 1; } 30% { opacity: 0.25; } }
+.markr-dot { animation: markr-dot 1.2s ease-in-out infinite; }

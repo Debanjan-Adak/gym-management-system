@@ -127,7 +127,7 @@ export function useRegistrations(enabled = true) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('registration_requests')
-        .select('id, invitation_id, registration_type, full_name, email, status, provisioning_status, rejection_reason, submitted_at, chosen_plan:form_data->>plan_id')
+        .select('id, invitation_id, registration_type, full_name, email, phone, status, provisioning_status, rejection_reason, submitted_at, chosen_plan:form_data->>plan_id')
         .order('submitted_at', { ascending: false })
         .limit(100)
       if (error) throw error
@@ -270,27 +270,23 @@ export function useSavePlan(id: string | undefined) {
   })
 }
 
-export function useEquipmentItem(id: string | undefined) {
-  return useQuery({
-    queryKey: ['owner', 'equipment-item', id],
-    enabled: !!id,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('equipment')
-        .select('id, name, category, brand, model, public_description, status, is_public, image_path')
-        .eq('id', id!)
-        .maybeSingle()
-      if (error) throw error
-      return data
-    },
-  })
-}
-
 export function useSaveEquipment(id: string | undefined) {
   const refresh = useRefreshOwnerAndPublic()
   return useMutation({
     mutationFn: async (values: EquipmentInsert) => {
       const { error } = id ? await supabase.from('equipment').update(values).eq('id', id) : await supabase.from('equipment').insert(values)
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+}
+
+/** Working, in repair or retired, straight from the list. */
+export function useSetEquipmentStatus() {
+  const refresh = useRefreshOwnerAndPublic()
+  return useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: 'AVAILABLE' | 'MAINTENANCE' | 'RETIRED' }) => {
+      const { error } = await supabase.from('equipment').update({ status }).eq('id', id)
       if (error) throw error
     },
     onSuccess: refresh,
@@ -545,17 +541,6 @@ export function useUtilization(days = 30) {
     },
     // Switching the period keeps the old bars until the new ones arrive, so they tween instead of blinking.
     placeholderData: (prev) => prev,
-  })
-}
-
-export function useGymAvgVisit(days = 30) {
-  return useQuery({
-    queryKey: ['owner', 'avg-visit', days],
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc('owner_gym_avg_visit', { p_days: days })
-      if (error) throw error
-      return data[0] ?? null
-    },
   })
 }
 

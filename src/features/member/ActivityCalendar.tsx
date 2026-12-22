@@ -1,19 +1,21 @@
-import { CaretLeft, CaretRight, Check, Fire } from '@phosphor-icons/react'
+import { useSwipeStep } from '@/lib/useSwipeStep'
+import { CaretLeft, CaretRight, Check } from '@phosphor-icons/react'
 import { useState } from 'react'
+import type { DayState } from '@/components/kit'
 import { SkeletonCard } from '@/components/shared/Skeleton'
-import { FILLED, StatTile } from '@/components/shared/StatTile'
 import { formatDuration } from '@/lib/format'
 import { isoWeekday, useClosedWeekdays } from '@/features/public/api'
 import { useClosures } from '@/features/owner/closures-api'
-import { useMySubscriptions, useMyVisitTimes } from './api'
+import { useMySubscriptions, useMyVisitTimes, useYogaOnly } from './api'
 import { timeRange, todayIST } from './dates'
 import { addDays } from '@/features/owner/ist'
+import { shiftMonth, weekOf } from './attendance-stats'
 import { btn } from '@/components/shared/styles'
 
-// Attendance: the streak, then one month at a time (a green check per visited day).
+// Attendance: one month at a time (a green check per visited day), and the streak rule.
 // Days are IST calendar days. A streak is consecutive days with a visit; today does not break it until the day is over,
-// and days the member was not due in never break it: the gym's closed days and holidays, Sundays on a gym plan
-// (yoga only), and Monday to Friday on a yoga plan.
+// and closed days neither break it nor count, even with a visit: the weekend, the gym's closed days and holidays
+// (on a yoga plan, Monday to Friday instead of the weekend).
 
 const istDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' })
 /** 0 = Sunday … 6 = Saturday. */
@@ -50,27 +52,8 @@ function useClosedDay(from: string, to: string) {
     const w = isoWeekday(d)
     if (weekly.has(w) || holidays?.has(d)) return true
     const kind = subs?.find((s) => s.status !== 'CANCELLED' && s.start_date <= d && d <= s.end_date)?.plan_kind
-    return (kind === 'GYM' && w === 7) || (kind === 'YOGA' && w <= 5)
+    return kind === 'YOGA' ? w <= 5 : w >= 6
   }
-}
-
-/** Home tile: the current streak, opening Attendance where the calendar is. */
-export function StreakCard() {
-  const query = useMyVisitTimes()
-  const days = new Set((query.data ?? []).map((s) => istDay.format(new Date(s.check_in))))
-  const closed = useClosedDay(addDays(todayIST(), -400), todayIST())
-  const { current, max } = streaks(days, todayIST(), closed)
-  return (
-    <StatTile
-      label="Day streak"
-      value={query.isError ? '–' : String(current)}
-      loading={query.isPending}
-      aside={<Fire size={20} weight={current > 0 ? 'fill' : 'regular'} className={current > 0 ? '' : 'text-muted-foreground'} aria-hidden="true" />}
-      note={query.isError ? 'Couldn’t load' : `Max ${max} ${max === 1 ? 'day' : 'days'}`}
-      to="/member/attendance"
-      className={`tile-hero h-full ${FILLED} text-[var(--occ-fg)] bg-[var(--ref-orange)]!`}
-    />
-  )
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
@@ -78,17 +61,32 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 type Visit = { check_in: string; check_out: string | null; status: string }
 
 const monthTitle = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' })
-const shiftMonth = (m: string, n: number) => {
-  const d = new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1 + n, 1))
-  return d.toISOString().slice(0, 7)
+
+/** The streak and the best one, counting only days the member was due in. */
+export function useStreaks(days: Set<string>) {
+  const today = todayIST()
+  const closed = useClosedDay(addDays(today, -400), today)
+  return streaks(new Set([...days].filter((d) => !closed(d))), today, closed)
 }
 
-/** Attendance: the streak up top, one month at a time. A visited day is a green check; runs of visited days
- *  in a week are joined by a band. Tapping a day shows its visits underneath. */
-export function ActivityCalendar() {
+/** This week's days for the day circles: Monday to Friday, or the weekend on a yoga plan. */
+export function useWeekDays(days: Set<string>) {
+  const today = todayIST()
+  const week = weekOf(today)
+  const closed = useClosedDay(week[0], week[6])
+  const names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+  const yoga = useYogaOnly()
+  return week.map((d, i) => ({ d, i })).filter(({ i }) => (i >= 5) === yoga).map(({ d, i }): { day: string; state: DayState } => ({
+    day: names[i],
+    state: closed(d) ? 'closed' : days.has(d) ? 'done' : d === today ? 'today' : d > today ? 'future' : 'missed',
+  }))
+}
+
+/** One month at a time. A visited day is a green check; runs of visited days in a week are joined by a band.
+ *  Tapping a day shows its visits underneath. */
+export function ActivityCalendar({ month, onMonth: setMonth }: { month: string; onMonth: (m: string) => void }) {
   const query = useMyVisitTimes()
   const today = todayIST()
-  const [month, setMonth] = useState(today.slice(0, 7))
   const [picked, setPicked] = useState<string | null>(null)
 
   const byDay = new Map<string, Visit[]>()
@@ -98,55 +96,38 @@ export function ActivityCalendar() {
   }
   const days = new Set(byDay.keys())
   const closed = useClosedDay(addDays(today, -400), today)
-  const { current, max } = streaks(days, today, closed)
 
   const first = `${month}-01`
   const lead = (weekday(first) + 6) % 7 // blank cells before the 1st (week starts Monday)
   const count = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate()
   const cells = Array.from({ length: count }, (_, i) => addDays(first, i))
-  const attended = cells.filter((d) => days.has(d)).length
   const atNow = month >= today.slice(0, 7)
+  const step = (n: number) => { setMonth(shiftMonth(month, n)); setPicked(null) }
+  const swipe = useSwipeStep(() => step(-1), atNow ? null : () => step(1))
   const visits = picked ? byDay.get(picked) ?? [] : []
   const slot = (n: number) => ((lead + n) % 7)
 
   return (
-    <section aria-labelledby="activity-title" className="mb-4">
+    <section aria-labelledby="activity-title" className="kit-tone-ink kit-card rounded-[var(--radius-lg)] p-2">
       <h2 id="activity-title" className="sr-only">Attendance</h2>
 
       {query.isPending ? (
         <SkeletonCard className="h-64 rounded-[var(--radius-lg)]" label="Loading attendance" />
       ) : query.isError ? (
-        <div role="alert">
-          <p className="text-sm">Couldn&apos;t load your attendance</p>
+        <div role="alert" className="p-2">
+          <p className="text-base">Couldn’t load your visits. Try again.</p>
           <button onClick={() => query.refetch()} className={btn('secondary', 'sm', 'mt-3')}>Try again</button>
         </div>
       ) : (
         <>
-          <div className="mb-6">
-            <div className="flex items-center gap-4">
-              <p className={`dot-num leading-none ${String(current).length > 2 ? 'text-[4.5rem]' : 'text-[5.5rem]'}`} style={{ marginBlock: 0 }}>{current}</p>
-              <Fire size={String(current).length > 2 ? 64 : 80} weight="fill" className={`shrink-0 ${current > 0 ? 'flame-flicker text-[var(--visit)]' : 'text-muted-foreground'}`} aria-hidden="true" />
-            </div>
-            <p className="mt-2 text-xl font-semibold text-muted-foreground">streak {current === 1 ? 'day' : 'days'}</p>
-          </div>
-
-          <div className="mb-4 flex items-center justify-between">
-            <button type="button" aria-label="Previous month" onClick={() => { setMonth(shiftMonth(month, -1)); setPicked(null) }} className={btn('quiet', 'icon')}><CaretLeft size={24} aria-hidden="true" /></button>
+          <div className="flex items-center justify-between">
+            <button type="button" aria-label="Previous month" onClick={() => step(-1)} className={btn('quiet', 'icon')}><CaretLeft size={24} aria-hidden="true" /></button>
             <h3 className="text-lg font-extrabold">{monthTitle(month)}</h3>
-            <button type="button" aria-label="Next month" disabled={atNow} onClick={() => { setMonth(shiftMonth(month, 1)); setPicked(null) }} className={btn('quiet', 'icon')}><CaretRight size={24} aria-hidden="true" /></button>
+            <button type="button" aria-label="Next month" disabled={atNow} onClick={() => step(1)} className={btn('quiet', 'icon')}><CaretRight size={24} aria-hidden="true" /></button>
           </div>
 
-          <dl className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)]">
-            {[{ label: 'Days practiced', value: attended }, { label: 'Best streak', value: max }].map((t) => (
-              <div key={t.label} className="flex flex-col justify-between gap-4 rounded-[var(--radius-lg)] border bg-card p-4">
-                <dt className="truncate text-base font-semibold text-muted-foreground">{t.label}</dt>
-                <dd className="dot-num text-5xl leading-none">{t.value}</dd>
-              </div>
-            ))}
-          </dl>
-
-          <div role="group" aria-label={`Days in the gym, ${monthTitle(month)}`} className="mb-4 grid grid-cols-7 gap-y-2 text-center">
-            {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((w, i) => <span key={i} aria-hidden="true" className="pb-2 text-sm font-semibold text-muted-foreground">{w}</span>)}
+          <div role="group" aria-label={`Days in the gym, ${monthTitle(month)}`} className="grid min-h-76 auto-rows-min grid-cols-7 text-center" {...swipe}>
+            {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((w, i) => <span key={i} aria-hidden="true" className="py-2 text-sm font-semibold text-muted-foreground">{w}</span>)}
             {Array.from({ length: lead }, (_, i) => <span key={`b${i}`} aria-hidden="true" />)}
             {cells.map((d, n) => {
               const seen = days.has(d)
@@ -156,18 +137,20 @@ export function ActivityCalendar() {
               const shut = !seen && closed(d)
               const future = d > today
               return (
-                <div key={d} className="relative grid h-9 place-items-center">
-                  {joinL && <span aria-hidden="true" className="absolute left-0 top-1/2 h-8 w-1/2 -translate-y-1/2" style={{ background: 'color-mix(in srgb, var(--ref-orange) 35%, transparent)' }} />}
-                  {joinR && <span aria-hidden="true" className="absolute right-0 top-1/2 h-8 w-1/2 -translate-y-1/2" style={{ background: 'color-mix(in srgb, var(--ref-orange) 35%, transparent)' }} />}
+                <div key={d} className="relative grid h-11 place-items-center">
+                  {joinL && <span aria-hidden="true" className="absolute left-0 top-1/2 h-9 w-1/2 -translate-y-1/2" style={{ background: 'color-mix(in srgb, var(--ref-orange) 35%, transparent)' }} />}
+                  {joinR && <span aria-hidden="true" className="absolute right-0 top-1/2 h-9 w-1/2 -translate-y-1/2" style={{ background: 'color-mix(in srgb, var(--ref-orange) 35%, transparent)' }} />}
                   <button
                     type="button"
                     aria-pressed={d === picked}
                     disabled={future}
                     aria-label={`${longDay(d)}: ${seen ? plural(byDay.get(d)!.length, 'visit') : shut ? 'day off' : 'no visit'}`}
                     onClick={() => setPicked(d === picked ? null : d)}
-                    className={`relative grid size-7 min-h-0 min-w-0 place-items-center rounded-full text-base before:absolute before:left-1/2 before:top-1/2 before:size-12 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[''] font-bold tabular-nums transition-transform duration-[var(--dur-press)] ease-[var(--ease-out)] active:scale-[0.97] motion-reduce:transition-none ${seen ? 'bg-[var(--ref-orange)] text-[var(--occ-fg)]' : future || shut ? 'text-muted-foreground' : ''} ${d === today ? 'ring-2 ring-[var(--ref-lilac)] ring-offset-2 ring-offset-background' : d === picked ? 'ring-2 ring-muted-foreground' : ''}`}
+                    className="group relative grid h-11 w-full min-w-0 place-items-center rounded-full"
                   >
-                    {seen ? <Check size={16} weight="bold" aria-hidden="true" /> : Number(d.slice(8))}
+                    <span className={`grid size-9 place-items-center rounded-full text-base font-bold tabular-nums transition-transform duration-[var(--dur-press)] ease-[var(--ease-out)] group-active:scale-[0.97] motion-reduce:transition-none ${seen ? 'bg-[var(--ref-orange)] text-[var(--occ-fg)]' : future || shut ? 'text-muted-foreground' : ''} ${d === today ? 'ring-2 ring-[var(--ref-lilac)]' : d === picked ? 'ring-2 ring-muted-foreground' : ''}`}>
+                      {seen ? <Check size={20} weight="bold" aria-hidden="true" /> : Number(d.slice(8))}
+                    </span>
                   </button>
                 </div>
               )
@@ -176,15 +159,15 @@ export function ActivityCalendar() {
 
           <div aria-live="polite">
             {picked && (
-              <div className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4">
+              <div className="mt-2 rounded-[var(--radius-md)] bg-foreground/5 p-4">
                 <p className="font-semibold">{longDay(picked)}</p>
                 {visits.length === 0 ? (
-                  <p className="mt-1 text-sm text-muted-foreground">{closed(picked) ? 'Day off' : 'No visit'}</p>
+                  <p className="mt-1 text-base text-muted-foreground">{closed(picked) ? 'Day off' : 'No visit'}</p>
                 ) : (
-                  <ul className="mt-1 divide-y divide-dashed divide-border text-sm tabular-nums">
+                  <ul className="mt-1 divide-y divide-dashed divide-border text-base tabular-nums">
                     {visits.map((v) => (
                       <li key={v.check_in} className="flex justify-between gap-3 py-2">
-                        <span>{timeRange(v.check_in, v.check_out)}</span>
+                        <span>{timeRange(v.check_in, v.check_out).replace('–', 'to')}</span>
                         <span className="text-muted-foreground">
                           {!v.check_out ? 'Inside now' : v.status === 'MANUALLY_CLOSED' ? 'Auto-closed' : formatDuration(v.check_in, v.check_out)}
                         </span>

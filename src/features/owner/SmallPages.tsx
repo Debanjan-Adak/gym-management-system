@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { AddMemberButton } from '@/components/shared/AddMemberButton'
-import { OpensHere } from '@/components/shared/OpensHere'
-import { Amount, Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
-import { PlanKindIcon } from '@/components/shared/PlanKindIcon'
+import { Plus } from '@phosphor-icons/react'
+import { Block, PageHead, Row, RowGroup, type Tone } from '@/components/kit'
+import { useWide } from '@/lib/useWide'
+import { PLAN_ICON } from '@/components/shared/PlanKindIcon'
+import { Window } from '@/components/shared/Window'
+import { Outlet } from 'react-router'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { QueryList } from '@/components/shared/QueryState'
-import { StatTile, TILE_LABEL, TONE } from '@/components/shared/StatTile'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { AccountSettings } from '@/features/auth/AccountSettings'
 import { formatDays, formatINR } from '@/lib/format'
@@ -13,34 +14,56 @@ import { CapacityForm } from './CapacityForm'
 import { useAllPlans, useGymSettings } from './api'
 import { NewPlanForm } from './PlanEditPage'
 
-const box = 'rounded-[var(--radius-lg)] p-4'
+/** One group of related settings. */
+const box = 'kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4 lg:max-w-xl'
+
+/** A plan's colour says what it covers; a plan that is off sale is ink. */
+const PLAN_TONES: Record<string, Tone> = { GYM: 'orange', YOGA: 'lilac', GYM_YOGA: 'pink' }
 
 export function PlansPage() {
   const query = useAllPlans()
   const [adding, setAdding] = useState(false)
+  const wide = useWide()
   return (
     <>
-      <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
-        <h1 className="text-4xl font-black">Plans</h1>
-        <AddMemberButton onClick={() => setAdding(true)} label="New plan" />
-      </div>
-      {adding && <OpensHere title="New plan" onClose={() => setAdding(false)}><NewPlanForm onClose={() => setAdding(false)} /></OpensHere>}
-      <QueryList query={query} emptyTitle="No plans yet" emptyHint="Tap + to add your first plan.">
-        {(rows) => (
-          <ListCard>
-            {rows.map((p) => (
-              <CompactRow
-                key={p.id}
-                to={p.id}
-                avatar={<Avatar><PlanKindIcon kind={p.kind} size={18} /></Avatar>}
-                title={p.name}
-                tag={p.is_active ? undefined : <RowTag>Inactive</RowTag>}
-                meta={[{ GYM: 'Gym', YOGA: 'Yoga', GYM_YOGA: 'Gym + Yoga' }[p.kind] ?? p.kind, formatDays(p.duration_days), p.free_yoga_classes ? `${p.free_yoga_classes} free yoga` : null].filter(Boolean).join(' · ')}
-                value={<Amount value={formatINR(p.price)} />}
-              />
-            ))}
-          </ListCard>
-        )}
+      <PageHead title="Plans" actions={[{ label: 'New plan', Icon: Plus, onClick: () => setAdding(true) }]} />
+      <Window open={adding} title="New plan" size="lg" onClose={() => setAdding(false)}><NewPlanForm onClose={() => setAdding(false)} /></Window>
+      <Outlet />
+      <QueryList query={query} emptyTitle="No plans yet" emptyHint="Tap + to add one.">
+        {(rows) => {
+          // A phone gets a list, on sale first: the kind's icon in its colour, the name, how long, the price.
+          if (!wide) {
+            const list = (title: string, some: typeof rows) => some.length > 0 && (
+              <RowGroup title={title} count={some.length}>
+                {some.map((p) => {
+                  const Icon = PLAN_ICON[p.kind]
+                  return <Row key={p.id} to={`/owner/plans/${p.id}`} title={p.name} line={formatDays(p.duration_days)}
+                    avatar={<span className="flex w-12 shrink-0 justify-center" style={{ color: `var(--ref-${PLAN_TONES[p.kind] ?? 'orange'})` }}>{Icon && <Icon size={p.kind === 'GYM_YOGA' ? 24 : 28} weight="fill" aria-hidden="true" />}</span>}
+                    menu={<span className="shrink-0 pr-2 text-base font-extrabold tabular-nums">{formatINR(p.price)}</span>} />
+                })}
+              </RowGroup>
+            )
+            return <div className="flex flex-col gap-4">{list('On sale', rows.filter((p) => p.is_active))}{list('Off sale', rows.filter((p) => !p.is_active))}</div>
+          }
+          const fit = rows.map((p) => formatINR(p.price)).reduce((x, y) => (y.length > x.length ? y : x), '')
+          return (
+            <ul className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+              {rows.map((p) => (
+                <li key={p.id} className="grid min-w-0">
+                  <Block
+                    tone={p.is_active ? PLAN_TONES[p.kind] ?? 'orange' : 'ink'}
+                    icon={PLAN_ICON[p.kind]}
+                    label={p.name}
+                    figure={formatINR(p.price)}
+                    fit={fit}
+                    note={[formatDays(p.duration_days), p.is_active ? null : 'off sale'].filter(Boolean).join(', ')}
+                    to={`/owner/plans/${p.id}`}
+                  />
+                </li>
+              ))}
+            </ul>
+          )
+        }}
       </QueryList>
     </>
   )
@@ -50,32 +73,22 @@ export function SettingsPage() {
   const { data, isPending, isError } = useGymSettings()
   return (
     <>
-      <h1 className="mb-4 text-4xl font-black">Gym settings</h1>
+      <PageHead title="Gym settings" />
       {isPending ? (
         <SkeletonCard className="h-40 rounded-[var(--radius-lg)]" />
       ) : isError ? (
         <p role="alert">Couldn't load settings</p>
       ) : (
-        <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:max-w-3xl">
-          {data ? (
-            <>
-              <StatTile label="Capacity" value={String(data.max_capacity)} note="people at once" className={TONE.refBlue} />
-              <section className={`flex flex-col justify-between gap-3 bg-tile-paper text-tile-paper-fg ${box}`}>
-                <h2 className={TILE_LABEL}>Region</h2>
-                <dl className="flex flex-col gap-2">
-                  <div><dt className="text-xs opacity-70">Time zone</dt><dd className="break-words font-extrabold">{data.timezone}</dd></div>
-                  <div><dt className="text-xs opacity-70">Currency</dt><dd className="font-extrabold">{data.currency_code}</dd></div>
-                </dl>
-              </section>
-            </>
-          ) : (
-            <p className="col-span-2 rounded-[var(--radius-lg)] border border-dashed p-4 font-semibold">Capacity is not set.</p>
-          )}
-          <section className={`col-span-2 border bg-card ${box}`}>
-            <h2 className={TILE_LABEL}>Change capacity</h2>
-            <CapacityForm key={data?.max_capacity ?? 'none'} current={data?.max_capacity ?? null} />
-          </section>
-        </div>
+        <section aria-label="Gym" className={box}>
+          <CapacityForm key={data?.max_capacity ?? 'none'} current={data?.max_capacity ?? null}>
+            {data && (
+              <dl className="flex flex-col divide-y divide-foreground/10 text-base">
+                <div className="flex min-h-12 items-center justify-between gap-4"><dt className="kit-note">Time zone</dt><dd className="min-w-0 break-words text-right font-bold">{data.timezone}</dd></div>
+                <div className="flex min-h-12 items-center justify-between gap-4"><dt className="kit-note">Currency</dt><dd className="font-bold">{data.currency_code}</dd></div>
+              </dl>
+            )}
+          </CapacityForm>
+        </section>
       )}
     </>
   )
@@ -85,16 +98,14 @@ export function AccountPage() {
   const { session } = useAuth()
   return (
     <>
-      <h1 className="mb-4 text-4xl font-black">Account and password</h1>
-      <div className="grid gap-[var(--tile-gap)] lg:max-w-3xl lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:items-start">
-        <section className={`flex min-h-32 flex-col justify-between gap-3 bg-tile-paper text-tile-paper-fg ${box}`}>
-          <h2 className={TILE_LABEL}>Signed in as</h2>
-          <p className="break-all font-extrabold">{session?.user.email}</p>
-        </section>
-        <section className={`border bg-card ${box}`}>
-          <AccountSettings />
-        </section>
-      </div>
+      <PageHead title="Account and password" />
+      <section aria-label="Account" className={`flex flex-col gap-8 ${box}`}>
+        <dl>
+          <dt className="kit-note text-base">Signed in as</dt>
+          <dd className="break-all text-base font-bold">{session?.user.email}</dd>
+        </dl>
+        <AccountSettings />
+      </section>
     </>
   )
 }

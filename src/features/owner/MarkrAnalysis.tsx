@@ -7,10 +7,10 @@ export function MarkrTile() {
     <button
       type="button"
       onClick={openMarkr}
-      className="tile col-span-2 flex min-h-24 items-center gap-4 rounded-[var(--radius-lg)] border bg-card p-4 text-left lg:col-span-4 lg:p-4"
+      className="kit-tone-ink kit-card kit-openable flex min-h-20 w-full items-center gap-4 rounded-[var(--radius-lg)] p-4 text-left"
     >
-      <Sparkle size={28} weight="fill" className="shrink-0 text-accent" aria-hidden="true" />
-      <span className="text-base font-extrabold">Analyze with markr. Intelligence</span>
+      <Sparkle size={28} weight="fill" className="kit-icon shrink-0 text-accent" aria-hidden="true" />
+      <span className="text-base font-extrabold">Ask markr. about your gym</span>
     </button>
   )
 }

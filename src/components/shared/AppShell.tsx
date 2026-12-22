@@ -1,64 +1,105 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { Bell } from '@phosphor-icons/react'
-import { Outlet } from 'react-router'
+import { Link, Outlet, useLocation, useNavigationType } from 'react-router'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { gymLogoUrl, useGymProfile } from '@/features/public/api'
-import { useNotifications } from '@/features/member/api'
+import { useMyProfile, useNotifications } from '@/features/member/api'
 import { BackButton } from './BackButton'
 import { BottomTabs, type Tab } from './BottomTabs'
 import { GestureShell } from './GestureShell'
+import { Avatar } from './ListCard'
 import { MarkrBrand } from './MarkrBrand'
 import { NotificationBell } from './NotificationBell'
 import { SectionTabs, type Section } from './SectionTabs'
-import { SideNav, type NavItem } from './SideNav'
+import { SideNav, type NavItem, type RailAction } from './SideNav'
 
 // The frame every role lives in (member, trainer, front desk, owner): left rail on a PC, bottom tabs on a phone, the markr.
-// mark, a back button, the page, the notification bell. A role passes its tabs and links; the frame is written once.
+// mark, a back button, the page, the notification bell (in the header for owner and reception on a PC). A role passes its tabs and links; the frame is written once.
 
+// --bell-room is what sits there: the bell, or the bell and the profile.
 const BELL = 'max-lg:[&>h1:first-child]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*:has(>h1)]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*>*:has(>h1)]:pr-[var(--bell-room,3.5rem)] max-lg:[&>nav:first-child]:pr-[var(--bell-room,3.5rem)]'
 
-export function AppShell({ label, notificationsTo, tabs, rail, more, sections, narrow = false, bell = true, pageStyle, pageClassName = '', children }: {
+/** Lists whose items open in a window over them, at their own address. */
+const OVER_LIST = /^(\/[^/]+\/(?:plans|services|equipment|complaints|registrations))\/./
+
+/** A page opens at its top. Going back keeps the place (the browser does that), and so does a window over its list. */
+function useOpenAtTop() {
+  const { pathname } = useLocation()
+  const type = useNavigationType()
+  const list = OVER_LIST.exec(pathname)?.[1] ?? pathname
+  const last = useRef(list)
+  useLayoutEffect(() => {
+    if (last.current !== list && type !== 'POP') window.scrollTo({ top: 0, behavior: 'instant' })
+    last.current = list
+  }, [list, type])
+}
+
+export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, sections, narrow = false, pageStyle, pageClassName = '', children, railAction }: {
   /** Names the bottom bar for screen readers ("Owner"). */
   label: string
   notificationsTo: string
+  /** The person's own page. Given, their picture sits beside the bell at the top of Home on a phone. */
+  accountTo?: string
   tabs: Tab[]
-  /** Rail links, without Notifications (added here, with its unread dot). */
+  /** Rail links, without Notifications (added here for member and trainer, with its unread dot). */
   rail: NavItem[]
   more: NavItem[]
   sections?: Section[]
   /** Phones-and-tablets column: member screens are narrower than the staff ones. */
   narrow?: boolean
-  /** False on a page that puts its own buttons where the bell sits. */
-  bell?: boolean
   pageStyle?: CSSProperties
   pageClassName?: string
   /** Extras that float over the page (assistant buttons, guides). */
   children?: ReactNode
+  /** A row above More in the PC rail, and the last button of the tab bar on a phone. */
+  railAction?: RailAction
 }) {
+  useOpenAtTop()
   const { signOut } = useAuth()
   const { data: gym } = useGymProfile()
   const unread = useNotifications().data?.filter((n) => !n.read_at).length ?? 0
   const logo = gymLogoUrl(gym)
+  const name = useMyProfile().data?.full_name
+  // Owner and reception on a PC: the bell and the profile sit beside markr. at the top right, not in the rail.
+  const headerActions = label === 'Owner' || label === 'Reception'
+  // On a phone the bell sits on Home only (the first tab); other pages keep the whole title row.
+  const bell = useLocation().pathname === tabs[0].to
   const width = narrow ? 'max-w-md' : 'max-w-3xl'
   return (
     <GestureShell>
       <SideNav
         brand={gym?.gym_name ?? 'Gym'}
         logoUrl={logo}
-        items={[...rail, { to: notificationsTo, label: 'Notifications', Icon: Bell, badge: unread > 0 }]}
+        items={headerActions ? rail : [...rail, { to: notificationsTo, label: 'Notifications', Icon: Bell, badge: unread > 0 }]}
         more={more}
+        action={railAction}
         onSignOut={signOut}
       />
       <div className="lg:pl-[var(--rail-room)]">
-        <MarkrBrand className={`${width} lg:max-w-none`} gymLogo={logo} gymName={gym?.gym_name} />
-        <div style={pageStyle} className={`${pageClassName} relative mx-auto min-h-dvh ${width} px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 ${bell ? BELL : ''} lg:max-w-none lg:px-8 lg:pb-16 lg:pt-12`}>
+        <MarkrBrand className={`${width} lg:max-w-none`} gymLogo={logo} gymName={gym?.gym_name}>
+          {headerActions && (
+            <>
+              <NotificationBell to={notificationsTo} unread={unread} inHeader />
+              {/* The last tab is this role's More (account) page. */}
+              <Link to={tabs[tabs.length - 1].to} aria-label="Your account" className="hidden size-12 place-items-center rounded-full lg:grid [&>.avatar]:size-12">
+                <Avatar name={name} />
+              </Link>
+            </>
+          )}
+        </MarkrBrand>
+        <div data-page style={pageStyle} className={`${pageClassName} relative mx-auto min-h-dvh ${width} px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] ${bell ? `${BELL} ${accountTo ? '[--bell-room:7rem]' : ''}` : '[--bell-room:0px]'} lg:max-w-none lg:px-8 lg:pb-16 lg:pt-4`}>
           <BackButton tabs={tabs} />
           {sections && <SectionTabs sections={sections} />}
           <Outlet />
-          {bell && <NotificationBell to={notificationsTo} unread={unread} />}
+          {bell && <NotificationBell to={notificationsTo} unread={unread} besideAccount={!!accountTo} />}
+          {bell && accountTo && (
+            <Link to={accountTo} aria-label="Your account" className="kit-press absolute right-4 top-[calc(max(1rem,env(safe-area-inset-top))-4px)] z-10 grid size-12 place-items-center rounded-full lg:hidden [&>.avatar]:size-12">
+              <Avatar name={name} />
+            </Link>
+          )}
         </div>
       </div>
-      <BottomTabs tabs={tabs} label={label} className={narrow ? 'max-w-md' : undefined} />
+      <BottomTabs tabs={tabs} label={label} action={railAction} className={narrow ? 'max-w-md' : undefined} />
       {children}
     </GestureShell>
   )

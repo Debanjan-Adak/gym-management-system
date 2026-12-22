@@ -1,9 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useForm } from 'react-hook-form'
-import { useNavigate, useParams } from 'react-router'
+import { Barbell, Handshake } from '@phosphor-icons/react'
+import { useState } from 'react'
+import { useForm, useWatch } from 'react-hook-form'
+import { Choice, ChoiceCards, formFoot, Toggle } from '@/components/shared/FormParts'
+import { useParams } from 'react-router'
 import { z } from 'zod'
-import { CheckField, Field, primaryBtn, SelectField, TextAreaField } from '@/components/shared/Field'
+import { btn } from '@/components/shared/styles'
+import { Field, TextAreaField } from '@/components/shared/Field'
 import { FormSkeleton } from '@/components/shared/Skeleton'
+import { useCloseToList, useUnsaved, Window } from '@/components/shared/Window'
+import { changed } from '@/lib/changed'
 import { useSaveServicePlan, useServicePlan } from '@/features/staff/billing-api'
 import { Spinner } from '@/components/ui/spinner'
 
@@ -18,34 +24,45 @@ const schema = z.object({
 })
 type Values = z.infer<typeof schema>
 
-const BLANK: Values = { kind: 'PERSONAL_TRAINING', name: '', description: '', price: 0, duration: '30', is_active: true }
+const LENGTHS = [{ value: '', label: 'One time' }, { value: '30', label: '1 month' }, { value: '90', label: '3 months' }, { value: '180', label: '6 months' }, { value: 'other', label: 'Other' }]
+const BLANK: Values = { kind: 'PERSONAL_TRAINING', name: '', description: '', price: NaN, duration: '30', is_active: true }
 
-/** onDone: the form is in a window over the list (new item), so it closes it instead of leaving the page. */
-function ServiceForm({ id, initial, onDone }: { id?: string; initial: Values; onDone?: () => void }) {
-  const navigate = useNavigate()
+function ServiceForm({ id, initial, onDone }: { id?: string; initial: Values; onDone: () => void }) {
   const save = useSaveServicePlan(id)
-  const { register, handleSubmit, formState } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: initial })
+  // `values`: a form opened on cached data takes the fresh row when it arrives, but keeps what was typed. Without it the untouched form would count as edited.
+  const { register, handleSubmit, formState, control, setValue } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: initial, values: initial, resetOptions: { keepDirtyValues: true } })
   const e = formState.errors
+  const live = useWatch({ control })
+  const dirty = changed(initial, live)
+  useUnsaved(dirty)
+  const [other, setOther] = useState(!LENGTHS.some((l) => l.value === initial.duration))
 
   const onSubmit = (v: Values) =>
     save.mutate(
       { kind: v.kind, name: v.name, description: v.description || null, price: v.price, duration_days: v.duration === '' ? null : Number(v.duration), is_active: v.is_active },
-      { onSuccess: () => (onDone ? onDone() : navigate('/owner/services', { replace: true })) },
+      { onSuccess: onDone },
     )
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 lg:max-w-xl" noValidate>
-      <SelectField label="Type" error={e.kind?.message} {...register('kind')}>
-        <option value="PERSONAL_TRAINING">Personal training</option>
-        <option value="SERVICE">Other service</option>
-      </SelectField>
+    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6" noValidate>
+      <ChoiceCards label="Type" value={live.kind ?? initial.kind} onChange={(v) => setValue('kind', v, { shouldDirty: true })} options={[
+        { value: 'PERSONAL_TRAINING', label: 'Personal training', tone: 'orange', icon: <Barbell size={24} weight="fill" aria-hidden="true" /> },
+        { value: 'SERVICE', label: 'Other service', tone: 'lilac', icon: <Handshake size={24} weight="fill" aria-hidden="true" /> },
+      ]} />
       <Field label="Name" maxLength={80} error={e.name?.message} {...register('name')} />
+      <div className="flex flex-col gap-4">
+        <Choice label="How long it lasts" value={other ? 'other' : live.duration ?? ''} options={LENGTHS} onChange={(v) => { setOther(v === 'other'); if (v !== 'other') setValue('duration', v, { shouldDirty: true }) }} />
+        {other && <Field label="Days" inputMode="numeric" error={e.duration?.message} {...register('duration')} />}
+      </div>
       <Field label="Price (₹)" type="number" inputMode="decimal" step="0.01" error={e.price?.message} {...register('price', { valueAsNumber: true })} />
-      <Field label="Lasts (days). Leave empty for one time" inputMode="numeric" error={e.duration?.message} {...register('duration')} />
-      <TextAreaField label="Description (optional)" maxLength={500} error={e.description?.message} {...register('description')} />
-      <CheckField label="Active: the desk can put this on a bill" {...register('is_active')} />
-      {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn&apos;t save. Try again.</p>}
-      <button type="submit" disabled={save.isPending} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : id ? 'Save changes' : 'Create plan'}</button>
+      <TextAreaField label="Description (optional)" rows={3} maxLength={500} error={e.description?.message} {...register('description')} />
+      <div className="kit-tone-ink kit-card rounded-[var(--radius-md)] p-4">
+        <Toggle label="On sale" note={live.is_active ? 'Can be put on a bill' : 'Hidden from new bills'} on={!!live.is_active} onChange={(v) => setValue('is_active', v, { shouldDirty: true })} />
+      </div>
+      <div className={formFoot}>
+      {save.isError && <p role="alert" className="text-base text-[var(--danger)]">Couldn’t save. Try again.</p>}
+      <button type="submit" disabled={save.isPending || (!!id && !dirty)} className={btn('primary', 'cta', 'w-full')}>{save.isPending ? <><Spinner />Saving…</> : id ? 'Save changes' : 'Create plan'}</button>
+      </div>
     </form>
   )
 }
@@ -58,22 +75,19 @@ export function NewServicePlanForm({ onClose }: { onClose: () => void }) {
 export default function ServicePlanEditPage() {
   const { id } = useParams()
   const plan = useServicePlan(id)
-
-  if (id && plan.isPending) return <FormSkeleton fields={4} />
-  if (id && plan.isError) return <p role="alert">Couldn&apos;t load this item</p>
-  if (id && !plan.data) return <p>This item isn&apos;t available.</p>
-
-  const initial: Values = plan.data
-    ? {
-        kind: plan.data.kind === 'SERVICE' ? 'SERVICE' : 'PERSONAL_TRAINING', name: plan.data.name, description: plan.data.description ?? '',
-        price: Number(plan.data.price), duration: plan.data.duration_days ? String(plan.data.duration_days) : '', is_active: plan.data.is_active,
-      }
-    : BLANK
-
+  const close = useCloseToList()
+  const d = plan.data
   return (
-    <>
-      <h1 className="mb-4 text-4xl font-black">{id ? 'Edit' : 'New PT plan or service'}</h1>
-      <ServiceForm id={id} initial={initial} />
-    </>
+    <Window open onClose={close} title="Edit plan or service" size="lg">
+      {plan.isPending ? <FormSkeleton fields={4} title={false} />
+        : plan.isError ? <p role="alert" className="text-base">Couldn’t load this item. <button type="button" onClick={() => plan.refetch()} className="min-h-11 underline">Try again</button></p>
+        : !d ? <p className="text-base">This item isn’t available.</p>
+        : (
+          <ServiceForm key={d.id} id={id} onDone={close} initial={{
+            kind: d.kind === 'SERVICE' ? 'SERVICE' : 'PERSONAL_TRAINING', name: d.name, description: d.description ?? '',
+            price: Number(d.price), duration: d.duration_days ? String(d.duration_days) : '', is_active: d.is_active,
+          }} />
+        )}
+    </Window>
   )
 }

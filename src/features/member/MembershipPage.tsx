@@ -1,37 +1,50 @@
-import { Money } from '@phosphor-icons/react'
-import { Amount, Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
-import { QueryList } from '@/components/shared/QueryState'
+import { ArrowClockwise, Money } from '@phosphor-icons/react'
+import { PageHead, Row, RowGroup } from '@/components/kit'
+import { Pager, usePaged } from '@/components/shared/ListCard'
 import { formatINR } from '@/lib/format'
-import { useMyPayments } from './api'
+import { pickCurrent, useMyPayments, useMySubscriptions } from './api'
 import { shortDate } from './dates'
+import { SlidePager } from '@/components/shared/SlidePager'
 import { MembershipCard } from './MembershipCard'
 
-const METHOD: Record<string, string> = { UPI: 'UPI', CASH: 'Cash', CARD: 'Card', BANK_TRANSFER: 'Bank transfer' }
+const METHOD: Record<string, string> = { UPI: 'UPI', CASH: 'Cash', CARD: 'Card', BANK_TRANSFER: 'Bank' }
+const STATUS = { SUCCESS: { label: 'Paid', tone: 'good' }, PENDING: { label: 'Pending', tone: 'warn' }, FAILED: { label: 'Failed', tone: 'bad' } } as const
+const PER_PAGE = 5
 
 export default function MembershipPage() {
   const payments = useMyPayments()
+  const subs = useMySubscriptions().data ?? []
+  const current = pickCurrent(subs)
+  // A renewal already bought, or a second running plan, gets a page of its own.
+  const others = subs.filter((s) => s.id !== current?.id && ['ACTIVE', 'FROZEN', 'SCHEDULED', 'PENDING_PAYMENT'].includes(s.status))
+  const pages = [
+    { key: current?.id ?? 'plan', node: <MembershipCard /> },
+    ...others.map((s) => ({ key: s.id, node: <MembershipCard tone="lilac" sub={s} /> })),
+  ]
+  const paged = usePaged(payments.data ?? [], PER_PAGE)
   return (
     <>
-      <h1 className="mb-4 text-4xl font-black">Membership</h1>
-      <MembershipCard />
-
-      <div className="mt-6">
-        <QueryList query={payments} emptyTitle="No payments recorded yet">
-          {(rows) => (
-            <ListCard title="Payments">
-              {rows.map((p) => (
-                <CompactRow
-                  key={p.id}
-                  avatar={<Avatar><Money size={22} /></Avatar>}
-                  title={METHOD[p.payment_method] ?? p.payment_method.replace(/_/g, ' ').toLowerCase()}
-                  tag={p.status === 'SUCCESS' ? undefined : <RowTag tone="warn">{p.status === 'PENDING' ? 'Pending' : 'Failed'}</RowTag>}
-                  meta={shortDate(p.paid_at ?? p.created_at)}
-                  value={<Amount value={formatINR(p.amount)} />}
-                />
-              ))}
-            </ListCard>
-          )}
-        </QueryList>
+      <PageHead title="Plan" />
+      <div className="flex flex-col gap-2">
+        <div className="min-w-0 lg:w-[28rem]"><SlidePager label="Plans" dots="below" pages={pages} /></div>
+        <RowGroup
+          title="Payments"
+          count={paged.total || undefined}
+          loading={payments.isPending}
+          empty={payments.isError ? 'Couldn’t load your payments. Try again.' : 'No payments yet.'}
+          action={payments.isError ? { label: 'Try again', Icon: ArrowClockwise, onClick: () => void payments.refetch() } : undefined}
+        >
+          {paged.rows.map((p) => (
+            <Row
+              key={p.id}
+              icon={Money}
+              title={formatINR(p.amount)}
+              line={`${METHOD[p.payment_method] ?? p.payment_method.replace(/_/g, ' ').toLowerCase()} · ${shortDate(p.paid_at ?? p.created_at)}`}
+              status={STATUS[p.status as keyof typeof STATUS] ?? { label: p.status, tone: 'neutral' }}
+            />
+          ))}
+        </RowGroup>
+        <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
       </div>
     </>
   )

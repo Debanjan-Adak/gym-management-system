@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
+import { PageHead } from '@/components/kit'
 import { CheckField, Field, primaryBtn, TextAreaField } from '@/components/shared/Field'
 import { FormSkeleton } from '@/components/shared/Skeleton'
 import { useBillingSettings, useSaveBillingSettings, type BillingSettings } from '@/features/staff/billing-api'
@@ -23,7 +24,7 @@ const schema = z.object({
 })
 type Values = z.infer<typeof schema>
 
-const card = 'flex flex-col gap-4 rounded-[var(--radius-lg)] border bg-card p-4'
+const card = 'kit-tone-ink kit-card flex flex-col gap-4 rounded-[var(--radius-lg)] p-4'
 
 function SettingsForm({ initial, nextNumber }: { initial: Values; nextNumber: string }) {
   const save = useSaveBillingSettings()
@@ -47,7 +48,7 @@ function SettingsForm({ initial, nextNumber }: { initial: Values; nextNumber: st
         <TextAreaField label="Billing address" maxLength={500} error={e.billing_address?.message} {...register('billing_address')} />
         <Field label="GSTIN (optional)" maxLength={15} autoCapitalize="characters" error={e.gstin?.message} {...register('gstin')} />
         <TextAreaField label="Top note (optional)" maxLength={500} error={e.invoice_header?.message} {...register('invoice_header')} />
-        <TextAreaField label="Bottom note (optional), e.g. thank you or terms" maxLength={500} error={e.invoice_footer?.message} {...register('invoice_footer')} />
+        <TextAreaField label="Bottom note (optional)" maxLength={500} error={e.invoice_footer?.message} {...register('invoice_footer')} />
         <Field label="Bill number starts with" maxLength={10} autoCapitalize="characters" error={e.invoice_prefix?.message} {...register('invoice_prefix')} />
         <p className="-mt-2 text-sm text-muted-foreground">Next bill number: <span className="font-medium tabular-nums text-foreground">{nextNumber}</span></p>
       </section>
@@ -58,19 +59,19 @@ function SettingsForm({ initial, nextNumber }: { initial: Values; nextNumber: st
           <Field label="Tax name" maxLength={30} error={e.tax_label?.message} {...register('tax_label')} />
           <Field label="Tax (%)" type="number" inputMode="decimal" step="0.01" error={e.tax_percent?.message} {...register('tax_percent', { valueAsNumber: true })} />
         </div>
-        <CheckField label="Prices already include tax" {...register('prices_include_tax')} />
+        <CheckField label="Prices include tax" {...register('prices_include_tax')} />
       </section>
 
       <section className={card}>
         <h2 className="text-lg font-extrabold leading-none">Automatic bills</h2>
-        <CheckField label="Make a renewal bill before a membership ends" {...register('auto_renewal_invoices')} />
+        <CheckField label="Renewal bills" {...register('auto_renewal_invoices')} />
         {autoRenew && (
-          <Field label="Days before the end" type="number" inputMode="numeric" error={e.renewal_invoice_days_before?.message} {...register('renewal_invoice_days_before', { valueAsNumber: true })} />
+          <Field label="Days before end" type="number" inputMode="numeric" error={e.renewal_invoice_days_before?.message} {...register('renewal_invoice_days_before', { valueAsNumber: true })} />
         )}
-        <CheckField label="Make a monthly PT bill for each trainer with a monthly fee" {...register('auto_pt_invoices')} />
+        <CheckField label="Monthly PT bills" {...register('auto_pt_invoices')} />
       </section>
 
-      {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn&apos;t save. Try again.</p>}
+      {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn’t save. Try again.</p>}
       {save.isSuccess && !formState.isDirty && <p role="status" className="text-sm text-[var(--success)]">Saved.</p>}
       <button type="submit" disabled={save.isPending} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : 'Save settings'}</button>
     </form>
@@ -90,7 +91,7 @@ export function BillSettingsBody() {
   return settings.isPending ? (
     <FormSkeleton fields={5} preview={false} title={false} />
   ) : settings.isError || !settings.data ? (
-    <p role="alert">Couldn&apos;t load billing settings. <button onClick={() => settings.refetch()} className="underline">Try again</button></p>
+    <p role="alert">Couldn’t load bill settings. <button onClick={() => settings.refetch()} className="underline">Try again</button></p>
   ) : (
     <SettingsForm
       key={settings.data.updated_at}
@@ -103,7 +104,7 @@ export function BillSettingsBody() {
 export default function BillingSettingsPage() {
   return (
     <>
-      <h1 className="mb-4 text-4xl font-black">Bill settings</h1>
+      <PageHead title="Bill settings" />
       <BillSettingsBody />
     </>
   )

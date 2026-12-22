@@ -1,10 +1,11 @@
-import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { actionError } from '../staff/staff-api'
 import { useArchiveMember, useGroupActions, useGroups, useRestoreMember, useSetBlocked, type DirectoryRow } from '../staff/members-api'
 import { buttonRow } from '@/components/shared/Field'
+import { Plus, X } from '@phosphor-icons/react'
+import { toast } from '@/lib/toast'
 import { Spinner } from '@/components/ui/spinner'
 import { btn } from '@/components/shared/styles'
 
@@ -22,27 +23,6 @@ export function useMemberAdmin(member: DirectoryRow) {
 }
 type Admin = ReturnType<typeof useMemberAdmin>
 
-/** The header "..." menu: block or unblock, delete, restore. */
-export function MemberAdminMenu({ a }: { a: Admin }) {
-  const { member, block, restore, setStep } = a
-  const deleted = member.member_class === 'DELETED'
-  const blocked = member.member_class === 'BLOCKED'
-  return (
-    <RowMenu label="Member actions">
-      {(close) =>
-        deleted ? (
-          <MenuItem disabled={restore.isPending} onClick={() => { close(); restore.mutate(member.user_id) }}>Restore member</MenuItem>
-        ) : (
-          <>
-            <MenuItem disabled={block.isPending} onClick={() => { close(); block.mutate({ id: member.user_id, blocked: !blocked }) }}>{blocked ? 'Unblock' : 'Block'}</MenuItem>
-            <MenuItem danger onClick={() => { close(); setStep(1) }}>Delete member</MenuItem>
-          </>
-        )
-      }
-    </RowMenu>
-  )
-}
-
 export function MemberAdminPanel({ a }: { a: Admin }) {
   const { member, archive, step, setStep, reason, setReason, err } = a
   const navigate = useNavigate()
@@ -50,15 +30,15 @@ export function MemberAdminPanel({ a }: { a: Admin }) {
   const blocked = member.member_class === 'BLOCKED'
   return (
     <>
-      {deleted && <p className="mb-4 rounded-[var(--radius-lg)] border border-[var(--danger)] bg-card p-4 font-semibold">This member is deleted. They cannot log in.</p>}
-      {blocked && <p className="mb-4 text-sm font-semibold text-[var(--danger)]">Blocked. This member cannot log in or enter.</p>}
+      {deleted && <p className="mb-4 rounded-[var(--radius-lg)] border border-[var(--danger)] bg-card p-4 font-semibold">Deleted. They can’t log in.</p>}
+      {blocked && <p className="mb-4 text-sm font-semibold text-[var(--danger)]">Blocked. They can’t log in or enter.</p>}
       {step > 0 && !deleted && (
         <OpensHere title="Delete member" onClose={() => setStep(0)}>
           <div className="mb-4 rounded-[var(--radius-lg)] border border-[var(--danger)] bg-card p-4">
             {step === 1 ? (
               <>
                 <p className="font-semibold">Delete this member?</p>
-                <p className="mt-1 text-sm text-muted-foreground">They will not be able to log in. Their history stays, and you can restore them later from Deleted members.</p>
+                <p className="mt-1 text-sm text-muted-foreground">They can’t log in. You can restore them later.</p>
                 <input aria-label="Reason (optional)" placeholder="Reason (optional)" value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} className="mt-3 h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base" />
                 <div className={`mt-3 ${buttonRow}`}>
                   <button type="button" onClick={() => setStep(2)} className={btn('dangerSolid', 'lg')}>Yes, continue</button>
@@ -97,17 +77,17 @@ export function MemberGroupChips({ member }: { member: DirectoryRow }) {
   const others = (groups.data ?? []).filter((g) => !member.group_ids.includes(g.id))
   if (groups.data && groups.data.length === 0) return null
   return (
-    <section aria-label="Groups" className="mb-4">
-      <h2 className="mb-2 text-lg font-extrabold">Groups</h2>
+    <section aria-label="Groups">
+      <h2 className="mb-3 text-lg font-extrabold">Groups</h2>
       <div className="flex flex-wrap gap-2">
         {mine.map((g) => (
-          <button key={g.id} type="button" disabled={drop.isPending} onClick={() => drop.mutate({ groupId: g.id, memberId: member.user_id })} aria-label={`Remove from ${g.name}`} className="h-11 rounded-full bg-foreground px-4 text-sm font-semibold text-background">
-            {g.name} ×
+          <button key={g.id} type="button" disabled={drop.isPending} onClick={() => drop.mutate({ groupId: g.id, memberId: member.user_id }, { onSuccess: () => toast({ tone: 'info', title: `Removed from ${g.name}`, action: { label: 'Undo', run: () => add.mutate({ groupId: g.id, memberId: member.user_id }) } }) })} aria-label={`Remove from ${g.name}`} className="kit-press inline-flex h-11 items-center gap-2 rounded-full bg-foreground px-4 text-base font-semibold text-background disabled:opacity-50">
+            {g.name}<X size={16} weight="bold" aria-hidden="true" />
           </button>
         ))}
         {others.map((g) => (
-          <button key={g.id} type="button" disabled={add.isPending} onClick={() => add.mutate({ groupId: g.id, memberId: member.user_id })} aria-label={`Add to ${g.name}`} className={btn('secondary', 'sm', 'border-dashed')}>
-            + {g.name}
+          <button key={g.id} type="button" disabled={add.isPending} onClick={() => add.mutate({ groupId: g.id, memberId: member.user_id })} aria-label={`Add to ${g.name}`} className="kit-press inline-flex h-11 items-center gap-2 rounded-full bg-foreground/10 px-4 text-base font-semibold hover:bg-foreground/20 disabled:opacity-50">
+            <Plus size={16} weight="bold" aria-hidden="true" />{g.name}
           </button>
         ))}
       </div>

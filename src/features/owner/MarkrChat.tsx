@@ -1,65 +1,73 @@
-import { ArrowCounterClockwise, FilePdf, Sparkle, X } from '@phosphor-icons/react'
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { ArrowCounterClockwise, ArrowUp, CalendarX, CaretDown, ChartBar, FilePdf, HandPointing, Receipt, Stop, UserMinus, WhatsappLogo, X, type Icon } from '@phosphor-icons/react'
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { ThinkingPromptInput, type ThinkingStatus, type ThinkingStep } from '@/components/ui/thinking-prompt-input'
+import { btn } from '@/components/shared/styles'
+import { MarkrMark } from '@/components/shared/MarkrMark'
+import { useGuide } from '@/features/member/guide/store'
+import { asksHow, isHowQuestion, matchTask, OWNER_GUIDES, OWNER_TASKS, type GuideTask } from '@/features/member/guide/tasks'
+import { waShare } from '@/lib/contact'
 import { makePdf, plainText } from '@/lib/pdf'
 import { shareOrDownload } from '@/lib/share'
 import { supabase } from '@/lib/supabase/client'
-import { useGuide } from '@/features/member/guide/store'
-import { asksHow, isHowQuestion, matchTask, OWNER_TASKS, type GuideTask } from '@/features/member/guide/tasks'
-import { btn } from '@/components/shared/styles'
+import { Answer, layout, type Table } from './MarkrParts'
 
-// markr. Intelligence for the owner: a floating button on every owner page opens a chat about the gym's own figures.
-// The markr-ai Edge Function reads the figures for the chosen period and streams the answer back. Not saved (for now):
-// the conversation lives until the page reloads or "New chat".
+// markr. Intelligence for the owner: a round button (in the header on a PC) on every owner page opens a chat. It does two things: answers questions
+// from the gym's own records (the markr-ai Edge Function streams the reply), and shows where to tap (the guides). The
+// conversation is kept for the browser tab only.
 
-type Period = '30d' | '90d' | '6m' | '1y'
-const PERIODS: { id: Period; label: string; short: string; prompt: string }[] = [
-  { id: '30d', label: 'Last 30 days', short: '30d', prompt: 'Analyse the last 30 days' },
-  { id: '90d', label: 'Last 90 days', short: '90d', prompt: 'Analyse the last 90 days' },
-  { id: '6m', label: 'Last 6 months', short: '6m', prompt: 'Analyse the last 6 months' },
-  { id: '1y', label: 'Last year', short: '1y', prompt: 'Analyse the last year' },
-]
 type Msg = { role: 'user' | 'assistant'; content: string }
-const SUGGESTIONS = ['Memberships ending soon', 'Unpaid dues', 'Who stopped coming']
-type Table = { id: string; title: string; columns: string[]; rows: (string | number | null)[][]; total: number }
+/** One question and what came back. `guide` is the guide it lit up; `list` offers every guide because none matched. */
+type Turn = { id: number; q: string; answer: string; tables: Table[]; state: 'reading' | 'writing' | 'done' | 'failed'; error?: string; guide?: string; list?: boolean }
 
-/** The steps of a guide as written text, so the chat keeps them after the highlights are gone. */
-const stepsText = (t: GuideTask) => `**${t.label}**\n\n${t.steps.map((s, i) => `${i + 1}. ${s.text}`).join('\n')}\n\n${t.done}`
+const ASK: { label: string; q: string; Icon: Icon; tone: string }[] = [
+  { label: 'Unpaid dues', q: 'Unpaid dues', Icon: Receipt, tone: 'orange' },
+  { label: 'Plans ending', q: 'Memberships ending soon', Icon: CalendarX, tone: 'yellow' },
+  { label: 'Stopped coming', q: 'Who stopped coming', Icon: UserMinus, tone: 'pink' },
+  { label: 'This month', q: 'Analyse the last 30 days', Icon: ChartBar, tone: 'lilac' },
+]
+const SHOW = ['add-member', 'bill', 'payment', 'remind-ending'].map((id) => OWNER_TASKS.find((t) => t.id === id)!)
 
-// The conversation is kept for the browser tab (sessionStorage), so a reload or a guide does not lose it.
-const SAVED = 'markr-chat'
-type Saved = { prompt: string; answer: string; tables: Table[]; history: Msg[] }
-const loadSaved = (): Saved | null => { try { return JSON.parse(sessionStorage.getItem(SAVED) ?? 'null') as Saved | null } catch { return null } }
+const stepsText = (t: GuideTask) => `${t.steps.map((s, i) => `${i + 1}. ${s.text}`).join('\n')}\n\n${t.done}`
 
-/** The rows the database returned, as they are (the AI only summarises them). */
-function DataTables({ tables }: { tables: Table[] }) {
-  if (tables.length === 0) return null
+const SAVED = 'markr-chat-turns'
+const loadSaved = (): Turn[] => { try { const v = JSON.parse(sessionStorage.getItem(SAVED) ?? '[]') as unknown; return Array.isArray(v) ? v as Turn[] : [] } catch { return [] } }
+
+/** An answer as text for WhatsApp: what was written, then the first records of each list. */
+const asText = (turn: Turn) => [plainText(turn.answer), ...turn.tables.filter((t) => t.rows.length).map((t) => {
+  const l = layout(t)
+  return [`*${t.title}*`, ...t.rows.slice(0, 20).map((r) => `• ${r[l.title] ?? '–'}${l.figure >= 0 ? `: ${r[l.figure] ?? '–'}` : ''}`), ...(t.total > 20 ? [`and ${t.total - 20} more`] : [])].join('\n')
+})].filter(Boolean).join('\n\n')
+
+const bold = (text: string) => text.split(/(\*\*[^*]+\*\*)/g).map((p, i) => (p.length > 4 && p.startsWith('**') && p.endsWith('**') ? <strong key={i}>{p.slice(2, -2)}</strong> : p))
+/** The written part: paragraphs, bullets, numbered steps and short headings. */
+function Written({ text }: { text: string }) {
   return (
-    <div className="mt-3 flex flex-col gap-3">
-      {tables.map((t) => (
-        <section key={t.id} aria-label={t.title} className="overflow-hidden rounded-[var(--radius-md)] border">
-          <h3 className="border-b bg-[var(--surface-2)] px-3 py-2 text-sm font-semibold">{t.title}</h3>
-          {t.rows.length === 0 ? (
-            <p className="px-3 py-3 text-sm text-muted-foreground">Nothing found</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs tabular-nums">
-                <thead className="bg-background">
-                  <tr>{t.columns.map((c) => <th key={c} scope="col" className="whitespace-nowrap border-b px-3 py-2 font-semibold text-muted-foreground">{c}</th>)}</tr>
-                </thead>
-                <tbody>
-                  {t.rows.map((row, i) => (
-                    <tr key={i} className="border-b border-border/60 last:border-0">
-                      {row.map((cell, j) => <td key={j} className={`px-3 py-2 ${j === 0 ? 'font-medium' : ''} ${String(cell ?? '').length > 28 ? 'min-w-48' : 'whitespace-nowrap'}`}>{cell ?? '–'}</td>)}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          {t.total > t.rows.length && <p className="border-t px-3 py-2 text-xs text-muted-foreground">Showing {t.rows.length} of {t.total}</p>}
-        </section>
+    <div className="flex flex-col gap-2 break-words text-base leading-6">
+      {text.split('\n').map((l) => l.trim()).filter(Boolean).map((t, i): ReactNode => {
+        const step = /^(\d+)[.)]\s+(.*)$/.exec(t)
+        if (step) return <p key={i} className="flex items-start gap-3"><span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent text-sm font-bold text-accent-foreground">{step[1]}</span><span className="min-w-0">{bold(step[2])}</span></p>
+        const bullet = /^[-*•]\s+(.*)$/.exec(t)
+        if (bullet) return <p key={i} className="flex items-start gap-3"><span aria-hidden="true" className="mt-2 size-2 shrink-0 rounded-full bg-accent" /><span className="min-w-0">{bold(bullet[1])}</span></p>
+        if (/^#{1,4}\s/.test(t) || /^\*\*[^*]+\*\*:?$/.test(t)) return <p key={i} className="font-extrabold">{bold(t.replace(/^#{1,4}\s*/, ''))}</p>
+        return <p key={i}>{bold(t)}</p>
+      })}
+    </div>
+  )
+}
+
+/** Every guide, under headings that open one at a time. */
+function AllGuides({ onPick }: { onPick: (t: GuideTask) => void }) {
+  return (
+    <div className="flex flex-col gap-2">
+      {OWNER_GUIDES.map((g) => (
+        <details key={g.title} name="markr-guides" className="group kit-tone-ink kit-card rounded-[var(--radius-lg)]">
+          <summary className="flex h-14 cursor-pointer list-none items-center justify-between px-4 text-base font-bold [&::-webkit-details-marker]:hidden">
+            {g.title}<CaretDown size={18} weight="bold" aria-hidden="true" className="transition-transform duration-[var(--dur-fast)] group-open:rotate-180" />
+          </summary>
+          <ul className="px-2 pb-2">
+            {g.tasks.map((t) => <li key={t.id}><button type="button" onClick={() => onPick(t)} className="flex min-h-12 w-full items-center rounded-[var(--radius-md)] px-2 text-left text-base hover:bg-foreground/10">{t.label}</button></li>)}
+          </ul>
+        </details>
       ))}
     </div>
   )
@@ -70,18 +78,15 @@ export const openMarkr = () => window.dispatchEvent(new Event('markr:open'))
 
 export function MarkrChat() {
   const [open, setOpen] = useState(false)
-  const period: Period = '30d'
-  const saved = useRef(loadSaved()).current
-  const [status, setStatus] = useState<ThinkingStatus>(saved?.answer ? 'done' : 'idle')
-  const [prompt, setPrompt] = useState(saved?.prompt ?? '')
-  const [answer, setAnswer] = useState(saved?.answer ?? '')
-  const [steps, setSteps] = useState<ThinkingStep[]>([])
-  const [elapsed, setElapsed] = useState(0)
-  const [error, setError] = useState<string | null>(null)
-  const [tables, setTables] = useState<Table[]>(saved?.tables ?? [])
-  const history = useRef<Msg[]>(saved?.history ?? [])
-  const lastQuestion = useRef<string | null>(null)
+  const [turns, setTurns] = useState<Turn[]>(loadSaved)
+  const [text, setText] = useState('')
+  const [guides, setGuides] = useState(false)
+  const [pdfBusy, setPdfBusy] = useState(false)
+  const startGuide = useGuide((g) => g.start)
   const abort = useRef<AbortController | null>(null)
+  const thread = useRef<HTMLDivElement>(null)
+  const last = turns.at(-1)
+  const busy = last?.state === 'reading' || last?.state === 'writing'
   const closeBtn = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLElement>(null)
   const drag = useRef<{ y: number; dy: number } | null>(null)
@@ -117,10 +122,13 @@ export function MarkrChat() {
   }, [])
   useEffect(() => {
     if (!open) return
+    const back = document.activeElement as HTMLElement | null
+    const root = document.getElementById('root')
+    if (root) root.inert = true
     closeBtn.current?.focus()
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
     document.addEventListener('keydown', esc)
-    return () => document.removeEventListener('keydown', esc)
+    return () => { document.removeEventListener('keydown', esc); if (root) root.inert = false; back?.focus?.() }
   }, [open])
   // Phones: keep the panel above the on-screen keyboard (the visual viewport shrinks, the layout one does not).
   const [keyboardH, setKeyboardH] = useState<number | null>(null)
@@ -133,50 +141,41 @@ export function MarkrChat() {
     vv.addEventListener('scroll', update)
     return () => { vv.removeEventListener('resize', update); vv.removeEventListener('scroll', update) }
   }, [open])
-  // Seconds counter while it works.
+  // A new question comes to the top of the thread, so its answer is read from the start.
+  const lastId = last?.id
   useEffect(() => {
-    if (status !== 'thinking' && status !== 'answering') return
-    const started = Date.now() - elapsed * 1000
-    const t = setInterval(() => setElapsed(Math.round((Date.now() - started) / 1000)), 250)
-    return () => clearInterval(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status])
+    if (!open || !lastId) return
+    thread.current?.querySelector(`[data-turn="${lastId}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  }, [open, lastId])
+  useEffect(() => {
+    if (busy) return
+    try { sessionStorage.setItem(SAVED, JSON.stringify(turns.slice(-20))) } catch { /* storage full */ }
+  }, [turns, busy])
 
-  const startGuide = useGuide((g) => g.start)
-  const [noMatch, setNoMatch] = useState(false)
-  // Keep a guide's steps in the chat as text, then light them up on the page.
-  const showTask = (task: GuideTask, text: string) => {
-    const written = stepsText(task)
-    history.current = [...history.current, { role: 'user', content: text }, { role: 'assistant', content: written }]
-    setError(null); setNoMatch(false); setPrompt(text); setTables([]); setSteps([]); setAnswer(written); setStatus('done')
-    setOpen(false); window.setTimeout(() => startGuide(task), 250)
+  const patch = (id: number, p: Partial<Turn>) => setTurns((all) => all.map((t) => (t.id === id ? { ...t, ...p } : t)))
+  const add = (t: Omit<Turn, 'id' | 'tables'>) => {
+    const id = Date.now()
+    setTurns((all) => [...all, { tables: [], ...t, id }])
+    setGuides(false)
+    return id
   }
-  const ask = useCallback(async (text: string, p: Period = period) => {
-    // "How do I make a bill?": light up the buttons instead of sending it to the figures.
-    const task = asksHow(text) ? matchTask(text, OWNER_TASKS) : null
-    setNoMatch(false)
-    if (task) { showTask(task, text); return }
-    if (isHowQuestion(text)) {
-      // A how-to I have no steps for: say so, instead of letting the figures answer it with nonsense.
-      setError(null); setPrompt(text); setTables([]); setSteps([]); setStatus('done')
-      setAnswer("I don't have steps for that exact thing. Pick the closest one and I will light up where to tap.")
-      setNoMatch(true)
-      return
-    }
-    const label = PERIODS.find((x) => x.id === p)!.label.toLowerCase()
-    abort.current?.abort()
+  const light = (task: GuideTask) => { setOpen(false); window.setTimeout(() => startGuide(task), 250) }
+  // The steps stay in the chat as text; the page lights them up.
+  const show = (task: GuideTask, q = task.label) => { add({ q, answer: stepsText(task), state: 'done', guide: task.id }); light(task) }
+
+  const ask = async (q: string) => {
+    if (busy) return
+    const task = asksHow(q) ? matchTask(q, OWNER_TASKS) : null
+    if (task) return show(task, q)
+    // A how-to with no guide: say so, instead of letting the records answer it with nonsense.
+    if (isHowQuestion(q)) return void add({ q, answer: 'I have no steps for that one. Here is everything I can show you.', state: 'done', list: true })
+    const history: Msg[] = [
+      ...turns.filter((t) => t.state === 'done').flatMap((t): Msg[] => [{ role: 'user', content: t.q }, { role: 'assistant', content: t.answer || 'Here are the records.' }]),
+      { role: 'user', content: q },
+    ]
+    const id = add({ q, answer: '', state: 'reading' })
     const ctrl = new AbortController()
     abort.current = ctrl
-    setError(null)
-    setPrompt(text)
-    lastQuestion.current = text
-    setAnswer('')
-    setTables([])
-    setElapsed(0)
-    setSteps([{ id: 'read', text: `Reading the gym's figures for the ${label}`, status: 'active' }])
-    setStatus('thinking')
-    history.current = [...history.current, { role: 'user', content: text }]
-    let got = ''
     let raw = ''
     let header = false
     try {
@@ -186,11 +185,11 @@ export function MarkrChat() {
         method: 'POST',
         signal: ctrl.signal,
         headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${data.session.access_token}`, 'content-type': 'application/json' },
-        body: JSON.stringify({ period: p, messages: history.current }),
+        body: JSON.stringify({ period: '30d', messages: history }),
       })
       if (!res.ok || !res.body || !res.headers.get('content-type')?.startsWith('text/plain')) {
         const j = await res.json().catch(() => ({}))
-        throw new Error(j.error ?? 'markr. Intelligence could not answer. Try again.')
+        throw new Error(j.error ?? 'No answer came back. Try again.')
       }
       const reader = res.body.getReader()
       const dec = new TextDecoder()
@@ -198,162 +197,143 @@ export function MarkrChat() {
         const { done, value } = await reader.read()
         if (done) break
         raw += dec.decode(value, { stream: true })
-        // First line: the tables from the database. Everything after it: the written summary.
+        // First line: the records from the database. Everything after it: the written summary.
         if (!header) {
           const nl = raw.indexOf('\n')
           if (nl < 0) continue
           header = true
-          try { setTables((JSON.parse(raw.slice(0, nl)) as { tables: Table[] }).tables ?? []) } catch { /* no tables */ }
+          let tables: Table[] = []
+          try { tables = (JSON.parse(raw.slice(0, nl)) as { tables?: Table[] }).tables ?? [] } catch { /* no records */ }
           raw = raw.slice(nl + 1)
-          setSteps([
-            { id: 'read', text: `Looked up the gym's records for the ${label}`, status: 'complete' },
-            { id: 'write', text: 'Summarising', status: 'complete' },
-          ])
-          setStatus('answering')
+          patch(id, { tables, state: 'writing' })
         }
-        got = raw
-        setAnswer(got)
+        patch(id, { answer: raw })
       }
-      if (!header) throw new Error('markr. Intelligence could not answer. Try again.')
-      history.current = [...history.current, { role: 'assistant', content: got || 'Here are the records.' }]
-      setStatus('done')
+      if (!header) throw new Error('No answer came back. Try again.')
+      patch(id, { state: 'done' })
     } catch (e) {
-      if (ctrl.signal.aborted) {
-        if (header) history.current = [...history.current, { role: 'assistant', content: got || 'Here are the records.' }]
-        setStatus(header ? 'done' : 'idle')
-        return
-      }
-      history.current = history.current.slice(0, -1) // the question was not answered
-      setError(e instanceof Error ? e.message : 'markr. Intelligence could not answer. Try again.')
-      setStatus(header ? 'done' : 'idle')
+      if (ctrl.signal.aborted) return header ? patch(id, { state: 'done' }) : patch(id, { state: 'failed', error: 'Stopped' })
+      const offline = e instanceof TypeError
+      patch(id, { state: 'failed', error: offline ? 'No connection. Check the internet and try again.' : e instanceof Error ? e.message : 'No answer came back. Try again.' })
     }
-  }, [period])
-
-  // Save the finished conversation.
-  useEffect(() => {
-    if (status !== 'done') return
-    try { sessionStorage.setItem(SAVED, JSON.stringify({ prompt, answer, tables, history: history.current } satisfies Saved)) } catch { /* storage full */ }
-  }, [status, prompt, answer, tables])
-
-  const reset = () => {
-    abort.current?.abort()
-    history.current = []
-    sessionStorage.removeItem(SAVED)
-    setStatus('idle'); setPrompt(''); setAnswer(''); setSteps([]); setTables([]); setError(null)
   }
+  const retry = (t: Turn) => { setTurns((all) => all.filter((x) => x.id !== t.id)); void ask(t.q) }
+  const send = () => { const q = text.trim(); if (!q || busy) return; setText(''); void ask(q) }
+  const reset = () => { abort.current?.abort(); setTurns([]); setGuides(false) }
 
-
-  // The last answer as a PDF: the share sheet on phones (WhatsApp and the rest), a download elsewhere.
-  const [pdfBusy, setPdfBusy] = useState(false)
-  const sharePdf = async () => {
+  const sharePdf = async (t: Turn) => {
     setPdfBusy(true)
     try {
-      const label = PERIODS.find((x) => x.id === period)!.label
-      const blob = await makePdf('markr. Intelligence', `${prompt} · ${label}`, [
-        ...(answer.trim() ? [{ kind: 'text' as const, text: plainText(answer) }] : []),
-        ...tables.map((t) => ({ kind: 'table' as const, title: t.title, columns: t.columns, rows: t.rows })),
+      const blob = await makePdf('markr. Intelligence', t.q, [
+        ...(t.answer.trim() ? [{ kind: 'text' as const, text: plainText(t.answer) }] : []),
+        ...t.tables.map((x) => ({ kind: 'table' as const, title: x.title, columns: x.columns, rows: x.rows })),
       ])
       const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
       await shareOrDownload(blob, `markr-${day}.pdf`, { title: 'markr. Intelligence' })
     } catch {
-      setError('Couldn’t make the PDF. Try again.')
+      patch(t.id, { error: 'Couldn’t make the PDF. Try again.' })
     } finally {
       setPdfBusy(false)
     }
   }
-  const chips = (
-    <div className="mb-3 flex flex-col gap-2">
-      {error && (
-        <p role="alert" className="flex items-center gap-2 text-sm text-[var(--danger)]">
-          <span className="min-w-0 flex-1">{error}</span>
-          {lastQuestion.current && <button type="button" onClick={() => void ask(lastQuestion.current!)} className={btn('secondary', 'sm', 'shrink-0 text-foreground')}>Try again</button>}
-        </p>
-      )}
-      {noMatch && status === 'done' && (
-        <div className="flex max-h-52 flex-wrap gap-2 overflow-y-auto">
-          {OWNER_TASKS.map((t) => (
-            <button key={t.id} type="button" onClick={() => showTask(t, t.label)} className={btn('secondary', 'sm')}>{t.label}</button>
+
+  const start = (
+    <div className="flex flex-col gap-6">
+      <section aria-label="Ask about the gym">
+        <h3 className="mb-2 text-lg font-extrabold">Ask about the gym</h3>
+        <div className="grid grid-cols-2 gap-2">
+          {ASK.map(({ label, q, Icon: I, tone }) => (
+            <button key={label} type="button" onClick={() => void ask(q)} className={`kit-tone-${tone} kit-card kit-openable flex min-h-28 flex-col justify-between gap-2 rounded-[var(--radius-lg)] p-4 text-left`}>
+              <span className="text-base font-bold leading-5">{label}</span>
+              <I size={32} weight="fill" className="kit-icon" aria-hidden="true" />
+            </button>
           ))}
         </div>
-      )}
-      {status === 'idle' && (
-        <div className="flex flex-wrap gap-2">
-          {OWNER_TASKS.slice(0, 5).map((t) => (
-            <button key={t.id} type="button" onClick={() => showTask(t, t.label)} className={btn('secondary', 'sm')}>{t.label}</button>
-          ))}
-          {SUGGESTIONS.map((q) => (
-            <button key={q} type="button" onClick={() => void ask(q)} className={btn('quiet', 'sm', 'bg-[var(--surface-2)]')}>{q}</button>
-          ))}
-        </div>
-      )}
+      </section>
+      <section aria-label="Show me how">
+        <h3 className="mb-2 text-lg font-extrabold">Show me how</h3>
+        {guides ? <AllGuides onPick={show} /> : (
+          <div className="flex flex-col gap-2">
+            {SHOW.map((t) => (
+              <button key={t.id} type="button" onClick={() => show(t)} className="kit-tone-ink kit-card kit-openable flex min-h-14 items-center gap-3 rounded-[var(--radius-lg)] px-4 text-left text-base font-bold">
+                <HandPointing size={24} weight="fill" className="kit-icon shrink-0 text-accent" aria-hidden="true" />{t.label}
+              </button>
+            ))}
+            <button type="button" onClick={() => setGuides(true)} className={btn('secondary', 'lg', 'w-full')}>All guides</button>
+          </div>
+        )}
+      </section>
     </div>
   )
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label="Open markr. Intelligence"
-        className={`fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom)+0.75rem)] right-4 z-40 grid size-14 place-items-center rounded-full bg-accent text-accent-foreground shadow-lg shadow-black/40 transition-transform duration-[var(--dur-fast)] hover:scale-105 active:scale-95 lg:bottom-6 lg:right-6 ${open ? 'pointer-events-none opacity-0' : ''}`}
-      >
-        <Sparkle size={26} weight="fill" aria-hidden="true" />
-      </button>
-
       {open && createPortal(
         <>
-          <div aria-hidden="true" onClick={() => setOpen(false)} className="fixed inset-0 z-[60]" />
+          <div aria-hidden="true" onClick={() => setOpen(false)} className="sheet-scrim fixed inset-0 z-[60] bg-black/60" />
           <section
             ref={panel}
             role="dialog"
             aria-modal="true"
             aria-label="markr. Intelligence"
             style={keyboardH ? { bottom: 'auto', height: `calc(${keyboardH}px - max(env(safe-area-inset-top), 0.75rem))` } : undefined}
-            className="sheet fixed inset-x-0 bottom-0 top-[max(env(safe-area-inset-top),0.75rem)] z-[61] flex flex-col rounded-t-[var(--radius-lg)] border border-b-0 bg-background lg:inset-x-auto lg:bottom-6 lg:right-6 lg:top-auto lg:h-[min(760px,calc(100dvh-3rem))] lg:w-[440px] lg:rounded-[var(--radius-lg)] lg:border-b"
+            className="sheet fixed inset-x-0 bottom-0 top-[max(env(safe-area-inset-top),0.75rem)] z-[61] flex flex-col overflow-hidden rounded-t-[var(--radius-lg)] border border-b-0 bg-background lg:inset-x-auto lg:bottom-6 lg:right-6 lg:top-auto lg:h-[min(760px,calc(100dvh-3rem))] lg:w-[480px] lg:rounded-[var(--radius-lg)] lg:border-b"
           >
-            <header onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd} className="relative flex touch-none items-center gap-2 border-b px-4 pb-2 pt-4 lg:touch-auto lg:pt-2">
-              <span aria-hidden="true" className="absolute left-1/2 top-1.5 h-1 w-10 -translate-x-1/2 rounded-full bg-foreground/25 lg:hidden" />
-              <Sparkle size={20} weight="fill" className="text-accent" aria-hidden="true" />
-              <h2 className="min-w-0 flex-1 truncate text-lg font-black">markr. Intelligence</h2>
-              {status === 'done' && (answer.trim() || tables.length > 0) && (
-                <button type="button" onClick={() => void sharePdf()} disabled={pdfBusy} aria-label="Share as PDF" className={btn('quiet', 'icon')}>
-                  <FilePdf size={20} aria-hidden="true" />
-                </button>
+            <header onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd} className="relative flex touch-none items-center gap-1 border-b px-4 pb-2 pt-4 lg:touch-auto lg:pt-2">
+              <span aria-hidden="true" className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-foreground/30 lg:hidden" />
+              <h2 className="flex min-w-0 flex-1 items-center gap-3 truncate text-xl font-black"><MarkrMark size={28} className="text-accent" />Ask markr.</h2>
+              {turns.length > 0 && (
+                <button type="button" onClick={reset} className={btn('secondary', 'md')}><ArrowCounterClockwise weight="bold" aria-hidden="true" />New<span className="max-sm:sr-only"> chat</span></button>
               )}
-              {status !== 'idle' && (
-                <button type="button" onClick={reset} aria-label="New chat" className={btn('quiet', 'icon')}>
-                  <ArrowCounterClockwise size={20} aria-hidden="true" />
-                </button>
-              )}
-              <button ref={closeBtn} type="button" onClick={() => setOpen(false)} aria-label="Close" className={btn('quiet', 'icon')}>
-                <X size={20} weight="bold" aria-hidden="true" />
-              </button>
+              <button ref={closeBtn} type="button" onClick={() => setOpen(false)} aria-label="Close" className="grid size-12 shrink-0 place-items-center rounded-full"><X size={20} weight="bold" aria-hidden="true" /></button>
             </header>
-            <div className="flex min-h-0 flex-1 flex-col p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-              {status === 'idle' && (
-                <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
-                  <Sparkle size={40} weight="fill" className="text-accent" aria-hidden="true" />
-                  <p className="text-2xl font-black">How is the gym doing?</p>
-                </div>
+
+            <div ref={thread} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+              {turns.length === 0 ? start : (
+                <ol className="flex flex-col gap-8" aria-label="Conversation">
+                  {turns.map((t) => {
+                    const task = t.guide ? OWNER_TASKS.find((x) => x.id === t.guide) : undefined
+                    return (
+                      <li key={t.id} data-turn={t.id} className="page-in flex scroll-mt-4 flex-col gap-4">
+                        <p className="ml-auto max-w-[85%] break-words rounded-[var(--radius-lg)] bg-secondary px-4 py-3 text-base font-semibold">{t.q}</p>
+                        {(t.state === 'reading' || t.answer.trim()) && (
+                          <div className="flex items-start gap-3">
+                            <MarkrMark thinking={t.state === 'reading' || t.state === 'writing'} className="text-accent" />
+                            <div className="min-w-0 flex-1">{t.state === 'reading' ? <p className="text-base leading-6 text-muted-foreground">Reading the gym’s records</p> : <Written text={t.answer} />}</div>
+                          </div>
+                        )}
+                        {t.tables.map((x) => <Answer key={x.id} table={x} onLeave={() => setOpen(false)} />)}
+                        {t.list && <AllGuides onPick={show} />}
+                        {t.error && <p role="alert" className="text-base text-[var(--danger)]">{t.error}</p>}
+                        {t.state === 'failed' && <button type="button" disabled={busy} onClick={() => retry(t)} className={btn('secondary', 'lg', 'self-start')}>Try again</button>}
+                        {t.state === 'done' && task && <button type="button" onClick={() => light(task)} className={btn('primary', 'lg', 'self-start')}><HandPointing weight="fill" aria-hidden="true" />Show me again</button>}
+                        {t.state === 'done' && !task && !t.list && (
+                          <div className="flex flex-wrap gap-2">
+                            <a href={waShare(asText(t))} target="_blank" rel="noreferrer" className={btn('secondary', 'lg')}><WhatsappLogo weight="fill" aria-hidden="true" />WhatsApp</a>
+                            <button type="button" disabled={pdfBusy} onClick={() => void sharePdf(t)} className={btn('secondary', 'lg')}><FilePdf weight="fill" aria-hidden="true" />{pdfBusy ? 'Making it' : 'PDF'}</button>
+                          </div>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ol>
               )}
-              {/* Idle: just the quick prompts and the input under the greeting. Talking: the conversation fills the panel. */}
-              <div className={status === 'idle' ? 'shrink-0' : 'flex min-h-0 flex-1 flex-col'}>
-                <ThinkingPromptInput
-                  status={status}
-                  prompt={prompt}
-                  steps={steps}
-                  answer={answer}
-                  elapsedSeconds={elapsed}
-                  showThink={false}
-                  onSubmit={(text) => void ask(text)}
-                  onStop={() => abort.current?.abort()}
-                  placeholder="Ask, or say what to do: make a bill…"
-                  followUpPlaceholder="Ask a follow-up"
-                  composerTop={chips}
-                  answerTop={<DataTables tables={tables} />}
-                />
-              </div>
             </div>
+
+            <form onSubmit={(e) => { e.preventDefault(); send() }} className="border-t p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              <div className="flex items-end gap-2 rounded-[var(--radius-lg)] border border-[var(--border-strong)] bg-card p-1 pl-4 focus-within:border-foreground">
+                <textarea
+                  aria-label="Ask a question, or say what you want to do" placeholder={turns.length ? 'Ask something else' : 'Ask, or say what to do'}
+                  rows={1} value={text} onChange={(e) => setText(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send() } }}
+                  className="max-h-32 min-w-0 flex-1 resize-none self-center bg-transparent py-2 text-base outline-none [field-sizing:content] placeholder:text-muted-foreground"
+                />
+                {busy
+                  ? <button type="button" aria-label="Stop" onClick={() => abort.current?.abort()} className={btn('primary', 'icon')}><Stop size={20} weight="fill" aria-hidden="true" /></button>
+                  : <button type="submit" aria-label="Send" disabled={!text.trim()} className={btn('primary', 'icon')}><ArrowUp size={20} weight="bold" aria-hidden="true" /></button>}
+              </div>
+            </form>
+            <p className="sr-only" role="status">{last?.state === 'reading' ? 'Reading the gym’s records' : last?.state === 'done' ? 'Answer ready' : ''}</p>
           </section>
         </>,
         document.body,

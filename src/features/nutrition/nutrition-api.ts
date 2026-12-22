@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase/client'
+import { useDebounced } from '@/lib/useDebounced'
 import type { Database } from '@/lib/supabase/database.types'
 
 // Food log and the gym's food table. Values in `foods` are per 100 g; a logged item's nutrients are grams / 100 × that.
@@ -23,23 +24,27 @@ export const add = (a: Nutrients, b: Nutrients): Nutrients => ({
 
 /** Active foods whose name or alias contains the text (case-insensitive), best matches first. */
 export function useFoodSearch(text: string) {
-  const q = text.trim()
-  return useQuery({
+  const typed = text.trim()
+  const q = useDebounced(typed)
+  const query = useQuery({
     queryKey: ['foods', 'search', q.toLowerCase()],
     enabled: q.length >= 2,
     staleTime: 5 * 60 * 1000,
-    queryFn: async () => {
+    placeholderData: keepPreviousData, // old matches stay on screen while the next ones load
+    queryFn: async ({ signal }) => {
       const like = `%${q.replace(/[%_,()]/g, ' ')}%`
-      const { data, error } = await supabase.from('foods').select('*').eq('is_active', true).ilike('name', like).order('name').limit(8)
+      const { data, error } = await supabase.from('foods').select('*').eq('is_active', true).ilike('name', like).order('name').limit(8).abortSignal(signal)
       if (error) throw error
       // Aliases ("chapati" for roti) are matched here, on the small active list.
-      const { data: byAlias } = await supabase.from('foods').select('*').eq('is_active', true).contains('aliases', [q.toLowerCase()]).limit(4)
+      const { data: byAlias } = await supabase.from('foods').select('*').eq('is_active', true).contains('aliases', [q.toLowerCase()]).limit(4).abortSignal(signal)
       const seen = new Set(data.map((f) => f.id))
       const all = [...data, ...(byAlias ?? []).filter((f) => !seen.has(f.id))]
       const starts = (f: Food) => (f.name.toLowerCase().startsWith(q.toLowerCase()) ? 0 : 1)
       return all.sort((a, b) => starts(a) - starts(b)).slice(0, 8)
     },
   })
+  // `stale`: what is showing does not yet answer what is typed.
+  return { ...query, stale: typed !== q || query.isPlaceholderData }
 }
 
 export function useDayLog(day: string) {
@@ -103,9 +108,9 @@ export function useFoodFinder() {
       if (error) {
         // invoke drops the body on a non-2xx answer; the response is still on the error.
         const res = (error as { context?: Response }).context
-        if (res?.status === 429) throw new Error("You've used today's food searches. Add the food from the list, or try again tomorrow.")
+        if (res?.status === 429) throw new Error('No meal searches left today.')
       }
-      if (error || !data?.success) throw new Error(data?.error ?? 'The food finder could not answer. Try again.')
+      if (error || !data?.success) throw new Error(data?.error ?? 'Couldn’t search. Try again.')
       return data.items as Found[]
     },
   })

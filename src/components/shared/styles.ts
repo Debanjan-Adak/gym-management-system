@@ -2,8 +2,9 @@
 // Colours come from tokens (src/styles/tokens.css); sizes keep the 44px touch target.
 // Docs: docs/md/UI.md, "Buttons, tags, tabs".
 
+// ui-btn: the hover bounce and press dip (index.css).
 const base =
-  'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-bold transition-[background-color,color,border-color,transform] duration-[var(--dur-press)] active:scale-[0.97] motion-reduce:active:scale-100 disabled:pointer-events-none disabled:opacity-50 aria-busy:pointer-events-none aria-busy:opacity-70 [&_svg]:size-5 [&_svg]:shrink-0'
+  'ui-btn inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-bold disabled:pointer-events-none disabled:opacity-50 aria-busy:pointer-events-none aria-busy:opacity-70 [&_svg]:size-5 [&_svg]:shrink-0'
 
 const size = {
   /** Inline button: 44px. */
@@ -42,7 +43,7 @@ export function btn(variant: BtnLook = 'primary', s: BtnSize = 'md', extra = '')
 // ---- Tags: loud solid status pills, white text. Pill, 28px, 13px bold, sentence case. Never the accent. ----
 const tag = 'inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-xs font-bold leading-4'
 export type Tone = 'neutral' | 'good' | 'warn' | 'bad' | 'info'
-const tone: Record<Tone, string> = {
+export const statusFill: Record<Tone, string> = {
   good: 'bg-[var(--status-good)]',
   warn: 'bg-[var(--status-warn)]',
   bad: 'bg-[var(--status-bad)]',
@@ -50,7 +51,7 @@ const tone: Record<Tone, string> = {
   neutral: 'bg-[var(--status-neutral)]',
 }
 /** Status tag: loud solid fill, white text. */
-export const tagCls = (t: Tone = 'neutral') => `${tag} ${tone[t]} text-[var(--status-fg)]`
+export const tagCls = (t: Tone = 'neutral') => `${tag} ${statusFill[t]} text-[var(--status-fg)]`
 /** Outline tag: 1px border, no fill. */
 export const tagOutline = `${tag} border border-[var(--border-strong)] text-foreground`
 /** Count badge: solid, ink on coral (or white on danger). */
@@ -64,4 +65,4 @@ export const segItem = (on: boolean) =>
 export const segPill = 'rounded-full bg-accent'
 /** Text tabs: 2px underline. Selected = bold text with the accent underline. */
 export const underlineTab = (on: boolean) =>
-  `flex h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 text-base transition-colors ${on ? 'border-accent font-bold text-foreground' : 'border-transparent font-medium text-muted-foreground hover:text-foreground'}`
+  `flex h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 text-base transition-colors ${on ? 'border-accent font-bold text-foreground' : 'border-transparent font-medium text-muted-foreground hover:border-[var(--border-strong)] hover:text-foreground'}`

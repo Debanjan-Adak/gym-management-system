@@ -1,37 +1,54 @@
-import { useMyTrainer } from './api'
-import { SkeletonCard } from '@/components/shared/Skeleton'
+import { SlideButton } from './SlideButton'
+import { PersonSimpleRun } from '@phosphor-icons/react'
+import { Block } from '@/components/kit/Block'
+import { PageHead } from '@/components/kit/PageHead'
 import { btn, tagOutline } from '@/components/shared/styles'
+import { useMyTrainer } from './api'
+
+const initials = (name: string) => name.split(/\s+/).map((w) => [...w][0]).join('').slice(0, 2).toUpperCase()
 
 export default function TrainerPage() {
   const { data, isPending, isError, refetch } = useMyTrainer()
+  const name = data?.display_name ?? 'Your trainer'
   return (
-    <>
-      <h1 className="mb-4 text-4xl font-black">My trainer</h1>
+    <div className="lg:max-w-3xl max-lg:[&>header>div:first-child]:pr-[var(--bell-room,3.5rem)]">
+      <PageHead title="My trainer" />
       {isPending ? (
-        <SkeletonCard className="h-36 rounded-[var(--radius-lg)]" />
+        <Block tone="orange" size="wide" label="Your trainer" loading />
       ) : isError ? (
-        <div role="alert" className="rounded-[var(--radius-lg)] border p-4">
-          <p className="font-semibold">Couldn't load your trainer</p>
-          <button onClick={() => refetch()} className={btn('secondary', 'sm', 'mt-3')}>Try again</button>
+        <div role="alert" className="kit-tone-ink kit-card flex flex-col items-start gap-3 rounded-[var(--radius-lg)] p-4">
+          <p className="text-base font-semibold">Couldn’t load. Try again.</p>
+          <button type="button" onClick={() => refetch()} className={btn('secondary', 'lg')}>Try again</button>
         </div>
       ) : !data ? (
-        <div className="rounded-[var(--radius-lg)] border border-dashed p-6">
-          <p className="font-semibold">No trainer assigned yet.</p>
-        </div>
+        <Block tone="orange" size="wide" icon={PersonSimpleRun} label="Your trainer" figure="–" note="No trainer yet" />
       ) : (
-        <section className="rounded-[var(--radius-lg)] border bg-card p-4">
-          <h2 className="text-2xl font-bold">{data.display_name ?? 'Your trainer'}</h2>
-          {data.experience_years != null && <p className="text-sm text-muted-foreground">{data.experience_years} yrs experience</p>}
-          {data.bio && <p className="mt-3 text-sm">{data.bio}</p>}
-          {data.specializations.length > 0 && (
-            <ul className="mt-3 flex flex-wrap gap-2">
-              {data.specializations.map((s) => (
-                <li key={s} className={tagOutline}>{s}</li>
-              ))}
-            </ul>
+        <div className="flex flex-col gap-2">
+          <Block tone="orange" size="wide" icon={PersonSimpleRun} label="Your trainer" to="/member/chat"
+            visual={
+              <div className="flex flex-col gap-4">
+                <div className="flex items-center gap-4">
+                  <span aria-hidden="true" className="grid size-16 shrink-0 place-items-center rounded-full bg-[var(--occ-fg)] text-2xl font-black text-[var(--kit-bg)]">{initials(name)}</span>
+                  <div className="min-w-0">
+                    <h2 className="break-words text-3xl font-black leading-9">{name}</h2>
+                    {data.experience_years != null && <p className="text-base font-bold">{data.experience_years} {data.experience_years === 1 ? 'year' : 'years'} of coaching</p>}
+                  </div>
+                </div>
+                <SlideButton>Message</SlideButton>
+              </div>
+            } />
+          {(data.bio || data.specializations.length > 0) && (
+            <section aria-label="About" className="kit-tone-ink kit-card flex flex-col gap-3 rounded-[var(--radius-lg)] p-4">
+              {data.bio && <p className="text-base">{data.bio}</p>}
+              {data.specializations.length > 0 && (
+                <ul className="flex flex-wrap gap-2">
+                  {data.specializations.map((x) => <li key={x} className={tagOutline}>{x}</li>)}
+                </ul>
+              )}
+            </section>
           )}
-        </section>
+        </div>
       )}
-    </>
+    </div>
   )
 }

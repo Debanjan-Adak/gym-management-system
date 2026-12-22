@@ -1,17 +1,24 @@
+import { Photo } from '@/components/shared/Photo'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { FormSkeleton } from '@/components/shared/Skeleton'
 import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
-import { Field, primaryBtn, TextAreaField } from '@/components/shared/Field'
-import { TILE_LABEL } from '@/components/shared/StatTile'
-import { PreviewCard, PreviewLayout } from '@/components/shared/PreviewLayout'
+import { Field, TextAreaField } from '@/components/shared/Field'
+import { PageHead } from '@/components/kit'
+import { PreviewLayout } from '@/components/shared/PreviewLayout'
 import { IMAGE_ACCEPT, imageErrorMessage, prepareImageFile } from '@/lib/image'
 import { gymLogoUrl, useGymProfile } from '@/features/public/api'
 import { usePublicProfileEdit, useSavePublicProfile } from './api'
 import { useRemoveGymLogo, useUploadGymLogo } from './media-api'
 import { Spinner } from '@/components/ui/spinner'
 import { btn } from '@/components/shared/styles'
+import { ArrowSquareOut, WhatsappLogo } from '@phosphor-icons/react'
+import { GymCard } from '@/features/public/GymCard'
+import { appUrl } from '@/lib/app-url'
+import { changed } from '@/lib/changed'
+import { waShare } from '@/lib/contact'
+import { toast } from '@/lib/toast'
 
 const optionalEmail = z.string().trim().refine((v) => v === '' || z.email().safeParse(v).success, 'Enter a valid email')
 const optionalUrl = z.string().trim().refine((v) => v === '' || /^https?:\/\/\S+\.\S+/.test(v), 'Start with http:// or https://')
@@ -29,15 +36,18 @@ const schema = z.object({
 })
 type Values = z.infer<typeof schema>
 const nz = (s: string) => (s ? s : null)
-const box = 'flex flex-col gap-4 rounded-[var(--radius-lg)] border bg-card p-4'
+const head = 'text-lg font-extrabold'
 
+const card = 'kit-tone-ink kit-card flex min-w-0 flex-col gap-4 rounded-[var(--radius-lg)] p-4'
+
+/** What visitors see, live, with the page one tap away; under it (beside it on PC) the three things they look for: the gym, where it is, how to reach it. */
 function ProfileForm({ initial }: { initial: Values }) {
   const save = useSavePublicProfile()
-  const { register, handleSubmit, formState, control } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: initial })
+  // `values`: a form opened on cached data takes the fresh row when it arrives, but keeps what was typed. Without it the untouched form would count as edited.
+  const { register, handleSubmit, formState, control, reset } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: initial, values: initial, resetOptions: { keepDirtyValues: true } })
   const e = formState.errors
   const live = useWatch({ control })
-  const { data: gym } = useGymProfile()
-  const logo = gymLogoUrl(gym)
+  const dirty = changed(initial, live)
 
   const onSubmit = (v: Values) =>
     save.mutate({
@@ -50,61 +60,55 @@ function ProfileForm({ initial }: { initial: Values }) {
       public_phone: nz(v.public_phone),
       public_email: nz(v.public_email),
       website_url: nz(v.website_url),
-    })
+    }, { onSuccess: () => toast({ tone: 'in', title: 'Public profile saved' }) })
 
-  const place = [live.address, live.city, live.state, live.postal_code].map((x) => x?.trim()).filter(Boolean).join(', ')
   const preview = (
-    <PreviewCard>
-      <div className="flex items-center gap-4 border-b p-4">
-        <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-black text-white ring-2 ring-[var(--success)]">
-          {logo ? <img src={logo} alt="" className="size-full object-cover" /> : <span className="font-heading text-2xl font-black">{[...(live.gym_name || 'G')][0]}</span>}
-        </span>
-        <p className="min-w-0 break-words text-2xl font-black leading-tight">{live.gym_name?.trim() || 'Your gym'}</p>
+    <div className="flex flex-col gap-2">
+      <GymCard gym={live} heading="p" />
+      <div className="grid grid-cols-2 gap-2">
+        <a href="/" target="_blank" rel="noreferrer" className={btn('secondary', 'lg')}><ArrowSquareOut weight="fill" aria-hidden="true" />See page</a>
+        <a href={waShare(`${initial.gym_name}: ${appUrl}`)} target="_blank" rel="noreferrer" className={btn('secondary', 'lg')}><WhatsappLogo weight="fill" aria-hidden="true" />Send link</a>
       </div>
-      <div className="flex flex-col gap-4 p-4 text-sm">
-        <p className={live.description?.trim() ? 'whitespace-pre-line' : 'text-muted-foreground'}>{live.description?.trim() || 'What you write about the gym shows here.'}</p>
-        <dl className="grid gap-3">
-          {place && <div><dt className="text-muted-foreground">Address</dt><dd className="font-semibold">{place}</dd></div>}
-          {live.public_phone?.trim() && <div><dt className="text-muted-foreground">Phone</dt><dd className="font-semibold tabular-nums">{live.public_phone}</dd></div>}
-          {live.public_email?.trim() && <div><dt className="text-muted-foreground">Email</dt><dd className="break-all font-semibold">{live.public_email}</dd></div>}
-          {live.website_url?.trim() && <div><dt className="text-muted-foreground">Website</dt><dd className="break-all font-semibold">{live.website_url}</dd></div>}
-        </dl>
-      </div>
-    </PreviewCard>
+    </div>
   )
 
   return (
-    <PreviewLayout label="Preview of the public profile" preview={preview}>
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 lg:max-w-xl [&>*]:min-w-0" noValidate>
-      <LogoSection />
-      <section className={box}>
-      <h2 className={TILE_LABEL}>The gym</h2>
-      <Field label="Gym name" error={e.gym_name?.message} {...register('gym_name')} />
-      <TextAreaField label="About the gym (optional)" maxLength={1000} error={e.description?.message} {...register('description')} />
-      </section>
-      <section className={box}>
-      <h2 className={TILE_LABEL}>Address</h2>
-      <Field label="Address (optional)" error={e.address?.message} {...register('address')} />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="City (optional)" error={e.city?.message} {...register('city')} />
-        <Field label="State (optional)" error={e.state?.message} {...register('state')} />
-      </div>
-      <Field label="Postal code (optional)" inputMode="numeric" error={e.postal_code?.message} {...register('postal_code')} />
-      </section>
-      <section className={box}>
-      <h2 className={TILE_LABEL}>Contact</h2>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Public phone (optional)" type="tel" inputMode="tel" error={e.public_phone?.message} {...register('public_phone')} />
-        <Field label="Public email (optional)" type="email" inputMode="email" error={e.public_email?.message} {...register('public_email')} />
-      </div>
-      <Field label="Website (optional)" type="url" inputMode="url" error={e.website_url?.message} {...register('website_url')} />
-      </section>
-      <div className="flex flex-col gap-3">
-      {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save. Try again.</p>}
-      {save.isSuccess && <p role="status" className="text-sm font-semibold text-[var(--success)]">Saved</p>}
-      <button type="submit" disabled={save.isPending} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : 'Save changes'}</button>
-      </div>
-    </form>
+    <PreviewLayout label="What visitors see" preview={preview} previewFirst>
+      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
+        <section aria-label="Gym" className={card}>
+          <h2 className={head}>Gym</h2>
+          <LogoSection />
+          <Field label="Gym name" error={e.gym_name?.message} {...register('gym_name')} />
+          <TextAreaField label="About" rows={4} maxLength={1000} placeholder="What you offer and who it is for" error={e.description?.message} {...register('description')} />
+        </section>
+        <section aria-label="Where" className={card}>
+          <h2 className={head}>Where</h2>
+          <Field label="Street address" autoComplete="street-address" error={e.address?.message} {...register('address')} />
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field label="City" autoComplete="address-level2" error={e.city?.message} {...register('city')} />
+            <Field label="State" autoComplete="address-level1" error={e.state?.message} {...register('state')} />
+            <Field label="PIN code" inputMode="numeric" autoComplete="postal-code" error={e.postal_code?.message} {...register('postal_code')} />
+          </div>
+        </section>
+        <section aria-label="Contact" className={card}>
+          <h2 className={head}>Contact</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Phone" type="tel" inputMode="tel" autoComplete="tel" error={e.public_phone?.message} {...register('public_phone')} />
+            <Field label="Email" type="email" inputMode="email" autoComplete="email" error={e.public_email?.message} {...register('public_email')} />
+          </div>
+          <Field label="Website or Instagram" type="url" inputMode="url" placeholder="https://" error={e.website_url?.message} {...register('website_url')} />
+        </section>
+        {/* Only there when there is something to save; it floats above the phone's tab bar. */}
+        {dirty && (
+          <div className="page-in sticky bottom-24 z-10 flex flex-col gap-2 rounded-[var(--radius-lg)] border border-[var(--border-strong)] bg-background p-2 lg:bottom-4">
+            {save.isError && <p role="alert" className="px-2 text-base text-[var(--danger)]">Couldn’t save. Try again.</p>}
+            <div className="flex gap-2">
+              <button type="button" disabled={save.isPending} onClick={() => reset(initial)} className={btn('secondary', 'cta')}>Undo</button>
+              <button type="submit" disabled={save.isPending} className={btn('primary', 'cta', 'flex-1')}>{save.isPending ? <><Spinner />Saving…</> : 'Save changes'}</button>
+            </div>
+          </div>
+        )}
+      </form>
     </PreviewLayout>
   )
 }
@@ -127,16 +131,13 @@ function LogoSection() {
   }
 
   return (
-    <section className={`${box} !flex-row flex-wrap items-center`}>
-      <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-black text-white ring-2 ring-[var(--success)]">
-        {url ? <img src={url} alt="Gym logo" className="size-full object-cover" /> : <span className="font-heading text-2xl font-black">{[...(gym?.gym_name ?? 'G')][0]}</span>}
+    <section aria-label="Logo" className="flex flex-wrap items-center gap-4">
+      <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-black text-white ">
+        {url ? <Photo src={url} alt="Gym logo" width={64} height={64} className="size-full object-cover" /> : <span className="font-heading text-2xl font-black">{[...(gym?.gym_name ?? 'G')][0]}</span>}
       </span>
-      <div className="min-w-0 flex-1">
-        <h2 className={TILE_LABEL}>Logo</h2>
-        <p className="text-sm text-muted-foreground">Shown in the side menu and on the public page.</p>
-      </div>
+      <span className="min-w-0 flex-1 text-base font-bold">Logo</span>
       <div className="flex flex-wrap gap-2">
-        <label className={`inline-flex h-12 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10 ${busy ? 'pointer-events-none opacity-60' : ''}`}>
+        <label className={`inline-flex h-12 cursor-pointer items-center gap-2 rounded-full border px-4 text-base font-semibold hover:bg-foreground/10 ${busy ? 'pointer-events-none opacity-60' : ''}`}>
           {upload.isPending ? <><Spinner />Uploading…</> : url ? 'Change logo' : 'Add logo'}
           <input
             type="file"
@@ -156,8 +157,8 @@ function LogoSection() {
           </button>
         )}
       </div>
-      {photoError && <p role="alert" className="basis-full text-sm text-[var(--danger)]">{photoError}</p>}
-      {(upload.isError || remove.isError) && <p role="alert" className="basis-full text-sm text-[var(--danger)]">Couldn't save the logo. Try again.</p>}
+      {photoError && <p role="alert" className="basis-full text-base text-[var(--danger)]">{photoError}</p>}
+      {(upload.isError || remove.isError) && <p role="alert" className="basis-full text-base text-[var(--danger)]">Couldn’t save the logo. Try again.</p>}
     </section>
   )
 }
@@ -166,7 +167,7 @@ export default function PublicProfilePage() {
   const profile = usePublicProfileEdit()
 
   if (profile.isPending) return <FormSkeleton fields={4} />
-  if (profile.isError || !profile.data) return <p role="alert">Couldn't load the public profile</p>
+  if (profile.isError || !profile.data) return <p role="alert">Couldn’t load the public profile</p>
 
   const d = profile.data
   const initial: Values = {
@@ -183,7 +184,7 @@ export default function PublicProfilePage() {
 
   return (
     <>
-      <h1 className="mb-4 text-4xl font-black">Public profile</h1>
+      <PageHead title="Public profile" />
       <ProfileForm initial={initial} />
     </>
   )

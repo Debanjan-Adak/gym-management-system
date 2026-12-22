@@ -1,4 +1,5 @@
 import { ArrowDownRight, ArrowUpRight, CaretLeft, CaretRight, User } from '@phosphor-icons/react'
+import { Photo } from '@/components/shared/Photo'
 import { usePhotoUrl } from '@/features/staff/members-api'
 import { ContactIcons } from './ContactIcons'
 import { DotText } from './Figure'
@@ -107,13 +108,16 @@ const initials = (name: string) => {
 
 /** A round person marker, the same on every row: their photo, else their initials on a colour of their own; or the icon passed in on the orange. */
 export function Avatar({ name, children, big, path }: { name?: string | null; children?: ReactNode; big?: boolean; path?: string | null }) {
-  const photo = usePhotoUrl(path).data
+  const url = usePhotoUrl(path)
+  const photo = url.data
+  // Someone with a photo waits on a quiet placeholder, not on initials that then swap for a face.
+  const waiting = !children && !!path && !url.isError
   const seed = name?.trim()
   const letters = seed ? initials(seed) : ''
-  const fill = photo ? 'var(--surface)' : `var(${seed ? toneFor(seed) : '--ref-orange'})`
+  const fill = waiting ? 'var(--surface-2)' : `var(${seed ? toneFor(seed) : '--ref-orange'})`
   return (
     <span aria-hidden="true" style={{ background: fill }} className={`avatar grid shrink-0 place-items-center rounded-full text-[var(--occ-fg)] ${big ? 'size-24 text-4xl lg:size-28' : 'size-11 text-base'} font-extrabold`}>
-      {children ?? (photo ? <img src={photo} alt="" className="size-full rounded-full object-cover" /> : letters || <User size={big ? 56 : 24} weight="fill" />)}
+      {children ?? (waiting ? photo && <Photo src={photo} alt="" width={big ? 112 : 44} height={big ? 112 : 44} loading={big ? undefined : 'lazy'} className="size-full rounded-full object-cover" /> : letters || <User size={big ? 56 : 24} weight="fill" />)}
     </span>
   )
 }
@@ -254,8 +258,9 @@ export function ListItem({ avatar, who, action, target, date, ago, aside, unread
 }
 
 /**
- * The data-list row, phone first: avatar, then the name (with an optional small tag) over a muted line of at most two lines that
- * wraps, and ONE value on the right (the number the list is about, e.g. visit length or the sort metric).
+ * The data-list row, phone first: avatar, then the name over a muted line of at most two lines that wraps, and ONE value on
+ * the right (the number the list is about, e.g. visit length or the sort metric). An optional small tag sits in that right
+ * column, under the value; where the right end is taken (`phone` icons, or an `action` with no value) it follows the name.
  * Never a paragraph; details live on the item's own page.
  */
 export function CompactRow({ avatar, title, tag, meta, value, to, below, action, phone, onSelect, selected, swipe }: {
@@ -270,20 +275,24 @@ export function CompactRow({ avatar, title, tag, meta, value, to, below, action,
   /** Pull the row left to reveal one action (Delete). */
   swipe?: RowSwipe
 }) {
+  // The right end is already taken (contact icons, or a button with no figure), so the tag follows the name.
+  const inline = phone !== undefined || (!!action && value == null)
   const body = (
     <div className="flex min-h-11 items-center gap-3">
       {avatar}
       <div className="min-w-0 flex-1">
-        <p className="min-w-0 break-words font-bold leading-snug">{title}</p>
-        {/* The tag always sits on its own line under the name, so every row's tags line up on one edge,
-            whatever the length of the name. */}
-        {tag && <div className="mt-1 flex">{tag}</div>}
+        <p className="min-w-0 break-words font-bold leading-snug">
+          {title}
+          {inline && tag && <span className="ml-2 inline-flex align-middle">{tag}</span>}
+        </p>
         {meta && <p className={`mt-1 text-sm font-medium [overflow-wrap:anywhere] text-[var(--text-muted)] ${phone !== undefined ? 'line-clamp-3' : 'line-clamp-2'}`}>{meta}</p>}
         {/* On phones the figure sits under the text, so the name and the two icons keep the width. */}
         {phone !== undefined && value != null && <div className="mt-1 lg:hidden">{value}</div>}
       </div>
-      {/* The value is its own column, centred against both lines. */}
-      {value != null && <div className={`shrink-0 text-right ${phone !== undefined ? 'max-lg:hidden' : ''}`}>{value}</div>}
+      {/* The value and the tag are their own column, centred against the whole row. */}
+      {phone === undefined
+        ? (value != null || (tag && !inline)) && <div className="flex shrink-0 flex-col items-end gap-1 text-right">{value}{!inline && tag}</div>
+        : value != null && <div className="shrink-0 text-right max-lg:hidden">{value}</div>}
       {/* A row that opens a page says so with an arrow, like the reference's lists. Rows with buttons beside them skip it. */}
       {to && !action && phone === undefined && <CaretRight size={18} weight="bold" aria-hidden="true" className="shrink-0 text-[var(--text-faint)]" />}
     </div>

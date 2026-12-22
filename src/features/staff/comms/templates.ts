@@ -1,9 +1,9 @@
 // The ready-made WhatsApp messages. Fixed in code: staff pick one and send, there is nothing to write or edit.
 // Each one knows who it is for, and builds the finished text for a person, so no {placeholders} are ever on screen.
 
-export type Audience = 'ending' | 'expired' | 'inactive' | 'active'
+export type Audience = 'ending' | 'expired' | 'inactive' | 'active' | 'owing' | 'birthday'
 /** `name` is empty when the message is not for one person (sent to a group, or picked inside WhatsApp). */
-type Words = { name: string; end: string; gym: string }
+type Words = { name: string; end: string; gym: string; /** What they owe, already in rupees. */ due?: string }
 const hi = (name: string) => (name ? `Hi ${name}` : 'Hi')
 export type Template = { id: string; label: string; audience: Audience; text: (w: Words) => string }
 
@@ -18,6 +18,8 @@ const wish = (id: string, label: string, line: string): Template => ({
 export const REMINDERS: Template[] = [
   { id: 'ending', label: 'Plan ending soon', audience: 'ending', text: ({ name, end, gym }) => `${hi(name)}, your membership at ${gym} ends${on(end)}. Renew at the front desk to keep training.` },
   { id: 'expired', label: 'Plan expired', audience: 'expired', text: ({ name, end, gym }) => `${hi(name)}, your membership at ${gym} ended${end ? ` on ${end}` : ''}. Come by the front desk to renew.` },
+  { id: 'due', label: 'Payment due', audience: 'owing', text: ({ name, due, gym }) => `${hi(name)}, ${due ? `${due} is` : 'a payment is'} left to pay at ${gym}. You can pay at the front desk.` },
+  { id: 'birthday', label: 'Birthday', audience: 'birthday', text: ({ name, gym }) => `Happy birthday${name ? `, ${name}` : ''}. Have a great year ahead. From all of us at ${gym}.` },
   { id: 'miss-you', label: 'We miss you', audience: 'inactive', text: ({ name, gym }) => `${hi(name)}, we have not seen you in a while at ${gym}. Come back and train with us.` },
 ]
 

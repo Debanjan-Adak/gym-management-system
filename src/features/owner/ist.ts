@@ -11,6 +11,12 @@ export function istParts(iso: string) {
 
 export const todayIst = () => istParts(new Date().toISOString()).date
 
+/** Days from today to a plan's last day: 0 means it ends today. What a screen calls "days left" counts the last day too (daysLeftText). */
+export const planDaysLeft = (end: string) => Math.round((Date.parse(`${end.slice(0, 10)}T00:00:00Z`) - Date.parse(`${todayIst()}T00:00:00Z`)) / 86_400_000)
+
+/** "6 days left", today and the last day both counted, the way the member's own screen counts. Takes planDaysLeft's number. */
+export const daysLeftText = (days: number) => (days <= 0 ? 'Ends today' : `${days + 1} days left`)
+
 export function addDays(date: string, n: number) {
   const d = new Date(`${date}T00:00:00Z`)
   d.setUTCDate(d.getUTCDate() + n)

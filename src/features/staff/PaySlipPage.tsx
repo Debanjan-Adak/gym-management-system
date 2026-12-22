@@ -18,7 +18,7 @@ export default function PaySlipPage() {
   const name = (session?.user.user_metadata?.full_name as string | undefined) ?? session?.user.email ?? ''
 
   return (
-    <>
+    <div className="lg:max-w-3xl">
       <h1 className="mb-4 text-4xl font-black">Pay slip</h1>
       <div className="mb-4 flex"><MonthSwitch month={month} onChange={setMonth} /></div>
       {q.isPending ? <ListSkeleton rows={4} />
@@ -53,6 +53,6 @@ export default function PaySlipPage() {
             </ListCard>
           </>
         )}
-    </>
+    </div>
   )
 }

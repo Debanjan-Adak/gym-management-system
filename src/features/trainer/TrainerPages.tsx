@@ -1,156 +1,117 @@
-import { Ranking, ChatText, Barbell, CalendarBlank, CaretDown, ChatCircle, Megaphone, Receipt, SignOut } from '@phosphor-icons/react'
+import { MarkrWord } from '@/components/shared/MarkrBrand'
+import { WorkoutForm, type WorkoutToEdit } from './WorkoutForm'
+import { setsText } from '../member/sets'
+import { Barbell, ChatCircle, ChatText, Megaphone, Plus, QrCode, Ranking, Receipt, SignOut, UsersThree, PaperPlaneTilt } from '@phosphor-icons/react'
 import { useState } from 'react'
+import { Block, PageHead, Row, RowGroup, SplitBar, type Tone } from '@/components/kit'
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
-import { dangerBtn, buttonRow, Field, SelectField, TextAreaField } from '@/components/shared/Field'
-import { DotUnits } from '@/components/shared/Figure'
-import { StatTile, TONE } from '@/components/shared/StatTile'
-import { AddMemberButton } from '@/components/shared/AddMemberButton'
-import { Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
-import { AddAction } from '@/components/shared/ListToolbar'
+import { dangerBtn, buttonRow } from '@/components/shared/Field'
+import { Avatar } from '@/components/shared/ListCard'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { QueryList } from '@/components/shared/QueryState'
-import { RowLink } from '@/components/shared/RowLink'
+import { Sheet } from '@/components/shared/Sheet'
+import { addDays, todayIst } from '@/features/owner/ist'
+import { useNow } from '@/lib/useNow'
 import { useAuth } from '@/features/auth/AuthProvider'
-import { useMyProfile, useOccupancy } from '@/features/member/api'
 import { AccountSettings } from '@/features/auth/AccountSettings'
-import { shortAgo, shortDate, shortTime } from '@/lib/short'
+import { MenuGroup } from '@/features/reception/MenuGroup'
+import { useCapped } from '@/features/reception/useCapped'
+import { shortAgo, shortDate } from '@/lib/short'
 import {
-  useAppointments, useClientsInside, useCreateWorkout, useMyClients, useSetAppointmentStatus, useSubmitWorkout, useTrainerWorkouts,
-  type Exercise,
+  useAppointments, useClientsInside, useMyClients, useSetAppointmentStatus, useSubmitWorkout, useTrainerWorkouts,
 } from './trainer-api'
 import { ScheduleSessionForm } from './ScheduleSessionForm'
+import { countdown, dayHeading, istDay, splitSessions } from './sessions'
+import { SessionCard } from './SessionCard'
+import { useNames } from './trainer-names'
 import { Spinner } from '@/components/ui/spinner'
-import { btn } from '@/components/shared/styles'
+import { btn, tagCls, type Tone as TagTone } from '@/components/shared/styles'
 
-const small = 'h-11 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50'
+export { TrainerHome } from './TrainerHome'
+
 const SUB: Record<string, string> = { ACTIVE: 'Active', FROZEN: 'Frozen', SCHEDULED: 'Starts soon', EXPIRED: 'Expired' }
 const APPT: Record<string, string> = { SCHEDULED: 'Scheduled', COMPLETED: 'Done', CANCELLED: 'Cancelled', NO_SHOW: 'No show' }
-const lenOf = (a: string, b: string) => <span className="dot-num whitespace-nowrap text-lg"><DotUnits text={`${Math.round((new Date(b).getTime() - new Date(a).getTime()) / 60_000)} min`} /></span>
+// Session cards take these one after another, so neighbours never match.
+const CARD_TONES: Tone[] = ['orange', 'lilac', 'pink', 'yellow', 'blue', 'brown']
 
-/** The local date-time string a datetime-local input wants, rounded up to the next quarter hour. */
-const nextSlot = () => {
-  const d = new Date(Date.now() + 15 * 60_000)
-  d.setMinutes(Math.ceil(d.getMinutes() / 15) * 15, 0, 0)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
+type Client = NonNullable<ReturnType<typeof useMyClients>['data']>[number]
 
-function useNames() {
-  const clients = useMyClients()
-  return new Map((clients.data ?? []).map((c) => [c.member_user_id, c.full_name ?? c.email ?? 'Client']))
-}
-
-export function TrainerHome() {
-  const clients = useMyClients()
-  const appts = useAppointments()
-  const workouts = useTrainerWorkouts()
-  const names = useNames()
-  const me = useMyProfile().data
-  const first = me?.full_name?.trim().split(/\s+/)[0] ?? ''
-  const occupancy = useOccupancy()
-  const inside = useClientsInside((clients.data ?? []).map((c) => c.member_user_id))
-  const [todayStr] = useState(() => new Date().toDateString())
-  const today = (appts.data ?? []).filter((a) => a.status === 'SCHEDULED' && new Date(a.starts_at).toDateString() === todayStr)
-  const drafts = (workouts.data ?? []).filter((w) => w.status === 'DRAFT').length
+function ClientGroup({ title, rows, insideIds }: { title: string; rows: Client[]; insideIds: Set<string> }) {
+  const { shown, more } = useCapped(rows)
   return (
-    <>
-      <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
-        <h1 className="text-4xl font-black">{first ? `Hi ${first}` : 'Hi'}</h1>
-        <AddMemberButton to="/trainer/invitations?add=1" />
-      </div>
-      <div className="tile-grid mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-        <StatTile label="In the gym" value={occupancy.data ? String(occupancy.data.current_occupancy) : '–'} note="People now" className={TONE.refBlue} />
-        <StatTile to="/trainer/clients" label="Clients" value={clients.data ? String(clients.data.length) : '–'} note="Active" className={TONE.refOrange} />
-        <StatTile to="/trainer/schedule" label="Today" value={appts.data ? String(today.length) : '–'} note="Sessions booked" className={TONE.refLilac} />
-        <StatTile to="/trainer/workouts" label="Drafts" value={workouts.data ? String(drafts) : '–'} note="Workouts not sent yet" className={TONE.refPink} />
-      </div>
-      <div className="mb-4">
-        <ListCard title="Clients in now" empty={clients.data?.length === 0 || inside.data?.length === 0 ? 'None of your clients are in' : clients.isError || inside.isError ? "Couldn't load who is in" : undefined}>
-          {(inside.data ?? []).map((s) => (
-            <CompactRow key={s.member_user_id} to={`/trainer/clients/${s.member_user_id}`} avatar={<Avatar name={names.get(s.member_user_id)} />} title={names.get(s.member_user_id) ?? 'Client'} meta={`In since ${shortTime(s.check_in)}`} />
-          ))}
-        </ListCard>
-      </div>
-      <ListCard title="Today's sessions" empty={today.length === 0 ? 'Nothing booked today' : undefined}>
-        {today.map((a) => (
-          <CompactRow key={a.id} avatar={<Avatar name={names.get(a.member_user_id)} />} title={names.get(a.member_user_id) ?? 'Client'} meta={shortTime(a.starts_at)} value={lenOf(a.starts_at, a.ends_at)} />
-        ))}
-      </ListCard>
-    </>
+    <RowGroup title={title} count={rows.length}>
+      {shown.map((c) => (
+        <Row
+          key={c.link_id}
+          to={`/trainer/clients/${c.member_user_id}`}
+          avatar={<Avatar name={c.full_name ?? c.email} />}
+          title={c.full_name ?? c.email ?? 'Client'}
+          line={c.last_visit ? `Seen ${shortAgo(c.last_visit)}` : 'No visits'}
+          status={insideIds.has(c.member_user_id) ? { label: 'In gym', tone: 'good' }
+            : !c.sub_status ? { label: 'No plan', tone: 'neutral' }
+            : c.sub_status === 'ACTIVE' ? undefined
+            : { label: SUB[c.sub_status] ?? c.sub_status, tone: c.sub_status === 'EXPIRED' ? 'bad' : c.sub_status === 'FROZEN' ? 'info' : 'neutral' }}
+        />
+      ))}
+      {more}
+    </RowGroup>
   )
 }
 
 export function TrainerClients() {
   const query = useMyClients()
+  const inside = useClientsInside((query.data ?? []).map((c) => c.member_user_id))
+  const insideIds = new Set((inside.data ?? []).map((s) => s.member_user_id))
   return (
     <>
-      <h1 className="mb-4 text-4xl font-black">Clients</h1>
-      <QueryList query={query} emptyTitle="No clients yet" emptyHint="The owner or front desk assigns clients to you.">
-        {(rows) => (
-          <ListCard>
-            {rows.map((c) => (
-              <CompactRow
-                key={c.link_id}
-                to={`/trainer/clients/${c.member_user_id}`}
-                avatar={<Avatar name={c.full_name ?? c.email} />}
-                title={c.full_name ?? c.email ?? 'Client'}
-                phone={c.phone ?? null}
-                tag={!c.sub_status ? <RowTag>No plan</RowTag> : c.sub_status === 'ACTIVE' ? undefined : <RowTag tone={c.sub_status === 'EXPIRED' ? 'bad' : c.sub_status === 'FROZEN' ? 'info' : 'neutral'}>{SUB[c.sub_status] ?? c.sub_status}</RowTag>}
-                meta={`${c.last_visit ? `Seen ${shortAgo(c.last_visit)}` : 'Not seen yet'} · since ${shortDate(c.started_on)}`}
+      <PageHead title="Clients" />
+      <QueryList query={query} emptyTitle="No clients yet">
+        {(rows) => {
+          const active = rows.filter((c) => c.sub_status === 'ACTIVE')
+          const rest = rows.filter((c) => c.sub_status !== 'ACTIVE')
+          return (
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <Block
+                tone="orange" size="wide" icon={UsersThree} className="lg:col-span-2" label="Your clients" figure={String(rows.length)} note={inside.data ? `${insideIds.size} in now` : undefined}
+                visual={<SplitBar label="Plans" segments={[{ label: 'Active plan', value: active.length }, { label: 'Not active', value: rest.length }]} />}
               />
-            ))}
-          </ListCard>
-        )}
+              {active.length > 0 && <div className={rest.length ? '' : 'lg:col-span-2'}><ClientGroup title="Active plan" rows={active} insideIds={insideIds} /></div>}
+              {rest.length > 0 && <div className={active.length ? '' : 'lg:col-span-2'}><ClientGroup title="Inactive plan" rows={rest} insideIds={insideIds} /></div>}
+            </div>
+          )
+        }}
       </QueryList>
     </>
   )
 }
 
-const statusOf = (w: NonNullable<ReturnType<typeof useTrainerWorkouts>['data']>[number]) => {
-  if (w.status === 'DRAFT') return 'Draft'
-  const r = w.workout_confirmations[0]?.response
-  return r === 'CONFIRMED' ? 'Confirmed' : r === 'DISPUTED' ? 'Disputed' : 'Waiting for client'
-}
-
 type WorkoutRowData = NonNullable<ReturnType<typeof useTrainerWorkouts>['data']>[number]
 
-function WorkoutRow({ w, client, onSend, sending }: { w: WorkoutRowData; client: string; onSend: () => void; sending: boolean }) {
-  const [open, setOpen] = useState(false)
-  const st = statusOf(w)
-  const said = w.workout_confirmations[0]?.member_comment
-  const exercises = [...w.workout_exercises].sort((a, b) => a.exercise_order - b.exercise_order)
+const statusOf = (w: WorkoutRowData): { label: string; tone: TagTone } => {
+  if (w.status === 'DRAFT') return { label: 'Draft', tone: 'neutral' }
+  const r = w.workout_confirmations[0]?.response
+  return r === 'CONFIRMED' ? { label: 'Confirmed', tone: 'good' } : r === 'DISPUTED' ? { label: 'Disputed', tone: 'warn' } : { label: 'Sent', tone: 'info' }
+}
+const sorted = (w: WorkoutRowData) => [...w.workout_exercises].sort((a, b) => a.exercise_order - b.exercise_order)
+const nExercises = (n: number) => `${n} ${n === 1 ? 'exercise' : 'exercises'}`
+
+function WorkoutGroup({ title, rows, names, empty, onOpen, className }: { title: string; rows: WorkoutRowData[]; names: Map<string, string>; empty: string; onOpen: (id: string) => void; className?: string }) {
+  const { shown, more } = useCapped(rows)
   return (
-    <>
-      <CompactRow
-        avatar={<Avatar><Barbell size={22} /></Avatar>}
-        title={w.title ?? 'Workout'}
-        tag={<RowTag tone={st === 'Confirmed' ? 'good' : st === 'Disputed' ? 'warn' : 'neutral'}>{st === 'Waiting for client' ? 'Sent' : st}</RowTag>}
-        meta={`${client} · ${shortDate(w.session_date)} · ${exercises.length} ${exercises.length === 1 ? 'exercise' : 'exercises'}`}
-        value={
-          <span className="flex items-center">
-            <button type="button" aria-expanded={open} aria-label={open ? 'Hide exercises' : 'Show exercises'} onClick={() => setOpen((o) => !o)} className={btn('quiet', 'icon')}>
-              <CaretDown size={18} aria-hidden="true" className={open ? 'rotate-180' : ''} />
-            </button>
-            {w.status === 'DRAFT' && (
-              <RowMenu label={`Actions for ${w.title ?? 'workout'}`}>
-                {(close) => <MenuItem disabled={sending || exercises.length === 0} onClick={() => { close(); onSend() }}>{sending ? <><Spinner />Sending…</> : 'Send to client'}</MenuItem>}
-              </RowMenu>
-            )}
-          </span>
-        }
-      />
-      {open && (
-        <li className="pb-3 text-sm">
-          <ul className="flex flex-col gap-1 rounded-lg bg-secondary p-3">
-            {exercises.map((e) => (
-              <li key={e.id}>{e.exercise_name}{e.sets ? ` · ${e.sets} x ${e.reps ?? '–'}` : ''}{e.weight_kg ? ` · ${e.weight_kg} kg` : ''}</li>
-            ))}
-          </ul>
-          {said && <p className="mt-2 text-muted-foreground">Client said: {said}</p>}
-        </li>
-      )}
-    </>
+    <RowGroup title={title} count={rows.length} empty={empty} className={className}>
+      {shown.map((w) => (
+        <Row
+          key={w.id}
+          icon={Barbell}
+          title={w.title ?? 'Workout'}
+          line={`${names.get(w.member_user_id) ?? 'Client'} • ${shortDate(w.session_date)}`}
+          status={statusOf(w)}
+          onClick={() => onOpen(w.id)}
+        />
+      ))}
+      {more}
+    </RowGroup>
   )
 }
 
@@ -158,130 +119,139 @@ export function TrainerWorkouts() {
   const query = useTrainerWorkouts()
   const submit = useSubmitWorkout()
   const names = useNames()
-  const [adding, setAdding] = useState(false)
+  const [form, setForm] = useState<{ from?: WorkoutToEdit; copy?: boolean } | null>(null)
+  const [openId, setOpenId] = useState<string | null>(null)
+  const open = query.data?.find((w) => w.id === openId)
+  const exercises = open ? sorted(open) : []
+  const said = open?.workout_confirmations[0]?.member_comment
   return (
     <>
-      <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
-        <h1 className="text-4xl font-black">Workouts</h1>
-        <AddAction label="New workout" onClick={() => setAdding(true)} />
-      </div>
-      {adding && <OpensHere title="New workout" onClose={() => setAdding(false)}><NewWorkout onClose={() => setAdding(false)} /></OpensHere>}
-      <QueryList query={query} emptyTitle="No workouts yet" emptyHint="Tap + to write one for a client.">
-        {(rows) => (
-          <ListCard>
-            {rows.map((w) => (
-              <WorkoutRow key={w.id} w={w} client={names.get(w.member_user_id) ?? 'Client'} sending={submit.isPending} onSend={() => submit.mutate(w.id)} />
-            ))}
-          </ListCard>
+      <PageHead title="Workouts" actions={[{ label: 'New workout', Icon: Plus, onClick: () => setForm({}) }]} />
+      {form && <WorkoutForm {...form} onClose={() => setForm(null)} />}
+      <Sheet open={!!open} onClose={() => setOpenId(null)} title={open?.title ?? 'Workout'}>
+        {open && (
+          <div className="flex flex-col gap-4">
+            <p className="flex flex-wrap items-center gap-2 text-base">
+              <span className={tagCls(statusOf(open).tone)}>{statusOf(open).label}</span>
+              {names.get(open.member_user_id) ?? 'Client'} · {shortDate(open.session_date)} · {nExercises(exercises.length)}
+            </p>
+            <ul className="flex flex-col gap-2 rounded-[var(--radius-lg)] bg-secondary p-4 text-base">
+              {exercises.map((e) => (
+                <li key={e.id}>{e.exercise_name}{e.sets ? ` · ${setsText(e)}` : ''}{e.weight_kg ? ` · ${e.weight_kg} kg` : ''}</li>
+              ))}
+            </ul>
+            {said && <p className="text-base text-muted-foreground">Client said: {said}</p>}
+            {open.status === 'DRAFT' ? (
+              <div className={buttonRow}>
+                <button type="button" onClick={() => { setForm({ from: open }); setOpenId(null) }} className={btn('secondary', 'lg')}>Edit</button>
+                <button type="button" disabled={submit.isPending || exercises.length === 0} onClick={() => submit.mutate(open.id)} className={btn('primary', 'lg')}>
+                  {submit.isPending ? <><Spinner />Sending…</> : 'Send'}
+                </button>
+              </div>
+            ) : <button type="button" onClick={() => { setForm({ from: open, copy: true }); setOpenId(null) }} className={btn('primary', 'lg')}>Use again</button>}
+          </div>
         )}
+      </Sheet>
+      <QueryList query={query} emptyTitle="No workouts yet">
+        {(rows) => {
+          const drafts = rows.filter((w) => w.status === 'DRAFT')
+          const sent = rows.filter((w) => w.status !== 'DRAFT')
+          const count = (l: string) => sent.filter((w) => statusOf(w).label === l).length
+          return (
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <Block
+                tone="orange" size="wide" icon={PaperPlaneTilt} label="Sent" figure={String(sent.length)} className="lg:col-span-2"
+                visual={sent.length > 0 && <SplitBar label="Client answers" segments={[{ label: 'Confirmed', value: count('Confirmed') }, { label: 'Waiting', value: count('Sent') }, { label: 'Disputed', value: count('Disputed') }]} />}
+              />
+              <WorkoutGroup title="Drafts" rows={drafts} names={names} empty="No drafts" onOpen={setOpenId} />
+              <WorkoutGroup title="Sent" rows={sent} names={names} empty="None sent" onOpen={setOpenId} />
+            </div>
+          )
+        }}
       </QueryList>
     </>
   )
 }
 
-const blank = (): Exercise => ({ exercise_name: '', sets: '', reps: '', weight_kg: '' })
-
-export function NewWorkout({ onClose }: { onClose?: () => void } = {}) {
-  const clients = useMyClients()
-  const create = useCreateWorkout()
-  const [clientId, setClientId] = useState('')
-  const [title, setTitle] = useState('')
-  const [date, setDate] = useState(nextSlot)
-  const [notes, setNotes] = useState('')
-  const [exercises, setExercises] = useState<Exercise[]>([blank()])
-
-  const client = clients.data?.find((c) => c.link_id === clientId)
-  const filled = exercises.filter((e) => e.exercise_name.trim() !== '')
-  const valid = !!client && title.trim().length >= 2 && filled.length > 0
-  const set = (i: number, k: keyof Exercise, v: string) => setExercises((xs) => xs.map((x, j) => (j === i ? { ...x, [k]: v } : x)))
-  const save = (submit: boolean) =>
-    client && create.mutate({ linkId: client.link_id, memberId: client.member_user_id, title: title.trim(), date, notes: notes.trim(), exercises: filled, submit }, { onSuccess: () => onClose?.() })
-
-  return (
-    <>
-      <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); if (valid) save(false) }}>
-        <SelectField label="Client" value={clientId} onChange={(e) => setClientId(e.target.value)}>
-          <option value="">Choose a client</option>
-          {(clients.data ?? []).map((c) => (
-            <option key={c.link_id} value={c.link_id}>{c.full_name ?? c.email}</option>
-          ))}
-        </SelectField>
-        <Field label="Title" placeholder="For example, Push day" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} />
-        <Field label="Date and time" type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} />
-        <h2 className="mt-2 text-lg font-extrabold">Exercises</h2>
-        {exercises.map((x, i) => (
-          <div key={i} className="flex flex-col gap-2 rounded-[var(--radius-lg)] border bg-card p-3">
-            <Field label={`Exercise ${i + 1}`} value={x.exercise_name} onChange={(e) => set(i, 'exercise_name', e.target.value)} maxLength={100} />
-            <div className="grid grid-cols-3 gap-2">
-              <Field label="Sets" inputMode="numeric" value={x.sets} onChange={(e) => set(i, 'sets', e.target.value)} />
-              <Field label="Reps" value={x.reps} onChange={(e) => set(i, 'reps', e.target.value)} maxLength={20} />
-              <Field label="Weight (kg)" inputMode="decimal" value={x.weight_kg} onChange={(e) => set(i, 'weight_kg', e.target.value)} />
-            </div>
-            {exercises.length > 1 && <button type="button" onClick={() => setExercises((xs) => xs.filter((_, j) => j !== i))} className={`${small} w-fit`}>Remove</button>}
-          </div>
-        ))}
-        <button type="button" onClick={() => setExercises((xs) => [...xs, blank()])} className={`${small} w-fit`}>Add exercise</button>
-        <TextAreaField label="Notes for the client (optional)" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} />
-        {create.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn&apos;t save the workout. Try again.</p>}
-        <div className={buttonRow}>
-          <button type="submit" disabled={!valid || create.isPending} className={btn('secondary', 'lg')}>Save draft</button>
-          <button type="button" disabled={!valid || create.isPending} onClick={() => save(true)} className={btn('primary', 'lg')}>
-            {create.isPending ? <><Spinner />Saving…</> : 'Send to client'}
-          </button>
-        </div>
-      </form>
-    </>
-  )
-}
+type Appointment = NonNullable<ReturnType<typeof useAppointments>['data']>[number]
 
 export function TrainerSchedule() {
   const appts = useAppointments()
   const setStatus = useSetAppointmentStatus()
   const names = useNames()
   const [adding, setAdding] = useState(false)
+  const closeAdd = () => setAdding(false)
   const [cancelId, setCancelId] = useState<string | null>(null)
+  const now = useNow()
+  const today = todayIst()
+  const { upcoming, past } = splitSessions(appts.data ?? [], now)
+  // Only today's next session counts down.
+  const nextId = upcoming[0]?.day === today ? upcoming[0].rows[0].id : null
+  // Ended but never marked: these come first. The rest of the past is history.
+  const toMark = past.filter((a) => a.status === 'SCHEDULED')
+  const done = past.filter((a) => a.status !== 'SCHEDULED')
+  // The next seven days, free ones included, then any day booked further out.
+  const week = Array.from({ length: 7 }, (_, i) => addDays(today, i))
+  // Today always shows; a later day only when it has a session.
+  const days = [...week.map((day) => ({ day, rows: upcoming.find((g) => g.day === day)?.rows ?? [] })).filter((g) => g.day === today || g.rows.length > 0), ...upcoming.filter((g) => g.day > week[6])]
+  // Colours run on through the groups, so neighbours never match.
+  const order = [...toMark, ...upcoming.flatMap((g) => g.rows), ...done].map((a) => a.id)
+
+  const card = (a: Appointment, when?: string) => {
+    const name = names.get(a.member_user_id) ?? 'Client'
+    const soon = a.id === nextId ? countdown(a, now) : null
+    return (
+      <li key={a.id}>
+        <SessionCard tone={CARD_TONES[order.indexOf(a.id) % CARD_TONES.length]} name={name} when={when} from={a.starts_at} to={a.ends_at}>
+          {soon && <span className="inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-full bg-[var(--occ-fg)] px-3 text-sm font-bold text-white">{soon}</span>}
+          {a.status !== 'SCHEDULED' && <span className={tagCls(a.status === 'COMPLETED' ? 'good' : 'warn')}>{APPT[a.status] ?? a.status}</span>}
+          {a.status === 'SCHEDULED' && (
+            <RowMenu label={`Actions for the session with ${name}`}>
+              {(close) => (
+                <>
+                  <MenuItem disabled={setStatus.isPending} onClick={() => { close(); setStatus.mutate({ id: a.id, status: 'COMPLETED' }) }}>Mark done</MenuItem>
+                  <MenuItem disabled={setStatus.isPending} onClick={() => { close(); setStatus.mutate({ id: a.id, status: 'NO_SHOW' }) }}>No show</MenuItem>
+                  <MenuItem danger disabled={setStatus.isPending} onClick={() => { close(); setCancelId(a.id) }}>Cancel session</MenuItem>
+                </>
+              )}
+            </RowMenu>
+          )}
+        </SessionCard>
+      </li>
+    )
+  }
 
   return (
     <>
       <ConfirmSheet open={!!cancelId} title="Cancel this session?" confirmLabel="Cancel session" danger pending={setStatus.isPending} onConfirm={() => { if (cancelId) setStatus.mutate({ id: cancelId, status: 'CANCELLED' }); setCancelId(null) }} onClose={() => setCancelId(null)} />
-      <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
-        <h1 className="text-4xl font-black">Schedule</h1>
-        {!adding && <AddAction label="Schedule a session" onClick={() => setAdding(true)} />}
-      </div>
-      {adding && (
-        <div className="mb-4 lg:max-w-xl">
-          <OpensHere title="Schedule a session" onClose={() => setAdding(false)}><ScheduleSessionForm onClose={() => setAdding(false)} /></OpensHere>
-        </div>
-      )}
-      <QueryList query={appts} emptyTitle="No sessions booked" emptyHint="Tap Add to book one.">
-        {(rows) => (
-          <ListCard title="Upcoming and recent">
-            {rows.map((a) => (
-              <CompactRow
-                key={a.id}
-                avatar={<Avatar><CalendarBlank size={22} /></Avatar>}
-                title={names.get(a.member_user_id) ?? 'Client'}
-                tag={a.status === 'SCHEDULED' ? undefined : <RowTag tone={a.status === 'COMPLETED' ? 'good' : a.status === 'CANCELLED' || a.status === 'NO_SHOW' ? 'warn' : 'neutral'}>{APPT[a.status] ?? a.status}</RowTag>}
-                meta={`${shortDate(a.starts_at)} · ${shortTime(a.starts_at)}`}
-                value={
-                  <span className="flex items-center gap-1">
-                    {lenOf(a.starts_at, a.ends_at)}
-                    {a.status === 'SCHEDULED' && (
-                      <RowMenu label={`Actions for the session with ${names.get(a.member_user_id) ?? 'client'}`}>
-                        {(close) => (
-                          <>
-                            <MenuItem disabled={setStatus.isPending} onClick={() => { close(); setStatus.mutate({ id: a.id, status: 'COMPLETED' }) }}>Mark done</MenuItem>
-                            <MenuItem disabled={setStatus.isPending} onClick={() => { close(); setStatus.mutate({ id: a.id, status: 'NO_SHOW' }) }}>No show</MenuItem>
-                            <MenuItem danger disabled={setStatus.isPending} onClick={() => { close(); setCancelId(a.id) }}>Cancel session</MenuItem>
-                          </>
-                        )}
-                      </RowMenu>
-                    )}
-                  </span>
-                }
-              />
-            ))}
-          </ListCard>
+      <PageHead title="Schedule" actions={[{ label: 'Schedule a session', Icon: Plus, onClick: () => setAdding(true) }]} />
+      {adding && <OpensHere title="Schedule a session" onClose={closeAdd}><ScheduleSessionForm onClose={closeAdd} /></OpensHere>}
+      <QueryList query={appts} emptyTitle="No sessions booked">
+        {() => (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:items-start">
+            <div className="flex flex-col gap-6 lg:col-span-2">
+              {toMark.length > 0 && (
+                <section>
+                  <h2 className="mb-2 text-lg font-extrabold">{toMark.length} {toMark.length === 1 ? 'session' : 'sessions'} to mark</h2>
+                  <ul className="flex flex-col gap-2">{toMark.map((a) => card(a, dayHeading(istDay(a.starts_at), today)))}</ul>
+                </section>
+              )}
+              {days.map((g) => (
+                <section key={g.day}>
+                  <h2 className="mb-2 text-lg font-extrabold">{dayHeading(g.day, today)}</h2>
+                  {g.rows.length ? <ul className="flex flex-col gap-2">{g.rows.map((a) => card(a))}</ul>
+                    : <p className="kit-tone-ink kit-card kit-note rounded-[var(--radius-lg)] p-4 text-base">No sessions</p>}
+                </section>
+              ))}
+            </div>
+            {/* Open on PC, where there is room beside the coming days. */}
+            {done.length > 0 && (
+              <details className="lg:-mt-2" open={window.matchMedia('(min-width: 1024px)').matches || undefined}>
+                <summary className="flex min-h-11 cursor-pointer items-center text-lg font-extrabold">Past</summary>
+                <ul className="mt-2 flex flex-col gap-2">{done.map((a) => card(a, dayHeading(istDay(a.starts_at), today)))}</ul>
+              </details>
+            )}
+          </div>
         )}
       </QueryList>
     </>
@@ -291,31 +261,26 @@ export function TrainerSchedule() {
 export function TrainerMore() {
   const { signOut, session } = useAuth()
   return (
-    // PC: a readable column, not rows and fields stretched across the whole screen.
-    <div className="lg:max-w-2xl">
-      {/* Own box, so the room kept for the bell applies to the title only, not the whole column. */}
-      <div>
-        <h1 className="text-4xl font-black">More</h1>
-        <p className="mb-4 mt-1 text-sm text-muted-foreground">Signed in as {session?.user.email}</p>
+    <>
+      <PageHead title="More" avatar={<MarkrWord className="text-2xl lg:hidden" />} />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <MenuGroup title="Messages" links={[
+          { to: '/trainer/messages', label: 'Send messages', Icon: ChatText },
+          { to: '/trainer/chat', label: 'Chat', Icon: ChatCircle },
+          { to: '/trainer/community', label: 'Community', Icon: Megaphone },
+          { to: '/trainer/leaderboard', label: 'Leaderboard', Icon: Ranking },
+        ]} />
+        <MenuGroup title="Members" links={[{ to: '/trainer/invitations?add=1', label: 'Invite a member', Icon: QrCode }]} />
+        <MenuGroup title="Billing" links={[{ to: '/trainer/pay', label: 'My pay slip', Icon: Receipt }]} />
       </div>
-      <h2 className="mb-2 text-lg font-extrabold">Messages</h2>
-      <ul className="mb-6 flex flex-col gap-[var(--tile-gap)]">
-        <li><RowLink to="/trainer/messages" label="Send messages to clients" Icon={ChatText} /></li>
-        {/* Phones only: the PC side rail already has these. */}
-        <li className="lg:hidden"><RowLink to="/trainer/chat" label="Chat with clients" Icon={ChatCircle} /></li>
-        <li className="lg:hidden"><RowLink to="/trainer/community" label="Community" Icon={Megaphone} /></li>
-        <li><RowLink to="/trainer/leaderboard" label="Leaderboard" Icon={Ranking} /></li>
-      </ul>
-      <h2 className="mb-2 text-lg font-extrabold">Billing</h2>
-      <ul className="mb-6 flex flex-col gap-[var(--tile-gap)]">
-        <li><RowLink to="/trainer/pay" label="My pay slip" Icon={Receipt} /></li>
-      </ul>
-      <AccountSettings />
-      <button onClick={signOut} className={`${dangerBtn} mt-8 inline-flex items-center justify-center gap-2 lg:w-full`}>
-        <SignOut size={20} aria-hidden="true" />
-        Log out
-      </button>
-    </div>
+      <div className="mt-6 lg:max-w-2xl">
+        <AccountSettings />
+        <p className="mt-8 break-words text-base text-muted-foreground">{session?.user.email}</p>
+        <button onClick={signOut} className={`${dangerBtn} mt-2 inline-flex items-center justify-center gap-2`}>
+          <SignOut size={20} aria-hidden="true" />
+          Log out
+        </button>
+      </div>
+    </>
   )
 }
-

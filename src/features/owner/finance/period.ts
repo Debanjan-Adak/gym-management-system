@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { addDays, mondayOf, todayIst } from '../ist'
 import type { Range } from '../finance-api'
@@ -64,9 +65,12 @@ export function usePeriod() {
       },
       { replace: true },
     )
-  const setKind = (k: PeriodKind) =>
+  const [justCustom, setJustCustom] = useState(false) // chosen here, not from a link: its calendar opens at once
+  const setKind = (k: PeriodKind) => {
+    setJustCustom(k === 'custom')
     update(k === 'custom' ? { period: k, from: range.from, to: range.to, back: null } : { period: k, from: null, to: null, back: null })
+  }
   const setCustom = (r: Partial<Range>) => update({ period: 'custom', from: r.from ?? range.from, to: r.to ?? range.to })
   const step = (n: number) => update({ back: back + n > 0 ? String(back + n) : null })
-  return { kind, range, label, setKind, setCustom, params, update, back, step }
+  return { kind, justCustom, range, label, setKind, setCustom, params, update, back, step }
 }

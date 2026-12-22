@@ -1,14 +1,16 @@
 import { useState } from 'react'
-import { ProfitLine } from './BentoCharts'
+import { ChartBar } from '@phosphor-icons/react'
+import { Block, PillBars } from '@/components/kit'
+import { Dropdown } from '@/components/shared/Dropdown'
 import { formatINR } from '@/lib/format'
 import { toast } from '@/lib/toast'
-import { todayIst } from '../ist'
 import { useFinanceMonthly, useSetFinanceTarget } from '../finance-api'
 import { Spinner } from '@/components/ui/spinner'
 import { btn } from '@/components/shared/styles'
 
 type Month = NonNullable<ReturnType<typeof useFinanceMonthly>['data']>[number]
 
+const monthShort = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', timeZone: 'UTC' })
 const monthLong = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' })
 const mean = (xs: number[]) => xs.reduce((s, x) => s + x, 0) / xs.length
 
@@ -50,33 +52,21 @@ export function stats(rows: Month[], thisMonth: string) {
   }
 }
 
-/** One figure under the chart: label, number, one short line. Fixed sizes, one line each, so boxes never reflow. */
-function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
-  return (
-    <div className="@container min-w-0 rounded-[var(--radius-md)] bg-secondary p-3">
-      <p className="truncate text-[0.8125rem] text-muted-foreground">{label}</p>
-      {/* Shrinks with its box so a long amount ("₹1,58,867") never runs into the next one. */}
-      <p className="mt-2 whitespace-nowrap font-display text-[min(1.5rem,17cqi)] font-black leading-none tabular-nums">{value}</p>
-      {note && <p className="mt-2 truncate text-[0.8125rem] text-[var(--text-muted)]">{note}</p>}
-    </div>
-  )
-}
-
-export function TargetForm({ month, current }: { month: string; current: number | null }) {
+export function TargetForm({ month, current, onSaved }: { month: string; current: number | null; onSaved: () => void }) {
   const save = useSetFinanceTarget()
   const [value, setValue] = useState(current === null ? '' : String(current))
   const n = Number(value)
   const valid = value.trim() !== '' && Number.isFinite(n) && n >= 0
-  const failed = () => toast({ tone: 'info', title: "Couldn't save the target", body: 'Please try again.' })
+  const failed = () => toast({ tone: 'info', title: 'Couldn’t save the goal', body: 'Try again.' })
   return (
     <form
-      className="mt-4 flex flex-col gap-2"
+      className="flex flex-col gap-2"
       onSubmit={(e) => {
         e.preventDefault()
-        if (valid) save.mutate({ month, amount: n }, { onError: failed })
+        if (valid) save.mutate({ month, amount: n }, { onSuccess: onSaved, onError: failed })
       }}
     >
-      <label htmlFor="target" className="text-[0.8125rem] text-muted-foreground">Monthly target, from {monthLong(month)}</label>
+      <label htmlFor="target" className="text-base text-muted-foreground">Monthly goal from {monthLong(month)}</label>
       <div className="flex gap-2">
         <div className="relative min-w-0 flex-1">
           <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">₹</span>
@@ -85,11 +75,11 @@ export function TargetForm({ month, current }: { month: string; current: number 
         {/* Save shows only once there is something new to save; no dimmed button sitting there. */}
         {valid && n !== current && (
           <button type="submit" disabled={save.isPending} className={btn('primary', 'lg', 'shrink-0')}>
-            {save.isPending ? <><Spinner />Saving…</> : 'Save target'}
+            {save.isPending ? <><Spinner />Saving…</> : 'Save goal'}
           </button>
         )}
         {current !== null && n === current && (
-          <button type="button" disabled={save.isPending} onClick={() => save.mutate({ month, amount: null }, { onSuccess: () => setValue(''), onError: failed })} className={btn('secondary', 'lg', 'shrink-0')}>
+          <button type="button" disabled={save.isPending} onClick={() => save.mutate({ month, amount: null }, { onSuccess: () => { setValue(''); onSaved() }, onError: failed })} className={btn('secondary', 'lg', 'shrink-0')}>
             Remove
           </button>
         )}
@@ -98,70 +88,66 @@ export function TargetForm({ month, current }: { month: string; current: number 
   )
 }
 
-/** Money in and out by month: bars for collected and expenses (and the target line when set), from the first month
- *  with any money. Net and the averages are in the tooltip and the boxes under the chart, not drawn. */
-export function ProfitChart({ months = 12 }: { months?: number }) {
-  const query = useFinanceMonthly(months)
-  const thisMonth = `${todayIst().slice(0, 7)}-01`
+const METRICS = [
+  { value: 'collected', label: 'Collected' },
+  { value: 'net', label: 'Net' },
+  { value: 'expenses', label: 'Expenses' },
+] as const
+type Metric = (typeof METRICS)[number]['value']
 
-  if (query.isPending) return <div aria-busy="true" aria-label="Loading chart" className="skeleton h-60 rounded-[var(--radius-lg)] lg:h-80" />
+/** Money by month as chunky bars, one measure at a time, from the first month with any money. Every month with all
+ *  three figures opens under the chart. `tile` is the bars alone in a blue card, as tall as two small ones. */
+export function ProfitChart({ months = 12, tile = false }: { months?: number; tile?: boolean }) {
+  const query = useFinanceMonthly(months)
+  const [metric, setMetric] = useState<Metric>('collected')
+  const card = 'kit-chart kit-tone-ink kit-card min-w-0 rounded-[var(--radius-lg)] p-4'
+
+  if (query.isPending) return <div aria-busy="true" aria-label="Loading chart" className="skeleton h-72 rounded-[var(--radius-lg)]" />
   if (query.isError) {
     return (
-      <p role="alert" className="text-sm text-muted-foreground">
-        Couldn't load the chart. <button onClick={() => query.refetch()} className="underline">Try again</button>
+      <p role="alert" className={`${card} text-base`}>
+        Couldn’t load the chart. <button onClick={() => query.refetch()} className="min-h-11 underline">Try again</button>
       </p>
     )
   }
 
-  const rows = query.data
-  const s = stats(rows, thisMonth)
   // The chart starts at the first month with money in or out, so a new gym does not show a row of empty months.
-  const hasData = rows.some((r) => r.collected > 0 || r.expenses > 0)
-  const trendText = !s.trend
-    ? '–'
-    : s.trend.pct === null
-      ? `${s.trend.perMonth >= 0 ? '+' : '−'}${formatINR(Math.abs(Math.round(s.trend.perMonth)))}`
-      : `${s.trend.pct >= 0 ? '+' : '−'}${Math.abs(s.trend.pct).toFixed(0)}%`
-
+  const first = query.data.findIndex((r) => r.collected > 0 || r.expenses > 0)
+  const rows = first < 0 ? [] : query.data.slice(first)
+  const bars = (
+    <PillBars size="lg" caption={`${METRICS.find((m) => m.value === metric)!.label} by month`} format={formatINR}
+      data={rows.map((r) => ({ label: monthShort(r.month), value: r[metric] }))} />
+  )
+  const picker = <Dropdown label="Show" value={metric} onChange={setMetric} options={[...METRICS]} align="right" />
+  if (tile) return <Block tone="blue" size="tall" icon={ChartBar} label="By month" picker={picker} note={rows.length ? undefined : 'No payments yet'} visual={rows.length > 0 && bars} />
   return (
-    <div>
-      <ProfitLine rows={rows} />
-
-      {/* Only the figures that exist yet: no boxes of dashes waiting for more months of data. */}
-      {(s.avgCollected !== null || s.trend) && (
-        <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-3">
-          {s.avgCollected !== null && <Stat label="Avg collected" value={formatINR(Math.round(s.avgCollected))} note="a month" />}
-          {s.avgNet !== null && <Stat label="Avg net" value={formatINR(Math.round(s.avgNet))} note="a month" />}
-          {s.trend && <Stat label="Trend" value={trendText} note={`${s.trend.perMonth >= 0 ? '+' : '−'}${formatINR(Math.abs(Math.round(s.trend.perMonth)))} a month`} />}
-        </div>
-      )}
-
-
-      {hasData && (
-        <details className="mt-4 text-sm">
-          <summary className="cursor-pointer text-muted-foreground">See as a table</summary>
-          <table className="mt-2 w-full text-left">
-            <thead className="text-xs text-muted-foreground">
-              <tr>
-                <th className="py-1 font-medium">Month</th>
-                <th className="py-1 text-right font-medium">Collected</th>
-                <th className="py-1 text-right font-medium">Expenses</th>
-                <th className="py-1 text-right font-medium">Net</th>
-              </tr>
-            </thead>
-            <tbody className="tabular-nums">
+    <section aria-label="Month by month" className={card}>
+      <div className="flex min-h-12 items-center justify-between gap-3">
+        <h2 className="text-lg font-extrabold">By month</h2>
+        {picker}
+      </div>
+      {rows.length === 0 ? (
+        <p className="kit-note py-4 text-base">No payments yet</p>
+      ) : (
+        <>
+          {bars}
+          <details className="mt-2 text-base">
+            <summary className="flex min-h-12 cursor-pointer items-center font-bold">Every month</summary>
+            <ul>
               {[...rows].reverse().map((r) => (
-                <tr key={r.month} className="border-t border-dashed border-border">
-                  <td className="py-2 font-sans">{monthLong(r.month)}</td>
-                  <td className="py-2 text-right">{formatINR(r.collected)}</td>
-                  <td className="py-2 text-right">{formatINR(r.expenses)}</td>
-                  <td className="py-2 text-right">{formatINR(r.net)}</td>
-                </tr>
+                <li key={r.month} className="border-t border-border py-3 lg:flex lg:justify-between lg:gap-4">
+                  <p className="font-bold">{monthLong(r.month)}</p>
+                  <p className="kit-note flex flex-wrap gap-x-4 tabular-nums">
+                    <span>Collected {formatINR(r.collected)}</span>
+                    <span>Expenses {formatINR(r.expenses)}</span>
+                    <span>Net {formatINR(r.net)}</span>
+                  </p>
+                </li>
               ))}
-            </tbody>
-          </table>
-        </details>
+            </ul>
+          </details>
+        </>
       )}
-    </div>
+    </section>
   )
 }

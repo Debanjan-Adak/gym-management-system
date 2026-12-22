@@ -1,34 +1,35 @@
 import { CaretDown, Check } from '@phosphor-icons/react'
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { usePresence } from '@/lib/usePresence'
+import { useMenuPosition } from './menuPosition'
 
-export type Option<T extends string> = { value: T; label: string }
+export type Option<T extends string> = { value: T; label: string; /** Heading above it; options of one group come one after another. */ group?: string }
 
 /** A styled dropdown: a quiet button with a caret, and a dark list that opens under it. The chosen option is orange
- *  with a tick (not colour alone). Arrow keys, Home/End, Enter and Escape work; the list never runs off a phone screen. */
+ *  with a tick (not colour alone). Arrow keys, Home/End, Enter and Escape work; the list never runs off a phone screen.
+ *  `align` is the trigger edge the list lines up with, where there is room. */
 export function Dropdown<T extends string>({
   value, options, onChange, label, align = 'left', compact = false, children,
 }: { value: T; options: Option<T>[]; onChange: (v: T) => void; label: string; align?: 'left' | 'right'; compact?: boolean; children?: ReactNode }) {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
+  // The row the arrow keys are on is marked only while the keys are in use; otherwise the chosen row is the only filled one.
+  const [byKey, setByKey] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const list = useRef<HTMLUListElement>(null)
   // The list is drawn at page level (portal, fixed position) so a tile's own layer (hover scale, z-index) can never
   // put a neighbouring tile on top of it.
-  const [pos, setPos] = useState<CSSProperties>({})
   const { mounted, closing } = usePresence(open, '--dur-menu-out')
   const current = options.find((o) => o.value === value)
 
+  // 176px: the list's least width (the old min-w-44), so short options under a tiny trigger do not make a sliver.
+  useMenuPosition(open, trigger, list, align, 176)
+
   const show = () => {
-    // Open towards the side with room: a right-edge trigger on a 360px phone opens leftwards.
-    const r = trigger.current?.getBoundingClientRect()
-    if (r) {
-      const side = align === 'left' && r.left + 220 > window.innerWidth ? 'right' : align === 'right' && r.right < 220 ? 'left' : align
-      setPos(side === 'right' ? { top: r.bottom + 4, right: window.innerWidth - r.right } : { top: r.bottom + 4, left: r.left })
-    }
     setActive(Math.max(0, options.findIndex((o) => o.value === value)))
+    setByKey(false)
     setOpen(true)
   }
   const pick = (v: T) => { onChange(v); setOpen(false); trigger.current?.focus() }
@@ -37,19 +38,25 @@ export function Dropdown<T extends string>({
     if (!open) return
     const away = (e: MouseEvent) => !box.current?.contains(e.target as Node) && !list.current?.contains(e.target as Node) && setOpen(false)
     const shut = () => setOpen(false)
+    // The page scrolling moves the trigger away, so close. The list scrolling its own options must not.
+    const scrolled = (e: Event) => { if (!list.current?.contains(e.target as Node)) setOpen(false) }
     const esc = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); trigger.current?.focus() } }
     document.addEventListener('mousedown', away)
     document.addEventListener('keydown', esc)
     // A fixed list would drift from its trigger on scroll or resize, so it closes instead.
-    window.addEventListener('scroll', shut, true)
+    window.addEventListener('scroll', scrolled, true)
     window.addEventListener('resize', shut)
     return () => {
-      window.removeEventListener('scroll', shut, true)
+      window.removeEventListener('scroll', scrolled, true)
       window.removeEventListener('resize', shut)
       document.removeEventListener('mousedown', away)
       document.removeEventListener('keydown', esc)
     }
   }, [open])
+
+  useEffect(() => {
+    if (open) list.current?.querySelectorAll('[role=option]')[active]?.scrollIntoView?.({ block: 'nearest' })
+  }, [open, active])
 
   const onKey = (e: KeyboardEvent) => {
     const last = options.length - 1
@@ -57,6 +64,7 @@ export function Dropdown<T extends string>({
     if (e.key in move) {
       e.preventDefault()
       if (!open) { show(); return }
+      setByKey(true)
       setActive(Math.min(last, Math.max(0, move[e.key])))
     } else if ((e.key === 'Enter' || e.key === ' ') && open) {
       e.preventDefault()
@@ -81,21 +89,22 @@ export function Dropdown<T extends string>({
         <CaretDown size={16} weight="bold" aria-hidden="true" className={`transition-transform duration-[var(--dur-fast)] ease-[var(--ease-in-out)] ${open ? 'rotate-180' : 'group-hover:translate-y-0.5'}`} />
       </button>
       {mounted && createPortal(
-        <ul ref={list} role="listbox" aria-label={label} data-closing={closing || undefined} inert={closing} style={{ ...pos, transformOrigin: pos.right !== undefined ? 'top right' : 'top left' }} className="menu-in fixed z-[80] min-w-44 max-w-[calc(100vw-2rem)] rounded-2xl border border-white/10 bg-black p-2 shadow-[0_12px_32px_rgb(0_0_0/0.5)]">
+        <ul ref={list} role="listbox" aria-label={label} data-closing={closing || undefined} inert={closing} className="menu-in fixed z-[80] overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-black p-2 shadow-[0_12px_32px_rgb(0_0_0/0.5)]">
           {options.map((o, i) => {
             const on = o.value === value
             return (
+              <Fragment key={o.value}>
+              {o.group && o.group !== options[i - 1]?.group && <li role="presentation" className="px-4 pb-1 pt-3 text-sm font-semibold text-white/70 first:pt-1">{o.group}</li>}
               <li
-                key={o.value}
                 role="option"
                 aria-selected={on}
-                onMouseEnter={() => setActive(i)}
                 onClick={() => pick(o.value)}
-                className={`menu-opt flex h-12 cursor-pointer items-center gap-3 whitespace-nowrap rounded-lg px-4 text-base font-semibold ${on ? 'bg-accent text-black' : i === active ? 'bg-white/15 text-white' : 'text-white'}`}
+                className={`menu-opt flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-4 py-2 text-base font-semibold ${on ? 'bg-accent text-black' : byKey && i === active ? 'bg-white/15 text-white' : 'text-white hover:text-accent'}`}
               >
-                <span className="flex-1">{o.label}</span>
-                {on && <Check size={16} weight="bold" aria-hidden="true" />}
+                <span className="min-w-0 flex-1 break-words">{o.label}</span>
+                {on && <Check size={16} weight="bold" aria-hidden="true" className="shrink-0" />}
               </li>
+              </Fragment>
             )
           })}
         </ul>,

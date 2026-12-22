@@ -1,12 +1,12 @@
 import { Navigate } from 'react-router'
 import { FullScreenMessage } from '@/components/shared/FullScreenMessage'
-import { FullScreenSpinner } from '@/components/shared/Spinner'
+import { PageSkeleton } from '@/components/shared/Skeleton'
 import { primaryBtn } from '@/components/shared/Field'
 import { useAuth } from './AuthProvider'
 
 export default function NoAccessPage() {
   const { loading, session, signOut } = useAuth()
-  if (loading) return <FullScreenSpinner />
+  if (loading) return <PageSkeleton />
   if (!session) return <Navigate to="/login" replace />
   return (
     <FullScreenMessage title="No access">

@@ -1,112 +1,144 @@
-import { AddMemberButton } from '@/components/shared/AddMemberButton'
-import { StatGridSkeleton } from '@/components/shared/Skeleton'
-import { Link } from 'react-router'
-import type { ReactNode } from 'react'
-import { CompactRow, ListCard, Pager, RowTag, usePaged } from '@/components/shared/ListCard'
-import { shortAgo } from '@/lib/short'
+import { Barbell, Plus } from '@phosphor-icons/react'
+import { useState } from 'react'
+import { Outlet, useNavigate, useSearchParams } from 'react-router'
+import { Block, PageHead, Row, RowGroup, type Tone } from '@/components/kit'
+import { DataToolbar } from '@/components/shared/DataTable'
+import { FilterPick } from '@/components/shared/FilterChips'
+import { Pager, usePaged } from '@/components/shared/ListCard'
+import { Photo } from '@/components/shared/Photo'
+import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
+import { Window } from '@/components/shared/Window'
+import { btn } from '@/components/shared/styles'
 import { equipmentImageUrl } from '@/features/public/api'
-import { useEquipmentAndIssues } from './api'
+import { shortAgo } from '@/lib/short'
+import { toast } from '@/lib/toast'
+import { useEquipmentAndIssues, useSetEquipmentStatus, useSetIssueStatus } from './api'
+import { EquipmentForm, NEW_EQUIPMENT } from './EquipmentForm'
+import { EQUIPMENT_STATUS, priorityPill, STATUS_TONE, type EquipmentStatus } from './equipment-status'
 
-export const EQUIPMENT_STATUS = { AVAILABLE: 'Available', MAINTENANCE: 'Maintenance', RETIRED: 'Retired' } as const
+type Show = 'all' | 'problems' | EquipmentStatus
+// Repairs first, retired last.
+const ORDER: Record<EquipmentStatus, number> = { MAINTENANCE: 0, AVAILABLE: 1, RETIRED: 2 }
+const STATES = Object.keys(EQUIPMENT_STATUS) as EquipmentStatus[]
+const MARK: Record<EquipmentStatus, string> = { AVAILABLE: 'Mark as working', MAINTENANCE: 'Mark as in repair', RETIRED: 'Retire' }
 
-// Under repair: a solid orange tile. Retired: no fill, border only. Available: the usual card.
-const TILE = {
-  AVAILABLE: 'border bg-card',
-  MAINTENANCE: 'bg-[var(--status-maintenance)] text-[var(--status-maintenance-fg)]',
-  RETIRED: 'border border-[var(--border-strong)]',
-} as const
-const CHIP = {
-  AVAILABLE: 'bg-[var(--success)] text-black',
-  MAINTENANCE: 'bg-[var(--status-maintenance-fg)] text-[var(--status-maintenance)]',
-  RETIRED: 'bg-secondary',
-} as const
-
-/** Equipment as tiles. A tile opens the details of that piece: what it is for, its issues and repair costs. */
+/** What needs fixing first, then every machine. Reporting a problem, marking one fixed and changing a machine's state all happen from the list. */
 export default function EquipmentPage() {
   const query = useEquipmentAndIssues()
-  const open = (query.data?.issues ?? []).filter((i) => i.status === 'OPEN' || i.status === 'IN_PROGRESS')
+  const setIssue = useSetIssueStatus()
+  const setState = useSetEquipmentStatus()
+  const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+  const [show, setShow] = useState<Show>('all')
+  const [q, setQ] = useState('')
+  const [category, setCategory] = useState('all')
+  const adding = params.get('add') === '1'
+  const closeAdd = () => setParams({}, { replace: true })
+
+  const items = query.data?.equipment ?? []
+  const problems = (query.data?.issues ?? []).filter((i) => i.status === 'OPEN' || i.status === 'IN_PROGRESS')
   const openBy = new Map<string, number>()
-  for (const i of open) if (i.equipment_id) openBy.set(i.equipment_id, (openBy.get(i.equipment_id) ?? 0) + 1)
-  const nameOf = new Map((query.data?.equipment ?? []).map((e) => [e.id, e.name]))
+  for (const i of problems) if (i.equipment_id) openBy.set(i.equipment_id, (openBy.get(i.equipment_id) ?? 0) + 1)
+  const nameOf = new Map(items.map((e) => [e.id, e.name]))
+  const categories = [...new Set(items.flatMap((e) => e.category ?? []))].sort()
+  const text = q.trim().toLowerCase()
+  const shown = items
+    .filter((e) => (show === 'all' || (show === 'problems' ? openBy.has(e.id) : e.status === show)) && (category === 'all' || e.category === category) && `${e.name} ${e.category ?? ''}`.toLowerCase().includes(text))
+    .sort((a, b) => ORDER[a.status] - ORDER[b.status])
+  const paged = usePaged(shown)
+
+  const count = (s: EquipmentStatus) => items.filter((e) => e.status === s).length
+  const figure = (n: number) => (query.data ? String(n) : '–')
+  const tiles: { tone: Tone; label: string; figure: string; show: Show }[] = [
+    { tone: 'orange', label: 'Problems', figure: figure(problems.length), show: 'problems' },
+    { tone: 'lilac', label: 'Repair', figure: figure(count('MAINTENANCE')), show: 'MAINTENANCE' },
+    { tone: 'yellow', label: 'Working', figure: figure(count('AVAILABLE')), show: 'AVAILABLE' },
+    { tone: 'pink', label: 'Retired', figure: figure(count('RETIRED')), show: 'RETIRED' },
+  ]
+
+  const failed = () => toast({ tone: 'info', title: 'Couldn’t save. Try again.' })
+  const fixed = (i: (typeof problems)[number]) => setIssue.mutate({ id: i.id, status: 'RESOLVED' }, {
+    onSuccess: () => toast({ tone: 'in', title: 'Marked as fixed', body: i.title, action: { label: 'Undo', run: () => setIssue.mutate({ id: i.id, status: i.status }, { onError: failed }) } }),
+    onError: failed,
+  })
+  const mark = (e: (typeof items)[number], status: EquipmentStatus) => setState.mutate({ id: e.id, status }, {
+    onSuccess: () => toast({ tone: 'in', title: `${e.name}: ${EQUIPMENT_STATUS[status].toLowerCase()}`, action: { label: 'Undo', run: () => setState.mutate({ id: e.id, status: e.status }, { onError: failed }) } }),
+    onError: failed,
+  })
 
   return (
     <>
-      <div className="mb-4 flex items-center justify-between gap-3 [&>:last-child]:-my-1">
-        <h1 className="text-4xl font-black">Equipment</h1>
-        <AddMemberButton to="new" label="Add equipment" />
-      </div>
+      <PageHead title="Equipment" actions={[{ label: 'Add equipment', Icon: Plus, onClick: () => setParams({ add: '1' }, { replace: true }) }]} />
 
-      {query.isPending ? (
-        <StatGridSkeleton tiles={4} label="Loading equipment" />
-      ) : query.isError ? (
-        <p role="alert">Couldn&apos;t load equipment. <button onClick={() => query.refetch()} className="underline">Try again</button></p>
-      ) : query.data.equipment.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No equipment added yet. Tap + to add the first one.</p>
+      {query.isError ? (
+        <p role="alert" className="flex flex-wrap items-center gap-3 text-base">Couldn’t load equipment. <button type="button" onClick={() => query.refetch()} className={btn('secondary', 'md')}>Try again</button></p>
       ) : (
-        <EquipmentGrid items={query.data.equipment}>{(e) => {
-            const issues = openBy.get(e.id) ?? 0
-            const img = equipmentImageUrl(e.image_path)
-            return (
-              <li key={e.id}>
-                {/* With a photo, the photo fills the tile and a dark fade from the bottom keeps the name readable; the status
-                    stays as its chip (and an orange ring when under repair). Without one, the plain status tile. */}
-                <Link to={e.id} className={`tile relative isolate flex h-full flex-col overflow-hidden rounded-[var(--radius-lg)] p-4 ${img ? `bg-black text-white ${e.status === 'MAINTENANCE' ? 'ring-4 ring-inset ring-[var(--status-maintenance)]' : ''}` : TILE[e.status]}`}>
-                  {img && (
-                    <>
-                      <img src={img} alt="" loading="lazy" className={`absolute inset-0 -z-10 size-full object-cover ${e.status === 'RETIRED' ? 'grayscale' : ''}`} />
-                      <span aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/35 to-black/10" />
-                    </>
-                  )}
-                  {issues > 0 && (
-                    <span
-                      className={`absolute right-4 top-4 grid size-6 place-items-center rounded-full text-sm font-bold ${e.status === 'MAINTENANCE' ? 'bg-[var(--status-maintenance-fg)] text-[var(--status-maintenance)]' : 'bg-accent text-black'}`}
-                      aria-label={`${issues} open ${issues === 1 ? 'issue' : 'issues'}`}
-                    >
-                      {issues}
-                    </span>
-                  )}
-                  <span className={`w-fit rounded-full px-3 py-1 text-xs font-medium ${CHIP[e.status]} ${img && e.status === 'MAINTENANCE' ? 'bg-[var(--status-maintenance)]! text-[var(--status-maintenance-fg)]!' : ''}`}>
-                    {EQUIPMENT_STATUS[e.status]}
-                  </span>
-                  <p className="mt-auto pr-2 pt-6 text-base font-extrabold leading-snug">{e.name}</p>
-                  <p className={`mt-1 text-xs lg:text-sm ${img ? 'text-white/80' : e.status === 'MAINTENANCE' ? 'opacity-75' : 'text-[var(--text-faint)]'}`}>{e.category ?? 'Uncategorised'}</p>
-                </Link>
-              </li>
-            )
-        }}</EquipmentGrid>
-      )}
-
-      {query.data && (
         <>
-          <h2 className="mb-3 mt-8 text-lg font-extrabold">Open issues</h2>
-          {open.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No open equipment issues.</p>
-          ) : (
-            <ListCard>
-              {open.map((i) => (
-                <CompactRow
-                  key={i.id}
-                  to={i.equipment_id ?? ''}
-                  title={i.title}
-                  tag={<RowTag tone={i.priority === 'HIGH' || i.priority === 'CRITICAL' ? 'warn' : 'neutral'}>{i.priority.toLowerCase()}</RowTag>}
-                  meta={`${nameOf.get(i.equipment_id ?? '') ?? 'Equipment'} · ${shortAgo(i.created_at)}`}
-                />
-              ))}
-            </ListCard>
-          )}
+          <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
+            {tiles.map((t) => (
+              <Block key={t.label} tone={t.tone} label={t.label} figure={t.figure} loading={query.isPending} onOpen={() => setShow(show === t.show ? 'all' : t.show)} />
+            ))}
+          </div>
+
+          {/* What needs fixing comes first: above the machines on a phone, beside them on PC. */}
+          <div className={`grid gap-6 lg:items-start lg:gap-4 [&>*]:min-w-0 ${problems.length ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]' : ''}`}>
+            {problems.length > 0 && (
+              <RowGroup title="To fix" count={problems.length} className="lg:col-start-2 lg:row-start-1">
+                {problems.map((i) => (
+                  <Row key={i.id} to={i.equipment_id ? `${i.equipment_id}?problem=${i.id}` : undefined} title={i.title}
+                    line={[nameOf.get(i.equipment_id ?? '') ?? 'Equipment', priorityPill(i.priority).label, shortAgo(i.created_at)].join(' · ')}
+                    menu={<button type="button" disabled={setIssue.isPending} onClick={() => fixed(i)} aria-label={`Mark fixed: ${i.title}`} className={btn('primary', 'sm')}>Fixed</button>} />
+                ))}
+              </RowGroup>
+            )}
+            <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+              <DataToolbar
+                search={q} onSearch={setQ} placeholder="Search equipment"
+                status={{ value: show === 'problems' ? 'all' : show, onChange: (v) => setShow(v as Show), options: [{ value: 'all', label: 'All' }, ...STATES.map((s) => ({ value: s, label: EQUIPMENT_STATUS[s], count: query.data ? count(s) : undefined }))] }}
+                filters={categories.length > 1 && <FilterPick label="Category" usual="all" value={category} onChange={setCategory} options={[{ value: 'all', label: 'All categories' }, ...categories.map((c) => ({ value: c, label: c }))]} />}
+              />
+              <RowGroup
+                title={show === 'all' ? 'All equipment' : show === 'problems' ? 'With a problem' : EQUIPMENT_STATUS[show]}
+                count={shown.length}
+                loading={query.isPending}
+                empty={items.length === 0 ? 'No equipment added yet' : 'Nothing matches'}
+                className={`[&>ul]:lg:grid [&>ul]:lg:grid-cols-2 ${problems.length ? '' : '[&>ul]:xl:grid-cols-3'}`}
+              >
+                {paged.rows.map((e) => {
+                  const img = equipmentImageUrl(e.image_path)
+                  const n = openBy.get(e.id) ?? 0
+                  return (
+                    <Row key={e.id} to={e.id} title={e.name}
+                      line={n ? `${n} ${n === 1 ? 'problem' : 'problems'}` : (e.category ?? 'No category')}
+                      avatar={img ? <Photo src={img} alt="" loading="lazy" className={`size-12 shrink-0 rounded-[var(--radius-md)] object-cover ${e.status === 'RETIRED' ? 'grayscale' : ''}`} /> : undefined}
+                      icon={Barbell}
+                      status={{ label: EQUIPMENT_STATUS[e.status], tone: STATUS_TONE[e.status] }}
+                      menu={
+                        <RowMenu label={`Actions for ${e.name}`}>
+                          {(close) => (
+                            <>
+                              <MenuItem onClick={() => { close(); navigate(`${e.id}?do=report`) }}>Report a problem</MenuItem>
+                              {STATES.filter((s) => s !== e.status).map((s) => <MenuItem key={s} disabled={setState.isPending} onClick={() => { close(); mark(e, s) }}>{MARK[s]}</MenuItem>)}
+                              <MenuItem onClick={() => { close(); navigate(`${e.id}?do=cost`) }}>Add a cost</MenuItem>
+                              <MenuItem onClick={() => { close(); navigate(`${e.id}?do=edit`) }}>Edit</MenuItem>
+                            </>
+                          )}
+                        </RowMenu>
+                      } />
+                  )
+                })}
+              </RowGroup>
+              <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
+            </div>
+          </div>
         </>
       )}
-    </>
-  )
-}
 
-/** The equipment tiles, 20 to a page. */
-function EquipmentGrid<T>({ items, children }: { items: T[]; children: (e: T) => ReactNode }) {
-  const paged = usePaged(items)
-  return (
-    <>
-      <ul className="fill-grid grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">{paged.rows.map(children)}</ul>
-      <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
+      {/* A machine opens in a window over this list (equipment/:id), so the list keeps its place. */}
+      <Outlet />
+      <Window open={adding} onClose={closeAdd} title="Add equipment" size="lg">
+        <EquipmentForm initial={NEW_EQUIPMENT} imagePath={null} onDone={closeAdd} />
+      </Window>
     </>
   )
 }

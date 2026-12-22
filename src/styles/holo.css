@@ -1,0 +1,72 @@
+/* The member card: its ink and pearl colours, and the light layers over the canvas. The card's flat colour is one of the
+   --ref-* tile colours, chosen per person (cardColour.ts). The script (HoloCard.tsx) only writes --nx, --ny (-1..1),
+   --rx, --ry (degrees) and --on (0..1). */
+:root {
+  --pass-ink: #0a0a0a; /* ink on every card colour, at least 7:1 */
+  --holo-1: #ffb3d9;
+  --holo-2: #fff3a8;
+  --holo-3: #b4ffe2;
+  --holo-4: #b3dcff;
+  --holo-5: #d9c4ff;
+}
+
+.holo {
+  --nx: 0;
+  --ny: 0;
+  --rx: 0deg;
+  --ry: 0deg;
+  --on: 0;
+  width: 100%;
+  max-width: 28rem;
+  margin-inline: auto;
+  perspective: 900px;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+.holo-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 7.31% / 11.6%; /* the picture's own 74px corner: 24px on a phone */
+  clip-path: inset(0 round 7.31% / 11.6%); /* moving layers escape a rounded overflow in Chrome */
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+}
+.holo-card canvas { display: block; width: 100%; height: auto; }
+.holo-layer { position: absolute; inset: 0; pointer-events: none; }
+
+/* A pearl band inside each arc, moved by transform only. Nothing shows at rest, so the card is flat until touched. */
+.holo-arc {
+  position: absolute;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+  opacity: var(--on);
+}
+.holo-arc::before {
+  content: '';
+  position: absolute;
+  inset: -50%;
+  background: linear-gradient(115deg, transparent 34%, var(--holo-1) 41%, var(--holo-2) 46%, #fff 50%, var(--holo-3) 54%, var(--holo-4) 59%, transparent 66%);
+  transform: translateX(calc((var(--nx) + var(--ny) * 0.5) * 30% + var(--phase)));
+}
+
+/* One soft sweep across the card when it first appears. */
+.holo-sweep {
+  background: linear-gradient(105deg, transparent 36%, rgb(255 255 255 / 0.9) 50%, transparent 64%);
+  mix-blend-mode: soft-light; /* lifts the pastel, leaves the ink text black */
+  transform: translateX(-100%);
+  animation: holo-sweep 1.2s var(--ease-in-out) 0.25s 1 both;
+}
+@keyframes holo-sweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+/* Less motion: a still card, nothing turns or sweeps. */
+@media (prefers-reduced-motion: reduce) {
+  .holo-card { transform: none; }
+  .holo-arc,
+  .holo-sweep { display: none; }
+}

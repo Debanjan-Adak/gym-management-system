@@ -1,3 +1,4 @@
+import { NoValue } from '@/components/shared/NoValue'
 import { Coffee, Cookie, ForkKnife, MagnifyingGlass, Minus, MoonStars, Plus, Sparkle, X } from '@phosphor-icons/react'
 import { useEffect, useId, useState, type KeyboardEvent } from 'react'
 import { Sheet } from '@/components/shared/Sheet'
@@ -77,7 +78,7 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
     if (e.key === 'Enter') {
       e.preventDefault()
       if (sentence) work()
-      else if (showList && list[active]) choose(list[active])
+      else if (showList && !results.stale && list[active]) choose(list[active])
       return
     }
     if (!showList || list.length === 0) return
@@ -97,8 +98,9 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
 
   const footer = (
     <div className="flex w-full flex-col gap-3">
-      <p className="text-center text-sm tabular-nums text-muted-foreground">
-        {kc(total.kcal)} kcal · P {Math.round(total.protein_g)} · C {Math.round(total.carbs_g)} · F {Math.round(total.fat_g)}
+      <p className="flex items-baseline justify-between gap-3 tabular-nums">
+        <span className="dot-num text-4xl">{kc(total.kcal)}<span className="unit">kcal</span></span>
+        <span className="text-base text-muted-foreground">P {Math.round(total.protein_g)} · C {Math.round(total.carbs_g)} · F {Math.round(total.fat_g)}</span>
       </p>
       <button type="button" onClick={submit} disabled={ready.length === 0 || pending} className={btn('primary', 'cta', 'w-full')}>
         {pending ? <><Spinner />Adding…</> : ready.length === 0 ? 'Add food' : <><Plus size={20} weight="bold" aria-hidden="true" />Add {ready.length} {ready.length === 1 ? 'food' : 'foods'}</>}
@@ -115,15 +117,15 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
             const on = meal === m.id
             return (
               <button key={m.id} type="button" role="radio" aria-checked={on} onClick={() => setMeal(m.id)}
-                className={`flex h-16 flex-col items-center justify-center gap-1 rounded-[var(--radius-lg)] text-sm font-bold transition-colors ${on ? 'bg-foreground text-background' : 'bg-[var(--surface-2)] text-foreground'}`}>
-                <I size={20} weight={on ? 'fill' : 'regular'} aria-hidden="true" />{m.label}
+                className={`flex h-20 flex-col items-center justify-center gap-1 rounded-[var(--radius-lg)] text-base font-bold transition-colors ${on ? 'bg-accent text-accent-foreground' : 'kit-tone-ink kit-card'}`}>
+                <I size={24} weight="fill" aria-hidden="true" />{m.label}
               </button>
             )
           })}
         </div>
 
         <div className="relative">
-          <label htmlFor={`${listId}-in`} className="sr-only">Search a food or describe your meal</label>
+          <label htmlFor={`${listId}-in`} className="sr-only">Search or describe a meal</label>
           <input
             id={`${listId}-in`}
             role="combobox"
@@ -133,11 +135,11 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
             aria-activedescendant={showList && list[active] ? `${listId}-${list[active].id}` : undefined}
             autoComplete="off"
             maxLength={300}
-            placeholder="Search a food or describe your meal"
+            placeholder="Search or describe a meal"
             value={text}
             onChange={(e) => { setText(e.target.value); setActive(0); setListOpen(true) }}
             onKeyDown={onKey}
-            className="h-12 w-full rounded-full border border-[var(--border-strong)] bg-[var(--surface-2)] pl-12 pr-4 text-base text-foreground placeholder:text-[var(--text-faint)] focus:border-foreground"
+            className="h-12 w-full rounded-full border border-[var(--border-strong)] bg-[var(--tile-ink)] pl-12 pr-4 text-base text-foreground placeholder:text-[var(--text-faint)] focus:border-foreground"
           />
           <MagnifyingGlass size={20} aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
         </div>
@@ -147,13 +149,13 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
             {find.isPending ? <><Spinner />Working it out…</> : <><Sparkle size={20} weight="fill" aria-hidden="true" />Work out my meal</>}
           </button>
         )}
-        {find.isError && <p role="alert" className="text-sm text-[var(--danger)]">{find.error.message}</p>}
-        {find.isSuccess && find.data.length === 0 && <p className="text-sm text-muted-foreground">No foods found in that. Try naming them one by one.</p>}
+        {find.isError && <p role="alert" className="text-base text-[var(--danger)]">{find.error.message}</p>}
+        {find.isSuccess && find.data.length === 0 && <p className="text-base text-muted-foreground">No foods found</p>}
 
         {showList && (
           <ul id={listId} role="listbox" aria-label="Foods" className="flex max-h-72 flex-col gap-2 overflow-y-auto">
             {list.length === 0 ? (
-              <li className="px-4 py-3 text-sm text-muted-foreground">{results.isPending ? <><Spinner />Searching…</> : 'Not in the food list'}</li>
+              <li className="px-4 py-3 text-base text-muted-foreground">{results.isPending || results.stale ? <><Spinner />Searching…</> : 'Not in the food list'}</li>
             ) : list.map((f, i) => (
               <li
                 key={f.id}
@@ -161,17 +163,13 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
                 role="option"
                 aria-selected={i === active}
                 onMouseDown={(e) => { e.preventDefault(); choose(f) }}
-                className={`flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-full px-4 text-base ${i === active ? 'bg-foreground/15' : 'bg-[var(--surface-2)]'}`}
+                className={`flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-full px-4 text-base ${i === active ? 'bg-foreground/15' : 'bg-[var(--tile-ink)]'}`}
               >
                 <span className="min-w-0 truncate font-semibold">{f.name}</span>
-                <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{Math.round(Number(f.kcal))} kcal / 100 g</span>
+                <span className="shrink-0 text-base tabular-nums text-muted-foreground">{Math.round(Number(f.kcal))} kcal / 100 g</span>
               </li>
             ))}
           </ul>
-        )}
-
-        {items.length === 0 && !showList && !find.isPending && (
-          <p className="py-6 text-center text-sm text-muted-foreground">Foods you choose appear here.</p>
         )}
 
         {items.length > 0 && (
@@ -183,8 +181,8 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
               const remove = <button type="button" aria-label={`Remove ${i.food?.name ?? i.asked}`} onClick={() => setItems((a) => a.filter((x) => x.key !== i.key))} className={btn('quiet', 'icon')}><X size={18} aria-hidden="true" /></button>
               if (!i.food) {
                 return (
-                  <li key={i.key} className="flex items-center justify-between gap-3 rounded-[var(--radius-md)] bg-[var(--surface-2)] p-3">
-                    <p className="min-w-0 pl-1 text-sm text-muted-foreground">“{i.asked}” is not in the food list.</p>
+                  <li key={i.key} className="flex items-center justify-between gap-3 kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4">
+                    <p className="min-w-0 pl-1 text-base text-muted-foreground">“{i.asked}” not found</p>
                     {remove}
                   </li>
                 )
@@ -195,10 +193,10 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
                 patch(i.key, { unit: u, qty: String(Math.max(STEP[u], Math.round((gramsOf(i) / per) / STEP[u]) * STEP[u])) })
               }
               return (
-                <li key={i.key} className="flex flex-col gap-3 rounded-[var(--radius-md)] bg-[var(--surface-2)] p-3">
+                <li key={i.key} className="kit-tone-ink kit-card flex flex-col gap-3 rounded-[var(--radius-lg)] p-4">
                   <div className="flex items-center gap-2">
                     <p className="min-w-0 flex-1 truncate pl-1 text-base font-bold">{i.food.name}</p>
-                    <p className="shrink-0 text-sm font-bold tabular-nums">{n ? `${kc(n.kcal)} kcal` : '—'}</p>
+                    <p className="dot-num shrink-0 text-2xl">{n ? kc(n.kcal) : <NoValue />}<span className="unit">kcal</span></p>
                     {remove}
                   </div>
                   <div className="flex items-center gap-2">
@@ -210,7 +208,7 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
                   <div role="radiogroup" aria-label={`Unit for ${i.food.name}`} className="flex gap-2 overflow-x-auto">
                       {units.map((u) => (
                         <button key={u.id} type="button" role="radio" aria-checked={i.unit === u.id} onClick={() => setUnit(u.id)}
-                          className={`h-11 max-w-28 shrink-0 truncate rounded-full px-3 text-sm font-bold ${i.unit === u.id ? 'bg-foreground text-background' : 'border border-[var(--border-strong)] text-foreground'}`}>
+                          className={`h-11 max-w-28 shrink-0 truncate rounded-full px-3 text-base font-bold ${i.unit === u.id ? 'bg-accent text-accent-foreground' : 'border border-[var(--border-strong)] text-foreground'}`}>
                           {u.id === 'g' ? 'g' : u.label}
                         </button>
                       ))}
@@ -219,7 +217,7 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
                     <div className="flex gap-2 overflow-x-auto" aria-label={`Other matches for ${i.asked ?? i.food.name}`}>
                       {i.alts.filter((a) => a.id !== i.food!.id).map((a) => (
                         <button key={a.id} type="button" onClick={() => patch(i.key, { food: a, alts: [i.food!, ...i.alts.filter((x) => x.id !== a.id)], unit: 'g', qty: String(gramsOf(i)) })}
-                          className="h-11 max-w-48 shrink-0 truncate rounded-full border border-[var(--border-strong)] px-4 text-sm text-foreground">{a.name}</button>
+                          className="h-11 max-w-48 shrink-0 truncate rounded-full border border-[var(--border-strong)] px-4 text-base text-foreground">{a.name}</button>
                       ))}
                     </div>
                   )}
@@ -229,7 +227,7 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
           </ul>
         )}
 
-        {(addEntry.isError || addMany.isError) && <p role="alert" className="text-sm text-[var(--danger)]">Couldn’t add. Try again.</p>}
+        {(addEntry.isError || addMany.isError) && <p role="alert" className="text-base text-[var(--danger)]">Couldn’t add. Try again.</p>}
       </section>
     </Sheet>
   )

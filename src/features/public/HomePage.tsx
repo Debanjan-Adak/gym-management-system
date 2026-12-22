@@ -2,6 +2,7 @@ import { Barbell, Tag, Ticket, UsersThree } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useGymProfile } from './api'
+import { GymCard } from './GymCard'
 import { btn } from '@/components/shared/styles'
 
 const tiles = [
@@ -17,18 +18,9 @@ export default function HomePage() {
   if (isPending) return <SkeletonCard className="h-64 rounded-[var(--radius-lg)]" />
   if (isError) return <p role="alert">Couldn't load the gym details. Refresh to try again.</p>
 
-  const contact = [gym?.public_phone, gym?.public_email].filter(Boolean)
-
   return (
     <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-      <section className="col-span-2 rounded-[var(--radius-lg)] bg-tile-paper lg:col-span-4 p-6 text-tile-paper-fg">
-        <h1 className="text-5xl font-black leading-[0.95]">{gym?.gym_name ?? 'Welcome'}</h1>
-        {gym?.description && <p className="mt-4 max-w-prose">{gym.description}</p>}
-        {(gym?.address || gym?.city) && (
-          <p className="mt-4 text-sm opacity-70">{[gym.address, gym.city, gym.state, gym.postal_code].filter(Boolean).join(', ')}</p>
-        )}
-        {contact.length > 0 && <p className="mt-1 text-sm opacity-70">{contact.join(' · ')}</p>}
-      </section>
+      <GymCard gym={gym} className="col-span-2 lg:col-span-4" />
 
       {tiles.map((t) => (
         <Link key={t.to} to={t.to} className="flex min-h-32 flex-col justify-between rounded-[var(--radius-lg)] border bg-card p-4">
@@ -38,7 +30,7 @@ export default function HomePage() {
         </Link>
       ))}
 
-      <section className="col-span-2 flex items-center justify-between gap-4 rounded-[var(--radius-lg)] bg-[var(--tile-coral)] lg:col-span-4 p-4 text-[var(--occ-fg)]">
+      <section className="col-span-2 flex items-center justify-between gap-4 rounded-[var(--radius-lg)] border bg-card lg:col-span-4 p-4">
         <p className="font-semibold">Already a member?</p>
         <Link to="/login" className={btn('primary', 'lg')}>Log in</Link>
       </section>

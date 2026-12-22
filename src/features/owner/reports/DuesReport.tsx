@@ -1,7 +1,16 @@
-import { useState } from 'react'
+import { plainContact } from '@/features/reception/contactPlain'
+import { ContactIcons } from '@/components/shared/ContactIcons'
+import { useGymProfile } from '@/features/public/api'
+import { dueText, planText } from '@/features/staff/comms/wa-text'
+import { Clock, HourglassMedium, Money, WhatsappLogo } from '@phosphor-icons/react'
+import { btn } from '@/components/shared/styles'
+import { waHref } from '@/lib/contact'
+import { shortDate } from '@/lib/short'
+import { openNewBill } from '@/features/staff/windows'
+import { useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 import { FilterTabs } from '@/components/shared/FilterTabs'
-import { StatStrip } from '@/components/shared/ListCard'
+import { Block, PageHead } from '@/components/kit'
 import { formatDate, formatINR } from '@/lib/format'
 import { KIND_LABEL, useDues, useRenewalsDue, type DueKind } from '@/features/staff/billing-api'
 import { Loading, ReportTable, type Column } from './ReportTable'
@@ -13,76 +22,103 @@ const dateOf = (d: string) => formatDate(`${d}T00:00:00+05:30`)
 type Due = NonNullable<ReturnType<typeof useDues>['data']>[number]
 type Renewal = NonNullable<ReturnType<typeof useRenewalsDue>['data']>[number]
 
-/** Links to the member page of whichever area shows this report (owner or reception). */
-function MemberLink({ id, name }: { id: string; name: string | null }) {
-  const area = useLocation().pathname.startsWith('/reception') ? 'reception' : 'owner'
-  return <Link to={`/${area}/members/${id}`} className="font-semibold underline-offset-2 hover:underline">{name || 'Member'}</Link>
+/** Late in words: "7 days late", "due today", "due 29 Dec". */
+const lateText = (r: Due) => (r.days_overdue > 0 ? `${r.days_overdue} ${r.days_overdue === 1 ? 'day' : 'days'} late` : r.days_overdue === 0 ? 'due today' : `due ${shortDate(r.due_on)}`)
+const leftText = (n: number) => (n < 0 ? 'ended' : n === 0 ? 'ends today' : `${n + 1} days left`)
+
+/** WhatsApp beside a row, with the reminder already written. */
+function Remind({ phone, name, text }: { phone: string | null; name: string | null; text: string }) {
+  return <span className={plainContact}><ContactIcons phone={phone} name={name} text={text} only="whatsapp" /></span>
 }
-const memberLink = (id: string, name: string | null) => <MemberLink id={id} name={name} />
+
+/** Under an opened row: the reminder on WhatsApp, then the place to act on it. */
+function RowActions({ phone, text, children }: { phone: string | null; text: string; children: ReactNode }) {
+  const wa = waHref(phone, text)
+  return (
+    <div className="flex w-full flex-col gap-2 sm:flex-row-reverse">
+      {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className={btn('primary', 'cta', 'sm:flex-1')}><WhatsappLogo weight="fill" aria-hidden="true" />Remind on WhatsApp</a>}
+      {children}
+    </div>
+  )
+}
 
 const dueColumns: Column<Due>[] = [
-  { key: 'member', label: 'Member', csv: (r) => r.member_name, show: (r) => memberLink(r.member_user_id, r.member_name) },
-  { key: 'phone', label: 'Phone', csv: (r) => r.member_phone },
-  { key: 'bill', label: 'Bill', csv: (r) => r.invoice_number },
-  { key: 'items', label: 'Items', csv: (r) => r.kinds.map((k) => KIND_LABEL[k] ?? k).join(', ') },
-  { key: 'due', label: 'Pay by', csv: (r) => r.due_on, show: (r) => dateOf(r.due_on) },
-  { key: 'late', label: 'Days late', csv: (r) => r.days_overdue, num: true },
-  { key: 'total', label: 'Total', csv: (r) => Number(r.total), show: (r) => formatINR(Number(r.total)), num: true },
-  { key: 'paid', label: 'Paid', csv: (r) => Number(r.amount_paid), show: (r) => formatINR(Number(r.amount_paid)), num: true },
-  { key: 'left', label: 'Left to pay', csv: (r) => Number(r.balance), show: (r) => formatINR(Number(r.balance)), num: true },
+  { key: 'member', label: 'Member', csv: (r) => r.member_name || 'Member' },
+  { key: 'phone', label: 'Phone', csv: (r) => r.member_phone, detail: true },
+  { key: 'bill', label: 'Bill', csv: (r) => r.invoice_number, detail: true },
+  { key: 'items', label: 'For', csv: (r) => r.kinds.map((k) => KIND_LABEL[k] ?? k).join(', ') },
+  { key: 'due', label: 'Pay by', csv: (r) => r.due_on, show: (r) => dateOf(r.due_on), detail: true },
+  { key: 'late', label: 'Late', csv: (r) => r.days_overdue, show: lateText, brief: 'line' },
+  { key: 'total', label: 'Total', csv: (r) => Number(r.total), show: (r) => formatINR(Number(r.total)), num: true, detail: true },
+  { key: 'paid', label: 'Paid', csv: (r) => Number(r.amount_paid), show: (r) => formatINR(Number(r.amount_paid)), num: true, detail: true },
+  { key: 'left', label: 'Left to pay', csv: (r) => Number(r.balance), show: (r) => formatINR(Number(r.balance)), num: true, brief: 'end' },
 ]
 
 const renewalColumns: Column<Renewal>[] = [
-  { key: 'member', label: 'Member', csv: (r) => r.member_name, show: (r) => memberLink(r.member_user_id, r.member_name) },
-  { key: 'phone', label: 'Phone', csv: (r) => r.member_phone },
-  { key: 'plan', label: 'Plan', csv: (r) => r.plan_name },
-  { key: 'end', label: 'Ends on', csv: (r) => r.end_date, show: (r) => dateOf(r.end_date) },
-  { key: 'left', label: 'Days left', csv: (r) => r.days_left, num: true },
-  { key: 'bill', label: 'Renewal bill', csv: (r) => r.renewal_invoice_number ?? '', show: (r) => r.renewal_invoice_number ?? 'Not made' },
+  { key: 'member', label: 'Member', csv: (r) => r.member_name || 'Member' },
+  { key: 'phone', label: 'Phone', csv: (r) => r.member_phone, detail: true },
+  { key: 'plan', label: 'Plan', csv: (r) => r.plan_name, brief: 'line' },
+  { key: 'end', label: 'Ends on', csv: (r) => r.end_date, show: (r) => dateOf(r.end_date), detail: true },
+  { key: 'left', label: 'Left', csv: (r) => (r.days_left < 0 ? r.days_left : r.days_left + 1), show: (r) => leftText(r.days_left), brief: 'end' },
+  { key: 'bill', label: 'Renewal bill', csv: (r) => r.renewal_invoice_number ?? '', show: (r) => r.renewal_invoice_number ?? 'Not made', detail: true },
 ]
 
-/** Plan dues, PT dues and memberships ending soon with no renewal yet. Each table exports to CSV. */
-export function DuesReport() {
+/** What is owed in all, how much of it is late, then plan dues, PT dues and memberships ending soon with no renewal yet. Each table exports to CSV. */
+function DuesReport() {
   const [tab, setTab] = useState<Tab>('PLAN')
+  const area = useLocation().pathname.startsWith('/reception') ? '/reception' : '/owner'
+  const gym = useGymProfile().data?.gym_name ?? 'the gym'
+  const owes = (r: Due) => dueText(r.member_name, Number(r.balance), r.invoice_number, dateOf(r.due_on), gym)
+  const ends = (r: Renewal) => planText(r.member_name, r.plan_name, r.days_left, gym)
   const dues = useDues(tab === 'RENEWALS' ? null : (tab as DueKind))
   const renewals = useRenewalsDue(15)
-  const owed = (dues.data ?? []).reduce((s, r) => s + Number(r.balance), 0)
+  const all = useDues(null)
+  const owed = (all.data ?? []).reduce((s, r) => s + Number(r.balance), 0)
+  const people = new Set(all.data?.map((r) => r.member_user_id)).size
+  const late = all.data?.filter((r) => r.days_overdue > 0).length
 
   return (
-    <section className="flex flex-col gap-3">
-      <div className="overflow-x-auto">
+    <section className="flex flex-col gap-4">
+      <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
+        <Block tone="orange" icon={Money} label="To collect" loading={all.isPending} figure={all.data ? formatINR(owed) : '–'} className="kit-span max-lg:col-span-2"
+          note={all.isError ? 'Couldn’t load' : people ? `From ${people} ${people === 1 ? 'member' : 'members'}` : 'Nobody owes'} />
+        <Block tone="pink" icon={Clock} label="Late" loading={all.isPending} figure={late == null ? '–' : String(late)} note="Past the date" />
+        <Block tone="yellow" icon={HourglassMedium} label="Renewals" loading={renewals.isPending} figure={renewals.data ? String(renewals.data.length) : '–'} note="Within 15 days" onOpen={() => setTab('RENEWALS')} />
+      </div>
+      <div>
         <FilterTabs<Tab>
           label="Dues report"
           value={tab}
           onChange={setTab}
-          tabs={[{ id: 'PLAN', label: 'Plan due' }, { id: 'PT', label: 'PT due' }, { id: 'RENEWALS', label: 'Renewals due', count: renewals.data?.length }]}
+          tabs={[{ id: 'PLAN', label: 'Plans' }, { id: 'PT', label: 'PT' }, { id: 'RENEWALS', label: 'Renewals' }]}
         />
       </div>
       {tab === 'RENEWALS' ? (
         <Loading q={renewals}>
           {() => (
             <ReportTable
-              title="Ending in the next 15 days"
+              title="Ending in 15 days"
               columns={renewalColumns}
               rows={renewals.data ?? []}
               filename="renewals-due.csv"
-              empty="No memberships end in the next 15 days without a renewal"
+              empty="No renewals due"
+              rowEnd={(r) => <Remind phone={r.member_phone} name={r.member_name} text={ends(r)} />}
+              actions={(r) => <RowActions phone={r.member_phone} text={ends(r)}><button type="button" onClick={() => openNewBill(r.member_user_id)} className={btn('secondary', 'cta', 'sm:flex-1')}>Renew plan</button></RowActions>}
             />
           )}
         </Loading>
       ) : (
         <Loading q={dues}>
           {() => (
-            <>
-              {owed > 0 && <StatStrip dusk items={[{ label: 'Left to collect', value: formatINR(owed) }]} />}
               <ReportTable
-                title={tab === 'PLAN' ? 'Unpaid membership bills' : 'Unpaid personal training bills'}
+                title={tab === 'PLAN' ? 'Unpaid plan bills' : 'Unpaid PT bills'}
                 columns={dueColumns}
                 rows={dues.data ?? []}
                 filename={tab === 'PLAN' ? 'plan-dues.csv' : 'pt-dues.csv'}
-                empty="Nothing is due"
+                empty="Nothing due"
+                rowEnd={(r) => <Remind phone={r.member_phone} name={r.member_name} text={owes(r)} />}
+                actions={(r) => <RowActions phone={r.member_phone} text={owes(r)}><Link to={`${area}/bills?bill=${r.invoice_id}`} className={btn('secondary', 'cta', 'sm:flex-1')}>Open bill</Link></RowActions>}
               />
-            </>
           )}
         </Loading>
       )}
@@ -93,7 +129,7 @@ export function DuesReport() {
 export default function DuesPage() {
   return (
     <>
-      <h1 className="mb-4 text-4xl font-black">Dues</h1>
+      <PageHead title="Dues" />
       <DuesReport />
     </>
   )

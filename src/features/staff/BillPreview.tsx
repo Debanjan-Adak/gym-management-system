@@ -3,7 +3,7 @@ import { formatINR } from '@/lib/format'
 import { MarkrWord } from '@/components/shared/MarkrBrand'
 import { shortDate } from '@/lib/short'
 import { todayIst } from '@/features/owner/ist'
-import { useBillingSettings, type BillWithLines } from './billing-api'
+import { METHODS, useBillingSettings, type BillWithLines } from './billing-api'
 import type { BillDraft } from './InvoiceForm'
 
 type Snap = Partial<Record<'business_name' | 'billing_address' | 'gstin' | 'invoice_header' | 'invoice_footer' | 'member_name' | 'member_phone', string | null>>
@@ -22,8 +22,10 @@ function draftOf(b: BillWithLines): BillDraft {
 
 /** The bill as it will be sent (or, with `bill`, as it was saved), drawn as a sheet of paper. Gym details come from the
  *  billing settings and public profile, or from the saved bill's own snapshot. Paper stays white on any theme: it is the document. */
-export function BillPreview({ draft, memberName, memberPhone, renewing, bill }: {
+export function BillPreview({ draft, memberName, memberPhone, renewing, bill, payments = [] }: {
   draft?: BillDraft | null; memberName?: string; memberPhone?: string; renewing?: boolean; bill?: BillWithLines
+  /** What was paid on a saved bill, one line each under the totals. */
+  payments?: { id: string; amount: number; payment_method: string; paid_at: string | null; provider_reference: string | null }[]
 }) {
   const live = useBillingSettings().data
   const snap = (bill?.billing_snapshot ?? null) as Snap | null
@@ -78,7 +80,7 @@ export function BillPreview({ draft, memberName, memberPhone, renewing, bill }: 
         </thead>
         <tbody>
           {(d?.lines ?? []).length === 0 ? (
-            <tr><td colSpan={3} className="border-t border-dashed border-neutral-300 py-6 text-center text-xs text-neutral-400">Pick a plan to see the bill take shape</td></tr>
+            <tr><td colSpan={3} className="border-t border-dashed border-neutral-300 py-6 text-center text-xs text-neutral-400">No items yet</td></tr>
           ) : d!.lines.map((l, i) => (
             <tr key={i} className="border-t border-neutral-200 align-top">
               <td className="py-2 pr-2">
@@ -97,9 +99,23 @@ export function BillPreview({ draft, memberName, memberPhone, renewing, bill }: 
           {d.discount > 0 && (<><dt className="text-neutral-500">Discount</dt><dd className="text-right tabular-nums">− {formatINR(d.discount)}</dd></>)}
           {d.taxPercent > 0 && (<><dt className="text-neutral-500">{d.taxLabel} {d.taxPercent}%{d.inclusive ? ' (included)' : ''}</dt><dd className="text-right tabular-nums">{formatINR(d.tax)}</dd></>)}
           <dt className="text-base font-bold">Total</dt><dd className="text-right text-base font-bold tabular-nums">{formatINR(d.total)}</dd>
-          {d.paidNow > 0 && (<><dt className="text-neutral-500">Paid now</dt><dd className="text-right tabular-nums">{formatINR(d.paidNow)}</dd></>)}
+          {d.paidNow > 0 && (<><dt className="text-neutral-500">{bill ? 'Paid' : 'Paid now'}</dt><dd className="text-right tabular-nums">{formatINR(d.paidNow)}</dd></>)}
           {left > 0 && (<><dt className="font-semibold">Left to pay{d.dueOn ? ` by ${shortDate(d.dueOn)}` : ''}</dt><dd className="text-right font-semibold tabular-nums">{formatINR(left)}</dd></>)}
         </dl>
+      )}
+
+      {payments.length > 0 && (
+        <div className="mt-4 text-sm">
+          <p className="font-semibold">Payments</p>
+          <ul>
+            {payments.map((p) => (
+              <li key={p.id} className="flex justify-between gap-4 text-neutral-600">
+                <span className="min-w-0 [overflow-wrap:anywhere]">{[p.paid_at && shortDate(p.paid_at), METHODS.find((m) => m.value === p.payment_method)?.label ?? p.payment_method, p.provider_reference].filter(Boolean).join(', ')}</span>
+                <span className="shrink-0 tabular-nums">{formatINR(Number(p.amount))}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       <footer className="mt-4 flex items-end justify-between gap-3 border-t border-neutral-200 pt-3 text-xs text-neutral-500">

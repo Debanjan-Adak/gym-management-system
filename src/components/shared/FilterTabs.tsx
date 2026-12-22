@@ -2,12 +2,13 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { Select } from '@/components/shared/Select'
 import { segItem, segPill, segTrack } from './styles'
 
-// Adaptive filter: up to 3 short options stay a segmented pill control (it shrinks to fit, never scrolls). More than 3 become one
+// Adaptive filter: up to 3 options (4 if all are one short word) stay a segmented pill control (it shrinks to fit, never scrolls). More than 3 become one
 // dropdown showing the current choice and its count on screens under 1024px, and pills (wrapping) on wide screens.
 export function FilterTabs<T extends string>({
   tabs, value, onChange, label,
 }: { tabs: { id: T; label: string; count?: number }[]; value: T; onChange: (id: T) => void; label: string }) {
-  const many = tabs.length > 3
+  // Four very short names still fit side by side on a phone.
+  const many = tabs.length > 4 || (tabs.length === 4 && tabs.some((t) => t.label.length > 6 || t.count !== undefined))
   const list = useRef<HTMLDivElement>(null)
   // One filled pill slides to the picked tab instead of the fill jumping between buttons. It is measured from the
   // picked button, so it follows wrapping rows and resizes; the first placement does not slide in from nowhere.
@@ -49,7 +50,7 @@ export function FilterTabs<T extends string>({
             role="tab"
             aria-selected={on}
             onClick={() => onChange(t.id)}
-            className={`${segItem(on)} sm:flex-none ${on && !pill ? 'bg-accent' : ''}`}
+            className={`${segItem(on)} ${tabs.length > 3 ? 'max-sm:px-2' : ''} sm:flex-none ${on && !pill ? 'bg-accent' : ''}`}
           >
             <span className="truncate">{t.label}</span>
             {t.count !== undefined && <span className="tabular-nums leading-none">{t.count}</span>}

@@ -1,10 +1,10 @@
-import { ListSkeleton } from '@/components/shared/Skeleton'
+import { Row, RowGroup } from '@/components/kit'
 import { useState } from 'react'
-import { Amount, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
-import { OpensHere } from '@/components/shared/OpensHere'
+import { Pager, usePaged } from '@/components/shared/ListCard'
+import { Sheet } from '@/components/shared/Sheet'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { formatINR } from '@/lib/format'
-import { shortAgo, shortDate } from '@/lib/short'
+import { shortDate } from '@/lib/short'
 import { actionError, useInitiateRefund, useMemberPayments, useVerifyRefund } from './staff-api'
 import { buttonRow, Field } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
@@ -12,7 +12,6 @@ import { btn } from '@/components/shared/styles'
 
 const STATUS: Record<string, string> = { SUCCESS: 'Paid', PENDING: 'Pending', FAILED: 'Failed' }
 const REFUND: Record<string, string> = { PENDING: 'Waiting for the owner', SUCCESS: 'Refunded', FAILED: 'Refund declined' }
-const small = 'h-11 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50'
 
 type Pay = NonNullable<ReturnType<typeof useMemberPayments>['data']>[number]
 
@@ -50,10 +49,10 @@ function VerifyRow({ refundId, amount }: { refundId: string; amount: number }) {
   const verify = useVerifyRefund()
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-sm">Confirm you refunded {formatINR(amount)}?</p>
+      <p className="text-base">Confirm you refunded {formatINR(amount)}?</p>
       <div className={buttonRow}>
         <button type="button" disabled={verify.isPending} onClick={() => verify.mutate({ id: refundId, success: true, reference: '' })} className={btn('primary', 'sm')}>Confirm refund</button>
-        <button type="button" disabled={verify.isPending} onClick={() => verify.mutate({ id: refundId, success: false, reference: '' })} className={small}>Decline refund</button>
+        <button type="button" disabled={verify.isPending} onClick={() => verify.mutate({ id: refundId, success: false, reference: '' })} className={btn('secondary', 'sm')}>Decline refund</button>
       </div>
       {verify.isError && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(verify.error, "That didn't work. Try again.")}</p>}
     </div>
@@ -63,49 +62,64 @@ function VerifyRow({ refundId, amount }: { refundId: string; amount: number }) {
 /** One member's payments, with refunds. Staff request a refund; only the owner (canVerify) confirms it. */
 export function PaymentsPanel({ memberId, canVerify }: { memberId: string; canVerify: boolean }) {
   const q = useMemberPayments(memberId)
-  if (q.isPending) return <ListSkeleton rows={3} />
-  if (q.isError) return <p role="alert" className="text-sm">Couldn&apos;t load payments. <button onClick={() => q.refetch()} className="underline">Try again</button></p>
+  const paged = usePaged(q.data ?? [], 5)
+  if (q.isPending) return <RowGroup title="Payments" loading />
+  if (q.isError) return <p role="alert" className="flex flex-wrap items-center gap-3 text-base">Couldn&apos;t load payments. <button type="button" onClick={() => q.refetch()} className={btn('secondary', 'md')}>Try again</button></p>
 
   return (
-    <ListCard title="Payments" empty={q.data.length === 0 ? 'No payments yet' : undefined}>
-      {q.data.map((p) => <PayRow key={p.id} p={p} canVerify={canVerify} />)}
-    </ListCard>
+    <div>
+      <RowGroup title="Payments" count={paged.total || undefined} empty="No payments yet">
+        {paged.rows.map((p) => <PayRow key={p.id} p={p} canVerify={canVerify} />)}
+      </RowGroup>
+      <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
+    </div>
   )
 }
 
 function PayRow({ p, canVerify }: { p: Pay; canVerify: boolean }) {
-  const [refunding, setRefunding] = useState(false)
+  const [mode, setMode] = useState<'view' | 'refund' | null>(null)
   const counted = p.refunds.filter((r) => r.status !== 'FAILED').reduce((s, r) => s + Number(r.amount), 0)
   const left = Number(p.amount) - counted
   const when = p.paid_at ?? p.created_at
   const pendingRefunds = canVerify ? p.refunds.filter((r) => r.status === 'PENDING') : []
   const canRefund = p.status === 'SUCCESS' && left > 0
+  const method = p.payment_method === 'UPI' ? 'UPI' : p.payment_method.replace('_', ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase())
+  const status = p.status !== 'SUCCESS' ? { label: STATUS[p.status] ?? p.status, tone: p.status === 'FAILED' ? 'bad' as const : 'warn' as const }
+    : p.refunds.some((r) => r.status === 'PENDING') ? { label: 'Refund asked', tone: 'warn' as const }
+    : p.refunds.some((r) => r.status === 'SUCCESS') ? { label: 'Refunded', tone: 'neutral' as const }
+    : { label: 'Paid', tone: 'good' as const }
   return (
-    <CompactRow
-      title={p.payment_method.replace('_', ' ').replace(/^./, (c) => c.toUpperCase())}
-      tag={p.status === 'SUCCESS' ? undefined : <RowTag tone={p.status === 'FAILED' ? 'warn' : 'neutral'}>{STATUS[p.status] ?? p.status}</RowTag>}
-      meta={[shortDate(when), shortAgo(when), p.provider_reference].filter(Boolean).join(' · ')}
-      value={
-        <span className="flex items-center gap-1">
-          <Amount value={formatINR(Number(p.amount))} />
-          {canRefund && (
-            <RowMenu label="Payment actions">
-              {(close) => <MenuItem onClick={() => { close(); setRefunding(true) }}>Request refund</MenuItem>}
-            </RowMenu>
-          )}
-        </span>
-      }
-      below={
-        (p.refunds.length > 0 || refunding) && (
-          <>
-            {p.refunds.map((r) => (
-              <p key={r.id} className="text-xs text-muted-foreground"><span className="font-medium tabular-nums text-foreground">{formatINR(Number(r.amount))}</span> · {REFUND[r.status] ?? r.status}{r.reason ? ` · ${r.reason}` : ''}</p>
-            ))}
-            {pendingRefunds.map((r) => <VerifyRow key={r.id} refundId={r.id} amount={Number(r.amount)} />)}
-            {refunding && <OpensHere title="Refund" onClose={() => setRefunding(false)}><RefundForm pay={p} left={left} onClose={() => setRefunding(false)} /></OpensHere>}
-          </>
-        )
-      }
-    />
+    <>
+      <Row
+        title={formatINR(Number(p.amount))}
+        line={`${shortDate(when)} · ${method}`}
+        status={status}
+        onClick={() => setMode('view')}
+        menu={canRefund ? (
+          <RowMenu label="Payment actions">
+            {(close) => <MenuItem onClick={() => { close(); setMode('refund') }}>Request refund</MenuItem>}
+          </RowMenu>
+        ) : undefined}
+      />
+      {/* The owner's decision is never tucked away. */}
+      {pendingRefunds.map((r) => (
+        <li key={r.id} className="kit-tone-ink kit-card rounded-[var(--radius-md)] p-4">
+          <VerifyRow refundId={r.id} amount={Number(r.amount)} />
+        </li>
+      ))}
+      <Sheet open={mode === 'view'} onClose={() => setMode(null)} title={formatINR(Number(p.amount))}>
+        <div className="flex flex-col gap-4 text-base">
+          <p>{method} · {shortDate(when)}</p>
+          {p.provider_reference && <p className="text-muted-foreground [overflow-wrap:anywhere]">Reference {p.provider_reference}</p>}
+          {p.refunds.map((r) => (
+            <p key={r.id} className="text-muted-foreground"><span className="font-semibold tabular-nums text-foreground">{formatINR(Number(r.amount))}</span> · {REFUND[r.status] ?? r.status}{r.reason ? ` · ${r.reason}` : ''}</p>
+          ))}
+          {canRefund && <button type="button" onClick={() => setMode('refund')} className={btn('secondary', 'lg')}>Request refund</button>}
+        </div>
+      </Sheet>
+      <Sheet open={mode === 'refund'} onClose={() => setMode(null)} title="Refund">
+        {mode === 'refund' && <RefundForm pay={p} left={left} onClose={() => setMode(null)} />}
+      </Sheet>
+    </>
   )
 }

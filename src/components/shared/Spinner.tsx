@@ -9,12 +9,3 @@ export function Spinner({ size = 32, label = 'Loading' }: { size?: number; label
     </span>
   )
 }
-
-/** Centered spinner for whole-screen waits (checking the sign-in, opening a link). */
-export function FullScreenSpinner() {
-  return (
-    <main className="grid min-h-dvh place-items-center">
-      <Spinner size={40} />
-    </main>
-  )
-}

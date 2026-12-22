@@ -1,69 +1,40 @@
-import { SearchBar, SearchField } from '@/components/shared/SearchField'
-import { TableSkeleton } from '@/components/shared/Skeleton'
-import { SlidersHorizontal } from '@phosphor-icons/react'
-import { AddMemberButton } from '@/components/shared/AddMemberButton'
+import { ChatText, Plus } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
-import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
-import { DataToolbar } from '@/components/shared/DataTable'
-import { Dropdown } from '@/components/shared/Dropdown'
-import { Amount } from '@/components/shared/ListCard'
-import { waHref } from '@/lib/contact'
-import { MemberCard } from '@/components/shared/MemberCard'
-import { dialable } from '@/components/shared/ContactIcons'
-import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
+import { Navigate, useLocation, useSearchParams } from 'react-router'
+import { ColumnsMenu, DataToolbar } from '@/components/shared/DataTable'
+import { FilterPick } from '@/components/shared/FilterChips'
 import { QueryList } from '@/components/shared/QueryState'
-import { classLabel, idLabel, useFingerprintIds, useGroups, useMemberDirectory, type DirectoryRow } from '../staff/members-api'
-import { useGymAvgVisit, useSessions, useVisitStats } from './api'
-import { formatMinutes } from './ist'
-import { shortDate } from '@/lib/short'
+import { TableSkeleton } from '@/components/shared/Skeleton'
+import { toneOf } from '@/components/shared/StatusTag'
+import { Block, PageHead, RowGroup, type Tone } from '@/components/kit'
+import { waHref } from '@/lib/contact'
+import { useGymProfile } from '@/features/public/api'
+import { hello, planText } from '../staff/comms/wa-text'
+import { SelectionBar, useSelection } from '../staff/AddToGroup'
+import { classLabel, type DirectoryRow } from '../staff/members-api'
+import { MemberCards } from '../staff/MemberCards'
+import { ClearFilters, useMemberList } from '../staff/members-filter'
+import { useSessions, useVisitStats } from './api'
+import { daysLeftText, planDaysLeft } from './ist'
 import { MembersTable } from './MembersTable'
-import { Kpi } from '@/components/shared/KpiTile'
-import { TONE } from '@/components/shared/StatTile'
-import { btn, countBadge, tagCls } from '@/components/shared/styles'
+import { useMemberPanel, useWide } from './MemberPanel'
+import { openRegister } from '@/features/staff/windows'
 
-type Sort = 'time' | 'visits' | 'name' | 'recent'
 type Tab = 'all' | 'active' | 'ending' | 'inactive' | 'expired' | 'blocked' | 'frozen'
 type Visits = 'any' | 'multi' | 'inside'
-const SORTS = [
-  { value: 'time', label: 'Most workout time' },
-  { value: 'visits', label: 'Most visits' },
-  { value: 'recent', label: 'Last visit' },
-  { value: 'name', label: 'Name' },
-] as const
 const PERIODS = [
   { value: '7', label: 'Last 7 days' },
   { value: '30', label: 'Last 30 days' },
   { value: '90', label: 'Last 90 days' },
 ] as const
-const VISITS = [
-  { value: 'any', label: 'Any' },
-  { value: 'multi', label: 'Several visits a day' },
+const VISITS: { value: Visits; label: string }[] = [
+  { value: 'any', label: 'Any visits' },
   { value: 'inside', label: 'Inside now' },
-] as const
+  { value: 'multi', label: 'Several visits a day' },
+]
 
-/** Whole IST days from today to the plan's last day (0 = ends today); null without a plan end. */
-const daysLeft = (m: DirectoryRow) => {
-  if (!m.sub_end) return null
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
-  return Math.round((Date.parse(m.sub_end.slice(0, 10)) - Date.parse(today)) / 86_400_000)
-}
-
-/** A renewal reminder, ready to send from the owner's own WhatsApp (the app sends nothing itself). */
-function reminder(m: DirectoryRow, n: number) {
-  const first = m.full_name?.trim().split(/\s+/)[0] ?? ''
-  const when = n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`
-  return `Hi ${first}, your ${m.sub_plan ?? 'membership'} ends ${when}. Renew at the front desk to keep coming in.`
-}
-
-/** Days left as the row's figure: the dot font, warm when it is today or tomorrow. */
-function DaysLeft({ n }: { n: number }) {
-  if (n === 0) return <span className={tagCls('bad')}>Today</span>
-  return (
-    <span className={`dot-num whitespace-nowrap text-[1.375rem] lg:text-[1.625rem] ${n <= 1 ? 'text-[var(--occ-high-bg)]' : ''}`}>
-      {n}<span className="fig-unit">{n === 1 ? 'day' : 'days'}</span>
-    </span>
-  )
-}
+/** Null without a plan end. */
+const daysLeft = (m: DirectoryRow) => (m.sub_end ? planDaysLeft(m.sub_end) : null)
 
 // Dashboard links: ?show=active | expired | inactive | blocked open that tab; ?show=ends-0-3 (4-7, 8-15) opens
 // "Ending soon" narrowed to that range of days left.
@@ -83,7 +54,6 @@ export function MembersListRedirect() {
 }
 
 export default function MembersPage() {
-  const [sort, setSort] = useState<Sort>('time')
   const [params, setParams] = useSearchParams()
   const show = params.get('show') ?? ''
   const ends = /^ends-(\d+)-(\d+)$/.exec(show)
@@ -93,180 +63,109 @@ export default function MembersPage() {
   // Picking a tab by hand drops the dashboard's range, so "Ending soon" then means the full 0–15 days.
   const setTab = (t: Tab) => { setTabState(t); if (show) setParams({}, { replace: true }) }
   const [visits, setVisits] = useState<Visits>('any')
-  const [group, setGroup] = useState('all')
-  const [q, setQ] = useState('')
-  const [filtersOpen, setFiltersOpen] = useState(false)
-  const navigate = useNavigate()
+  const list = useMemberList()
+  const { directory, fingerIds } = list
+  const selection = useSelection()
+  const gym = useGymProfile().data?.gym_name ?? 'the gym'
+  const panel = useMemberPanel()
+  const wide = useWide()
   const [period, setPeriod] = useState<(typeof PERIODS)[number]['value']>('30')
   const days = Number(period)
 
   const stats = useVisitStats(days)
-  const avg = useGymAvgVisit(days)
-  const directory = useMemberDirectory()
-  const groups = useGroups()
   const sessions = useSessions()
-  const fingerIds = useFingerprintIds()
 
   const statsById = useMemo(() => new Map((stats.data ?? []).map((s) => [s.member_user_id, s])), [stats.data])
   const inside = useMemo(() => new Set((sessions.data ?? []).filter((x) => x.status === 'ACTIVE').map((x) => x.member_user_id)), [sessions.data])
 
-  const all = directory.data ?? []
-  const inGroup = (m: DirectoryRow) => group === 'all' || m.group_ids.includes(group)
   const visitOk = (m: DirectoryRow) =>
     visits === 'any' ? true : visits === 'inside' ? inside.has(m.user_id) : (statsById.get(m.user_id)?.multi_visit_days ?? 0) > 0
-  const base = all.filter((m) => inGroup(m) && visitOk(m))
+  const base = list.rows.filter(visitOk)
   const count = (t: Tab) => base.filter((m) => inTab(m, t, range)).length
-  const groupOptions = [{ value: 'all', label: 'All groups' }, ...(groups.data ?? []).map((g) => ({ value: g.id, label: g.name }))]
-
-  const needle = q.trim().toLowerCase()
-  const matches = (m: DirectoryRow) => !needle || `${m.full_name ?? ''} ${m.email ?? ''} ${m.phone ?? ''} ${idLabel(fingerIds.data?.get(m.user_id)) ?? ''}`.toLowerCase().includes(needle)
-  const extra = (period !== '30' ? 1 : 0) + (sort !== 'time' ? 1 : 0) + (group !== 'all' ? 1 : 0) + (visits !== 'any' ? 1 : 0)
-  // The number on the right of each row is whatever the list is sorted by.
-  const sortValue = (m: DirectoryRow) => {
-    const st = statsById.get(m.user_id)
-    if (sort === 'visits') return st ? `${st.visits} ${st.visits === 1 ? 'visit' : 'visits'}` : '0 visits'
-    if (sort === 'recent') return st?.last_visit ? shortAgo(st.last_visit) : 'Never'
-    if (sort === 'time') return st ? formatMinutes(st.total_minutes) : '0 min'
-    return undefined
-  }
-
-  // The status views are one dropdown with counts, next to the other filters, instead of a row of pills.
-  const tabsEl = (
-    <Dropdown
-      label="Status"
-      value={tab}
-      onChange={setTab}
-      options={([
-        ['all', 'All'], ['active', 'Active'], ['ending', ends ? `Ending in ${range[0]}–${range[1]} days` : 'Ending soon'],
-        ['inactive', 'Inactive'], ['expired', 'Expired'], ['blocked', 'Blocked'], ['frozen', 'Frozen'],
-      ] as [Tab, string][]).map(([value, label]) => ({ value, label: `${label} (${count(value)})` }))}
-    />
-  )
-
-  const actions = (
-<div className="flex items-center gap-1">
-        <RowMenu label="More member pages">
-          {(close) => (
-            <>
-              <MenuItem onClick={() => { close(); navigate('/owner/groups') }}>Groups</MenuItem>
-              <MenuItem onClick={() => { close(); navigate('/owner/messages') }}>Send messages</MenuItem>
-              <MenuItem onClick={() => { close(); navigate('/owner/members/deleted') }}>Deleted members</MenuItem>
-            </>
-          )}
-        </RowMenu>
-        <AddMemberButton to="/owner/invitations?add=1" label="Add a member or trainer" />
-        </div>
-  )
-  const count_ = base.filter((m) => inTab(m, tab, range) && matches(m)).length
+  const shown = base.filter((m) => inTab(m, tab, range))
+  const statusOptions = ([
+    ['all', 'All'], ['active', 'Active'], ['ending', ends ? `Ending in ${range[0]}–${range[1]} days` : 'Ending soon'],
+    ['inactive', 'Inactive'], ['expired', 'Expired'], ['blocked', 'Blocked'], ['frozen', 'Frozen'],
+  ] as [Tab, string][])
+  const tabName = statusOptions.find(([v]) => v === tab)?.[1] ?? 'All'
+  const listTitle = tab === 'all' ? 'All members' : tabName
+  const emptyText = 'No one matches'
+  const loading = directory.isPending
+  const counts: { tab: Tab; label: string; tone: Tone }[] = [
+    { tab: 'all', label: 'Members', tone: 'orange' },
+    { tab: 'active', label: 'Active', tone: 'lilac' },
+    { tab: 'ending', label: 'Ending', tone: 'pink' },
+    { tab: 'expired', label: 'Expired', tone: 'yellow' },
+  ]
+  const figure = (t: Tab) => (directory.data ? String(count(t)) : '–')
+  const fit = counts.map((c) => figure(c.tab)).reduce((a, b) => (b.length > a.length ? b : a), '000')
 
   return (
     <>
-      <div className="relative mb-6 flex flex-wrap items-center gap-3 [&>:last-child]:-my-1">
-        <h1 className="text-4xl font-black max-lg:mr-auto max-lg:max-w-[calc(100%-7rem)]">Members</h1>
-        <div className="grid w-full grid-cols-2 gap-3 max-lg:order-last lg:ml-auto lg:w-[32rem]">
-          <Kpi chars={7} tone={TONE.refOrange} label="Average visit" value={avg.data?.avg_minutes == null ? '–' : formatMinutes(Number(avg.data.avg_minutes))} loading={avg.isPending} />
-          <Kpi chars={7} tone={TONE.refLilac} label="Visits per day" value={String(avg.data?.visits_per_day ?? '–')} loading={avg.isPending} />
-        </div>
-        <div className="max-lg:absolute max-lg:right-0 max-lg:top-0 lg:hidden">{actions}</div>
-      </div>
+      <PageHead
+        title="Members"
+        actions={[
+          { label: 'Send messages', Icon: ChatText, to: '/owner/messages' },
+          // A phone has its own Add member button, always in reach of the thumb.
+          ...(wide ? [{ label: 'Add member', Icon: Plus, onClick: () => openRegister('MEMBER') }] : []),
+        ]}
+      />
 
-      {/* Wide screens: the shared table toolbar. Search left, filters beside it, the add button right. */}
-      <div className="hidden lg:block">
-        <DataToolbar
-          search={q}
-          onSearch={setQ}
-          placeholder="Search name, ID, phone or email"
-          status={{ value: tab, onChange: (v) => setTab(v as Tab), options: ([
-            ['all', 'All'], ['active', 'Active'], ['ending', ends ? `Ending in ${range[0]}–${range[1]} days` : 'Ending soon'],
-            ['inactive', 'Inactive'], ['expired', 'Expired'], ['blocked', 'Blocked'], ['frozen', 'Frozen'],
-          ] as [Tab, string][]).map(([value, label]) => ({ value, label, count: count(value) })) }}
-          filters={
-            <>
-              <Dropdown label="Period" value={period} options={[...PERIODS]} onChange={setPeriod} />
-              <Dropdown label="Group" value={group} options={groupOptions} onChange={setGroup} />
-              <Dropdown label="Visits" value={visits} options={[...VISITS]} onChange={setVisits}>{visits === 'any' ? 'Any visits' : undefined}</Dropdown>
-            </>
-          }
-          columns={COLS.map(([id, label]) => ({ id, label, visible: !hiddenCols.has(id), onToggle: (v) => setHiddenCols((h) => { const n = new Set(h); if (v) n.delete(id); else n.add(id); return n }) }))}
-          action={<><p className="text-xs text-muted-foreground"><span className="font-semibold tabular-nums text-foreground">{count_}</span> {count_ === 1 ? 'member' : 'members'}</p><AddMemberButton to="/owner/invitations?add=1" label="Add a member or trainer" /></>}
-        />
-      </div>
-      <div className="lg:hidden">
-      <SearchBar count={base.filter((m) => inTab(m, tab, range) && matches(m)).length} noun={['member', 'members']} filters={
-      <div className="flex items-stretch gap-2">
-        <div className="min-w-0 flex-1">
-          {tabsEl}
-        </div>
-        <button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((o) => !o)} className={btn('secondary', 'lg', 'shrink-0 lg:hidden')}>
-          <SlidersHorizontal size={18} aria-hidden="true" />Filters{extra > 0 && <span className={countBadge}>{extra}</span>}
-        </button>
-      </div>
-      }>
-        <SearchField value={q} onChange={setQ} label="Search name, ID, phone or email" />
-      </SearchBar>
-      <div className={`${filtersOpen ? 'grid' : 'hidden'} mb-4 grid-cols-1 gap-y-2 rounded-[var(--radius-lg)] border bg-card p-4 sm:grid-cols-2 sm:gap-x-6`}>
-        <Dropdown label="Period" value={period} options={[...PERIODS]} onChange={setPeriod} />
-        <Dropdown label="Sort by" value={sort} options={[...SORTS]} onChange={setSort} />
-        <Dropdown label="Group" value={group} options={groupOptions} onChange={setGroup} />
-        <Dropdown label="Visits" value={visits} options={[...VISITS]} onChange={setVisits}>{visits === 'any' ? 'Any visits' : undefined}</Dropdown>
-      </div>
-      </div>
+      {wide && <div className="mb-4 grid grid-cols-4 gap-2">
+        {counts.map((c) => (
+          <Block key={c.tab} tone={c.tone} label={c.label} figure={figure(c.tab)} fit={fit} loading={loading} onOpen={() => setTab(c.tab)} />
+        ))}
+      </div>}
 
-      <QueryList skeleton={<TableSkeleton toolbar={false} phoneList cols={7} />} query={directory} emptyTitle="No members yet" emptyHint="Tap + to send a registration link.">
+      <DataToolbar
+        search={list.q}
+        onSearch={list.setQ}
+        placeholder="Search members"
+        filters={
+          <>
+            {wide && list.filters}
+            <FilterPick label="Status" usual="all" value={tab} onChange={setTab} options={statusOptions.map(([value, label]) => ({ value, label: value === 'all' ? (wide ? 'Any status' : 'All members') : `${label} (${count(value)})` }))} />
+            {!wide && list.phoneFilters}
+            {wide && <FilterPick label="Visits" usual="any" value={visits} onChange={setVisits} options={VISITS} />}
+            {wide && <FilterPick label="Period" usual="30" value={period} options={[...PERIODS]} onChange={setPeriod} />}
+            {wide && <ColumnsMenu columns={COLS.map(([id, label]) => ({ id, label, visible: !hiddenCols.has(id), onToggle: () => setHiddenCols((h) => { const n = new Set(h); if (!n.delete(id)) n.add(id); return n }) }))} />}
+            {(list.filtered || tab !== 'all' || visits !== 'any') && <ClearFilters onClick={() => { list.clear(); setTab('all'); setVisits('any') }} />}
+          </>
+        }
+        stacked
+        action={wide
+          ? <h2 className="text-lg font-extrabold">{listTitle} <span className="ml-2 tabular-nums text-muted-foreground" aria-live="polite">{directory.data ? shown.length : ''}</span></h2>
+          : undefined}
+      />
+
+      <QueryList skeleton={wide ? <TableSkeleton toolbar={false} cols={7} /> : <RowGroup title={listTitle} loading skeletonRows={5} />} query={directory} emptyTitle="No members yet" emptyHint="Tap + to send a registration link.">
         {() => {
-          const shown = base.filter((m) => inTab(m, tab, range) && matches(m))
           const s = (id: string) => statsById.get(id)
-          const ending = tab === 'ending'
           const sorted = [...shown].sort((a, b) =>
-            ending ? (daysLeft(a) ?? 0) - (daysLeft(b) ?? 0)
-            : sort === 'time' ? (s(b.user_id)?.total_minutes ?? 0) - (s(a.user_id)?.total_minutes ?? 0)
-            : sort === 'visits' ? (s(b.user_id)?.visits ?? 0) - (s(a.user_id)?.visits ?? 0)
-            : sort === 'recent' ? (s(b.user_id)?.last_visit ?? '').localeCompare(s(a.user_id)?.last_visit ?? '')
+            tab === 'ending' ? (daysLeft(a) ?? 0) - (daysLeft(b) ?? 0)
+            : wide ? (s(b.user_id)?.total_minutes ?? 0) - (s(a.user_id)?.total_minutes ?? 0)
             : (a.full_name ?? a.email ?? '').localeCompare(b.full_name ?? b.email ?? ''),
           )
+          if (wide) return <div onClickCapture={panel.onClickCapture}><MembersTable selection={selection} onOpen={panel.open} empty={emptyText} hidden={hiddenCols} rows={sorted} stats={statsById} inside={inside} fingerIds={fingerIds.data} daysLeft={daysLeft} ago={shortAgo} remind={(m, n) => waHref(m.phone, planText(m.full_name, m.sub_plan, n, gym))} /></div>
           return (
             <>
-            <MembersTable empty={needle ? 'No one matches that search' : 'No members match this filter'} hidden={hiddenCols} rows={sorted} stats={statsById} inside={inside} fingerIds={fingerIds.data} daysLeft={daysLeft} ago={shortAgo} remind={(m, n) => waHref(m.phone, reminder(m, n))} />
-            <div className="lg:hidden">
-              {sorted.length === 0 ? <p className="py-8 text-center text-base text-muted-foreground">{needle ? 'No one matches that search' : 'No members match this filter'}</p> : (
-              <ul className="flex flex-col gap-2">
-                {sorted.map((m) => {
-                  const name = m.full_name ?? m.email ?? 'Member'
-                  const cls = classLabel(m)
-                  const v = sortValue(m)
-                  const left = daysLeft(m)
-                  const num = dialable(m.phone)
-                  const wa = left !== null && left <= 7 ? waHref(m.phone, reminder(m, left)) : null
-                  const isIn = inside.has(m.user_id)
-                  const soon = cls === 'Active' && left !== null && left <= 7
-                  return (
-                    <MemberCard
-                      key={m.user_id}
-                      to={m.user_id}
-                      name={name}
-                      avatarPath={m.avatar_path}
-                      phone={m.phone ?? null}
-                      state={isIn ? 'In gym' : soon ? 'Expiring soon' : cls === 'Active' ? '' : cls}
-                      tone={isIn ? 'inside' : soon ? 'soon' : cls === 'Active' ? 'active' : cls === 'Expired' || cls === 'Blocked' ? 'gone' : 'other'}
-                      meta={[m.sub_plan, m.sub_end ? `ends ${shortDate(m.sub_end)}` : 'no plan'].filter(Boolean).join(' · ')}
-                      figure={ending && left !== null ? <DaysLeft n={left} /> : v ? <Amount value={v} /> : undefined}
-                      menu={(close) => (
-                        <>
-                          <MenuItem onClick={() => { close(); navigate(m.user_id) }}>Open profile</MenuItem>
-                          <MenuItem disabled={!num} onClick={() => { close(); window.location.href = `tel:${num}` }}>Call</MenuItem>
-                          <MenuItem disabled={!num} onClick={() => { close(); window.open(`https://wa.me/${num?.replace('+', '')}`, '_blank', 'noopener') }}>WhatsApp</MenuItem>
-                          {wa && <MenuItem onClick={() => { close(); window.open(wa, '_blank', 'noopener') }}>Send renewal reminder</MenuItem>}
-                        </>
-                      )}
-                    />
-                  )
-                })}
-              </ul>)}
-            </div>
+            <SelectionBar members={sorted.filter((m) => selection.picked.has(m.user_id))} onClear={selection.clear} />
+            <MemberCards
+              owner rows={sorted} ids={fingerIds.data} selection={selection}
+              message={(m) => { const left = daysLeft(m); return left !== null && left <= 7 ? planText(m.full_name, m.sub_plan, left, gym) : hello(m.full_name, gym) }}
+              state={(m) => {
+                const cls = classLabel(m)
+                const left = daysLeft(m)
+                if (inside.has(m.user_id)) return { label: 'In gym', tone: 'good' }
+                if (cls !== 'Active') return { label: cls, tone: toneOf(cls) }
+                return left !== null && left <= 7 ? { label: daysLeftText(left), tone: 'warn' } : null
+              }}
+            />
             </>
           )
         }}
       </QueryList>
+      {panel.element}
     </>
   )
 }

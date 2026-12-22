@@ -1,62 +1,80 @@
-import { Ranking, CalendarX, ChartBar, ChatCircleText, ChatText, ClockCountdown, Fingerprint, Gear, Lock, Megaphone, PersonSimpleRun, QrCode, Receipt, SignOut, Storefront, Ticket, Wrench } from '@phosphor-icons/react'
+import { MarkrWord } from '@/components/shared/MarkrBrand'
+import { Ranking, CalendarX, ChartBar, ChatCircleText, ChatText, ClockCountdown, Fingerprint, Gear, Lock, Megaphone, PersonSimpleRun, QrCode, Receipt, SignOut, Storefront, Ticket, Wallet, Wrench } from '@phosphor-icons/react'
+import { Link } from 'react-router'
+import { PageHead } from '@/components/kit/PageHead'
 import { dangerBtn } from '@/components/shared/Field'
-import { RowLink } from '@/components/shared/RowLink'
+import { countBadge } from '@/components/shared/styles'
+import { MenuGroup } from '@/features/reception/MenuGroup'
+import { useWaiting } from '@/features/staff/useWaiting'
 import { useAuth } from '@/features/auth/AuthProvider'
 
-/** Grouped by job, each group with its own icon colour (tokens in tokens.css). */
-const groups = [
-  { title: 'People', tone: '--group-people', items: [
-    { to: '/owner/invitations', label: 'Sign-ups', Icon: QrCode, hint: 'Invite people and review new sign-ups' },
-    { to: '/owner/team', label: 'Team and pay', Icon: PersonSimpleRun, hint: 'Staff, trainers, receptionists and their pay' },
-    { to: '/owner/attendance', label: 'Attendance', Icon: Fingerprint, hint: 'Who visited, and the fingerprint readers' },
+// One colour per area, the same as in the PC menu (OwnerLayout), so a place is found by its colour before its name.
+const areas = [
+  { title: 'People', tone: 'lilac', items: [
+    { to: '/owner/team', label: 'Team', Icon: PersonSimpleRun },
+    { to: '/owner/attendance', label: 'Attendance', Icon: Fingerprint },
+    { to: '/owner/registrations', label: 'Registrations', Icon: QrCode },
   ] },
-  { title: 'Billing', tone: '--group-money', items: [
-    { to: '/owner/bills', label: 'Bills', Icon: Receipt, hint: 'Make bills and record what is paid' },
-    { to: '/owner/dues', label: 'Dues', Icon: ClockCountdown, hint: 'See who owes and what ends soon' },
-    { to: '/owner/reports', label: 'Reports', Icon: ChartBar, hint: 'Download collections and dues' },
-    { to: '/owner/plans', label: 'Plans', Icon: Ticket, hint: 'Set membership, PT and service prices' },
+  { title: 'Money', tone: 'orange', items: [
+    { to: '/owner/reports', label: 'Reports', Icon: ChartBar },
+    { to: '/owner/expenses', label: 'Expenses', Icon: Wallet },
+    { to: '/owner/bills', label: 'Bills', Icon: Receipt },
+    { to: '/owner/dues', label: 'Dues', Icon: ClockCountdown },
+    { to: '/owner/plans', label: 'Plans', Icon: Ticket },
   ] },
-  // Talk: every conversation with members and the community, Complaints included.
-  { title: 'Talk', tone: '--group-messages', items: [
-    { to: '/owner/complaints', label: 'Complaints', Icon: ChatCircleText, hint: 'Read and answer what members report' },
-    { to: '/owner/messages', label: 'Messages', Icon: ChatText, hint: 'Send ready-made messages on WhatsApp' },
-    { to: '/owner/community', label: 'Community', Icon: Megaphone, hint: 'Post news to members' },
-    { to: '/owner/leaderboard', label: 'Leaderboard', Icon: Ranking, hint: 'Members ranked by days in a row' },
+  { title: 'Members', tone: 'pink', items: [
+    { to: '/owner/messages', label: 'Messages', Icon: ChatText },
+    { to: '/owner/complaints', label: 'Complaints', Icon: ChatCircleText },
+    { to: '/owner/community', label: 'Community', Icon: Megaphone },
+    { to: '/owner/leaderboard', label: 'Leaderboard', Icon: Ranking },
   ] },
-  { title: 'Gym settings', tone: '--group-gym', items: [
-    { to: '/owner/settings', label: 'Gym settings', Icon: Gear, hint: 'Set the most people the gym holds' },
-    { to: '/owner/public-profile', label: 'Public profile', Icon: Storefront, hint: 'Edit what visitors see about the gym' },
-    { to: '/owner/closures', label: 'Holidays and closed days', Icon: CalendarX, hint: 'Mark the days the gym is shut' },
-    { to: '/owner/equipment', label: 'Equipment', Icon: Wrench, tone: '--group-equipment', hint: 'Add machines and log repairs' },
-    { to: '/owner/account', label: 'Account and password', Icon: Lock, hint: 'Change your password' },
+  { title: 'Gym', tone: 'yellow', items: [
+    { to: '/owner/settings', label: 'Settings', Icon: Gear },
+    { to: '/owner/public-profile', label: 'Public profile', Icon: Storefront },
+    { to: '/owner/closures', label: 'Holidays', Icon: CalendarX },
+    { to: '/owner/equipment', label: 'Equipment', Icon: Wrench },
+    { to: '/owner/account', label: 'Password', Icon: Lock },
   ] },
 ]
 
+/** PC: a row holds three, the rest share the next one, so every row is full. A phone shows lists instead of tiles. */
+const fill = (i: number, n: number) => (n % 3 === 0 || (n === 5 && i < 3) ? 'col-span-2' : 'col-span-3')
+
 export default function OwnerMorePage() {
   const { signOut, session } = useAuth()
+  const waiting = useWaiting()
+  const counts: Record<string, number | undefined> = { '/owner/registrations': waiting?.registrations, '/owner/complaints': waiting?.complaints }
   return (
     <>
-      <h1 className="text-4xl font-black">More</h1>
-      <p className="mt-1 text-sm text-muted-foreground">Signed in as {session?.user.email}</p>
-      {/* Phones: one column of groups. PC: groups side by side, two per row. */}
-      <div className="mt-4 grid gap-6 lg:grid-cols-2 lg:items-start">
-        {groups.map((g) => (
-          <section key={g.title} aria-labelledby={`more-${g.tone}`}>
-            <h2 id={`more-${g.tone}`} className="mb-2 text-lg font-extrabold">{g.title}</h2>
-            <ul className="flex flex-col gap-[var(--tile-gap)]">
-              {g.items.map((i) => (
-                <li key={i.to}>
-                  <RowLink {...i} tone={'tone' in i ? i.tone : g.tone} />
+      <PageHead title="More" avatar={<MarkrWord className="text-2xl lg:hidden" />} />
+      <div className="flex flex-col gap-4 lg:hidden">
+        {areas.map((g) => <MenuGroup key={g.title} title={g.title} tone={g.tone} links={g.items.map((t) => ({ ...t, count: counts[t.to] }))} />)}
+      </div>
+      <div className="hidden gap-8 lg:grid lg:grid-cols-2">
+        {areas.map((g) => (
+          <section key={g.title} aria-label={g.title}>
+            <h2 className="mb-2 text-lg font-extrabold leading-6">{g.title}</h2>
+            <ul className="grid grid-cols-6 gap-[var(--tile-gap)]">
+              {g.items.map((t, i) => (
+                <li key={t.to} className={fill(i, g.items.length)}>
+                  <Link to={t.to} className={`kit-tone-${g.tone} kit-card kit-press flex h-28 w-full flex-col justify-between gap-2 rounded-[var(--radius-lg)] p-4`}>
+                    <span className="text-base font-bold leading-5">{t.label}</span>
+                    <span className="flex items-end justify-between gap-2">
+                      <t.Icon size={40} weight="fill" className="kit-icon -ml-1" aria-hidden="true" />
+                      {!!counts[t.to] && <span className={`${countBadge} !bg-black !text-white`}>{counts[t.to]}<span className="sr-only"> waiting</span></span>}
+                    </span>
+                  </Link>
                 </li>
               ))}
             </ul>
           </section>
         ))}
       </div>
-      <button onClick={signOut} className={`${dangerBtn} mt-8 lg:w-full`}>
+      <button onClick={signOut} className={`${dangerBtn} mt-6 lg:mx-auto lg:w-64`}>
         <SignOut size={20} aria-hidden="true" />
         Log out
       </button>
+      <p className="mt-2 text-center text-base text-muted-foreground [overflow-wrap:anywhere]">{session?.user.email}</p>
     </>
   )
 }

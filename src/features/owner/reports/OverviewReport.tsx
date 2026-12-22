@@ -1,19 +1,48 @@
-import { Delta, Kpi } from '@/components/shared/KpiTile'
-import { TONE } from '@/components/shared/StatTile'
+import { useWide } from '@/lib/useWide'
+import { Money, Wallet } from '@phosphor-icons/react'
+import { Block, DotColumns, SplitBar, type Tone } from '@/components/kit'
 import { formatINR } from '@/lib/format'
-import { useAdmissions, useCollectionByMethod, useFinanceMonthly, useRetention } from '../finance-api'
+import { useAdmissions, useCollectionByMethod, useFinanceMonthly, usePaymentsInRange, useRetention } from '../finance-api'
 import { todayIst } from '../ist'
-import { MethodDonut } from '../finance/MethodDonut'
 import { ProfitChart } from '../finance/ProfitChart'
 
+const METHOD: Record<string, string> = { CASH: 'Cash', UPI: 'UPI', CARD: 'Card', BANK_TRANSFER: 'Bank transfer', ONLINE_GATEWAY: 'Online', OTHER: 'Other' }
+const SHARE_TONES: Tone[] = ['accent', 'lilac', 'pink', 'yellow', 'orange', 'brown']
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+const TIMES = ['<10am', '10–2', '2–6', '6pm+']
 
-/** The month at a glance, in the reference's order: three or four figures with their change, where the money came from, then the months. */
+/** One line against last month, in words. */
+function since(now: number, before: number | null | undefined, unit = '%') {
+  if (before === null || before === undefined) return 'First month'
+  const diff = unit === 'pp' ? Math.round((now - before) * 10) / 10 : before === 0 ? null : Math.round(((now - before) / Math.abs(before)) * 100)
+  if (diff === null) return 'Nothing last month'
+  return `${diff >= 0 ? 'Up' : 'Down'} ${Math.abs(diff)}${unit === 'pp' ? (Math.abs(diff) === 1 ? ' point' : ' points') : '%'}`
+}
+
+/** Money taken per weekday and per time of day, in Indian time. */
+function whenPaid(payments: { amount: number | string; status: string; paid_at: string | null; created_at: string }[]) {
+  const day = DAYS.map(() => 0)
+  const time = TIMES.map(() => 0)
+  for (const p of payments) {
+    if (p.status !== 'SUCCESS') continue
+    const d = new Date(new Date(p.paid_at ?? p.created_at).getTime() + 5.5 * 3600_000)
+    const h = d.getUTCHours()
+    day[(d.getUTCDay() + 6) % 7] += Number(p.amount)
+    time[h < 10 ? 0 : h < 14 ? 1 : h < 18 ? 2 : 3] += Number(p.amount)
+  }
+  return { day, time }
+}
+
+/** The month at a glance: four figures with their change, where the money came from, when people pay, then the months. */
 export function OverviewReport() {
+  const wide = useWide()
   const today = todayIst()
   const money = useFinanceMonthly(2)
   const retention = useRetention(2)
   const admissions = useAdmissions('month', 2)
-  const methods = useCollectionByMethod({ from: `${today.slice(0, 7)}-01`, to: today })
+  const thisMonth = { from: `${today.slice(0, 7)}-01`, to: today }
+  const methods = useCollectionByMethod(thisMonth)
+  const payments = usePaymentsInRange(thisMonth)
 
   const m = money.data
   const cur = m?.[m.length - 1]
@@ -25,36 +54,50 @@ export function OverviewReport() {
   const aCur = a?.[a.length - 1]
   const aPrev = a && a.length > 1 ? a[a.length - 2] : undefined
 
-  const slices = (methods.data ?? []).map((x) => ({ method: x.payment_method, amount: x.collected }))
+  const collected = cur ? formatINR(cur.collected) : '–'
+  const net = cur ? formatINR(cur.net) : '–'
+  const joined = aCur ? String(aCur.first_memberships) : '–'
+  const stayed = rCur?.retention_rate != null ? `${rCur.retention_rate}%` : '–'
+  const fit = [collected, net, joined, stayed].reduce((x, y) => (y.length > x.length ? y : x))
+
+  const slices = (methods.data ?? []).filter((x) => x.collected > 0).sort((x, y) => y.collected - x.collected)
+  const total = slices.reduce((s, x) => s + x.collected, 0)
+  const when = payments.data && whenPaid(payments.data)
+  const top = (values: number[]) => values.indexOf(Math.max(...values))
+  const paid = !!when && when.day.some((v) => v > 0)
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-[var(--tile-gap)]">
       <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-        <Kpi tone={TONE.refOrange} label="Collected" value={cur ? formatINR(cur.collected) : '–'} loading={money.isPending}>
-          {cur && <Delta now={cur.collected} before={prev?.collected} />}
-        </Kpi>
-        <Kpi tone={TONE.refLilac} label="Kept after costs" value={cur ? formatINR(cur.net) : '–'} loading={money.isPending}>
-          {cur && <Delta now={cur.net} before={prev?.net} />}
-        </Kpi>
-        <Kpi tone={TONE.refPink} label="New memberships" value={aCur ? String(aCur.first_memberships) : '–'} loading={admissions.isPending}>
-          {aCur && <Delta now={aCur.first_memberships} before={aPrev?.first_memberships} />}
-        </Kpi>
-        <Kpi tone={TONE.refYellow} label="Stayed" value={rCur?.retention_rate != null ? `${rCur.retention_rate}%` : '–'} loading={retention.isPending}>
-          {rCur?.retention_rate != null && <Delta now={rCur.retention_rate} before={rPrev?.retention_rate} unit="pp" />}
-        </Kpi>
+        <Block tone="orange" icon={Money} label="Collected" figure={collected} fit={fit} loading={money.isPending} note={cur ? since(cur.collected, prev?.collected) : undefined} />
+        <Block tone="lilac" label="Profit" figure={net} fit={fit} loading={money.isPending} note={cur ? since(cur.net, prev?.net) : undefined} />
+        <Block tone="pink" label="New plans" figure={joined} fit={fit} loading={admissions.isPending} note={aCur ? since(aCur.first_memberships, aPrev?.first_memberships) : undefined} />
+        <Block tone="yellow" label="Stayed" figure={stayed} fit={fit} loading={retention.isPending} note={rCur?.retention_rate != null ? since(rCur.retention_rate, rPrev?.retention_rate, 'pp') : undefined} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
-        <section aria-label="Where the collections came from" className="rounded-[var(--radius-lg)] border bg-card p-4">
-          <h2 className="text-lg font-extrabold">Where the collections came from</h2>
-          <p className="mt-1 text-sm font-medium text-[var(--text-muted)]">This month, by how it was paid</p>
-          <div className="mt-3"><MethodDonut slices={slices} empty="No payments this month yet" /></div>
-        </section>
+      {methods.isError ? (
+        <p role="alert" className="text-base">Couldn’t load methods. <button onClick={() => methods.refetch()} className="min-h-11 underline">Try again</button></p>
+      ) : (
+        <Block size="wide" icon={Wallet} label="By method" loading={methods.isPending}
+          figure={total ? `${Math.round((slices[0].collected / total) * 100)}%` : '–'}
+          note={total ? METHOD[slices[0].payment_method] ?? slices[0].payment_method : 'No payments yet'}
+          visual={total ? <SplitBar label="Collected by method" segments={slices.map((x, i) => ({ label: METHOD[x.payment_method] ?? x.payment_method, value: x.collected, text: formatINR(x.collected), tone: SHARE_TONES[i % 6] }))} /> : undefined} />
+      )}
 
-        <section aria-label="Month by month" className="rounded-[var(--radius-lg)] border bg-card p-4">
-          <ProfitChart months={6} />
-        </section>
-      </div>
+      {payments.isError ? (
+        <p role="alert" className="text-base">Couldn’t load payments. <button onClick={() => payments.refetch()} className="min-h-11 underline">Try again</button></p>
+      ) : (
+        <div className="grid grid-cols-2 gap-[var(--tile-gap)]">
+          <Block label="Best day" loading={payments.isPending} figure={paid ? DAYS[top(when.day)] : '–'}
+            note={paid ? formatINR(Math.max(...when.day)) : 'No payments yet'}
+            visual={paid && wide ? <DotColumns caption="Money taken by weekday this month" data={DAYS.map((label, i) => ({ label, value: when.day[i] }))} highlight={top(when.day)} /> : undefined} />
+          <Block label="Best time" loading={payments.isPending} figure={paid ? TIMES[top(when.time)] : '–'}
+            note={paid ? formatINR(Math.max(...when.time)) : 'No payments yet'}
+            visual={paid && wide ? <DotColumns caption="Money taken by time of day this month" data={TIMES.map((label, i) => ({ label, value: when.time[i] }))} highlight={top(when.time)} /> : undefined} />
+        </div>
+      )}
+
+      <ProfitChart months={6} />
     </div>
   )
 }

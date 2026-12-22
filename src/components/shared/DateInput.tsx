@@ -179,7 +179,7 @@ type Props = {
   value?: string
   defaultValue?: string
   onChange?: { bivarianceHack(e: Change): unknown }['bivarianceHack']
-  onBlur?: () => void
+  onBlur?: { bivarianceHack(e: Change & { type: 'blur' }): unknown }['bivarianceHack']
   name?: string
   id?: string
   min?: string
@@ -218,7 +218,7 @@ export function DateInput({ value, defaultValue, onChange, onBlur, name, id, min
     if (out(d)) return
     if (!controlled) setOwn(d)
     onChange?.({ target: { value: d, name } })
-    onBlur?.()
+    onBlur?.({ target: { value: d, name }, type: 'blur' })
     pop.close()
   }
 
@@ -252,10 +252,12 @@ export function DateInput({ value, defaultValue, onChange, onBlur, name, id, min
   )
 }
 
-/** From and To in one calendar. The first tap starts the range, the second ends it (tapping before the start
- *  starts again there), then Apply. Nothing changes until Apply. */
-export function DateRangeInput({ from, to, onChange, min, max, className = '', label: name = 'Dates' }: {
+/** From and To in one calendar. Turning to another month takes that whole month. A tap starts a range, a second tap ends it
+ *  (tapping before the start starts again there); one tap alone is that one day. Nothing changes until Apply. */
+export function DateRangeInput({ from, to, onChange, min, max, className = '', label: name = 'Dates', startOpen = false }: {
   from: string; to: string; onChange: (r: { from: string; to: string }) => void; min?: string; max?: string; className?: string; label?: string
+  /** Opens the calendar as soon as it appears. */
+  startOpen?: boolean
 }) {
   const trigger = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
@@ -273,6 +275,17 @@ export function DateRangeInput({ from, to, onChange, min, max, className = '', l
     setStart(from); setEnd(to); setHover(null); setFocus(to || from || todayIso())
     pop.show()
   }
+  useEffect(() => { if (startOpen) toggle() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // The arrows and the year: the month shown becomes the range, unless a range is half made and its end lies in another month.
+  const turn = (d: string) => {
+    setFocus(d)
+    if (end === null) return
+    const [y, m] = parts(d)
+    const first = iso(y, m - 1, 1)
+    const lastDay = iso(y, m - 1, new Date(Date.UTC(y, m, 0)).getUTCDate())
+    setStart(min && first < min ? min : first)
+    setEnd(max && lastDay > max ? max : lastDay)
+  }
   const pick = (d: string) => {
     if (end !== null || d < start) { setStart(d); setEnd(null) } else setEnd(d)
   }
@@ -285,7 +298,7 @@ export function DateRangeInput({ from, to, onChange, min, max, className = '', l
     if (last && d > start && d < last) c.push('is-range')
     return c.join(' ')
   }
-  const apply = () => { if (end) { onChange({ from: start, to: end }); pop.close() } }
+  const apply = () => { onChange({ from: start, to: end ?? start }); pop.close() }
 
   return (
     <>
@@ -299,15 +312,15 @@ export function DateRangeInput({ from, to, onChange, min, max, className = '', l
               <div className="odl-fields" aria-live="polite">
                 <label className={`odl-field ${end === null ? '' : 'is-active'}`}><span>From</span><output>{label(start)}</output></label>
                 <span className="odl-arrow" aria-hidden="true"><CaretRight /></span>
-                <label className={`odl-field ${end === null ? 'is-active' : ''}`}><span>To</span><output className={end ? '' : 'is-empty'}>{end ? label(end) : 'Tap the last day'}</output></label>
+                <label className={`odl-field ${end === null ? 'is-active' : ''}`}><span>To</span><output className={end ? '' : 'is-empty'}>{end ? label(end) : 'Same day'}</output></label>
               </div>
-              <CalendarMonth focus={focus} setFocus={setFocus} min={min} max={max} classOf={classOf} onPick={pick} onHover={setHover} />
+              <CalendarMonth focus={focus} setFocus={turn} min={min} max={max} classOf={classOf} onPick={pick} onHover={setHover} />
             </div>
             <footer>
-              <p className="odl-summary">{end ? <><strong>{daysBetween(start, end)}</strong> {daysBetween(start, end) === 1 ? 'day' : 'days'}</> : 'Tap the last day'}</p>
+              <p className="odl-summary">{end ? <><strong>{daysBetween(start, end)}</strong> {daysBetween(start, end) === 1 ? 'day' : 'days'}</> : 'One day, or tap a last day'}</p>
               <div className="odl-actions">
                 <button type="button" className="odl-cancel" onClick={() => pop.close()}>Cancel</button>
-                <button type="button" className="odl-apply" disabled={!end} onClick={apply}>Apply</button>
+                <button type="button" className="odl-apply" onClick={apply}>Apply</button>
               </div>
             </footer>
           </div>,

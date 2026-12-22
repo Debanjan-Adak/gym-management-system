@@ -29,7 +29,7 @@ export function ProfileHero({ photo, name, tag, plan, days, word, menu, children
       </div>
       {plan && <p className="mt-6 text-base font-extrabold">{plan}</p>}
       {days != null && days > 0 ? (
-        <Figure dotUnit value={String(days)} unit={days === 1 ? 'day left' : 'days left'} />
+        <Figure value={String(days)} unit={days === 1 ? 'day left' : 'days left'} />
       ) : word ? (
         <div className="mt-auto flex items-end pt-4">
           <p className="text-4xl font-black leading-none">{word}</p>
@@ -61,7 +61,7 @@ export function FactRow({ label, children, onClick, to }: { label: string; child
       </span>
     </>
   )
-  const tap = '-mx-2 flex min-h-11 items-center justify-between gap-4 rounded-md px-2 text-left hover:bg-foreground/10'
+  const tap = '-mx-2 flex min-h-11 items-center justify-between gap-4 rounded-md px-2 text-left hover:bg-foreground/10 active:bg-foreground/10'
   if (to) return <Link to={to} className={tap}>{body}</Link>
   return onClick ? <button type="button" onClick={onClick} className={tap}>{body}</button> : <div className="flex min-h-11 items-center justify-between gap-4">{body}</div>
 }

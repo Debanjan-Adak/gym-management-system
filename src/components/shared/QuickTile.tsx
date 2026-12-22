@@ -1,17 +1,38 @@
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { Icon } from '@phosphor-icons/react'
-import { TILE, TILE_LABEL, TILE_LOADING, TileFoot, TILE_NOTE } from './StatTile'
+import { TILE_LOADING } from './StatTile'
+import { countBadge } from './styles'
 
-/** A quick tool in the Overview's own tile format: label on top, a large icon, one line under it. `count` is what is waiting;
- *  a tile with something waiting takes its attention colour (orange for sign-ups, red for complaints). */
-export function QuickTile({ to, label, icon: IconC, note, tone, loading }: { to: string; label: string; icon: Icon; note: string; tone?: string; loading?: boolean }) {
+/** The row of quick tools. Two by two on a phone; on a PC they share the full width, like the tiles on More. */
+export function QuickTiles({ label = 'Quick actions', children }: { label?: string; children: ReactNode }) {
   return (
-    <Link to={to} aria-busy={loading} className={`${TILE} ${tone ?? ''} ${loading ? TILE_LOADING : ''}`}>
-      <p className={TILE_LABEL}>{label}</p>
-      <div className="mt-auto flex h-[4.5rem] items-end pt-3 lg:h-[5.5rem]">
-        <IconC size={56} weight="fill" aria-hidden="true" className={tone ? '' : 'text-[var(--success)]'} />
-      </div>
-      <TileFoot><p className={TILE_NOTE}>{loading ? '' : note}</p></TileFoot>
-    </Link>
+    <nav aria-label={label} className="grid grid-cols-2 gap-[var(--tile-gap)] lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
+      {children}
+    </nav>
   )
+}
+
+/** A quick tool: its name on top, a big solid icon bottom left. `count` is what is waiting, bottom right. */
+export function QuickTile({ to, onClick, label, icon: IconC, count, tone, loading }: {
+  label: string; icon: Icon; count?: number; tone?: string; loading?: boolean
+} & ({ to: string; onClick?: never } | { to?: never; onClick: () => void })) {
+  const cls = `kit-press kit-quick flex h-28 min-w-0 flex-col justify-between rounded-[var(--radius-lg)] p-4 lg:h-32 ${tone ?? 'bg-[var(--tile-ink)]'} ${loading ? TILE_LOADING : ''}`
+  const body = (
+    <>
+      <span className="break-words text-base font-bold leading-5">{label}</span>
+      <span className="flex items-end justify-between gap-2">
+        <IconC size={48} weight="fill" className="kit-icon -ml-1" aria-hidden="true" />
+        {!!count && (
+          <span className={`${countBadge} !bg-black !text-white`}>
+            <span aria-hidden="true">{count}</span>
+            <span className="sr-only">, {count} to review</span>
+          </span>
+        )}
+      </span>
+    </>
+  )
+  return to
+    ? <Link to={to} aria-busy={loading} className={cls}>{body}</Link>
+    : <button type="button" onClick={onClick} aria-busy={loading} className={`${cls} text-left`}>{body}</button>
 }

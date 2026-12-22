@@ -1,5 +1,10 @@
+import { ContactIcons } from '@/components/shared/ContactIcons'
+import { registrationText } from '@/features/staff/comms/wa-text'
+import { useGymProfile } from '@/features/public/api'
+import { NoValue } from '@/components/shared/NoValue'
 import { useState } from 'react'
 import { useParams } from 'react-router'
+import { useCloseToList, Window } from '@/components/shared/Window'
 import { RowTag } from '@/components/shared/ListCard'
 import { ListSkeleton } from '@/components/shared/Skeleton'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -13,15 +18,20 @@ import { buttonRow } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
 import { btn, btn as btnCls } from '@/components/shared/styles'
 
-const box = 'rounded-[var(--radius-lg)] border bg-card p-4'
+const box = 'kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4'
 const stepTitle = 'mb-3 text-lg font-extrabold'
 
-/** One new sign-up on one screen, top to bottom: their details, approve with plan and payment, fingerprint,
+/** One new registration on one screen, top to bottom: their details, approve with plan and payment, fingerprint,
  *  account, then the welcome card to send. Owner and front desk (the server lets only the owner decide trainers). */
 export default function RegistrationDetailPage() {
   const { id } = useParams()
+  return <Window open onClose={useCloseToList()} title={useRegistration(id).data?.full_name ?? 'Registration'} size="xl"><Registration id={id} /></Window>
+}
+
+function Registration({ id }: { id: string | undefined }) {
   const q = useRegistration(id)
   const plans = useAllPlans()
+  const gym = useGymProfile().data?.gym_name ?? 'the gym'
   const fingerFor = useFingers()
   const decide = useDecideRegistration()
   const createAccount = useCreateAccount()
@@ -36,14 +46,14 @@ export default function RegistrationDetailPage() {
   if (q.isPending) return <ListSkeleton rows={4} />
   if (q.isError) {
     return (
-      <div role="alert" className="rounded-[var(--radius-lg)] border p-4">
+      <div role="alert" className={box}>
         <p className="font-semibold">Couldn't load this</p>
         <button onClick={() => q.refetch()} className={btn('secondary', 'sm', 'mt-3')}>Try again</button>
       </div>
     )
   }
   const r = q.data
-  if (!r) return <h1 className="text-3xl font-black">Sign-up not found</h1>
+  if (!r) return <p className="text-base">This registration isn’t here any more.</p>
 
   const member = r.registration_type === 'MEMBER'
   const plan = plans.data?.find((p) => p.id === r.chosen_plan)
@@ -54,21 +64,21 @@ export default function RegistrationDetailPage() {
   const approved = r.status === 'APPROVED'
   const done = approved && r.provisioning_status === 'COMPLETED' && !!r.auth_user_id
   const facts = [
-    { k: 'Mobile', v: r.phone ?? '–' },
+    { k: 'Mobile', v: r.phone ?? <NoValue /> },
     { k: 'Sent', v: formatDate(r.submitted_at) },
-    { k: 'Email', v: r.email ?? '–', wide: true },
+    { k: 'Email', v: r.email ?? <NoValue />, wide: true },
     ...(member ? [
-      { k: 'Gender', v: r.gender ? (GENDER_LABEL[r.gender] ?? r.gender) : '–' },
-      { k: 'Birthday', v: r.date_of_birth ? formatDate(`${r.date_of_birth}T00:00:00+05:30`) : '–' },
-      { k: 'Plan they picked', v: plan ? `${plan.name} · ${KIND[plan.kind] ?? plan.kind}` : '–' },
+      { k: 'Gender', v: r.gender ? (GENDER_LABEL[r.gender] ?? r.gender) : <NoValue /> },
+      { k: 'Birthday', v: r.date_of_birth ? formatDate(`${r.date_of_birth}T00:00:00+05:30`) : <NoValue /> },
+      { k: 'Plan they picked', v: plan ? `${plan.name} · ${KIND[plan.kind] ?? plan.kind}` : <NoValue /> },
     ] : []),
   ]
   return (
     <>
-      <h1 className="break-words text-4xl font-black">{r.full_name}</h1>
-      <p className="mb-4 mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+      <p className="mb-4 flex flex-wrap items-center gap-2 text-base text-muted-foreground">
         <RowTag tone={pending ? 'warn' : approved ? 'good' : 'neutral'}>{REVIEW[r.status] ?? r.status}</RowTag>
         {member ? 'New member' : 'Trainer application'}
+        <span className="ml-auto"><ContactIcons phone={r.phone} name={r.full_name} text={registrationText(r.status, r.full_name, gym)} /></span>
       </p>
 
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start [&>*]:min-w-0">
@@ -83,7 +93,7 @@ export default function RegistrationDetailPage() {
             {member && (
               <div className="col-span-2">
                 <dt className="text-muted-foreground">Address</dt>
-                <dd className="font-semibold [overflow-wrap:anywhere]">{r.address ?? '–'}</dd>
+                <dd className="font-semibold [overflow-wrap:anywhere]">{r.address ?? <NoValue />}</dd>
               </div>
             )}
           </dl>

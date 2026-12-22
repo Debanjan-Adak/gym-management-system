@@ -33,6 +33,10 @@
   --ref-red: #f4a0a0; /* pastel red: ended or expired tiles */
   --tile-paper: #ecece6;
   --tile-paper-fg: #0a0a0a;
+  --tile-ink: #222329; /* the dark card beside the colour blocks: clearly not the black page */
+  --tabs-bg: #222329; /* the floating tab bar: dark in both themes */
+  --tabs-fg: #bec1c7;
+  --block-h: 8rem; /* a small or wide kit block; tall and hero are about twice this */
   --tile-sand: var(--ref-pink);
   --tile-sand-fg: #0a0a0a;
   --tile-lime: var(--ref-yellow); /* the reference's lime, softened; text on it is --tile-lime-fg (14:1) */
@@ -63,9 +67,11 @@
   --occ-fg: #0a0a0a;
   /* More menu group colours (icon chips, black icon on top), same in both themes. Each matches the tile colour of the
      same thing (TONE in StatTile.tsx): people paper, money green, equipment yellow. */
-  --group-people: #ecece6;
-  --group-money: var(--occ-low-bg);
-  --group-equipment: var(--occ-mid-bg);
+  /* Owner menu areas: the same colours as their tiles on the More page. */
+  --group-people: var(--ref-lilac);
+  --group-money: var(--ref-orange);
+  --group-members: var(--ref-pink);
+  --group-gym: var(--ref-yellow);
   --tile-blue: var(--ref-blue); /* tiles: coming today, messages */
   --tile-lilac: var(--ref-lilac); /* tiles: birthdays */
   /* Dusk tiles (Payments, Dues, Reports, member cards): the eight tile colours of design/references/ui-references/download (4).png,
@@ -92,8 +98,6 @@
   --status-neutral: #4b5563; /* anything else */
   --status-soon: #c2410c; /* orange: membership ends within a week; white text 5.2:1 */
   --status-fg: #ffffff;
-  --group-messages: #9ec5ff; /* light blue: the one group colour not already a level fill */
-  --group-gym: var(--occ-high-bg);
   /* markr. wordmark colour: the orange of public/icons/markr/image.png, brightened to stand out on black. */
   --markr: #ffb02e;
   /* The WhatsApp look, used only by the message preview, the same in both themes. */
@@ -108,7 +112,7 @@
   /* One family for all text; hierarchy comes from size and weight. Figures in tiles keep the dot face. */
   --font-display: var(--font-body);
   --font-dot: 'Doto Plain Zero', 'Geist Mono', monospace; /* dot-matrix, for numbers and status tags only */
-  --font-body: 'Satoshi', 'Geist Variable', system-ui, sans-serif; /* to go back to Geist, drop 'Satoshi' */
+  --font-body: 'Satoshi', 'Satoshi Fallback', 'Geist Variable', system-ui, sans-serif; /* to go back to Geist, drop 'Satoshi' */
   --font-aux: var(--font-body); /* the line beside a page title */
 
   /* Shape */
@@ -149,6 +153,8 @@
   --dur-move: 250ms; /* something moving or resizing while it stays on screen */
   --ease-out: cubic-bezier(0.32, 0.72, 0, 1); /* things entering or answering input */
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); /* things moving on screen */
+  --dur-hover: 320ms; /* the small bounce under the pointer */
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1); /* overshoots a little, then settles */
   --dur: var(--dur-press);
   --ease: var(--ease-out);
 
@@ -167,6 +173,11 @@
 
 /* Light: for bright front-desk use */
 [data-theme='light'] {
+  /* Menu icons on white: the area colours, darkened to 3:1 or more. */
+  --group-people: oklch(from var(--ref-lilac) 0.55 0.16 h);
+  --group-money: oklch(from var(--ref-orange) 0.58 0.17 h);
+  --group-members: oklch(from var(--ref-pink) 0.55 0.17 h);
+  --group-gym: oklch(from var(--ref-yellow) 0.55 0.11 h);
   color-scheme: light;
   --skeleton-glint: rgb(255 255 255 / 0.6);
   --bg: #ffffff; /* bright mode: a plain white page */
@@ -174,6 +185,8 @@
   --markr: #b35c00; /* orange text on white needs 4.5:1 */
   --surface: #f4f5f7; /* cards are a step off the white page, so they still read as cards */
   --surface-2: #eceef1;
+  --tile-ink: #eceef1;
+  --tabs-bg: #17181d;
   --border: #c8ccd2;
   --border-strong: #6b7280;
   --text: #0a0a0a;

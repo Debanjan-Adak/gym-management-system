@@ -1,48 +1,37 @@
-import { lazy, Suspense, useState, type ComponentType } from 'react'
-import { ControlsSlot } from './ReportControls'
+import { useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { FilterTabs } from '@/components/shared/FilterTabs'
+import { PageHead } from '@/components/kit'
+import { Dropdown, type Option } from '@/components/shared/Dropdown'
+import { ControlsSlot } from './ReportControls'
 import { CustomReport } from './CustomReport'
+import { MovementReport } from './MovementReport'
 import { OverviewReport } from './OverviewReport'
 import { AdmissionsReport, CollectionReport, DailyReport, RetentionReport, RevenueReport } from './StandardReports'
 
-// The Dues report is built separately. If ./DuesReport.tsx exists it gets a tab; if not, the tab is left out.
-const duesModule = import.meta.glob<{ default?: ComponentType; DuesReport?: ComponentType }>('./DuesReport.tsx')
-const duesLoader = duesModule['./DuesReport.tsx']
-const DuesReport = duesLoader
-  ? lazy(() => duesLoader().then((m) => ({ default: (m.DuesReport ?? m.default) as ComponentType })))
-  : null
+type Report = 'overview' | 'daily' | 'collection' | 'revenue' | 'retention' | 'admissions' | 'movement' | 'custom'
 
-type Report = 'overview' | 'daily' | 'collection' | 'revenue' | 'retention' | 'admissions' | 'dues' | 'custom'
-
-const TABS: { id: Report; label: string }[] = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'daily', label: 'Daily' },
-  { id: 'collection', label: 'Collection' },
-  { id: 'revenue', label: 'Revenue' },
-  { id: 'retention', label: 'Retention' },
-  { id: 'admissions', label: 'Admissions' },
-  ...(DuesReport ? [{ id: 'dues' as const, label: 'Dues' }] : []),
-  { id: 'custom', label: 'Custom' },
+const OPTIONS: Option<Report>[] = [
+  { value: 'overview', label: 'Overview', group: 'At a glance' }, { value: 'daily', label: 'Daily', group: 'At a glance' },
+  { value: 'collection', label: 'Collection', group: 'Money' }, { value: 'revenue', label: 'Revenue', group: 'Money' },
+  { value: 'retention', label: 'Retention', group: 'Members' }, { value: 'admissions', label: 'Admissions', group: 'Members' }, { value: 'movement', label: 'Joined and left', group: 'Members' },
+  { value: 'custom', label: 'Custom', group: 'Your own' },
 ]
 
 export default function ReportsPage() {
   const [params, setParams] = useSearchParams()
   const raw = params.get('report') as Report | null
-  const report: Report = raw && TABS.some((t) => t.id === raw) ? raw : 'overview'
+  const report: Report = raw && OPTIONS.some((t) => t.value === raw) ? raw : 'overview'
   // Changing report clears the other report's range and filters.
-  const pick = (r: Report) => setParams({ report: r }, { replace: true })
   const [slot, setSlot] = useState<HTMLDivElement | null>(null)
   return (
     <>
-      <h1 className="mb-4 text-4xl font-black">Reports</h1>
-      {/* Report tabs, then that report's own controls on the same row (they wrap under it when there is no room). */}
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <div className="max-w-full overflow-x-auto">
-          <FilterTabs label="Report" value={report} onChange={pick} tabs={TABS} />
+      <PageHead title="Reports" avatar={
+        <div className="kit-press flex h-12 items-center rounded-full bg-accent px-3 text-accent-foreground">
+          <Dropdown label="Report" align="right" value={report} options={OPTIONS} onChange={(r) => setParams({ report: r }, { replace: true })} />
         </div>
-        <div ref={setSlot} className="ml-auto flex flex-wrap items-center justify-end gap-3 [&>*]:mb-0" />
-      </div>
+      } />
+      {/* The chosen report's own controls (day, period, months). Empty takes no room. */}
+      <div ref={setSlot} className="mb-4 flex flex-wrap items-center gap-3 empty:hidden [&>*]:mb-0" />
       <ControlsSlot.Provider value={slot}>
       {report === 'overview' && <OverviewReport />}
       {report === 'daily' && <DailyReport />}
@@ -50,11 +39,7 @@ export default function ReportsPage() {
       {report === 'revenue' && <RevenueReport />}
       {report === 'retention' && <RetentionReport />}
       {report === 'admissions' && <AdmissionsReport />}
-      {report === 'dues' && DuesReport && (
-        <Suspense fallback={<div aria-busy="true" aria-label="Loading" className="skeleton h-40 rounded-[var(--radius-lg)]" />}>
-          <DuesReport />
-        </Suspense>
-      )}
+      {report === 'movement' && <MovementReport />}
       {report === 'custom' && <CustomReport />}
       </ControlsSlot.Provider>
     </>

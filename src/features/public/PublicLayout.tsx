@@ -14,8 +14,8 @@ export default function PublicLayout() {
   const { data: gym } = useGymProfile()
   return (
     <GestureShell>
-    <div className="mx-auto flex min-h-dvh max-w-3xl flex-col lg:max-w-5xl px-4 pb-12 pt-4">
-      <header className="flex items-center justify-between gap-3 rounded-[var(--radius-pill)] border px-4">
+    <div className="mx-auto flex min-h-dvh max-w-3xl flex-col lg:max-w-5xl px-4 pb-8 pt-4">
+      <header className="flex items-center justify-between gap-2 rounded-[var(--radius-pill)] border py-2 pl-4 pr-2">
         <Link to="/" className="inline-flex min-h-12 items-center font-heading text-xl font-bold">
           {gym?.gym_name ?? 'Gym'}
         </Link>
@@ -24,13 +24,13 @@ export default function PublicLayout() {
         </Link>
       </header>
 
-      <nav aria-label="Sections" className="mt-3 flex flex-wrap gap-2">
+      <nav aria-label="Sections" className="mt-2 flex flex-wrap gap-2">
         {links.map((l) => (
           <NavLink
             key={l.to}
             to={l.to}
             className={({ isActive }) =>
-              `inline-flex min-h-12 flex-1 items-center justify-center rounded-full border px-3 text-sm ${isActive ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`
+              `inline-flex min-h-12 flex-1 items-center justify-center rounded-full border px-2 text-sm ${isActive ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`
             }
           >
             {l.label}
@@ -38,11 +38,11 @@ export default function PublicLayout() {
         ))}
       </nav>
 
-      <main className="mt-6 flex-1">
+      <main className="mt-4 flex-1">
         <Outlet />
       </main>
 
-      <footer className="mt-12 text-sm text-[var(--text-faint)]">
+      <footer className="mt-8 text-sm text-[var(--text-faint)]">
         {gym && [gym.address, gym.city, gym.state].filter(Boolean).join(', ')}
       </footer>
     </div>

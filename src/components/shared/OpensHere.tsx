@@ -11,7 +11,7 @@ export function OpensHere({ children, title, onClose }: { children: ReactNode; t
     if (!el) return
     if (!title) el.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
     const fields = el.querySelectorAll<HTMLElement>('input, select, textarea, button[aria-haspopup]')
-    Array.from(fields).find((f) => f.getAttribute('aria-hidden') !== 'true' && f.tabIndex !== -1 && f.offsetParent !== null)?.focus({ preventScroll: true })
+    Array.from(fields).find((f) => f.getAttribute('aria-hidden') !== 'true' && f.tabIndex !== -1 && f.offsetParent !== null && !f.closest('[data-no-autofocus]'))?.focus({ preventScroll: true })
   }, [title])
   if (title && onClose) {
     return (

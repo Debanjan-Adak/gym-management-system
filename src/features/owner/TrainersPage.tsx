@@ -1,11 +1,10 @@
-import { SearchBar, SearchField } from '@/components/shared/SearchField'
+import { SearchField } from '@/components/shared/SearchField'
 import { ArrowsClockwise, Barbell, Footprints, IdentificationCard, Plus, UserMinus, Wallet, type Icon } from '@phosphor-icons/react'
-import { Link } from 'react-router'
 import { useState } from 'react'
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
 import { Dropdown } from '@/components/shared/Dropdown'
-import { Amount, CompactRow, ListCard, ListRow, Avatar, StatStrip } from '@/components/shared/ListCard'
-import { AddAction } from '@/components/shared/ListToolbar'
+import { Avatar } from '@/components/shared/ListCard'
+import { Block, PageHead, Row, RowGroup } from '@/components/kit'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { shortDate } from '@/lib/short'
@@ -16,6 +15,7 @@ import { useAssignClient, useEndClient, useSetClientFee, useSetTrainerMargin, us
 import { buttonRow, Field, SelectField } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
 import { btn as btnCls } from '@/components/shared/styles'
+import { openRegister } from '@/features/staff/windows'
 
 type Trainer = NonNullable<ReturnType<typeof useTrainerStats>['data']>[number]
 
@@ -39,7 +39,7 @@ function MarginForm({ trainer }: { trainer: Trainer }) {
       }}
     >
       <div className="flex-1">
-        <Field label="Your cut of personal-training fees (%)" id={`m-${trainer.trainer_user_id}`} inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
+        <Field label="Gym’s share (%)" id={`m-${trainer.trainer_user_id}`} inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
       </div>
       <button type="submit" disabled={!valid || save.isPending} className={btnCls('primary', 'lg', 'lg:w-fit')}>{save.isPending ? <><Spinner />Saving…</> : 'Save'}</button>
     </form>
@@ -113,27 +113,25 @@ function Clients({ trainerId }: { trainerId: string }) {
           </form>
         </OpensHere>
       )}
-      <ListCard
+      <RowGroup
         title="Clients"
-        className="bg-transparent"
-        actions={!adding && <AddAction label="Add a client" onClick={() => setAdding(true)} />}
-        empty={mine.length === 0 ? 'No clients yet' : undefined}
+        action={adding ? undefined : { label: 'Add a client', Icon: Plus, onClick: () => setAdding(true) }}
+        empty="No clients yet"
       >
         {mine.map((l) =>
           editing === l.id ? (
-            <ListRow key={l.id}>
-              <p className="mb-2 truncate font-semibold">{name(l.member_user_id)}</p>
+            <li key={l.id} className="py-2">
+              <p className="mb-2 truncate font-bold">{name(l.member_user_id)}</p>
               <OpensHere><FeeEditor linkId={l.id} fee={Number(l.monthly_fee)} onDone={() => setEditing(null)} /></OpensHere>
-            </ListRow>
+            </li>
           ) : (
-            <CompactRow
+            <Row
               key={l.id}
               to={`/owner/members/${l.member_user_id}`}
               avatar={<Avatar name={name(l.member_user_id)} />}
               title={name(l.member_user_id)}
-              phone={directory.data?.get(l.member_user_id)?.phone ?? null}
-              meta={`Since ${shortDate(l.started_on)} · ${formatINR(Number(l.monthly_fee))} a month`}
-              action={
+              line={`${formatINR(Number(l.monthly_fee))} a month \u00b7 since ${shortDate(l.started_on)}`}
+              menu={
                 <RowMenu label={`Actions for ${name(l.member_user_id)}`}>
                   {(close) => (
                     <>
@@ -146,7 +144,7 @@ function Clients({ trainerId }: { trainerId: string }) {
             />
           ),
         )}
-      </ListCard>
+      </RowGroup>
     </div>
   )
 }
@@ -163,22 +161,24 @@ export function TrainerClientsPanel({ t, part = 'all' }: { t: Trainer; part?: 'a
     { k: 'Membership revenue', v: formatINR(Number(t.membership_revenue)), Icon: Wallet },
     { k: 'Training fees a month', v: formatINR(Number(t.pt_fee_monthly)), Icon: Barbell },
   ]
+  const share = formatINR(Number(t.owner_cut))
+  const theirs = formatINR(Number(t.trainer_pay))
+  const fit = share.length > theirs.length ? share : theirs
   const strip = (
-    <StatStrip uniform items={[
-      { label: 'Clients', value: t.active_clients },
-      { label: 'Client visits', value: t.client_visits },
-      { label: 'Your share', value: formatINR(Number(t.owner_cut)) },
-      { label: 'Trainer share', value: formatINR(Number(t.trainer_pay)) },
-    ]} />
+    <div className="grid grid-cols-2 gap-2">
+      <Block tone="ink" label="Clients" figure={String(t.active_clients)} fit={fit} />
+      <Block tone="ink" label="Client visits" figure={String(t.client_visits)} fit={fit} />
+      <Block tone="ink" label="Gym’s share" figure={share} fit={fit} />
+      <Block tone="ink" label="Trainer share" figure={theirs} fit={fit} />
+    </div>
   )
   const last30 = (
-    <section aria-label="Last 30 days" className="rounded-[var(--radius-lg)] border bg-card p-4">
+    <section aria-label="Last 30 days" className="kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4">
       <h2 className="text-lg font-extrabold">Last 30 days</h2>
-      <p className="mt-1 text-sm font-medium text-[var(--text-muted)]">They keep {100 - Number(t.margin_percent)}% of training fees</p>
       <ul className="mt-2 divide-y divide-dashed divide-border">
         {more.map(({ k, v, Icon }) => (
           <li key={k} className="flex items-center gap-3 py-2">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--success)] text-black"><Icon size={18} weight="fill" aria-hidden="true" /></span>
+            <Icon size={28} weight="fill" className="shrink-0" aria-hidden="true" />
             <span className="min-w-0 flex-1 font-semibold">{k}</span>
             <span className="font-bold tabular-nums">{v}</span>
           </li>
@@ -204,48 +204,40 @@ export function TrainerClientsPanel({ t, part = 'all' }: { t: Trainer; part?: 'a
 export default function TrainersPage() {
   const [period, setPeriod] = useState<(typeof PERIODS)[number]['value']>('30')
   const query = useTrainerStats(Number(period))
-  const directory = useDirectory()
   const [q, setQ] = useState('')
   return (
     <>
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h1 className="text-4xl font-black">Trainers</h1>
-        <Link to="/owner/invitations?type=trainer&add=1" aria-label="Add a trainer" className={btnCls('primary', 'sm', 'min-w-11 max-[399px]:px-0')}>
-          <Plus size={18} weight="bold" aria-hidden="true" />
-          <span className="max-[399px]:sr-only">Add trainer</span>
-        </Link>
+      <PageHead title="Trainers" actions={[{ label: 'Add a trainer', Icon: Plus, onClick: () => openRegister('TRAINER') }]} />
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <SearchField value={q} onChange={setQ} label="Search trainers" className="min-w-0 flex-1 lg:max-w-80" />
+        <Dropdown label="Period" value={period} options={[...PERIODS]} onChange={setPeriod} />
       </div>
-      <SearchBar
-        count={(query.data ?? []).filter((t) => t.display_name.toLowerCase().includes(q.trim().toLowerCase())).length}
-        noun={['trainer', 'trainers']}
-        filters={<Dropdown label="Period" value={period} options={[...PERIODS]} onChange={setPeriod} />}
-      >
-        <SearchField value={q} onChange={setQ} label="Search trainers" className="w-full" />
-      </SearchBar>
-      <QueryList query={query} emptyTitle="No trainers yet" emptyHint="Tap Add trainer to send a trainer their registration link.">
+      <QueryList query={query} emptyTitle="No trainers yet" emptyHint="Tap + to invite one.">
         {(rows) => {
           const total = (f: (t: Trainer) => number) => rows.reduce((n, t) => n + f(t), 0)
+          const share = formatINR(total((t) => Number(t.owner_cut)))
+          const theirs = formatINR(total((t) => Number(t.trainer_pay)))
+          const fit = share.length > theirs.length ? share : theirs
+          const shown = rows.filter((t) => t.display_name.toLowerCase().includes(q.trim().toLowerCase()))
           return (
             <>
-              <StatStrip items={[
-                { label: 'Clients', value: total((t) => t.active_clients) },
-                { label: 'Your share', value: formatINR(total((t) => Number(t.owner_cut))) },
-                { label: 'Trainer share', value: formatINR(total((t) => Number(t.trainer_pay))) },
-              ]} />
+              <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-3">
+                <Block tone="orange" className="col-span-2 lg:col-span-1" label="Clients" figure={String(total((t) => t.active_clients))} fit={fit} />
+                <Block tone="lilac" label="Your share" figure={share} fit={fit} />
+                <Block tone="pink" label="Trainer share" figure={theirs} fit={fit} />
+              </div>
               {/* One row per trainer; their figures, cut and clients open on their Team page. */}
-              <ListCard empty={rows.some((t) => t.display_name.toLowerCase().includes(q.trim().toLowerCase())) ? undefined : 'No trainer matches'}>
-                {rows.filter((t) => t.display_name.toLowerCase().includes(q.trim().toLowerCase())).map((t) => (
-                  <CompactRow
+              <RowGroup title="Trainers" count={shown.length} empty="No trainer matches">
+                {shown.map((t) => (
+                  <Row
                     key={t.trainer_user_id}
                     to={`/owner/team/${t.trainer_user_id}?tab=clients`}
                     avatar={<Avatar name={t.display_name} />}
                     title={t.display_name}
-                    phone={directory.data?.get(t.trainer_user_id)?.phone ?? null}
-                    meta={`${t.active_clients} ${t.active_clients === 1 ? 'client' : 'clients'} · ${t.client_visits} visits · ${t.margin_percent}% your cut`}
-                    value={<Amount value={formatINR(Number(t.owner_cut))} />}
+                    line={`${formatINR(Number(t.owner_cut))} yours \u00b7 ${t.active_clients} ${t.active_clients === 1 ? 'client' : 'clients'} \u00b7 ${t.client_visits} visits`}
                   />
                 ))}
-              </ListCard>
+              </RowGroup>
             </>
           )
         }}

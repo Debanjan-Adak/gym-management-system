@@ -1,4 +1,5 @@
-import { Heart, Image as ImageIcon, PaperPlaneRight, Trash, UsersThree } from '@phosphor-icons/react'
+import { Photo } from '@/components/shared/Photo'
+import { Heart, PaperPlaneRight, Trash, UsersThree } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
@@ -12,30 +13,37 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { shortDate as shortDay, shortTime } from '@/lib/short'
 import {
   AUDIENCE_LABEL, TYPE_LABEL, useAddComment, useDeleteComment, useDeletePost, useFeed, useModeratePost, usePendingPosts, usePostComments, useToggleVote,
-  type FeedPost, type PostComment,
+  type FeedPost, type PostComment, type PostType,
 } from './community-api'
+import { KINDS } from './kinds'
 import { PostComposer } from './PostComposer'
 import { buttonRow } from '@/components/shared/Field'
 import { btn } from '@/components/shared/styles'
 
 
-/** The title, then the bar you tap to write: your initial, "What's on your mind?" and the photo icon. Opens the composer in a window. */
-function Header({ onToggle, label }: { onToggle: () => void; label: string }) {
+/** The title and the way in to a new post: the bar to write a notice, or one tap on the kind of post. The composer opens in a window. */
+function NewPost() {
   const { session } = useAuth()
+  const [kind, setKind] = useState<PostType | null>(null)
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Community</h1>
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-haspopup="dialog"
-        aria-label={label}
-        className="mb-4 flex min-h-16 w-full items-center gap-3 rounded-[var(--radius-lg)] border bg-card p-3 text-left hover:bg-foreground/5"
-      >
-        <Avatar name={session?.user.email} />
-        <span className="min-w-0 flex-1 truncate text-muted-foreground">What’s on your mind?</span>
-        <ImageIcon size={24} aria-hidden="true" className="shrink-0 text-muted-foreground" />
-      </button>
+      <Sheet open={kind !== null} onClose={() => setKind(null)} title="New post" size="lg">
+        {kind && <PostComposer kind={kind} onDone={() => setKind(null)} />}
+      </Sheet>
+      <section aria-label="New post" className="mb-6 flex flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-3">
+        <button type="button" onClick={() => setKind('ANNOUNCEMENT')} aria-haspopup="dialog" aria-label="New post" className="flex min-h-12 w-full items-center gap-3 rounded-full text-left">
+          <Avatar name={session?.user.email} />
+          <span className="flex min-h-12 min-w-0 flex-1 items-center truncate rounded-full bg-secondary px-4 text-base text-muted-foreground">What’s on your mind?</span>
+        </button>
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+          {KINDS.map((k) => (
+            <button key={k.type} type="button" onClick={() => setKind(k.type)} aria-haspopup="dialog" className={`kit-tone-${k.tone} kit-card ui-btn flex min-h-12 items-center gap-2 rounded-full px-4 text-left text-base font-bold`}>
+              <k.Icon size={24} weight="fill" aria-hidden="true" className="shrink-0" />{TYPE_LABEL[k.type]}
+            </button>
+          ))}
+        </div>
+      </section>
     </>
   )
 }
@@ -139,8 +147,8 @@ function PostItem({ post, staff, owner, comments }: { post: FeedPost; staff: boo
       </div>
       {post.imageUrl && (
         <div className="relative aspect-[16/10] overflow-hidden bg-secondary">
-          <img src={post.imageUrl} alt="" aria-hidden="true" className="absolute inset-0 size-full scale-110 object-cover opacity-50 blur-2xl" />
-          <img src={post.imageUrl} alt="" loading="lazy" className="relative size-full object-contain" />
+          <img src={post.imageUrl} alt="" aria-hidden="true" loading="lazy" decoding="async" className="absolute inset-0 size-full scale-110 object-cover opacity-50 blur-2xl" />
+          <Photo src={post.imageUrl} alt="" loading="lazy" className="relative size-full object-contain" />
         </div>
       )}
       <div className="px-4 pb-3 sm:px-6">
@@ -167,7 +175,7 @@ function Feed({ staff, owner }: { staff: boolean; owner: boolean }) {
   const query = useFeed()
   const comments = usePostComments((query.data ?? []).map((p) => p.id))
   return (
-    <QueryList query={query} emptyTitle="No posts yet" emptyHint={staff ? 'Tap + to post a notice or offer.' : undefined}>
+    <QueryList query={query} emptyTitle="No posts yet" emptyHint={staff ? 'Pick a kind above to write the first one.' : undefined}>
       {(rows) => (
         <div className="flex flex-col gap-6">
           {rows.map((p) => <PostItem key={p.id} post={p} staff={staff} owner={owner} comments={comments.data?.get(p.id) ?? []} />)}
@@ -180,7 +188,10 @@ function Feed({ staff, owner }: { staff: boolean; owner: boolean }) {
 function PendingPosts() {
   const query = usePendingPosts(true)
   const moderate = useModeratePost()
+  const [asking, setAsking] = useState<{ id: string; action: 'approve' | 'reject' } | null>(null)
   return (
+    <>
+    <ConfirmSheet open={!!asking} title={asking?.action === 'approve' ? 'Publish this post?' : 'Reject this post?'} body="The person who wrote it gets a notification." confirmLabel={asking?.action === 'approve' ? 'Approve' : 'Reject'} danger={asking?.action === 'reject'} pending={moderate.isPending} onConfirm={() => { if (asking) moderate.mutate(asking); setAsking(null) }} onClose={() => setAsking(null)} />
     <QueryList query={query} emptyTitle="Nothing waiting for review">
       {(rows) => (
         <ListCard>
@@ -195,10 +206,10 @@ function PendingPosts() {
                 <>
                   {p.body && <p className="line-clamp-4 whitespace-pre-wrap text-sm text-muted-foreground">{p.body}</p>}
                   <div className={buttonRow}>
-                    <button disabled={moderate.isPending} onClick={() => moderate.mutate({ id: p.id, action: 'approve' })} className={btn('primary', 'lg', 'w-fit')}>
+                    <button disabled={moderate.isPending} onClick={() => setAsking({ id: p.id, action: 'approve' })} className={btn('primary', 'lg', 'w-fit')}>
                       Approve
                     </button>
-                    <button disabled={moderate.isPending} onClick={() => moderate.mutate({ id: p.id, action: 'reject' })} className={btn('secondary', 'lg', 'w-fit')}>
+                    <button disabled={moderate.isPending} onClick={() => setAsking({ id: p.id, action: 'reject' })} className={btn('secondary', 'lg', 'w-fit')}>
                       Reject
                     </button>
                   </div>
@@ -209,6 +220,7 @@ function PendingPosts() {
         </ListCard>
       )}
     </QueryList>
+    </>
   )
 }
 
@@ -216,16 +228,12 @@ function PendingPosts() {
 export function StaffCommunityPage() {
   const { roles } = useAuth()
   const owner = roles.includes('OWNER')
-  const [open, setOpen] = useState(false)
   const [tab, setTab] = useState<'feed' | 'review'>('feed')
   const pending = usePendingPosts(true)
   return (
     <>
-      <Header onToggle={() => setOpen((o) => !o)} label="New post" />
-      <Sheet open={open} onClose={() => setOpen(false)} title="New post" size="lg">
-        <PostComposer staff onDone={() => setOpen(false)} />
-      </Sheet>
-      <div className="mb-4 overflow-x-auto">
+      <NewPost />
+      <div className="mb-4">
         <FilterTabs
           label="Show"
           value={tab}
@@ -240,13 +248,9 @@ export function StaffCommunityPage() {
 
 /** Trainers: post, read the feed, like and comment. Taking posts down stays with the owner and front desk. */
 export function TrainerCommunityPage() {
-  const [open, setOpen] = useState(false)
   return (
     <>
-      <Header onToggle={() => setOpen((o) => !o)} label="New post" />
-      <Sheet open={open} onClose={() => setOpen(false)} title="New post" size="lg">
-        <PostComposer staff onDone={() => setOpen(false)} />
-      </Sheet>
+      <NewPost />
       <Feed staff={false} owner={false} />
     </>
   )

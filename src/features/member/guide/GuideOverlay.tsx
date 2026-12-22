@@ -72,7 +72,7 @@ export function GuideOverlay() {
 
   if (finished) {
     return createPortal(
-      <div role="dialog" aria-label="Guide finished" className="fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[71] mx-auto flex max-w-sm flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-4 shadow-lg shadow-black/40 lg:bottom-6 lg:left-auto lg:right-6 lg:mx-0">
+      <div role="dialog" aria-label="Guide finished" className="fixed inset-x-3 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-[71] mx-auto flex max-w-sm flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-4 shadow-lg shadow-black/40 lg:bottom-6 lg:left-auto lg:right-6 lg:mx-0">
         <p className="font-semibold">{task.done}</p>
         <button type="button" onClick={stop} className={btn('primary', 'sm')}>Done</button>
       </div>,

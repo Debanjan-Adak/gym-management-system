@@ -1,7 +1,7 @@
 import { Star } from '@phosphor-icons/react'
 import { useState, type ReactNode } from 'react'
 import { shortDate } from '@/lib/short'
-import { useComplaintAction, useRateComplaintAction, useSetComplaintAction } from './complaints-api'
+import { useComplaintAction, useRateComplaintAction } from './complaints-api'
 import { Spinner } from '@/components/ui/spinner'
 import { btn } from '@/components/shared/styles'
 import { TextAreaField } from '@/components/shared/Field'
@@ -34,39 +34,25 @@ function RatingBar({ value, note, label }: { value: number; note?: string | null
   )
 }
 
-/** Owner, under Manage: write what was done. The member then rates it. */
-export function OwnerActionTaken({ id }: { id: string }) {
-  const action = useComplaintAction(id)
-  const save = useSetComplaintAction(id)
-  const [draft, setDraft] = useState<string | null>(null)
-  const a = action.data
-  const text = draft ?? a?.action_taken ?? ''
-  const changed = text.trim() !== '' && text.trim() !== (a?.action_taken ?? '')
+/** Owner, under the status: write what was done. ManageComplaint saves it together with the status. The member then rates it. */
+export function OwnerActionTaken({ id, text, onText }: { id: string; text: string; onText: (v: string) => void }) {
+  const a = useComplaintAction(id).data
 
   return (
     <div className="flex flex-col gap-3">
       <TextAreaField
-        label="Action taken"
+        label="What did you do?"
         id="action-taken"
         rows={3}
         maxLength={2000}
-        placeholder="What did you do about it?"
+        placeholder="The member sees this"
         value={text}
-        onChange={(e) => setDraft(e.target.value)}
+        onChange={(e) => onText(e.target.value)}
       />
-      <button
-        type="button"
-        disabled={!changed || save.isPending}
-        onClick={() => save.mutate(text, { onSuccess: () => setDraft(null) })}
-        className={btn('secondary', 'lg')}
-      >
-        {save.isPending ? <><Spinner />Saving…</> : a?.action_taken ? 'Update action' : 'Save action'}
-      </button>
-      {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save. Try again.</p>}
       {a?.action_taken && (
         a.satisfaction_rating
           ? <RatingBar value={a.satisfaction_rating} note={a.satisfaction_note} label="Member's rating" />
-          : <p className="text-sm text-muted-foreground">Waiting for the member to rate it.</p>
+          : <p className="text-sm text-muted-foreground">Not rated yet</p>
       )}
     </div>
   )

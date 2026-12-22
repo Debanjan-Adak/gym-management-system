@@ -1,15 +1,15 @@
 import { useState } from 'react'
-import { Check } from '@phosphor-icons/react'
+import { CaretDown } from '@phosphor-icons/react'
+import { PageHead, Row, RowGroup } from '@/components/kit'
 import { CheckField, Field, primaryBtn } from '@/components/shared/Field'
+import { Block } from '@/components/shared/Skeleton'
 import { Spinner } from '@/components/ui/spinner'
-import { CompactRow, ListCard } from '@/components/shared/ListCard'
 import { DateNav } from '@/components/shared/DateNav'
-import { PreviewLayout } from '@/components/shared/PreviewLayout'
 import { Sheet } from '@/components/shared/Sheet'
 import { shortDate } from '@/lib/short'
 import { actionError } from '../staff/staff-api'
 import { useClosureActions, useClosures } from './closures-api'
-import { isoWeekday, useClosedWeekdays } from '@/features/public/api'
+import { isoWeekday, useClosedWeekdays, useGymProfile } from '@/features/public/api'
 import { useSavePublicProfile } from './api'
 import { DAY_NAMES, todayIst } from './ist'
 import { btn } from '@/components/shared/styles'
@@ -24,6 +24,7 @@ const WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'
 
 /** The days the gym is closed every week. Staff are never due on them, and they never break a member's streak. */
 function WeeklyClosed() {
+  const profile = useGymProfile()
   const current = useClosedWeekdays()
   const save = useSavePublicProfile()
   const toggle = (w: number) => {
@@ -32,10 +33,17 @@ function WeeklyClosed() {
     else next.add(w)
     save.mutate({ closed_weekdays: [...next].sort() })
   }
+  const summary = profile.isError ? 'Not available' : profile.isPending ? <Block className="mt-1 h-4 w-32 rounded-md" /> : WEEK.filter((_, i) => current.has(i + 1)).join(', ') || 'None'
   return (
-    <section aria-labelledby="weekly-closed" className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4">
-      <h2 id="weekly-closed" className="mb-3 text-lg font-extrabold">Closed every week</h2>
-      <div className="flex flex-wrap gap-2">
+    <details className="kit-tone-ink kit-card group mt-6 rounded-[var(--radius-lg)]">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-[var(--radius-lg)] p-4 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0">
+          <span className="block text-base font-bold">Closed every week</span>
+          <span className="block text-base text-muted-foreground">{summary}</span>
+        </span>
+        <CaretDown size={20} weight="bold" aria-hidden="true" className="shrink-0 transition-transform duration-[var(--dur-fast)] group-open:rotate-180" />
+      </summary>
+      <div className="flex flex-wrap gap-2 px-4 pb-4">
         {WEEK.map((name, i) => (
           <button
             key={name}
@@ -49,20 +57,22 @@ function WeeklyClosed() {
           </button>
         ))}
       </div>
-      {save.isError && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">Couldn’t save. Try again.</p>}
-    </section>
+      {save.isError && <p role="alert" className="px-4 pb-4 text-base text-[var(--danger)]">Couldn’t save. Try again.</p>}
+    </details>
   )
 }
 
 /** Holidays and closed days. The month is the page: big days that show whether the gym is open, and why not.
- *  Tap a day to choose it; tick "Select several days" to tap a few (a festival over three days) and close them
- *  together. Nothing changes until Mark closed or Open again. */
+ *  Tap a day to open it; tick "Select several days" to tap a few (a festival over three days), then the button under the
+ *  month closes them together. Nothing changes until Mark closed or Open again. */
 export default function ClosuresPage() {
   const today = todayIst()
   const [ym, setYm] = useState(() => ({ y: Number(today.slice(0, 4)), m: Number(today.slice(5, 7)) - 1 }))
   const [several, setSeveral] = useState(false)
   const [chosen, setChosen] = useState<string[]>([])
   const [reason, setReason] = useState('')
+  // The window over the page. One tap opens it for a single day; several days are all picked first.
+  const [asking, setAsking] = useState(false)
 
   const days = new Date(Date.UTC(ym.y, ym.m + 1, 0)).getUTCDate()
   const lead = (new Date(Date.UTC(ym.y, ym.m, 1)).getUTCDay() + 6) % 7
@@ -74,43 +84,30 @@ export default function ClosuresPage() {
 
   const sorted = [...chosen].sort()
   const closedIn = sorted.filter((d) => closed.has(d))
-  const clear = () => { setChosen([]); setReason('') }
+  const clear = () => { setAsking(false); setChosen([]); setReason('') }
   const move = (n: number) => { clear(); setYm(({ y, m }) => ({ y: m + n < 0 ? y - 1 : m + n > 11 ? y + 1 : y, m: (m + n + 12) % 12 })) }
   const pick = (d: string) => {
     mark.reset(); unmark.reset()
     if (several) { setChosen((c) => (c.includes(d) ? c.filter((x) => x !== d) : [...c, d])); return }
-    if (chosen.length === 1 && chosen[0] === d) return clear()
-    setChosen([d]); setReason(closed.get(d) ?? '')
+    setChosen([d]); setReason(closed.get(d) ?? ''); setAsking(true)
   }
-  const toggleSeveral = (on: boolean) => { setSeveral(on); if (!on && chosen.length > 1) clear() }
+  const toggleSeveral = (on: boolean) => { setSeveral(on); clear() }
   const heading = sorted.length === 1 ? dayFmt.format(utc(sorted[0])) : `${sorted.length} days chosen`
 
-  const closedList = (
-          <ListCard title={`Closed in ${monthFmt.format(new Date(Date.UTC(ym.y, ym.m, 1)))}`} empty={closed.size === 0 ? 'No closed days' : undefined}>
-            {[...closed.entries()].map(([d, r]) => (
-              <CompactRow
-                key={d}
-                title={`${new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'UTC' })} ${shortDate(d)}`}
-                meta={r ?? undefined}
-                swipe={{ label: 'Reopen', onAction: () => unmark.mutate([d]) }}
-                value={<button type="button" onClick={() => { setSeveral(false); setChosen([d]); setReason(r ?? '') }} className="-my-2 min-h-11 rounded-full px-3 text-sm font-semibold underline underline-offset-4 hover:bg-foreground/10">Change</button>}
-              />
-            ))}
-          </ListCard>
-  )
+  const month = monthFmt.format(new Date(Date.UTC(ym.y, ym.m, 1)))
 
   return (
     <>
-      <h1 className="mb-4 text-4xl font-black">Holidays and closed days</h1>
-      <WeeklyClosed />
+      <PageHead title="Holidays and closed days" />
 
-      <PreviewLayout label="Closed days this month" preview={closedList}>
-        <section aria-labelledby="month-title" className="rounded-[var(--radius-lg)] border bg-card p-3 sm:p-4 lg:p-4">
+      {/* The month comes first; the closed days of that month sit beside it on PC and under it on a phone. */}
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-4">
+        <section aria-labelledby="month-title" className="kit-tone-ink kit-card min-w-0 rounded-[var(--radius-lg)] p-2 sm:p-4">
           <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <h2 id="month-title" className="sr-only">{monthFmt.format(new Date(Date.UTC(ym.y, ym.m, 1)))}</h2>
+            <h2 id="month-title" className="sr-only">{month}</h2>
             <DateNav
               unit="month"
-              label={monthFmt.format(new Date(Date.UTC(ym.y, ym.m, 1)))}
+              label={month}
               onPrev={() => move(-1)}
               onNext={() => move(1)}
               className="!ml-0"
@@ -119,8 +116,8 @@ export default function ClosuresPage() {
             <div className="ml-auto"><CheckField label="Select several days" checked={several} onChange={(e) => toggleSeveral(e.target.checked)} /></div>
           </div>
 
-          <div role="grid" aria-labelledby="month-title" className="grid grid-cols-7 gap-1 sm:gap-2 lg:gap-2">
-            {DAY_NAMES.map((d) => <span key={d} role="columnheader" className="pb-1 text-center text-xs font-semibold text-muted-foreground sm:text-left sm:pl-2">{d}</span>)}
+          <div role="grid" aria-labelledby="month-title" className="grid grid-cols-7 gap-1 sm:gap-2">
+            {DAY_NAMES.map((d) => <span key={d} role="columnheader" className="pb-1 text-center text-sm font-semibold text-muted-foreground">{d}</span>)}
             {Array.from({ length: lead }, (_, i) => <span key={`x${i}`} />)}
             {Array.from({ length: days }, (_, i) => {
               const d = iso(ym.y, ym.m, i + 1)
@@ -137,40 +134,49 @@ export default function ClosuresPage() {
                   onClick={() => pick(d)}
                   aria-selected={on}
                   aria-label={`${dayFmt.format(utc(d))}${isClosed ? `, closed${why ? `, ${why}` : ''}` : weekly ? ', closed every week' : ', open'}`}
-                  className={`relative flex aspect-square min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-full border p-2 text-center transition-colors ${
-                    isClosed ? 'border-[var(--danger)] bg-[color-mix(in_oklab,var(--danger)_22%,transparent)]'
-                    : weekly ? 'border-dashed border-[var(--border)] bg-transparent text-muted-foreground'
-                    : 'border-transparent bg-secondary hover:bg-foreground/10'
-                  } ${on ? '!border-accent ring-2 ring-accent' : ''} ${past && !on ? 'opacity-55' : ''}`}
+                  // Round days. Closed is solid red, the weekly day off is a dashed ring, chosen has the accent ring.
+                  className={`mx-auto grid aspect-square min-h-11 w-full min-w-0 max-w-20 place-items-center rounded-full transition-colors ${
+                    isClosed ? 'bg-[var(--status-bad)] text-[var(--status-fg)]'
+                    : weekly ? 'border-2 border-dashed border-foreground/40 bg-transparent text-muted-foreground'
+                    : 'bg-secondary hover:bg-foreground/10'
+                  } ${on ? 'ring-2 ring-accent ring-offset-2 ring-offset-[var(--tile-ink)]' : ''} ${past && !on ? 'opacity-55' : ''}`}
                 >
-                  <span className={`text-base font-bold tabular-nums leading-none sm:text-lg ${d === today ? 'grid size-7 place-items-center rounded-full bg-foreground text-background sm:size-8' : ''}`}>{i + 1}</span>
-                  {/* Phones: a dot says closed; from tablet the reason (or Closed / Weekly) is written in the day. */}
-                  {(isClosed || weekly) && <span aria-hidden="true" className={`size-1.5 rounded-full sm:hidden ${isClosed ? 'bg-[var(--danger)]' : 'bg-muted-foreground'}`} />}
-                  {(isClosed || weekly) && (
-                    <span aria-hidden="true" className={`hidden w-full truncate text-xs font-semibold sm:block ${isClosed ? 'text-foreground' : ''}`}>
-                      {isClosed ? why || 'Closed' : 'Weekly off'}
-                    </span>
-                  )}
-                  {on && <Check size={14} weight="bold" aria-hidden="true" className="absolute right-1.5 top-1.5 hidden text-accent sm:block" />}
+                  <span className={`text-base font-bold tabular-nums leading-none sm:text-lg ${d === today ? 'grid size-8 place-items-center rounded-full bg-foreground text-background' : ''}`}>{i + 1}</span>
                 </button>
               )
             })}
           </div>
 
-          <ul aria-label="Key" className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
-            <li className="inline-flex items-center gap-2"><span aria-hidden="true" className="size-4 rounded-full border border-[var(--danger)] bg-[color-mix(in_oklab,var(--danger)_22%,transparent)]" />Closed</li>
-            <li className="inline-flex items-center gap-2"><span aria-hidden="true" className="size-4 rounded-full border border-dashed border-[var(--border)]" />Closed every week</li>
-            <li className="inline-flex items-center gap-2"><span aria-hidden="true" className="size-4 rounded-full ring-2 ring-accent" />Chosen</li>
+          {several && (
+            <button type="button" disabled={sorted.length === 0} onClick={() => setAsking(true)} className={btn('primary', 'lg', 'mt-4 w-full')}>
+              {sorted.length === 0 ? 'Tap the days' : `Continue with ${sorted.length} ${sorted.length === 1 ? 'day' : 'days'}`}
+            </button>
+          )}
+
+          <ul aria-label="Key" className="mt-4 flex flex-wrap gap-x-6 gap-y-2 px-2 text-base">
+            <li className="inline-flex items-center gap-2"><span aria-hidden="true" className="size-4 rounded-full bg-[var(--status-bad)]" />Closed</li>
+            <li className="inline-flex items-center gap-2"><span aria-hidden="true" className="size-4 rounded-full border-2 border-dashed border-foreground/40" />Closed every week</li>
           </ul>
-          <p className="mt-3 text-sm text-muted-foreground">{several ? 'Tap the days to close, then save them together.' : 'Tap a day to close it or open it again.'}</p>
-          {closures.isError && <p role="alert" className="mt-3 text-sm">Couldn&apos;t load closed days. <button onClick={() => closures.refetch()} className="underline">Try again</button></p>}
+          {closures.isError && <p role="alert" className="mt-3 px-2 text-base">Couldn&apos;t load closed days. <button onClick={() => closures.refetch()} className={btn('secondary', 'md')}>Try again</button></p>}
         </section>
 
-      </PreviewLayout>
+        <RowGroup title={`Closed in ${month}`} count={closed.size} loading={closures.isPending} empty="No closed days">
+          {[...closed.entries()].map(([d, r]) => (
+            <Row
+              key={d}
+              title={`${utc(d).toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'UTC' })} ${shortDate(d)}`}
+              line={r || 'No reason given'}
+              onClick={() => { setSeveral(false); setChosen([d]); setReason(r ?? ''); setAsking(true) }}
+            />
+          ))}
+        </RowGroup>
+      </div>
 
-      <Sheet open={sorted.length > 0} onClose={clear} title={heading}>
+      <WeeklyClosed />
+
+      <Sheet open={asking && sorted.length > 0} onClose={several ? () => setAsking(false) : clear} title={heading}>
         <section aria-label="Chosen days" className="flex flex-col gap-4">
-          <p className="text-sm text-muted-foreground">
+          <p className="text-base text-muted-foreground">
             {sorted.length > 1
               ? `${sorted.map((d) => Number(d.slice(8))).join(', ')} · ${closedIn.length ? `${closedIn.length} already closed` : 'all open now'}`
               : closed.has(sorted[0]) ? 'Closed on this day.' : 'Open on this day.'}
@@ -186,7 +192,7 @@ export default function ClosuresPage() {
               </button>
             )}
           </div>
-          {err && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(err, "Couldn't save. Try again.")}</p>}
+          {err && <p role="alert" className="text-base text-[var(--danger)]">{actionError(err, "Couldn't save. Try again.")}</p>}
         </section>
       </Sheet>
     </>

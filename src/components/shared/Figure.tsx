@@ -1,3 +1,4 @@
+import { NoValue } from './NoValue'
 import { Block } from './Skeleton'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 
@@ -11,9 +12,9 @@ export function DotUnits({ text }: { text: string }) {
 }
 
 /** A value inside dot type, one treatment everywhere: the rupee sign (also after a minus) and % in the body font,
- *  duration units small, a missing value as a dash. */
+ *  duration units small, a missing value as three dots. */
 export function DotText({ value }: { value: string }) {
-  if (value === '–') return <span className="missing">–</span>
+  if (value === '–') return <NoValue className="missing" />
   const r = value.indexOf('₹')
   if (r >= 0) return <>{value.slice(0, r)}<span className="rupee">₹</span>{value.slice(r + 1)}</>
   if (/\d/.test(value) && /[a-z]/.test(value)) return <DotUnits text={value} />
@@ -29,7 +30,7 @@ export function DotText({ value }: { value: string }) {
 /** `fitEm`: the width (number + unit, in em) of the widest value in a row of tiles, so neighbours get one size. */
 /** `top`: the number zone sits right under the label instead of sinking to the footer, so tiles with different
  *  footers (buttons vs. text) still put their numbers on one line. */
-export function Figure({ dotUnit, value, suffix, unit, unitBelow, fit, fitEm, loading, hero, reserve, top }: { dotUnit?: boolean; value: string; suffix?: ReactNode; unit?: string; unitBelow?: boolean; fit?: string; fitEm?: number; loading?: boolean; hero?: boolean; reserve?: number; top?: boolean }) {
+export function Figure({ value, suffix, unit, unitBelow, fit, fitEm, loading, hero, reserve, top }: { value: string; suffix?: ReactNode; unit?: string; unitBelow?: boolean; fit?: string; fitEm?: number; loading?: boolean; hero?: boolean; reserve?: number; top?: boolean }) {
   const zone = useRef<HTMLDivElement>(null)
   const text = useRef<HTMLParagraphElement>(null)
   const previous = useRef(value)
@@ -90,9 +91,9 @@ export function Figure({ dotUnit, value, suffix, unit, unitBelow, fit, fitEm, lo
   return (
     <div ref={zone} data-fig className={`${top ? '' : 'mt-auto'} flex items-end pt-4 ${hero ? 'min-h-[5.5rem]' : 'h-[5.5rem] lg:h-[7rem]'}`}>
       {loading ? <Block className="h-12 w-24 rounded-[var(--radius-md)] lg:h-16 lg:w-32" /> : (
-      <p ref={text} className="dot-num whitespace-nowrap" style={{ fontSize: `${size / 16}rem` }}>
+      <p ref={text} className={`dot-num whitespace-nowrap ${size < 30 ? 'num-plain' : ''}`} style={{ fontSize: `${size / 16}rem` }}>
         <DotText value={value} />
-        {unit && <span className={`fig-unit ${dotUnit || /\d/.test(unit) ? 'fig-unit-dot' : ''} ${unitBelow ? 'max-lg:mt-2 max-lg:ml-0 max-lg:block' : ''}`}>{unit}</span>}
+        {unit && <span className={`fig-unit ${unitBelow ? 'max-lg:mt-2 max-lg:ml-0 max-lg:block' : ''}`}>{unit}</span>}
         {suffix}
       </p>
       )}

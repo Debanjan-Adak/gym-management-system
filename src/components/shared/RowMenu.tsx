@@ -29,13 +29,13 @@ export function RowMenu({ label, note, children }: { label: string; note?: strin
     // Follow the button when the page scrolls, instead of closing (a phone may still be settling after a swipe).
     const follow = () => setPos(place())
     const away = (e: MouseEvent) => { if (!menu.current?.contains(e.target as Node) && !button.current?.contains(e.target as Node)) close() }
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { close(); button.current?.focus() } }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); close(); button.current?.focus() } }
     document.addEventListener('mousedown', away)
-    document.addEventListener('keydown', esc)
+    document.addEventListener('keydown', esc, true) // before a window under it hears the same Escape
     window.addEventListener('scroll', follow, true)
     window.addEventListener('resize', follow)
     return () => {
-      document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc)
+      document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc, true)
       window.removeEventListener('scroll', follow, true); window.removeEventListener('resize', follow)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -46,7 +46,7 @@ export function RowMenu({ label, note, children }: { label: string; note?: strin
         <DotsThree size={24} weight="bold" aria-hidden="true" />
       </button>
       {mounted && shown.current && createPortal(
-        <div ref={menu} role="menu" aria-label={label} data-closing={closing || undefined} inert={closing} style={{ ...shown.current, transformOrigin: shown.current.bottom !== undefined ? 'bottom right' : 'top right' }} className="menu-in fixed z-50 min-w-56 rounded-[var(--radius-lg)] border border-[var(--border-strong)] bg-card p-1 shadow-[0_8px_24px_rgb(0_0_0/0.5)]">
+        <div ref={menu} role="menu" aria-label={label} data-closing={closing || undefined} inert={closing} style={{ ...shown.current, transformOrigin: shown.current.bottom !== undefined ? 'bottom right' : 'top right' }} className="menu-in fixed z-[80] min-w-56 rounded-[var(--radius-lg)] border border-[var(--border-strong)] bg-card p-1 shadow-[0_8px_24px_rgb(0_0_0/0.5)]">
           {note && <p className="px-3 py-2 text-xs text-muted-foreground">{note}</p>}
           {children(close)}
         </div>,

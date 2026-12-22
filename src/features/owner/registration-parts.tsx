@@ -31,6 +31,15 @@ const METHODS = [['CASH', 'Cash'], ['UPI', 'UPI'], ['CARD', 'Card'], ['BANK_TRAN
 export const KIND: Record<string, string> = { GYM: 'Gym', YOGA: 'Yoga', GYM_YOGA: 'Gym + Yoga' }
 const chip = 'min-h-11 rounded-full border px-4 text-sm font-semibold aria-checked:border-foreground aria-checked:bg-foreground aria-checked:text-background'
 
+/** The status pill and one-line state of a registration row. */
+export function registrationState(r: { status: string; provisioning_status: string }, finger?: Finger) {
+  if (r.status === 'REJECTED') return { label: 'Rejected', tone: 'neutral' as const }
+  if (r.status === 'PENDING_REVIEW') return { label: 'To review', tone: 'warn' as const }
+  if (r.provisioning_status === 'FAILED') return { label: 'Failed', tone: 'bad' as const }
+  if (finger?.old && finger.status === 'ENROLLED') return { label: 'Not linked', tone: 'warn' as const }
+  return { label: 'Approved', tone: 'good' as const }
+}
+
 /** Approving a new member: confirm the plan they picked (or change it) and how they paid, then approve. */
 export function ApproveMember({ r, onCancel }: { r: { id: string; chosen_plan: string | null }; onCancel?: () => void }) {
   const plans = useAllPlans()

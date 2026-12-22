@@ -15,5 +15,5 @@ const railItems: NavItem[] = [...tabs.slice(0, 4), { to: '/trainer/chat', label:
 const railMore: NavItem[] = [{ to: '/trainer/messages', label: 'Send messages', Icon: ChatText }, { to: '/trainer/pay', label: 'My pay slip', Icon: Receipt }, { to: '/trainer/more', label: 'Account', Icon: DotsThreeCircle }]
 
 export default function TrainerLayout() {
-  return <AppShell label="Trainer" notificationsTo="/trainer/notifications" tabs={tabs} rail={railItems} more={railMore} />
+  return <AppShell label="Trainer" notificationsTo="/trainer/notifications" accountTo="/trainer/more" tabs={tabs} rail={railItems} more={railMore} />
 }

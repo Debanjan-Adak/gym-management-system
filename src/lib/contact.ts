@@ -22,6 +22,9 @@ export function waHref(phone: string | null | undefined, text?: string): string 
   return text ? `${base}?text=${encodeURIComponent(text)}` : base
 }
 
+/** WhatsApp with the text written: that person's chat when the number is known, otherwise WhatsApp asks who to send it to. */
+export const waShare = (text: string, phone?: string | null) => waHref(phone, text) ?? `https://wa.me/?text=${encodeURIComponent(text)}`
+
 function isIOS(): boolean {
   if (typeof navigator === 'undefined') return false
   return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)

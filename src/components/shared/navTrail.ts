@@ -19,7 +19,7 @@ import { inPlace } from './SideNav'
 
 const KEY = 'markr.navTrail'
 const MAX = 30
-type Store = { last: string | null; trails: Record<string, string[]>; from?: Record<string, string> }
+type Store = { last: string | null; /** The filters and tab of the last page (its ?query), so Back lands on the same view. */ search?: string; trails: Record<string, string[]>; from?: Record<string, string> }
 
 let tabs: Tab[] = []
 export const registerTabs = (t: Tab[]) => { tabs = t }
@@ -35,10 +35,22 @@ const tabOf = (pathname: string): Tab | undefined =>
 
 const isTabRoot = (pathname: string) => tabs.some((t) => t.to === pathname)
 
-function record(pathname: string) {
+const pathOf = (to: string) => to.split('?')[0]
+
+function record(pathname: string, search = '') {
   const tab = tabOf(pathname)
   if (!tab) return
   const s = read()
+  // The same page again (a tab inside it, a reload): only its view changed.
+  if (s.last === pathname) return write({ ...s, search })
+  // Returning to the page the last one was opened from (Back, or the browser's own). It is not a new crossing: remembering the
+  // page just left would make Back bounce between the two for ever. The trail that led here is still good.
+  const cameFrom = s.last ? s.from?.[s.last] : undefined
+  if (cameFrom && pathOf(cameFrom) === pathname) {
+    const old = s.trails[tab.to] ?? []
+    const at = old.lastIndexOf(pathname)
+    return write({ ...s, last: pathname, search, trails: { ...s.trails, [tab.to]: at >= 0 ? old.slice(0, at + 1) : [pathname] } })
+  }
   const prevTab = s.last ? tabOf(s.last) : undefined
   let trail = s.trails[tab.to] ?? []
   if (isTabRoot(pathname) || !prevTab || prevTab.to !== tab.to) trail = [pathname]
@@ -49,8 +61,8 @@ function record(pathname: string) {
   // Opened from a page of another tab: remember it, so Back returns there instead of the tab this page is filed under.
   const crossed = !isTabRoot(pathname) && !!s.last && !!prevTab && prevTab.to !== tab.to
   const { [pathname]: _old, ...rest } = s.from ?? {}
-  const from = crossed && s.last ? { ...rest, [pathname]: s.last } : rest
-  write({ last: pathname, trails: { ...s.trails, [tab.to]: trail }, from })
+  const from = crossed && s.last ? { ...rest, [pathname]: s.last + (s.search ?? '') } : rest
+  write({ last: pathname, search, trails: { ...s.trails, [tab.to]: trail }, from })
 }
 
 /** Where Back goes from this page, or null when there is no Back (tab pages). */
@@ -69,6 +81,6 @@ export function backTarget(pathname: string): string | null {
 /** Records every page the person visits into its tab's trail. Mounted once per role layout (by BackButton). */
 export function useNavTrail(t: Tab[]) {
   registerTabs(t)
-  const { pathname } = useLocation()
-  useEffect(() => { record(pathname) }, [pathname])
+  const { pathname, search } = useLocation()
+  useEffect(() => { record(pathname, search) }, [pathname, search])
 }
