@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check } from '@phosphor-icons/react'
+import { CaretDown, Check } from '@phosphor-icons/react'
 import { CheckField, Field, primaryBtn } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
 import { CompactRow, ListCard } from '@/components/shared/ListCard'
@@ -9,7 +9,7 @@ import { Sheet } from '@/components/shared/Sheet'
 import { shortDate } from '@/lib/short'
 import { actionError } from '../staff/staff-api'
 import { useClosureActions, useClosures } from './closures-api'
-import { isoWeekday, useClosedWeekdays } from '@/features/public/api'
+import { isoWeekday, useClosedWeekdays, useGymProfile } from '@/features/public/api'
 import { useSavePublicProfile } from './api'
 import { DAY_NAMES, todayIst } from './ist'
 import { btn } from '@/components/shared/styles'
@@ -24,6 +24,7 @@ const WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'
 
 /** The days the gym is closed every week. Staff are never due on them, and they never break a member's streak. */
 function WeeklyClosed() {
+  const profile = useGymProfile()
   const current = useClosedWeekdays()
   const save = useSavePublicProfile()
   const toggle = (w: number) => {
@@ -32,10 +33,17 @@ function WeeklyClosed() {
     else next.add(w)
     save.mutate({ closed_weekdays: [...next].sort() })
   }
+  const summary = profile.isError ? 'Not available' : profile.isPending ? 'Loading…' : WEEK.filter((_, i) => current.has(i + 1)).join(', ') || 'None'
   return (
-    <section aria-labelledby="weekly-closed" className="mb-4 rounded-[var(--radius-lg)] border bg-card p-4">
-      <h2 id="weekly-closed" className="mb-3 text-lg font-extrabold">Closed every week</h2>
-      <div className="flex flex-wrap gap-2">
+    <details className="group mt-6 rounded-[var(--radius-lg)] border bg-card">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-[var(--radius-lg)] p-4 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0">
+          <span className="block text-lg font-extrabold">Closed every week</span>
+          <span className="block text-base text-muted-foreground">{summary}</span>
+        </span>
+        <CaretDown size={20} weight="bold" aria-hidden="true" className="shrink-0 transition-transform duration-[var(--dur-fast)] group-open:rotate-180" />
+      </summary>
+      <div className="flex flex-wrap gap-2 px-4 pb-4">
         {WEEK.map((name, i) => (
           <button
             key={name}
@@ -49,8 +57,8 @@ function WeeklyClosed() {
           </button>
         ))}
       </div>
-      {save.isError && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">Couldn’t save. Try again.</p>}
-    </section>
+      {save.isError && <p role="alert" className="px-4 pb-4 text-sm text-[var(--danger)]">Couldn’t save. Try again.</p>}
+    </details>
   )
 }
 
@@ -102,7 +110,6 @@ export default function ClosuresPage() {
   return (
     <>
       <h1 className="mb-4 text-4xl font-black">Holidays and closed days</h1>
-      <WeeklyClosed />
 
       <PreviewLayout label="Closed days this month" preview={closedList}>
         <section aria-labelledby="month-title" className="rounded-[var(--radius-lg)] border bg-card p-3 sm:p-4 lg:p-4">
@@ -165,8 +172,9 @@ export default function ClosuresPage() {
           <p className="mt-3 text-sm text-muted-foreground">{several ? 'Tap the days to close, then save them together.' : 'Tap a day to close it or open it again.'}</p>
           {closures.isError && <p role="alert" className="mt-3 text-sm">Couldn&apos;t load closed days. <button onClick={() => closures.refetch()} className="underline">Try again</button></p>}
         </section>
-
       </PreviewLayout>
+
+      <WeeklyClosed />
 
       <Sheet open={sorted.length > 0} onClose={clear} title={heading}>
         <section aria-label="Chosen days" className="flex flex-col gap-4">
