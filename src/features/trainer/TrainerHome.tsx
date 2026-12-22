@@ -1,4 +1,5 @@
-import { Plus, SlidersHorizontal } from '@phosphor-icons/react'
+import { DotText } from '@/components/shared/Figure'
+import { Plus, SlidersHorizontal, Clock } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { PageHead, Row, RowGroup } from '@/components/kit'
@@ -43,10 +44,10 @@ function NextSession({ next, soon, name, today, loading, failed }: { next: Appoi
   const day = next ? dayHeading(istDay(next.starts_at), today) : ''
   return (
     <Link to="/trainer/schedule" aria-busy={loading || undefined} className={`kit-tone-orange kit-card kit-press kit-enter flex min-h-72 min-w-0 flex-col justify-between gap-4 rounded-[var(--radius-lg)] p-4 [container-type:inline-size] lg:col-span-8 ${loading ? 'skeleton tile-loading' : ''}`}>
-      <span className="text-base font-bold">{soon === 'Now' ? 'On now' : soon ? 'Next session in' : 'Next session'}</span>
+      <span className="flex items-center gap-2 text-base font-bold"><Clock size={28} weight="fill" aria-hidden="true" />{soon === 'Now' ? 'On now' : soon ? 'Next session in' : 'Next session'}</span>
       {!loading && (
         <span className="flex flex-col gap-2">
-          <span className="dot-num whitespace-nowrap" style={{ fontSize: 'min(8rem, 19cqi)' }}>{figure}</span>
+          <span className="dot-num whitespace-nowrap" style={{ fontSize: 'min(8rem, 19cqi)' }}><DotText value={figure} /></span>
           <span className="break-words text-2xl font-extrabold">{next ? name : failed ? 'Couldn’t load' : 'Nothing booked'}</span>
           {next && <span className="text-base font-bold">{soon ? shortTime(next.starts_at) : day}</span>}
         </span>
@@ -61,7 +62,7 @@ function Cell({ to, label, figure, note }: { to: string; label: string; figure: 
     <Link to={to} className="kit-row flex min-w-0 flex-1 flex-col gap-2 rounded-[var(--radius-md)] p-2">
       <span className="text-base font-bold leading-5">{label}</span>
       <span className="flex flex-wrap items-baseline gap-2">
-        <span className="dot-num text-4xl">{figure}</span>
+        <span className="dot-num text-4xl"><DotText value={figure} /></span>
         {note && <span className="kit-note text-base">{note}</span>}
       </span>
     </Link>

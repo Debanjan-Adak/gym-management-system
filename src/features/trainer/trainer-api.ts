@@ -1,3 +1,5 @@
+import { istStart } from '@/features/owner/ist'
+import type { ExerciseRow } from './workout-form'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase/client'
 import { toast } from '@/lib/toast'
@@ -29,7 +31,6 @@ export function useMyClients() {
   })
 }
 
-export type Exercise = { exercise_name: string; sets: string; reps: string; weight_kg: string }
 
 export function useTrainerWorkouts() {
   return useQuery({
@@ -51,35 +52,63 @@ function useRefreshTrainer() {
   return () => qc.invalidateQueries({ queryKey: ['trainer'] })
 }
 
-export type WorkoutInput = { linkId: string; memberId: string; title: string; date: string; notes: string; exercises: Exercise[]; submit: boolean }
+export type WorkoutInput = {
+  /** Null until the workout exists; set as soon as it does. */
+  savedId: { current: string | null }
+  linkId: string; memberId: string; title: string; date: string; notes: string; exercises: ExerciseRow[]; submit: boolean
+}
 
 const num = (s: string) => (s.trim() === '' ? null : Number(s))
 
 /** Save a workout as a draft, or submit it straight away. Once submitted the exercises are locked. */
-export function useCreateWorkout() {
+/** Saves a new or existing draft, and sends it when `submit`. Every step can be repeated: a retry finishes the same workout. */
+export function useSaveWorkout() {
   const refresh = useRefreshTrainer()
   return useMutation({
     mutationFn: async (v: WorkoutInput) => {
       const { data: auth } = await supabase.auth.getUser()
       const trainerId = auth.user?.id
       if (!trainerId) throw new Error('Not signed in')
-      const { data: ws, error } = await supabase
-        .from('workout_sessions')
-        .insert({ trainer_client_id: v.linkId, trainer_user_id: trainerId, member_user_id: v.memberId, title: v.title, session_date: new Date(v.date).toISOString(), trainer_notes: v.notes || null, status: 'DRAFT' })
-        .select('id')
-        .single()
-      if (error) throw error
+      const head = { title: v.title, session_date: istStart(v.date), trainer_notes: v.notes || null }
+      if (v.savedId.current) {
+        const { error } = await supabase.from('workout_sessions').update(head).eq('id', v.savedId.current).select('id').single()
+        if (error) throw error
+      } else {
+        const { data: ws, error } = await supabase
+          .from('workout_sessions')
+          .insert({ ...head, trainer_client_id: v.linkId, trainer_user_id: trainerId, member_user_id: v.memberId, status: 'DRAFT' })
+          .select('id')
+          .single()
+        if (error) throw error
+        v.savedId.current = ws.id
+      }
+      const id = v.savedId.current
       const rows = v.exercises.map((e, i) => ({
-        workout_session_id: ws.id, exercise_order: i + 1, exercise_name: e.exercise_name.trim(), sets: num(e.sets), reps: e.reps.trim() || null, weight_kg: num(e.weight_kg),
+        workout_session_id: id, exercise_order: i + 1, exercise_name: e.exercise_name.trim(), sets: num(e.sets), reps: e.reps.trim() || null, weight_kg: num(e.weight_kg),
       }))
-      const { error: e2 } = await supabase.from('workout_exercises').insert(rows)
+      const { error: e2 } = await supabase.from('workout_exercises').upsert(rows, { onConflict: 'workout_session_id,exercise_order' })
       if (e2) throw e2
+      const { error: e3 } = await supabase.from('workout_exercises').delete().eq('workout_session_id', id).gt('exercise_order', rows.length)
+      if (e3) throw e3
       if (v.submit) {
-        const { error: e3 } = await supabase.from('workout_sessions').update({ status: 'SUBMITTED' }).eq('id', ws.id)
-        if (e3) throw e3
+        const { error: e4 } = await supabase.from('workout_sessions').update({ status: 'SUBMITTED' }).eq('id', id)
+        if (e4) throw e4
       }
     },
-    onSuccess: refresh,
+    onSettled: refresh,
+  })
+}
+
+/** The gym's shared exercise list. */
+export function useExerciseCatalogue() {
+  return useQuery({
+    queryKey: ['exercise-catalogue'],
+    staleTime: 3_600_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('exercises').select('name, muscle_group, unit').is('owner_user_id', null).order('muscle_group').order('name')
+      if (error) throw error
+      return data
+    },
   })
 }
 

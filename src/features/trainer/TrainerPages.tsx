@@ -1,9 +1,12 @@
-import { Barbell, ChatCircle, ChatText, Megaphone, Plus, QrCode, Ranking, Receipt, SignOut, Trash } from '@phosphor-icons/react'
+import { MarkrWord } from '@/components/shared/MarkrBrand'
+import { WorkoutForm, type WorkoutToEdit } from './WorkoutForm'
+import { setsText } from '../member/sets'
+import { Barbell, ChatCircle, ChatText, Megaphone, Plus, QrCode, Ranking, Receipt, SignOut, UsersThree, PaperPlaneTilt } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { Block, PageHead, Row, RowGroup, SplitBar, type Tone } from '@/components/kit'
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
-import { dangerBtn, buttonRow, Field, SelectField, TextAreaField } from '@/components/shared/Field'
+import { dangerBtn, buttonRow } from '@/components/shared/Field'
 import { Avatar } from '@/components/shared/ListCard'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { OpensHere } from '@/components/shared/OpensHere'
@@ -17,8 +20,7 @@ import { MenuGroup } from '@/features/reception/MenuGroup'
 import { useCapped } from '@/features/reception/useCapped'
 import { shortAgo, shortDate } from '@/lib/short'
 import {
-  useAppointments, useClientsInside, useCreateWorkout, useMyClients, useSetAppointmentStatus, useSubmitWorkout, useTrainerWorkouts,
-  type Exercise,
+  useAppointments, useClientsInside, useMyClients, useSetAppointmentStatus, useSubmitWorkout, useTrainerWorkouts,
 } from './trainer-api'
 import { ScheduleSessionForm } from './ScheduleSessionForm'
 import { countdown, dayHeading, istDay, splitSessions } from './sessions'
@@ -29,19 +31,10 @@ import { btn, tagCls, type Tone as TagTone } from '@/components/shared/styles'
 
 export { TrainerHome } from './TrainerHome'
 
-const small = 'h-11 rounded-full bg-secondary px-4 text-base font-bold hover:bg-foreground/10 disabled:opacity-50'
 const SUB: Record<string, string> = { ACTIVE: 'Active', FROZEN: 'Frozen', SCHEDULED: 'Starts soon', EXPIRED: 'Expired' }
 const APPT: Record<string, string> = { SCHEDULED: 'Scheduled', COMPLETED: 'Done', CANCELLED: 'Cancelled', NO_SHOW: 'No show' }
 // Session cards take these one after another, so neighbours never match.
 const CARD_TONES: Tone[] = ['orange', 'lilac', 'pink', 'yellow', 'blue', 'brown']
-
-/** The local date-time string a datetime-local input wants, rounded up to the next quarter hour. */
-const nextSlot = () => {
-  const d = new Date(Date.now() + 15 * 60_000)
-  d.setMinutes(Math.ceil(d.getMinutes() / 15) * 15, 0, 0)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
 
 type Client = NonNullable<ReturnType<typeof useMyClients>['data']>[number]
 
@@ -54,7 +47,7 @@ function ClientGroup({ title, rows, insideIds }: { title: string; rows: Client[]
           key={c.link_id}
           to={`/trainer/clients/${c.member_user_id}`}
           avatar={<Avatar name={c.full_name ?? c.email} />}
-          title={c.full_name ?? c.email ?? 'Client'}
+          title={c.full_name ?? c.email ?? 'Client'}
           line={c.last_visit ? `Seen ${shortAgo(c.last_visit)}` : 'No visits'}
           status={insideIds.has(c.member_user_id) ? { label: 'In gym', tone: 'good' }
             : !c.sub_status ? { label: 'No plan', tone: 'neutral' }
@@ -81,7 +74,7 @@ export function TrainerClients() {
           return (
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <Block
-                tone="orange" size="wide" className="lg:col-span-2" label="Your clients" figure={String(rows.length)} note={inside.data ? `${insideIds.size} in now` : undefined}
+                tone="orange" size="wide" icon={UsersThree} className="lg:col-span-2" label="Your clients" figure={String(rows.length)} note={inside.data ? `${insideIds.size} in now` : undefined}
                 visual={<SplitBar label="Plans" segments={[{ label: 'Active plan', value: active.length }, { label: 'Not active', value: rest.length }]} />}
               />
               {active.length > 0 && <div className={rest.length ? '' : 'lg:col-span-2'}><ClientGroup title="Active plan" rows={active} insideIds={insideIds} /></div>}
@@ -127,15 +120,15 @@ export function TrainerWorkouts() {
   const query = useTrainerWorkouts()
   const submit = useSubmitWorkout()
   const names = useNames()
-  const [adding, setAdding] = useState(false)
+  const [form, setForm] = useState<{ from?: WorkoutToEdit; copy?: boolean } | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   const open = query.data?.find((w) => w.id === openId)
   const exercises = open ? sorted(open) : []
   const said = open?.workout_confirmations[0]?.member_comment
   return (
     <>
-      <PageHead title="Workouts" actions={[{ label: 'New workout', Icon: Plus, onClick: () => setAdding(true) }]} />
-      {adding && <OpensHere title="New workout" onClose={() => setAdding(false)}><NewWorkout onClose={() => setAdding(false)} /></OpensHere>}
+      <PageHead title="Workouts" actions={[{ label: 'New workout', Icon: Plus, onClick: () => setForm({}) }]} />
+      {form && <WorkoutForm {...form} onClose={() => setForm(null)} />}
       <Sheet open={!!open} onClose={() => setOpenId(null)} title={open?.title ?? 'Workout'}>
         {open && (
           <div className="flex flex-col gap-4">
@@ -145,15 +138,18 @@ export function TrainerWorkouts() {
             </p>
             <ul className="flex flex-col gap-2 rounded-[var(--radius-lg)] bg-secondary p-4 text-base">
               {exercises.map((e) => (
-                <li key={e.id}>{e.exercise_name}{e.sets ? ` · ${e.sets} x ${e.reps ?? '–'}` : ''}{e.weight_kg ? ` · ${e.weight_kg} kg` : ''}</li>
+                <li key={e.id}>{e.exercise_name}{e.sets ? ` · ${setsText(e)}` : ''}{e.weight_kg ? ` · ${e.weight_kg} kg` : ''}</li>
               ))}
             </ul>
             {said && <p className="text-base text-muted-foreground">Client said: {said}</p>}
-            {open.status === 'DRAFT' && (
-              <button type="button" disabled={submit.isPending || exercises.length === 0} onClick={() => submit.mutate(open.id)} className={btn('primary', 'lg')}>
-                {submit.isPending ? <><Spinner />Sending…</> : 'Send to client'}
-              </button>
-            )}
+            {open.status === 'DRAFT' ? (
+              <div className={buttonRow}>
+                <button type="button" onClick={() => { setForm({ from: open }); setOpenId(null) }} className={btn('secondary', 'lg')}>Edit</button>
+                <button type="button" disabled={submit.isPending || exercises.length === 0} onClick={() => submit.mutate(open.id)} className={btn('primary', 'lg')}>
+                  {submit.isPending ? <><Spinner />Sending…</> : 'Send'}
+                </button>
+              </div>
+            ) : <button type="button" onClick={() => { setForm({ from: open, copy: true }); setOpenId(null) }} className={btn('primary', 'lg')}>Use again</button>}
           </div>
         )}
       </Sheet>
@@ -165,7 +161,7 @@ export function TrainerWorkouts() {
           return (
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <Block
-                tone="orange" size="wide" label="Sent" figure={String(sent.length)} className="lg:col-span-2"
+                tone="orange" size="wide" icon={PaperPlaneTilt} label="Sent" figure={String(sent.length)} className="lg:col-span-2"
                 visual={sent.length > 0 && <SplitBar label="Client answers" segments={[{ label: 'Confirmed', value: count('Confirmed') }, { label: 'Waiting', value: count('Sent') }, { label: 'Disputed', value: count('Disputed') }]} />}
               />
               <WorkoutGroup title="Drafts" rows={drafts} names={names} empty="No drafts" onOpen={setOpenId} />
@@ -174,61 +170,6 @@ export function TrainerWorkouts() {
           )
         }}
       </QueryList>
-    </>
-  )
-}
-
-const blank = (): Exercise => ({ exercise_name: '', sets: '', reps: '', weight_kg: '' })
-
-export function NewWorkout({ onClose }: { onClose?: () => void } = {}) {
-  const clients = useMyClients()
-  const create = useCreateWorkout()
-  const [clientId, setClientId] = useState('')
-  const [title, setTitle] = useState('')
-  const [date, setDate] = useState(nextSlot)
-  const [notes, setNotes] = useState('')
-  const [exercises, setExercises] = useState<Exercise[]>([blank()])
-
-  const client = clients.data?.find((c) => c.link_id === clientId)
-  const filled = exercises.filter((e) => e.exercise_name.trim() !== '')
-  const valid = !!client && title.trim().length >= 2 && filled.length > 0
-  const set = (i: number, k: keyof Exercise, v: string) => setExercises((xs) => xs.map((x, j) => (j === i ? { ...x, [k]: v } : x)))
-  const save = (submit: boolean) =>
-    client && create.mutate({ linkId: client.link_id, memberId: client.member_user_id, title: title.trim(), date, notes: notes.trim(), exercises: filled, submit }, { onSuccess: () => onClose?.() })
-
-  return (
-    <>
-      <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); if (valid) save(false) }}>
-        <SelectField label="Client" value={clientId} onChange={(e) => setClientId(e.target.value)}>
-          <option value="">Choose a client</option>
-          {(clients.data ?? []).map((c) => (
-            <option key={c.link_id} value={c.link_id}>{c.full_name ?? c.email}</option>
-          ))}
-        </SelectField>
-        <Field label="Title" placeholder="For example, Push day" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} />
-        <Field label="Date and time" type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} />
-        <h2 className="mt-2 text-lg font-extrabold">Exercises</h2>
-        {exercises.map((x, i) => (
-          <div key={i} className="kit-tone-ink kit-card flex flex-col gap-4 rounded-[var(--radius-lg)] p-4">
-            <Field label={`Exercise ${i + 1}`} value={x.exercise_name} onChange={(e) => set(i, 'exercise_name', e.target.value)} maxLength={100} />
-            <div className="grid grid-cols-3 gap-2">
-              <Field label="Sets" inputMode="numeric" value={x.sets} onChange={(e) => set(i, 'sets', e.target.value)} />
-              <Field label="Reps" value={x.reps} onChange={(e) => set(i, 'reps', e.target.value)} maxLength={20} />
-              <Field label="Weight (kg)" inputMode="decimal" value={x.weight_kg} onChange={(e) => set(i, 'weight_kg', e.target.value)} />
-            </div>
-            {exercises.length > 1 && <button type="button" onClick={() => setExercises((xs) => xs.filter((_, j) => j !== i))} className={`${small} flex w-fit items-center gap-2`}><Trash size={20} aria-hidden="true" />Remove</button>}
-          </div>
-        ))}
-        <button type="button" onClick={() => setExercises((xs) => [...xs, blank()])} className={`${small} flex w-fit items-center gap-2`}><Plus size={20} weight="bold" aria-hidden="true" />Add exercise</button>
-        <TextAreaField label="Notes (optional)" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} />
-        {create.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn’t save the workout. Try again.</p>}
-        <div className={buttonRow}>
-          <button type="submit" disabled={!valid || create.isPending} className={btn('secondary', 'lg')}>Save draft</button>
-          <button type="button" disabled={!valid || create.isPending} onClick={() => save(true)} className={btn('primary', 'lg')}>
-            {create.isPending ? <><Spinner />Saving…</> : 'Send to client'}
-          </button>
-        </div>
-      </form>
     </>
   )
 }
@@ -309,7 +250,7 @@ export function TrainerSchedule() {
             </div>
             {/* Open on PC, where there is room beside the coming days. */}
             {done.length > 0 && (
-              <details open={window.matchMedia('(min-width: 1024px)').matches || undefined}>
+              <details className="lg:-mt-2" open={window.matchMedia('(min-width: 1024px)').matches || undefined}>
                 <summary className="flex min-h-11 cursor-pointer items-center text-lg font-extrabold">Past</summary>
                 <ul className="mt-2 flex flex-col gap-2">{done.map((a) => card(a, dayHeading(istDay(a.starts_at), today)))}</ul>
               </details>
@@ -325,7 +266,7 @@ export function TrainerMore() {
   const { signOut, session } = useAuth()
   return (
     <>
-      <PageHead title="More" />
+      <PageHead title="More" avatar={<MarkrWord className="text-2xl lg:hidden" />} />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <MenuGroup title="Messages" links={[
           { to: '/trainer/messages', label: 'Send messages', Icon: ChatText },
