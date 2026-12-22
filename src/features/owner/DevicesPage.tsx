@@ -450,10 +450,9 @@ function Linked() {
     <div className="flex flex-col gap-3">
       <ConfirmSheet open={!!unlink} title={`Unlink fingerprint ${unlink?.ident ?? ''}?`} body={`Taps from ${unlink?.name ?? 'this person'} stop working until it is linked again.`} confirmLabel="Unlink fingerprint" danger pending={revoke.isPending} onConfirm={() => { if (unlink) revoke.mutate(unlink.id); setUnlink(null) }} onClose={() => setUnlink(null)} />
       <Sheet open={adding} onClose={() => setAdding(false)} title="Link a fingerprint"><LinkForm onDone={() => setAdding(false)} /></Sheet>
-      {/* One line: what is listed, search, export, add. */}
+      <h2 className="text-lg font-extrabold max-lg:hidden">Linked fingerprints <span className="ml-2 tabular-nums text-muted-foreground">{active.length}</span></h2>
       <div className="flex items-center gap-2">
-        <h2 className="mr-auto min-w-0 truncate text-lg font-extrabold max-lg:hidden">Linked fingerprints <span className="ml-2 tabular-nums text-muted-foreground">{active.length}</span></h2>
-        <SearchField value={q} onChange={setQ} label="Search name or ID" className="min-w-0 max-lg:flex-1 lg:w-80" />
+        <SearchField value={q} onChange={setQ} label="Search name or ID" className="min-w-0 max-lg:flex-1 lg:mr-auto lg:w-80" />
         {active.length > 0 && (
           <CsvIconAction onClick={() => downloadCsv('linked-fingerprints.csv', [['Fingerprint ID', 'Name', 'Reader'], ...shown.map((m) => [m.device_member_identifier, m.member_name ?? m.member_email ?? '', m.device_name])])} />
         )}

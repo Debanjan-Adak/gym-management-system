@@ -10,7 +10,7 @@ import { ListSkeleton } from '@/components/shared/Skeleton'
 import { Avatar, Pager, RowTag, usePaged } from '@/components/shared/ListCard'
 import { CsvIconAction } from '@/components/shared/ListToolbar'
 import { DataToolbar } from '@/components/shared/DataTable'
-import { Dropdown } from '@/components/shared/Dropdown'
+import { FilterPick } from '@/components/shared/FilterChips'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { downloadCsv } from '@/lib/csv'
 import { formatINR } from '@/lib/format'
@@ -108,7 +108,7 @@ function Payments({ range, label }: { range: Range; label: string }) {
           { value: 'PENDING', label: 'Pending', count: count('PENDING') },
           { value: 'FAILED', label: 'Failed', count: count('FAILED') },
         ] }}
-        filters={<Dropdown label="Method" value={method} onChange={setMethod} options={[{ value: 'all', label: 'All methods' }, ...methods.map((m) => ({ value: m, label: METHOD[m] ?? m }))]} />}
+        filters={<FilterPick label="Method" usual="all" value={method} onChange={setMethod} options={[{ value: 'all', label: 'All methods' }, ...methods.map((m) => ({ value: m, label: METHOD[m] ?? m }))]} />}
         action={shown.length > 0 ? <div className="max-lg:hidden"><CsvIconAction onClick={csv} /></div> : undefined}
       />
 

@@ -1,21 +1,20 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { TableSkeleton } from '@/components/shared/Skeleton'
-import { useLocation, useNavigate, useSearchParams } from 'react-router'
-import { CaretDown, CaretUp, CaretUpDown, CurrencyInr, DownloadSimple, PaperPlaneTilt, Plus, Printer, SlidersHorizontal, WhatsappLogo } from '@phosphor-icons/react'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { CaretDown, CaretUp, CaretUpDown, CurrencyInr, Plus, WhatsappLogo } from '@phosphor-icons/react'
 import {
   createColumnHelper, flexRender, getCoreRowModel, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, useReactTable,
   type SortingState,
 } from '@tanstack/react-table'
 import { Block, PageHead, Row, RowGroup, SplitBar } from '@/components/kit'
-import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Amount, Avatar } from '@/components/shared/ListCard'
-import { DataPagination } from '@/components/shared/DataTable'
-import { SearchField } from '@/components/shared/SearchField'
+import { DataPagination, DataToolbar } from '@/components/shared/DataTable'
 import { BillStateTag } from '@/components/shared/StatusTag'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { QueryList } from '@/components/shared/QueryState'
 import { Sheet } from '@/components/shared/Sheet'
+import { dateWords } from '@/lib/date-words'
 import { formatINR } from '@/lib/format'
 import { normalizeIndianPhone } from '@/lib/contact'
 import { shortDate } from '@/lib/short'
@@ -31,20 +30,12 @@ import { useWide } from '../owner/MemberPanel'
 import { CELL, HEAD_ROW, TABLE_CARD } from '../owner/table-parts'
 
 type Status = 'all' | 'DUE' | 'PAID' | 'VOID'
-const STATUS_LABEL: Record<string, string> = { DUE: 'Due', PAID: 'Paid', VOID: 'Void' }
+const STATUS_LABEL: Record<string, string> = { all: 'All', DUE: 'Due', PAID: 'Paid', VOID: 'Void' }
 const snap = (b: BillWithLines) => (b.billing_snapshot ?? {}) as { member_name?: string | null; member_phone?: string | null }
 const left = (b: BillWithLines) => (b.status === 'DUE' ? Number(b.total) - Number(b.amount_paid) : 0)
 
 /** A bill with its member's details, so one search box can match anything about either. */
 type Row = BillWithLines & { name: string; email: string; phone: string; plan: string; planEnd: string; planState: string }
-
-/** Every way a date might be typed: 7 Dec, 07 Dec 2026, December 2026, 2026-12-07. */
-const dateWords = (iso: string | null | undefined) => {
-  if (!iso) return ''
-  const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`)
-  const f = (o: Intl.DateTimeFormatOptions) => d.toLocaleDateString('en-IN', { ...o, timeZone: 'UTC' })
-  return `${iso.slice(0, 10)} ${f({ day: 'numeric', month: 'short' })} ${f({ day: '2-digit', month: 'short', year: 'numeric' })} ${f({ month: 'long', year: 'numeric' })}`
-}
 
 /** The state as one plain phrase, the way the members table writes it. */
 const stateText = (b: BillWithLines) => (b.status === 'DUE' && Number(b.amount_paid) > 0 ? `${formatINR(left(b))} left` : (STATUS_LABEL[b.status] ?? b.status))
@@ -81,70 +72,57 @@ function SortHead({ label, sorted, onClick, right }: { label: string; sorted: fa
   )
 }
 
-/** One bill opened in its own window. Top: who and how much is left, in one glance. Then the bill as it was sent. Bottom: the one
- *  thing to do next (Record payment while it is due, else WhatsApp) as the big button, and the other ways to hand it over as
- *  four small labelled buttons. Changing the bill itself (owner: edit, void, reopen) sits behind the "..." at the top. */
+/** One bill in its own window: the bill itself, then one thing to do. While money is due that is taking it, and WhatsApp is the
+ *  second button; once paid, WhatsApp is the only one. Everything rarer sits behind the "..." at the top. Picking an action that
+ *  needs an answer (payment, void, edit, reopen) shows its form in place of the bill, so the window never holds two jobs. */
 function BillWindow({ b, owner, base, onClose }: { b: Row; owner: boolean; base: string; onClose: () => void }) {
   const navigate = useNavigate()
   const [mode, setMode] = useState<BillMode | null>(null)
   const due = b.status === 'DUE'
-  const toggle = (m: BillMode) => setMode(mode === m ? null : m)
-  const canEdit = owner && due
-  const canVoid = owner && due && Number(b.amount_paid) === 0
-  const canReopen = owner && b.status === 'VOID'
-  const actions = (canEdit || canVoid || canReopen) && (
-    <RowMenu label={`Change bill ${b.invoice_number}`}>
+  const hasPhone = !!normalizeIndianPhone(b.phone)
+  const actions = !mode && (
+    <RowMenu label={`More for bill ${b.invoice_number}`}>
       {(close) => (
         <>
-          {canEdit && <MenuItem onClick={() => { close(); toggle('edit') }}>Edit pay-by date and note</MenuItem>}
-          {canVoid && <MenuItem onClick={() => { close(); toggle('void') }}>Void bill</MenuItem>}
-          {canReopen && <MenuItem onClick={() => { close(); toggle('reopen') }}>Reopen bill</MenuItem>}
+          <MenuItem onClick={() => { close(); void downloadBill(b) }}>Download PDF</MenuItem>
+          <MenuItem onClick={() => { close(); void navigate(`${base}/invoices/${b.id}/print`) }}>Print</MenuItem>
+          <MenuItem onClick={() => { close(); void shareBill(b, b.email) }}>Send another way</MenuItem>
+          {owner && due && <MenuItem onClick={() => { close(); setMode('edit') }}>Change pay-by date</MenuItem>}
+          {owner && due && Number(b.amount_paid) === 0 && <MenuItem danger onClick={() => { close(); setMode('void') }}>Void bill</MenuItem>}
+          {owner && b.status === 'VOID' && <MenuItem onClick={() => { close(); setMode('reopen') }}>Reopen bill</MenuItem>}
         </>
       )}
     </RowMenu>
   )
-  const noPhone = () => toast({ tone: 'info', title: 'No phone number saved', body: `Add a number to ${b.name}'s details to send on WhatsApp.` })
-  const whatsapp = () => (normalizeIndianPhone(b.phone) ? void sendBill(b) : noPhone())
-  const tile = 'flex h-14 flex-col items-center justify-center gap-1 rounded-[var(--radius-md)] bg-[var(--surface-2)] text-sm font-semibold transition-colors duration-[var(--dur-fast)] hover:brightness-125 active:brightness-90'
-  const footer = (
-    <div className="flex w-full flex-col gap-2">
-      {due ? (
-        <button type="button" aria-pressed={mode === 'pay'} onClick={() => toggle('pay')} className={btn('primary', 'lg')}>
-          <CurrencyInr size={22} aria-hidden="true" />Record payment
-        </button>
-      ) : (
-        <button type="button" onClick={whatsapp} className={btn('primary', 'lg')}>
-          <WhatsappLogo size={22} weight="fill" aria-hidden="true" />Send on WhatsApp
-        </button>
-      )}
-      <div className="grid grid-cols-4 gap-2">
-        <button type="button" onClick={whatsapp} className={tile}><WhatsappLogo size={22} weight="fill" aria-hidden="true" />WhatsApp</button>
-        <button type="button" onClick={() => void shareBill(b, b.email)} className={tile}><PaperPlaneTilt size={22} aria-hidden="true" />Send</button>
-        <button type="button" onClick={() => void downloadBill(b)} className={tile}><DownloadSimple size={22} aria-hidden="true" />PDF</button>
-        <button type="button" onClick={() => navigate(`${base}/invoices/${b.id}/print`)} className={tile}><Printer size={22} aria-hidden="true" />Print</button>
-      </div>
+  const footer = !mode && (
+    <div className="flex w-full flex-col gap-2 sm:flex-row-reverse">
+      {due && <button type="button" onClick={() => setMode('pay')} className={btn('primary', 'cta', 'flex-1')}><CurrencyInr weight="bold" aria-hidden="true" />Record payment</button>}
+      {b.status !== 'VOID' && (hasPhone
+        ? <button type="button" onClick={() => void sendBill(b)} className={btn(due ? 'secondary' : 'primary', 'cta', 'flex-1')}><WhatsappLogo weight="fill" aria-hidden="true" />Send on WhatsApp</button>
+        : <Link to={`${base}/members/${b.member_user_id}`} className={btn(due ? 'secondary' : 'primary', 'cta', 'flex-1')}><WhatsappLogo weight="fill" aria-hidden="true" />Add their number</Link>)}
     </div>
   )
   return (
-    <Sheet open onClose={onClose} title={`Bill ${b.invoice_number}`} size="lg" actions={actions || undefined} footer={footer}>
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-3 rounded-[var(--radius-lg)] bg-[var(--surface-2)] p-4">
+    <Sheet open onClose={onClose} title={mode ? MODE_TITLE[mode] : `Bill ${b.invoice_number}`} actions={actions || undefined} footer={footer || undefined}>
+      <div className="flex flex-col gap-4">
+        <div className="flex items-end justify-between gap-4">
           <div className="min-w-0">
-            <p className="truncate text-base font-semibold">{b.name}</p>
-            <p className="text-sm text-muted-foreground">{shortDate(b.issued_on)}</p>
+            <p className="truncate text-base text-muted-foreground">{b.name}</p>
+            <p className="text-3xl font-black tabular-nums">{formatINR(due ? left(b) : Number(b.total))}</p>
           </div>
-          <div className="shrink-0 text-right">
-            <p className="text-2xl font-black tabular-nums">{formatINR(due ? left(b) : Number(b.total))}</p>
-            <div className="mt-1 flex justify-end"><BillStateTag status={b.status} label={pillText(b)} /></div>
-          </div>
+          <BillStateTag status={b.status} label={pillText(b)} />
         </div>
-        <BillPreview bill={b} />
-        {b.status === 'VOID' && b.void_reason && <p className="text-sm text-muted-foreground">Voided: {b.void_reason}</p>}
-        {mode && <BillForm key={`${b.status}-${b.amount_paid}-${mode}`} bill={b} mode={mode} onClose={() => setMode(null)} />}
+        {mode ? <BillForm bill={b} mode={mode} onClose={() => setMode(null)} /> : (
+          <>
+            <BillPreview bill={b} />
+            {b.status === 'VOID' && b.void_reason && <p className="text-base text-muted-foreground">Voided: {b.void_reason}</p>}
+          </>
+        )}
       </div>
     </Sheet>
   )
 }
+const MODE_TITLE: Record<BillMode, string> = { pay: 'Record payment', edit: 'Change pay-by date', void: 'Void bill', reopen: 'Reopen bill' }
 
 /** Every bill in one table, with one search box for anything about the bill or its member. A bill and a new bill each open in their own window on this page. Shared by owner and front desk. */
 export default function BillsPage() {
@@ -160,7 +138,6 @@ export default function BillsPage() {
   const [q, setQ] = useState('')
   const [sorting, setSorting] = useState<SortingState>([{ id: 'issued_on', desc: true }])
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 })
-  const [filtering, setFiltering] = useState(false)
   const wide = useWide()
 
   const setView = (next: Record<string, string | null>) => {
@@ -271,24 +248,14 @@ export default function BillsPage() {
         </div>
       ) : null}
 
-      {/* Which bills, then search, the columns (PC) and add. */}
-      <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center">
-        <div className="lg:mr-auto"><FilterTabs<Status> label="Bills to show" value={status} onChange={pickStatus} tabs={([['all', 'All'], ['DUE', 'Due'], ['PAID', 'Paid'], ['VOID', 'Void']] as [Status, string][]).map(([id, label]) => ({ id, label, count: bills.data ? Number(count(id)) : undefined }))} /></div>
-        <div className="flex items-center gap-2">
-        <SearchField value={q} onChange={setQ} label="Search name, email, phone, plan or bill number" placeholder="Search bills" className="min-w-0 max-lg:flex-1 lg:w-80" />
-        {wide && <button type="button" aria-haspopup="dialog" onClick={() => setFiltering(true)} className={btn('secondary', 'lg')}><SlidersHorizontal weight="bold" aria-hidden="true" />Columns</button>}
-        {wide && <button type="button" aria-label="New bill" onClick={newBill} className={btn('primary', 'lg')}><Plus weight="bold" aria-hidden="true" />New bill</button>}
-        </div>
-      </div>
-
-      <Sheet open={filtering} onClose={() => setFiltering(false)} title="Table columns">
-        <div className="flex flex-wrap gap-2">
-          {[['phone', 'Phone'], ['planEnd', 'Plan ends'], ['issued_on', 'Bill'], ['status', 'State'], ['total', 'Total']].map(([id, label]) => {
-            const on = table.getColumn(id)?.getIsVisible() ?? true
-            return <button key={id} type="button" aria-pressed={on} onClick={() => table.getColumn(id)?.toggleVisibility(!on)} className={btn(on ? 'primary' : 'secondary', 'sm')}>{label}</button>
-          })}
-        </div>
-      </Sheet>
+      <DataToolbar
+        search={q}
+        onSearch={setQ}
+        placeholder="Search bills"
+        status={{ value: status, onChange: (v) => pickStatus(v as Status), options: (['all', 'DUE', 'PAID', 'VOID'] as Status[]).map((v) => ({ value: v, label: STATUS_LABEL[v], count: bills.data ? Number(count(v)) : undefined })) }}
+        columns={[['phone', 'Phone'], ['planEnd', 'Plan ends'], ['issued_on', 'Bill'], ['status', 'State'], ['total', 'Total']].map(([id, label]) => ({ id, label, visible: table.getColumn(id)?.getIsVisible() ?? true, onToggle: (v) => table.getColumn(id)?.toggleVisibility(v) }))}
+        action={wide && <button type="button" onClick={newBill} className={btn('primary', 'lg')}><Plus weight="bold" aria-hidden="true" />New bill</button>}
+      />
 
       <QueryList skeleton={wide ? <TableSkeleton toolbar={false} cols={6} /> : <RowGroup title={title} loading skeletonRows={5} />} query={bills} emptyTitle="No bills yet">
         {() => (

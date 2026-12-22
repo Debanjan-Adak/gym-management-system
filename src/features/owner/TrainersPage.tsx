@@ -208,7 +208,7 @@ export default function TrainersPage() {
   const navigate = useNavigate()
   return (
     <>
-      <PageHead title="Trainers" actions={[{ label: 'Add a trainer', Icon: Plus, onClick: () => void navigate('/owner/invitations?type=trainer&add=1') }]} />
+      <PageHead title="Trainers" actions={[{ label: 'Add a trainer', Icon: Plus, onClick: () => void navigate('/owner/registrations?invite=trainer') }]} />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <SearchField value={q} onChange={setQ} label="Search trainers" className="min-w-0 flex-1 lg:max-w-80" />
         <Dropdown label="Period" value={period} options={[...PERIODS]} onChange={setPeriod} />

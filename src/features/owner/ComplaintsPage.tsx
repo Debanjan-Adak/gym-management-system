@@ -1,12 +1,10 @@
-import { SlidersHorizontal } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Outlet } from 'react-router'
 import { Block, PageHead, Row, RowGroup, type Tone } from '@/components/kit'
-import { SelectField } from '@/components/shared/Field'
+import { FilterPick, FilterRow } from '@/components/shared/FilterChips'
 import { Avatar, Pager, usePaged } from '@/components/shared/ListCard'
 import { SearchField } from '@/components/shared/SearchField'
-import { Sheet } from '@/components/shared/Sheet'
-import { btn, countBadge, type Tone as TagTone } from '@/components/shared/styles'
+import { btn, type Tone as TagTone } from '@/components/shared/styles'
 import { shortAgo } from '@/lib/short'
 import { CATEGORY_LABEL, STATUS_LABEL, type Status } from '../member/complaints/api'
 import { isOpen, openFirst } from '../member/complaints/ui'
@@ -29,7 +27,6 @@ export default function OwnerComplaintsPage() {
   const [show, setShow] = useState<Show>('open')
   const [category, setCategory] = useState('all')
   const [q, setQ] = useState('')
-  const [filtering, setFiltering] = useState(false)
   const all = query.data ?? []
   const nameOf = (id: string) => {
     const who = directory.data?.get(id)
@@ -41,7 +38,6 @@ export default function OwnerComplaintsPage() {
     && (!needle || `${c.title} ${nameOf(c.created_by)}`.toLowerCase().includes(needle)),
   ))
   const paged = usePaged(shown)
-  const applied = (show !== 'open' ? 1 : 0) + (category !== 'all' ? 1 : 0)
   const count = (s: Show) => (query.data ? String(all.filter((c) => inShow(c, s)).length) : '–')
   const tiles: { show: Show; tone: Tone }[] = [
     { show: 'open', tone: 'orange' }, { show: 'new', tone: 'lilac' }, { show: 'closed', tone: 'pink' }, { show: 'share', tone: 'yellow' },
@@ -63,11 +59,12 @@ export default function OwnerComplaintsPage() {
             ))}
           </div>
 
-          <div className="mb-4 flex items-center justify-end gap-2">
-            <SearchField value={q} onChange={setQ} label="Search complaints" placeholder="Title or member" className="min-w-0 max-lg:flex-1 lg:w-80" />
-            <button type="button" aria-haspopup="dialog" onClick={() => setFiltering(true)} className={btn('secondary', 'lg', 'max-sm:size-12 max-sm:px-0')}>
-              <SlidersHorizontal size={20} weight="bold" aria-hidden="true" /><span className="max-sm:sr-only">Filter</span>{applied > 0 && <span className={countBadge}>{applied}</span>}
-            </button>
+          <div className="flex flex-col gap-2 lg:flex-row">
+            <SearchField value={q} onChange={setQ} label="Search title or member" className="lg:w-80" />
+            <FilterRow>
+              <FilterPick label="Status" usual="open" value={show} onChange={setShow} options={(Object.keys(SHOWS) as Show[]).map((value) => ({ value, label: SHOWS[value] }))} />
+              <FilterPick label="Category" usual="all" value={category} onChange={setCategory} options={[{ value: 'all', label: 'All categories' }, ...Object.entries(CATEGORY_LABEL).map(([value, label]) => ({ value, label }))]} />
+            </FilterRow>
           </div>
 
           <RowGroup
@@ -91,18 +88,6 @@ export default function OwnerComplaintsPage() {
           <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
         </>
       )}
-
-      <Sheet open={filtering} onClose={() => setFiltering(false)} title="Filter complaints">
-        <div className="flex flex-col gap-4">
-          <SelectField label="Status" value={show} onChange={(e) => setShow(e.target.value as Show)}>
-            {Object.entries(SHOWS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </SelectField>
-          <SelectField label="Category" value={category} onChange={(e) => setCategory(e.target.value)}>
-            <option value="all">All categories</option>
-            {Object.entries(CATEGORY_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </SelectField>
-        </div>
-      </Sheet>
     </>
   )
 }

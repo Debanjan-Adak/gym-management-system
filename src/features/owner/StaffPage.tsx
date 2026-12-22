@@ -188,7 +188,7 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
   const money = (n: number) => (payroll.isPending || payroll.isError ? '–' : formatINR(n))
   const figures = [money(toPay), money(sum((p) => Number(p.monthly_salary))), money(sum((p) => Number(p.total_cut))), ...(role ? [] : [trainerStats.data ? formatINR(brought) : '–'])]
   const fit = figures.reduce((a, b) => (b.length > a.length ? b : a))
-  const addTrainer = () => void navigate('/owner/invitations?type=trainer&add=1')
+  const addTrainer = () => void navigate('/owner/registrations?invite=trainer')
 
   const team: TeamRow[] = found.map((s) => {
     const p = directory.data?.get(s.user_id)
@@ -250,8 +250,8 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
       {correcting && <DaySheet userId={correcting.userId} day={correcting.day} onClose={() => setCorrecting(null)} />}
       {view === 'staff' && (
         <>
-          <div className="mb-4 flex items-center gap-2">
-            <h2 className="mr-auto text-lg font-extrabold max-lg:hidden">{role ? 'Receptionists' : 'Staff and pay'} <span className="ml-2 tabular-nums text-muted-foreground">{staff.data ? found.length : ''}</span></h2>
+          <h2 className="mb-2 text-lg font-extrabold max-lg:hidden">{role ? 'Receptionists' : 'Staff and pay'} <span className="ml-2 tabular-nums text-muted-foreground">{staff.data ? found.length : ''}</span></h2>
+          <div className="mb-4 flex items-center justify-between gap-2">
             <SearchField value={q} onChange={setQ} label={role ? 'Search receptionists' : 'Search the team'} className="min-w-0 max-lg:flex-1 lg:w-80" />
             {wide && !role && <button type="button" onClick={addTrainer} className={btn('primary', 'lg')}><Plus weight="bold" aria-hidden="true" />Add trainer</button>}
           </div>

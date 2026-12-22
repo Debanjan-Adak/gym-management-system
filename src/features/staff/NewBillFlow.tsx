@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
-import { SelectField } from '@/components/shared/Field'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { PageHead, Row, RowGroup } from '@/components/kit'
 import { Avatar, Pager, RowTag, usePaged } from '@/components/shared/ListCard'
 import { btn } from '@/components/shared/styles'
+import { FilterPick } from '@/components/shared/FilterChips'
 import { SearchField } from '@/components/shared/SearchField'
 import { PreviewLayout } from '@/components/shared/PreviewLayout'
 import { shortDate } from '@/lib/short'
@@ -62,11 +62,9 @@ export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onCl
     <div>
       {!picked ? (
         <>
-          <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-end">
+          <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center">
             <SearchField value={q} onChange={setQ} label="Search member" placeholder="Search member by name or phone" className="min-w-0 lg:w-80" />
-            <SelectField label="Status" value={tab} onChange={(e) => setTab(e.target.value as TabId)}>
-              {TABS.map((t) => <option key={t.id} value={t.id}>{t.label} ({(directory.data ?? []).filter((m) => inTab(m, t.id)).length})</option>)}
-            </SelectField>
+            <FilterPick label="Status" usual="all" value={tab} onChange={setTab} options={TABS.map((t) => ({ value: t.id, label: `${t.label} (${(directory.data ?? []).filter((m) => inTab(m, t.id)).length})` }))} />
           </div>
           <RowGroup title="Pick a member" count={shown.length} loading={directory.isPending} skeletonRows={5} empty="No member matches that" className="[&>ul]:lg:grid [&>ul]:lg:grid-cols-2 [&>ul]:xl:grid-cols-3">
             {paged.rows.map((m) => {
