@@ -1,10 +1,10 @@
 import { CaretDown, Check } from '@phosphor-icons/react'
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { usePresence } from '@/lib/usePresence'
 import { useMenuPosition } from './menuPosition'
 
-export type Option<T extends string> = { value: T; label: string }
+export type Option<T extends string> = { value: T; label: string; /** Heading above it; options of one group come one after another. */ group?: string }
 
 /** A styled dropdown: a quiet button with a caret, and a dark list that opens under it. The chosen option is orange
  *  with a tick (not colour alone). Arrow keys, Home/End, Enter and Escape work; the list never runs off a phone screen.
@@ -52,7 +52,7 @@ export function Dropdown<T extends string>({
   }, [open])
 
   useEffect(() => {
-    if (open) list.current?.children[active]?.scrollIntoView?.({ block: 'nearest' })
+    if (open) list.current?.querySelectorAll('[role=option]')[active]?.scrollIntoView?.({ block: 'nearest' })
   }, [open, active])
 
   const onKey = (e: KeyboardEvent) => {
@@ -89,8 +89,9 @@ export function Dropdown<T extends string>({
           {options.map((o, i) => {
             const on = o.value === value
             return (
+              <Fragment key={o.value}>
+              {o.group && o.group !== options[i - 1]?.group && <li role="presentation" className="px-4 pb-1 pt-3 text-sm font-semibold text-white/70 first:pt-1">{o.group}</li>}
               <li
-                key={o.value}
                 role="option"
                 aria-selected={on}
                 onMouseEnter={() => setActive(i)}
@@ -100,6 +101,7 @@ export function Dropdown<T extends string>({
                 <span className="min-w-0 flex-1 break-words">{o.label}</span>
                 {on && <Check size={16} weight="bold" aria-hidden="true" className="shrink-0" />}
               </li>
+              </Fragment>
             )
           })}
         </ul>,
