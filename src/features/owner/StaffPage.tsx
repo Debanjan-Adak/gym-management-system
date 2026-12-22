@@ -1,15 +1,13 @@
 import { SearchBar, SearchField } from '@/components/shared/SearchField'
 import { CheckCircle, FilePdf, Fingerprint, Warning, Clock, Check } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
-import { useParams, useSearchParams } from 'react-router'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { CheckField, Field, primaryBtn } from '@/components/shared/Field'
 import { FilterTabs } from '@/components/shared/FilterTabs'
-import { Amount, Avatar, CompactRow, ListCard, Pager, RowTag, rowActionBtn, usePaged } from '@/components/shared/ListCard'
+import { Amount, Avatar, CompactRow, ListCard, RowTag, rowActionBtn } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { Sheet } from '@/components/shared/Sheet'
 import { SkeletonCard } from '@/components/shared/Skeleton'
-import { TABLE_FRAME } from '@/components/shared/StatusTag'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatINR } from '@/lib/format'
 import { isoWeekday, useClosedWeekdays } from '@/features/public/api'
 import { useDirectory, useStaff, useTrainerStats } from './api'
@@ -26,10 +24,11 @@ import {
 import { Spinner } from '@/components/ui/spinner'
 import { btn } from '@/components/shared/styles'
 import { TempPassword } from '../staff/TempPassword'
+import { AttendanceDay } from './staff/AttendanceDay'
+import { hm } from './staff/day'
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 const roleName = (r: string) => r.charAt(0) + r.slice(1).toLowerCase()
-export const hm = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}h${min % 60 ? ` ${min % 60}m` : ''}` : `${min}m`)
 export const clock = (iso: string | null) =>
   iso ? new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }) : '–'
 export const clockOf = (t: string | null) => {
@@ -102,65 +101,6 @@ function StaffToday({ people, names, phones }: { people: { user_id: string; role
         )}
       </QueryList>
     </div>
-  )
-}
-
-/** Every staff day in the month: who, when they came in and went out, how long, and how it ended. A table on PC (like the
- *  reference's attendance screen), the usual rows on phones. Newest day first. */
-function StaffAttendance({ people, names, phones, month }: { people: { user_id: string; roles: string[] }[]; names: Map<string, string>; phones: Map<string, string | null>; month: string }) {
-  const scans = useStaffScans(people.map((x) => x.user_id), month)
-  const roles = new Map(people.map((x) => [x.user_id, x.roles.map(roleName).join(', ')]))
-  const days = scansByDay(scans.data ?? []).map((g) => {
-    const ins = g.scans.map((x) => x.check_in).sort()
-    const open = g.scans.some((x) => !x.check_out)
-    const outs = g.scans.flatMap((x) => (x.check_out ? [x.check_out] : [])).sort()
-    const auto = g.scans.some((x) => x.status === 'MANUALLY_CLOSED')
-    return { ...g, first: ins[0], last: open ? null : outs[outs.length - 1] ?? null, mins: minutesIn(g.scans), open, auto }
-  })
-  const paged = usePaged(days)
-  const label = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
-  const status = (d: (typeof days)[number]) => (d.open ? <RowTag tone="good">Inside</RowTag> : d.auto ? <RowTag tone="warn">Auto-closed</RowTag> : <RowTag tone="good">Present</RowTag>)
-  return (
-    <QueryList query={scans} emptyTitle="No staff scans this month" emptyHint="Ins and outs appear here once staff use the fingerprint reader.">
-      {() => (
-        <>
-          <div className={`hidden lg:block ${TABLE_FRAME}`}>
-            <Table>
-              <caption className="sr-only">Staff attendance</caption>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent"><TableHead>Staff</TableHead><TableHead>Role</TableHead><TableHead>Date</TableHead><TableHead>Check-in</TableHead><TableHead>Check-out</TableHead><TableHead>Status</TableHead></TableRow>
-              </TableHeader>
-              <TableBody>
-                {paged.rows.map((d) => (
-                  <TableRow key={`${d.date}-${d.user_id}`}>
-                    <TableCell><span className="flex min-w-0 items-center gap-3"><Avatar name={names.get(d.user_id)} /><span className="min-w-0 truncate font-bold">{names.get(d.user_id) ?? 'Staff'}</span></span></TableCell>
-                    <TableCell className="text-[var(--text-muted)]">{roles.get(d.user_id)}</TableCell>
-                    <TableCell>{label(d.date)}</TableCell>
-                    <TableCell>{clock(d.first)}</TableCell>
-                    <TableCell className="text-[var(--text-muted)]">{d.last ? `${clock(d.last)}${d.mins ? ` · ${hm(d.mins)}` : ''}` : '–'}</TableCell>
-                    <TableCell>{status(d)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-            <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
-          </div>
-          <ListCard className="lg:hidden">
-            {days.map((d) => (
-              <CompactRow
-                key={`${d.date}-${d.user_id}`}
-                to={`/owner/team/${d.user_id}`}
-                avatar={<Avatar name={names.get(d.user_id)} />}
-                title={names.get(d.user_id) ?? 'Staff'}
-                phone={phones.get(d.user_id) ?? null}
-                tag={status(d)}
-                meta={`${label(d.date)} · ${clock(d.first)} to ${d.last ? clock(d.last) : 'now'}${d.mins ? ` · ${hm(d.mins)}` : ''}`}
-              />
-            ))}
-          </ListCard>
-        </>
-      )}
-    </QueryList>
   )
 }
 
@@ -248,31 +188,35 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
   const toPay = sum((p) => Number(p.net_pay))
   const noPay = people.filter((x) => !pay.get(x.user_id)?.has_settings).length
   const monthName = monthLabel(month)
+  const navigate = useNavigate()
+  const [correcting, setCorrecting] = useState<{ userId: string; day: StaffDay } | null>(null)
 
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <h1 className="text-4xl font-black">{role ? 'Receptionists' : 'Team'}</h1>
-        <MonthSwitch month={month} onChange={setMonth} />
+        {view !== 'log' && <MonthSwitch month={month} onChange={setMonth} />}
       </div>
 
       {/* The same tiles as the Reports overview: label, the figure, then the change since last month. */}
-      <div className={`mb-4 grid grid-cols-2 gap-[var(--tile-gap)] ${role ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
-        <Kpi label="To pay" value={payroll.isPending ? '–' : formatINR(toPay)} loading={payroll.isPending}>
-          <p className="text-sm font-semibold text-[var(--text-muted)]">{noPay === 0 && people.length > 0 ? 'Payroll ready' : `${noPay} to set up`} · {monthName}</p>
-        </Kpi>
-        <Kpi label="Salaries" value={formatINR(sum((p) => Number(p.monthly_salary)))} loading={payroll.isPending}>
-          {prevPay.data && <Delta now={sum((p) => Number(p.monthly_salary))} before={sumPrev((p) => Number(p.monthly_salary))} />}
-        </Kpi>
-        <Kpi label="Cut for lateness" value={formatINR(sum((p) => Number(p.total_cut)))} loading={payroll.isPending}>
-          {prevPay.data && <Delta lowIsGood now={sum((p) => Number(p.total_cut))} before={sumPrev((p) => Number(p.total_cut))} />}
-        </Kpi>
-        {!role && (
-          <Kpi label="Trainers brought in" value={formatINR(brought)} loading={trainerStats.isPending}>
-            <p className="text-sm font-semibold text-[var(--text-muted)]">Last 30 days</p>
+      {view !== 'log' && (
+        <div className={`mb-4 grid grid-cols-2 gap-[var(--tile-gap)] ${role ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
+          <Kpi label="To pay" value={payroll.isPending ? '–' : formatINR(toPay)} loading={payroll.isPending}>
+            <p className="text-sm font-semibold text-[var(--text-muted)]">{noPay === 0 && people.length > 0 ? 'Payroll ready' : `${noPay} to set up`} · {monthName}</p>
           </Kpi>
-        )}
-      </div>
+          <Kpi label="Salaries" value={formatINR(sum((p) => Number(p.monthly_salary)))} loading={payroll.isPending}>
+            {prevPay.data && <Delta now={sum((p) => Number(p.monthly_salary))} before={sumPrev((p) => Number(p.monthly_salary))} />}
+          </Kpi>
+          <Kpi label="Cut for lateness" value={formatINR(sum((p) => Number(p.total_cut)))} loading={payroll.isPending}>
+            {prevPay.data && <Delta lowIsGood now={sum((p) => Number(p.total_cut))} before={sumPrev((p) => Number(p.total_cut))} />}
+          </Kpi>
+          {!role && (
+            <Kpi label="Trainers brought in" value={formatINR(brought)} loading={trainerStats.isPending}>
+              <p className="text-sm font-semibold text-[var(--text-muted)]">Last 30 days</p>
+            </Kpi>
+          )}
+        </div>
+      )}
 
       {view !== 'staff' && (
         <div className="mb-4 max-w-full overflow-x-auto">
@@ -287,7 +231,14 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
 
       {view === 'today' && (people.length > 0 ? <StaffToday phones={phones} people={people} names={names} /> : <p className="text-sm text-muted-foreground">Nobody to show yet</p>)}
       {view === 'shifts' && (people.length > 0 ? <ShiftRoster people={people} names={names} /> : <p className="text-sm text-muted-foreground">Nobody to show yet</p>)}
-      {view === 'log' && (people.length > 0 ? <StaffAttendance month={month} people={people} names={names} phones={phones} /> : <p className="text-sm text-muted-foreground">Nobody to show yet</p>)}
+      {view === 'log' && (people.length > 0 ? (
+        <AttendanceDay
+          people={people.map((x) => ({ user_id: x.user_id, name: names.get(x.user_id) ?? 'Staff', email: directory.data?.get(x.user_id)?.email ?? null, phone: phones.get(x.user_id) ?? null, roles: x.roles.map(roleName).join(', ') }))}
+          onAdd={role ? undefined : () => void navigate('/owner/invitations?type=trainer&add=1')}
+          onCorrect={(userId, day) => setCorrecting({ userId, day })}
+        />
+      ) : <p className="text-sm text-muted-foreground">Nobody to show yet</p>)}
+      {correcting && <DaySheet userId={correcting.userId} day={correcting.day} onClose={() => setCorrecting(null)} />}
       {view === 'staff' && (
         <>
           <SearchBar filters={<div className="max-w-full overflow-x-auto"><FilterTabs label="Team views" value={view} onChange={setView} tabs={[
