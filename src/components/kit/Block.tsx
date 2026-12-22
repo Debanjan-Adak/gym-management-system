@@ -66,7 +66,7 @@ export function Block({ tone = 'ink', size = 'small', label, icon, figure, unit,
         : <button type="button" onClick={onOpen} aria-label={name} className="kit-cover" />)}
       <div className="flex items-start justify-between gap-2">
         <div className={`flex min-w-0 items-center gap-2 ${action ? 'min-h-12' : 'min-h-7'}`}>
-          {Icon && !bigIcon && <Icon size={28} weight="fill" className="kit-icon -ml-1 shrink-0" aria-hidden="true" />}
+          {Icon && !bigIcon && <Icon size={28} weight="fill" className="kit-icon kit-label-icon -ml-1 shrink-0" aria-hidden="true" />}
           <p className="line-clamp-2 min-w-0 break-words text-base font-bold leading-5">{label}</p>
         </div>
         {action && !loading && <RoundButton {...action} className="z-10" />}

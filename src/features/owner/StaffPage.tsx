@@ -1004,9 +1004,9 @@ export function StaffDetailPage() {
 
         <div className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1">
           <div className="grid grid-cols-3 gap-2">
-            <Block tone="ink" label="Present" loading={payroll.isPending} fit="000" figure={slip ? String(slip.days_present) : '\u2013'} unit={slip ? `of ${slip.working_days}` : undefined} />
-            <Block tone="ink" label="Late" loading={payroll.isPending} fit="000" figure={slip ? String(slip.late_days) : '\u2013'} />
-            <Block tone="ink" label="Absent" loading={payroll.isPending} fit="000" figure={slip ? String(slip.absent_days) : '\u2013'} />
+            <Block tone="ink" label="Present" loading={payroll.isPending} fit="000" figure={slip ? String(slip.days_present) : '\u2013'} note={slip ? `of ${slip.working_days}` : undefined} />
+            <Block tone="ink" label="Late" loading={payroll.isPending} fit="000" figure={slip ? String(slip.late_days) : '\u2013'} note={slip ? 'days' : undefined} />
+            <Block tone="ink" label="Absent" loading={payroll.isPending} fit="000" figure={slip ? String(slip.absent_days) : '\u2013'} note={slip ? 'days' : undefined} />
           </div>
           {fp.data && !fp.data.linked && (
             <section aria-label="Fingerprint" className="kit-tone-ink kit-card flex flex-wrap items-center gap-3 rounded-[var(--radius-lg)] p-4">
