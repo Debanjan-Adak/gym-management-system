@@ -1,3 +1,4 @@
+import { changed } from '@/lib/changed'
 import { Check, Minus, Plus, Trash } from '@phosphor-icons/react'
 import { useRef, useState } from 'react'
 import { Row, RowGroup } from '@/components/kit'
@@ -95,7 +96,6 @@ export function WorkoutForm({ from, copy, onClose }: { from?: WorkoutToEdit; cop
   const [noting, setNoting] = useState(!!from?.trainer_notes)
   const [picking, setPicking] = useState(false)
   const [openRow, setOpenRow] = useState<string | null>(null)
-  const [touched, setTouched] = useState(false)
   const [leaving, setLeaving] = useState(false)
   // Set once the workout exists, so trying again after a failure never makes a second one.
   const savedId = useRef<string | null>(from && !copy ? from.id : null)
@@ -108,10 +108,10 @@ export function WorkoutForm({ from, copy, onClose }: { from?: WorkoutToEdit; cop
   const inList = new Set((catalogue.data ?? []).map((c) => c.name.toLowerCase()))
   const own = [...new Map(past.flatMap((w) => w.workout_exercises).filter((e) => !inList.has(e.exercise_name.toLowerCase())).map((e) => [e.exercise_name.toLowerCase(), e.exercise_name])).values()].slice(0, 7)
 
-  const change = <T,>(set: (v: T) => void) => (v: T) => { setTouched(true); set(v) }
-  const edit = (at: number, k: keyof ExerciseRow, v: string) => { setTouched(true); setRows((xs) => xs.map((x, i) => (i === at ? { ...x, [k]: v } : x))) }
+  const now = { memberId, date: day === 'today' ? today : day === 'tomorrow' ? tomorrow : other, rows, name, notes }
+  const [opened] = useState(now)
+  const edit = (at: number, k: keyof ExerciseRow, v: string) => setRows((xs) => xs.map((x, i) => (i === at ? { ...x, [k]: v } : x)))
   const toggle = (exercise: string, unit?: string) => {
-    setTouched(true)
     setRows((xs) => {
       const rest = xs.filter((x) => x.exercise_name.toLowerCase() !== exercise.toLowerCase())
       return rest.length < xs.length ? rest : [...xs, startingRow(exercise, unit, client?.member_user_id, past)]
@@ -125,7 +125,7 @@ export function WorkoutForm({ from, copy, onClose }: { from?: WorkoutToEdit; cop
       { onSuccess: () => { toast({ tone: 'info', title: submit ? `Sent to ${client.full_name ?? 'client'}` : 'Draft saved' }); onClose() } },
     )
   }
-  const close = () => { if (save.isPending) return; if (picking) setPicking(false); else if (touched) setLeaving(true); else onClose() }
+  const close = () => { if (save.isPending) return; if (picking) setPicking(false); else if (changed(opened, now)) setLeaving(true); else onClose() }
   const wide = 'flex-1 max-sm:!w-auto'
 
   return (
@@ -150,14 +150,14 @@ export function WorkoutForm({ from, copy, onClose }: { from?: WorkoutToEdit; cop
         {picking ? <Picker rows={rows} catalogue={catalogue} own={own} onToggle={toggle} /> : (
           <div className="flex flex-col gap-6">
             {savedId.current ? <p className="text-xl font-black">{client?.full_name ?? 'Client'}</p> : (
-              <SelectField label="Client" value={client?.member_user_id ?? ''} onChange={(e) => change(setMemberId)(e.target.value)}>
+              <SelectField label="Client" value={client?.member_user_id ?? ''} onChange={(e) => setMemberId(e.target.value)}>
                 <option value="">Choose a client</option>
                 {list.map((c) => <option key={c.link_id} value={c.member_user_id}>{c.full_name ?? c.email ?? 'Client'}</option>)}
               </SelectField>
             )}
             <div className="flex flex-col gap-2">
-              <FilterTabs label="Day" value={day} onChange={change(setDay)} tabs={[{ id: 'today', label: 'Today' }, { id: 'tomorrow', label: 'Tomorrow' }, { id: 'other', label: 'Other day' }]} />
-              {day === 'other' && <Field label="Date" type="date" value={other} onChange={(e) => change(setOther)(e.target.value)} />}
+              <FilterTabs label="Day" value={day} onChange={setDay} tabs={[{ id: 'today', label: 'Today' }, { id: 'tomorrow', label: 'Tomorrow' }, { id: 'other', label: 'Other day' }]} />
+              {day === 'other' && <Field label="Date" type="date" value={other} onChange={(e) => setOther(e.target.value)} />}
             </div>
             <section aria-label="Exercises" className="flex flex-col gap-2">
               {rows.length > 0 && (
@@ -180,9 +180,9 @@ export function WorkoutForm({ from, copy, onClose }: { from?: WorkoutToEdit; cop
             </section>
             {rows.length > 0 && (
               <div className="flex flex-col gap-4">
-                <Field label="Workout name" value={title} onChange={(e) => change(setName)(e.target.value)} maxLength={100} />
+                <Field label="Workout name" value={title} onChange={(e) => setName(e.target.value)} maxLength={100} />
                 {noting
-                  ? <TextAreaField label="Note" rows={3} value={notes} onChange={(e) => change(setNotes)(e.target.value)} maxLength={500} />
+                  ? <TextAreaField label="Note" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} />
                   : <button type="button" onClick={() => setNoting(true)} className="flex min-h-11 w-fit items-center gap-2 text-base font-bold"><Plus size={20} weight="bold" aria-hidden="true" />Add a note</button>}
               </div>
             )}

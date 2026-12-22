@@ -9,6 +9,7 @@ import { Photo } from '@/components/shared/Photo'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { FormSkeleton } from '@/components/shared/Skeleton'
 import { useCloseToList, useUnsaved, Window } from '@/components/shared/Window'
+import { changed } from '@/lib/changed'
 import { btn, tagCls } from '@/components/shared/styles'
 import { Spinner } from '@/components/ui/spinner'
 import { equipmentImageUrl } from '@/features/public/api'
@@ -141,7 +142,8 @@ function CostView({ equipmentId, cost, onDone }: { equipmentId: string; cost?: C
   const [amount, setAmount] = useState(cost ? String(start.amount) : '')
   const [date, setDate] = useState(start.date)
   const [note, setNote] = useState(start.note)
-  useUnsaved(amount !== (cost ? String(start.amount) : '') || kind !== start.kind || date !== start.date || note !== start.note)
+  // A new cost with nothing typed yet has nothing to lose.
+  useUnsaved(cost ? changed(start, { kind, amount, date, note }) : !!amount.trim() || !!note.trim())
   const n = Number(amount)
   const valid = amount.trim() !== '' && Number.isFinite(n) && n >= 0 && date !== ''
   const save = cost ? update : add
@@ -172,7 +174,7 @@ function ReportForm({ equipmentId, onDone }: { equipmentId: string; onDone: () =
   const [priority, setPriority] = useState<(typeof PRIORITIES)[number]['value']>('MEDIUM')
   const [tried, setTried] = useState(false)
   const bad = title.trim().length < 3
-  useUnsaved(!!title || !!description)
+  useUnsaved(!!title.trim() || !!description.trim())
   return (
     <form className="flex flex-col gap-6" noValidate onSubmit={(ev) => {
       ev.preventDefault()
@@ -200,8 +202,8 @@ function IssueView({ issue, onDone }: { issue: Issue; onDone: () => void }) {
   const n = Number(cost)
   const costChanged = cost.trim() !== was
   const valid = !costChanged || (cost.trim() !== '' && Number.isFinite(n) && n >= 0)
-  const changed = status !== issue.status || costChanged
-  useUnsaved(changed)
+  const dirty = status !== issue.status || costChanged
+  useUnsaved(dirty)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const pill = priorityPill(issue.priority)
@@ -219,7 +221,7 @@ function IssueView({ issue, onDone }: { issue: Issue; onDone: () => void }) {
     }
   }
   return (
-    <form className="flex flex-col gap-6" onSubmit={(ev) => { ev.preventDefault(); if (changed && valid) void save() }}>
+    <form className="flex flex-col gap-6" onSubmit={(ev) => { ev.preventDefault(); if (dirty && valid) void save() }}>
       <div className="flex flex-col gap-2">
         <h3 className="break-words text-xl font-black">{issue.title}</h3>
         <p className="flex flex-wrap items-center gap-2 text-base text-muted-foreground"><span className={tagCls(pill.tone)}>{pill.label}</span>Reported {shortAgo(issue.created_at)}</p>
@@ -229,7 +231,7 @@ function IssueView({ issue, onDone }: { issue: Issue; onDone: () => void }) {
       <Field label="Repair cost (₹)" inputMode="decimal" value={cost} onChange={(ev) => type(ev.target.value)} error={valid ? undefined : 'Enter an amount'} />
       <div className={formFoot}>
         {failed && <p role="alert" className={error}>Couldn’t save. Try again.</p>}
-        <button type="submit" disabled={!changed || !valid || busy} className={btn('primary', 'cta', 'w-full')}>{busy ? <><Spinner />Saving…</> : 'Save changes'}</button>
+        <button type="submit" disabled={!dirty || !valid || busy} className={btn('primary', 'cta', 'w-full')}>{busy ? <><Spinner />Saving…</> : 'Save changes'}</button>
       </div>
     </form>
   )

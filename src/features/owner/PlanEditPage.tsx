@@ -12,6 +12,7 @@ import { PlanKindIcon } from '@/components/shared/PlanKindIcon'
 import { Spinner } from '@/components/ui/spinner'
 import { PreviewCard, PreviewLayout } from '@/components/shared/PreviewLayout'
 import { useCloseToList, useUnsaved, Window } from '@/components/shared/Window'
+import { changed } from '@/lib/changed'
 import { formatINR } from '@/lib/format'
 import { btn, tagCls } from '@/components/shared/styles'
 
@@ -41,9 +42,10 @@ const BLANK: Values = { name: '', description: '', duration_days: 30, price: NaN
 function PlanForm({ id, initial, onDone }: { id?: string; initial: Values; onDone: () => void }) {
   const save = useSavePlan(id)
   const { register, handleSubmit, formState, control, setValue } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: initial })
-  useUnsaved(formState.isDirty)
   const kind = useWatch({ control, name: 'kind' })
   const live = useWatch({ control })
+  const dirty = changed(initial, live)
+  useUnsaved(dirty)
   const [other, setOther] = useState(!LENGTHS.some((l) => l.value === initial.duration_days))
   const [describing, setDescribing] = useState(!!initial.description)
   const set = <K extends 'kind' | 'duration_days' | 'free_yoga_classes' | 'carry_over_yoga' | 'is_active' | 'is_renewal'>(k: K, v: Values[K]) => setValue(k, v as never, { shouldDirty: true, shouldValidate: formState.isSubmitted })
@@ -117,7 +119,7 @@ function PlanForm({ id, initial, onDone }: { id?: string; initial: Values; onDon
 
       <div className={formFoot}>
         {save.isError && <p role="alert" className="text-base text-[var(--danger)]">Couldn’t save the plan. Try again.</p>}
-        <button type="submit" disabled={save.isPending || (!!id && !formState.isDirty)} className={btn('primary', 'cta', 'w-full')}>{save.isPending ? <><Spinner />Saving…</> : id ? 'Save changes' : 'Create plan'}</button>
+        <button type="submit" disabled={save.isPending || (!!id && !dirty)} className={btn('primary', 'cta', 'w-full')}>{save.isPending ? <><Spinner />Saving…</> : id ? 'Save changes' : 'Create plan'}</button>
       </div>
     </form>
   )

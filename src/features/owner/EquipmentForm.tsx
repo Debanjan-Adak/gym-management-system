@@ -9,6 +9,7 @@ import { z } from 'zod'
 import { Field, TextAreaField } from '@/components/shared/Field'
 import { Choice, formFoot, Toggle } from '@/components/shared/FormParts'
 import { useUnsaved } from '@/components/shared/Window'
+import { changed } from '@/lib/changed'
 import { useSaveEquipment } from './api'
 import { uploadEquipmentImage } from './media-api'
 import { Spinner } from '@/components/ui/spinner'
@@ -78,8 +79,8 @@ export function EquipmentForm({ id, initial, imagePath, onDone }: { id?: string;
   const [keepPath, setKeepPath] = useState(imagePath)
   const [uploading, setUploading] = useState(false)
   const [uploadFailed, setUploadFailed] = useState(false)
-  const changed = formState.isDirty || !!file || keepPath !== imagePath
-  useUnsaved(changed)
+  const dirty = changed(initial, live) || !!file || keepPath !== imagePath
+  useUnsaved(dirty)
 
   const onSubmit = async (v: Values) => {
     let image_path = keepPath
@@ -120,7 +121,7 @@ export function EquipmentForm({ id, initial, imagePath, onDone }: { id?: string;
       <div className={formFoot}>
         {uploadFailed && <p role="alert" className="text-base text-[var(--danger)]">Couldn’t upload the photo. Try again.</p>}
         {save.isError && <p role="alert" className="text-base text-[var(--danger)]">Couldn’t save. Try again.</p>}
-        <button type="submit" disabled={busy || (!!id && !changed)} className={btn('primary', 'cta', 'w-full')}>{uploading ? <><Spinner />Uploading photo…</> : save.isPending ? <><Spinner />Saving…</> : id ? 'Save changes' : 'Add equipment'}</button>
+        <button type="submit" disabled={busy || (!!id && !dirty)} className={btn('primary', 'cta', 'w-full')}>{uploading ? <><Spinner />Uploading photo…</> : save.isPending ? <><Spinner />Saving…</> : id ? 'Save changes' : 'Add equipment'}</button>
       </div>
     </form>
   )
