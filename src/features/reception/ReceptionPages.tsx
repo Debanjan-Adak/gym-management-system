@@ -55,10 +55,10 @@ export function DeskPage() {
           </div>
           {/* The desk's quick tools, in the same tiles as the owner's Overview. */}
           <section aria-label="Quick tools" className="tile-grid mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-            <QuickTile to="/reception/invitations?add=1" label="Add member" icon={UserPlus} note="Invite or sign up" tone={TONE.refOrange} />
-            <QuickTile to="/reception/registrations" label="Registrations" icon={ClipboardText} note={desk.data.pendingRegs ? `${desk.data.pendingRegs} to review` : 'Nothing waiting'} tone={TONE.refLilac} />
-            <QuickTile to="/reception/members" label="Members" icon={Users} note="Find and renew" tone={TONE.refPink} />
-            <QuickTile to="/reception/pay" label="Payments" icon={Wallet} note="Record a payment" tone={TONE.refYellow} />
+            <QuickTile to="/reception/invitations?add=1" label="Add member" icon={UserPlus} tone={TONE.refOrange} />
+            <QuickTile to="/reception/registrations" label="Registrations" icon={ClipboardText} count={desk.data.pendingRegs ?? 0} tone={TONE.refLilac} />
+            <QuickTile to="/reception/members" label="Members" icon={Users} tone={TONE.refPink} />
+            <QuickTile to="/reception/pay" label="Payments" icon={Wallet} tone={TONE.refYellow} />
           </section>
           {/* PC: who is inside and who is ending side by side. */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">

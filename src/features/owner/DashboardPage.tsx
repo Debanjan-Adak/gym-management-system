@@ -286,15 +286,14 @@ function BirthdaysTile() {
   )
 }
 
-/** The jobs the owner opens most, as tiles like the rest of the Overview. */
+/** The jobs the owner opens most, as small tiles above the Overview's numbers. */
 function QuickTools({ regs, loading }: { regs: number | null | undefined; loading: boolean }) {
-  const r = regs ?? 0
   return (
     <section aria-label="Quick tools" className="tile-grid mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-      <QuickTile to="/owner/invitations?add=1" label="Add member" icon={UserPlus} note="Invite or sign up" tone={TONE.refOrange} />
-      <QuickTile to="/owner/registrations" label="Registrations" icon={ClipboardText} note={r ? `${r} to review` : 'Nothing waiting'} tone={TONE.refLilac} loading={loading} />
-      <QuickTile to="/owner/attendance" label="Attendance" icon={Fingerprint} note="Visits and taps" tone={TONE.refPink} />
-      <QuickTile to="/owner/payments" label="Payments" icon={Wallet} note="Record and verify" tone={TONE.refYellow} />
+      <QuickTile to="/owner/invitations?add=1" label="Add member" icon={UserPlus} tone={TONE.refOrange} />
+      <QuickTile to="/owner/registrations" label="Registrations" icon={ClipboardText} count={regs ?? 0} tone={TONE.refLilac} loading={loading} />
+      <QuickTile to="/owner/attendance" label="Attendance" icon={Fingerprint} tone={TONE.refPink} />
+      <QuickTile to="/owner/payments" label="Payments" icon={Wallet} tone={TONE.refYellow} />
     </section>
   )
 }
