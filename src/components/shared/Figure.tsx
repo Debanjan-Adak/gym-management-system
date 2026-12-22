@@ -1,3 +1,4 @@
+import { NoValue } from './NoValue'
 import { Block } from './Skeleton'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 
@@ -11,9 +12,9 @@ export function DotUnits({ text }: { text: string }) {
 }
 
 /** A value inside dot type, one treatment everywhere: the rupee sign (also after a minus) and % in the body font,
- *  duration units small, a missing value as a dash. */
+ *  duration units small, a missing value as three dots. */
 export function DotText({ value }: { value: string }) {
-  if (value === '–') return <span className="missing">–</span>
+  if (value === '–') return <NoValue className="missing" />
   const r = value.indexOf('₹')
   if (r >= 0) return <>{value.slice(0, r)}<span className="rupee">₹</span>{value.slice(r + 1)}</>
   if (/\d/.test(value) && /[a-z]/.test(value)) return <DotUnits text={value} />
@@ -90,7 +91,7 @@ export function Figure({ value, suffix, unit, unitBelow, fit, fitEm, loading, he
   return (
     <div ref={zone} data-fig className={`${top ? '' : 'mt-auto'} flex items-end pt-4 ${hero ? 'min-h-[5.5rem]' : 'h-[5.5rem] lg:h-[7rem]'}`}>
       {loading ? <Block className="h-12 w-24 rounded-[var(--radius-md)] lg:h-16 lg:w-32" /> : (
-      <p ref={text} className={`dot-num whitespace-nowrap ${size < 28 ? 'num-plain' : ''}`} style={{ fontSize: `${size / 16}rem` }}>
+      <p ref={text} className={`dot-num whitespace-nowrap ${size < 30 ? 'num-plain' : ''}`} style={{ fontSize: `${size / 16}rem` }}>
         <DotText value={value} />
         {unit && <span className={`fig-unit ${unitBelow ? 'max-lg:mt-2 max-lg:ml-0 max-lg:block' : ''}`}>{unit}</span>}
         {suffix}

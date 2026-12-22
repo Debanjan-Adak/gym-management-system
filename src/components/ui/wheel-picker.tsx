@@ -9,7 +9,7 @@
  * @website: https://kokonutui.com
  * @github: https://github.com/kokonut-labs/kokonutui
  *
- * Local changes: colours use the app's tokens instead of zinc, rows use the dot font (--font-dot),
+ * Local changes: colours use the app's tokens instead of zinc, numbers use the dot font (--font-dot) at 32px,
  * rows are 44px tall for touch.
  */
 
@@ -549,7 +549,7 @@ function Drum({
         {rows.map((index) => (
           <div
             className={cn(
-              "absolute inset-x-0 flex items-center justify-center font-dot text-3xl tabular-nums [backface-visibility:hidden]",
+              "absolute inset-x-0 flex items-center justify-center font-dot text-[2rem] tabular-nums [backface-visibility:hidden]",
               rowClassName,
             )}
             key={index}
@@ -559,10 +559,21 @@ function Drum({
               transform: `rotateX(${-index * ITEM_ANGLE}deg) translateZ(${RADIUS}px)`,
             }}
           >
-            {optionAt(index).label}
+            <WheelLabel text={optionAt(index).label} />
           </div>
         ))}
       </motion.div>
     </div>
+  );
+}
+
+/** "05 pm": the number in dots, the word after it in the body font. */
+function WheelLabel({ text }: { text: string }) {
+  const [number, word] = text.split(" ");
+  return (
+    <>
+      {number}
+      {word && <span className="ml-2 font-sans text-xl font-bold">{word}</span>}
+    </>
   );
 }

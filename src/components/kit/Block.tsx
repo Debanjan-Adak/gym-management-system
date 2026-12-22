@@ -1,16 +1,19 @@
-import type { Icon as IconType } from '@phosphor-icons/react'
+import { ArrowUpRight, type Icon as IconType } from '@phosphor-icons/react'
 import type { CSSProperties, ReactNode } from 'react'
 import { Link } from 'react-router'
 import { DotText } from '@/components/shared/Figure'
-import { figureEms } from './geometry'
+import { figureEms, MONEY_EMS, shortMoney } from './geometry'
 import { RoundButton, type RoundAction } from './RoundButton'
+import { TILE_ICON } from './tile-icons'
 import type { Tone } from './types'
 
 export type BlockProps = {
   tone?: Tone
-  /** hero: full width, 288px, very large figure. tall: 296px, matches two small blocks stacked with gap-2. wide: full width, 144px. small: 144px. */
+  /** Each size has one height and one number size. hero: full width, 288px (216px on PC), 96px number. tall: 296px, matches two small
+   *  blocks stacked with gap-2, 64px. wide: full width, 160px and up, 64px. small: 160px, 56px (176px, 64px on PC). A number too long for its card steps down 4px at a time. */
   size?: 'hero' | 'tall' | 'wide' | 'small'
   label: string
+  /** Top left, before the label. Left out, a known label brings its own (tile-icons.ts). A name-only tile shows it large at the bottom left instead. */
   icon?: IconType
   /** Already formatted: "12", "₹1,25,000", "1 hr 05 min", "–". */
   figure?: string
@@ -20,6 +23,8 @@ export type BlockProps = {
   note?: ReactNode
   /** Round button, top right. It stays clickable on a block that is itself a link. */
   action?: RoundAction
+  /** A choice for this card alone (day, week, month), top right. It takes the place of the arrow. */
+  picker?: ReactNode
   /** A kit picture (PillBars, SplitBar, Ring, DotColumns, WeekDots). Under the figure; beside it on a wide or hero block 448px or wider. */
   visual?: ReactNode
   /** Makes the whole card a link. The visual must then hold nothing clickable. */
@@ -41,8 +46,14 @@ export type BlockProps = {
  * <Block tone="orange" size="hero" label="Net this month" figure="₹1,25,000" note="₹20,000 to go" to="/owner/payments"
  *   visual={<SplitBar label="Goal" segments={[{ label: 'Collected', value: 125000 }]} total={145000} />} />
  */
-export function Block({ tone = 'ink', size = 'small', label, icon: Icon, figure, unit, note, action, visual, to, onOpen, loading, fit, className = '' }: BlockProps) {
-  const shownFigure = loading ? (figure ?? '00') : figure
+export function Block({ tone = 'ink', size = 'small', label, icon, figure, unit, note, action, picker, visual, to, onOpen, loading, fit, className = '' }: BlockProps) {
+  const Icon = icon ?? TILE_ICON[label]
+  const whole = loading ? (figure ?? '00') : figure
+  const short = size === 'small' && whole !== undefined ? shortMoney(whole) : undefined
+  const shownFigure = short?.figure ?? whole
+  const shownUnit = short?.unit ?? unit
+  const widest = fit ?? whole ?? ''
+  const ems = size === 'small' && widest.includes('₹') ? Math.max(MONEY_EMS, figureEms(shortMoney(widest).figure, shortMoney(widest).unit)) : figureEms(widest, unit)
   // A small block with nothing but its name is a menu tile: the icon sits large at the bottom left.
   const bigIcon = Icon && shownFigure === undefined && !visual
   const open = !loading && (to || onOpen)
@@ -55,15 +66,17 @@ export function Block({ tone = 'ink', size = 'small', label, icon: Icon, figure,
         : <button type="button" onClick={onOpen} aria-label={name} className="kit-cover" />)}
       <div className="flex items-start justify-between gap-2">
         <div className={`flex min-w-0 items-center gap-2 ${action ? 'min-h-12' : 'min-h-7'}`}>
-          {Icon && !bigIcon && <Icon size={28} weight="fill" className="shrink-0" aria-hidden="true" />}
+          {Icon && !bigIcon && <Icon size={28} weight="fill" className="kit-icon -ml-1 shrink-0" aria-hidden="true" />}
           <p className="line-clamp-2 min-w-0 break-words text-base font-bold leading-5">{label}</p>
         </div>
         {action && !loading && <RoundButton {...action} className="z-10" />}
+        {picker && <div className="relative z-10 -mt-2 rounded-full bg-black/10 px-3">{picker}</div>}
+        {open && !action && !picker && <ArrowUpRight size={24} weight="bold" className="kit-go shrink-0 max-lg:hidden" aria-hidden="true" />}
       </div>
       {bigIcon ? (
         <div className="mt-auto">
           {note && <p className="kit-note mb-2 line-clamp-2 text-base leading-6">{note}</p>}
-          <Icon size={48} weight="fill" aria-hidden="true" />
+          <Icon size={48} weight="fill" className="kit-icon -ml-1" aria-hidden="true" />
         </div>
       ) : (
         <div className="kit-body mt-auto">
@@ -71,11 +84,11 @@ export function Block({ tone = 'ink', size = 'small', label, icon: Icon, figure,
             {(shownFigure !== undefined || note) && (
               <div className="kit-figure-col min-w-0">
                 {shownFigure !== undefined && (
-                  <div className="kit-fig" data-len={Math.min(18, Math.ceil(figureEms(fit ?? shownFigure, unit) * 2))}>
+                  <div className="kit-fig" data-len={Math.min(18, Math.ceil(ems * 2))}>
                     {/* Dots are for figures; a word such as "Sun" uses the body font. */}
-                    <p className={`dot-num flex flex-wrap items-baseline break-words ${/\d|^–$/.test(shownFigure) ? '' : 'num-plain'}`} style={{ '--fig-ems': figureEms(fit ?? shownFigure, unit) } as CSSProperties}>
+                    <p className={`dot-num flex flex-wrap items-baseline break-words ${/\d|^–$/.test(shownFigure) ? '' : 'num-plain'}`} style={{ '--fig-ems': ems } as CSSProperties}>
                       <span className="whitespace-nowrap"><DotText value={shownFigure} /></span>
-                      {unit && <span className="kit-unit">{unit}</span>}
+                      {shownUnit && <span className="kit-unit">{shownUnit}</span>}
                     </p>
                   </div>
                 )}

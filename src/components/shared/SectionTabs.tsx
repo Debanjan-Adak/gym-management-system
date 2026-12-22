@@ -1,7 +1,7 @@
 import { NavLink, useLocation } from 'react-router'
-import { underlineTab } from './styles'
+import { countBadge, underlineTab } from './styles'
 
-export type Section = { title: string; items: { to: string; label: string }[] }
+export type Section = { title: string; items: { to: string; label: string; /** Things waiting there. Hidden at 0. */ count?: number }[] }
 
 /** Pages that are stages or parts of one job share a place: on each of them a row of tabs links its siblings, so the
  *  menu lists the place once. These top tabs are plain text with a 2px underline; tabs inside a page (FilterTabs) are a solid inverse pill. The accent
@@ -11,8 +11,8 @@ export function SectionTabs({ sections }: { sections: Section[] }) {
   const section = sections.find((s) => s.items.some((i) => i.to === pathname))
   if (!section) return null
   return (
-    <nav aria-label={section.title} className="-mx-4 mb-4 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:px-0">
-      <div className="flex w-max gap-1 max-lg:mx-auto">
+    <nav aria-label={section.title} className="mb-4">
+      <div className={`flex flex-wrap lg:gap-1 ${section.items.length > 4 ? 'max-lg:justify-between' : 'max-lg:justify-center'}`}>
         {section.items.map((i) => (
           <NavLink
             key={i.to}
@@ -20,10 +20,12 @@ export function SectionTabs({ sections }: { sections: Section[] }) {
             end
             replace
             className={({ isActive }) =>
-              underlineTab(isActive)
+              `${underlineTab(isActive)} ${section.items.length > 4 ? 'max-lg:px-1' : 'max-lg:px-2'}`
             }
           >
             {i.label}
+            {/* Five names fill a phone's width; the count is on the bottom bar there. */}
+            {!!i.count && <span className={`${countBadge} ${section.items.length > 4 ? 'max-lg:hidden' : ''}`}>{i.count}<span className="sr-only"> waiting</span></span>}
           </NavLink>
         ))}
       </div>

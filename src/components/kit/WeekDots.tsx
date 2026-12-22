@@ -1,9 +1,10 @@
-import { Check, Minus, X } from '@phosphor-icons/react'
+import { NoValue } from '@/components/shared/NoValue'
+import { Check, X } from '@phosphor-icons/react'
 
 export type DayState = 'done' | 'today' | 'missed' | 'future' | 'closed'
 
 export type WeekDotsProps = {
-  /** Seven days, in order. `day` is the name ("Monday" or "Mon"); its first letter is shown. A finished today is 'done'. */
+  /** The days, in order. `day` is the name ("Monday" or "Mon"); its first letter is shown. A finished today is 'done'. */
   days: { day: string; state: DayState }[]
   /** Names the strip for screen readers. */
   label?: string
@@ -13,13 +14,13 @@ export type WeekDotsProps = {
 const SAID: Record<DayState, string> = { done: 'visited', today: 'today', missed: 'missed', future: 'coming up', closed: 'gym closed' }
 
 /**
- * Seven day circles with day letters. Each state has its own shape, not only a colour.
+ * Day circles with day letters. Each state has its own shape, not only a colour.
  *
  * @example
  * <WeekDots days={[{ day: 'Mon', state: 'done' }, { day: 'Tue', state: 'missed' }, { day: 'Wed', state: 'today' }, ...]} />
  */
 export function WeekDots({ days, label = 'This week', loading }: WeekDotsProps) {
-  const list = loading ? Array.from({ length: 7 }, (_, i) => ({ day: String(i), state: 'future' as const })) : days
+  const list = loading ? Array.from({ length: days.length || 5 }, (_, i) => ({ day: String(i), state: 'future' as const })) : days
   return (
     <ul aria-label={loading ? `Loading ${label}` : label} aria-busy={loading || undefined} className="flex w-full justify-between gap-1">
       {list.map((d) => (
@@ -28,7 +29,7 @@ export function WeekDots({ days, label = 'This week', loading }: WeekDotsProps) 
           <span aria-hidden="true" className={`grid aspect-square w-full max-w-10 place-items-center rounded-full ${loading ? 'skeleton' : `kit-day-${d.state}`}`}>
             {!loading && d.state === 'done' && <Check size={20} weight="bold" />}
             {!loading && d.state === 'missed' && <X size={16} weight="bold" />}
-            {!loading && d.state === 'closed' && <Minus size={20} weight="bold" />}
+            {!loading && d.state === 'closed' && <NoValue className="text-xl" />}
             {!loading && d.state === 'today' && <span className="size-2 rounded-full bg-current" />}
           </span>
           {!loading && <span className="sr-only">{d.day}: {SAID[d.state]}</span>}

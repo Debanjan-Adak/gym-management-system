@@ -21,7 +21,8 @@
 
   .kit-block-small, .kit-block-wide { min-height: var(--block-h); }
   .kit-block-tall { min-height: calc(var(--block-h) * 2 + var(--space-sm)); }
-  .kit-block-hero { min-height: calc(var(--block-h) * 2); }
+  .kit-block-hero { min-height: 18rem; }
+  @media (min-width: 1024px) { :root { --block-h: 11rem; } .kit-block-hero { min-height: 13.5rem; } .kit-block-small { --fig-cap: 4rem; } }
   .kit-block-hero, .kit-block-wide { grid-column: 1 / -1; }
 
   /* The link or button that makes a whole block open, under the block's own action button. */
@@ -34,14 +35,17 @@
      fit and, being in its own column, never runs into the picture beside it. */
   .kit-body { container-type: inline-size; }
   .kit-fig { container-type: inline-size; }
-  .kit-fig > .dot-num { font-size: clamp(1.5rem, calc(100cqi / var(--fig-ems)), var(--fig-cap, 3rem)); }
-  .kit-block-tall, .kit-block-wide { --fig-cap: 5rem; }
-  .kit-block-hero { --fig-cap: 10rem; }
+  .kit-fig > .dot-num { font-size: clamp(1.5rem, calc(100cqi / var(--fig-ems)), var(--fig-cap, 3.5rem)); font-size: clamp(1.5rem, round(down, calc(100cqi / var(--fig-ems)), 0.25rem), var(--fig-cap, 3.5rem)); }
+  .kit-block-tall, .kit-block-wide { --fig-cap: 4rem; }
+  .kit-block-hero { --fig-cap: 6rem; }
   .kit-split { display: flex; flex-direction: column; gap: var(--space-md); }
-  .kit-unit { font-family: var(--font-body); font-weight: 700; font-size: max(1rem, 0.3em); margin-left: 0.4em; white-space: nowrap; }
+  .kit-unit { font-family: var(--font-body); letter-spacing: 0; font-weight: 700; font-size: max(1rem, 0.3em); margin-left: 0.4em; white-space: nowrap; }
   @container (min-width: 28rem) {
     :is(.kit-block-wide, .kit-block-hero) .kit-split { flex-direction: row; align-items: flex-end; gap: var(--space-xl); }
     :is(.kit-block-wide, .kit-block-hero) :is(.kit-figure-col, .kit-visual) { flex: 1 1 0; }
+    /* A button under the figure, not beside it: the page dots hold the right corner. */
+    .kit-block-hero.kit-stack .kit-split { flex-direction: column; align-items: stretch; gap: var(--space-md); }
+    .kit-block-hero.kit-stack :is(.kit-figure-col, .kit-visual) { flex: none; }
   }
 
   .kit-bar { background-color: color-mix(in srgb, var(--kit-fg, var(--text)) 28%, transparent); }
@@ -72,17 +76,62 @@
   .kit-day-future { border: 2px dashed color-mix(in srgb, currentColor 50%, transparent); }
   .kit-day-closed { color: var(--kit-note, var(--text-muted)); }
 
-  /* Motion: press feedback and one entrance. Nothing else moves. */
-  .kit-press:not(:disabled):active, .kit-openable:has(> .kit-cover:active) { transform: scale(0.98); }
-  .kit-openable, .kit-press { transition: transform var(--dur-press) var(--ease-out), filter var(--dur-press) var(--ease-out); }
-  .kit-row:active { filter: brightness(1.3); }
-  @media (hover: hover) {
-    .kit-openable:has(> .kit-cover:hover) { filter: brightness(1.05); }
+  /* A swiped page: full size when it is the one in view, smaller while it waits at the edge. Follows the finger. */
+  @supports (animation-timeline: view(inline)) {
+    @media (prefers-reduced-motion: no-preference) {
+      .kit-page { animation: kit-page linear both; animation-timeline: view(inline); }
+    }
   }
+  @keyframes kit-page { from { transform: scale(0.88); } 44%, 56% { transform: none; } to { transform: scale(0.88); } }
+
+  /* Motion: press feedback, one entrance and the swiped pages. Nothing else moves. */
+  .kit-press:not(:disabled):active, .kit-openable:has(> .kit-cover:active) { transform: scale(0.98); }
+  /* z-index waits for the card to shrink back, or its neighbour would cut across it on the way down. */
+  .kit-openable, .kit-press { transition: z-index 0s var(--dur-hover), transform var(--dur-press) var(--ease-out), scale var(--dur-hover) var(--ease-bounce), background-color var(--dur-press) var(--ease-out), filter var(--dur-press) var(--ease-out); }
+  .kit-row:active { filter: brightness(1.3); }
+  .kit-icon, .kit-go, .kit-chevron, .kit-slide-button svg { transition: scale var(--dur-hover) var(--ease-bounce), translate var(--dur-hover) var(--ease-bounce); }
+  .kit-bar, .kit-dot, .kit-dot-soft, .kit-seg { transition: background-color var(--dur-press) var(--ease-out), opacity var(--dur-press) var(--ease-out), scale var(--dur-hover) var(--ease-bounce); }
+  .kit-bar { transform-origin: bottom; }
+  .kit-bar-down { transform-origin: top; }
+  .kit-dim { opacity: 0.35; }
+  li.kit-card { transition: background-color var(--dur-press) var(--ease-out); }
+
+  /* Under a mouse pointer. Colour changes always; the rest only when motion is welcome. */
+  @media (hover: hover) and (pointer: fine) {
+    .kit-openable:hover { background-color: color-mix(in srgb, var(--kit-bg), var(--kit-fg) 8%); }
+    li.kit-card:has(> .kit-row:hover) { background-color: color-mix(in srgb, var(--kit-bg), var(--kit-fg) 8%); }
+    button.kit-row:hover { background-color: transparent; filter: none; }
+    a.kit-press:not(.kit-round):hover { filter: brightness(1.08); }
+    .kit-round:hover, .kit-block .kit-round:not(.kit-card):hover { background-color: color-mix(in srgb, var(--kit-fg, var(--text)) 24%, transparent); }
+    @media (prefers-reduced-motion: no-preference) {
+      .kit-openable:hover { scale: 1.02; z-index: 1; transition-delay: 0s; }
+      .kit-openable:is(.kit-block-hero, .kit-block-wide, .kit-block-tall):hover { scale: 1.01; }
+      /* A swiped page sits in a scrolling track, which would cut a growing card at its edge. */
+      .kit-page .kit-openable:hover { scale: none; }
+      a.kit-press:not(.kit-round):hover { scale: 1.03; z-index: 1; transition-delay: 0s; }
+      .kit-round:hover { scale: 1.08; }
+      .kit-block:hover .kit-icon, .kit-press:hover .kit-icon { scale: 1.14; }
+      .kit-openable:hover .kit-go { translate: 3px -3px; }
+      .kit-row:hover .kit-chevron, .kit-openable:has(> .kit-cover:hover) .kit-slide-button svg { translate: 4px 0; }
+      /* A wave runs along the chart once as the pointer arrives; --i is the place in the row. */
+      :is(.kit-block, .kit-chart):hover .kit-bar { animation: kit-wave 560ms var(--ease-bounce) calc(var(--i, 0) * 24ms); }
+      .kit-block:hover :is(.kit-dot, .kit-dot-soft), .kit-block:hover svg .kit-seg { animation: kit-ripple 480ms var(--ease-bounce) calc(var(--i, 0) * 18ms); }
+      svg .kit-seg { transform-box: fill-box; transform-origin: center; }
+      .kit-col:hover .kit-bar { scale: 1.08 1.03; }
+      .kit-col:hover :is(.kit-dot, .kit-dot-soft) { scale: 1.15; }
+    }
+  }
+  @keyframes kit-wave { 40% { transform: scaleY(1.08); } }
+  @keyframes kit-ripple { 35% { transform: scale(1.22); } }
+  @keyframes kit-pop { from { opacity: 0; scale: 0.8; } }
+  .kit-bubble { animation: kit-pop var(--dur-hover) var(--ease-bounce); }
   @keyframes kit-enter { from { opacity: 0; transform: translateY(8px); } }
   .kit-enter { animation: kit-enter var(--dur-page) var(--ease-out) backwards; }
+  /* An icon that takes another's place, such as copy turning into a tick. */
+  @keyframes kit-swap { from { opacity: 0; transform: scale(0.5); } }
+  .kit-swap { animation: kit-swap var(--dur-press) var(--ease-out); }
   @media (prefers-reduced-motion: reduce) {
-    .kit-enter { animation: none; }
+    .kit-enter, .kit-swap, .kit-bubble { animation: none; }
     .kit-press:not(:disabled):active, .kit-openable:has(> .kit-cover:active) { transform: none; }
   }
 }

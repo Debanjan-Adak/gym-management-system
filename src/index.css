@@ -57,6 +57,8 @@
     @apply border-border;
   }
   html {
+    scrollbar-gutter: stable; /* a longer page never narrows itself */
+    overscroll-behavior-y: none;
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
@@ -68,7 +70,7 @@
     overflow-x: clip;
     @apply bg-background text-foreground font-sans font-normal antialiased;
     min-height: 100dvh;
-    overscroll-behavior-y: none;
+    overscroll-behavior-y: none; /* GestureShell draws the stretch at both ends */
     padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
     font-variant-numeric: tabular-nums;
   }
@@ -132,6 +134,18 @@
   a.rounded-full:not(.tile):active, [role='tab']:active { transform: scale(0.97); }
   @media (prefers-reduced-motion: reduce) {
     button:not(:disabled, .w-full):active { transform: none; }
+  }
+}
+
+/* The bounce under the pointer: buttons swell a little and their icon jumps. Mouse only, off under reduced motion.
+   `scale` and not `transform`, so it adds to the press dip and to anything already moved. */
+@layer components {
+  .ui-btn { transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease), filter var(--dur) var(--ease), transform var(--dur) var(--ease), scale var(--dur-hover) var(--ease-bounce); }
+  :is(button, a, [role='tab']) > svg { transition: scale var(--dur-hover) var(--ease-bounce), translate var(--dur-hover) var(--ease-bounce); }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .ui-btn:hover { scale: 1.03; }
+    .ui-btn.w-full:hover { scale: 1.01; }
+    :is(button, a, [role='tab']):not(.kit-row):hover > svg { scale: 1.14; }
   }
 }
 
@@ -472,26 +486,28 @@ textarea { border-radius: var(--radius-md); }
 /* Same for the unit after a small dot number in a list row ("1 day"): 0.4em of 24px is 10px of dots, unreadable.
    Body font at 0.6em (about 14px) instead. */
 .dot-num:is(.text-lg, .text-xl, .text-2xl, .text-3xl) .fig-unit { font-family: var(--font-body); font-weight: 600; font-size: 0.6em; opacity: 0.85; }
-/* Below 28px the dots run together and cannot be read, so small numbers use the body font. The wordmark is the one exception. */
-:is(.dot-num:not(.markr-word), .font-dot):is(.text-sm, .text-base, .text-lg, .text-xl, .text-2xl), .dot-num.num-plain { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; }
-/* The same for a kit Block figure, which is sized by its column: data-len is its width in half ems, so 14px times that is the narrowest
+/* Only big numbers are dotted. Below 30px the dots are too fine, so the number uses the body font. The wordmark is the one exception. */
+:is(.dot-num:not(.markr-word), .font-dot):is(.text-sm, .text-base, .text-lg, .text-xl, .text-2xl, .text-3xl, .text-4xl), .dot-num.num-plain, .kit-ring-hole > .dot-num { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; }
+/* The same for a kit Block figure, which is sized by its column: data-len is its width in half ems, so 15px times that is the narrowest
    column that still fits dots. Here and not in kit.css because .dot-num is unlayered. */
-@container (max-width: 84px) { .kit-fig[data-len='6'] > .dot-num { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; } }
-@container (max-width: 98px) { .kit-fig[data-len='7'] > .dot-num { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; } }
-@container (max-width: 112px) { .kit-fig[data-len='8'] > .dot-num { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; } }
-@container (max-width: 126px) { .kit-fig[data-len='9'] > .dot-num { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; } }
-@container (max-width: 140px) { .kit-fig[data-len='10'] > .dot-num { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; } }
-@container (max-width: 154px) { .kit-fig[data-len='11'] > .dot-num { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; } }
-@container (max-width: 168px) { .kit-fig[data-len='12'] > .dot-num { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; } }
-@container (max-width: 182px) { .kit-fig[data-len='13'] > .dot-num { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; } }
-@container (max-width: 196px) { .kit-fig[data-len='14'] > .dot-num { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; } }
-@container (max-width: 210px) { .kit-fig[data-len='15'] > .dot-num { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; } }
-@container (max-width: 224px) { .kit-fig[data-len='16'] > .dot-num { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; } }
-@container (max-width: 238px) { .kit-fig[data-len='17'] > .dot-num { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; } }
-@container (max-width: 252px) { .kit-fig[data-len='18'] > .dot-num { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; } }
-@media (max-width: 1023px) { [class*='--fig-cap:1.5rem'] .kit-fig > .dot-num { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; } }
-/* A missing value ("–") in a dot-number slot: plain muted type, because the dot font draws a dash as a row of dots that looks like a loader. */
-.dot-num .missing { font-family: var(--font-body); font-weight: 400; color: var(--text-faint); }
+@container (max-width: 44px) { .kit-fig[data-len='3'] > .dot-num { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; } }
+@container (max-width: 59px) { .kit-fig[data-len='4'] > .dot-num { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; } }
+@container (max-width: 74px) { .kit-fig[data-len='5'] > .dot-num { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; } }
+@container (max-width: 89px) { .kit-fig[data-len='6'] > .dot-num { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; } }
+@container (max-width: 104px) { .kit-fig[data-len='7'] > .dot-num { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; } }
+@container (max-width: 119px) { .kit-fig[data-len='8'] > .dot-num { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; } }
+@container (max-width: 134px) { .kit-fig[data-len='9'] > .dot-num { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; } }
+@container (max-width: 149px) { .kit-fig[data-len='10'] > .dot-num { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; } }
+@container (max-width: 164px) { .kit-fig[data-len='11'] > .dot-num { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; } }
+@container (max-width: 179px) { .kit-fig[data-len='12'] > .dot-num { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; } }
+@container (max-width: 194px) { .kit-fig[data-len='13'] > .dot-num { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; } }
+@container (max-width: 209px) { .kit-fig[data-len='14'] > .dot-num { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; } }
+@container (max-width: 224px) { .kit-fig[data-len='15'] > .dot-num { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; } }
+@container (max-width: 239px) { .kit-fig[data-len='16'] > .dot-num { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; } }
+@container (max-width: 254px) { .kit-fig[data-len='17'] > .dot-num { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; } }
+@container (max-width: 269px) { .kit-fig[data-len='18'] > .dot-num { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; } }
+/* A missing value: three solid round dots (NoValue) in the figure's own colour. */
+.dot-num .missing { color: currentColor; }
 /* The unit after a big number ("days left", "pm", "/ 30"): same dot font, 0.4 of the number, one gap. Figure counts its width. */
 .fig-unit { font-family: var(--font-body); font-weight: 700; font-size: 0.35em; margin-left: 0.4em; opacity: 0.85; white-space: nowrap; }
 

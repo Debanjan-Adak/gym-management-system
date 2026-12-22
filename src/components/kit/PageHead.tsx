@@ -1,9 +1,10 @@
+import { Plus } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
 import { RoundButton, type RoundAction } from './RoundButton'
 
 export type PageHeadProps = {
   title: string
-  /** Round buttons on the right, same line as the title (add, filter, search). Two at most on a phone; on Home the layout adds its bell. */
+  /** The + is the page's main action, so it is orange. Round buttons on the right, same line as the title (add, filter, search). Two at most on a phone; on Home the layout adds its bell. */
   actions?: RoundAction[]
   /** Usually <Avatar name={...} path={...} />, or a Link around it. */
   avatar?: ReactNode
@@ -29,7 +30,7 @@ export function PageHead({ title, actions = [], avatar, tabs, loading }: PageHea
           <div className="flex shrink-0 items-center gap-2">
             {actions.map((a) => loading
               ? <span key={a.label} aria-hidden="true" className="skeleton size-12 rounded-full" />
-              : <RoundButton key={a.label} {...a} className="kit-tone-ink kit-card" />)}
+              : <RoundButton key={a.label} {...a} className={a.Icon === Plus ? 'bg-accent text-accent-foreground' : 'kit-tone-ink kit-card'} />)}
             {avatar}
           </div>
         )}

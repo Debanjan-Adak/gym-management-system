@@ -18,6 +18,20 @@ export function figureEms(value: string, unit = ''): number {
   return Math.round(ems * 100) / 100
 }
 
+/** Money for a small tile, where a long amount would shrink the number: "₹11,84,700" becomes "₹11.8" and "L". The full amount stays in
+ *  the tile's accessible name and on the page it opens. Anything under ₹10,000, or not money, is left alone. */
+export function shortMoney(figure: string): { figure: string; unit?: string } {
+  const m = /^(-?)₹([\d,]+)$/.exec(figure)
+  const n = m ? Number(m[2].replaceAll(',', '')) : 0
+  if (!m || n < 10_000) return { figure }
+  // 99,950 and up rounds to 100.0 K, so it is already written in lakhs; the same at a crore.
+  const [per, unit, places] = n >= 99_99_500 ? [1_00_00_000, 'Cr', 2] : n >= 99_950 ? [1_00_000, 'L', n >= 10_00_000 ? 1 : 2] : [1000, 'K', 1]
+  return { figure: `${m[1]}₹${Number((n / per).toFixed(places))}`, unit: unit as string }
+}
+
+/** Width in em every money tile of a row shares, so a short "₹3,100" and a "₹11.8 L" get one number size. */
+export const MONEY_EMS = 3.55
+
 export type Bar = {
   /** 'none' is a missing value: nothing is drawn but a dash. */
   kind: 'up' | 'down' | 'zero' | 'none'

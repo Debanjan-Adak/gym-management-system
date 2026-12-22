@@ -86,13 +86,13 @@ export type RowProps = {
 export function Row({ title, line, avatar, icon: Icon, status, to, onClick, menu }: RowProps) {
   const body = (
     <>
-      {avatar ?? (Icon && <Icon size={28} weight="fill" className="shrink-0" aria-hidden="true" />)}
+      {avatar ?? (Icon && <Icon size={28} weight="fill" className="kit-icon shrink-0" aria-hidden="true" />)}
       <span className="min-w-0 flex-1">
         <span className="block truncate text-base font-bold leading-6">{title}</span>
         {line && <span className="kit-note block truncate text-base leading-6">{line}</span>}
       </span>
       {status && <span className={tagCls(status.tone)}>{status.label}</span>}
-      {(to || onClick) && !status && !menu && <CaretRight size={20} weight="bold" className="kit-note shrink-0" aria-hidden="true" />}
+      {(to || onClick) && !status && !menu && <CaretRight size={20} weight="bold" className="kit-note kit-chevron shrink-0" aria-hidden="true" />}
     </>
   )
   const cls = `flex min-h-[4.5rem] min-w-0 flex-1 items-center gap-3 rounded-[inherit] py-3 pl-4 text-left ${menu ? 'pr-1' : 'pr-4'}`

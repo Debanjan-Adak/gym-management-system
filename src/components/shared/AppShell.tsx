@@ -49,7 +49,7 @@ export function AppShell({ label, notificationsTo, tabs, rail, more, sections, n
       <SideNav
         brand={gym?.gym_name ?? 'Gym'}
         logoUrl={logo}
-        items={headerActions ? rail : [...rail, { to: notificationsTo, label: 'Notifications', Icon: Bell, badge: unread > 0 }]}
+        items={headerActions ? rail : [...rail, { to: notificationsTo, label: 'Alerts', Icon: Bell, badge: unread > 0 }]}
         more={more}
         onSignOut={signOut}
       />
@@ -65,7 +65,7 @@ export function AppShell({ label, notificationsTo, tabs, rail, more, sections, n
             </>
           )}
         </MarkrBrand>
-        <div style={pageStyle} className={`${pageClassName} relative mx-auto min-h-dvh ${width} px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 ${bell ? BELL : '[--bell-room:0px]'} lg:max-w-none lg:px-8 lg:pb-16 lg:pt-4`}>
+        <div data-page style={pageStyle} className={`${pageClassName} relative mx-auto min-h-dvh ${width} px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] ${bell ? BELL : '[--bell-room:0px]'} lg:max-w-none lg:px-8 lg:pb-16 lg:pt-4`}>
           <BackButton tabs={tabs} />
           {sections && <SectionTabs sections={sections} />}
           <Outlet />

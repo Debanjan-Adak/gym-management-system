@@ -5,7 +5,7 @@ export function UnderlineTabs<T extends string>({
   tabs, value, onChange, label, className = '',
 }: { tabs: { id: T; label: string; count?: number }[]; value: T; onChange: (id: T) => void; label: string; className?: string }) {
   return (
-    <div role="tablist" aria-label={label} className={`-mx-4 flex overflow-x-auto border-b px-4 [scrollbar-width:none] lg:mx-0 lg:px-0 ${className}`}>
+    <div role="tablist" aria-label={label} className={`flex flex-wrap border-b max-lg:justify-center ${className}`}>
       {tabs.map((t) => {
         const on = t.id === value
         return (
@@ -15,7 +15,7 @@ export function UnderlineTabs<T extends string>({
             role="tab"
             aria-selected={on}
             onClick={() => onChange(t.id)}
-            className={`-mb-px max-lg:first:ml-auto max-lg:last:mr-auto ${underlineTab(on)}`}
+            className={`-mb-px max-lg:px-2 ${underlineTab(on)}`}
           >
             {t.label}
             {t.count !== undefined && <span className="tabular-nums">{t.count}</span>}

@@ -1,5 +1,5 @@
-import { X } from '@phosphor-icons/react'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { ArrowLeft, X } from '@phosphor-icons/react'
+import { useEffect, useRef, type ReactNode, type TouchEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { usePresence } from '@/lib/usePresence'
 
@@ -17,7 +17,7 @@ const setBehindInert = (on: boolean) => {
 /** A details panel: slides up from the bottom on phones, a centred card on PC (the .sheet styles in index.css).
  *  Escape, the scrim and the close button close it; focus goes to the close button and back to where it came from.
  *  size="panel" is a tall panel on the right (PC), below the other sheets so they, and row menus, open over it. */
-export function Sheet({ open, onClose, title, children, footer, size = 'md', actions }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; size?: 'md' | 'lg' | 'xl' | 'panel'; actions?: ReactNode }) {
+export function Sheet({ open, onClose, title, children, footer, size = 'md', actions, onBack }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; size?: 'md' | 'lg' | 'xl' | 'panel'; actions?: ReactNode; /** Shows a back arrow before the title: a step inside this window, back to its first view. */ onBack?: () => void }) {
   const close = useRef<HTMLButtonElement>(null)
   const dialog = useRef<HTMLDivElement>(null)
   const panel = size === 'panel'
@@ -52,6 +52,31 @@ export function Sheet({ open, onClose, title, children, footer, size = 'md', act
     document.addEventListener('focusin', lift)
     return () => { openSheets--; if (openSheets === 0) setBehindInert(false); stack.splice(stack.indexOf(self), 1); onlyTopActive(); document.removeEventListener('keydown', esc); document.removeEventListener('focusin', lift); back?.focus?.() }
   }, [open, panel])
+  // On a phone the top of the sheet can be dragged down to close it. `translate`, so it adds to the slide animation.
+  const drag = useRef<{ y: number; t: number } | null>(null)
+  const drop = (e: TouchEvent) => {
+    const from = drag.current
+    const el = dialog.current
+    drag.current = null
+    if (!from || !el) return
+    const dy = e.changedTouches[0].clientY - from.y
+    const back = () => { el.style.transition = 'translate var(--dur-move) var(--ease-out)'; el.style.translate = '' }
+    if (dy > 120 || (dy > 24 && dy / (e.timeStamp - from.t) > 0.5)) {
+      onClose()
+      // Still here (it asked about unsaved changes first): put it back.
+      setTimeout(() => { if (el.isConnected && !el.dataset.closing) back() }, 60)
+    } else back()
+  }
+  const grip = panel ? {} : {
+    onTouchStart: (e: TouchEvent) => { drag.current = innerWidth < 1024 && !(e.target as Element).closest('button, a') && e.touches.length === 1 ? { y: e.touches[0].clientY, t: e.timeStamp } : null },
+    onTouchMove: (e: TouchEvent) => {
+      if (!drag.current || !dialog.current) return
+      dialog.current.style.transition = 'none'
+      dialog.current.style.translate = `0 ${Math.max(0, e.touches[0].clientY - drag.current.y)}px`
+    },
+    onTouchEnd: drop,
+    onTouchCancel: drop,
+  }
   if (!mounted) return null
   return createPortal(
     <>
@@ -65,7 +90,9 @@ export function Sheet({ open, onClose, title, children, footer, size = 'md', act
         inert={closing}
         className={panel ? 'sheet fixed inset-y-0 right-0 z-[46] flex w-full max-w-[min(64rem,calc(100%-4rem))] flex-col overflow-hidden rounded-l-[var(--radius-lg)] border-l bg-background' : `sheet fixed inset-x-0 bottom-0 z-[61] flex max-h-[88dvh] flex-col overflow-hidden rounded-t-[var(--radius-lg)] border border-b-0 bg-background lg:inset-x-auto lg:bottom-auto lg:left-1/2 lg:top-1/2 lg:w-full ${size === 'xl' ? 'lg:max-w-5xl' : size === 'lg' ? 'lg:max-w-2xl' : 'lg:max-w-md'} lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-[var(--radius-lg)] lg:border-b`}
       >
-        <div className="flex items-center gap-3 border-b px-4 py-3">
+        <div {...grip} className={`relative flex items-center gap-3 border-b px-4 py-3 ${panel ? '' : 'max-lg:touch-none max-lg:pt-4'}`}>
+          {!panel && <span aria-hidden="true" className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-foreground/30 lg:hidden" />}
+          {onBack && <button type="button" onClick={onBack} aria-label="Back" className="-ml-2 grid size-12 shrink-0 place-items-center rounded-full"><ArrowLeft size={20} weight="bold" aria-hidden="true" /></button>}
           <h2 className="min-w-0 flex-1 truncate text-xl font-black">{title}</h2>
           {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
           <button ref={close} type="button" onClick={onClose} aria-label="Close" className="grid size-12 shrink-0 place-items-center rounded-full">
