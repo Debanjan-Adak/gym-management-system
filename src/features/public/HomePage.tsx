@@ -21,13 +21,13 @@ export default function HomePage() {
 
   return (
     <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-      <section className="col-span-2 rounded-[var(--radius-lg)] bg-tile-paper lg:col-span-4 p-6 text-tile-paper-fg">
+      <section className="col-span-2 rounded-[var(--radius-lg)] bg-tile-paper lg:col-span-4 p-4 text-tile-paper-fg">
         <h1 className="text-5xl font-black leading-[0.95]">{gym?.gym_name ?? 'Welcome'}</h1>
-        {gym?.description && <p className="mt-4 max-w-prose">{gym.description}</p>}
+        {gym?.description && <p className="mt-2 max-w-prose">{gym.description}</p>}
         {(gym?.address || gym?.city) && (
-          <p className="mt-4 text-sm opacity-70">{[gym.address, gym.city, gym.state, gym.postal_code].filter(Boolean).join(', ')}</p>
+          <p className="mt-8 text-sm opacity-70">{[gym.address, gym.city, gym.state, gym.postal_code].filter(Boolean).join(', ')}</p>
         )}
-        {contact.length > 0 && <p className="mt-1 text-sm opacity-70">{contact.join(' · ')}</p>}
+        {contact.length > 0 && <p className={`${gym?.address || gym?.city ? '' : 'mt-8'} text-sm opacity-70`}>{contact.join(' · ')}</p>}
       </section>
 
       {tiles.map((t) => (
@@ -38,7 +38,7 @@ export default function HomePage() {
         </Link>
       ))}
 
-      <section className="col-span-2 flex items-center justify-between gap-4 rounded-[var(--radius-lg)] bg-[var(--tile-coral)] lg:col-span-4 p-4 text-[var(--occ-fg)]">
+      <section className="col-span-2 flex items-center justify-between gap-4 rounded-[var(--radius-lg)] border bg-card lg:col-span-4 p-4">
         <p className="font-semibold">Already a member?</p>
         <Link to="/login" className={btn('primary', 'lg')}>Log in</Link>
       </section>
