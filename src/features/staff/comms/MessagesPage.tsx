@@ -1,5 +1,5 @@
-import { Check, Checks, Confetti, FlagBanner, Flame, FlowerLotus, FlowerTulip, HandHeart, HandsPraying, HandWaving, HourglassMedium, MoonStars, Palette, Sun, TreeEvergreen, WhatsappLogo, XCircle, type Icon } from '@phosphor-icons/react'
-import { useState } from 'react'
+import { Check, Checks, Confetti, FlagBanner, Flame, FlowerLotus, FlowerTulip, HandHeart, HandsPraying, HandWaving, HourglassMedium, MoonStars, Palette, Sun, TreeEvergreen, UsersThree, WhatsappLogo, XCircle, type Icon } from '@phosphor-icons/react'
+import { useRef, useState } from 'react'
 import { Block, PageHead, Row, type Tone } from '@/components/kit'
 import { Avatar, Pager, usePaged } from '@/components/shared/ListCard'
 import { SearchField } from '@/components/shared/SearchField'
@@ -82,52 +82,67 @@ export default function MessagesPage() {
         <button type="button" onClick={() => setAll((v) => !v)} className={btn('secondary', 'lg', 'mt-4 max-lg:w-full')}>{all ? 'Show fewer' : 'More wishes'}</button>
       </section>
 
-      <Sheet open={!!open} onClose={() => setOpen(null)} title={open?.label ?? 'Message'} size="lg">
+      <Sheet open={!!open} onClose={() => setOpen(null)} title={open?.label ?? 'Message'} size="xl">
         {open && <Send key={open.id} template={open} people={reached(open)} everyone={directory.data ?? []} opened={opened} onOpened={(key) => setOpened((o) => new Set(o).add(key))} />}
       </Sheet>
     </>
   )
 }
 
-/** The message as WhatsApp shows it, one big button for the next person, and everyone it is for below. */
+/** Who it goes to beside the message as WhatsApp shows it. "All" shows the general wording; a person shows theirs, and tapping them again goes back to All. */
 function Send({ template, people, everyone, opened, onOpened }: { template: Template; people: DirectoryRow[]; everyone: DirectoryRow[]; opened: Set<string>; onOpened: (key: string) => void }) {
   const gym = useGymProfile().data?.gym_name ?? 'your gym'
   const [q, setQ] = useState('')
-  const [chosen, setChosen] = useState<DirectoryRow | null>(null)
+  /** null is All. */
+  const [picked, setPicked] = useState<DirectoryRow | null>(null)
+  const message = useRef<HTMLDivElement>(null)
   const key = (m: DirectoryRow) => `${template.id}:${m.user_id}`
   const canReach = people.filter((m) => normalizeIndianPhone(m.phone))
-  const done = canReach.filter((m) => opened.has(key(m))).length
-  // Whoever was tapped, else the first person not messaged yet.
-  const next = chosen ?? canReach.find((m) => !opened.has(key(m))) ?? null
+  const left = canReach.filter((m) => !opened.has(key(m)))
+  const done = canReach.length - left.length
+  // With All picked, sending starts with the first person not messaged yet.
+  const next = picked ?? left[0] ?? null
   const text = (m: DirectoryRow | null) => template.text({ name: m?.full_name?.split(' ')[0] ?? '', end: endDate(m?.sub_end ?? null), gym })
   const typed = q.trim().toLowerCase()
   const rows = typed ? everyone.filter((m) => `${m.full_name ?? ''} ${m.phone ?? ''}`.toLowerCase().includes(typed)) : people
   const paged = usePaged(rows)
   const name = (m: DirectoryRow) => m.full_name ?? m.phone ?? 'Member'
+  const first = (m: DirectoryRow) => name(m).split(' ')[0]
   const line = (m: DirectoryRow) =>
     !normalizeIndianPhone(m.phone) ? 'No phone number'
     : template.audience === 'ending' && m.sub_end ? `Ends ${endDate(m.sub_end)}`
     : template.audience === 'expired' && m.sub_end ? `Ended ${endDate(m.sub_end)}` : (m.phone ?? '')
+  const pick = (m: DirectoryRow | null) => {
+    setPicked(m && picked?.user_id === m.user_id ? null : m)
+    // On a phone the message sits above the list: bring it back into view, so the change is seen.
+    message.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }
+  // Sent: on to the next person, or back to All when nobody is left.
+  const sent = (m: DirectoryRow) => { onOpened(key(m)); setPicked(left.find((x) => x.user_id !== m.user_id) ?? null) }
+  const PICKED = { label: 'Picked', tone: 'info' as const }
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2 lg:items-start">
+      <div ref={message} className="flex scroll-mt-4 flex-col gap-2 lg:sticky lg:top-0 lg:order-last">
+        <p role="status" className="text-base font-bold">{picked ? `To ${name(picked)}` : 'To all'}</p>
         <div className="rounded-[var(--radius-lg)] bg-[var(--wa-chat)] p-3 text-[var(--wa-text)]">
           <div className="ml-auto max-w-[92%] rounded-2xl rounded-tr-sm bg-[var(--wa-bubble)] px-4 pb-2 pt-3">
-            <p className="whitespace-pre-wrap text-base leading-6">{text(next)}</p>
+            <p key={picked?.user_id ?? 'all'} className="page-in whitespace-pre-wrap text-base leading-6">{text(picked)}</p>
             <p className="mt-1 flex justify-end text-[var(--wa-tick)]"><Checks size={18} weight="bold" aria-hidden="true" /></p>
           </div>
         </div>
         {next && (
-          <a href={waHref(next.phone, text(next)) ?? undefined} target="_blank" rel="noreferrer" onClick={() => { onOpened(key(next)); setChosen(null) }} className={btn('primary', 'cta', 'w-full')}>
-            <WhatsappLogo weight="fill" aria-hidden="true" />Send to {name(next).split(' ')[0]}
+          <a href={waHref(next.phone, text(next)) ?? undefined} target="_blank" rel="noreferrer" onClick={() => sent(next)} className={btn('primary', 'cta', 'w-full')}>
+            <WhatsappLogo weight="fill" aria-hidden="true" />{picked ? `Send to ${first(next)}` : `Send one by one, ${first(next)} first`}
           </a>
         )}
         {/* wa.me without a number: WhatsApp itself asks who it goes to (a person, a group, a status). */}
-        <a href={`https://wa.me/?text=${encodeURIComponent(text(null))}`} target="_blank" rel="noreferrer" className={btn(next ? 'secondary' : 'primary', next ? 'lg' : 'cta', 'w-full')}>
-          Send to a group or status
-        </a>
-        {canReach.length > 0 && (
-          <div>
+        {!picked && (
+          <a href={`https://wa.me/?text=${encodeURIComponent(text(null))}`} target="_blank" rel="noreferrer" className={btn(next ? 'secondary' : 'primary', next ? 'lg' : 'cta', 'w-full')}>
+            Send to a group or status
+          </a>
+        )}
+        {done > 0 && (
+          <div className="mt-2">
             <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-foreground/15"><div className="h-full origin-left rounded-full bg-[var(--success)] transition-transform duration-[var(--dur-move)]" style={{ transform: `scaleX(${done / canReach.length})` }} /></div>
             <p role="status" className="mt-2 text-base font-bold">{done === canReach.length ? `All ${done} opened in WhatsApp` : `${done} of ${canReach.length} opened in WhatsApp`}</p>
           </div>
@@ -136,15 +151,16 @@ function Send({ template, people, everyone, opened, onOpened }: { template: Temp
 
       <div className="flex flex-col gap-2">
         <SearchField value={q} onChange={setQ} label="Search any member by name or phone" placeholder="Search any member" />
-        {rows.length === 0 && <p className="kit-tone-ink kit-card rounded-[var(--radius-md)] p-4 text-base">{typed ? 'No one matches' : 'No one needs this message now'}</p>}
         <ul className="flex flex-col gap-2">
+          <Row avatar={<Avatar><UsersThree size={24} weight="fill" aria-hidden="true" /></Avatar>} title="All" line={people.length === 1 ? '1 person' : `${people.length} people`} status={picked ? undefined : PICKED} onClick={() => pick(null)} />
           {paged.rows.map((m) => {
-            const sent = opened.has(key(m))
+            const was = opened.has(key(m))
             const phone = !!normalizeIndianPhone(m.phone)
-            return <Row key={m.user_id} avatar={sent ? <Avatar><Check size={24} weight="bold" aria-hidden="true" /></Avatar> : <Avatar name={m.full_name} />} title={name(m)} line={line(m)}
-              status={next?.user_id === m.user_id ? { label: 'Next', tone: 'info' } : sent ? { label: 'Opened', tone: 'good' } : undefined} onClick={phone ? () => setChosen(m) : undefined} />
+            return <Row key={m.user_id} avatar={was ? <Avatar><Check size={24} weight="bold" aria-hidden="true" /></Avatar> : <Avatar name={m.full_name} />} title={name(m)} line={line(m)}
+              status={picked?.user_id === m.user_id ? PICKED : was ? { label: 'Opened', tone: 'good' } : undefined} onClick={phone ? () => pick(m) : undefined} />
           })}
         </ul>
+        {rows.length === 0 && <p className="kit-tone-ink kit-card rounded-[var(--radius-md)] p-4 text-base">{typed ? 'No one matches' : 'No one needs this message now'}</p>}
         <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
       </div>
     </div>
