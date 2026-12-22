@@ -36,7 +36,7 @@ export function SlideConfirm({ label, busy, disabled, onDone }: { label: string;
   return (
     <div ref={track} data-no-swipe className={`relative h-14 w-full select-none overflow-hidden rounded-full bg-secondary ${disabled ? 'opacity-50' : ''}`}>
       <span aria-hidden="true" className={`absolute inset-y-0 right-full w-full rounded-full bg-accent ${glide}`} style={{ translate: `${x ? x + THUMB : 0}px` }} />
-      <span aria-hidden="true" className="absolute inset-0 grid place-items-center px-14 text-base font-bold" style={{ opacity: Math.max(0, 1 - (x / room() || 0) * 2) }}>{label}</span>
+      <span aria-hidden="true" className="absolute inset-0 grid place-items-center px-12 text-base font-bold" style={{ opacity: Math.max(0, 1 - (x / room() || 0) * 2) }}>{label}</span>
       <button
         type="button"
         aria-label={label}
