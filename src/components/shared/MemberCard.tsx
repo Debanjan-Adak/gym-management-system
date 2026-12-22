@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router'
+import { NavLink } from 'react-router'
 import { Avatar, RowTag } from '@/components/shared/ListCard'
 import { RowMenu } from '@/components/shared/RowMenu'
 
@@ -13,18 +13,22 @@ export function MemberCard({ to, name, avatarPath, state, tone, meta, figure, me
   menu: (close: () => void) => ReactNode
 }) {
   return (
-    <li className="flex items-center gap-1 rounded-[1.25rem] bg-[var(--surface-2)] py-2 pl-3 pr-1">
-      <Link to={to} className="flex min-h-14 min-w-0 flex-1 items-center gap-3">
-        <Avatar name={name} path={avatarPath} />
-        <span className="min-w-0 flex-1">
-          <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="min-w-0 break-words text-lg font-bold leading-snug">{name}</span>
-            {state && <RowTag tone={TAG[tone]}>{state}</RowTag>}
-          </span>
-          <span className="mt-1 block text-sm font-medium text-[var(--text-muted)] [overflow-wrap:anywhere]">{meta}</span>
-        </span>
-        {figure && <span className="shrink-0 text-right">{figure}</span>}
-      </Link>
+    <li className="flex items-center gap-1 rounded-[1.25rem] bg-[var(--surface-2)] py-2 pl-3 pr-1 has-[a:active]:brightness-125">
+      <NavLink to={to} viewTransition className="flex min-h-14 min-w-0 flex-1 items-center gap-3">
+        {({ isTransitioning }) => (
+          <>
+            <span className={`shrink-0 rounded-full ${isTransitioning ? 'vt-face' : ''}`}><Avatar name={name} path={avatarPath} /></span>
+            <span className="min-w-0 flex-1">
+              <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                <span className={`min-w-0 break-words text-lg font-bold leading-snug ${isTransitioning ? 'vt-name' : ''}`}>{name}</span>
+                {state && <RowTag tone={TAG[tone]}>{state}</RowTag>}
+              </span>
+              <span className="mt-1 block text-sm font-medium text-[var(--text-muted)] [overflow-wrap:anywhere]">{meta}</span>
+            </span>
+            {figure && <span className="shrink-0 text-right">{figure}</span>}
+          </>
+        )}
+      </NavLink>
       <RowMenu label={`Actions for ${name}`}>{menu}</RowMenu>
     </li>
   )

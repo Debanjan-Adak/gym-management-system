@@ -1,14 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase/client'
+import { useDebounced } from '@/lib/useDebounced'
 import { addDays, todayIst } from '@/features/owner/ist'
 
 // Reads for the front desk. The database decides what a receptionist may see; nothing here is a security boundary.
 
-export function useMemberSearch(query: string) {
+export function useMemberSearch(text: string) {
+  const query = useDebounced(text)
   return useQuery({
     queryKey: ['staff', 'member-search', query],
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc('staff_member_search', { p_query: query })
+    queryFn: async ({ signal }) => {
+      const { data, error } = await supabase.rpc('staff_member_search', { p_query: query }).abortSignal(signal)
       if (error) throw error
       return data
     },

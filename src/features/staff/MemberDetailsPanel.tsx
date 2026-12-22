@@ -18,6 +18,7 @@ import { classLabel, uploadMemberPhoto, useFingerprintIds, useGenderAddress, use
 import { TILE_LABEL, TONE } from '@/components/shared/StatTile'
 import { GENDER_LABEL, GenderAddressFields } from './GenderAddressFields'
 import { WelcomeCardButton } from './WelcomeCard'
+import { Photo } from '@/components/shared/Photo'
 import { actionError, useMemberPayments } from './staff-api'
 import { Spinner } from '@/components/ui/spinner'
 import { btn } from '@/components/shared/styles'
@@ -29,7 +30,7 @@ export function MemberPhoto({ path, size = 'size-20' }: { path: string | null | 
   const url = usePhotoUrl(path)
   return (
     <span className={`grid ${size} shrink-0 place-items-center overflow-hidden rounded-full border bg-secondary`}>
-      {url.data ? <img src={url.data} alt="" className="size-full object-cover" /> : <User size={32} className="text-muted-foreground" aria-hidden="true" />}
+      {url.data ? <Photo src={url.data} alt="" width={96} height={96} className="size-full object-cover" /> : path && !url.isError ? null : <User size={32} className="text-muted-foreground" aria-hidden="true" />}
     </span>
   )
 }
@@ -150,9 +151,9 @@ export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: Re
   return (
     <section aria-label="Member" className="relative flex flex-col gap-2">
       <div className="flex items-start gap-3 lg:flex-col lg:items-center lg:text-center">
-        <span className="shrink-0 rounded-full border-[3px] border-accent p-1"><MemberPhoto path={member.avatar_path} size="size-16 lg:size-24" /></span>
+        <span className="vt-face shrink-0 rounded-full border-[3px] border-accent p-1"><MemberPhoto path={member.avatar_path} size="size-16 lg:size-24" /></span>
         <div className="flex min-w-0 flex-1 flex-col items-start gap-1 lg:w-full lg:flex-none lg:items-center">
-          <h1 className="max-w-full text-2xl font-black leading-8">{breakable(member.full_name ?? member.email ?? 'Member')}</h1>
+          <h1 className="vt-name max-w-full text-2xl font-black leading-8">{breakable(member.full_name ?? member.email ?? 'Member')}</h1>
           <MemberStatusTag label={classLabel(member)} left={days == null ? null : days - 1} />
         </div>
         {menu && <div className="lg:absolute lg:right-0 lg:top-0">{menu}</div>}

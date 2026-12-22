@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase/client'
+import { toast } from '@/lib/toast'
 
 // Reads and writes for the trainer area. Row-level rules decide what a trainer may do (their own clients only, drafts only
 // editable until submitted); nothing here is a security boundary.
@@ -112,12 +113,27 @@ export function useAppointments() {
 
 export function useSetAppointmentStatus() {
   const refresh = useRefreshTrainer()
+  const qc = useQueryClient()
+  const key = ['trainer', 'appointments']
+  const put = (id: string, status: string) =>
+    qc.setQueryData<{ id: string; status: string }[]>(key, (old) => old?.map((a) => (a.id === id ? { ...a, status } : a)))
   return useMutation({
     mutationFn: async ({ id, status }: { id: string; status: 'COMPLETED' | 'CANCELLED' | 'NO_SHOW' }) => {
       const { error } = await supabase.from('training_appointments').update({ status }).eq('id', id)
       if (error) throw error
     },
-    onSuccess: refresh,
+    // The row changes at once; a failed save puts its old status back and says so.
+    onMutate: async ({ id, status }) => {
+      await qc.cancelQueries({ queryKey: key })
+      const before = qc.getQueryData<{ id: string; status: string }[]>(key)?.find((a) => a.id === id)?.status
+      put(id, status)
+      return { before }
+    },
+    onError: (_e, { id }, ctx) => {
+      if (ctx?.before) put(id, ctx.before)
+      toast({ tone: 'info', title: "Couldn't update the session", body: 'It is back as it was. Try again.' })
+    },
+    onSettled: refresh,
   })
 }
 

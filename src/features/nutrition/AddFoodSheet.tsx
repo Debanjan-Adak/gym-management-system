@@ -77,7 +77,7 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
     if (e.key === 'Enter') {
       e.preventDefault()
       if (sentence) work()
-      else if (showList && list[active]) choose(list[active])
+      else if (showList && !results.stale && list[active]) choose(list[active])
       return
     }
     if (!showList || list.length === 0) return
@@ -153,7 +153,7 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
         {showList && (
           <ul id={listId} role="listbox" aria-label="Foods" className="flex max-h-72 flex-col gap-2 overflow-y-auto">
             {list.length === 0 ? (
-              <li className="px-4 py-3 text-sm text-muted-foreground">{results.isPending ? <><Spinner />Searching…</> : 'Not in the food list'}</li>
+              <li className="px-4 py-3 text-sm text-muted-foreground">{results.isPending || results.stale ? <><Spinner />Searching…</> : 'Not in the food list'}</li>
             ) : list.map((f, i) => (
               <li
                 key={f.id}

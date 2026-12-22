@@ -1,3 +1,4 @@
+import { Photo } from '@/components/shared/Photo'
 import { Heart, Image as ImageIcon, PaperPlaneRight, Trash, UsersThree } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { FilterTabs } from '@/components/shared/FilterTabs'
@@ -139,8 +140,8 @@ function PostItem({ post, staff, owner, comments }: { post: FeedPost; staff: boo
       </div>
       {post.imageUrl && (
         <div className="relative aspect-[16/10] overflow-hidden bg-secondary">
-          <img src={post.imageUrl} alt="" aria-hidden="true" className="absolute inset-0 size-full scale-110 object-cover opacity-50 blur-2xl" />
-          <img src={post.imageUrl} alt="" loading="lazy" className="relative size-full object-contain" />
+          <img src={post.imageUrl} alt="" aria-hidden="true" loading="lazy" decoding="async" className="absolute inset-0 size-full scale-110 object-cover opacity-50 blur-2xl" />
+          <Photo src={post.imageUrl} alt="" loading="lazy" className="relative size-full object-contain" />
         </div>
       )}
       <div className="px-4 pb-3 sm:px-6">

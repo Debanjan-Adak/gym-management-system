@@ -4,6 +4,7 @@ import { Dropdown } from '@/components/shared/Dropdown'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Avatar, CompactRow, ListCard, RowTag, rowActionPrimary } from '@/components/shared/ListCard'
 import { SearchField } from '@/components/shared/SearchField'
+import { ListSkeleton } from '@/components/shared/Skeleton'
 import { PreviewLayout } from '@/components/shared/PreviewLayout'
 import { shortDate } from '@/lib/short'
 import { sendBill } from './bill-share'
@@ -64,7 +65,7 @@ export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onCl
             <Dropdown label="Status" value={tab} onChange={setTab} options={TABS.map((t) => ({ value: t.id, label: `${t.label} (${(directory.data ?? []).filter((m) => inTab(m, t.id)).length})` }))} />
           </div>
           {directory.isPending ? (
-            <p className="text-sm text-muted-foreground">Loading members…</p>
+            <ListSkeleton rows={5} label="Loading members" />
           ) : (
             <ListCard empty={shown.length === 0 ? 'No member matches that' : undefined}>
               {shown.map((m) => {

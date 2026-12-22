@@ -1,4 +1,5 @@
 import { ArrowDownRight, ArrowUpRight, CaretLeft, CaretRight, User } from '@phosphor-icons/react'
+import { Photo } from '@/components/shared/Photo'
 import { usePhotoUrl } from '@/features/staff/members-api'
 import { ContactIcons } from './ContactIcons'
 import { DotText } from './Figure'
@@ -107,13 +108,16 @@ const initials = (name: string) => {
 
 /** A round person marker, the same on every row: their photo, else their initials on a colour of their own; or the icon passed in on the orange. */
 export function Avatar({ name, children, big, path }: { name?: string | null; children?: ReactNode; big?: boolean; path?: string | null }) {
-  const photo = usePhotoUrl(path).data
+  const url = usePhotoUrl(path)
+  const photo = url.data
+  // Someone with a photo waits on a quiet placeholder, not on initials that then swap for a face.
+  const waiting = !children && !!path && !url.isError
   const seed = name?.trim()
   const letters = seed ? initials(seed) : ''
-  const fill = photo ? 'var(--surface)' : `var(${seed ? toneFor(seed) : '--ref-orange'})`
+  const fill = waiting ? 'var(--surface-2)' : `var(${seed ? toneFor(seed) : '--ref-orange'})`
   return (
     <span aria-hidden="true" style={{ background: fill }} className={`avatar grid shrink-0 place-items-center rounded-full text-[var(--occ-fg)] ${big ? 'size-24 text-4xl lg:size-28' : 'size-11 text-base'} font-extrabold`}>
-      {children ?? (photo ? <img src={photo} alt="" className="size-full rounded-full object-cover" /> : letters || <User size={big ? 56 : 24} weight="fill" />)}
+      {children ?? (waiting ? photo && <Photo src={photo} alt="" width={big ? 112 : 44} height={big ? 112 : 44} loading={big ? undefined : 'lazy'} className="size-full rounded-full object-cover" /> : letters || <User size={big ? 56 : 24} weight="fill" />)}
     </span>
   )
 }

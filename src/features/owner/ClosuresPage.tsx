@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { CaretDown, Check } from '@phosphor-icons/react'
 import { CheckField, Field, primaryBtn } from '@/components/shared/Field'
+import { Block } from '@/components/shared/Skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import { CompactRow, ListCard } from '@/components/shared/ListCard'
 import { DateNav } from '@/components/shared/DateNav'
@@ -33,7 +34,7 @@ function WeeklyClosed() {
     else next.add(w)
     save.mutate({ closed_weekdays: [...next].sort() })
   }
-  const summary = profile.isError ? 'Not available' : profile.isPending ? 'Loading…' : WEEK.filter((_, i) => current.has(i + 1)).join(', ') || 'None'
+  const summary = profile.isError ? 'Not available' : profile.isPending ? <Block className="mt-1 h-4 w-32 rounded-md" /> : WEEK.filter((_, i) => current.has(i + 1)).join(', ') || 'None'
   return (
     <details className="group mt-6 rounded-[var(--radius-lg)] border bg-card">
       <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-[var(--radius-lg)] p-4 [&::-webkit-details-marker]:hidden">

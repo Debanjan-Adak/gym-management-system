@@ -1,3 +1,4 @@
+import { Photo } from '@/components/shared/Photo'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { FormSkeleton } from '@/components/shared/Skeleton'
@@ -57,7 +58,7 @@ function ProfileForm({ initial }: { initial: Values }) {
     <PreviewCard>
       <div className="flex items-center gap-4 border-b p-4">
         <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-black text-white ring-2 ring-[var(--success)]">
-          {logo ? <img src={logo} alt="" className="size-full object-cover" /> : <span className="font-heading text-2xl font-black">{[...(live.gym_name || 'G')][0]}</span>}
+          {logo ? <Photo src={logo} alt="" width={64} height={64} className="size-full object-cover" /> : <span className="font-heading text-2xl font-black">{[...(live.gym_name || 'G')][0]}</span>}
         </span>
         <p className="min-w-0 break-words text-2xl font-black leading-tight">{live.gym_name?.trim() || 'Your gym'}</p>
       </div>
@@ -129,7 +130,7 @@ function LogoSection() {
   return (
     <section className={`${box} !flex-row flex-wrap items-center`}>
       <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-black text-white ring-2 ring-[var(--success)]">
-        {url ? <img src={url} alt="Gym logo" className="size-full object-cover" /> : <span className="font-heading text-2xl font-black">{[...(gym?.gym_name ?? 'G')][0]}</span>}
+        {url ? <Photo src={url} alt="Gym logo" width={64} height={64} className="size-full object-cover" /> : <span className="font-heading text-2xl font-black">{[...(gym?.gym_name ?? 'G')][0]}</span>}
       </span>
       <div className="min-w-0 flex-1">
         <h2 className={TILE_LABEL}>Logo</h2>

@@ -1,3 +1,4 @@
+import { Photo } from '@/components/shared/Photo'
 import { Camera } from '@phosphor-icons/react'
 import { PreviewCard } from '@/components/shared/PreviewLayout'
 import { RowTag } from '@/components/shared/ListCard'
@@ -16,7 +17,7 @@ export function EquipmentPreview({ image, name, status, category, brand, model, 
   return (
     <PreviewCard>
       <div className="grid aspect-[4/3] w-full place-items-center bg-secondary">
-        {image ? <img src={image} alt="" className="size-full object-cover" /> : <Camera size={40} className="text-muted-foreground" aria-hidden="true" />}
+        {image ? <Photo src={image} alt="" className="size-full object-cover" /> : <Camera size={40} className="text-muted-foreground" aria-hidden="true" />}
       </div>
       <div className="flex flex-col gap-4 p-4">
         {credit && <a href={credit.page} target="_blank" rel="noreferrer" className="block text-sm text-muted-foreground underline-offset-2 hover:underline">{credit.text}</a>}

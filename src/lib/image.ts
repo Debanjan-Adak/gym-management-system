@@ -25,7 +25,7 @@ const MESSAGES: Record<ImageErrorCode, string> = {
 
 const isHeic = (file: Blob & { name?: string }) => /hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name ?? '')
 
-/** The sizes and JPEG qualities to try, best first: three qualities at each side, the side shrinking by a quarter. */
+/** The sizes and qualities to try, best first: three qualities at each side, the side shrinking by a quarter. */
 export function attemptPlan(maxSide: number, quality: number): { side: number; quality: number }[] {
   const plan: { side: number; quality: number }[] = []
   for (let side = maxSide; side >= MIN_SIDE; side = Math.round(side * 0.75)) {
@@ -60,7 +60,8 @@ async function decode(file: Blob): Promise<{ source: CanvasImageSource; width: n
   }
 }
 
-/** Shrinks a photo in the browser before upload: the longest side becomes at most `maxSide` px, saved as JPEG.
+/** Shrinks a photo in the browser before upload: the longest side becomes at most `maxSide` px, saved as WebP where
+ *  the browser can write it, else JPEG.
  *  Quality and then size step down until it is under `maxBytes`. Throws an ImageError (message ready to show)
  *  when the file is not a readable photo or cannot get small enough. */
 export async function prepareImage(file: Blob, { maxSide = 1600, maxBytes = TARGET_BYTES, quality = 0.82 } = {}): Promise<Blob> {
@@ -77,12 +78,15 @@ export async function prepareImage(file: Blob, { maxSide = 1600, maxBytes = TARG
         canvas.height = Math.max(1, Math.round(image.height * scale))
         const ctx = canvas.getContext('2d')
         if (!ctx) throw new ImageError('not-image')
-        ctx.fillStyle = '#fff' // transparent PNGs become white, not black, as JPEG
+        ctx.fillStyle = '#fff' // transparent PNGs become white, not black, as JPEG (and WebP matches)
         ctx.fillRect(0, 0, canvas.width, canvas.height)
         ctx.drawImage(image.source, 0, 0, canvas.width, canvas.height)
         canvasSide = step.side
       }
-      const blob = await new Promise<Blob | null>((resolve) => canvas!.toBlob(resolve, 'image/jpeg', step.quality))
+      const encode = (type: string) => new Promise<Blob | null>((resolve) => canvas!.toBlob(resolve, type, step.quality))
+      // A browser that cannot write WebP (Safari) hands back a PNG instead: take JPEG there.
+      let blob = await encode('image/webp')
+      if (blob?.type !== 'image/webp') blob = await encode('image/jpeg')
       if (blob && blob.size <= maxBytes) return blob
     }
   } finally {
@@ -94,7 +98,7 @@ export async function prepareImage(file: Blob, { maxSide = 1600, maxBytes = TARG
 /** Same as prepareImage, returned as a File so a picker can keep it and show a preview. */
 export async function prepareImageFile(file: File, opts?: Parameters<typeof prepareImage>[1]): Promise<File> {
   const blob = await prepareImage(file, opts)
-  return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' })
+  return new File([blob], file.name.replace(/\.[^.]+$/, '') + (blob.type === 'image/webp' ? '.webp' : '.jpg'), { type: blob.type })
 }
 
 /** Message for any photo failure: an ImageError's own words, otherwise the fallback. */

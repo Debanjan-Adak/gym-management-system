@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Spinner } from '@/components/shared/Spinner'
+import { ListSkeleton } from '@/components/shared/Skeleton'
 import { callFunction } from '@/lib/supabase/functions'
 import { TempPassword } from '../staff/TempPassword'
 
@@ -21,7 +21,7 @@ export function TrainerPasswords() {
   return (
     <section className="mb-6">
       <h2 className="mb-2 text-lg font-extrabold">Trainer passwords</h2>
-      {q.isPending && <p className="flex items-center gap-2 text-base"><Spinner />Loading trainers…</p>}
+      {q.isPending && <ListSkeleton rows={3} label="Loading trainers" />}
       {q.isError && <p role="alert" className="text-base text-[var(--danger)]">Couldn’t load trainers. Try again in a moment.</p>}
       {q.data?.length === 0 && <p className="text-base">No trainers yet.</p>}
       <ul className="flex flex-col gap-4">

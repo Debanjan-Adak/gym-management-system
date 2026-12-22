@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useLocation, useParams, useSearchParams } from 'react-router'
+import { useQueryClient } from '@tanstack/react-query'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { useSwipeTabs } from '@/lib/useSwipeTabs'
 import { SkeletonCard } from '@/components/shared/Skeleton'
@@ -11,7 +12,7 @@ import { TrainerPanel } from '../staff/TrainerPanel'
 import { TempPassword } from '../staff/TempPassword'
 import { MemberFacts, MemberHeader, MemberTiles } from '../staff/MemberDetailsPanel'
 import { HealthProfile } from '../health/HealthProfile'
-import { useMemberDirectory } from '../staff/members-api'
+import { useMemberDirectory, type DirectoryRow } from '../staff/members-api'
 import { MemberMenu } from './MemberMenu'
 import { MemberAdminPanel, MemberGroupChips, useMemberAdmin } from './MemberAdmin'
 import { useMemberRecent, useMemberSessions } from './people-api'
@@ -38,7 +39,9 @@ export default function MemberDetailPage({ desk = false }: { desk?: boolean }) {
 export function MemberDetail({ id, desk = false }: { id: string | undefined; desk?: boolean }) {
   const { state } = useLocation()
   const directory = useMemberDirectory(!desk)
-  const person = id ? directory.data?.find((m) => m.user_id === id) : undefined
+  // The row the list already holds draws the header at once, while the full directory loads.
+  const listed = useQueryClient().getQueryData<DirectoryRow[]>(['staff', 'directory', false])
+  const person = id ? (directory.data ?? listed)?.find((m) => m.user_id === id) : undefined
   const thisWeek = mondayOf(todayIst())
   const [vview, setVview] = useState<'chart' | 'days' | 'list'>('chart')
   const [params, setParams] = useSearchParams()

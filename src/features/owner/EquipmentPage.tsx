@@ -1,3 +1,4 @@
+import { Photo } from '@/components/shared/Photo'
 import { AddMemberButton } from '@/components/shared/AddMemberButton'
 import { StatGridSkeleton } from '@/components/shared/Skeleton'
 import { Link } from 'react-router'
@@ -53,7 +54,7 @@ export default function EquipmentPage() {
                 <Link to={e.id} className={`tile relative isolate flex h-full flex-col overflow-hidden rounded-[var(--radius-lg)] p-4 ${img ? `bg-black text-white ${e.status === 'MAINTENANCE' ? 'ring-4 ring-inset ring-[var(--status-maintenance)]' : ''}` : TILE[e.status]}`}>
                   {img && (
                     <>
-                      <img src={img} alt="" loading="lazy" className={`absolute inset-0 -z-10 size-full object-cover ${e.status === 'RETIRED' ? 'grayscale' : ''}`} />
+                      <Photo src={img} alt="" loading="lazy" className={`absolute inset-0 -z-10 size-full object-cover ${e.status === 'RETIRED' ? 'grayscale' : ''}`} />
                       <span aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/35 to-black/10" />
                     </>
                   )}

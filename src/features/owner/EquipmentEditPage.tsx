@@ -1,3 +1,4 @@
+import { Photo } from '@/components/shared/Photo'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Camera, Sparkle } from '@phosphor-icons/react'
 import { FormSkeleton } from '@/components/shared/Skeleton'
@@ -53,7 +54,7 @@ function PhotoPicker({ current, file, onPick, onClear }: { current: string | nul
     <div className="flex flex-col gap-3">
     <div className="flex items-center gap-4">
       <div className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-[var(--radius-md)] border bg-secondary">
-        {shown ? <img src={shown} alt="Equipment photo" className="size-full object-cover" /> : <Camera size={32} className="text-muted-foreground" aria-hidden="true" />}
+        {shown ? <Photo src={shown} alt="Equipment photo" width={96} height={96} className="size-full object-cover" /> : <Camera size={32} className="text-muted-foreground" aria-hidden="true" />}
       </div>
       <div className="flex flex-wrap gap-2">
         <label className="flex h-12 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10">

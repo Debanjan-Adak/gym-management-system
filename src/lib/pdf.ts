@@ -33,7 +33,12 @@ async function loadLogo(url: string): Promise<{ url: string; ratio: number; form
     const blob = await (await fetch(url)).blob()
     const data = await new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = no; r.readAsDataURL(blob) })
     const img = await new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = data })
-    return { url: data, ratio: img.width / img.height, format: blob.type === 'image/jpeg' ? 'JPEG' : 'PNG' }
+    const ratio = img.width / img.height
+    if (blob.type !== 'image/webp') return { url: data, ratio, format: blob.type === 'image/jpeg' ? 'JPEG' : 'PNG' }
+    // jsPDF is not given WebP: redraw it as PNG.
+    const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height })
+    c.getContext('2d')!.drawImage(img, 0, 0)
+    return { url: c.toDataURL('image/png'), ratio, format: 'PNG' }
   } catch { return null }
 }
 

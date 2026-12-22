@@ -61,7 +61,7 @@ export function FactRow({ label, children, onClick, to }: { label: string; child
       </span>
     </>
   )
-  const tap = '-mx-2 flex min-h-11 items-center justify-between gap-4 rounded-md px-2 text-left hover:bg-foreground/10'
+  const tap = '-mx-2 flex min-h-11 items-center justify-between gap-4 rounded-md px-2 text-left hover:bg-foreground/10 active:bg-foreground/10'
   if (to) return <Link to={to} className={tap}>{body}</Link>
   return onClick ? <button type="button" onClick={onClick} className={tap}>{body}</button> : <div className="flex min-h-11 items-center justify-between gap-4">{body}</div>
 }

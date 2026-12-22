@@ -85,7 +85,7 @@ export default function InvitationsPage() {
             {/* The pass: the gym's own mark and name over the accent, the code on a white plate, the link under it. */}
             <div className="overflow-hidden rounded-[var(--radius-lg)] border bg-card">
               <div className="flex items-center gap-3 bg-accent px-4 py-4 text-accent-foreground">
-                {gymLogoUrl(gym.data) && <img src={gymLogoUrl(gym.data)!} alt="" className="size-11 shrink-0 rounded-full bg-white object-cover p-1" />}
+                {gymLogoUrl(gym.data) && <img src={gymLogoUrl(gym.data)!} alt="" width={44} height={44} decoding="async" className="size-11 shrink-0 rounded-full bg-white object-cover p-1" />}
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-lg font-black leading-tight">{gym.data?.gym_name ?? 'Your gym'}</p>
                   <p className="text-sm font-semibold opacity-80">Invitation for {link.name}</p>

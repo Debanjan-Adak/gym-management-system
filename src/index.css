@@ -226,14 +226,12 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
    Transform and opacity only, so nothing re-lays out. Still under reduced motion. */
 @keyframes ring-draw { from { stroke-dasharray: 0 100; } }
 @keyframes bar-rise { from { transform: translateY(100%); } }
-@keyframes bar-wave { 0%, 100% { transform: none; } 40% { transform: scaleY(1.08); } }
 @keyframes dot-ripple { 0%, 100% { transform: none; } 35% { transform: scale(1.3); } }
 .dot-ripple { will-change: transform; }
 @media (prefers-reduced-motion: no-preference) {
   .ring-draw { animation: ring-draw 1100ms cubic-bezier(0.16, 1, 0.3, 1) both; }
   .bar-fill { transform-origin: bottom; }
   .bar-rise { animation: bar-rise 800ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
-  :hover > .bar-wave .bar-fill, .bar-wave:hover .bar-fill { animation: bar-wave 620ms cubic-bezier(0.34, 1.56, 0.64, 1) var(--d) both; }
   .dot-ripple { animation: dot-ripple 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 }
 /* Payments table rows shade under the pointer and when pressed. */
@@ -337,12 +335,47 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
   }
 }
 
+/* Photos fade in over their reserved box once they have arrived (components/shared/Photo.tsx). */
+.photo { opacity: 0; transition: opacity var(--dur) var(--ease); }
+.photo[data-loaded] { opacity: 1; }
+
+/* A member's face and name travel from their list row to their page. Phones only, and not under reduced motion; the
+   row gets these classes only while it is the one being opened, so a name is never used twice. */
+@media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+  .vt-face { view-transition-name: member-face; }
+  .vt-name { view-transition-name: member-name; width: fit-content; }
+}
+
 /* Dot-matrix type (Doto) for numbers and status tags. Never for headings or body text. */
 .font-dot {
   font-family: var(--font-dot);
   font-weight: 900;
   font-variation-settings: 'ROND' 100;
   letter-spacing: 0.02em;
+}
+
+/* Stands in for Satoshi while it loads, so text barely moves when it arrives: local Arial stretched to Satoshi's
+   width and line box (widths weighted by English letter frequency, from the two font files; ascent, descent and line
+   gap are Satoshi's own divided by size-adjust). Latin and punctuation only, so ₹ still comes from the next font. */
+@font-face {
+  font-family: 'Satoshi Fallback';
+  src: local('Arial'), local('ArialMT');
+  font-weight: 100 500;
+  size-adjust: 102.09%;
+  ascent-override: 98.93%;
+  descent-override: 23.51%;
+  line-gap-override: 9.79%;
+  unicode-range: U+0000-00FF, U+2013-2026;
+}
+@font-face {
+  font-family: 'Satoshi Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  font-weight: 600 900;
+  size-adjust: 97.32%;
+  ascent-override: 103.78%;
+  descent-override: 24.66%;
+  line-gap-override: 10.28%;
+  unicode-range: U+0000-00FF, U+2013-2026;
 }
 
 /* Doto (SIL OFL, see public/fonts/doto-OFL.txt) with the digit 0 drawn as a plain oval instead of the slashed zero. Renamed because it is a modified copy. */

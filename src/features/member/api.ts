@@ -3,6 +3,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { supabase } from '@/lib/supabase/client'
 import { fetchAll } from '@/lib/supabase/fetchAll'
 import { useRealtimeInvalidate } from '@/lib/supabase/realtime'
+import { toast } from '@/lib/toast'
 import type { Database } from '@/lib/supabase/database.types'
 import { todayIST } from './dates'
 
@@ -149,15 +150,35 @@ export function useNotifications() {
   return query
 }
 
+/** Shows notifications as read before the server answers. A failed save makes them unread again and says so. */
+function useOptimisticRead(userId: string) {
+  const queryClient = useQueryClient()
+  const key = ['member', userId, 'notifications']
+  type Row = { id: string; read_at: string | null }
+  return {
+    onMutate: async (id?: string) => {
+      await queryClient.cancelQueries({ queryKey: key })
+      const ids = new Set(queryClient.getQueryData<Row[]>(key)?.filter((n) => !n.read_at && (!id || n.id === id)).map((n) => n.id))
+      const now = new Date().toISOString()
+      queryClient.setQueryData<Row[]>(key, (old) => old?.map((n) => (ids.has(n.id) ? { ...n, read_at: now } : n)))
+      return { ids }
+    },
+    onError: (_e: unknown, _v: unknown, ctx: { ids: Set<string> } | undefined) => {
+      queryClient.setQueryData<Row[]>(key, (old) => old?.map((n) => (ctx?.ids.has(n.id) ? { ...n, read_at: null } : n)))
+      toast({ tone: 'info', title: "Couldn't mark as read", body: 'Try again in a moment.' })
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+  }
+}
+
 export function useMarkRead() {
   const userId = useUserId()
-  const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', id).eq('user_id', userId)
       if (error) throw error
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['member', userId, 'notifications'] }),
+    ...useOptimisticRead(userId),
   })
 }
 
@@ -205,13 +226,14 @@ export function useClearNotifications() {
 
 export function useMarkAllRead() {
   const userId = useUserId()
-  const queryClient = useQueryClient()
+  const read = useOptimisticRead(userId)
   return useMutation({
     mutationFn: async () => {
       const { error } = await supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('user_id', userId).is('read_at', null)
       if (error) throw error
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['member', userId, 'notifications'] }),
+    ...read,
+    onMutate: () => read.onMutate(),
   })
 }
 

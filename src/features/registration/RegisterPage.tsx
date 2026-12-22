@@ -7,7 +7,7 @@ import { Link, useParams } from 'react-router'
 import { z } from 'zod'
 import { Field, primaryBtn } from '@/components/shared/Field'
 import { FullScreenMessage } from '@/components/shared/FullScreenMessage'
-import { FullScreenSpinner } from '@/components/shared/Spinner'
+import { Block, PageSkeleton } from '@/components/shared/Skeleton'
 import { normalizeIndianPhone } from '@/lib/contact'
 import { callFunction } from '@/lib/supabase/functions'
 import { HealthFields } from '@/features/health/HealthFields'
@@ -204,7 +204,7 @@ export default function RegisterPage() {
     else handleSubmit(onSubmit)()
   }
 
-  if (setup.isPending) return <FullScreenSpinner />
+  if (setup.isPending) return <PageSkeleton />
   if (setup.isError) {
     return (
       <FullScreenMessage title="Link not valid">
@@ -315,7 +315,7 @@ export default function RegisterPage() {
             </div>
             {wantKind && (
               <div role="radiogroup" aria-label="Plan" aria-invalid={!!planErr} className="flex flex-col gap-2">
-                {plans.isPending ? <p className="text-sm text-muted-foreground">Loading plans…</p>
+                {plans.isPending ? <div role="status" aria-label="Loading plans" className="flex flex-col gap-2"><Block className="h-14 rounded-[var(--radius-md)]" /><Block className="h-14 rounded-[var(--radius-md)]" i={1} /></div>
                   : planChoices.length === 0 ? <p className="text-sm text-muted-foreground">No {wantKind === 'GYM_YOGA' ? 'gym + yoga' : wantKind.toLowerCase()} plans yet. Ask at the front desk.</p>
                   : planChoices.map((p) => (
                     <button key={p.id} type="button" role="radio" aria-checked={planId === p.id} onClick={() => { setPlanId(p.id); setPlanErr(null) }}
