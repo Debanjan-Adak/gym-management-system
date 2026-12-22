@@ -1,4 +1,4 @@
-import { ArrowCounterClockwise, ArrowUp, CalendarX, CaretDown, ChartBar, FilePdf, HandPointing, Receipt, Stop, UserMinus, WhatsappLogo, X, type Icon } from '@phosphor-icons/react'
+import { ArrowCounterClockwise, ArrowUp, CalendarX, CaretDown, ChartBar, FilePdf, HandPointing, Receipt, Sparkle, Stop, UserMinus, WhatsappLogo, X, type Icon } from '@phosphor-icons/react'
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { btn } from '@/components/shared/styles'
@@ -276,7 +276,7 @@ export function MarkrChat() {
         aria-label="Open markr. Intelligence"
         className={`fixed bottom-[calc(max(env(safe-area-inset-bottom),1rem)+0.5rem)] right-4 z-40 grid size-12 max-[350px]:bottom-[calc(max(env(safe-area-inset-bottom),1rem)+5rem)] place-items-center rounded-full bg-accent text-accent-foreground shadow-lg shadow-black/40 transition-[transform,opacity] duration-[var(--dur-fast)] active:scale-95 lg:hidden ${open || away ? 'pointer-events-none scale-75 opacity-0' : ''}`}
       >
-        <MarkrMark size={28} />
+        <Sparkle size={26} weight="fill" aria-hidden="true" />
       </button>
 
       {open && createPortal(

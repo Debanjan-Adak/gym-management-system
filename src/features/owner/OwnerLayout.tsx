@@ -1,10 +1,9 @@
-import { CalendarX, ChartBar, ChatCircleText, ChatText, ClockCountdown, CurrencyInr, DotsThreeCircle, Fingerprint, Gear, House, Lock, Megaphone, PersonSimpleRun, QrCode, Ranking, Receipt, Storefront, Ticket, UsersThree, Wallet, Wrench } from '@phosphor-icons/react'
+import { CalendarX, ChartBar, ChatCircleText, ChatText, ClockCountdown, CurrencyInr, DotsThreeCircle, Fingerprint, Gear, House, Lock, Megaphone, PersonSimpleRun, QrCode, Ranking, Receipt, Sparkle, Storefront, Ticket, UsersThree, Wallet, Wrench } from '@phosphor-icons/react'
 import { useLocation } from 'react-router'
 import { AppShell } from '@/components/shared/AppShell'
 import { type Tab } from '@/components/shared/BottomTabs'
 import { type NavItem } from '@/components/shared/SideNav'
 import { type Section } from '@/components/shared/SectionTabs'
-import { MarkrMark } from '@/components/shared/MarkrMark'
 import { MarkrChat, openMarkr } from './MarkrChat'
 import { GuideOverlay } from '@/features/member/guide/GuideOverlay'
 import { useWaiting } from '@/features/staff/useWaiting'
@@ -98,7 +97,7 @@ export default function OwnerLayout() {
       pageStyle={pageSummary(pathname)}
       pageClassName="page-summary"
       headerExtra={
-        <button type="button" onClick={openMarkr} aria-label="Open markr. Intelligence" title="Ask markr." className="kit-press hidden size-12 place-items-center rounded-full bg-accent text-accent-foreground lg:grid"><MarkrMark size={28} /></button>
+        <button type="button" onClick={openMarkr} aria-label="Open markr. Intelligence" title="Ask markr." className="kit-press hidden size-12 place-items-center rounded-full bg-accent text-accent-foreground lg:grid"><Sparkle size={26} weight="fill" aria-hidden="true" /></button>
       }
     >
       <MarkrChat />

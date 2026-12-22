@@ -8,7 +8,7 @@ import {
 export const TILE_ICON: Record<string, Icon | undefined> = {
   // Money
   Profit: TrendUp, Revenue: Money, Collected: Money, 'Paid today': Money, 'To collect': HandCoins, Expenses: Receipt, Refunds: ArrowUUpLeft, Refunded: ArrowUUpLeft,
-  'To pay': Wallet, Salaries: Money, 'Cut for lateness': Clock, 'Trainers brought in': HandCoins, Spent: CurrencyInr,
+  'To pay': Wallet, Salaries: Money, 'Late cuts': Clock, 'From trainers': HandCoins, Spent: CurrencyInr,
   'Your share': Handshake, 'Gym’s share': Handshake, 'Trainer share': Wallet,
   // People
   Members: UsersThree, Active: CheckCircle, 'Ending soon': HourglassMedium, Ending: HourglassMedium, 'Inside now': PersonSimpleRun, Expired: XCircle, Clients: UsersThree, 'Client visits': CalendarCheck,
