@@ -36,6 +36,9 @@ const areas = [
   ] },
 ]
 
+/** Every row is full: an odd last tile takes the whole line on a phone; on PC a row holds three, the rest share the next one. */
+const fill = (i: number, n: number) => `${n % 2 && i === n - 1 ? 'max-lg:col-span-2' : ''} ${n % 3 === 0 || (n === 5 && i < 3) ? 'lg:col-span-2' : 'lg:col-span-3'}`
+
 export default function OwnerMorePage() {
   const { signOut, session } = useAuth()
   const waiting = useWaiting()
@@ -47,9 +50,9 @@ export default function OwnerMorePage() {
         {areas.map((g) => (
           <section key={g.title} aria-label={g.title}>
             <h2 className="mb-2 text-lg font-extrabold leading-6">{g.title}</h2>
-            <ul className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-              {g.items.map((t) => (
-                <li key={t.to}>
+            <ul className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-6">
+              {g.items.map((t, i) => (
+                <li key={t.to} className={fill(i, g.items.length)}>
                   <Link to={t.to} className={`kit-tone-${g.tone} kit-card kit-press flex h-28 w-full flex-col justify-between gap-2 rounded-[var(--radius-lg)] p-4`}>
                     <span className="text-base font-bold leading-5">{t.label}</span>
                     <span className="flex items-end justify-between gap-2">

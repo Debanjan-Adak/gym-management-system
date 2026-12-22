@@ -1,6 +1,6 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { Bell } from '@phosphor-icons/react'
-import { Link, Outlet, useLocation } from 'react-router'
+import { Link, Outlet, useLocation, useNavigationType } from 'react-router'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { gymLogoUrl, useGymProfile } from '@/features/public/api'
 import { useMyProfile, useNotifications } from '@/features/member/api'
@@ -18,6 +18,21 @@ import { SideNav, type NavItem } from './SideNav'
 
 const BELL = 'max-lg:[&>h1:first-child]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*:has(>h1)]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*>*:has(>h1)]:pr-[var(--bell-room,3.5rem)] max-lg:[&>nav:first-child]:pr-[var(--bell-room,3.5rem)]'
 
+/** Lists whose items open in a window over them, at their own address. */
+const OVER_LIST = /^(\/[^/]+\/(?:plans|services|equipment|complaints|registrations))\/./
+
+/** A page opens at its top. Going back keeps the place (the browser does that), and so does a window over its list. */
+function useOpenAtTop() {
+  const { pathname } = useLocation()
+  const type = useNavigationType()
+  const list = OVER_LIST.exec(pathname)?.[1] ?? pathname
+  const last = useRef(list)
+  useLayoutEffect(() => {
+    if (last.current !== list && type !== 'POP') window.scrollTo({ top: 0, behavior: 'instant' })
+    last.current = list
+  }, [list, type])
+}
+
 export function AppShell({ label, notificationsTo, tabs, rail, more, sections, narrow = false, pageStyle, pageClassName = '', children }: {
   /** Names the bottom bar for screen readers ("Owner"). */
   label: string
@@ -34,6 +49,7 @@ export function AppShell({ label, notificationsTo, tabs, rail, more, sections, n
   /** Extras that float over the page (assistant buttons, guides). */
   children?: ReactNode
 }) {
+  useOpenAtTop()
   const { signOut } = useAuth()
   const { data: gym } = useGymProfile()
   const unread = useNotifications().data?.filter((n) => !n.read_at).length ?? 0
