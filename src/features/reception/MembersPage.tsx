@@ -132,7 +132,7 @@ export function ReceptionMembersPage() {
 
   return (
     <>
-      <PageHead title="Members" actions={wide ? [{ label: 'Register member', Icon: Plus, onClick: () => openRegister('MEMBER') }] : []} />
+      <PageHead title="Members" actions={wide ? [{ label: 'Add member', Icon: Plus, onClick: () => openRegister('MEMBER') }] : []} />
       <div className="mb-4 grid grid-cols-4 gap-2 max-lg:hidden">
         {COUNTS.map((c) => (
           <Block

@@ -24,7 +24,7 @@ type Renewal = NonNullable<ReturnType<typeof useRenewalsDue>['data']>[number]
 
 /** Late in words: "7 days late", "due today", "due 29 Dec". */
 const lateText = (r: Due) => (r.days_overdue > 0 ? `${r.days_overdue} ${r.days_overdue === 1 ? 'day' : 'days'} late` : r.days_overdue === 0 ? 'due today' : `due ${shortDate(r.due_on)}`)
-const leftText = (n: number) => (n < 0 ? 'ended' : n === 0 ? 'ends today' : `${n} ${n === 1 ? 'day' : 'days'} left`)
+const leftText = (n: number) => (n < 0 ? 'ended' : n === 0 ? 'ends today' : `${n + 1} days left`)
 
 /** WhatsApp beside a row, with the reminder already written. */
 function Remind({ phone, name, text }: { phone: string | null; name: string | null; text: string }) {
@@ -59,7 +59,7 @@ const renewalColumns: Column<Renewal>[] = [
   { key: 'phone', label: 'Phone', csv: (r) => r.member_phone, detail: true },
   { key: 'plan', label: 'Plan', csv: (r) => r.plan_name, brief: 'line' },
   { key: 'end', label: 'Ends on', csv: (r) => r.end_date, show: (r) => dateOf(r.end_date), detail: true },
-  { key: 'left', label: 'Left', csv: (r) => r.days_left, show: (r) => leftText(r.days_left), brief: 'end' },
+  { key: 'left', label: 'Left', csv: (r) => (r.days_left < 0 ? r.days_left : r.days_left + 1), show: (r) => leftText(r.days_left), brief: 'end' },
   { key: 'bill', label: 'Renewal bill', csv: (r) => r.renewal_invoice_number ?? '', show: (r) => r.renewal_invoice_number ?? 'Not made', detail: true },
 ]
 

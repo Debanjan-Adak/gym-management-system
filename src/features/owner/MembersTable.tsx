@@ -7,7 +7,7 @@ import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { dialable } from '@/components/shared/ContactIcons'
 import { DataPagination, SortLabel } from '@/components/shared/DataTable'
 import { MemberStatusTag } from '@/components/shared/StatusTag'
-import { endsIn } from './ist'
+import { daysLeftText } from './ist'
 import { btn, tagCls } from '@/components/shared/styles'
 import { downloadCsv } from '@/lib/csv'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -118,7 +118,7 @@ export function MembersTable({ onOpen, selection, rows, stats, inside, fingerIds
                   {show('status') && (
                     <TableCell className={CELL}>
                       {cls === 'Active' && !inside.has(m.user_id) && left != null && left >= 0 && left <= 15
-                        ? <span className={tagCls('warn')}>{endsIn(left)}</span>
+                        ? <span className={tagCls('warn')}>{daysLeftText(left)}</span>
                         : <MemberStatusTag label={cls} left={left} inside={inside.has(m.user_id)} />}
                     </TableCell>
                   )}

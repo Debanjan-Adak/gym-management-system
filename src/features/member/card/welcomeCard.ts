@@ -7,7 +7,8 @@ import { CARD_H, CARD_W, loadCardFonts, readTokens, text } from './drawCard'
 // The same picture is the member's own card and the welcome card staff send.
 
 export type WelcomeData = {
-  id: string // the user id: picks the card's colour
+  id: string // the user id: gives the card its colour until the member picks one
+  colour?: string | null // the colour they picked
   name: string | null
   gender?: string | null // as shown: "Female"
   memberNo: number | string | null // the fingerprint number
@@ -162,7 +163,7 @@ export function drawWelcomeCard(canvas: HTMLCanvasElement, d: WelcomeData, img: 
   ctx.beginPath()
   ctx.roundRect(0, 0, W, H, 74) // 24px on a phone
   ctx.clip()
-  ctx.fillStyle = v(cardColour(d.id))
+  ctx.fillStyle = v(cardColour(d.id, d.colour))
   ctx.fillRect(0, 0, W, H)
   // The only decoration: large arcs, each a few percent darker than the one around it.
   ctx.fillStyle = ink

@@ -472,6 +472,10 @@ textarea { border-radius: var(--radius-md); }
 /* Dot-matrix numbers. The font's line box is 0.15em taller than the digits above and below (ascent 950, cap 700,
    descent 250 at line-height 1), so the margin trims it: the digits' bottom edge is the box's bottom edge, and the gap
    to the footer is the same at every size. */
+/* The logo on the login page glows softly up and down. */
+.login-glow { filter: blur(14px); opacity: 0.1; animation: login-glow 2.4s ease-in-out infinite alternate; }
+@keyframes login-glow { to { opacity: 0.6; } }
+@media (prefers-reduced-motion: reduce) { .login-glow { animation: none; opacity: 0.3; } }
 .dot-num { font-family: var(--font-dot); font-weight: 900; font-variation-settings: 'ROND' 100; letter-spacing: 0.02em; line-height: 1; font-variant-numeric: tabular-nums; margin-block: -0.15em; }
 /* The dot font has no rupee sign; the fallback glyph is solid and heavier, so it is set smaller and lighter with a
    gap equal to the space between two digits (0.11em). */

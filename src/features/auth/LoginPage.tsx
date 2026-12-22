@@ -33,7 +33,11 @@ export default function LoginPage() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))]">
       <h1 className="flex flex-1 items-center justify-center py-8">
-        <MarkrWord className="text-7xl min-[400px]:text-8xl" />
+        <span className="relative">
+          {/* A blurred copy behind the logo. Only its opacity moves, so the glow stays smooth on any phone. */}
+          <span aria-hidden="true" className="login-glow absolute inset-0"><MarkrWord className="text-7xl min-[400px]:text-8xl" /></span>
+          <MarkrWord className="relative text-7xl min-[400px]:text-8xl" />
+        </span>
         <span className="sr-only"> Log in</span>
       </h1>
 

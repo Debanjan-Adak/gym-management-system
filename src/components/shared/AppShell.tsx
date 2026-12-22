@@ -11,7 +11,7 @@ import { Avatar } from './ListCard'
 import { MarkrBrand } from './MarkrBrand'
 import { NotificationBell } from './NotificationBell'
 import { SectionTabs, type Section } from './SectionTabs'
-import { SideNav, type NavItem } from './SideNav'
+import { SideNav, type NavItem, type RailAction } from './SideNav'
 
 // The frame every role lives in (member, trainer, front desk, owner): left rail on a PC, bottom tabs on a phone, the markr.
 // mark, a back button, the page, the notification bell (in the header for owner and reception on a PC). A role passes its tabs and links; the frame is written once.
@@ -34,7 +34,7 @@ function useOpenAtTop() {
   }, [list, type])
 }
 
-export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, sections, narrow = false, pageStyle, pageClassName = '', children, headerExtra }: {
+export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, sections, narrow = false, pageStyle, pageClassName = '', children, railAction }: {
   /** Names the bottom bar for screen readers ("Owner"). */
   label: string
   notificationsTo: string
@@ -51,8 +51,8 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
   pageClassName?: string
   /** Extras that float over the page (assistant buttons, guides). */
   children?: ReactNode
-  /** A button beside the bell on a PC. */
-  headerExtra?: ReactNode
+  /** A row above More in the PC rail. On a phone the same thing floats beside the tab bar, so the bar makes room. */
+  railAction?: RailAction
 }) {
   useOpenAtTop()
   const { signOut } = useAuth()
@@ -72,13 +72,13 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
         logoUrl={logo}
         items={headerActions ? rail : [...rail, { to: notificationsTo, label: 'Notifications', Icon: Bell, badge: unread > 0 }]}
         more={more}
+        action={railAction}
         onSignOut={signOut}
       />
       <div className="lg:pl-[var(--rail-room)]">
         <MarkrBrand className={`${width} lg:max-w-none`} gymLogo={logo} gymName={gym?.gym_name}>
           {headerActions && (
             <>
-              {headerExtra}
               <NotificationBell to={notificationsTo} unread={unread} inHeader />
               {/* The last tab is this role's More (account) page. */}
               <Link to={tabs[tabs.length - 1].to} aria-label="Your account" className="hidden size-12 place-items-center rounded-full lg:grid [&>.avatar]:size-12">
@@ -99,7 +99,7 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
           )}
         </div>
       </div>
-      <BottomTabs tabs={tabs} label={label} className={narrow ? 'max-w-md' : undefined} />
+      <BottomTabs tabs={tabs} label={label} beside={!!railAction} className={narrow ? 'max-w-md' : undefined} />
       {children}
     </GestureShell>
   )

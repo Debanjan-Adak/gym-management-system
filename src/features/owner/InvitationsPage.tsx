@@ -12,7 +12,7 @@ export default function InvitationsPage() {
   if (!pathname.startsWith('/trainer')) return <Navigate to={`../registrations${params.get('type') === 'trainer' ? '?invite=trainer' : ''}`} relative="path" replace />
   return (
     <>
-      <PageHead title="Invites" actions={[{ label: 'Register member', Icon: Plus, onClick: () => setAdding(true) }]} />
+      <PageHead title="Invites" actions={[{ label: 'Add member', Icon: Plus, onClick: () => setAdding(true) }]} />
       {adding && <InviteWindow kind="MEMBER" onClose={() => setAdding(false)} />}
       <InviteList />
     </>

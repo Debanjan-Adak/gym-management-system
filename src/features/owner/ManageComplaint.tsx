@@ -4,6 +4,9 @@ import { useNavigate } from 'react-router'
 import { STATUS_LABEL, type Status } from '../member/complaints/api'
 import { useDeleteComplaint, useReviewShare, useSetComplaintStatus } from './api'
 import { OwnerActionTaken } from './ComplaintAction'
+import { useComplaintAction, useSetComplaintAction } from './complaints-api'
+import { useUnsaved } from '@/components/shared/Window'
+import { toast } from '@/lib/toast'
 import { buttonRow } from '@/components/shared/Field'
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
 import { Spinner } from '@/components/ui/spinner'
@@ -12,12 +15,30 @@ import { btn } from '@/components/shared/styles'
 const statuses = Object.keys(STATUS_LABEL) as Status[]
 const FILL: Record<Status, string> = { SUBMITTED: 'bg-[var(--status-warn)]', UNDER_REVIEW: 'bg-[var(--status-info)]', IN_PROGRESS: 'bg-[var(--status-info)]', RESOLVED: 'bg-[var(--status-good)]', REJECTED: 'bg-[var(--status-bad)]' }
 
-/** Owner-only controls. The database function re-checks the role; this UI is a convenience. */
+/** Owner-only controls. The status and the reply are only drafts until Save, because saving notifies the member. The database function re-checks the role; this UI is a convenience. */
 export function ManageComplaint({ id, status, visibility }: { id: string; status: Status; visibility: string }) {
   const navigate = useNavigate()
   const [deleting, setDeleting] = useState(false)
   const setStatus = useSetComplaintStatus(id)
+  const action = useComplaintAction(id)
+  const setAction = useSetComplaintAction(id)
+  const written = action.data?.action_taken ?? ''
+  const [picked, setPicked] = useState(status)
+  const [draft, setDraft] = useState<string | null>(null)
+  const text = draft ?? written
+  const newText = text.trim() !== '' && text.trim() !== written
+  const newStatus = picked !== status
+  const saving = setAction.isPending || setStatus.isPending
+  useUnsaved(newText || newStatus)
+  const save = async () => {
+    try {
+      if (newText) { await setAction.mutateAsync(text); setDraft(null) }
+      if (newStatus) await setStatus.mutateAsync(picked)
+      toast({ tone: 'in', title: 'Saved and sent' })
+    } catch { /* the message under the button says so */ }
+  }
   const review = useReviewShare(id)
+  const [sharing, setSharing] = useState<'share' | 'private' | null>(null)
   const del = useDeleteComplaint(id)
 
   return (
@@ -26,26 +47,29 @@ export function ManageComplaint({ id, status, visibility }: { id: string; status
         <h2 id="manage" className="mb-2 text-lg font-extrabold leading-6">Status</h2>
         <div role="radiogroup" aria-labelledby="manage" className="flex flex-wrap gap-2">
           {statuses.map((s) => {
-            const on = s === (setStatus.isPending ? setStatus.variables : status)
+            const on = s === picked
             return (
-              <button key={s} type="button" role="radio" aria-checked={on} disabled={setStatus.isPending} onClick={() => { if (!on) setStatus.mutate(s) }}
+              <button key={s} type="button" role="radio" aria-checked={on} disabled={saving} onClick={() => setPicked(s)}
                 className={`kit-press inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-base font-bold ${on ? `${FILL[s]} text-white` : 'bg-foreground/10'}`}>
-                {on && setStatus.isPending && <Spinner />}{STATUS_LABEL[s]}
+                {STATUS_LABEL[s]}
               </button>
             )
           })}
         </div>
-        {setStatus.isError && <p role="alert" className="mt-2 text-base text-[var(--danger)]">Couldn’t change the status. Try again.</p>}
       </div>
 
-      <OwnerActionTaken id={id} onResolve={status === 'RESOLVED' || status === 'REJECTED' ? undefined : () => setStatus.mutate('RESOLVED')} />
+      <OwnerActionTaken id={id} text={text} onText={setDraft} />
+      <button type="button" disabled={saving || !(newText || newStatus)} onClick={save} className={btn('primary', 'lg')}>
+        {saving ? <><Spinner />Saving…</> : 'Save and notify member'}
+      </button>
+      {(setAction.isError || setStatus.isError) && <p role="alert" className="text-base text-[var(--danger)]">Couldn’t save everything. Try again.</p>}
 
       {visibility === 'COMMUNITY_PENDING' && (
         <div className="flex flex-col gap-3">
           <p className="font-bold">Share with members?</p>
           <div className={buttonRow}>
-            <button type="button" disabled={review.isPending} onClick={() => review.mutate(true)} className={btn('secondary', 'lg')}>Share</button>
-            <button type="button" disabled={review.isPending} onClick={() => review.mutate(false)} className={btn('secondary', 'lg')}>Keep private</button>
+            <button type="button" disabled={review.isPending} onClick={() => setSharing('share')} className={btn('secondary', 'lg')}>Share</button>
+            <button type="button" disabled={review.isPending} onClick={() => setSharing('private')} className={btn('secondary', 'lg')}>Keep private</button>
           </div>
           {review.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save your decision. Try again.</p>}
         </div>
@@ -55,6 +79,16 @@ export function ManageComplaint({ id, status, visibility }: { id: string; status
         <Trash size={20} weight="fill" aria-hidden="true" />
         Delete complaint
       </button>
+
+      <ConfirmSheet
+        open={!!sharing}
+        title={sharing === 'share' ? 'Share with all members?' : 'Keep this private?'}
+        body="The member who wrote it gets a notification."
+        confirmLabel={sharing === 'share' ? 'Share' : 'Keep private'}
+        pending={review.isPending}
+        onConfirm={() => { review.mutate(sharing === 'share'); setSharing(null) }}
+        onClose={() => setSharing(null)}
+      />
 
       <ConfirmSheet
         open={deleting}

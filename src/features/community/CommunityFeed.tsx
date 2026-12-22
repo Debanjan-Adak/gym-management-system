@@ -188,7 +188,10 @@ function Feed({ staff, owner }: { staff: boolean; owner: boolean }) {
 function PendingPosts() {
   const query = usePendingPosts(true)
   const moderate = useModeratePost()
+  const [asking, setAsking] = useState<{ id: string; action: 'approve' | 'reject' } | null>(null)
   return (
+    <>
+    <ConfirmSheet open={!!asking} title={asking?.action === 'approve' ? 'Publish this post?' : 'Reject this post?'} body="The person who wrote it gets a notification." confirmLabel={asking?.action === 'approve' ? 'Approve' : 'Reject'} danger={asking?.action === 'reject'} pending={moderate.isPending} onConfirm={() => { if (asking) moderate.mutate(asking); setAsking(null) }} onClose={() => setAsking(null)} />
     <QueryList query={query} emptyTitle="Nothing waiting for review">
       {(rows) => (
         <ListCard>
@@ -203,10 +206,10 @@ function PendingPosts() {
                 <>
                   {p.body && <p className="line-clamp-4 whitespace-pre-wrap text-sm text-muted-foreground">{p.body}</p>}
                   <div className={buttonRow}>
-                    <button disabled={moderate.isPending} onClick={() => moderate.mutate({ id: p.id, action: 'approve' })} className={btn('primary', 'lg', 'w-fit')}>
+                    <button disabled={moderate.isPending} onClick={() => setAsking({ id: p.id, action: 'approve' })} className={btn('primary', 'lg', 'w-fit')}>
                       Approve
                     </button>
-                    <button disabled={moderate.isPending} onClick={() => moderate.mutate({ id: p.id, action: 'reject' })} className={btn('secondary', 'lg', 'w-fit')}>
+                    <button disabled={moderate.isPending} onClick={() => setAsking({ id: p.id, action: 'reject' })} className={btn('secondary', 'lg', 'w-fit')}>
                       Reject
                     </button>
                   </div>
@@ -217,6 +220,7 @@ function PendingPosts() {
         </ListCard>
       )}
     </QueryList>
+    </>
   )
 }
 

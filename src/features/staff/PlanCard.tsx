@@ -6,7 +6,7 @@ import { btn, tagCls, type Tone } from '@/components/shared/styles'
 import { formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
 import { toast } from '@/lib/toast'
-import { endsIn, planDaysLeft } from '../owner/ist'
+import { daysLeftText, planDaysLeft } from '../owner/ist'
 import { sendBill } from './bill-share'
 import { useMemberInvoices } from './billing-api'
 import { BillForm } from './InvoicesPanel'
@@ -55,8 +55,7 @@ export function PlanCard({ memberId, canSell }: { memberId: string; canSell: boo
     : sub.status === 'PENDING_PAYMENT' ? { label: 'Awaiting payment', tone: 'warn' }
     : sub.status === 'SCHEDULED' ? { label: 'Starts soon', tone: 'info' }
     : sub.status === 'EXPIRED' || left < 0 ? { label: 'Ended', tone: 'bad' }
-    : left <= 7 ? { label: endsIn(left), tone: 'warn' }
-    : { label: `${left} days left`, tone: 'good' }
+    : { label: daysLeftText(left), tone: left <= 7 ? 'warn' : 'good' }
   const price = bill ? Number(bill.total) : sub.final_amount == null ? null : Number(sub.final_amount)
   const facts: [string, string, boolean?][] = [
     ['Price', price == null ? 'Not set' : formatINR(price)],

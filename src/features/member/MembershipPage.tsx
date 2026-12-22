@@ -5,7 +5,7 @@ import { btn } from '@/components/shared/styles'
 import { formatINR } from '@/lib/format'
 import { pickCurrent, useMyPayments, useMySubscriptions } from './api'
 import { shortDate } from './dates'
-import { Pager } from './HomeCarousel'
+import { SlidePager } from '@/components/shared/SlidePager'
 import { MembershipCard } from './MembershipCard'
 
 const METHOD: Record<string, string> = { UPI: 'UPI', CASH: 'Cash', CARD: 'Card', BANK_TRANSFER: 'Bank' }
@@ -31,7 +31,7 @@ export default function MembershipPage() {
       <PageHead title="Plan" />
       <div className="flex flex-col gap-2">
         <div className="grid grid-cols-[minmax(0,1fr)] gap-2 lg:grid-cols-[28rem_16rem]">
-          <Pager label="Plans" dots="top" pages={pages} />
+          <SlidePager label="Plans" dots="top" pages={pages} />
           {classes !== null && (
             <Block tone="pink" icon={PersonSimpleTaiChi} label="Yoga classes" figure={String(classes)} unit="left" note={classes > 0 ? 'One each Sunday' : 'Ask at the desk'} />
           )}

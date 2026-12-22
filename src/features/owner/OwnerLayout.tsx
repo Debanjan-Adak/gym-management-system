@@ -96,9 +96,7 @@ export default function OwnerLayout() {
       sections={OWNER_SECTIONS.map((s) => ({ ...s, items: s.items.map((i) => ({ ...i, count: i.to === '/owner/payments' ? waiting?.payments : undefined })) }))}
       pageStyle={pageSummary(pathname)}
       pageClassName="page-summary"
-      headerExtra={
-        <button type="button" onClick={openMarkr} aria-label="Open markr. Intelligence" title="Ask markr." className="kit-press hidden size-12 place-items-center rounded-full bg-accent text-accent-foreground lg:grid"><Sparkle size={26} weight="fill" aria-hidden="true" /></button>
-      }
+      railAction={{ label: 'Ask markr.', name: 'Open markr. Intelligence', Icon: Sparkle, onClick: openMarkr }}
     >
       <MarkrChat />
       <StaffWindows owner />

@@ -7,6 +7,8 @@ import { countBadge } from './styles'
 /** `tone`: a colour token for the icon in the More menu, so the pages of one group share a colour. */
 export type NavItem = { to: string; label: string; Icon: Icon; badge?: boolean; /** Things waiting there. Hidden at 0. */ count?: number; tone?: string; /** Its heading in the More menu. */ group?: string; /** Other pages that belong to this place (a sub page of it): the place stays selected on them. */ also?: string[] }
 
+export type RailAction = { label: string; /** Its full name for screen readers. */ name: string; Icon: Icon; onClick: () => void }
+
 /** True on the item's own page, its sub pages, and the pages it lists in `also`. */
 export const inPlace = (pathname: string, to: string, also: string[] = []) =>
   [to, ...also].some((p) => pathname === p || pathname.startsWith(`${p}/`))
@@ -39,8 +41,8 @@ function RailLink({ to, label: text, Icon, badge, count, on }: NavItem & { on: b
 }
 
 export function SideNav({
-  brand, logoUrl, items, more, onSignOut,
-}: { brand: string; logoUrl?: string | null; items: NavItem[]; more: NavItem[]; onSignOut: () => void }) {
+  brand, logoUrl, items, more, action, onSignOut,
+}: { brand: string; logoUrl?: string | null; items: NavItem[]; more: NavItem[]; /** A row above More that opens something over the page. */ action?: RailAction; onSignOut: () => void }) {
   // The menu belongs to the page it was opened on. Leaving that page forgets it, so coming back never reopens it.
   const { pathname } = useLocation()
   const [openOn, setOpenOn] = useState<string | null>(null)
@@ -92,7 +94,13 @@ export function SideNav({
         ))}
       </ul>
 
-      <div className="relative mt-2">
+      {action && (
+        <button type="button" onClick={action.onClick} aria-label={action.name} className={`${row} mt-2 !rounded-full ${rowHover}`}>
+          <action.Icon size={26} weight="fill" className="shrink-0 text-accent" aria-hidden="true" />
+          <span className={label}>{action.label}</span>
+        </button>
+      )}
+      <div className={`relative ${action ? 'mt-1' : 'mt-2'}`}>
         {mounted && (
           // Up from the More row it belongs to. It never grows past the window.
           <div

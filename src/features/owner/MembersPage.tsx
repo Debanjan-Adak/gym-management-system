@@ -15,7 +15,7 @@ import { classLabel, type DirectoryRow } from '../staff/members-api'
 import { MemberCards } from '../staff/MemberCards'
 import { ClearFilters, useMemberList } from '../staff/members-filter'
 import { useSessions, useVisitStats } from './api'
-import { planDaysLeft } from './ist'
+import { daysLeftText, planDaysLeft } from './ist'
 import { MembersTable } from './MembersTable'
 import { useMemberPanel, useWide } from './MemberPanel'
 import { openRegister } from '@/features/staff/windows'
@@ -107,7 +107,7 @@ export default function MembersPage() {
         actions={[
           { label: 'Send messages', Icon: ChatText, to: '/owner/messages' },
           // A phone has its own Add member button, always in reach of the thumb.
-          ...(wide ? [{ label: 'Register member', Icon: Plus, onClick: () => openRegister('MEMBER') }] : []),
+          ...(wide ? [{ label: 'Add member', Icon: Plus, onClick: () => openRegister('MEMBER') }] : []),
         ]}
       />
 
@@ -158,7 +158,7 @@ export default function MembersPage() {
                 const left = daysLeft(m)
                 if (inside.has(m.user_id)) return { label: 'In gym', tone: 'good' }
                 if (cls !== 'Active') return { label: cls, tone: toneOf(cls) }
-                return left !== null && left <= 7 ? { label: left <= 0 ? 'Ends today' : left === 1 ? '1 day left' : `${left} days left`, tone: 'warn' } : null
+                return left !== null && left <= 7 ? { label: daysLeftText(left), tone: 'warn' } : null
               }}
             />
             </>

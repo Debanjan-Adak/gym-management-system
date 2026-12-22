@@ -14,7 +14,7 @@ import { MemberStatusTag } from '@/components/shared/StatusTag'
 import { toast } from '@/lib/toast'
 import { formatDate, formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
-import { endsIn, planDaysLeft, todayIst } from '../owner/ist'
+import { daysLeftText, planDaysLeft, todayIst } from '../owner/ist'
 import { classLabel, uploadMemberPhoto, useFingerprintIds, useGenderAddress, usePhotoUrl, useSetGenderAddress, useSetMemberDetails, type DirectoryRow } from './members-api'
 import { GENDER_LABEL, GenderAddressFields } from './GenderAddressFields'
 import { YogaTile } from './YogaClasses'
@@ -160,7 +160,7 @@ export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: Re
         <div className="flex min-w-0 flex-1 flex-col items-start gap-2 @4xl:w-full @4xl:flex-none @4xl:items-center">
           <h1 className="vt-name max-w-full text-2xl font-black leading-8">{breakable(member.full_name ?? member.email ?? 'Member')}</h1>
           {days != null && days >= 0 && days <= 15 && classLabel(member) === 'Active'
-            ? <span className={tagCls('warn')}>{endsIn(days)}</span>
+            ? <span className={tagCls('warn')}>{daysLeftText(days)}</span>
             : <MemberStatusTag label={classLabel(member)} left={null} />}
         </div>
         {menu && <div className="@4xl:absolute @4xl:right-2 @4xl:top-2">{menu}</div>}
@@ -212,7 +212,7 @@ export function MemberFigures({ member, visits90 }: {
   return (
     <div className="@container">
       <div className={`grid grid-cols-2 gap-2 ${yoga ? '@2xl:grid-cols-4' : '@2xl:grid-cols-3'}`}>
-        <div className="hidden @2xl:grid"><Block tone="orange" icon={HourglassMedium} label={days === 1 ? 'Day left' : 'Days left'} figure={running ? String(days) : '–'} fit={fit} note={running && member.sub_end ? `Ends ${shortDate(member.sub_end)}` : 'No plan'} /></div>
+        <div className="hidden @2xl:grid"><Block tone="orange" icon={HourglassMedium} label={days === 0 ? 'Day left' : 'Days left'} figure={running ? String(days + 1) : '–'} fit={fit} note={running && member.sub_end ? `Ends ${shortDate(member.sub_end)}` : 'No plan'} /></div>
         <Block tone="lilac" icon={CalendarCheck} label="Visits" figure={visits90 == null ? '–' : String(visits90)} fit={fit} note="Last 90 days" />
         {yoga && <YogaTile memberId={member.user_id} left={sub.yoga_classes_left ?? 0} fit={fit} />}
         <div className={yoga ? 'hidden @2xl:grid' : 'grid'}><Block tone="yellow" icon={Money} label="Last paid" loading={payments.isPending} figure={paid} fit={fit} note={last ? shortDate(last.paid_at ?? last.created_at) : 'None yet'} /></div>

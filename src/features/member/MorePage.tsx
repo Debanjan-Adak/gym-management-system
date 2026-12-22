@@ -48,12 +48,12 @@ export default function MorePage() {
     // PC: a readable column, not tiles stretched across the whole screen.
     <div className="lg:max-w-2xl max-lg:[&>header>div:first-child]:pr-[var(--bell-room,3.5rem)]">
       <PageHead title="More" avatar={<MarkrWord className="text-2xl lg:hidden" />} />
-      <ul className="grid grid-cols-3 gap-[var(--tile-gap)]">
+      <ul className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
         {shown.map((item, i) => (
           <li key={item.to}>
-            <Link to={item.to} className={`kit-tone-${TONES[i]} kit-card kit-press flex aspect-square h-full w-full flex-col justify-between gap-2 rounded-[var(--radius-lg)] px-1 py-3`}>
-              <span className="text-center text-base font-extrabold leading-5">{item.label}</span>
-              <item.Icon size={48} weight="fill" aria-hidden="true" className="self-center" />
+            <Link to={item.to} className={`kit-tone-${TONES[i]} kit-card kit-press flex h-28 w-full flex-col justify-between gap-2 rounded-[var(--radius-lg)] p-4`}>
+              <span className="text-base font-bold leading-5">{item.label}</span>
+              <item.Icon size={40} weight="fill" aria-hidden="true" className="kit-icon -ml-1" />
             </Link>
           </li>
         ))}

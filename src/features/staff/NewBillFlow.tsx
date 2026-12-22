@@ -7,6 +7,8 @@ import { FilterPick } from '@/components/shared/FilterChips'
 import { SearchField } from '@/components/shared/SearchField'
 import { PreviewLayout } from '@/components/shared/PreviewLayout'
 import { shortDate } from '@/lib/short'
+import { useWide } from '@/lib/useWide'
+import { daysLeftText } from '../owner/ist'
 import { sendBill } from './bill-share'
 import { fetchBill } from './billing-api'
 import { classLabel, useMemberDirectory, type DirectoryRow } from './members-api'
@@ -42,6 +44,9 @@ export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onCl
   const [picked, setPicked] = useState<Hit | null>(null)
   const [renewing, setRenewing] = useState(true)
   const [draft, setDraft] = useState<BillDraft | null>(null)
+  const wide = useWide()
+  // Worked out from whether they ever had a plan; a phone keeps the choice under More options.
+  const billKind = <FilterTabs label="Who is this bill for" value={renewing ? 'renew' : 'new'} onChange={(v) => setRenewing(v === 'renew')} tabs={[{ id: 'new', label: 'New member' }, { id: 'renew', label: 'Renewal' }]} />
 
   const pick = (h: Hit) => { setPicked(h); setRenewing(!!h.sub_plan) }
   // Opened from a member's own page: that member is already chosen.
@@ -75,7 +80,7 @@ export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onCl
                   avatar={<Avatar name={m.full_name} />}
                   title={m.full_name ?? m.email ?? 'Member'}
                   line={m.sub_plan ? `${m.sub_plan} · ${shortDate(m.sub_end)}` : 'No plan yet'}
-                  status={{ label: ending ? (left <= 0 ? 'Ends today' : `Ends in ${left}d`) : classLabel(m), tone: m.member_class === 'ACTIVE' ? (ending ? 'warn' : 'good') : m.member_class === 'INACTIVE' ? 'neutral' : 'bad' }}
+                  status={{ label: ending ? daysLeftText(left) : classLabel(m), tone: m.member_class === 'ACTIVE' ? (ending ? 'warn' : 'good') : m.member_class === 'INACTIVE' ? 'neutral' : 'bad' }}
                   onClick={() => pick(toHit(m))}
                 />
               )
@@ -84,28 +89,28 @@ export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onCl
           <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
         </>
       ) : (
-        <PreviewLayout label="Preview of the bill" preview={<BillPreview draft={draft} memberName={picked.full_name} memberPhone={picked.phone} renewing={renewing} />}>
+        <PreviewLayout label="Preview of the bill" hidePreviewOnPhone preview={<BillPreview draft={draft} memberName={picked.full_name} memberPhone={picked.phone} renewing={renewing} />}>
           <div className="kit-tone-ink kit-card flex flex-wrap items-center gap-3 rounded-[var(--radius-lg)] p-4">
             <Avatar name={picked.full_name} />
             <div className="min-w-0 flex-1">
               <p className="truncate font-semibold">{picked.full_name}</p>
               <p className="truncate text-sm text-muted-foreground">
-                {[picked.phone, picked.sub_plan ? `${picked.sub_plan} · ends ${shortDate(picked.sub_end)}` : 'no plan yet'].filter(Boolean).join(' · ')}
+                {[wide && picked.phone, picked.sub_plan ? `${picked.sub_plan} · ends ${shortDate(picked.sub_end)}` : wide ? 'no plan yet' : 'No plan yet'].filter(Boolean).join(' · ')}
               </p>
             </div>
             {picked.sub_plan && <RowTag tone={STATUS_TONE[picked.sub_status] ?? 'neutral'}>{STATUS_LABEL[picked.sub_status] ?? picked.sub_status}</RowTag>}
             {!memberId && <button type="button" onClick={() => setPicked(null)} className={btn('secondary', 'sm')}>Change</button>}
           </div>
 
-          <div className="self-start">
-            <FilterTabs label="Who is this bill for" value={renewing ? 'renew' : 'new'} onChange={(v) => setRenewing(v === 'renew')} tabs={[{ id: 'new', label: 'New member' }, { id: 'renew', label: 'Renewal' }]} />
-          </div>
+          {wide && <div className="self-start">{billKind}</div>}
 
           <InvoiceForm
             key={picked.user_id}
             memberId={picked.user_id}
             owner={owner}
             renewing={renewing}
+            lastPlan={picked.sub_plan}
+            billKind={wide ? undefined : billKind}
             onDone={onClose}
             onSaveAndSend={async (id) => { await sendBill(await fetchBill(id)) }}
             onDraft={setDraft}

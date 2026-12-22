@@ -36,5 +36,5 @@ export function PeriodMenu({ period }: { period: Period }) {
 
 export function PeriodDates({ period }: { period: Period }) {
   if (period.kind !== 'custom') return null
-  return <DateRangeInput label="Period" className="kit-tone-ink kit-card mb-4 h-12 w-full rounded-full px-4 text-base sm:w-72" from={period.range.from} to={period.range.to} onChange={period.setCustom} />
+  return <DateRangeInput label="Period" startOpen={period.justCustom} className="kit-tone-ink kit-card mb-4 h-12 w-full rounded-full px-4 text-base sm:w-72" from={period.range.from} to={period.range.to} onChange={period.setCustom} />
 }

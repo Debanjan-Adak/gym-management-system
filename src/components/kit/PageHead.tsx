@@ -27,7 +27,7 @@ export function PageHead({ title, actions = [], avatar, tabs, loading }: PageHea
       <div className="flex items-start gap-3 max-lg:-mt-1">
         <h1 className="flex min-h-12 min-w-0 flex-1 flex-col justify-center break-words text-4xl font-extrabold leading-none">{title}</h1>
         {(actions.length > 0 || avatar) && (
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex min-h-12 shrink-0 items-center gap-2">
             {actions.map((a) => loading
               ? <span key={a.label} aria-hidden="true" className="skeleton size-12 rounded-full" />
               : <RoundButton key={a.label} {...a} className={a.Icon === Plus ? 'bg-accent text-accent-foreground' : 'kit-tone-ink kit-card'} />)}

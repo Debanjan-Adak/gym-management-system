@@ -63,14 +63,16 @@ function WeeklyClosed() {
 }
 
 /** Holidays and closed days. The month is the page: big days that show whether the gym is open, and why not.
- *  Tap a day to choose it; tick "Select several days" to tap a few (a festival over three days) and close them
- *  together. Nothing changes until Mark closed or Open again. */
+ *  Tap a day to open it; tick "Select several days" to tap a few (a festival over three days), then the button under the
+ *  month closes them together. Nothing changes until Mark closed or Open again. */
 export default function ClosuresPage() {
   const today = todayIst()
   const [ym, setYm] = useState(() => ({ y: Number(today.slice(0, 4)), m: Number(today.slice(5, 7)) - 1 }))
   const [several, setSeveral] = useState(false)
   const [chosen, setChosen] = useState<string[]>([])
   const [reason, setReason] = useState('')
+  // The window over the page. One tap opens it for a single day; several days are all picked first.
+  const [asking, setAsking] = useState(false)
 
   const days = new Date(Date.UTC(ym.y, ym.m + 1, 0)).getUTCDate()
   const lead = (new Date(Date.UTC(ym.y, ym.m, 1)).getUTCDay() + 6) % 7
@@ -82,15 +84,14 @@ export default function ClosuresPage() {
 
   const sorted = [...chosen].sort()
   const closedIn = sorted.filter((d) => closed.has(d))
-  const clear = () => { setChosen([]); setReason('') }
+  const clear = () => { setAsking(false); setChosen([]); setReason('') }
   const move = (n: number) => { clear(); setYm(({ y, m }) => ({ y: m + n < 0 ? y - 1 : m + n > 11 ? y + 1 : y, m: (m + n + 12) % 12 })) }
   const pick = (d: string) => {
     mark.reset(); unmark.reset()
     if (several) { setChosen((c) => (c.includes(d) ? c.filter((x) => x !== d) : [...c, d])); return }
-    if (chosen.length === 1 && chosen[0] === d) return clear()
-    setChosen([d]); setReason(closed.get(d) ?? '')
+    setChosen([d]); setReason(closed.get(d) ?? ''); setAsking(true)
   }
-  const toggleSeveral = (on: boolean) => { setSeveral(on); if (!on && chosen.length > 1) clear() }
+  const toggleSeveral = (on: boolean) => { setSeveral(on); clear() }
   const heading = sorted.length === 1 ? dayFmt.format(utc(sorted[0])) : `${sorted.length} days chosen`
 
   const month = monthFmt.format(new Date(Date.UTC(ym.y, ym.m, 1)))
@@ -146,6 +147,12 @@ export default function ClosuresPage() {
             })}
           </div>
 
+          {several && (
+            <button type="button" disabled={sorted.length === 0} onClick={() => setAsking(true)} className={btn('primary', 'lg', 'mt-4 w-full')}>
+              {sorted.length === 0 ? 'Tap the days' : `Continue with ${sorted.length} ${sorted.length === 1 ? 'day' : 'days'}`}
+            </button>
+          )}
+
           <ul aria-label="Key" className="mt-4 flex flex-wrap gap-x-6 gap-y-2 px-2 text-base">
             <li className="inline-flex items-center gap-2"><span aria-hidden="true" className="size-4 rounded-full bg-[var(--status-bad)]" />Closed</li>
             <li className="inline-flex items-center gap-2"><span aria-hidden="true" className="size-4 rounded-full border-2 border-dashed border-foreground/40" />Closed every week</li>
@@ -159,7 +166,7 @@ export default function ClosuresPage() {
               key={d}
               title={`${utc(d).toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'UTC' })} ${shortDate(d)}`}
               line={r || 'No reason given'}
-              onClick={() => { setSeveral(false); setChosen([d]); setReason(r ?? '') }}
+              onClick={() => { setSeveral(false); setChosen([d]); setReason(r ?? ''); setAsking(true) }}
             />
           ))}
         </RowGroup>
@@ -167,7 +174,7 @@ export default function ClosuresPage() {
 
       <WeeklyClosed />
 
-      <Sheet open={sorted.length > 0} onClose={clear} title={heading}>
+      <Sheet open={asking && sorted.length > 0} onClose={several ? () => setAsking(false) : clear} title={heading}>
         <section aria-label="Chosen days" className="flex flex-col gap-4">
           <p className="text-base text-muted-foreground">
             {sorted.length > 1

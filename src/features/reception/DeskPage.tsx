@@ -101,7 +101,7 @@ function Ending({ desk, today, gym }: { desk: Desk; today: string; gym: string }
             title={s.name}
             line={`Ends ${shortDate(s.end_date)}`}
             avatar={<Avatar name={s.name} />}
-            status={{ label: n <= 0 ? 'Today' : n === 1 ? '1 day' : `${n} days`, tone: n <= 1 ? 'bad' : 'warn' }}
+            status={{ label: n <= 0 ? 'Today' : `${n + 1} days`, tone: n <= 1 ? 'bad' : 'warn' }}
             to={`/reception/members/${s.member_user_id}`}
             menu={<WhatsApp phone={s.phone} name={s.name} text={planText(s.name, s.plan_name_snapshot, n, gym)} />}
           />
@@ -187,7 +187,7 @@ export function DeskPage() {
       {desk.isError && <p role="alert" className="mb-4 text-base">Couldn’t load the desk. <button onClick={() => desk.refetch()} className="min-h-11 underline">Try again</button></p>}
       <div className="mb-4 flex flex-col gap-4 lg:flex-row lg:items-start">
         <Search />
-        <button type="button" onClick={() => openRegister('MEMBER')} className={btn('primary', 'cta', 'lg:h-14')}><UserPlus weight="fill" aria-hidden="true" />Register member</button>
+        <button type="button" onClick={() => openRegister('MEMBER')} className={btn('primary', 'cta', 'lg:h-14')}><UserPlus weight="fill" aria-hidden="true" />Add member</button>
       </div>
       <div className="mb-4">
         <QuickTiles>

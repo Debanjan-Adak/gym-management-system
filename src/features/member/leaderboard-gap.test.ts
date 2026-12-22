@@ -17,7 +17,7 @@ describe('challenge', () => {
     expect(challenge([row(1, 9, 'Diya S.', true, 1)])).toEqual({ headline: 'You are in first place', place: 'Your place: 1' })
   })
   it('invites a member who is not ranked', () => {
-    expect(challenge([row(1, 9, 'Aarav M.')]).headline).toBe('Visit today to join them')
-    expect(challenge([]).headline).toBe('Visit today and go first')
+    expect(challenge([row(1, 9, 'Aarav M.')]).headline).toBe('Visit today\nto join them')
+    expect(challenge([]).headline).toBe('Visit today\nand go first')
   })
 })

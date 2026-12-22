@@ -20,6 +20,7 @@ import { useLeaderboardBoard, useMySubscriptions, useMyTrainer, useMyVisitTimes,
 import { visitDate } from './attendance-stats'
 import { todayIST } from './dates'
 import { formatPr, useMyPrs, type ExerciseGroup } from './pr-api'
+import { CardColourPicker } from './card/CardColourPicker'
 import { HoloMemberCard } from './card/HoloMemberCard'
 import { useCardFile } from './card/useCardFile'
 import { useMemberCard } from './card/useMemberCard'
@@ -156,7 +157,10 @@ function CardHead() {
         }
       />
       {file.failed && <p role="alert" className="mb-2 text-base text-[var(--danger)]">Couldn’t save the card. Try again.</p>}
-      <div className="lg:max-w-md"><HoloMemberCard card={card} /></div>
+      <div className="flex flex-col gap-4 lg:max-w-md">
+        <HoloMemberCard card={card} />
+        <CardColourPicker picked={card.data.colour} />
+      </div>
     </div>
   )
 }

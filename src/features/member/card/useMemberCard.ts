@@ -13,7 +13,7 @@ function useMyPhoto() {
   return useQuery({
     queryKey: ['member', userId, 'details', 'card'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('profiles').select('avatar_path, gender').eq('id', userId).maybeSingle()
+      const { data, error } = await supabase.from('profiles').select('avatar_path, gender, card_colour').eq('id', userId).maybeSingle()
       if (error) throw error
       return data
     },
@@ -40,7 +40,7 @@ export function useMemberCard() {
   const sub = cardSub(subs.data)
   const no = number.data?.member_no
   const data: WelcomeData = useMemo(() => ({
-    id: userId, name: profile.data?.full_name ?? null, gender: GENDER_LABEL[mine.data?.gender ?? ''] ?? null, memberNo: no || null,
+    id: userId, colour: mine.data?.card_colour, name: profile.data?.full_name ?? null, gender: GENDER_LABEL[mine.data?.gender ?? ''] ?? null, memberNo: no || null,
     plan: sub?.plan_name_snapshot ?? null, end: sub?.end_date ?? null, status: sub?.status ?? null, gym: gym?.gym_name ?? null,
   }), [userId, profile.data, mine.data, no, sub, gym])
 

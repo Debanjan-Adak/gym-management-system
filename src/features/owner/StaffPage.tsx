@@ -657,7 +657,7 @@ function ShiftTab({ userId }: { userId: string }) {
 /** Save row shared by Shift and Pay: says whether there is anything to save, and confirms when it is saved. */
 function SaveBar({ dirty, pending, ok, failed, disabled, onSave, label }: { dirty: boolean; pending: boolean; ok: boolean; failed: boolean; disabled?: boolean; onSave: () => void; label: string }) {
   return (
-    <div className="sticky bottom-[calc(max(env(safe-area-inset-bottom),1rem)+4.5rem)] z-10 -mx-4 mt-3 flex items-center justify-end gap-3 border-t bg-[var(--tile-ink)] px-4 py-3 lg:static lg:mx-0 lg:border-0 lg:px-0 lg:pb-0">
+    <div className="sticky bottom-[calc(max(env(safe-area-inset-bottom),1rem)+5rem)] z-10 -mx-4 mt-3 flex items-center justify-end gap-3 border-t bg-[var(--tile-ink)] px-4 py-3 lg:static lg:mx-0 lg:border-0 lg:px-0 lg:pb-0">
       <span aria-live="polite" className="mr-auto text-sm">
         {failed ? <span className="text-[var(--danger)]">Couldn’t save. Try again.</span>
           : pending ? null

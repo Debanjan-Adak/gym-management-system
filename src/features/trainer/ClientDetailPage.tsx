@@ -35,7 +35,7 @@ export default function ClientDetailPage() {
   if (clients.isPending) return <SkeletonCard className="h-72 rounded-[var(--radius-lg)]" />
   if (!client) return <p role="alert" className="kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4 font-semibold">Not your client</p>
   const seen = client.last_visit ? days(istDay(client.last_visit), today) : null
-  const left = client.sub_status === 'ACTIVE' && client.sub_end ? days(today, client.sub_end) : null
+  const left = client.sub_status === 'ACTIVE' && client.sub_end ? days(today, client.sub_end) + 1 : null
   const num = dialable(client.phone)
   const noPhone = () => toast({ tone: 'info', title: 'No phone number saved' })
   const openChat = () => chat.mutate(client.member_user_id, {
@@ -60,7 +60,7 @@ export default function ClientDetailPage() {
         <Block tone="pink" label="Training" figure={String(days(client.started_on, today))} note="days" />
         <Block
           tone="yellow" label="Plan" figure={left === null ? '–' : String(left)}
-          note={left !== null ? 'days left' : !client.sub_status ? 'No plan' : client.sub_status === 'ACTIVE' ? 'Active' : client.sub_status === 'EXPIRED' ? 'Expired' : client.sub_status === 'FROZEN' ? 'Frozen' : 'Starts soon'}
+          note={left !== null ? (left === 1 ? 'day left' : 'days left') : !client.sub_status ? 'No plan' : client.sub_status === 'ACTIVE' ? 'Active' : client.sub_status === 'EXPIRED' ? 'Expired' : client.sub_status === 'FROZEN' ? 'Frozen' : 'Starts soon'}
         />
       </div>
       <ProgressView memberId={client.member_user_id} canAdd self={false} />

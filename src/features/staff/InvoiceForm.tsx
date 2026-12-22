@@ -1,5 +1,5 @@
-import { Plus, X } from '@phosphor-icons/react'
-import { useEffect, useState } from 'react'
+import { CaretDown, Plus, X } from '@phosphor-icons/react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { formatINR } from '@/lib/format'
 import {
   billTotals, KIND_LABEL, lineMath, METHODS, useBillingSettings, useCreateInvoice, useMemberPtFees, useServicePlans,
@@ -9,6 +9,8 @@ import { actionError, useActivePlans, type PaymentMethod } from './staff-api'
 import { todayIst } from '@/features/owner/ist'
 import { Field, SelectField } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
+import { FilterTabs } from '@/components/shared/FilterTabs'
+import { useWide } from '@/lib/useWide'
 import { DateInput } from '@/components/shared/DateInput'
 import { btn as btnCls } from '@/components/shared/styles'
 
@@ -20,7 +22,9 @@ type Row = { id: string; kind: LineKind; pick: string; qty: string; dKind: 'FIXE
 const newRow = (kind: LineKind): Row => ({ id: crypto.randomUUID(), kind, pick: '', qty: '1', dKind: 'FIXED', dValue: '', desc: '', price: '' })
 const num = (s: string) => (s.trim() === '' ? 0 : Number(s))
 
-type SavedDraft = { rows: Row[]; dueOn: string; notes: string; payNow: string; method: PaymentMethod; reference: string }
+type SavedDraft = { rows: Row[]; dueOn: string; notes: string; payNow: string; method: PaymentMethod; reference: string; paid: Paid }
+/** A phone asks this first; the amount and method only follow from it. */
+type Paid = 'none' | 'full' | 'part'
 
 /** What the form holds right now, for a live preview next to it. */
 export type BillDraft = {
@@ -30,11 +34,16 @@ export type BillDraft = {
 }
 
 /** Make a bill for a member: membership, PT, services (and, for the owner, any other item), each with its own ₹ or % discount.
- *  The tax preview follows the billing settings. A payment can be recorded now, in full or in part, or later. */
-export function InvoiceForm({ memberId, owner, onDone, renewing, onSaveAndSend, onDraft }: {
+ *  The tax preview follows the billing settings. A payment can be recorded now, in full or in part, or later.
+ *  A phone shows the item and whether it is paid; discount, date, note and the kind of bill open on tap. */
+export function InvoiceForm({ memberId, owner, onDone, renewing, lastPlan, billKind, onSaveAndSend, onDraft }: {
   memberId: string; owner: boolean; onDone: () => void
   /** Set from the New bill page: true = a previous member renewing, false = a new member. Added to the bill's note. */
   renewing?: boolean
+  /** Name of the plan they had: picked for them when they renew. */
+  lastPlan?: string
+  /** Shown under More options on a phone. */
+  billKind?: ReactNode
   /** Given: the form also offers "Save and send", which calls this with the new bill's id. */
   onSaveAndSend?: (billId: string) => void | Promise<void>
   /** Called with the lines and totals as they change. */
@@ -52,11 +61,22 @@ export function InvoiceForm({ memberId, owner, onDone, renewing, onSaveAndSend, 
   const [dueOn, setDueOn] = useState(saved?.dueOn ?? todayIst())
   const [notes, setNotes] = useState(saved?.notes ?? '')
   const [payNow, setPayNow] = useState(saved?.payNow ?? '')
+  const [paid, setPaid] = useState<Paid>(saved?.paid ?? (saved?.payNow ? 'part' : 'none'))
+  const [otherType, setOtherType] = useState(false)
+  const [discounting, setDiscounting] = useState<string[]>([])
+  const wide = useWide()
   const [method, setMethod] = useState<PaymentMethod>(saved?.method ?? 'CASH')
   const [reference, setReference] = useState(saved?.reference ?? '')
   useEffect(() => {
-    try { sessionStorage.setItem(draftKey, JSON.stringify({ rows, dueOn, notes, payNow, method, reference })) } catch { /* ignore */ }
-  }, [draftKey, rows, dueOn, notes, payNow, method, reference])
+    try { sessionStorage.setItem(draftKey, JSON.stringify({ rows, dueOn, notes, payNow, method, reference, paid })) } catch { /* ignore */ }
+  }, [draftKey, rows, dueOn, notes, payNow, method, reference, paid])
+  const offered = useRef(false)
+  useEffect(() => {
+    if (offered.current || !renewing || !lastPlan || !plans.data) return
+    offered.current = true
+    const last = plans.data.find((p) => p.name === lastPlan)
+    if (last) setRows((rs) => (rs.length === 1 && rs[0].kind === 'MEMBERSHIP' && !rs[0].pick ? [{ ...rs[0], pick: last.id }] : rs))
+  }, [renewing, lastPlan, plans.data])
   const [key, setKey] = useState(() => crypto.randomUUID()) // one key per bill, so a double tap cannot bill twice
   const [send, setSend] = useState(false)
 
@@ -86,7 +106,7 @@ export function InvoiceForm({ memberId, owner, onDone, renewing, onSaveAndSend, 
   const tax = Number(settings.data?.tax_percent ?? 0)
   const inclusive = settings.data?.prices_include_tax ?? true
   const totals = billTotals(priced, tax, inclusive)
-  const pay = num(payNow)
+  const pay = wide || paid === 'part' ? num(payNow) : paid === 'full' ? totals.total : 0
   const payValid = Number.isFinite(pay) && pay >= 0 && pay <= totals.total
 
   const labelOf = (r: Row) => {
@@ -123,6 +143,20 @@ export function InvoiceForm({ memberId, owner, onDone, renewing, onSaveAndSend, 
 
   const planOptions = (plans.data ?? []).filter((pl) => renewing !== false || !pl.is_renewal)
   const sectionTitle = 'text-base font-bold'
+  const addItem = rows.length < 20 && (
+    <button type="button" onClick={() => setRows((rs) => [...rs, newRow('SERVICE')])} className={`${small} self-start`}>
+      <Plus size={16} aria-hidden="true" /> Add item
+    </button>
+  )
+  const dateAndNote = (
+    <section aria-label="Due date and note" className="grid gap-4 sm:grid-cols-2">
+      <label className="odl-field">
+        <span className="odl-name">Pay by</span>
+        <DateInput value={dueOn} min={todayIst()} onChange={(e) => setDueOn(e.target.value)} className="odl-input" />
+      </label>
+      <Field label="Note" placeholder="Optional" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} />
+    </section>
+  )
 
   return (
     <form
@@ -143,14 +177,15 @@ export function InvoiceForm({ memberId, owner, onDone, renewing, onSaveAndSend, 
       <h2 className={`text-lg font-extrabold leading-none ${onDraft ? 'sr-only' : ''}`}>New bill</h2>
 
       <section aria-label="What is being billed" className="flex flex-col gap-3">
-        <h3 className={sectionTitle}>Items</h3>
+        {(wide || rows.length > 1) && <h3 className={sectionTitle}>Items</h3>}
         {priced.map((p, i) => {
           const r = p.row
           const options = r.kind === 'PERSONAL_TRAINING' ? ptOptions : serviceOptions
           return (
             <fieldset key={r.id} className="kit-tone-ink kit-card flex flex-col gap-4 rounded-[var(--radius-lg)] p-4">
               <legend className="sr-only">Item {i + 1}</legend>
-              <div className="flex items-end gap-3">
+              {/* A phone starts with the plan; the type shows once there is a choice to make. */}
+              <div className={`flex items-end gap-3 ${wide || rows.length > 1 || r.kind !== 'MEMBERSHIP' || otherType ? '' : 'hidden'}`}>
                 <div className="min-w-0 flex-1">
                   <SelectField label="Type" value={r.kind} onChange={(e) => set(r.id, { kind: e.target.value as LineKind, pick: '' })}>
                     {kinds.map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
@@ -187,35 +222,32 @@ export function InvoiceForm({ memberId, owner, onDone, renewing, onSaveAndSend, 
                   <Field label="Price (₹)" inputMode="decimal" value={r.price} onChange={(e) => set(r.id, { price: e.target.value })} />
                 </div>
               )}
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-[5rem_minmax(0,1fr)_7rem] [&>*:first-child]:max-sm:col-span-2">
-                <Field label="Qty" inputMode="numeric" value={r.kind === 'MEMBERSHIP' ? '1' : r.qty} disabled={r.kind === 'MEMBERSHIP'} onChange={(e) => set(r.id, { qty: e.target.value })} />
+              {!wide && r.kind !== 'MEMBERSHIP' && <Field label="Qty" inputMode="numeric" value={r.qty} onChange={(e) => set(r.id, { qty: e.target.value })} />}
+              {!wide && (
+                <div className="flex flex-wrap gap-2 empty:hidden">
+                  {!r.dValue && !discounting.includes(r.id) && <button type="button" onClick={() => setDiscounting((d) => [...d, r.id])} className={small}><Plus size={16} aria-hidden="true" />Discount</button>}
+                  {rows.length === 1 && r.kind === 'MEMBERSHIP' && !otherType && <button type="button" onClick={() => setOtherType(true)} className={small}>Not a plan</button>}
+                </div>
+              )}
+              {(wide || r.dValue || discounting.includes(r.id)) && <div className={wide ? 'grid grid-cols-[5rem_minmax(0,1fr)_7rem] gap-3' : 'grid grid-cols-2 gap-3'}>
+                {wide && <Field label="Qty" inputMode="numeric" value={r.kind === 'MEMBERSHIP' ? '1' : r.qty} disabled={r.kind === 'MEMBERSHIP'} onChange={(e) => set(r.id, { qty: e.target.value })} />}
                 <Field label="Discount" placeholder="None" inputMode="decimal" value={r.dValue} onChange={(e) => set(r.id, { dValue: e.target.value })} />
                 <SelectField label="Off by" value={r.dKind} onChange={(e) => set(r.id, { dKind: e.target.value as 'FIXED' | 'PERCENT' })}>
                   <option value="FIXED">₹ off</option>
                   <option value="PERCENT">% off</option>
                 </SelectField>
-              </div>
+              </div>}
               {!p.valid && <p role="alert" className="text-sm text-[var(--danger)]">The discount cannot be more than the price.</p>}
-              {p.ready && <p className="text-right text-sm text-muted-foreground">{p.discount > 0 && <>{formatINR(p.gross)} − {formatINR(p.discount)} = </>}<span className="font-semibold text-foreground">{formatINR(p.amount)}</span></p>}
+              {p.ready && (wide || p.discount > 0 || rows.length > 1) && <p className="text-right text-sm text-muted-foreground">{p.discount > 0 && <>{formatINR(p.gross)} − {formatINR(p.discount)} = </>}<span className="font-semibold text-foreground">{formatINR(p.amount)}</span></p>}
             </fieldset>
           )
         })}
-        {rows.length < 20 && (
-          <button type="button" onClick={() => setRows((rs) => [...rs, newRow('SERVICE')])} className={`${small} self-start`}>
-            <Plus size={16} aria-hidden="true" /> Add item
-          </button>
-        )}
+        {(wide || rows.length > 1) && addItem}
       </section>
 
-      <section aria-label="Due date and note" className="grid gap-4 sm:grid-cols-2">
-        <label className="odl-field">
-          <span className="odl-name">Pay by</span>
-          <DateInput value={dueOn} min={todayIst()} onChange={(e) => setDueOn(e.target.value)} className="odl-input" />
-        </label>
-        <Field label="Note" placeholder="Optional" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} />
-      </section>
+      {wide && dateAndNote}
 
-      <dl className={`grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 rounded-[var(--radius-lg)] bg-secondary p-4 text-sm ${onDraft ? 'lg:hidden' : ''}`}>
+      <dl className={`grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 rounded-[var(--radius-lg)] bg-secondary p-4 text-sm ${onDraft && (wide || (totals.discount === 0 && tax === 0)) ? 'hidden' : ''}`}>
         <dt className="text-muted-foreground">Price</dt><dd className="text-right">{formatINR(totals.subtotal)}</dd>
         {totals.discount > 0 && (<><dt className="text-muted-foreground">Discount</dt><dd className="text-right">− {formatINR(totals.discount)}</dd></>)}
         {tax > 0 && (
@@ -227,7 +259,7 @@ export function InvoiceForm({ memberId, owner, onDone, renewing, onSaveAndSend, 
         <dt className="font-semibold">Total</dt><dd className="text-right font-dot text-2xl leading-none">{formatINR(totals.total)}</dd>
       </dl>
 
-      <section aria-label="Payment" className="flex flex-col gap-3">
+      {wide && (<section aria-label="Payment" className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <h3 className={sectionTitle}>Paid now</h3>
           <button type="button" onClick={() => setPayNow(String(totals.total))} disabled={!allReady} className={btnCls('secondary', 'sm')}>Paid in full</button>
@@ -240,8 +272,36 @@ export function InvoiceForm({ memberId, owner, onDone, renewing, onSaveAndSend, 
         </div>
         {pay > 0 && <Field label="Reference or UTR" placeholder="Optional" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={100} />}
         {!payValid && <p role="alert" className="text-sm text-[var(--danger)]">The amount paid cannot be more than the total.</p>}
-      </section>
+      </section>)}
 
+      {!wide && (
+        <section aria-label="Payment" className="flex flex-col gap-3">
+          <h3 className={sectionTitle}>Paid now?</h3>
+          <FilterTabs label="Paid now" value={paid} onChange={setPaid} tabs={[{ id: 'none', label: 'Not yet' }, { id: 'full', label: 'In full' }, { id: 'part', label: 'Part' }]} />
+          {paid === 'part' && <Field label="Amount" placeholder={`Up to ${formatINR(totals.total)}`} inputMode="decimal" value={payNow} onChange={(e) => setPayNow(e.target.value)} />}
+          {paid !== 'none' && (
+            <SelectField label="Paid by" value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
+              {METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+            </SelectField>
+          )}
+          {!payValid && <p role="alert" className="text-base text-[var(--danger)]">The amount paid cannot be more than the total.</p>}
+        </section>
+      )}
+
+      {!wide && (
+        <details className="group">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 text-base font-bold">More options<CaretDown size={20} weight="bold" aria-hidden="true" className="transition-transform group-open:rotate-180" /></summary>
+          <div className="flex flex-col gap-4 pt-2">
+            {billKind}
+            {rows.length === 1 && addItem}
+            {dateAndNote}
+            {pay > 0 && <Field label="Reference or UTR" placeholder="Optional" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={100} />}
+          </div>
+        </details>
+      )}
+
+      {create.isError && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(create.error, "Couldn't save the bill. Try again.")}</p>}
+      {wide ? (
       <div className="flex flex-wrap items-center gap-3 [&>button]:max-lg:flex-1">
         <button type="submit" onClick={() => setSend(false)} disabled={!allReady || !payValid || create.isPending} className={btnCls('primary', 'lg', 'lg:w-fit')}>
           {create.isPending && !send ? <><Spinner />{create.isPaused ? 'Waiting for connection…' : 'Saving…'}</> : 'Save bill'}
@@ -253,7 +313,16 @@ export function InvoiceForm({ memberId, owner, onDone, renewing, onSaveAndSend, 
         )}
         <button type="button" onClick={onDone} className={btnCls('quiet', 'lg', 'lg:w-fit')}>Close</button>
       </div>
-      {create.isError && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(create.error, "Couldn't save the bill. Try again.")}</p>}
+      ) : (
+        // Always in view: what it comes to, and the two ways to finish.
+        <div className="sticky bottom-[calc(-1*max(1.5rem,env(safe-area-inset-bottom)))] z-10 -mx-4 -mb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-3 border-t bg-background px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+          <p className="flex items-baseline justify-between text-base font-bold">Total<span className="text-2xl font-black tabular-nums">{formatINR(totals.total)}</span></p>
+          <div className="flex gap-2">
+            <button type="submit" onClick={() => setSend(false)} disabled={!allReady || !payValid || create.isPending} className={btnCls('secondary', 'lg', 'flex-1')}>{create.isPending && !send ? <><Spinner />Saving…</> : 'Save'}</button>
+            {onSaveAndSend && <button type="submit" onClick={() => setSend(true)} disabled={!allReady || !payValid || create.isPending} className={btnCls('primary', 'lg', 'flex-1')}>{create.isPending && send ? <><Spinner />Saving…</> : 'Save and send'}</button>}
+          </div>
+        </div>
+      )}
     </form>
   )
 }

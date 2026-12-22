@@ -274,9 +274,9 @@ export function MarkrChat() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Open markr. Intelligence"
-        className={`fixed bottom-[calc(max(env(safe-area-inset-bottom),1rem)+0.5rem)] right-4 z-40 grid size-12 max-[350px]:bottom-[calc(max(env(safe-area-inset-bottom),1rem)+5rem)] place-items-center rounded-full bg-accent text-accent-foreground shadow-lg shadow-black/40 transition-[transform,opacity] duration-[var(--dur-fast)] active:scale-95 lg:hidden ${open || away ? 'pointer-events-none scale-75 opacity-0' : ''}`}
+        className={`fixed bottom-[calc(max(env(safe-area-inset-bottom),1rem)+0.5rem)] right-4 z-40 grid size-14 max-[350px]:bottom-[calc(max(env(safe-area-inset-bottom),1rem)+5rem)] place-items-center rounded-full bg-accent text-accent-foreground shadow-lg shadow-black/40 transition-[transform,opacity] duration-[var(--dur-fast)] active:scale-95 lg:hidden ${open || away ? 'pointer-events-none scale-75 opacity-0' : ''}`}
       >
-        <Sparkle size={26} weight="fill" aria-hidden="true" />
+        <Sparkle size={28} weight="fill" aria-hidden="true" />
       </button>
 
       {open && createPortal(
