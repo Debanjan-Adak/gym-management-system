@@ -1,7 +1,7 @@
 /* The kit (src/components/kit). A tone sets four colours and everything inside reads them:
    --kit-bg / --kit-fg the card and its text, --kit-mark / --kit-mark-fg the picked-out bar or button. */
 @layer components {
-  .kit-tone-orange, .kit-tone-lilac, .kit-tone-pink, .kit-tone-yellow, .kit-tone-blue, .kit-tone-brown {
+  .kit-tone-orange, .kit-tone-lilac, .kit-tone-pink, .kit-tone-yellow, .kit-tone-blue, .kit-tone-brown, .kit-tone-low, .kit-tone-mid, .kit-tone-high, .kit-tone-full {
     --kit-fg: var(--occ-fg); --kit-mark: var(--occ-fg); --kit-note: var(--occ-fg);
   }
   .kit-tone-orange { --kit-bg: var(--ref-orange); --kit-mark-fg: var(--ref-orange); }
@@ -10,6 +10,11 @@
   .kit-tone-yellow { --kit-bg: var(--ref-yellow); --kit-mark-fg: var(--ref-yellow); }
   .kit-tone-blue { --kit-bg: var(--ref-blue); --kit-mark-fg: var(--ref-blue); }
   .kit-tone-brown { --kit-bg: var(--ref-brown); --kit-mark-fg: var(--ref-brown); }
+  /* How full the gym is. */
+  .kit-tone-low { --kit-bg: var(--occ-low-bg); --kit-mark-fg: var(--occ-low-bg); }
+  .kit-tone-mid { --kit-bg: var(--occ-mid-bg); --kit-mark-fg: var(--occ-mid-bg); }
+  .kit-tone-high { --kit-bg: var(--occ-high-bg); --kit-mark-fg: var(--occ-high-bg); }
+  .kit-tone-full { --kit-bg: var(--occ-full-bg); --kit-mark-fg: var(--occ-full-bg); }
   .kit-tone-paper { --kit-bg: var(--tile-paper); --kit-fg: var(--tile-paper-fg); --kit-mark: var(--tile-paper-fg); --kit-mark-fg: var(--tile-paper); --kit-note: var(--tile-paper-fg); }
   .kit-tone-ink { --kit-bg: var(--tile-ink); --kit-fg: var(--text); --kit-mark: var(--accent); --kit-mark-fg: var(--accent-fg); --kit-note: var(--text-muted); }
   .kit-tone-accent { --kit-bg: var(--accent); --kit-fg: var(--accent-fg); --kit-mark: var(--accent-fg); --kit-mark-fg: var(--accent); --kit-note: var(--accent-fg); }

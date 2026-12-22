@@ -7,7 +7,8 @@ import { HoloCard } from '@/features/member/card/HoloCard'
 import { canvasPng, shareOrDownload } from '@/lib/share'
 import { cardSub, drawWelcomeCard, loadWelcomeAssets, welcomeText, type WelcomeData, type WelcomeImages } from '@/features/member/card/welcomeCard'
 import { waHref } from '@/lib/contact'
-import { useFingerprintIds, useMemberDirectory, usePhotoUrl } from './members-api'
+import { GENDER_LABEL } from './GenderAddressFields'
+import { useFingerprintIds, useGenderAddress, useMemberDirectory, usePhotoUrl } from './members-api'
 import { useMemberSubscriptions } from './staff-api'
 import { Spinner } from '@/components/ui/spinner'
 import { SkeletonCard } from '@/components/shared/Skeleton'
@@ -17,6 +18,7 @@ import { SkeletonCard } from '@/components/shared/Skeleton'
 export function WelcomeCard({ memberId }: { memberId: string }) {
   const member = useMemberDirectory().data?.find((m) => m.user_id === memberId)
   const subs = useMemberSubscriptions(memberId)
+  const gender = GENDER_LABEL[useGenderAddress(memberId).data?.gender ?? ''] ?? null
   const { data: gym } = useGymProfile()
   const numbers = useFingerprintIds() // owner and front desk; anyone else gets none, and the card leaves it out
   const photo = usePhotoUrl(member?.avatar_path)
@@ -27,9 +29,9 @@ export function WelcomeCard({ memberId }: { memberId: string }) {
   const sub = cardSub(subs.data)
   const number = numbers.data?.get(memberId)?.[0] ?? null
   const data: WelcomeData = useMemo(() => ({
-    id: memberId, name: member?.full_name ?? null, memberNo: number, plan: sub?.plan_name_snapshot ?? null,
+    id: memberId, name: member?.full_name ?? null, gender, memberNo: number, plan: sub?.plan_name_snapshot ?? null,
     end: sub?.end_date ?? null, status: sub?.status ?? null, gym: gym?.gym_name ?? null,
-  }), [memberId, member, number, sub, gym])
+  }), [memberId, member, gender, number, sub, gym])
 
   const key = `${logo ?? ''}|${photo.data ?? ''}`
   useEffect(() => {

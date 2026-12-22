@@ -115,14 +115,14 @@ function ArrivalSheet({ open, onClose, saved, voteId }: { open: boolean; onClose
 }
 
 /** Today's plan. The whole card is the button: tap it to pick, change or cancel the time in a sheet. */
-export function ArrivalVoteCard({ size = 'tall' }: { size?: 'tall' | 'small' }) {
+export function ArrivalVoteCard() {
   const { data: vote, isPending, isError, refetch } = useTodayVote()
   const [open, setOpen] = useState(false)
 
-  // Big on the Busy page sits beside the count, which is the one colour block there.
-  const tone = size === 'small' ? 'yellow' : 'ink'
-  if (isPending) return <Block tone={tone} size={size} icon={Clock} label="Coming today?" loading />
-  if (isError) return <Block tone={tone} size={size} icon={Clock} label="Coming today?" figure="–" note="Couldn’t load" action={{ label: 'Try again', Icon: ArrowClockwise, onClick: () => void refetch() }} />
+  // Not green, yellow, orange or red: those say how busy the gym is on the tile beside it.
+  const tone = 'lilac'
+  if (isPending) return <Block tone={tone} icon={Clock} label="Coming today?" loading />
+  if (isError) return <Block tone={tone} icon={Clock} label="Coming today?" figure="–" note="Couldn’t load" action={{ label: 'Try again', Icon: ArrowClockwise, onClick: () => void refetch() }} />
 
   const planned = vote?.status === 'PLANNED'
   const saved = planned ? hhmmFmt.format(new Date(vote.expected_at)) : undefined
@@ -131,7 +131,7 @@ export function ArrivalVoteCard({ size = 'tall' }: { size?: 'tall' | 'small' }) 
   return (
     <div className="min-w-0 [&>*]:h-full">
       <Block
-        tone={tone} size={size} onOpen={() => setOpen(true)}
+        tone={tone} onOpen={() => setOpen(true)}
         label={shown ? 'Coming at' : 'Coming today?'}
         icon={Clock}
         figure={shown?.clock}

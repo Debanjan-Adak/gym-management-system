@@ -1,4 +1,4 @@
-import { ArrowClockwise, UsersThree } from '@phosphor-icons/react'
+import { ArrowClockwise, PersonSimpleRun, UsersThree } from '@phosphor-icons/react'
 import { useIsFetching, useQueryClient } from '@tanstack/react-query'
 import { occupancyLevel } from '@/lib/occupancy'
 import { Block, SplitBar } from '@/components/kit'
@@ -27,13 +27,13 @@ function ReloadButton() {
   )
 }
 
-type CardProps = { size?: 'tall' | 'small'; to?: string }
+type CardProps = { size?: 'wide' | 'small'; to?: string }
 
-const HOW_BUSY = { low: 'Quiet', mid: 'Not too busy', high: 'Very busy', full: 'Full' }
+const HOW_BUSY = { low: 'Quiet', mid: 'Not too busy', high: 'Busy', full: 'Full' }
 
-/** The live "how busy is it" card: the count over capacity and the level in words, so it never depends on colour.
- *  Tall (Busy page) adds a bar; small is the one on Home. */
-export function OccupancyCard({ size = 'tall', to }: CardProps) {
+/** The live "how busy is it" card: the count over capacity and the level in words. Its colour is the level too: green, yellow, orange, red.
+ *  Wide (Busy page) adds a bar; small is the one on Home. */
+export function OccupancyCard({ size = 'wide', to }: CardProps) {
   const { data, isPending, isError, refetch } = useOccupancy()
   const { data: capacity } = useGymCapacity()
 
@@ -47,30 +47,32 @@ export function OccupancyCard({ size = 'tall', to }: CardProps) {
 }
 
 /** The level card. Pure (no data loading), so it can be shown for any count. */
-export function OccupancyTile({ count, capacity, size = 'tall', to }: CardProps & { count: number; capacity: number }) {
+export function OccupancyTile({ count, capacity, size = 'wide', to }: CardProps & { count: number; capacity: number }) {
+  const { key } = occupancyLevel(count, capacity)
   return (
     <Block
-      tone="pink" size={size} icon={UsersThree} label="Busy now" to={to}
+      tone={key} size={size} icon={UsersThree} label="Busy now" to={to}
       figure={String(count)}
       unit={`/${capacity}`}
-      note={HOW_BUSY[occupancyLevel(count, capacity).key]}
-      visual={size === 'tall' ? <SplitBar label="Gym capacity used" segments={[{ label: 'Inside', value: count }]} total={capacity} legend={false} /> : undefined}
+      note={count === 0 ? 'Empty' : HOW_BUSY[key]}
+      visual={size === 'wide' ? <SplitBar label="Gym capacity used" segments={[{ label: 'Inside', value: count }]} total={capacity} legend={false} /> : undefined}
     />
   )
 }
 
-/** Busy page only: who is on the floor and how fresh the count is, with a manual reload. Sits under the tiles so they keep Home's size. */
+/** How many trainers are in now. */
+export function TrainersHere() {
+  const { data, isPending, isError } = useTrainersPresent()
+  return <Block tone="blue" icon={PersonSimpleRun} label="Trainers" loading={isPending} figure={isError ? '–' : String(data ?? 0)} note="Here now" />
+}
+
+/** Busy page only: how fresh the count is, with a manual reload. */
 export function OccupancyStatus() {
   const { data } = useOccupancy()
-  const trainers = useTrainersPresent()
   if (!data) return null
-  const n = trainers.data ?? 0
   return (
-    <div className="col-span-2 flex items-center justify-between gap-3 self-start pl-1">
-      <p className="flex flex-wrap gap-x-4 text-sm text-muted-foreground">
-        {n > 0 && <span>{n} {n === 1 ? 'trainer' : 'trainers'} here</span>}
-        <span>Updated {timeFmt.format(new Date(data.updated_at))}</span>
-      </p>
+    <div className="mt-2 flex items-center justify-between gap-3">
+      <p className="text-base text-muted-foreground">Updated {timeFmt.format(new Date(data.updated_at))}</p>
       <ReloadButton />
     </div>
   )

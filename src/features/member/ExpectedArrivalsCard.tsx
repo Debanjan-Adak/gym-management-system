@@ -9,7 +9,7 @@ export function ExpectedArrivalsCard() {
   const { data, isPending, isError, refetch } = useExpectedArrivals()
   const rows = data ?? []
   return (
-    <div className="col-span-2 lg:col-start-3 lg:row-span-2 lg:row-start-1 [&>*]:h-full">
+    <div className="col-span-full [&>*]:h-full">
       <Block
         size="tall" icon={UsersThree} label="Expected today" loading={isPending}
         figure={isError ? '–' : String(rows.reduce((n, r) => n + r.planned_count, 0))}

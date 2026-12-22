@@ -4,17 +4,18 @@ import { gymLogoUrl, useGymProfile } from '@/features/public/api'
 import { usePhotoUrl } from '@/features/staff/members-api'
 import { supabase } from '@/lib/supabase/client'
 import { useMyMemberCard, useMyProfile, useMySubscriptions, useUserId } from '../api'
+import { GENDER_LABEL } from '@/features/staff/GenderAddressFields'
 import { cardSub, drawWelcomeCard, loadWelcomeAssets, type WelcomeData, type WelcomeImages } from './welcomeCard'
 
-/** The member's own photo. The key sits under 'details', so saving on the profile page refreshes it. */
-function useMyPhotoPath() {
+/** The member's own photo and gender. The key sits under 'details', so saving on the profile page refreshes it. */
+function useMyPhoto() {
   const userId = useUserId()
   return useQuery({
     queryKey: ['member', userId, 'details', 'card'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('profiles').select('avatar_path').eq('id', userId).maybeSingle()
+      const { data, error } = await supabase.from('profiles').select('avatar_path, gender').eq('id', userId).maybeSingle()
       if (error) throw error
-      return data?.avatar_path ?? null
+      return data
     },
   })
 }
@@ -27,20 +28,21 @@ export const canShareImage = () =>
 export function useMemberCard() {
   const userId = useUserId()
   const profile = useMyProfile()
-  const path = useMyPhotoPath()
+  const mine = useMyPhoto()
+  const path = mine.data?.avatar_path
   const subs = useMySubscriptions()
   const number = useMyMemberCard() // the member's own fingerprint number (my_member_card)
   const { data: gym } = useGymProfile()
-  const photo = usePhotoUrl(path.data)
+  const photo = usePhotoUrl(path)
   const [assets, setAssets] = useState<{ key: string; img: WelcomeImages } | null>(null)
   const logo = gymLogoUrl(gym)
 
   const sub = cardSub(subs.data)
   const no = number.data?.member_no
   const data: WelcomeData = useMemo(() => ({
-    id: userId, name: profile.data?.full_name ?? null, memberNo: no || null,
+    id: userId, name: profile.data?.full_name ?? null, gender: GENDER_LABEL[mine.data?.gender ?? ''] ?? null, memberNo: no || null,
     plan: sub?.plan_name_snapshot ?? null, end: sub?.end_date ?? null, status: sub?.status ?? null, gym: gym?.gym_name ?? null,
-  }), [userId, profile.data, no, sub, gym])
+  }), [userId, profile.data, mine.data, no, sub, gym])
 
   const key = `${logo ?? ''}|${photo.data ?? ''}`
   useEffect(() => {
@@ -49,12 +51,12 @@ export function useMemberCard() {
     return () => { live = false }
   }, [key, logo, photo.data])
 
-  const loading = profile.isPending || path.isPending || subs.isPending || number.isPending
-  const broken = profile.isError || path.isError || subs.isError
-  const refetch = () => { void profile.refetch(); void path.refetch(); void subs.refetch(); void number.refetch() }
+  const loading = profile.isPending || mine.isPending || subs.isPending || number.isPending
+  const broken = profile.isError || mine.isError || subs.isError
+  const refetch = () => { void profile.refetch(); void mine.refetch(); void subs.refetch(); void number.refetch() }
   const draw = useMemo(() => (assets ? (canvas: HTMLCanvasElement) => drawWelcomeCard(canvas, data, assets.img) : null), [data, assets])
   // A photo still on its way would be missing from a saved picture.
-  const photoPending = !!path.data && photo.isPending
+  const photoPending = !!path && photo.isPending
 
   return { data, draw, loading, broken, refetch, ready: !!draw && assets?.key === key && !photoPending && !loading && !broken }
 }

@@ -54,8 +54,8 @@ function WeekCard() {
   )
 }
 
-/** The workout your trainer sent: the newest one not yet answered, else the newest one. Its first two exercises,
- *  or the titles of the waiting workouts when none has any. */
+/** The workout your trainer sent: the newest one not yet answered, else the newest one. All its exercises,
+ *  scrolled inside the tile, or the titles of the waiting workouts when none has any. */
 function WorkoutsBlock() {
   const userId = useUserId()
   const { data, isPending, isError, refetch } = useQuery({
@@ -78,24 +78,27 @@ function WorkoutsBlock() {
   const lines = exercises.length > 0
     ? exercises.map((e) => ({ id: e.id, over: setsText(e), name: e.exercise_name }))
     : pool.length > 1 ? pool.map((w) => ({ id: w.id, over: '', name: w.title })) : []
-  const more = lines.length - 2
+  const note = isError ? 'Couldn’t load' : !next ? 'None yet' : next.workout_confirmations[0]?.response === 'CONFIRMED' ? 'Done' : undefined
   return (
     <Block
-      tone="blue" size="tall" icon={Barbell} label={exercises.length > 0 || pool.length === 1 ? next!.title : 'Workouts'} to="/member/workouts" loading={isPending}
-      note={isError ? 'Couldn’t load' : !next ? 'None yet' : next.workout_confirmations[0]?.response === 'CONFIRMED' ? 'Done' : undefined}
+      tone="blue" size="tall" icon={Barbell} label="Workouts" to="/member/workouts" loading={isPending}
+      note={lines.length > 0 ? undefined : (note ?? next?.title)}
       action={isError ? { label: 'Try again', Icon: ArrowClockwise, onClick: () => void refetch() } : undefined}
       visual={lines.length > 0 ? (
         <div>
-          <ul className="flex flex-col divide-y divide-[color-mix(in_srgb,var(--kit-fg)_24%,transparent)]">
-            {lines.slice(0, 2).map((l) => (
-              <li key={l.id} className="py-2">
-                {l.over && <p className="text-sm font-semibold leading-5 tabular-nums">{l.over}</p>}
-                <p className="line-clamp-2 text-base font-bold leading-6">{l.name}</p>
-              </li>
-            ))}
-          </ul>
-          {more > 0 && <p className="text-base leading-6">+{more} more</p>}
-          <div className="mt-3"><SlideButton>Open</SlideButton></div>
+          {/* The whole workout, scrolled inside the tile. It lies over the tile's own link, so it is one too. */}
+          <Link to="/member/workouts" tabIndex={-1} data-scroll className="relative z-[2] block h-44 overflow-y-auto [mask-image:linear-gradient(to_bottom,black_75%,transparent)] [scrollbar-width:none]">
+            {exercises.length > 0 && <p className="break-words pb-2 text-base font-extrabold leading-5">{next!.title}</p>}
+            <ul className="flex flex-col divide-y divide-[color-mix(in_srgb,var(--kit-fg)_24%,transparent)] pb-8">
+              {lines.map((l) => (
+                <li key={l.id} className="py-2">
+                  {l.over && <p className="text-sm font-semibold leading-5 tabular-nums">{l.over}</p>}
+                  <p className="break-words text-base font-bold leading-6">{l.name}</p>
+                </li>
+              ))}
+            </ul>
+          </Link>
+          <div className="mt-2"><SlideButton>{note === 'Done' ? 'Done' : 'Open'}</SlideButton></div>
         </div>
       ) : undefined}
     />
@@ -135,7 +138,7 @@ export default function DashboardPage() {
         </div>
         {!yoga && <div className="min-w-0 [&>*]:h-full"><WorkoutsBlock /></div>}
         <div className={`grid min-w-0 gap-[var(--tile-gap)] [&>*]:h-full ${yoga ? 'col-span-2 auto-cols-fr grid-flow-col' : 'grid-rows-2'}`}>
-          {(!yoga || isWeekendIST()) && <ArrivalVoteCard size="small" />}
+          {(!yoga || isWeekendIST()) && <ArrivalVoteCard />}
           <OccupancyCard size="small" to="/member/occupancy" />
         </div>
         <div className="col-span-2 grid min-w-0 gap-[var(--tile-gap)] lg:col-span-4 lg:grid-cols-2">

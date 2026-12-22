@@ -3,12 +3,13 @@ import { cardColour } from './cardColour'
 import { CARD_H, CARD_W, loadCardFonts, readTokens, text } from './drawCard'
 
 // The member's gym card, laid out like a bank card: one flat pastel, large arcs from the bottom right, ink text.
-// Gym, plan, member number, name, validity and (small) photo. No contact or personal details.
+// Gym, plan, name, member number, gender, validity and (small) photo. No contact details.
 // The same picture is the member's own card and the welcome card staff send.
 
 export type WelcomeData = {
   id: string // the user id: picks the card's colour
   name: string | null
+  gender?: string | null // as shown: "Female"
   memberNo: number | string | null // the fingerprint number
   plan: string | null
   end: string | null // yyyy-mm-dd
@@ -116,8 +117,7 @@ function clip(ctx: CanvasRenderingContext2D, s: string, maxW: number) {
   return `${chars.join('').trimEnd()}…`
 }
 
-/** The member number is the one big figure; gym, name and date are one smaller size, with small labels. A name too long
- *  for two lines beside the date steps down a size, and takes three. */
+/** The name is the one big line; gym, number, gender and date are one smaller size, with small labels. */
 export function drawWelcomeCard(canvas: HTMLCanvasElement, d: WelcomeData, img: WelcomeImages) {
   canvas.width = CARD_W
   canvas.height = CARD_H
@@ -133,8 +133,7 @@ export function drawWelcomeCard(canvas: HTMLCanvasElement, d: WelcomeData, img: 
   // The card shows at about a third of its size on a phone: LABEL lands at 14px there, SMALL at 16px.
   const LABEL = 44
   const SMALL = 50
-  const LARGE = 58 // name and date: the most that fits both on one line
-  const NUMBER = 92
+  const NAME = 92
   const heavy = (px: number) => `800 ${px}px ${t.display}`
   const plain = (px: number) => `600 ${px}px ${t.body}`
   // Figures are in the body font: the dot face cannot be read at these sizes on a phone.
@@ -207,41 +206,33 @@ export function drawWelcomeCard(canvas: HTMLCanvasElement, d: WelcomeData, img: 
   ctx.font = plain(LABEL)
   write(clip(ctx, d.plan?.trim() || 'No plan yet', right - gx), gx, P + 94, plain(LABEL), 'left', 0.8)
 
-  // Middle: the member number, spaced out like a card number.
-  if (d.memberNo) figures(`No. ${String(d.memberNo).padStart(4, '0')}`, NUMBER, { x: P, y: 326, gap: 6 })
-
-  // Bottom: the name at the left and the date at the right, on one baseline.
+  // Middle: the name, the one big line. It steps down a size, then takes two lines, before anything is cut.
   const name = d.name?.trim() || 'Member'
-  const end = day(d.end)
+  const wide = W - 2 * P
+  const rowsAt = (px: number) => { ctx.font = heavy(px); return wrap(ctx, name, wide) }
+  const px = [NAME, 80, 70].find((n) => rowsAt(n).length === 1) ?? 64
+  let rows = rowsAt(px)
+  if (rows.length > 2) rows = [rows[0], clip(ctx, rows.slice(1).join(' '), wide)]
+  const step = Math.round(px * 1.12)
+  rows.forEach((row, i) => write(row, P, 336 - ((rows.length - 1) * step) / 2 + i * step, heavy(px)))
+
+  // Bottom: member number, gender and date, each under its small label, on one baseline.
   const base = H - P
-  const fitName = (px: number, dateW: number, maxLines: number) => {
-    ctx.font = heavy(px)
-    const width = W - 2 * P - (dateW ? dateW + 36 : 0)
-    const rows = wrap(ctx, name, width)
-    const whole = name.split(/\s+/).every((word) => ctx.measureText(word).width <= width)
-    return rows.length <= maxLines && whole ? { px, rows, width } : null
+  const facts: { label: string; value: string }[] = []
+  if (d.memberNo) facts.push({ label: 'ID', value: String(d.memberNo).padStart(4, '0') })
+  if (d.gender) facts.push({ label: 'Gender', value: d.gender })
+  const end = day(d.end)
+  let x = P
+  for (const f of facts) {
+    write(f.label, x, base - SMALL - 8, plain(LABEL), 'left', 0.78)
+    figures(f.value, SMALL, { x, y: base })
+    ctx.font = plain(LABEL)
+    x += Math.max(figures(f.value, SMALL), ctx.measureText(f.label).width) + 56
   }
-  const dateWidth = (px: number) => (end ? figures(end, px) : 0)
-  let datePx = LARGE
-  let fitted = fitName(LARGE, dateWidth(LARGE), 2)
-  for (const px of [SMALL, LABEL]) {
-    if (fitted) break
-    datePx = SMALL
-    fitted = fitName(px, dateWidth(SMALL), 3)
-  }
-  if (!fitted) {
-    ctx.font = heavy(LABEL)
-    const width = W - 2 * P - (end ? dateWidth(SMALL) + 36 : 0)
-    const rows = wrap(ctx, name, width)
-    fitted = { px: LABEL, width, rows: rows.length > 3 ? [...rows.slice(0, 2), clip(ctx, rows.slice(2).join(' '), width)] : rows }
-  }
-  const step = Math.round(fitted.px * 1.12)
-  const first = base - (fitted.rows.length - 1) * step
-  fitted.rows.forEach((row, i) => write(row, P, first + i * step, heavy(fitted!.px)))
-  write('Member', P, first - fitted.px, plain(LABEL), 'left', 0.78)
   if (end) {
-    figures(end, datePx, { x: W - P - dateWidth(datePx), y: base })
-    write('Valid till', W - P - dateWidth(datePx), base - datePx, plain(LABEL), 'left', 0.78)
+    const left = W - P - figures(end, SMALL)
+    write('Valid till', left, base - SMALL - 8, plain(LABEL), 'left', 0.78)
+    figures(end, SMALL, { x: left, y: base })
   }
   ctx.restore()
 }

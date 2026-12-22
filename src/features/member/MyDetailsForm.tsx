@@ -37,7 +37,7 @@ function FigureRow({ label, value, unit, to }: { label: string; value: string; u
       <Link to={to} className="kit-row flex min-h-[4.5rem] items-center justify-between gap-4 rounded-[inherit] px-4 py-3">
         <span className="line-clamp-2 min-w-0 text-base font-bold leading-6">{label}</span>
         {unit
-          ? <span className="dot-num shrink-0 text-3xl">{value}<span className="unit">{unit}</span></span>
+          ? <span className="dot-num shrink-0 text-[2.25rem]">{value}<span className="unit">{unit}</span></span>
           : <span className="shrink-0 text-xl font-black">{value}</span>}
       </Link>
     </li>
@@ -70,10 +70,10 @@ function BodyGroup({ userId }: { userId: string }) {
     <RowGroup title="Body" loading={readings.isPending || target.isPending || goal.isPending} skeletonRows={2}>
       {readings.isError ? <li className="kit-tone-ink kit-card rounded-[var(--radius-md)] p-4 text-base" role="alert">Couldn’t load. Try again.</li> : now == null ? <AddRow title="Add your weight" to="/member/progress" /> : (
         <li className="kit-tone-ink kit-card rounded-[var(--radius-md)]">
-          <Link to="/member/progress" className="kit-row flex flex-col gap-2 rounded-[inherit] p-4">
+          <Link to="/member/progress" className="kit-row flex min-h-[4.5rem] flex-col justify-center gap-2 rounded-[inherit] px-4 py-3">
             <span className="flex items-center justify-between gap-4">
               <span className="text-base font-bold">Weight</span>
-              <span className="dot-num text-5xl">{now}<span className="unit">kg</span></span>
+              <span className="dot-num text-[2.25rem]">{now}<span className="unit">kg</span></span>
             </span>
             {progress && <SplitBar label="Weight goal" legend={false} total={100} segments={[{ label: 'Done', value: Math.round(progress.fill * 100), text: `${Math.round(progress.fill * 100)}%`, tone: 'orange' }]} />}
             {progress && <span className="kit-note text-base">{progress.text}</span>}
