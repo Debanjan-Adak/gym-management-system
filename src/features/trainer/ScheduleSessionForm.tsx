@@ -1,7 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { CalendarMonth, calendarKeys } from '@/components/shared/DateInput'
 import { primaryBtn, SelectField } from '@/components/shared/Field'
+import { FilterTabs } from '@/components/shared/FilterTabs'
 import { addDays, todayIst } from '@/features/owner/ist'
+import { stillNeeded } from './sessions'
 import { useGymClosures, useMyClients, useScheduleSessions, type ScheduleResult } from './trainer-api'
 import { Spinner } from '@/components/ui/spinner'
 import { btn, tagCls } from '@/components/shared/styles'
@@ -10,8 +12,13 @@ import { btn, tagCls } from '@/components/shared/styles'
 const TIMES = Array.from({ length: 35 }, (_, i) => {
   const h = 5 + Math.floor(i / 2)
   const m = i % 2 ? '30' : '00'
-  return { v: `${String(h).padStart(2, '0')}:${m}`, l: `${h % 12 || 12}${i % 2 ? ':30' : ''} ${h < 12 ? 'AM' : 'PM'}` }
+  return { h, v: `${String(h).padStart(2, '0')}:${m}`, s: `${h % 12 || 12}:${m}`, l: `${h % 12 || 12}:${m} ${h < 12 ? 'AM' : 'PM'}` }
 })
+// Times are shown one part of the day at a time, so there is no long list to scroll.
+type Part = 'morning' | 'afternoon' | 'evening'
+const PARTS: { id: Part; label: string }[] = [{ id: 'morning', label: 'Morning' }, { id: 'afternoon', label: 'Afternoon' }, { id: 'evening', label: 'Evening' }]
+const partOf = (h: number): Part => (h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening')
+const chip = 'min-h-11 rounded-full border px-2 text-base font-semibold tabular-nums aria-checked:border-transparent aria-checked:bg-accent aria-checked:text-accent-foreground'
 // The booking function refuses days more than 60 ahead.
 const AHEAD = 60
 const LENGTHS = [30, 45, 60, 90]
@@ -28,6 +35,7 @@ export function ScheduleSessionForm({ onClose }: { onClose?: () => void }) {
   const closures = useGymClosures(today, addDays(today, AHEAD))
   const [linkId, setLinkId] = useState('')
   const [time, setTime] = useState('')
+  const [part, setPart] = useState<Part>(() => partOf(Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Kolkata' }).format(new Date()))))
   const [minutes, setMinutes] = useState(60)
   const [days, setDays] = useState<Set<string>>(new Set())
   const [focus, setFocus] = useState(today)
@@ -39,7 +47,8 @@ export function ScheduleSessionForm({ onClose }: { onClose?: () => void }) {
 
   const list = clients.data ?? []
   const chosen = list.length === 1 ? list[0].link_id : linkId
-  const ready = !!chosen && !!time && days.size > 0
+  const missing = stillNeeded(!!chosen, !!time, days.size)
+  const ready = !missing
   const reset = () => { schedule.reset(); setDays(new Set()) }
   const closed = closures.data ?? new Map<string, string | null>()
   const toggle = (d: string) => {
@@ -86,14 +95,20 @@ export function ScheduleSessionForm({ onClose }: { onClose?: () => void }) {
         <option value="">Choose a client</option>
         {list.map((c) => <option key={c.link_id} value={c.link_id}>{c.full_name ?? c.email ?? 'Client'}</option>)}
       </SelectField>
-      <div className="grid grid-cols-2 gap-4">
-        <SelectField label="Start time" value={time} onChange={(e) => setTime(e.target.value)}>
-          <option value="">Choose a time</option>
-          {TIMES.map((t) => <option key={t.v} value={t.v}>{t.l}</option>)}
-        </SelectField>
-        <SelectField label="Length" value={String(minutes)} onChange={(e) => setMinutes(Number(e.target.value))}>
-          {LENGTHS.map((m) => <option key={m} value={m}>{m} min</option>)}
-        </SelectField>
+      <div className="flex flex-col gap-2">
+        <span id="len-l" className="text-base text-muted-foreground">Length</span>
+        <div role="radiogroup" aria-labelledby="len-l" className="grid grid-cols-4 gap-2">
+          {LENGTHS.map((m) => <button key={m} type="button" role="radio" aria-checked={minutes === m} onClick={() => setMinutes(m)} className={chip}>{m} min</button>)}
+        </div>
+      </div>
+      <div className="flex flex-col gap-2">
+        <span id="time-l" className="text-base text-muted-foreground">Start time{time && `: ${TIMES.find((t) => t.v === time)?.l}`}</span>
+        <FilterTabs label="Part of the day" value={part} onChange={setPart} tabs={PARTS} />
+        <div role="radiogroup" aria-labelledby="time-l" className="grid grid-cols-4 gap-2">
+          {TIMES.filter((t) => partOf(t.h) === part).map((t) => (
+            <button key={t.v} type="button" role="radio" aria-checked={time === t.v} aria-label={t.l} onClick={() => setTime(t.v)} className={chip}>{t.s}</button>
+          ))}
+        </div>
       </div>
 
       <div ref={calendar} className="odl-date-range-picker odl-date-picker [&_.is-closed]:line-through [&_.is-closed]:opacity-40" style={{ boxShadow: 'none' }} onKeyDown={calendarKeys(focus, setFocus, () => {})}>
@@ -110,8 +125,9 @@ export function ScheduleSessionForm({ onClose }: { onClose?: () => void }) {
 
       {schedule.isError && <p role="alert" className="text-sm text-[var(--danger)]">{schedule.error.message || "Couldn't book. Try again."}</p>}
       <button type="submit" disabled={!ready || schedule.isPending} className={primaryBtn}>
-        {schedule.isPending ? <><Spinner />Booking…</> : days.size === 0 ? 'Pick the days' : days.size === 1 ? 'Schedule 1 session' : `Schedule ${days.size} sessions`}
+        {schedule.isPending ? <><Spinner />Booking…</> : days.size === 0 ? 'Book' : days.size === 1 ? 'Book 1 session' : `Book ${days.size} sessions`}
       </button>
+      {missing && <p aria-live="polite" className="text-base text-muted-foreground">{missing}</p>}
     </form>
   )
 }
