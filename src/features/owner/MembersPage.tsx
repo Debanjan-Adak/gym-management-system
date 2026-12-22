@@ -140,7 +140,7 @@ export default function MembersPage() {
       <DataToolbar
         search={list.q}
         onSearch={list.setQ}
-        placeholder="Search anything about a member"
+        placeholder="Search members"
         filters={
           <>
             {list.filters}
@@ -155,7 +155,7 @@ export default function MembersPage() {
         stacked
         action={wide
           ? <h2 className="text-lg font-extrabold">{listTitle} <span className="ml-2 tabular-nums text-muted-foreground" aria-live="polite">{directory.data ? shown.length : ''}</span></h2>
-          : <button type="button" aria-pressed={selection.selecting} onClick={selection.toggle} className="h-12 rounded-full bg-secondary px-4 text-base font-bold aria-pressed:bg-accent aria-pressed:text-accent-foreground">Select</button>}
+          : <button type="button" aria-label="Select members" aria-pressed={selection.selecting} onClick={selection.toggle} className="h-12 rounded-full bg-secondary px-4 text-base font-bold aria-pressed:bg-accent aria-pressed:text-accent-foreground">Select</button>}
       />
 
       <QueryList skeleton={wide ? <TableSkeleton toolbar={false} cols={7} /> : <RowGroup title={listTitle} loading skeletonRows={5} />} query={directory} emptyTitle="No members yet" emptyHint="Tap + to send a registration link.">

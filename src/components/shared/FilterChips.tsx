@@ -3,10 +3,10 @@ import { toneOf } from './StatusTag'
 import { statusFill } from './styles'
 import { Dropdown, type Option } from './Dropdown'
 
-const chip = (on: boolean) => `flex h-11 min-w-11 items-center justify-center gap-1 whitespace-nowrap rounded-full px-3 lg:px-4 text-base font-bold ${on ? 'bg-accent text-accent-foreground' : 'kit-pill text-foreground'}`
+const chip = (on: boolean) => `flex h-11 min-w-max items-center justify-center gap-1 whitespace-nowrap rounded-full px-3 lg:px-4 text-base font-bold ${on ? 'bg-accent text-accent-foreground' : 'kit-pill text-foreground'}`
 
 /** A picked state keeps its colour and gains a ring; orange would hide which state it is. */
-const stateChip = (label: string, on: boolean) => `${statusFill[toneOf(label)]} flex h-11 min-w-11 items-center justify-center gap-1 whitespace-nowrap rounded-full px-3 lg:px-4 text-base font-bold text-[var(--status-fg)] ${on ? 'ring-2 ring-foreground ring-offset-2 ring-offset-background' : ''}`
+const stateChip = (label: string, on: boolean) => `${statusFill[toneOf(label)]} flex h-11 min-w-max items-center justify-center gap-1 whitespace-nowrap rounded-full px-3 lg:px-4 text-base font-bold text-[var(--status-fg)] ${on ? 'ring-2 ring-foreground ring-offset-2 ring-offset-background' : ''}`
 
 /** The filters of a list, each in its own tint, orange once picked, in view under its search: one tap each, no window to open. The row wraps, so nothing slides sideways. */
 export function FilterRow({ children }: { children: ReactNode }) {

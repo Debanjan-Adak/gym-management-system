@@ -153,7 +153,7 @@ export function ReceptionMembersPage() {
       <DataToolbar
         search={list.q}
         onSearch={list.setQ}
-        placeholder="Search anything about a member"
+        placeholder="Search members"
         status={{ value: filter === 'noplan' ? 'noplan' : 'all', onChange: (v) => setFilter(v as Filter), options: [{ value: 'all', label: 'All' }, { value: 'noplan', label: 'No plan', count: count('noplan') }] }}
         action={<button type="button" aria-pressed={selection.selecting} onClick={selection.toggle} className="h-12 rounded-full bg-secondary px-4 text-base font-bold aria-pressed:bg-accent aria-pressed:text-accent-foreground lg:hidden">Select</button>}
         filters={
