@@ -179,7 +179,7 @@ type Props = {
   value?: string
   defaultValue?: string
   onChange?: { bivarianceHack(e: Change): unknown }['bivarianceHack']
-  onBlur?: () => void
+  onBlur?: { bivarianceHack(e: Change & { type: 'blur' }): unknown }['bivarianceHack']
   name?: string
   id?: string
   min?: string
@@ -218,7 +218,7 @@ export function DateInput({ value, defaultValue, onChange, onBlur, name, id, min
     if (out(d)) return
     if (!controlled) setOwn(d)
     onChange?.({ target: { value: d, name } })
-    onBlur?.()
+    onBlur?.({ target: { value: d, name }, type: 'blur' })
     pop.close()
   }
 

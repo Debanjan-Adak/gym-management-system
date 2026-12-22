@@ -13,13 +13,13 @@ type Props = {
   idPrefix?: string
 }
 
-const chip = btn('secondary', 'sm', 'aria-checked:border-foreground aria-checked:bg-foreground aria-checked:text-background aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background')
+const chip = btn('secondary', 'lg', 'aria-checked:bg-accent aria-checked:text-accent-foreground aria-pressed:bg-accent aria-pressed:text-accent-foreground')
 
 function Label({ id, q }: { id: string; q: Question }) {
   return (
     <div className="flex flex-col gap-1">
-      <span id={id} className="text-sm text-muted-foreground">{q.label}</span>
-      {q.hint && <span className="text-xs text-[var(--text-faint)]">{q.hint}</span>}
+      <span id={id} className="text-base font-bold">{q.label}</span>
+      {q.hint && <span className="text-sm text-muted-foreground">{q.hint}</span>}
     </div>
   )
 }
@@ -41,6 +41,8 @@ function Radio({ labelId, options, value, onPick, invalid }: { labelId: string; 
   )
 }
 
+// The question with its Yes and No beside it, so ten of them stay short on a phone; what they add goes under both.
+const YES_NO_ROW = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 [&>[role=alert]]:col-span-2'
 const YES_NO = [{ value: 'no', label: 'No' }, { value: 'yes', label: 'Yes' }]
 
 export function HealthFields({ questions, values, errors, onChange, idPrefix = 'h' }: Props) {
@@ -68,8 +70,8 @@ export function HealthFields({ questions, values, errors, onChange, idPrefix = '
             return (
               <div key={q.key} className="flex flex-col gap-2">
                 <label htmlFor={id} className="flex flex-col gap-1">
-                  <span className="text-sm text-muted-foreground">{q.label}</span>
-                  {q.hint && <span className="text-xs text-[var(--text-faint)]">{q.hint}</span>}
+                  <span className="text-base font-bold">{q.label}</span>
+                  {q.hint && <span className="text-sm text-muted-foreground">{q.hint}</span>}
                 </label>
                 <div className="relative">
                   <input
@@ -93,7 +95,7 @@ export function HealthFields({ questions, values, errors, onChange, idPrefix = '
           case 'choice':
           case 'yesno':
             return (
-              <div key={q.key} className="flex flex-col gap-2">
+              <div key={q.key} className={q.kind === 'yesno' ? YES_NO_ROW : 'flex flex-col gap-2'}>
                 <Label id={`${id}-l`} q={q} />
                 <Radio
                   labelId={`${id}-l`}
@@ -109,7 +111,7 @@ export function HealthFields({ questions, values, errors, onChange, idPrefix = '
           case 'yesdetail': {
             const yn = (values[`${q.key}__yn`] as string) ?? ''
             return (
-              <div key={q.key} className="flex flex-col gap-2">
+              <div key={q.key} className={YES_NO_ROW}>
                 <Label id={`${id}-l`} q={q} />
                 <Radio labelId={`${id}-l`} options={YES_NO} value={yn} invalid={!!err && !yn} onPick={(v) => onChange(`${q.key}__yn`, v)} />
                 {yn === 'yes' && (
@@ -121,7 +123,7 @@ export function HealthFields({ questions, values, errors, onChange, idPrefix = '
                     placeholder={q.placeholder}
                     value={str}
                     onChange={(e) => onChange(q.key, e.target.value)}
-                    className="h-12 rounded-full border border-[var(--border-strong)] bg-background px-4 text-base text-foreground placeholder:text-[var(--text-faint)] focus:border-foreground"
+                    className="col-span-2 h-12 min-w-0 rounded-full border border-[var(--border-strong)] bg-background px-4 text-base text-foreground placeholder:text-[var(--text-faint)] focus:border-foreground"
                   />
                 )}
                 <Err id={errId} text={err} />

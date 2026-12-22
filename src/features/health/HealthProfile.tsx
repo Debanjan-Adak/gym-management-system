@@ -128,7 +128,7 @@ function FirstFillSheet({ memberId, onClose }: { memberId: string; onClose: () =
 export function Declaration({ checked, onChange, error }: { checked: boolean; onChange: (v: boolean) => void; error?: boolean }) {
   return (
     <div className="flex flex-col gap-2">
-      <label className="flex gap-3 rounded-[var(--radius-lg)] border p-4 text-sm leading-6">
+      <label className="flex gap-3 rounded-[var(--radius-lg)] border p-4 text-base leading-6">
         <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} aria-invalid={error} className="mt-1 size-6 shrink-0 accent-[var(--accent)]" />
         <span>{DECLARATION}</span>
       </label>
