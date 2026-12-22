@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Check } from '@phosphor-icons/react'
+import { Check, X } from '@phosphor-icons/react'
+import { Row } from '@/components/kit'
 import { primaryBtn } from '@/components/shared/Field'
-import { Avatar, CompactRow, Pager, usePaged } from '@/components/shared/ListCard'
+import { Avatar, Pager, usePaged } from '@/components/shared/ListCard'
 import { SearchField } from '@/components/shared/SearchField'
 import { Sheet } from '@/components/shared/Sheet'
 import { ListSkeleton } from '@/components/shared/Skeleton'
@@ -12,8 +13,9 @@ import { useGroupActions, useMemberDirectory } from '../staff/members-api'
 const digits = (s: string) => s.replace(/\D/g, '')
 
 /** Who is in one group: a searchable list of its members, each row opening the member's page, with a Remove button.
- *  "Add members" turns the same sheet into a search over everyone else, to tick several and add them together. */
-export function GroupMembersSheet({ group, onClose }: { group: { id: string; name: string } | null; onClose: () => void }) {
+ *  "Add members" turns the same place into a search over everyone else, to tick several and add them together.
+ *  A window on phones; with `inline` (PC) a panel beside the list of groups. */
+export function GroupMembersSheet({ group, onClose, inline }: { group: { id: string; name: string } | null; onClose: () => void; inline?: boolean }) {
   const directory = useMemberDirectory()
   const { add, drop } = useGroupActions()
   const [q, setQ] = useState('')
@@ -56,7 +58,7 @@ export function GroupMembersSheet({ group, onClose }: { group: { id: string; nam
   }
   const footer = adding ? (
     <>
-      <button type="button" disabled={!!saving} onClick={() => show(false)} className={btn('secondary', 'lg')}>Back to members</button>
+      <button type="button" disabled={!!saving} onClick={() => show(false)} className={btn('secondary', 'lg')}>Back</button>
       <button type="button" disabled={chosen.length === 0 || !!saving} onClick={save} className={primaryBtn}>
         {saving ? <><Spinner />Adding {saving.done} of {saving.total}…</> : chosen.length === 0 ? 'Add members' : `Add ${chosen.length} ${chosen.length === 1 ? 'member' : 'members'}`}
       </button>
@@ -65,86 +67,101 @@ export function GroupMembersSheet({ group, onClose }: { group: { id: string; nam
     <button type="button" onClick={() => show(true)} className={primaryBtn}>Add members</button>
   ) : undefined
 
+  const body = directory.isPending ? (
+    <ListSkeleton rows={4} label="Loading members" />
+  ) : directory.isError ? (
+    <div role="alert" className="kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4">
+      <p className="font-semibold">Couldn't load this</p>
+      <button type="button" onClick={() => directory.refetch()} className={btn('secondary', 'md', 'mt-3')}>Try again</button>
+    </div>
+  ) : adding ? (
+    <div className="flex flex-col gap-3">
+      <SearchField label="Search members to add" placeholder="Search name or phone" value={q} onChange={search} />
+      {result && <p role="alert" className="text-base text-[var(--danger)]">{result.added} added. Couldn't add {result.failed}; still selected, try again.</p>}
+      {shown.length === 0 ? (
+        <p className="p-4 text-base text-muted-foreground">{others.length === 0 ? 'Everyone is already in this group' : `No one matches “${q.trim()}”`}</p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {paged.rows.map((m) => {
+            const on = picked.includes(m.user_id)
+            return (
+              <Row
+                key={m.user_id}
+                avatar={<Avatar name={m.full_name} path={m.avatar_path} />}
+                title={m.full_name ?? 'Member'}
+                line={m.phone || undefined}
+                onClick={() => toggle(m.user_id)}
+                // The whole row is the control; the tick is the same choice for a tap on the circle.
+                menu={
+                  <button type="button" aria-pressed={on} aria-label={`Select ${m.full_name}`} onClick={() => toggle(m.user_id)} className="grid size-11 shrink-0 place-items-center rounded-full">
+                    <span aria-hidden="true" className={`grid size-6 place-items-center rounded-full border-2 ${on ? 'border-accent bg-accent text-accent-foreground' : 'border-[var(--border-strong)]'}`}>
+                      {on && <Check size={16} weight="bold" />}
+                    </span>
+                  </button>
+                }
+              />
+            )
+          })}
+        </ul>
+      )}
+      <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
+    </div>
+  ) : members.length === 0 ? (
+    <div className="kit-tone-ink kit-card flex flex-col items-start gap-3 rounded-[var(--radius-lg)] p-4">
+      <p className="text-base">No one is in this group yet.</p>
+      <button type="button" onClick={() => show(true)} className={primaryBtn}>Add members</button>
+    </div>
+  ) : (
+    <div className="flex flex-col gap-3">
+      <SearchField label="Search this group" placeholder="Search name or phone" value={q} onChange={search} />
+      {drop.isError && <p role="alert" className="text-base text-[var(--danger)]">That didn't work. Try again.</p>}
+      {shown.length === 0 ? (
+        <p className="p-4 text-base text-muted-foreground">No one matches “{q.trim()}”</p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {paged.rows.map((m) => (
+            <Row
+              key={m.user_id}
+              avatar={<Avatar name={m.full_name} path={m.avatar_path} />}
+              title={m.full_name ?? 'Member'}
+              line={m.phone || undefined}
+              to={`/owner/members/${m.user_id}`}
+              menu={
+                <button
+                  type="button"
+                  disabled={drop.isPending}
+                  onClick={() => drop.mutate({ groupId: group!.id, memberId: m.user_id })}
+                  aria-label={`Remove ${m.full_name} from ${group!.name}`}
+                  className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-foreground/10 disabled:opacity-50"
+                >
+                  <X size={20} weight="bold" aria-hidden="true" />
+                </button>
+              }
+            />
+          ))}
+        </ul>
+      )}
+      <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
+    </div>
+  )
+
+  if (inline) {
+    if (!group) return null
+    return (
+      <section aria-label={title} className="flex min-w-0 flex-col gap-2">
+        {/* The buttons sit on the title line. */}
+        <div className="flex min-h-12 items-center gap-2">
+          <h2 className="mr-auto min-w-0 truncate text-lg font-extrabold">{title}</h2>
+          {directory.isSuccess && footer}
+        </div>
+        {body}
+      </section>
+    )
+  }
+
   return (
     <Sheet open={!!group} onClose={close} title={title} footer={directory.isSuccess ? footer : undefined}>
-      {directory.isPending ? (
-        <ListSkeleton rows={4} label="Loading members" />
-      ) : directory.isError ? (
-        <div role="alert" className="rounded-[var(--radius-lg)] border p-4">
-          <p className="font-semibold">Couldn't load this</p>
-          <button type="button" onClick={() => directory.refetch()} className="mt-3 inline-flex h-11 items-center rounded-full border px-4 text-base">Try again</button>
-        </div>
-      ) : adding ? (
-        <div className="flex flex-col gap-3">
-          <SearchField label="Search members to add" placeholder="Search name or phone" value={q} onChange={search} />
-          {result && <p role="alert" className="text-base text-[var(--danger)]">{result.added} added. Couldn't add {result.failed}; still selected, try again.</p>}
-          {shown.length === 0 ? (
-            <p className="p-4 text-base text-muted-foreground">{others.length === 0 ? 'Everyone is already in this group' : `No one matches “${q.trim()}”`}</p>
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {paged.rows.map((m) => {
-                const on = picked.includes(m.user_id)
-                return (
-                  <CompactRow
-                    key={m.user_id}
-                    avatar={<Avatar name={m.full_name} path={m.avatar_path} />}
-                    title={m.full_name}
-                    meta={m.phone || undefined}
-                    selected={on}
-                    onSelect={() => toggle(m.user_id)}
-                    // The whole row is the control; the tick is the same choice for a tap on the circle.
-                    action={
-                      <span aria-hidden="true" onClick={() => toggle(m.user_id)} className="grid size-11 cursor-pointer place-items-center">
-                        <span className={`grid size-6 place-items-center rounded-full border ${on ? 'border-accent bg-accent text-accent-foreground' : 'border-[var(--border-strong)]'}`}>
-                          {on && <Check size={16} weight="bold" />}
-                        </span>
-                      </span>
-                    }
-                  />
-                )
-              })}
-            </ul>
-          )}
-          <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
-        </div>
-      ) : members.length === 0 ? (
-        <div className="flex flex-col items-start gap-3 rounded-[var(--radius-lg)] border border-dashed p-4">
-          <p className="text-base">No one is in this group yet.</p>
-          <button type="button" onClick={() => show(true)} className={primaryBtn}>Add members</button>
-        </div>
-      ) : (
-        <div className="flex flex-col gap-3">
-          <SearchField label="Search this group" placeholder="Search name or phone" value={q} onChange={search} />
-          {drop.isError && <p role="alert" className="text-base text-[var(--danger)]">That didn't work. Try again.</p>}
-          {shown.length === 0 ? (
-            <p className="p-4 text-base text-muted-foreground">No one matches “{q.trim()}”</p>
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {paged.rows.map((m) => (
-                <CompactRow
-                  key={m.user_id}
-                  avatar={<Avatar name={m.full_name} path={m.avatar_path} />}
-                  title={m.full_name}
-                  meta={m.phone || undefined}
-                  to={`/owner/members/${m.user_id}`}
-                  action={
-                    <button
-                      type="button"
-                      disabled={drop.isPending}
-                      onClick={() => drop.mutate({ groupId: group!.id, memberId: m.user_id })}
-                      aria-label={`Remove ${m.full_name} from ${group!.name}`}
-                      className="h-11 rounded-full border px-4 text-base font-medium hover:bg-foreground/10 disabled:opacity-50"
-                    >
-                      Remove
-                    </button>
-                  }
-                />
-              ))}
-            </ul>
-          )}
-          <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
-        </div>
-      )}
+      {body}
     </Sheet>
   )
 }

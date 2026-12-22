@@ -1,41 +1,74 @@
-import { Avatar, CompactRow, ListCard } from '@/components/shared/ListCard'
+import { PageHead, Row, RowGroup } from '@/components/kit'
+import { Avatar, Pager, usePaged } from '@/components/shared/ListCard'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { QueryList } from '@/components/shared/QueryState'
+import { btn } from '@/components/shared/styles'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { shortDate } from '@/lib/short'
 import { actionError } from '../staff/staff-api'
-import { useMemberDirectory, useRestoreMember } from '../staff/members-api'
+import { useMemberDirectory, useRestoreMember, type DirectoryRow } from '../staff/members-api'
+import { useWide } from './MemberPanel'
+import { CELL, HEAD_ROW, TABLE_CARD } from './table-parts'
 
 /** Members the owner deleted. They cannot log in; restore gives back the access they had. */
 export default function DeletedMembersPage() {
   const directory = useMemberDirectory(true)
-  const restore = useRestoreMember()
 
   return (
     <>
-      <h1 className="mb-4 text-4xl font-black">Deleted members</h1>
-      {restore.isError && <p role="alert" className="mb-3 text-sm text-[var(--danger)]">{actionError(restore.error, "Couldn't restore. Try again.")}</p>}
+      <PageHead title="Deleted members" />
       <QueryList query={directory} emptyTitle="No deleted members">
-        {(all) => {
-          const rows = all.filter((m) => m.member_class === 'DELETED')
-          return (
-          <ListCard empty={rows.length === 0 ? 'No deleted members' : undefined}>
-            {rows.map((m) => (
-              <CompactRow
-                key={m.user_id}
-                avatar={<Avatar name={m.full_name ?? m.email} />}
-                title={m.full_name ?? m.email ?? 'Member'}
-                meta={[m.deleted_at ? `Deleted ${shortDate(m.deleted_at)}` : null, m.phone ?? m.email].filter(Boolean).join(' · ')}
-                value={
-                  <RowMenu label={`Actions for ${m.full_name ?? 'member'}`}>
-                    {(close) => <MenuItem disabled={restore.isPending} onClick={() => { close(); restore.mutate(m.user_id) }}>Restore member</MenuItem>}
-                  </RowMenu>
-                }
-              />
-            ))}
-          </ListCard>
-          )
-        }}
+        {(all) => <Deleted rows={all.filter((m) => m.member_class === 'DELETED')} />}
       </QueryList>
+    </>
+  )
+}
+
+function Deleted({ rows }: { rows: DirectoryRow[] }) {
+  const restore = useRestoreMember()
+  const wide = useWide()
+  const paged = usePaged(rows)
+  const name = (m: DirectoryRow) => m.full_name ?? m.email ?? 'Member'
+  return (
+    <>
+      {restore.isError && <p role="alert" className="mb-3 text-base text-[var(--danger)]">{actionError(restore.error, "Couldn't restore. Try again.")}</p>}
+      {wide && rows.length > 0 ? (
+        <div className={TABLE_CARD}>
+          <Table className="border-spacing-y-0">
+            <caption className="sr-only">Deleted members</caption>
+            <TableHeader>
+              <TableRow className={HEAD_ROW}><TableHead className="h-11">Member</TableHead><TableHead className="h-11">Phone or email</TableHead><TableHead className="h-11">Deleted</TableHead><TableHead className="h-11"><span className="sr-only">Actions</span></TableHead></TableRow>
+            </TableHeader>
+            <TableBody>
+              {paged.rows.map((m) => (
+                <TableRow key={m.user_id}>
+                  <TableCell className={CELL}><span className="flex min-w-0 items-center gap-3"><Avatar name={name(m)} /><span className="min-w-0 truncate font-bold">{name(m)}</span></span></TableCell>
+                  <TableCell className={`${CELL} tabular-nums`}>{m.phone ?? m.email ?? '–'}</TableCell>
+                  <TableCell className={`${CELL} tabular-nums`}>{m.deleted_at ? shortDate(m.deleted_at) : '–'}</TableCell>
+                  <TableCell className={`${CELL} text-right`}><button type="button" disabled={restore.isPending} onClick={() => restore.mutate(m.user_id)} className={btn('secondary', 'md')}>Restore</button></TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      ) : (
+        <RowGroup title="Deleted" count={rows.length} empty="No deleted members">
+          {paged.rows.map((m) => (
+            <Row
+              key={m.user_id}
+              avatar={<Avatar name={name(m)} />}
+              title={name(m)}
+              line={[m.deleted_at ? shortDate(m.deleted_at) : null, m.phone?.replace('+91', '') ?? m.email].filter(Boolean).join(', ')}
+              menu={
+                <RowMenu label={`Actions for ${name(m)}`}>
+                  {(close) => <MenuItem disabled={restore.isPending} onClick={() => { close(); restore.mutate(m.user_id) }}>Restore member</MenuItem>}
+                </RowMenu>
+              }
+            />
+          ))}
+        </RowGroup>
+      )}
+      <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
     </>
   )
 }

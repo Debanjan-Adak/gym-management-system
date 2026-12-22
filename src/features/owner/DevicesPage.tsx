@@ -1,20 +1,22 @@
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
 import { SearchField } from '@/components/shared/SearchField'
-import { OpensHere } from '@/components/shared/OpensHere'
+import { Sheet } from '@/components/shared/Sheet'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase/client'
-import { CaretDown, DotsSixVertical } from '@phosphor-icons/react'
+import { CaretDown, DotsSixVertical, Fingerprint, Plus } from '@phosphor-icons/react'
+import { PageHead, Row, RowGroup } from '@/components/kit'
 import { useMemo, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link, useSearchParams, useLocation } from 'react-router'
+import { useNavigate, useSearchParams, useLocation } from 'react-router'
 import { z } from 'zod'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Field, primaryBtn, SelectField, buttonRow } from '@/components/shared/Field'
-import { ListCard, ListRow } from '@/components/shared/ListCard'
-import { AddAction, CsvIconAction, EmptyAdd } from '@/components/shared/ListToolbar'
-import { levelFill, type LevelKey } from '@/lib/occupancy'
+import { Avatar, Pager, usePaged } from '@/components/shared/ListCard'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { CsvIconAction } from '@/components/shared/ListToolbar'
+import type { LevelKey } from '@/lib/occupancy'
 import { ListSkeleton } from '@/components/shared/Skeleton'
 import { downloadCsv } from '@/lib/csv'
 import { formatAgo } from '@/lib/format'
@@ -26,7 +28,9 @@ import {
 import { useCancelEnrollment, useDeviceSettings, useEnqueueMember, useEnrollmentQueue, useMoveEnrollment, useSetDeviceStatus, useSetEnforcement } from './devices-api'
 import { useNow } from '@/lib/useNow'
 import { Spinner } from '@/components/ui/spinner'
-import { btn } from '@/components/shared/styles'
+import { btn, tagCls, type Tone } from '@/components/shared/styles'
+import { useWide } from './MemberPanel'
+import { CELL, HEAD_ROW, TABLE_CARD } from './table-parts'
 
 type Device = NonNullable<ReturnType<typeof useDevices>['data']>[number]
 
@@ -36,69 +40,15 @@ const OFFLINE_MIN = 30
 
 const span = (min: number) => (min < 1 ? 'a moment' : min < 60 ? `${min} min` : min < 1440 ? `${Math.round(min / 60)} h` : `${Math.round(min / 1440)} days`)
 
-/** One answer to "is this reader working?", shared by the door tile and the reader row so they never disagree. */
+/** One answer to "is this reader working?". */
 function doorHealth(d: Device, now: number): { level: LevelKey; word: string; line: string | null } {
   const silent = d.last_heartbeat_at ? Math.max(0, Math.floor((now - new Date(d.last_heartbeat_at).getTime()) / 60000)) : null
   if (d.status === 'INACTIVE') return { level: 'full', word: 'Off', line: 'Turned off' }
-  if (silent === null || silent > OFFLINE_MIN) return { level: 'full', word: 'Offline', line: silent === null ? 'Never connected' : `No signal for ${span(silent)}` }
-  if (silent > WORKING_MIN) return { level: 'mid', word: 'Quiet', line: `No signal for ${span(silent)}` }
+  if (silent === null || silent > OFFLINE_MIN) return { level: 'full', word: 'Offline', line: silent === null ? 'Never connected' : `Silent for ${span(silent)}` }
+  if (silent > WORKING_MIN) return { level: 'mid', word: 'Quiet', line: `Silent for ${span(silent)}` }
   return { level: 'low', word: 'Working', line: null }
 }
 
-function DoorTile({ d, lastTap, refused }: { d: Device; lastTap: string | null; refused: number | null }) {
-  const now = useNow(30_000)
-  const { level, word, line: healthLine } = doorHealth(d, now)
-  const line = healthLine ?? (lastTap ? `Last tap ${formatAgo(lastTap)}` : 'No taps today')
-  const refusedText = refused === null ? '–' : String(refused)
-  return (
-    <div
-      role="status"
-      aria-label={`${d.device_name}: ${word}. ${line}. Refused today: ${refusedText}.`}
-      className="tile flex flex-col rounded-[var(--radius-lg)] p-4 text-[var(--occ-fg)] lg:p-4"
-      style={{ backgroundColor: level === 'full' ? 'var(--ref-red)' : level === 'mid' ? 'var(--ref-yellow)' : levelFill(level) }}
-    >
-      <p className="flex h-6 items-center truncate text-base font-extrabold leading-none opacity-90">{d.device_name}</p>
-      <p className="mt-2 font-dot text-5xl leading-none">{word}</p>
-      <div className="mt-3 text-base">
-        <p>{line}</p>
-        <Link to="/owner/attendance?tab=log&range=today&result=rejected" className="relative mt-1 inline-flex min-h-6 items-center font-semibold underline underline-offset-2 before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-['']">
-          Refused today: {refusedText}
-        </Link>
-      </div>
-    </div>
-  )
-}
-
-function DoorStatus({ onWaiting }: { onWaiting: () => void }) {
-  const devices = useDevices()
-  const queue = useEnrollmentQueue()
-  const today = todayIst()
-  const log = useEventLogRange(today, today, 500)
-  const live = (devices.data ?? []).filter((d) => d.status !== 'REVOKED')
-  const waiting = queue.data?.length ?? 0
-  if (devices.isPending) return <div className="skeleton h-40 rounded-[var(--radius-lg)]" aria-busy="true" aria-label="Loading" />
-  return (
-    <div className="flex flex-col gap-3">
-      {live.length > 0 && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {live.map((d) => {
-            const mine = (log.data ?? []).filter((e) => e.device_name === d.device_name)
-            const lastTap = mine.reduce<string | null>((a, e) => (!a || e.device_timestamp > a ? e.device_timestamp : a), null)
-            return <DoorTile key={d.id} d={d} lastTap={lastTap} refused={log.data ? mine.filter((e) => e.processing_status === 'REJECTED').length : null} />
-          })}
-        </div>
-      )}
-      {waiting > 0 && (
-        <button type="button" onClick={onWaiting} className="flex h-12 items-center self-start text-sm font-semibold underline underline-offset-2">
-          {waiting} waiting to register
-        </button>
-      )}
-    </div>
-  )
-}
-
-const pill = 'rounded-full px-3 py-1 text-xs font-medium'
-const formCard = 'rounded-[var(--radius-lg)] border bg-card p-4 lg:p-6'
 
 /** The database sends plain sentences for the cases staff can fix (id taken, already in the queue). */
 function serverMessage(error: unknown, fallback: string) {
@@ -122,7 +72,7 @@ const registerSchema = z.object({
 })
 type RegisterValues = z.infer<typeof registerSchema>
 
-function RegisterForm({ onDone }: { onDone: () => void }) {
+function RegisterForm({ onDone, onSecret }: { onDone: () => void; onSecret: (shown: boolean) => void }) {
   const register_ = useRegisterDevice()
   const [created, setCreated] = useState<{ device_identifier: string; secret: string } | null>(null)
   const [copied, setCopied] = useState(false)
@@ -132,12 +82,12 @@ function RegisterForm({ onDone }: { onDone: () => void }) {
     return (
       <div role="status" className="rounded-[var(--radius-lg)] border-2 border-dashed border-[var(--border-strong)] bg-tile-sand p-4 text-tile-sand-fg">
         <p className="font-semibold">Secret for {created.device_identifier}</p>
-        <p className="mt-1 text-sm">Shown once. Copy it now.</p>
+        <p className="mt-1 text-base">Shown once. Copy it now.</p>
         <p className="mt-2 break-all rounded-md bg-black/10 p-2 font-mono text-xs">{created.secret}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <button
             type="button"
-            className="h-11 rounded-full bg-black px-4 text-sm font-semibold text-white"
+            className="h-11 rounded-full bg-black px-4 text-base font-semibold text-white"
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(created.secret)
@@ -159,14 +109,13 @@ function RegisterForm({ onDone }: { onDone: () => void }) {
 
   return (
     <form
-      onSubmit={handleSubmit((v) => register_.mutate(v, { onSuccess: (d) => { setCreated(d); reset() } }))}
-      className={`${formCard} flex flex-col gap-3`}
+      onSubmit={handleSubmit((v) => register_.mutate(v, { onSuccess: (d) => { setCreated(d); onSecret(true); reset() } }))}
+      className="flex flex-col gap-4"
       noValidate
     >
-      <h2 className="text-lg font-extrabold leading-none">New reader</h2>
       <Field label="Reader ID (the reader uses this)" autoCapitalize="none" error={formState.errors.identifier?.message} {...register('identifier')} />
       <Field label="Name (for you)" error={formState.errors.name?.message} {...register('name')} />
-      {register_.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't add the reader. That ID may already be in use.</p>}
+      {register_.isError && <p role="alert" className="text-base text-[var(--danger)]">Couldn't add the reader. That ID may already be in use.</p>}
       <div className={buttonRow}>
         <button type="submit" disabled={register_.isPending} className={primaryBtn}>{register_.isPending ? <><Spinner />Adding…</> : 'Add reader'}</button>
         <button type="button" onClick={onDone} className={btn('quiet', 'lg')}>Cancel</button>
@@ -176,92 +125,89 @@ function RegisterForm({ onDone }: { onDone: () => void }) {
 }
 
 
-const DOT: Record<string, string> = { ACTIVE: 'bg-[var(--success)]', INACTIVE: 'bg-[var(--border-strong)]', REVOKED: 'bg-[var(--danger)]' }
-const STATUS_LABEL: Record<string, string> = { ACTIVE: 'On', INACTIVE: 'Off', REVOKED: 'Revoked' }
-// An On reader's dot follows its health, matching its door tile: working, quiet, offline.
-const HEALTH_DOT: Partial<Record<LevelKey, string>> = { low: 'bg-[var(--occ-low)]', mid: 'bg-[var(--occ-mid)]', full: 'bg-[var(--occ-full)]' }
+const HEALTH_TONE: Partial<Record<LevelKey, Tone>> = { low: 'good', mid: 'warn', full: 'bad' }
 
-function ReaderRow({ d }: { d: Device }) {
-  const health = doorHealth(d, useNow(30_000))
+/** One reader: whether it works, its last tap and today's refusals. The owner also turns it on or off and revokes it from the menu. */
+function ReaderRow({ d, desk, lastTap, refused }: { d: Device; desk: boolean; lastTap: string | null; refused: number }) {
+  const now = useNow(30_000)
+  const health = doorHealth(d, now)
+  const navigate = useNavigate()
   const setStatus = useSetDeviceStatus()
   const [asking, setAsking] = useState(false)
   const [askRevoke, setAskRevoke] = useState(false)
   const revoked = d.status === 'REVOKED'
   const on = d.status === 'ACTIVE'
-  const revoke = () => setAskRevoke(true)
+  const signal = health.line ?? (lastTap ? `Tap ${span(Math.max(0, Math.floor((now - new Date(lastTap).getTime()) / 60000)))} ago` : 'No taps today')
+  const status: { label: string; tone: Tone } = revoked ? { label: 'Revoked', tone: 'neutral' }
+    : d.status === 'INACTIVE' ? { label: 'Off', tone: 'neutral' }
+    : { label: health.word, tone: HEALTH_TONE[health.level] ?? 'neutral' }
   return (
-    <ListRow className={`!py-2 ${revoked ? 'opacity-60' : ''}`}>
-      <ConfirmSheet open={askRevoke} title={`Revoke ${d.device_name}?`} body="This is permanent. Its secret stops working and it cannot be turned on again." confirmLabel="Revoke reader" danger pending={setStatus.isPending} onConfirm={() => { setStatus.mutate({ deviceId: d.id, status: 'REVOKED' }); setAskRevoke(false) }} onClose={() => setAskRevoke(false)} />
-      <div className="flex items-center gap-3">
-        <span aria-label={d.status === 'ACTIVE' ? health.word : (STATUS_LABEL[d.status] ?? d.status)} role="img" className={`size-2.5 shrink-0 rounded-full ${d.status === 'ACTIVE' ? HEALTH_DOT[health.level] : (DOT[d.status] ?? 'bg-secondary')}`} />
-        <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold">{d.device_name}</p>
-          <p className="text-xs text-[var(--text-faint)]">
-            {revoked ? 'Revoked' : d.last_heartbeat_at ? `Last seen ${formatAgo(d.last_heartbeat_at)}` : 'Never connected'}
-          </p>
-        </div>
-        {!revoked && (
-          <Switch
-            on={on}
-            label={`Reader ${d.device_name} is ${on ? 'on' : 'off'}`}
-            disabled={setStatus.isPending}
-            onChange={(next) => (next ? setStatus.mutate({ deviceId: d.id, status: 'ACTIVE' }) : setAsking(true))}
-          />
-        )}
-        {!revoked && (
+    <>
+      <Row
+        icon={Fingerprint}
+        title={d.device_name}
+        line={revoked ? (d.last_heartbeat_at ? `Last seen ${formatAgo(d.last_heartbeat_at)}` : 'Never connected') : refused ? `${refused} refused today` : signal}
+        status={status}
+        menu={!desk && !revoked ? (
           <RowMenu label={`More for ${d.device_name}`} note={`Reader ID ${d.device_identifier}`}>
-            {(close) => <MenuItem danger onClick={() => { close(); revoke() }}>Revoke reader</MenuItem>}
+            {(close) => (
+              <>
+                <MenuItem onClick={() => { close(); navigate('/owner/attendance?tab=log&range=today&result=rejected') }}>Refused today: {refused}</MenuItem>
+                <MenuItem disabled={setStatus.isPending} onClick={() => { close(); if (on) setAsking(true); else setStatus.mutate({ deviceId: d.id, status: 'ACTIVE' }) }}>{on ? 'Turn off' : 'Turn on'}</MenuItem>
+                <MenuItem danger onClick={() => { close(); setAskRevoke(true) }}>Revoke reader</MenuItem>
+              </>
+            )}
           </RowMenu>
-        )}
-      </div>
-      {asking && (
-        <div role="alertdialog" aria-label="Turn off this reader" className="mb-2 mt-2 flex flex-wrap items-center gap-2 rounded-md bg-secondary p-3 text-sm">
-          <span className="mr-auto font-medium">Turn off? Taps will be refused.</span>
-          <button type="button" className={btn('secondary', 'sm')} onClick={() => { setAsking(false); setStatus.mutate({ deviceId: d.id, status: 'INACTIVE' }) }}>Turn off</button>
-          <button type="button" className={btn('quiet', 'sm')} onClick={() => setAsking(false)}>Cancel</button>
-        </div>
-      )}
-      {setStatus.isError && <p role="alert" className="mb-2 text-sm text-[var(--danger)]">{serverMessage(setStatus.error, "Couldn't change the reader. Only the owner can do this.")}</p>}
-    </ListRow>
+        ) : undefined}
+      />
+      <ConfirmSheet open={asking} title={`Turn off ${d.device_name}?`} body="Taps will be refused." confirmLabel="Turn off" pending={setStatus.isPending} onConfirm={() => { setAsking(false); setStatus.mutate({ deviceId: d.id, status: 'INACTIVE' }) }} onClose={() => setAsking(false)} />
+      <ConfirmSheet open={askRevoke} title={`Revoke ${d.device_name}?`} body="This is permanent. It can’t be turned on again." confirmLabel="Revoke reader" danger pending={setStatus.isPending} onConfirm={() => { setStatus.mutate({ deviceId: d.id, status: 'REVOKED' }); setAskRevoke(false) }} onClose={() => setAskRevoke(false)} />
+      {setStatus.isError && <li role="alert" className="text-base text-[var(--danger)]">{serverMessage(setStatus.error, "Couldn't change the reader. Only the owner can do this.")}</li>}
+    </>
   )
 }
 
-function Readers() {
+function Readers({ desk }: { desk: boolean }) {
   const devices = useDevices()
+  const today = todayIst()
+  const log = useEventLogRange(today, today, 500)
   const [params] = useSearchParams()
-  const [adding, setAdding] = useState(params.get('add') === '1')
+  const [adding, setAdding] = useState(!desk && params.get('add') === '1')
+  // The secret is shown once: while it is up, only "I have saved it" closes the window.
+  const [secret, setSecret] = useState(false)
   const [showRevoked, setShowRevoked] = useState(false)
-  if (devices.isPending) return <ListSkeleton />
-  if (devices.isError) return <p role="alert" className="text-sm">Couldn't load the readers</p>
+  if (devices.isPending) return <RowGroup title="Readers" loading skeletonRows={2} />
+  if (devices.isError) return <p role="alert" className="text-base">Couldn't load the readers</p>
   const live = devices.data.filter((d) => d.status !== 'REVOKED')
   const revoked = devices.data.filter((d) => d.status === 'REVOKED')
-  const on = live.filter((d) => d.status === 'ACTIVE').length
+  const row = (d: Device) => {
+    const mine = (log.data ?? []).filter((e) => e.device_name === d.device_name)
+    const lastTap = mine.reduce<string | null>((a, e) => (!a || e.device_timestamp > a ? e.device_timestamp : a), null)
+    return <ReaderRow key={d.id} d={d} desk={desk} lastTap={lastTap} refused={mine.filter((e) => e.processing_status === 'REJECTED').length} />
+  }
+  const done = () => { setSecret(false); setAdding(false) }
   return (
-    <div className="flex flex-col gap-4">
-      {adding && <OpensHere title="Add a reader" onClose={() => setAdding(false)}><RegisterForm onDone={() => setAdding(false)} /></OpensHere>}
-      <ListCard
-        title="Readers"
-        subtitle={`${on} on, ${live.length - on} off`}
-        actions={!adding && <AddAction label="Add a reader" onClick={() => setAdding(true)} />}
-        empty={live.length === 0 ? 'No readers yet' : undefined}
-      >
-        {live.map((d) => <ReaderRow key={d.id} d={d} />)}
-      </ListCard>
-      {revoked.length > 0 && (
-        <div className="rounded-[var(--radius-lg)] border bg-card px-4 lg:px-6">
-          <button type="button" aria-expanded={showRevoked} onClick={() => setShowRevoked((s) => !s)} className="flex h-12 w-full items-center justify-between text-sm font-medium text-muted-foreground">
+    <div className="flex min-w-0 flex-col gap-2">
+      <Sheet open={adding} onClose={() => { if (!secret) done() }} title="Add a reader"><RegisterForm onDone={done} onSecret={setSecret} /></Sheet>
+      <RowGroup title="Readers" count={live.length} action={desk ? undefined : { label: 'Add a reader', Icon: Plus, onClick: () => setAdding(true) }} empty={desk ? 'No reader yet. The owner adds readers.' : 'No readers yet'}>
+        {live.map(row)}
+      </RowGroup>
+      {!desk && revoked.length > 0 && (
+        <>
+          <button type="button" aria-expanded={showRevoked} onClick={() => setShowRevoked((s) => !s)} className={btn('quiet', 'md', 'self-start')}>
             Revoked ({revoked.length})
             <CaretDown size={16} aria-hidden="true" className={showRevoked ? 'rotate-180' : ''} />
           </button>
-          {showRevoked && <ul className="divide-y divide-dashed divide-border border-t border-dashed">{revoked.map((d) => <ReaderRow key={d.id} d={d} />)}</ul>}
-        </div>
+          {showRevoked && <ul className="flex flex-col gap-2">{revoked.map(row)}</ul>}
+        </>
       )}
     </div>
   )
 }
 
 type Drag = { id: string; ids: string[]; tops: number[]; h: number; from: number; to: number; dy: number; settling: boolean; still: boolean }
-const QUEUE_STATUS: Record<string, string> = { QUEUED: 'Waiting', CLAIMED: 'At the reader', ENROLLED: 'Saved' }
+const QUEUE_STATUS: Record<string, string> = { QUEUED: 'Waiting', CLAIMED: 'At reader', ENROLLED: 'Saved' }
+const QUEUE_TONE: Record<string, Tone> = { QUEUED: 'warn', CLAIMED: 'info', ENROLLED: 'good' }
 
 function Waiting() {
   const queue = useEnrollmentQueue()
@@ -285,8 +231,8 @@ function Waiting() {
   ].filter((id, i, all) => all.indexOf(id) === i && !queuedIds.has(id))
   const nameOf = (id: string) => directory.data?.get(id)?.full_name ?? directory.data?.get(id)?.email ?? 'Member'
 
-  if (queue.isPending) return <ListSkeleton />
-  if (queue.isError) return <p role="alert" className="text-sm">Couldn't load the list</p>
+  if (queue.isPending) return <RowGroup title="Waiting to register" loading skeletonRows={2} />
+  if (queue.isError) return <p role="alert" className="text-base">Couldn't load the waiting list</p>
   // People can be moved among those in the same state: waiting, or saved at the reader.
   const rows = queue.data
   const movable = (status: string) => status === 'QUEUED' || status === 'ENROLLED'
@@ -354,13 +300,11 @@ function Waiting() {
     return { translate: `0 ${shift}px`, transition: drag.still ? 'none' : `translate 220ms ${ease}` }
   }
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-2">
       <ConfirmSheet open={!!dropQ} title={`Take ${dropQ?.name ?? ''} off the list?`} confirmLabel="Take off the list" danger pending={cancel.isPending} onConfirm={() => { if (dropQ) cancel.mutate(dropQ.id); setDropQ(null) }} onClose={() => setDropQ(null)} />
-      <p className="text-sm text-muted-foreground">Press REGISTER on the reader to take the next person. Hold the grip to pick a name up and drop it where it should go, or use its menu.</p>
-      {adding && (
-        <OpensHere title="Add to the queue" onClose={() => setAdding(false)}>
+      <Sheet open={adding} onClose={() => setAdding(false)} title="Add to the queue">
         <form
-          className={`${formCard} flex flex-col gap-3`}
+          className="flex flex-col gap-4"
           onSubmit={(e) => {
             e.preventDefault()
             if (person) enqueue.mutate(person, { onSuccess: () => { setPerson(''); setAdding(false) } })
@@ -370,26 +314,26 @@ function Waiting() {
             <option value="">Choose…</option>
             {people.map((id) => <option key={id} value={id}>{nameOf(id)}</option>)}
           </SelectField>
-          {enqueue.isError && <p role="alert" className="text-sm text-[var(--danger)]">{serverMessage(enqueue.error, "Couldn't add. Try again.")}</p>}
+          <p className="text-base text-muted-foreground">Press REGISTER on the reader for the next person.</p>
+          {enqueue.isError && <p role="alert" className="text-base text-[var(--danger)]">{serverMessage(enqueue.error, "Couldn't add. Try again.")}</p>}
           <div className={buttonRow}>
             <button type="submit" disabled={!person || enqueue.isPending} className={primaryBtn}>{enqueue.isPending ? <><Spinner />Adding…</> : 'Add to list'}</button>
             <button type="button" onClick={() => setAdding(false)} className={btn('quiet', 'lg')}>Cancel</button>
           </div>
         </form>
-        </OpensHere>
-      )}
-      <ListCard
-        title="Waiting for a fingerprint"
-        subtitle={`${queue.data.length} waiting`}
-        actions={!adding && <AddAction label="Add a member to the list" onClick={() => setAdding(true)} />}
-        empty={queue.data.length === 0 ? 'Nobody is waiting.' : undefined}
+      </Sheet>
+      <RowGroup
+        title="Waiting to register"
+        count={queue.data.length}
+        action={{ label: 'Add a member to the list', Icon: Plus, onClick: () => setAdding(true) }}
+        empty="Nobody is waiting."
       >
         {queue.data.map((q, i) => (
-          <ListRow key={q.id} className={`!py-2 ${drag ? '![content-visibility:visible]' : ''}`}>
+          <li key={q.id}>
             <div
               data-queue-row={q.id}
               style={rowStyle(q.id, i)}
-              className={`relative flex items-center gap-3 rounded-lg ${drag?.id === q.id ? 'bg-card' : ''}`}
+              className="kit-tone-ink kit-card relative flex min-h-[4.5rem] items-center gap-3 rounded-[var(--radius-md)] py-3 pl-4 pr-2"
             >
               {movable(q.status) && (
                 <button
@@ -399,19 +343,18 @@ function Waiting() {
                   onPointerMove={carry}
                   onPointerUp={putDown}
                   onPointerCancel={putDown}
-                  className={`-ml-2 grid size-11 shrink-0 touch-none select-none place-items-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/10 ${drag?.id === q.id ? 'cursor-grabbing text-foreground' : 'cursor-grab'}`}
+                  className={`-ml-3 grid size-11 shrink-0 touch-none select-none place-items-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/10 ${drag?.id === q.id ? 'cursor-grabbing text-foreground' : 'cursor-grab'}`}
                 >
-                  <DotsSixVertical size={22} aria-hidden="true" />
+                  <DotsSixVertical size={24} weight="bold" aria-hidden="true" />
                 </button>
               )}
-              <span className="w-5 shrink-0 text-center text-sm font-semibold tabular-nums text-muted-foreground">{q.queue_position ?? i + 1}</span>
               <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{q.display_name}</p>
-                <p className="text-xs text-[var(--text-faint)]">
-                  {q.fingerprint_id ? `Fingerprint ID ${q.fingerprint_id}` : 'ID given at the reader'}{q.status !== 'QUEUED' && q.device_name ? ` · ${q.device_name}` : ''}
+                <p className="truncate text-base font-bold leading-6">{q.display_name}</p>
+                <p className="kit-note truncate text-base leading-6">
+                  {q.fingerprint_id ? `ID ${q.fingerprint_id}` : 'New ID'}{q.status !== 'QUEUED' && q.device_name ? `, ${q.device_name}` : ''}
                 </p>
               </div>
-              <span className={`${pill} hidden bg-secondary sm:inline`}>{QUEUE_STATUS[q.status] ?? q.status}</span>
+              <span className={tagCls(QUEUE_TONE[q.status])}>{QUEUE_STATUS[q.status] ?? q.status}</span>
               <RowMenu label={`More for ${q.display_name}`} note={QUEUE_STATUS[q.status] ?? q.status}>
                 {(close) => (
                   <>
@@ -430,11 +373,11 @@ function Waiting() {
                 )}
               </RowMenu>
             </div>
-          </ListRow>
+          </li>
         ))}
-      </ListCard>
-      {cancel.isError && <p role="alert" className="text-sm text-[var(--danger)]">{serverMessage(cancel.error, "Couldn't cancel. Try again.")}</p>}
-      {move.isError && <p role="alert" className="text-sm text-[var(--danger)]">{serverMessage(move.error, "Couldn't move. Try again.")}</p>}
+      </RowGroup>
+      {cancel.isError && <p role="alert" className="text-base text-[var(--danger)]">{serverMessage(cancel.error, "Couldn't cancel. Try again.")}</p>}
+      {move.isError && <p role="alert" className="text-base text-[var(--danger)]">{serverMessage(move.error, "Couldn't move. Try again.")}</p>}
     </div>
   )
 }
@@ -457,10 +400,9 @@ function LinkForm({ onDone }: { onDone: () => void }) {
   return (
     <form
       onSubmit={handleSubmit((v) => setMapping.mutate(v, { onSuccess: () => { reset({ deviceId: v.deviceId, identifier: '', memberId: '' }); onDone() } }))}
-      className={`${formCard} flex flex-col gap-3`}
+      className="flex flex-col gap-4"
       noValidate
     >
-      <h2 className="text-lg font-extrabold leading-none">Link a fingerprint</h2>
       <SelectField label="Reader" error={formState.errors.deviceId?.message} {...register('deviceId')}>
         <option value="">Choose…</option>
         {(devices.data ?? []).map((d) => <option key={d.id} value={d.id}>{d.device_name}</option>)}
@@ -473,7 +415,7 @@ function LinkForm({ onDone }: { onDone: () => void }) {
           return <option key={m.user_id} value={m.user_id}>{p?.full_name ?? p?.email ?? m.user_id}</option>
         })}
       </SelectField>
-      {setMapping.isError && <p role="alert" className="text-sm text-[var(--danger)]">{serverMessage(setMapping.error, "Couldn't save the link. Try again.")}</p>}
+      {setMapping.isError && <p role="alert" className="text-base text-[var(--danger)]">{serverMessage(setMapping.error, "Couldn't save the link. Try again.")}</p>}
       <div className={buttonRow}>
         <button type="submit" disabled={setMapping.isPending} className={primaryBtn}>{setMapping.isPending ? <><Spinner />Saving…</> : 'Link fingerprint'}</button>
         <button type="button" onClick={onDone} className={btn('quiet', 'lg')}>Cancel</button>
@@ -493,44 +435,60 @@ function Linked() {
     const needle = q.trim().toLowerCase()
     return needle ? active.filter((m) => `${m.member_name ?? ''} ${m.member_email ?? ''} ${m.device_member_identifier}`.toLowerCase().includes(needle)) : active
   }, [active, q])
-  if (mappings.isPending) return <ListSkeleton />
-  if (mappings.isError) return <p role="alert" className="text-sm">Couldn't load the linked fingerprints</p>
+  const paged = usePaged(shown)
+  const wide = useWide()
+  if (mappings.isPending) return <RowGroup title="Linked fingerprints" loading />
+  if (mappings.isError) return <p role="alert" className="text-base">Couldn't load the linked fingerprints</p>
+  const nameOf = (m: (typeof shown)[number]) => m.member_name ?? m.member_email ?? 'Member'
+  const menu = (m: (typeof shown)[number]) => (
+    <RowMenu label={`More for ${nameOf(m)}`}>
+      {(close) => <MenuItem danger disabled={revoke.isPending} onClick={() => { close(); setUnlink({ id: m.id, ident: m.device_member_identifier, name: nameOf(m) }) }}>Unlink fingerprint</MenuItem>}
+    </RowMenu>
+  )
+  const empty = active.length === 0 ? 'No fingerprints linked yet' : 'No match'
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <ConfirmSheet open={!!unlink} title={`Unlink fingerprint ${unlink?.ident ?? ''}?`} body={`Taps from ${unlink?.name ?? 'this person'} stop working until it is linked again.`} confirmLabel="Unlink fingerprint" danger pending={revoke.isPending} onConfirm={() => { if (unlink) revoke.mutate(unlink.id); setUnlink(null) }} onClose={() => setUnlink(null)} />
-      <SearchField value={q} onChange={setQ} label="Search name or ID" className="w-full lg:ml-auto lg:max-w-xs" />
-      {adding && <OpensHere title="Link a fingerprint" onClose={() => setAdding(false)}><LinkForm onDone={() => setAdding(false)} /></OpensHere>}
-      <ListCard
-        title="Linked fingerprints"
-        subtitle={`${active.length} linked`}
-        actions={
-          <>
-            {active.length > 0 && (
-              <CsvIconAction onClick={() => downloadCsv('linked-fingerprints.csv', [['Fingerprint ID', 'Name', 'Reader'], ...shown.map((m) => [m.device_member_identifier, m.member_name ?? m.member_email ?? '', m.device_name])])} />
-            )}
-            {!adding && <AddAction label="Link a fingerprint" onClick={() => setAdding(true)} />}
-          </>
-        }
-        empty={active.length === 0 ? 'No fingerprints linked yet' : shown.length === 0 ? 'No match' : undefined}
-      >
-        {shown.map((m) => {
-          const name = m.member_name ?? m.member_email ?? 'Member'
-          return (
-            <ListRow key={m.id} className="!py-2">
-              <div className="flex items-center gap-3">
-                <span className="w-10 shrink-0 text-center font-dot text-xl leading-none tabular-nums">{m.device_member_identifier}</span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold">{name}</p>
-                  <p className="truncate text-xs text-[var(--text-faint)]">{m.device_name}</p>
-                </div>
-                <RowMenu label={`More for ${name}`}>
-                  {(close) => <MenuItem danger disabled={revoke.isPending} onClick={() => { close(); setUnlink({ id: m.id, ident: m.device_member_identifier, name }) }}>Unlink fingerprint</MenuItem>}
-                </RowMenu>
-              </div>
-            </ListRow>
-          )
-        })}
-      </ListCard>
+      <Sheet open={adding} onClose={() => setAdding(false)} title="Link a fingerprint"><LinkForm onDone={() => setAdding(false)} /></Sheet>
+      {/* One line: what is listed, search, export, add. */}
+      <div className="flex items-center gap-2">
+        <h2 className="mr-auto min-w-0 truncate text-lg font-extrabold max-lg:hidden">Linked fingerprints <span className="ml-2 tabular-nums text-muted-foreground">{active.length}</span></h2>
+        <SearchField value={q} onChange={setQ} label="Search name or ID" className="min-w-0 max-lg:flex-1 lg:w-80" />
+        {active.length > 0 && (
+          <CsvIconAction onClick={() => downloadCsv('linked-fingerprints.csv', [['Fingerprint ID', 'Name', 'Reader'], ...shown.map((m) => [m.device_member_identifier, m.member_name ?? m.member_email ?? '', m.device_name])])} />
+        )}
+        {wide
+          ? <button type="button" onClick={() => setAdding(true)} className={btn('primary', 'lg')}><Plus weight="bold" aria-hidden="true" />Link fingerprint</button>
+          : <button type="button" aria-label="Link a fingerprint" onClick={() => setAdding(true)} className={btn('primary', 'lg', 'size-12 !px-0')}><Plus size={24} weight="bold" aria-hidden="true" /></button>}
+      </div>
+      {wide ? (
+        <div className={TABLE_CARD}>
+          <Table className="border-spacing-y-0">
+            <caption className="sr-only">Linked fingerprints</caption>
+            <TableHeader>
+              <TableRow className={HEAD_ROW}><TableHead className="h-11">Member</TableHead><TableHead className="h-11">Fingerprint ID</TableHead><TableHead className="h-11">Reader</TableHead><TableHead className="h-11 w-16"><span className="sr-only">Actions</span></TableHead></TableRow>
+            </TableHeader>
+            <TableBody>
+              {paged.rows.map((m) => (
+                <TableRow key={m.id}>
+                  <TableCell className={CELL}><span className="flex min-w-0 items-center gap-3"><Avatar name={nameOf(m)} /><span className="min-w-0 truncate font-bold">{nameOf(m)}</span></span></TableCell>
+                  <TableCell className={`${CELL} font-bold tabular-nums`}>{m.device_member_identifier}</TableCell>
+                  <TableCell className={CELL}>{m.device_name}</TableCell>
+                  <TableCell className={`${CELL} w-16 text-right`}>{menu(m)}</TableCell>
+                </TableRow>
+              ))}
+              {shown.length === 0 && <TableRow><TableCell colSpan={4} className="h-24 bg-transparent text-center text-muted-foreground">{empty}</TableCell></TableRow>}
+            </TableBody>
+          </Table>
+        </div>
+      ) : shown.length === 0 ? (
+        <p className="kit-tone-ink kit-card rounded-[var(--radius-md)] p-4 text-base">{empty}</p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {paged.rows.map((m) => <Row key={m.id} avatar={<Avatar name={nameOf(m)} />} title={nameOf(m)} line={`ID ${m.device_member_identifier}, ${m.device_name}`} menu={menu(m)} />)}
+        </ul>
+      )}
+      <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
     </div>
   )
 }
@@ -539,37 +497,33 @@ function Settings() {
   const settings = useDeviceSettings()
   const set = useSetEnforcement()
   const [askOn, setAskOn] = useState(false)
-  if (settings.isPending) return <ListSkeleton rows={1} />
-  if (settings.isError) return <p role="alert" className="text-sm">Couldn't load the door rule</p>
+  if (settings.isPending) return <ListSkeleton rows={2} />
+  if (settings.isError) return <p role="alert" className="text-base">Couldn't load the door rule</p>
   const { enforce_membership_expiry: on, linked_without_active_membership: without, linked_people: linked } = settings.data
   return (
-    <div className="flex flex-col gap-3">
+    <section aria-labelledby="door-rules" className="flex flex-col lg:max-w-2xl">
+      <h2 id="door-rules" className="flex min-h-12 items-center text-lg font-extrabold">Door rules</h2>
       <ConfirmSheet open={askOn} title="Turn on the door rule?" body={`${without} of ${linked} linked people have no active plan today. They will not get in.`} confirmLabel="Turn on" pending={set.isPending} onConfirm={() => { set.mutate(true); setAskOn(false) }} onClose={() => setAskOn(false)} />
-      <div className={`${formCard} flex items-center justify-between gap-4`}>
-        <div className="min-w-0">
-          <p className="text-lg font-extrabold leading-tight">Stop expired memberships at the door</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {on ? 'On: people with no active plan cannot get in. Leaving always works.' : 'Off: every linked member and trainer can get in.'}
-          </p>
+      <div className="kit-tone-ink kit-card mt-2 flex flex-col divide-y divide-foreground/10 rounded-[var(--radius-lg)] px-4">
+        <div className="flex items-center justify-between gap-4 py-4">
+          <div className="min-w-0">
+            <p className="text-base font-bold leading-6">Stop expired memberships at the door</p>
+            {without > 0 && <p className="kit-note text-base leading-6">{without} with no active plan</p>}
+          </div>
+          <Switch
+            on={on}
+            label={`Stop expired memberships at the door is ${on ? 'on' : 'off'}`}
+            disabled={set.isPending}
+            onChange={(next) => {
+              if (next && without > 0) { setAskOn(true); return }
+              set.mutate(next)
+            }}
+          />
         </div>
-        <Switch
-          on={on}
-          label={`Stop expired memberships at the door is ${on ? 'on' : 'off'}`}
-          disabled={set.isPending}
-          onChange={(next) => {
-            if (next && without > 0) { setAskOn(true); return }
-            set.mutate(next)
-          }}
-        />
+        <MultipleEntries />
       </div>
-      {without > 0 && (
-        <p className="rounded-[var(--radius-lg)] bg-tile-sand p-4 text-sm text-tile-sand-fg">
-          {without} linked {without === 1 ? 'person has' : 'people have'} no active plan{on ? ' and are stopped at the door.' : ' and would be stopped at the door.'}
-        </p>
-      )}
-      {set.isError && <p role="alert" className="text-sm text-[var(--danger)]">{serverMessage(set.error, "Couldn't save. Only the owner can change this.")}</p>}
-      <MultipleEntries />
-    </div>
+      {set.isError && <p role="alert" className="mt-2 text-base text-[var(--danger)]">{serverMessage(set.error, "Couldn't save. Only the owner can change this.")}</p>}
+    </section>
   )
 }
 
@@ -596,61 +550,44 @@ function MultipleEntries() {
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['owner', 'multiple-entries'] }),
   })
-  if (current.isPending) return <ListSkeleton rows={1} />
+  if (current.isPending) return <div className="py-4"><ListSkeleton rows={1} /></div>
   const on = current.data ?? true
   return (
-    <>
-      <div className={`${formCard} flex items-center justify-between gap-4`}>
-        <div className="min-w-0">
-          <p className="text-lg font-extrabold leading-tight">More than one visit a day</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {on ? 'On: people can come back the same day.' : 'Off: one visit a day. A second entry the same day is refused.'}
-          </p>
-        </div>
+    <div className="py-4">
+      <div className="flex items-center justify-between gap-4">
+        <p className="min-w-0 text-base font-bold leading-6">More than one visit a day</p>
         <Switch on={on} label={`More than one visit a day is ${on ? 'on' : 'off'}`} disabled={set.isPending} onChange={(next) => set.mutate(next)} />
       </div>
-      {set.isError && <p role="alert" className="text-sm text-[var(--danger)]">{serverMessage(set.error, "Couldn't save. Only the owner can change this.")}</p>}
-    </>
+      {set.isError && <p role="alert" className="mt-2 text-base text-[var(--danger)]">{serverMessage(set.error, "Couldn't save. Only the owner can change this.")}</p>}
+    </div>
   )
 }
 
-type Section = 'readers' | 'waiting' | 'linked' | 'settings'
+type Section = 'linked' | 'settings'
 
 export default function OwnerDevicesPage() {
   const [params, setParams] = useSearchParams()
   const desk = useLocation().pathname.startsWith('/reception')
-  const devices = useDevices()
-  const queue = useEnrollmentQueue()
   const mappings = useDeviceMappings()
   const tabs: { id: Section; label: string; count?: number }[] = [
-    { id: 'waiting', label: 'Waiting', count: queue.data?.length },
-    { id: 'linked', label: 'Linked fingerprints', count: mappings.data?.filter((m) => m.is_active).length },
-    ...(desk ? [] : [{ id: 'readers' as const, label: 'Readers' }, { id: 'settings' as const, label: 'Settings' }]),
+    { id: 'linked', label: 'Linked', count: mappings.data?.filter((m) => m.is_active).length },
+    { id: 'settings', label: 'Settings' },
   ]
-  const fallback: Section = desk ? 'waiting' : 'readers'
-  const section = (tabs.some((t) => t.id === params.get('section')) ? params.get('section') : fallback) as Section
-  // A fragment, not a wrapper: the layout pads only the title row to clear the bell; a wrapper would pad the whole page.
+  const section: Section = !desk && params.get('section') === 'settings' ? 'settings' : 'linked'
   return (
     <>
-      <h1 className="text-4xl font-black">Fingerprint readers</h1>
-      <div className="mt-4">
-        {devices.data?.filter((d) => d.status !== 'REVOKED').length === 0 ? (desk ? (
-          <p className="text-sm text-muted-foreground">No fingerprint reader is set up yet. The owner adds readers.</p>
-        ) : (
-          <EmptyAdd label="Add your first reader" onClick={() => setParams({ section: 'readers', add: '1' }, { replace: true })} />
-        )) : (
-          <DoorStatus onWaiting={() => setParams({ section: 'waiting' }, { replace: true })} />
-        )}
+      <PageHead title="Fingerprint readers" />
+      {/* People waiting come first: they need action. */}
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4">
+        <Waiting />
+        <Readers desk={desk} />
       </div>
-      <div className="mt-4">
-        <FilterTabs label="Sections" value={section} onChange={(s) => setParams(s === fallback ? {} : { section: s }, { replace: true })} tabs={tabs} />
-      </div>
-      <div className="mt-4">
-        {section === 'readers' && <Readers />}
-        {section === 'waiting' && <Waiting />}
-        {section === 'linked' && <Linked />}
-        {section === 'settings' && <Settings />}
-      </div>
+      {!desk && (
+        <div className="mt-6">
+          <FilterTabs label="Sections" value={section} onChange={(s) => setParams(s === 'linked' ? {} : { section: s }, { replace: true })} tabs={tabs} />
+        </div>
+      )}
+      <div className={desk ? 'mt-6' : 'mt-4'}>{section === 'settings' ? <Settings /> : <Linked />}</div>
     </>
   )
 }
