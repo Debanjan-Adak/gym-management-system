@@ -1,3 +1,4 @@
+import { NoValue } from '@/components/shared/NoValue'
 import { DownloadSimple, Plus } from '@phosphor-icons/react'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -5,6 +6,7 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { DataPagination } from '@/components/shared/DataTable'
 import { DateNav } from '@/components/shared/DateNav'
 import { Dropdown } from '@/components/shared/Dropdown'
+import { FilterChips, FilterRow } from '@/components/shared/FilterChips'
 import { Avatar, RowTag } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
@@ -41,7 +43,7 @@ const dayName = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateStrin
 function Time({ iso, flag }: { iso: string | null; flag?: string }) {
   return (
     <span className={`whitespace-nowrap ${flag ? 'font-bold text-[var(--warning)]' : ''}`}>
-      {iso ? shortTime(iso) : '–'}
+      {iso ? shortTime(iso) : <NoValue />}
       {flag && <span className="sr-only"> ({flag})</span>}
     </span>
   )
@@ -50,12 +52,12 @@ function Time({ iso, flag }: { iso: string | null; flag?: string }) {
 function InOut({ j }: { j: Judged }) {
   const dot = <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-[var(--border-strong)]" />
   const line = <span aria-hidden="true" className="h-px w-3 shrink-0 bg-[var(--border-strong)] xl:w-8" />
-  if (!j.in) return <span className="text-muted-foreground">–</span>
+  if (!j.in) return <span className="text-muted-foreground"><NoValue /></span>
   return (
     <span className="flex items-center gap-2">
       <Time iso={j.in} flag={j.late ? 'late' : undefined} />
       <span className="flex items-center">{dot}{line}</span>
-      <span className="whitespace-nowrap text-sm text-muted-foreground">{j.worked ? hm(j.worked) : '–'}</span>
+      <span className="whitespace-nowrap text-sm text-muted-foreground">{j.worked ? hm(j.worked) : <NoValue />}</span>
       <span className="flex items-center">{line}{dot}</span>
       <Time iso={j.out} flag={j.early ? 'left early' : undefined} />
     </span>
@@ -63,8 +65,10 @@ function InOut({ j }: { j: Judged }) {
 }
 
 /** One day of the whole team: four counts, then a table on PC and rows on phones. */
-export function AttendanceDay({ people, onAdd, onCorrect }: {
+export function AttendanceDay({ people, tiles = true, onAdd, onCorrect }: {
   people: Person[]
+  /** Off where the page already has tiles of its own: the counts then sit on the filter pills. */
+  tiles?: boolean
   /** Only trainers can be added in the app; leave out where adding makes no sense. */
   onAdd?: () => void
   onCorrect: (userId: string, day: StaffDay) => void
@@ -111,22 +115,28 @@ export function AttendanceDay({ people, onAdd, onCorrect }: {
 
   return (
     <>
-      <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
+      {tiles && <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
         <Block tone="orange" label="Total staff" figure={String(people.length)} fit="000" />
         <Block tone="lilac" label="Present" figure={count('present')} fit="000" loading={loading} onOpen={() => pickFilter('present')} />
         <Block tone="pink" label="Absent" figure={count('absent')} fit="000" loading={loading} onOpen={() => pickFilter('absent')} />
         <Block tone="yellow" label="Late" figure={count('late')} fit="000" loading={loading} onOpen={() => pickFilter('late')} />
-      </div>
+      </div>}
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <DateNav unit="day" label={dayName(date)} onPrev={() => setDate(addDays(date, -1))} onNext={() => setDate(addDays(date, 1))} canNext={date < today} className="!ml-0"
           pick={{ value: date, max: today, onPick: setDate }} />
         <div className="ml-auto flex flex-wrap items-center gap-2 max-lg:w-full">
           <SearchField value={q} onChange={(v) => { setQ(v); setPage(0) }} label="Search staff" className="min-w-0 flex-1 lg:w-64 lg:flex-none" />
-          <Dropdown label="Filter" value={filter} options={[...FILTERS]} onChange={pickFilter} />
+          {tiles && <Dropdown label="Filter" value={filter} options={[...FILTERS]} onChange={pickFilter} />}
           {onAdd && <button type="button" onClick={onAdd} className={btn('primary', 'lg', 'max-sm:w-full')}><Plus weight="bold" aria-hidden="true" />Add trainer</button>}
         </div>
       </div>
+      {!tiles && (
+        <FilterRow>
+          <FilterChips value={filter === 'all' ? null : filter} onChange={(v) => pickFilter(v ?? 'all')}
+            options={FILTERS.slice(1).map((o) => ({ ...o, count: loading || failed ? undefined : all.filter((r) => PASS[o.value](r.j)).length }))} />
+        </FilterRow>
+      )}
       {chosen.length > 0 && (
         <div className="mb-4 flex items-center gap-3 max-lg:hidden">
           <p className="mr-auto text-base font-bold tabular-nums" aria-live="polite">{chosen.length} selected</p>
@@ -163,7 +173,7 @@ export function AttendanceDay({ people, onAdd, onCorrect }: {
                           </span>
                         </TableCell>
                         <TableCell className={CELL}><InOut j={r.j} /></TableCell>
-                        <TableCell className={`${CELL} whitespace-nowrap`}>{r.j.overtime ? hm(r.j.overtime) : '–'}</TableCell>
+                        <TableCell className={`${CELL} whitespace-nowrap`}>{r.j.overtime ? hm(r.j.overtime) : <NoValue />}</TableCell>
                         <TableCell className={CELL}><RowTag tone={r.j.tone}>{r.j.label}</RowTag></TableCell>
                         <TableCell className={CELL}>
                           <RowMenu label={`Actions for ${r.name}`}>

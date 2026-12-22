@@ -1,3 +1,4 @@
+import { NoValue } from '@/components/shared/NoValue'
 import { PageHead, Row, RowGroup } from '@/components/kit'
 import { Avatar, Pager, usePaged } from '@/components/shared/ListCard'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
@@ -43,8 +44,8 @@ function Deleted({ rows }: { rows: DirectoryRow[] }) {
               {paged.rows.map((m) => (
                 <TableRow key={m.user_id}>
                   <TableCell className={CELL}><span className="flex min-w-0 items-center gap-3"><Avatar name={name(m)} /><span className="min-w-0 truncate font-bold">{name(m)}</span></span></TableCell>
-                  <TableCell className={`${CELL} tabular-nums`}>{m.phone ?? m.email ?? '–'}</TableCell>
-                  <TableCell className={`${CELL} tabular-nums`}>{m.deleted_at ? shortDate(m.deleted_at) : '–'}</TableCell>
+                  <TableCell className={`${CELL} tabular-nums`}>{m.phone ?? m.email ?? <NoValue />}</TableCell>
+                  <TableCell className={`${CELL} tabular-nums`}>{m.deleted_at ? shortDate(m.deleted_at) : <NoValue />}</TableCell>
                   <TableCell className={`${CELL} text-right`}><button type="button" disabled={restore.isPending} onClick={() => restore.mutate(m.user_id)} className={btn('secondary', 'md')}>Restore</button></TableCell>
                 </TableRow>
               ))}

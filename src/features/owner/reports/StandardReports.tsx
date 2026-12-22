@@ -1,3 +1,4 @@
+import { Money, Wallet, UsersThree, UserPlus } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Block, PillBars } from '@/components/kit'
 import { CsvButton } from '@/components/shared/ListToolbar'
@@ -36,7 +37,7 @@ export function DailyReport() {
           ) : (
             <>
               <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-5">
-                <Block tone="orange" size="hero" label="Collected" figure={formatINR(r.collected)} note={`${r.payments} ${r.payments === 1 ? 'payment' : 'payments'}`} />
+                <Block tone="orange" size="hero" icon={Money} label="Collected" figure={formatINR(r.collected)} note={`${r.payments} ${r.payments === 1 ? 'payment' : 'payments'}`} />
                 {([
                   ['Visits', String(r.visits)],
                   ['Members', String(r.members_visited)],
@@ -44,7 +45,7 @@ export function DailyReport() {
                   ['Expenses', formatINR(r.expenses)],
                   ['Refunds', formatINR(r.refunds)],
                 ] as const).map(([label, value]) => (
-                  <Block key={label} label={label} figure={value} fit={[formatINR(r.expenses), formatINR(r.refunds), '000'].reduce((x, y) => (y.length > x.length ? y : x))} className={label === 'Refunds' ? 'max-lg:col-span-2 max-lg:[--fig-cap:1.5rem]' : ''} />
+                  <Block key={label} label={label} figure={value} fit={[formatINR(r.expenses), formatINR(r.refunds), '000'].reduce((x, y) => (y.length > x.length ? y : x))} className={label === 'Refunds' ? 'max-lg:col-span-2' : ''} />
                 ))}
               </div>
               <CsvButton onClick={() => downloadCsv(`daily-${r.day}.csv`, [
@@ -93,7 +94,7 @@ export function CollectionReport() {
           {() => (
             <>
               {byMethod.data!.length > 0 && (
-                <Block tone="orange" size="wide" label="By method"
+                <Block tone="orange" size="wide" icon={Wallet} label="By method"
                   visual={<PillBars caption="Collected by method" format={formatINR} highlight={byMethod.data!.reduce((best, x, i) => (x.collected > byMethod.data![best].collected ? i : best), 0)}
                     data={byMethod.data!.map((x) => ({ label: x.payment_method === 'BANK_TRANSFER' ? 'Bank' : METHOD[x.payment_method] ?? x.payment_method, value: x.collected }))} />} />
               )}
@@ -179,7 +180,7 @@ export function RetentionReport() {
           return (
             <div className="flex flex-col gap-4">
               {last && (
-                <Block tone="pink" size="hero" label="Stayed" figure={last.retention_rate === null ? '–' : `${last.retention_rate}%`} note={monthLong(last.month)}
+                <Block tone="pink" size="hero" icon={UsersThree} label="Stayed" figure={last.retention_rate === null ? '–' : `${last.retention_rate}%`} note={monthLong(last.month)}
                   visual={<PillBars size="lg" caption="Stayed by month" format={(v) => `${v}%`} data={q.data!.map((r) => ({ label: monthShort(r.month), value: r.retention_rate }))} />} />
               )}
               <ReportTable title="Retention" columns={cols} rows={[...q.data!].reverse()} filename={`retention-${months}-months-${todayIst()}.csv`} />
@@ -214,7 +215,7 @@ export function AdmissionsReport() {
           return (
             <div className="flex flex-col gap-4">
               {last && (
-                <Block tone="lilac" size="hero" label="First plans" figure={String(last.first_memberships)} note={label(last.bucket)}
+                <Block tone="lilac" size="hero" icon={UserPlus} label="First plans" figure={String(last.first_memberships)} note={label(last.bucket)}
                   visual={<PillBars size="lg" caption="First plans" data={q.data!.map((r) => ({ label: grain === 'month' ? monthShort(r.bucket) : String(Number(r.bucket.slice(8, 10))), value: r.first_memberships }))} />} />
               )}
               <ReportTable title="Admissions" columns={cols} rows={[...q.data!].reverse()} filename={`admissions-${grain}-${todayIst()}.csv`} />

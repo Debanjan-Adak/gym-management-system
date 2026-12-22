@@ -1,5 +1,5 @@
 import { SearchField } from '@/components/shared/SearchField'
-import { FilePdf, Fingerprint, Clock, Check, Minus, Phone, Plus, WhatsappLogo, X } from '@phosphor-icons/react'
+import { FilePdf, Fingerprint, Clock, Check, Minus, Phone, Plus, WhatsappLogo, X, Wallet } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { CheckField, Field, primaryBtn } from '@/components/shared/Field'
@@ -32,7 +32,7 @@ import { AttendanceDay } from './staff/AttendanceDay'
 import { hm } from './staff/day'
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
-const roleName = (r: string) => r.charAt(0) + r.slice(1).toLowerCase()
+export const roleName = (r: string) => r.charAt(0) + r.slice(1).toLowerCase()
 export const clock = (iso: string | null) =>
   iso ? new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }) : '–'
 export const clockOf = (t: string | null) => {
@@ -218,7 +218,7 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
       <PageHead title={role ? 'Receptionists' : 'Team'} actions={role || (wide && view === 'staff') || view === 'log' ? [] : [{ label: 'Add a trainer', Icon: Plus, onClick: addTrainer }]} />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="max-w-full overflow-x-auto">
+        <div className="max-w-full max-lg:w-full">
           <FilterTabs label="Team views" value={view} onChange={setView} tabs={[
             { id: 'staff', label: 'Staff', count: people.length },
             { id: 'today', label: 'Today' },
@@ -232,8 +232,8 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
       {view === 'staff' && (
         <div className={`mb-4 grid grid-cols-2 gap-2 ${role ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
           <Block tone="orange" className={role ? 'col-span-2 lg:col-span-1' : ''} label="To pay" figure={money(toPay)} fit={fit} loading={payroll.isPending} note={noPay === 0 && people.length > 0 ? 'Payroll ready' : `${noPay} to set up`} />
-          <Block tone="lilac" label="Salaries" figure={money(sum((p) => Number(p.monthly_salary)))} fit={fit} loading={payroll.isPending} />
-          <Block tone="pink" label="Cut for lateness" figure={money(sum((p) => Number(p.total_cut)))} fit={fit} loading={payroll.isPending} />
+          <Block tone="lilac" label="Salaries" figure={money(sum((p) => Number(p.monthly_salary)))} fit={fit} loading={payroll.isPending} note="This month" />
+          <Block tone="pink" label="Cut for lateness" figure={money(sum((p) => Number(p.total_cut)))} fit={fit} loading={payroll.isPending} note="This month" />
           {!role && <Block tone="yellow" label="Trainers brought in" figure={figures[3]} fit={fit} loading={trainerStats.isPending} note="Last 30 days" />}
         </div>
       )}
@@ -289,7 +289,7 @@ export function dayProblems(d: StaffDay) {
 }
 
 /** Correct a day: paid leave, or the real in and out times (e.g. a missed scan). */
-function DaySheet({ userId, day, onClose }: { userId: string; day: StaffDay; onClose: () => void }) {
+export function DaySheet({ userId, day, onClose }: { userId: string; day: StaffDay; onClose: () => void }) {
   const save = useSetOverride(userId)
   const toTime = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) : '')
   const [kind, setKind] = useState<'EXCUSED' | 'TIMES'>(day.override_kind === 'EXCUSED' ? 'EXCUSED' : 'TIMES')
@@ -977,6 +977,7 @@ export function StaffDetailPage() {
             tone="orange"
             className="!rounded-none"
             size="hero"
+            icon={Wallet}
             label="To pay"
             loading={payroll.isPending}
             figure={slip ? formatINR(Number(slip.net_pay)) : '\u2013'}
@@ -1000,7 +1001,7 @@ export function StaffDetailPage() {
 
         <div className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1">
           <div className="grid grid-cols-3 gap-2">
-            <Block tone="ink" label="Present" loading={payroll.isPending} fit="000" figure={slip ? String(slip.days_present) : '\u2013'} note={slip ? `of ${slip.working_days}` : undefined} />
+            <Block tone="ink" label="Present" loading={payroll.isPending} fit="000" figure={slip ? String(slip.days_present) : '\u2013'} unit={slip ? `of ${slip.working_days}` : undefined} />
             <Block tone="ink" label="Late" loading={payroll.isPending} fit="000" figure={slip ? String(slip.late_days) : '\u2013'} />
             <Block tone="ink" label="Absent" loading={payroll.isPending} fit="000" figure={slip ? String(slip.absent_days) : '\u2013'} />
           </div>
@@ -1016,7 +1017,7 @@ export function StaffDetailPage() {
               {enqueue.isError && <p role="alert" className="w-full text-base text-[var(--danger)]">Couldn’t add: {enqueue.error.message}</p>}
             </section>
           )}
-          <div className="max-w-full overflow-x-auto">
+          <div className="max-w-full">
             <FilterTabs label="Staff sections" tabs={tabs} value={tab} onChange={setTab} />
           </div>
           {/* Held tall, so a new month or tab does not move the page while it loads. */}

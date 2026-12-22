@@ -1,6 +1,7 @@
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useParams } from 'react-router'
 import { ContactIcons } from '@/components/shared/ContactIcons'
+import { useCloseToList, Window } from '@/components/shared/Window'
 import { btn } from '@/components/shared/styles'
 import { useUserId } from '../member/api'
 import { useComplaint } from '../member/complaints/api'
@@ -8,8 +9,13 @@ import { ComplaintHero, ComplaintThread } from '../member/complaints/ui'
 import { useDirectory } from './api'
 import { ManageComplaint, NextStepButton } from './ManageComplaint'
 
+/** One complaint in a window over the list. */
 export default function OwnerComplaintDetailPage() {
   const { id = '' } = useParams()
+  return <Window open onClose={useCloseToList()} title="Complaint" size="xl"><Complaint id={id} /></Window>
+}
+
+function Complaint({ id }: { id: string }) {
   const userId = useUserId()
   const complaint = useComplaint(id)
   const directory = useDirectory()

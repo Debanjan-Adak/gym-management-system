@@ -1,23 +1,22 @@
-import { useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
-import { DownloadSimple, Target } from '@phosphor-icons/react'
-import { Block, PageHead, PillBars, Row, RowGroup, SplitBar } from '@/components/kit'
+import { useState } from 'react'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
+import { ChartLineUp, Money, Receipt, Target } from '@phosphor-icons/react'
+import { Block, PageHead, Row, RowGroup } from '@/components/kit'
+import { shortMoney } from '@/components/kit/geometry'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { dialable } from '@/components/shared/ContactIcons'
 import { Sheet } from '@/components/shared/Sheet'
 import { ListSkeleton } from '@/components/shared/Skeleton'
 import { Avatar, Pager, RowTag, usePaged } from '@/components/shared/ListCard'
 import { CsvIconAction } from '@/components/shared/ListToolbar'
-import { FilterTabs } from '@/components/shared/FilterTabs'
 import { DataToolbar } from '@/components/shared/DataTable'
 import { Dropdown } from '@/components/shared/Dropdown'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { downloadCsv } from '@/lib/csv'
 import { formatINR } from '@/lib/format'
 import { shortAgo, shortDate } from '@/lib/short'
-import { useDirectory, useMovement, useRevenueSeries } from './api'
+import { useDirectory } from './api'
 import { useFinanceMonthly, useFinanceSummary, usePaymentsInRange, type Range } from './finance-api'
-import { ExpensesList } from './finance/ExpensesList'
 import { usePeriod } from './finance/period'
 import { PeriodDates, PeriodMenu } from './finance/PeriodPicker'
 import { ProfitChart, TargetForm } from './finance/ProfitChart'
@@ -26,60 +25,36 @@ import { btn } from '@/components/shared/styles'
 
 const STATUS: Record<string, string> = { SUCCESS: 'Paid', PENDING: 'Pending', FAILED: 'Failed' }
 
-type Tab = 'payments' | 'expenses' | 'members'
-const TABS: Tab[] = ['payments', 'expenses', 'members']
-type Grain = 'week' | 'month'
-
-const bucketLabel = (iso: string, grain: Grain) =>
-  grain === 'month'
-    ? new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' })
-    : `Week of ${new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' })}`
-
-const bucketShort = (iso: string, grain: Grain) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', grain === 'month' ? { month: 'short', timeZone: 'UTC' } : { day: 'numeric', timeZone: 'UTC' })
-
-const dateStamp = () => new Date().toISOString().slice(0, 10)
-
-/** Net is the hero, with this month's collection goal as one bar inside it; revenue, expenses and the average
- *  payment are small blocks that open their lists. */
-function Accounts({ range, open }: { range: Range; open: (t: Tab) => void }) {
+/** Profit, what came in, what went out and how far the month's goal is: four tiles of one size. */
+function Accounts({ range, search }: { range: Range; search: string }) {
   const { data, isError, isPending, refetch } = useFinanceSummary(range)
   const monthly = useFinanceMonthly(12)
   const [editing, setEditing] = useState(false)
   const thisMonth = `${todayIst().slice(0, 7)}-01`
   const cur = monthly.data?.find((m) => m.month === thisMonth)
   const target = cur?.target ?? null
-  const collected = cur?.collected ?? 0
-
   const v = (n: number | undefined) => (data === undefined || n === undefined ? '–' : formatINR(n))
   const revenue = v(data?.collected)
   const expenses = v(data ? data.equipment + data.other : undefined)
   const net = v(data?.net)
-  const average = data && data.payments > 0 ? formatINR(Math.round(data.collected / data.payments)) : '–'
-  // One size for the small blocks: the longest of their figures sets it.
-  const fit = [revenue, expenses, average].reduce((a, b) => (b.length > a.length ? b : a))
-  const loss = !!data && data.net < 0
-
-  const note = target !== null ? `Goal ${formatINR(target)}` : 'Revenue minus expenses'
-
+  // One size for the money tiles: the longest of their figures sets it.
+  const goal = shortMoney(formatINR(target ?? 0))
+  const fit = [revenue, expenses, net].reduce((a, b) => (b.length > a.length ? b : a))
   return (
-    <>
+    <div className="min-w-0">
       {isError && <p role="alert" className="mb-2 text-base">Couldn’t load totals. <button onClick={() => refetch()} className="min-h-11 underline">Try again</button></p>}
       {monthly.isError && <p role="alert" className="mb-2 text-base">Couldn’t load the goal. <button onClick={() => monthly.refetch()} className="min-h-11 underline">Try again</button></p>}
-      <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
-        <Block
-          tone="orange" size="hero" label={loss ? 'Loss' : 'Profit'} figure={net} loading={isPending} note={note}
-          action={monthly.data ? { label: target === null ? 'Set a goal' : 'Change goal', Icon: Target, onClick: () => setEditing(true) } : undefined}
-          visual={target !== null && target > 0 ? <SplitBar label="This month’s goal" total={target} segments={[{ label: 'Collected', value: collected, text: formatINR(collected) }]} /> : undefined}
-        />
-        <Block label="Revenue" figure={revenue} fit={fit} loading={isPending} onOpen={() => open('payments')} className="max-lg:[--fig-cap:1.5rem]" />
-        <Block label="Expenses" figure={expenses} fit={fit} loading={isPending} onOpen={() => open('expenses')} className="max-lg:[--fig-cap:1.5rem]" />
-        <Block label="Average payment" figure={average} fit={fit} loading={isPending} onOpen={() => open('payments')} className="max-lg:col-span-2 max-lg:[--fig-cap:1.5rem]" />
+      <div className="grid grid-cols-2 gap-[var(--tile-gap)]">
+        <Block tone="orange" icon={ChartLineUp} label={data && data.net < 0 ? 'Loss' : 'Profit'} figure={net} fit={fit} loading={isPending} note="After expenses" />
+        <Block tone="yellow" icon={Target} label="Goal" loading={monthly.isPending} figure={target ? `${Math.round(((cur?.collected ?? 0) / target) * 100)}%` : '–'}
+          note={target ? `of ${goal.figure}${goal.unit ?? ''} this month` : 'Set a goal'} onOpen={monthly.data ? () => setEditing(true) : undefined} />
+        <Block tone="lilac" icon={Money} label="Revenue" figure={revenue} fit={fit} loading={isPending} note={data ? `${data.payments} ${data.payments === 1 ? 'payment' : 'payments'}` : undefined} />
+        <Block tone="pink" icon={Receipt} label="Expenses" figure={expenses} fit={fit} loading={isPending} note="See all" to={`/owner/expenses${search}`} />
       </div>
       <Sheet open={editing} onClose={() => setEditing(false)} title="Monthly goal">
         <TargetForm key={String(target ?? '')} month={thisMonth} current={target} onSaved={() => setEditing(false)} />
       </Sheet>
-    </>
+    </div>
   )
 }
 
@@ -134,7 +109,7 @@ function Payments({ range, label }: { range: Range; label: string }) {
           { value: 'FAILED', label: 'Failed', count: count('FAILED') },
         ] }}
         filters={<Dropdown label="Method" value={method} onChange={setMethod} options={[{ value: 'all', label: 'All methods' }, ...methods.map((m) => ({ value: m, label: METHOD[m] ?? m }))]} />}
-        action={shown.length > 0 ? <CsvIconAction onClick={csv} /> : undefined}
+        action={shown.length > 0 ? <div className="max-lg:hidden"><CsvIconAction onClick={csv} /></div> : undefined}
       />
 
       {/* PC: a table. */}
@@ -213,68 +188,23 @@ function Payments({ range, label }: { range: Range; label: string }) {
   )
 }
 
-/** New members, renewals and churn for each week or month, newest first. */
-function Movement({ grain }: { grain: Grain }) {
-  const query = useMovement(grain, 12)
-  const rev = useRevenueSeries(grain, 12)
-  const revenueOf = new Map((rev.data ?? []).map((r) => [r.bucket, Number(r.revenue)]))
-  const paged = usePaged([...(query.data ?? [])].reverse(), 6)
-  const csv = () =>
-    downloadCsv(`membership-${grain}-${dateStamp()}.csv`, [
-      ['Period starting', 'New members', 'Renewals', 'Memberships ended', 'Not renewed', 'Churn rate (%)', 'Revenue (INR)'],
-      ...(query.data ?? []).map((m) => [m.bucket, m.new_members, m.renewals, m.ended, m.churned, m.churn_rate, revenueOf.get(m.bucket) ?? 0]),
-    ])
-  if (query.isError) return <p role="alert" className="text-base">Couldn’t load members. <button onClick={() => query.refetch()} className="min-h-11 underline">Try again</button></p>
-  return (
-    <div className="flex flex-col gap-[var(--tile-gap)]">
-      {!!query.data?.length && (
-        <Block size="wide" label="New members" figure={String(query.data[query.data.length - 1].new_members)} note={grain === 'week' ? 'This week' : 'This month'}
-          visual={<PillBars caption="New members by period" data={query.data.map((m) => ({ label: bucketShort(m.bucket, grain), value: m.new_members }))} />} />
-      )}
-      <RowGroup title="By period" loading={query.isPending} empty="Nothing yet"
-        action={query.data?.length ? { label: 'Export CSV', Icon: DownloadSimple, onClick: csv } : undefined}>
-        {paged.rows.map((m) => (
-          <li key={m.bucket} className="py-2">
-            <p className="text-base font-bold">{bucketLabel(m.bucket, grain)}</p>
-            <p className="kit-note text-base">{m.new_members} new · {m.renewals} renewed · {m.ended} ended · {m.churned} not renewed · {m.churn_rate === null ? '–' : `${m.churn_rate}%`} churn</p>
-          </li>
-        ))}
-      </RowGroup>
-      <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
-    </div>
-  )
-}
-
 export default function PaymentsPage() {
   const period = usePeriod()
-  const rawTab = period.params.get('tab') as Tab | null
-  const tab: Tab = rawTab && TABS.includes(rawTab) ? rawTab : 'payments'
-  const setTab = (t: Tab) => period.update({ tab: t })
-  const list = useRef<HTMLDivElement>(null)
-  // A block opens its list: pick the tab and bring it into view.
-  const open = (t: Tab) => { setTab(t); list.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) }
+  const { search } = useLocation()
+  // Expenses and members used to be tabs here; old links still find them.
+  const old = period.params.get('tab')
+  if (old === 'expenses') return <Navigate to="/owner/expenses" replace />
+  if (old === 'members') return <Navigate to="/owner/reports?report=movement" replace />
   return (
     <>
       <PageHead title="Payments" avatar={<PeriodMenu period={period} />} />
       <PeriodDates period={period} />
-      <Accounts range={period.range} open={open} />
-      <ProfitChart />
-
-      <div ref={list} className="mb-4 mt-8 scroll-mt-4 overflow-x-auto">
-        <FilterTabs
-          label="Payments view"
-          value={tab}
-          onChange={setTab}
-          tabs={[
-            { id: 'payments', label: 'Payments' },
-            { id: 'expenses', label: 'Expenses' },
-            { id: 'members', label: 'Members' },
-          ]}
-        />
+      {/* The four numbers, with the months beside them on a PC. A phone goes straight on to the payments. */}
+      <div className="mb-6 grid gap-[var(--tile-gap)] lg:grid-cols-2">
+        <Accounts range={period.range} search={search} />
+        <div className="grid min-w-0 max-lg:hidden"><ProfitChart tile /></div>
       </div>
-      {tab === 'payments' && <Payments range={period.range} label={period.label} />}
-      {tab === 'expenses' && <ExpensesList range={period.range} label={period.label} />}
-      {tab === 'members' && <Movement grain={period.kind === 'week' ? 'week' : 'month'} />}
+      <Payments range={period.range} label={period.label} />
     </>
   )
 }

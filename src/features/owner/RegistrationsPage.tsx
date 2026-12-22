@@ -1,5 +1,6 @@
+import { NoValue } from '@/components/shared/NoValue'
 import { useState } from 'react'
-import { Link, useLocation } from 'react-router'
+import { Link, useLocation, Outlet } from 'react-router'
 import { X } from '@phosphor-icons/react'
 import { PageHead, Row, RowGroup } from '@/components/kit'
 import { Avatar, Pager, usePaged } from '@/components/shared/ListCard'
@@ -141,7 +142,7 @@ function Requests({ title, rows, fingerFor, empty }: { title: string; rows: Reg[
                       <Link to={r.id} className="flex min-h-11 min-w-0 items-center gap-3"><Avatar name={r.full_name} /><b className="truncate font-semibold">{r.full_name}</b></Link>
                     </TableCell>
                     <TableCell className={`${CELL} text-muted-foreground`}>{shortDate(r.submitted_at)}</TableCell>
-                    <TableCell className={`${CELL} truncate text-muted-foreground`} title={detail}>{detail || '–'}</TableCell>
+                    <TableCell className={`${CELL} truncate text-muted-foreground`} title={detail}>{detail || <NoValue />}</TableCell>
                     <TableCell className={CELL}><span className={tagCls(state.tone)}>{state.label}</span></TableCell>
                     <TableCell className={CELL}><Actions r={r} finger={finger} /></TableCell>
                   </TableRow>
@@ -165,6 +166,7 @@ export default function RegistrationsPage() {
   return (
     <>
       <PageHead title="Registrations" />
+      <Outlet />
       <QueryList query={query} emptyTitle="No registration requests">
         {(all) => {
           const rows = isOwner ? all : all.filter((r) => r.registration_type === 'MEMBER')

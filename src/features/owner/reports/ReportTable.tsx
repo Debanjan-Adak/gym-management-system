@@ -1,3 +1,4 @@
+import { NoValue } from '@/components/shared/NoValue'
 import { CsvButton } from '@/components/shared/ListToolbar'
 import type { ReactNode } from 'react'
 import { Pager, usePaged } from '@/components/shared/ListCard'
@@ -40,7 +41,7 @@ export function ReportTable<T>({ title, columns, rows, filename, empty = 'Nothin
                   {columns.slice(1).map((c) => (
                     <div key={c.key} className="min-w-0">
                       <dt className="text-base text-muted-foreground">{c.label}</dt>
-                      <dd className={`break-words text-base font-bold ${c.num ? 'tabular-nums' : ''}`}>{c.show ? c.show(r) : (c.csv(r) ?? '–')}</dd>
+                      <dd className={`break-words text-base font-bold ${c.num ? 'tabular-nums' : ''}`}>{c.show ? c.show(r) : (c.csv(r) ?? <NoValue />)}</dd>
                     </div>
                   ))}
                 </dl>

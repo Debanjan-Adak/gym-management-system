@@ -295,7 +295,7 @@ export function MarkrChat() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Open markr. Intelligence"
-        className={`fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom)+0.75rem)] right-4 z-40 grid size-14 place-items-center rounded-full bg-accent text-accent-foreground shadow-lg shadow-black/40 transition-transform duration-[var(--dur-fast)] hover:scale-105 active:scale-95 lg:bottom-6 lg:right-6 ${open ? 'pointer-events-none opacity-0' : ''}`}
+        className={`fixed bottom-[calc(max(env(safe-area-inset-bottom),1rem)+0.5rem)] right-4 z-40 grid size-12 max-[350px]:bottom-[calc(max(env(safe-area-inset-bottom),1rem)+5rem)] lg:size-14 place-items-center rounded-full bg-accent text-accent-foreground shadow-lg shadow-black/40 transition-transform duration-[var(--dur-fast)] hover:scale-105 active:scale-95 lg:bottom-6 lg:right-6 ${open ? 'pointer-events-none opacity-0' : ''}`}
       >
         <Sparkle size={26} weight="fill" aria-hidden="true" />
       </button>

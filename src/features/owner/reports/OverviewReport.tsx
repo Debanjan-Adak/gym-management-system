@@ -1,3 +1,4 @@
+import { Money, Wallet } from '@phosphor-icons/react'
 import { Block, DotColumns, SplitBar, type Tone } from '@/components/kit'
 import { formatINR } from '@/lib/format'
 import { useAdmissions, useCollectionByMethod, useFinanceMonthly, usePaymentsInRange, useRetention } from '../finance-api'
@@ -66,16 +67,16 @@ export function OverviewReport() {
   return (
     <div className="flex flex-col gap-[var(--tile-gap)]">
       <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
-        <Block tone="orange" size="hero" label="Collected" figure={collected} loading={money.isPending} note={cur ? since(cur.collected, prev?.collected) : undefined} />
-        <Block label="Profit" figure={net} fit={fit} loading={money.isPending} note={cur ? since(cur.net, prev?.net) : undefined} className="max-lg:col-span-2 max-lg:[--fig-cap:1.5rem]" />
-        <Block label="New plans" figure={joined} fit={fit} loading={admissions.isPending} note={aCur ? since(aCur.first_memberships, aPrev?.first_memberships) : undefined} />
-        <Block label="Stayed" figure={stayed} fit={fit} loading={retention.isPending} note={rCur?.retention_rate != null ? since(rCur.retention_rate, rPrev?.retention_rate, 'pp') : undefined} />
+        <Block tone="orange" size="hero" icon={Money} label="Collected" figure={collected} loading={money.isPending} note={cur ? since(cur.collected, prev?.collected) : undefined} />
+        <Block tone="lilac" label="Profit" figure={net} fit={fit} loading={money.isPending} note={cur ? since(cur.net, prev?.net) : undefined} className="max-lg:col-span-2" />
+        <Block tone="pink" label="New plans" figure={joined} fit={fit} loading={admissions.isPending} note={aCur ? since(aCur.first_memberships, aPrev?.first_memberships) : undefined} />
+        <Block tone="yellow" label="Stayed" figure={stayed} fit={fit} loading={retention.isPending} note={rCur?.retention_rate != null ? since(rCur.retention_rate, rPrev?.retention_rate, 'pp') : undefined} />
       </div>
 
       {methods.isError ? (
         <p role="alert" className="text-base">Couldn’t load methods. <button onClick={() => methods.refetch()} className="min-h-11 underline">Try again</button></p>
       ) : (
-        <Block size="wide" label="By method" loading={methods.isPending}
+        <Block size="wide" icon={Wallet} label="By method" loading={methods.isPending}
           figure={total ? `${Math.round((slices[0].collected / total) * 100)}%` : '–'}
           note={total ? METHOD[slices[0].payment_method] ?? slices[0].payment_method : 'No payments yet'}
           visual={total ? <SplitBar label="Collected by method" segments={slices.map((x, i) => ({ label: METHOD[x.payment_method] ?? x.payment_method, value: x.collected, text: formatINR(x.collected), tone: SHARE_TONES[i % 6] }))} /> : undefined} />

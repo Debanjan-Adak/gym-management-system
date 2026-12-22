@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router'
 import { actionError } from '../staff/staff-api'
 import { useArchiveMember, useGroupActions, useGroups, useRestoreMember, useSetBlocked, type DirectoryRow } from '../staff/members-api'
 import { buttonRow } from '@/components/shared/Field'
+import { Plus, X } from '@phosphor-icons/react'
+import { toast } from '@/lib/toast'
 import { Spinner } from '@/components/ui/spinner'
 import { btn } from '@/components/shared/styles'
 
@@ -75,17 +77,17 @@ export function MemberGroupChips({ member }: { member: DirectoryRow }) {
   const others = (groups.data ?? []).filter((g) => !member.group_ids.includes(g.id))
   if (groups.data && groups.data.length === 0) return null
   return (
-    <section aria-label="Groups" className="kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4">
-      <h2 className="mb-2 text-lg font-extrabold">Groups</h2>
+    <section aria-label="Groups">
+      <h2 className="mb-3 text-lg font-extrabold">Groups</h2>
       <div className="flex flex-wrap gap-2">
         {mine.map((g) => (
-          <button key={g.id} type="button" disabled={drop.isPending} onClick={() => drop.mutate({ groupId: g.id, memberId: member.user_id })} aria-label={`Remove from ${g.name}`} className="h-11 rounded-full bg-foreground px-4 text-sm font-semibold text-background">
-            {g.name} ×
+          <button key={g.id} type="button" disabled={drop.isPending} onClick={() => drop.mutate({ groupId: g.id, memberId: member.user_id }, { onSuccess: () => toast({ tone: 'info', title: `Removed from ${g.name}`, action: { label: 'Undo', run: () => add.mutate({ groupId: g.id, memberId: member.user_id }) } }) })} aria-label={`Remove from ${g.name}`} className="kit-press inline-flex h-11 items-center gap-2 rounded-full bg-foreground px-4 text-base font-semibold text-background disabled:opacity-50">
+            {g.name}<X size={16} weight="bold" aria-hidden="true" />
           </button>
         ))}
         {others.map((g) => (
-          <button key={g.id} type="button" disabled={add.isPending} onClick={() => add.mutate({ groupId: g.id, memberId: member.user_id })} aria-label={`Add to ${g.name}`} className={btn('secondary', 'sm', 'border-dashed')}>
-            + {g.name}
+          <button key={g.id} type="button" disabled={add.isPending} onClick={() => add.mutate({ groupId: g.id, memberId: member.user_id })} aria-label={`Add to ${g.name}`} className="kit-press inline-flex h-11 items-center gap-2 rounded-full bg-foreground/10 px-4 text-base font-semibold hover:bg-foreground/20 disabled:opacity-50">
+            <Plus size={16} weight="bold" aria-hidden="true" />{g.name}
           </button>
         ))}
       </div>

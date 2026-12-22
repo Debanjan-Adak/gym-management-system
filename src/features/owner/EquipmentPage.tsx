@@ -1,15 +1,15 @@
 import { Barbell, Plus } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Outlet, useSearchParams } from 'react-router'
 import { Block, PageHead, Row, RowGroup, type Tone } from '@/components/kit'
 import { Pager, usePaged } from '@/components/shared/ListCard'
 import { Photo } from '@/components/shared/Photo'
-import { Sheet } from '@/components/shared/Sheet'
+import { Window } from '@/components/shared/Window'
 import { btn } from '@/components/shared/styles'
 import { equipmentImageUrl } from '@/features/public/api'
 import { shortAgo } from '@/lib/short'
 import { useEquipmentAndIssues } from './api'
-import { EquipmentForm, NEW_EQUIPMENT } from './EquipmentEditPage'
+import { EquipmentForm, NEW_EQUIPMENT } from './EquipmentForm'
 import { EQUIPMENT_STATUS, priorityPill, STATUS_TONE, type EquipmentStatus } from './equipment-status'
 
 type Show = 'all' | EquipmentStatus
@@ -91,9 +91,11 @@ export default function EquipmentPage() {
         </>
       )}
 
-      <Sheet open={adding} onClose={closeAdd} title="Add equipment" size="lg">
+      {/* A machine opens in a window over this list (equipment/:id), so the list keeps its place. */}
+      <Outlet />
+      <Window open={adding} onClose={closeAdd} title="Add equipment" size="lg">
         <EquipmentForm initial={NEW_EQUIPMENT} imagePath={null} onDone={closeAdd} />
-      </Sheet>
+      </Window>
     </>
   )
 }

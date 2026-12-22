@@ -1,5 +1,6 @@
 import { SlidersHorizontal } from '@phosphor-icons/react'
 import { useState } from 'react'
+import { Outlet } from 'react-router'
 import { Block, PageHead, Row, RowGroup, type Tone } from '@/components/kit'
 import { SelectField } from '@/components/shared/Field'
 import { Avatar, Pager, usePaged } from '@/components/shared/ListCard'
@@ -50,6 +51,7 @@ export default function OwnerComplaintsPage() {
   return (
     <>
       <PageHead title="Complaints" />
+      <Outlet />
 
       {query.isError ? (
         <p role="alert" className="flex flex-wrap items-center gap-3 text-base">Couldn’t load complaints. <button type="button" onClick={() => query.refetch()} className={btn('secondary', 'md')}>Try again</button></p>

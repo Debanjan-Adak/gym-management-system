@@ -270,22 +270,6 @@ export function useSavePlan(id: string | undefined) {
   })
 }
 
-export function useEquipmentItem(id: string | undefined) {
-  return useQuery({
-    queryKey: ['owner', 'equipment-item', id],
-    enabled: !!id,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('equipment')
-        .select('id, name, category, brand, model, public_description, status, is_public, image_path')
-        .eq('id', id!)
-        .maybeSingle()
-      if (error) throw error
-      return data
-    },
-  })
-}
-
 export function useSaveEquipment(id: string | undefined) {
   const refresh = useRefreshOwnerAndPublic()
   return useMutation({

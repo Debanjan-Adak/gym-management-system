@@ -1,3 +1,4 @@
+import { EquipmentWindow } from '../EquipmentWindow'
 import { Plus, Wrench } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Row, RowGroup } from '@/components/kit'
@@ -77,18 +78,21 @@ const failed = () => toast({ tone: 'info', title: 'Couldn’t save', body: 'Try 
 function ExpenseLine({ e }: { e: ExpenseRow }) {
   const [editing, setEditing] = useState(false)
   const [askDelete, setAskDelete] = useState(false)
+  const [open, setOpen] = useState(false)
   const update = useUpdateExpense()
   const remove = useDeleteExpense()
   const isEquipment = e.source !== 'EXPENSE'
   const name = isEquipment ? (e.equipment_name ?? 'Equipment') : e.category
   const meta = [shortDate(e.incurred_on), isEquipment ? e.category.toLowerCase() : null, e.note].filter(Boolean).join(' · ')
   return (
+    <>
+    {open && e.equipment_id && <EquipmentWindow id={e.equipment_id} onClose={() => setOpen(false)} />}
     <Row
       icon={Wrench}
       avatar={isEquipment ? undefined : <Avatar name={e.category} />}
       title={name}
       line={meta}
-      to={isEquipment && e.equipment_id ? `/owner/equipment/${e.equipment_id}` : undefined}
+      onClick={isEquipment && e.equipment_id ? () => setOpen(true) : undefined}
       menu={
         <span className="flex shrink-0 items-center gap-1">
           <span className="text-base font-bold tabular-nums">{formatINR(e.amount)}</span>
@@ -117,6 +121,7 @@ function ExpenseLine({ e }: { e: ExpenseRow }) {
         </span>
       }
     />
+    </>
   )
 }
 

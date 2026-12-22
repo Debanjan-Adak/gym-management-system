@@ -1,3 +1,4 @@
+import { Clock, HourglassMedium, Money } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { FilterTabs } from '@/components/shared/FilterTabs'
@@ -41,21 +42,30 @@ const renewalColumns: Column<Renewal>[] = [
   { key: 'bill', label: 'Renewal bill', csv: (r) => r.renewal_invoice_number ?? '', show: (r) => r.renewal_invoice_number ?? 'Not made' },
 ]
 
-/** Plan dues, PT dues and memberships ending soon with no renewal yet. Each table exports to CSV. */
-export function DuesReport() {
+/** What is owed in all, how much of it is late, then plan dues, PT dues and memberships ending soon with no renewal yet. Each table exports to CSV. */
+function DuesReport() {
   const [tab, setTab] = useState<Tab>('PLAN')
   const dues = useDues(tab === 'RENEWALS' ? null : (tab as DueKind))
   const renewals = useRenewalsDue(15)
-  const owed = (dues.data ?? []).reduce((s, r) => s + Number(r.balance), 0)
+  const all = useDues(null)
+  const owed = (all.data ?? []).reduce((s, r) => s + Number(r.balance), 0)
+  const people = new Set(all.data?.map((r) => r.member_user_id)).size
+  const late = all.data?.filter((r) => r.days_overdue > 0).length
 
   return (
-    <section className="flex flex-col gap-3">
-      <div className="overflow-x-auto">
+    <section className="flex flex-col gap-4">
+      <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
+        <Block tone="orange" icon={Money} label="To collect" loading={all.isPending} figure={all.data ? formatINR(owed) : '–'} className="max-lg:col-span-2"
+          note={all.isError ? 'Couldn’t load' : people ? `From ${people} ${people === 1 ? 'member' : 'members'}` : 'Nobody owes'} />
+        <Block tone="pink" icon={Clock} label="Late" loading={all.isPending} figure={late == null ? '–' : String(late)} note="Past the date" />
+        <Block tone="yellow" icon={HourglassMedium} label="Renewals" loading={renewals.isPending} figure={renewals.data ? String(renewals.data.length) : '–'} note="Within 15 days" onOpen={() => setTab('RENEWALS')} />
+      </div>
+      <div>
         <FilterTabs<Tab>
           label="Dues report"
           value={tab}
           onChange={setTab}
-          tabs={[{ id: 'PLAN', label: 'Plan due' }, { id: 'PT', label: 'PT due' }, { id: 'RENEWALS', label: 'Renewals due', count: renewals.data?.length }]}
+          tabs={[{ id: 'PLAN', label: 'Plan due' }, { id: 'PT', label: 'PT due' }, { id: 'RENEWALS', label: 'Renewals' }]}
         />
       </div>
       {tab === 'RENEWALS' ? (
@@ -73,8 +83,6 @@ export function DuesReport() {
       ) : (
         <Loading q={dues}>
           {() => (
-            <>
-              {owed > 0 && <Block tone="orange" size="wide" label="To collect" figure={formatINR(owed)} />}
               <ReportTable
                 title={tab === 'PLAN' ? 'Unpaid plan bills' : 'Unpaid PT bills'}
                 columns={dueColumns}
@@ -82,7 +90,6 @@ export function DuesReport() {
                 filename={tab === 'PLAN' ? 'plan-dues.csv' : 'pt-dues.csv'}
                 empty="Nothing due"
               />
-            </>
           )}
         </Loading>
       )}

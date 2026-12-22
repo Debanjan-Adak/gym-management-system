@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { PillBars } from '@/components/kit'
+import { ChartBar } from '@phosphor-icons/react'
+import { Block, PillBars } from '@/components/kit'
 import { Dropdown } from '@/components/shared/Dropdown'
 import { formatINR } from '@/lib/format'
 import { toast } from '@/lib/toast'
@@ -95,11 +96,11 @@ const METRICS = [
 type Metric = (typeof METRICS)[number]['value']
 
 /** Money by month as chunky bars, one measure at a time, from the first month with any money. Every month with all
- *  three figures opens under the chart. */
-export function ProfitChart({ months = 12 }: { months?: number }) {
+ *  three figures opens under the chart. `tile` is the bars alone in a blue card, as tall as two small ones. */
+export function ProfitChart({ months = 12, tile = false }: { months?: number; tile?: boolean }) {
   const query = useFinanceMonthly(months)
   const [metric, setMetric] = useState<Metric>('collected')
-  const card = 'kit-tone-ink kit-card min-w-0 rounded-[var(--radius-lg)] p-4'
+  const card = 'kit-chart kit-tone-ink kit-card min-w-0 rounded-[var(--radius-lg)] p-4'
 
   if (query.isPending) return <div aria-busy="true" aria-label="Loading chart" className="skeleton h-72 rounded-[var(--radius-lg)]" />
   if (query.isError) {
@@ -113,18 +114,23 @@ export function ProfitChart({ months = 12 }: { months?: number }) {
   // The chart starts at the first month with money in or out, so a new gym does not show a row of empty months.
   const first = query.data.findIndex((r) => r.collected > 0 || r.expenses > 0)
   const rows = first < 0 ? [] : query.data.slice(first)
+  const bars = (
+    <PillBars size="lg" caption={`${METRICS.find((m) => m.value === metric)!.label} by month`} format={formatINR}
+      data={rows.map((r) => ({ label: monthShort(r.month), value: r[metric] }))} />
+  )
+  const picker = <Dropdown label="Show" value={metric} onChange={setMetric} options={[...METRICS]} align="right" />
+  if (tile) return <Block tone="blue" size="tall" icon={ChartBar} label="By month" picker={picker} note={rows.length ? undefined : 'No payments yet'} visual={rows.length > 0 && bars} />
   return (
     <section aria-label="Month by month" className={card}>
       <div className="flex min-h-12 items-center justify-between gap-3">
         <h2 className="text-lg font-extrabold">By month</h2>
-        <Dropdown label="Show" value={metric} onChange={setMetric} options={[...METRICS]} align="right" />
+        {picker}
       </div>
       {rows.length === 0 ? (
         <p className="kit-note py-4 text-base">No payments yet</p>
       ) : (
         <>
-          <PillBars size="lg" caption={`${METRICS.find((m) => m.value === metric)!.label} by month`} format={formatINR}
-            data={rows.map((r) => ({ label: monthShort(r.month), value: r[metric] }))} />
+          {bars}
           <details className="mt-2 text-base">
             <summary className="flex min-h-12 cursor-pointer items-center font-bold">Every month</summary>
             <ul>

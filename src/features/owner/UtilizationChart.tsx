@@ -1,3 +1,4 @@
+import { Clock } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Block, DotColumns } from '@/components/kit'
 import { Dropdown } from '@/components/shared/Dropdown'
@@ -12,7 +13,7 @@ const PERIODS = [
 type Days = (typeof PERIODS)[number]['value']
 
 /** Busy hours on the Overview: the busiest hour as the figure, the average count by hour as dot columns. */
-export function BusyHoursTile({ className = '' }: { className?: string }) {
+export function BusyHoursTile({ className = '', page = false }: { className?: string; /** On the Attendance page: tall, blue, and it opens nothing. */ page?: boolean }) {
   const [days, setDays] = useState<Days>('30')
   const { data, isPending, isError } = useUtilization(Number(days))
 
@@ -27,18 +28,17 @@ export function BusyHoursTile({ className = '' }: { className?: string }) {
   return (
     <div className={`relative grid min-w-0 ${className}`}>
       <Block
-        size="wide"
-       
+        size={page ? 'tall' : 'wide'}
+        tone={page ? 'blue' : 'ink'}
+        icon={Clock}
         label="Busy hours"
-        to="/owner/attendance"
+        to={page ? undefined : '/owner/attendance'}
         loading={isPending && !data}
+        picker={<Dropdown label="Busy hours period" value={days} options={[...PERIODS]} onChange={setDays} align="right" />}
         figure={busiest ? hourLabel(busiest.hour) : '–'}
         note={isError ? 'Couldn’t load' : busiest ? `About ${Math.round(busiest.people)} inside` : 'No visits yet'}
         visual={busiest && <DotColumns caption={`Average people inside by hour, last ${days} days`} data={rows.map((r) => ({ label: hourLabel(r.hour), value: Math.round(r.people) }))} highlight={at} />}
       />
-      <div className="absolute right-4 top-3 z-10">
-        <Dropdown label="Busy hours period" value={days} options={[...PERIODS]} onChange={setDays} align="right" />
-      </div>
     </div>
   )
 }

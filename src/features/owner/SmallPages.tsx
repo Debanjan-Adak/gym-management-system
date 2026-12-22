@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { Plus } from '@phosphor-icons/react'
 import { Block, PageHead, type Tone } from '@/components/kit'
-import { OpensHere } from '@/components/shared/OpensHere'
+import { PLAN_ICON } from '@/components/shared/PlanKindIcon'
+import { Window } from '@/components/shared/Window'
+import { Outlet } from 'react-router'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { QueryList } from '@/components/shared/QueryState'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -23,7 +25,8 @@ export function PlansPage() {
   return (
     <>
       <PageHead title="Plans" actions={[{ label: 'New plan', Icon: Plus, onClick: () => setAdding(true) }]} />
-      {adding && <OpensHere title="New plan" onClose={() => setAdding(false)}><NewPlanForm onClose={() => setAdding(false)} /></OpensHere>}
+      <Window open={adding} title="New plan" size="lg" onClose={() => setAdding(false)}><NewPlanForm onClose={() => setAdding(false)} /></Window>
+      <Outlet />
       <QueryList query={query} emptyTitle="No plans yet" emptyHint="Tap + to add one.">
         {(rows) => {
           const fit = rows.map((p) => formatINR(p.price)).reduce((x, y) => (y.length > x.length ? y : x), '')
@@ -33,6 +36,7 @@ export function PlansPage() {
                 <li key={p.id} className="grid min-w-0">
                   <Block
                     tone={p.is_active ? PLAN_TONES[p.kind] ?? 'orange' : 'ink'}
+                    icon={PLAN_ICON[p.kind]}
                     label={p.name}
                     figure={formatINR(p.price)}
                     fit={fit}

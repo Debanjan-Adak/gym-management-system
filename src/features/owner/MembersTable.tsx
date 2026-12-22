@@ -1,3 +1,4 @@
+import { NoValue } from '@/components/shared/NoValue'
 import { DownloadSimple } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
@@ -113,7 +114,7 @@ export function MembersTable({ onOpen, rows, stats, inside, fingerIds, daysLeft,
                   )}
                   {show('phone') && <TableCell className={`${CELL} tabular-nums`}>{m.phone ? <a href={`tel:${m.phone}`} className="inline-flex h-11 items-center hover:underline">{m.phone}</a> : <span className="text-muted-foreground">Not saved</span>}</TableCell>}
                   {show('plan') && <TableCell className={CELL}>{m.sub_plan ?? <span className="text-muted-foreground">No plan</span>}</TableCell>}
-                  {show('ends') && <TableCell className={`${CELL} whitespace-nowrap tabular-nums`}>{m.sub_end ? shortDate(m.sub_end) : '–'}</TableCell>}
+                  {show('ends') && <TableCell className={`${CELL} whitespace-nowrap tabular-nums`}>{m.sub_end ? shortDate(m.sub_end) : <NoValue />}</TableCell>}
                   {show('seen') && <TableCell className={`${CELL} whitespace-nowrap text-muted-foreground`}>{st?.last_visit ? ago(st.last_visit) : 'Not yet'}</TableCell>}
                   {show('visits') && <TableCell className={`${CELL} text-right font-semibold tabular-nums`}>{st?.visits ?? 0}</TableCell>}
                   {show('time') && <TableCell className={`${CELL} text-right tabular-nums`}>{formatMinutes(st?.total_minutes ?? 0)}</TableCell>}

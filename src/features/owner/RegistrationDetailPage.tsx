@@ -1,6 +1,7 @@
+import { NoValue } from '@/components/shared/NoValue'
 import { useState } from 'react'
 import { useParams } from 'react-router'
-import { PageHead } from '@/components/kit'
+import { useCloseToList, Window } from '@/components/shared/Window'
 import { RowTag } from '@/components/shared/ListCard'
 import { ListSkeleton } from '@/components/shared/Skeleton'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -21,6 +22,10 @@ const stepTitle = 'mb-3 text-lg font-extrabold'
  *  account, then the welcome card to send. Owner and front desk (the server lets only the owner decide trainers). */
 export default function RegistrationDetailPage() {
   const { id } = useParams()
+  return <Window open onClose={useCloseToList()} title={useRegistration(id).data?.full_name ?? 'Registration'} size="xl"><Registration id={id} /></Window>
+}
+
+function Registration({ id }: { id: string | undefined }) {
   const q = useRegistration(id)
   const plans = useAllPlans()
   const fingerFor = useFingers()
@@ -44,7 +49,7 @@ export default function RegistrationDetailPage() {
     )
   }
   const r = q.data
-  if (!r) return <PageHead title="Registration not found" />
+  if (!r) return <p className="text-base">This registration isn’t here any more.</p>
 
   const member = r.registration_type === 'MEMBER'
   const plan = plans.data?.find((p) => p.id === r.chosen_plan)
@@ -55,18 +60,17 @@ export default function RegistrationDetailPage() {
   const approved = r.status === 'APPROVED'
   const done = approved && r.provisioning_status === 'COMPLETED' && !!r.auth_user_id
   const facts = [
-    { k: 'Mobile', v: r.phone ?? '–' },
+    { k: 'Mobile', v: r.phone ?? <NoValue /> },
     { k: 'Sent', v: formatDate(r.submitted_at) },
-    { k: 'Email', v: r.email ?? '–', wide: true },
+    { k: 'Email', v: r.email ?? <NoValue />, wide: true },
     ...(member ? [
-      { k: 'Gender', v: r.gender ? (GENDER_LABEL[r.gender] ?? r.gender) : '–' },
-      { k: 'Birthday', v: r.date_of_birth ? formatDate(`${r.date_of_birth}T00:00:00+05:30`) : '–' },
-      { k: 'Plan they picked', v: plan ? `${plan.name} · ${KIND[plan.kind] ?? plan.kind}` : '–' },
+      { k: 'Gender', v: r.gender ? (GENDER_LABEL[r.gender] ?? r.gender) : <NoValue /> },
+      { k: 'Birthday', v: r.date_of_birth ? formatDate(`${r.date_of_birth}T00:00:00+05:30`) : <NoValue /> },
+      { k: 'Plan they picked', v: plan ? `${plan.name} · ${KIND[plan.kind] ?? plan.kind}` : <NoValue /> },
     ] : []),
   ]
   return (
     <>
-      <PageHead title={r.full_name} />
       <p className="mb-4 flex flex-wrap items-center gap-2 text-base text-muted-foreground">
         <RowTag tone={pending ? 'warn' : approved ? 'good' : 'neutral'}>{REVIEW[r.status] ?? r.status}</RowTag>
         {member ? 'New member' : 'Trainer application'}
@@ -84,7 +88,7 @@ export default function RegistrationDetailPage() {
             {member && (
               <div className="col-span-2">
                 <dt className="text-muted-foreground">Address</dt>
-                <dd className="font-semibold [overflow-wrap:anywhere]">{r.address ?? '–'}</dd>
+                <dd className="font-semibold [overflow-wrap:anywhere]">{r.address ?? <NoValue />}</dd>
               </div>
             )}
           </dl>

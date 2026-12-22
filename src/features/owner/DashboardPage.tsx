@@ -1,9 +1,9 @@
-import { ClipboardText, Fingerprint, ArrowRight, Plus, UserPlus, Wallet, WhatsappLogo } from '@phosphor-icons/react'
+import { ArrowRight, ChartLineUp, ChatCircleText, ClipboardText, Fingerprint, IdentificationCard, Money, Plus, UserPlus, Wallet, WhatsappLogo } from '@phosphor-icons/react'
 import { MarkrTile } from './MarkrAnalysis'
 import { useEffect, useState } from 'react'
 import { useIsFetching } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { Block, PageHead, PillBars, Row, RowGroup, SplitBar } from '@/components/kit'
+import { Block, PageHead, PillBars, Row, RowGroup } from '@/components/kit'
 import { Avatar } from '@/components/shared/ListCard'
 import { Dropdown } from '@/components/shared/Dropdown'
 import { QuickTile, QuickTiles } from '@/components/shared/QuickTile'
@@ -11,11 +11,9 @@ import { TONE } from '@/components/shared/StatTile'
 import { Block as Skel } from '@/components/shared/Skeleton'
 import { useGymProfile } from '@/features/public/api'
 import { formatINR } from '@/lib/format'
-import { useExpectedArrivals } from '../member/api'
-import { useOverview, useRevenueSeries, type Grain } from './api'
-import { addDays, todayIst } from './ist'
-import { usePaymentsInRange } from './finance-api'
-import { attention, type AttentionKey } from './reports/attention'
+import { useDues } from '../staff/billing-api'
+import { useWaiting } from '../staff/useWaiting'
+import { useMovement, useOverview, useRevenueSeries, type Grain } from './api'
 import { useBirthdaysToday, useMemberClasses, useMemberCounts, useToday, whatsAppWishLink } from './dashboard-api'
 import { BusyHoursTile } from './UtilizationChart'
 
@@ -33,7 +31,8 @@ const PERIODS = [
   { value: 'month', label: 'Monthly' },
   { value: 'year', label: 'Yearly' },
 ] as const
-const PERIOD_NOTE: Record<Grain, string> = { day: 'Today', week: 'This week', month: 'This month', year: 'This year' }
+const NOW: Record<Grain, string> = { day: 'Today', week: 'This week', month: 'This month', year: 'This year' }
+const BEFORE: Record<Grain, string> = { day: 'yesterday', week: 'last week', month: 'last month', year: 'last year' }
 
 /** The money slab: revenue after repair costs for the current day / week / month / year, with the last six as bars. */
 function RevenueHero() {
@@ -45,113 +44,70 @@ function RevenueHero() {
   const change = row && prev && netOf(prev) !== 0 ? Math.round(((netOf(row) - netOf(prev)) / Math.abs(netOf(prev))) * 100) : null
   const value = isPending || isError || !row ? dash : formatINR(netOf(row))
   return (
-    <div className="relative col-span-full grid min-w-0">
-      <Block
-        tone="blue" size="hero" label="Net revenue" to="/owner/payments" loading={isPending} figure={value} className="max-lg:[&_.kit-figure-col]:pt-4 max-lg:pt-6"
-        note={isError ? 'Couldn’t load' : change === null ? PERIOD_NOTE[grain] : `${change >= 0 ? 'Up' : 'Down'} ${Math.abs(change)}%`}
-        visual={data && data.length > 1 && <PillBars size="lg" caption="Net revenue by period" format={formatINR} data={data.map((r) => ({ label: LABEL[grain](new Date(`${String(r.bucket).slice(0, 10)}T00:00:00Z`)), value: netOf(r) }))} />}
-      />
-      <div className="absolute right-4 top-3 z-10 rounded-full bg-black/10 px-3 text-[var(--occ-fg)]">
-        <Dropdown label="Revenue period" value={grain} options={[...PERIODS]} onChange={setGrain} align="right" />
-      </div>
-    </div>
+    <Block
+      tone="blue" size="tall" icon={ChartLineUp} label="Net revenue" to="/owner/payments" loading={isPending} figure={value} className="col-span-2 lg:order-last"
+      note={isError ? 'Couldn’t load' : change === null ? NOW[grain] : `${change >= 0 ? 'Up' : 'Down'} ${Math.abs(change)}% on ${BEFORE[grain]}`}
+      picker={<Dropdown label="Revenue period" value={grain} options={[...PERIODS]} onChange={setGrain} align="right" />}
+      visual={data && data.length > 1 && <PillBars caption="Net revenue by period" format={formatINR} data={data.map((r) => ({ label: LABEL[grain](new Date(`${String(r.bucket).slice(0, 10)}T00:00:00Z`)), value: netOf(r) }))} />}
+    />
   )
 }
 
-/** Today's money and visits, who is inside, and members: four ink blocks with one number size. */
+/** The four numbers the owner checks each day, one colour each: money in today, money still owed, who is inside, members. */
 function SmallFigures() {
   const overview = useOverview()
   const today = useToday()
-  const arrivals = useExpectedArrivals()
-  const planned = arrivals.data?.reduce((sum, r) => sum + r.planned_count, 0)
+  const dues = useDues(null)
   const t = today.data
   const o = overview.data
   const collected = t ? formatINR(t.collected) : dash
-  const visits = t ? String(t.visits) : dash
+  const owed = dues.data ? formatINR(dues.data.reduce((sum, d) => sum + Number(d.balance), 0)) : dash
+  const owing = new Set(dues.data?.map((d) => d.member_user_id)).size
   const inside = o?.occupancy == null ? dash : String(o.occupancy)
   const active = o?.activeSubs == null ? dash : String(o.activeSubs)
-  const capacity = o?.capacity ?? null
-  const fit = [collected, visits, inside, active].reduce((a, b) => (b.length > a.length ? b : a))
-  const failed = today.isError ? 'Couldn’t load' : undefined
+  const fit = [collected, owed].reduce((a, b) => (b.length > a.length ? b : a))
   return (
     <>
-      <Block label="Collected today" to="/owner/payments" loading={today.isPending} figure={collected} fit={fit} note={failed} />
-      <Block label="Visits today" to="/owner/attendance" loading={today.isPending} figure={visits} fit={fit} note={failed} />
-      <Block label="Inside now" to="/owner/attendance" loading={overview.isPending} figure={inside} fit={fit}
-        note={planned ? `${planned} coming today` : capacity ? undefined : 'Capacity not set'}
-        visual={capacity && o?.occupancy != null ? <SplitBar legend={false} label={`Room used, of ${capacity}`} total={capacity} segments={[{ label: 'Inside', value: o.occupancy }]} /> : undefined} />
-      <Block label="Active members" to="/owner/members" loading={overview.isPending} figure={active} fit={fit} />
+      <Block tone="orange" icon={Money} label="Collected" to="/owner/payments" loading={today.isPending} figure={collected} fit={fit} note={today.isError ? 'Couldn’t load' : 'Today'} />
+      <Block tone="yellow" label="To collect" to="/owner/dues" loading={dues.isPending} figure={owed} fit={fit}
+        note={dues.isError ? 'Couldn’t load' : owing === 0 ? 'Nobody owes' : `${owing} ${owing === 1 ? 'member' : 'members'}`} />
+      <Block tone="lilac" icon={Fingerprint} label="Inside now" to="/owner/attendance" loading={overview.isPending} figure={inside} unit={o?.capacity ? `/ ${o.capacity}` : undefined}
+        note={t ? `${t.visits} ${t.visits === 1 ? 'visit' : 'visits'} today` : undefined} />
+      <Block tone="pink" icon={IdentificationCard} label="Members" to="/owner/members" loading={overview.isPending} figure={active} note="With a plan" />
     </>
   )
 }
 
-/** The jobs the owner opens most, as small squares. */
-function QuickTools() {
+/** Busy hours, then who joined this month and the complaints still open. With no complaint open, the new members take the
+ *  whole place on a PC with their months, and a phone leaves them out. */
+function SlowerFigures() {
+  const { data, isPending, isError } = useMovement('month', 6)
+  const open = useWaiting()?.complaints ?? 0
+  const now = data?.[data.length - 1]
   return (
-    <QuickTiles label="Quick tools">
-      <QuickTile to="/owner/invitations?add=1" label="Add member" icon={UserPlus} tone={TONE.refOrange} />
-      <QuickTile to="/owner/registrations" label="Registrations" icon={ClipboardText} tone={TONE.refLilac} />
-      <QuickTile to="/owner/attendance" label="Attendance" icon={Fingerprint} tone={TONE.refPink} />
-      <QuickTile to="/owner/payments" label="Payments" icon={Wallet} tone={TONE.refYellow} />
-    </QuickTiles>
+    <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
+      <div className="col-span-2 grid"><BusyHoursTile /></div>
+      <Block
+        tone="brown" size={open ? undefined : 'wide'} icon={UserPlus} label="New members" to="/owner/reports?report=movement" loading={isPending} className={open ? '' : 'col-span-2 max-lg:hidden'}
+        figure={now ? String(now.new_members) : dash}
+        note={isError ? 'Couldn’t load' : now?.churned ? `${now.churned} did not renew` : 'This month'}
+        visual={!open && data && data.length > 1 && <PillBars caption="New members by month" data={data.map((m) => ({ label: LABEL.month(new Date(`${m.bucket}T00:00:00Z`)), value: m.new_members }))} />}
+      />
+      {open > 0 && <Block tone="yellow" icon={ChatCircleText} label="Complaints" to="/owner/complaints" figure={String(open)} note="To answer" />}
+    </div>
   )
 }
 
-const ATTENTION_TO: Record<AttentionKey, string> = {
-  registrations: '/owner/registrations',
-  payments: '/owner/payments',
-  plans: '#at-risk',
-  complaints: '/owner/complaints',
-}
-const ATTENTION_LABEL: Record<AttentionKey, string> = { registrations: 'Registrations', payments: 'Payments to verify', plans: 'Plans ending', complaints: 'Complaints' }
-
-/** What needs the owner, first on the page: one ink group of short rows. On a PC it sits on the quick tools' line. */
-function Attention() {
-  const overview = useOverview()
-  const counts = useMemberCounts()
-  // Payments still marked pending, from the last year.
-  const day = todayIst()
-  const payments = usePaymentsInRange({ from: addDays(day, -365), to: day })
-  const box = 'min-w-0 rounded-[var(--radius-lg)] lg:order-2 lg:min-h-34 lg:flex-1'
-  if (overview.isPending || counts.isPending || payments.isPending) {
-    return <div role="status" aria-busy="true" aria-label="Loading what needs you" className={`skeleton min-h-34 ${box}`} />
-  }
-  const c = counts.data
-  const { items, unknown } = attention({
-    registrations: overview.data?.pendingRegs,
-    payments: payments.data?.filter((p) => p.status === 'PENDING').length,
-    plans: c ? c.ends_0_3 + c.ends_4_7 : undefined,
-    complaints: overview.data?.openComplaints,
-  })
-  const retry = () => { overview.refetch(); counts.refetch(); payments.refetch() }
-  const row = 'kit-row flex min-h-11 w-full items-center gap-3 text-left'
+/** The jobs the owner opens most. What waits for a yes shows as a count on its own button. */
+function QuickTools() {
+  const waiting = useWaiting()
   return (
-    <section aria-label="Needs you" className={`kit-tone-ink kit-card px-4 py-3 ${box}`}>
-      <h2 className="text-lg font-extrabold leading-6">Needs you</h2>
-      {items.length > 0 ? (
-        <ul className="mt-1 grid grid-cols-1 gap-x-4 lg:grid-cols-2">
-          {items.map((i) => {
-            const to = ATTENTION_TO[i.key]
-            const body = (
-              <>
-                <span className="dot-num w-12 shrink-0 text-3xl leading-none">{i.count}</span>
-                <span className="min-w-0 truncate text-base font-bold">{ATTENTION_LABEL[i.key]}</span>
-              </>
-            )
-            return (
-              <li key={i.key} className="min-w-0">
-                {to.startsWith('#')
-                  ? <button type="button" onClick={() => document.getElementById(to.slice(1))?.scrollIntoView({ block: 'start', behavior: 'smooth' })} className={row}>{body}</button>
-                  : <Link to={to} className={row}>{body}</Link>}
-              </li>
-            )
-          })}
-        </ul>
-      ) : !unknown.length && <p className="kit-note mt-2 text-base">Nothing waiting</p>}
-      {unknown.length > 0 && (
-        <p role="alert" className="kit-note text-base">Couldn’t check everything. <button onClick={retry} className="min-h-11 underline">Try again</button></p>
-      )}
-    </section>
+    <QuickTiles label="Quick tools">
+      <QuickTile to="/owner/invitations?add=1" label="Add member" icon={UserPlus} tone={TONE.refOrange} />
+      <QuickTile to="/owner/registrations" label="Registrations" icon={ClipboardText} count={waiting?.registrations} tone={TONE.refLilac} />
+      <QuickTile to="/owner/attendance" label="Attendance" icon={Fingerprint} tone={TONE.refPink} />
+      <QuickTile to="/owner/payments" label="Payments" icon={Wallet} count={waiting?.payments} tone={TONE.refYellow} />
+    </QuickTiles>
   )
 }
 
@@ -206,15 +162,16 @@ function People() {
   )
 }
 
-/** The overview in outline: what is waiting, the money slab, then the small blocks. */
+/** The overview in outline: the quick tools, the money slab, then the small blocks. */
 function DashboardSkeleton() {
-  const b = 'rounded-[var(--radius-lg)] min-h-36'
+  const b = 'rounded-[var(--radius-lg)] min-h-[var(--block-h)]'
   return (
     <div role="status" aria-busy="true" aria-label="Loading the overview" className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-      <Skel className={`${b} col-span-full`} />
-      <Skel className={`${b} col-span-full min-h-72`} i={1} />
+      <Skel className="col-span-full h-32 rounded-[var(--radius-lg)] max-lg:order-last" />
+      <Skel className={`${b} col-span-2 min-h-80 lg:col-start-3 lg:row-span-2 lg:row-start-2 lg:min-h-0`} i={1} />
       {[2, 3, 4, 5].map((i) => <Skel key={i} className={b} i={i} />)}
-      <Skel className={`${b} col-span-full`} i={6} />
+      <Skel className={`${b} col-span-2`} i={6} />
+      <Skel className={`${b} col-span-2 max-lg:hidden`} i={7} />
     </div>
   )
 }
@@ -245,23 +202,16 @@ export default function OwnerDashboardPage() {
           </div>
         )}
 
-        {/* What needs action, then the money, then everything else. A PC puts the quick tools on the first line. */}
-        <div className="flex flex-col gap-[var(--tile-gap)] lg:flex-row lg:flex-wrap">
-          <Attention />
-          <div className="order-3 min-w-0 lg:order-1">
-            <QuickTools />
-          </div>
-          <div className="order-2 grid w-full grid-cols-2 gap-[var(--tile-gap)] lg:order-3 lg:grid-cols-4" aria-busy={overview.isPending}>
+        {/* The day's numbers, then the slower ones. */}
+        <div className="flex flex-col gap-4">
+          <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4" aria-busy={overview.isPending}>
             <RevenueHero />
-            <SmallFigures />
+            <div className="col-span-2 grid grid-cols-2 gap-[var(--tile-gap)]"><SmallFigures /></div>
           </div>
-          <div className="order-4 grid w-full grid-cols-1 gap-[var(--tile-gap)]">
-            <BusyHoursTile />
-            <People />
-            <div className="grid [&>*]:min-h-24!">
-              <MarkrTile />
-            </div>
-          </div>
+          <div className="lg:order-first"><QuickTools /></div>
+          <SlowerFigures />
+          <People />
+          <MarkrTile />
         </div>
       </div>
     </>

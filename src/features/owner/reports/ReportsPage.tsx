@@ -1,26 +1,20 @@
-import { lazy, Suspense, useState, type ComponentType } from 'react'
+import { useState } from 'react'
 import { CaretDown, Check } from '@phosphor-icons/react'
 import { useSearchParams } from 'react-router'
 import { PageHead } from '@/components/kit'
 import { Sheet } from '@/components/shared/Sheet'
 import { ControlsSlot } from './ReportControls'
 import { CustomReport } from './CustomReport'
+import { MovementReport } from './MovementReport'
 import { OverviewReport } from './OverviewReport'
 import { AdmissionsReport, CollectionReport, DailyReport, RetentionReport, RevenueReport } from './StandardReports'
 
-// The Dues report is built separately. If ./DuesReport.tsx exists it gets a choice; if not, the choice is left out.
-const duesModule = import.meta.glob<{ default?: ComponentType; DuesReport?: ComponentType }>('./DuesReport.tsx')
-const duesLoader = duesModule['./DuesReport.tsx']
-const DuesReport = duesLoader
-  ? lazy(() => duesLoader().then((m) => ({ default: (m.DuesReport ?? m.default) as ComponentType })))
-  : null
-
-type Report = 'overview' | 'daily' | 'collection' | 'revenue' | 'retention' | 'admissions' | 'dues' | 'custom'
+type Report = 'overview' | 'daily' | 'collection' | 'revenue' | 'retention' | 'admissions' | 'movement' | 'custom'
 
 const GROUPS: { title: string; items: { id: Report; label: string }[] }[] = [
   { title: 'At a glance', items: [{ id: 'overview', label: 'Overview' }, { id: 'daily', label: 'Daily' }] },
-  { title: 'Money', items: [{ id: 'collection', label: 'Collection' }, { id: 'revenue', label: 'Revenue' }, ...(DuesReport ? [{ id: 'dues' as const, label: 'Dues' }] : [])] },
-  { title: 'Members', items: [{ id: 'retention', label: 'Retention' }, { id: 'admissions', label: 'Admissions' }] },
+  { title: 'Money', items: [{ id: 'collection', label: 'Collection' }, { id: 'revenue', label: 'Revenue' }] },
+  { title: 'Members', items: [{ id: 'retention', label: 'Retention' }, { id: 'admissions', label: 'Admissions' }, { id: 'movement', label: 'Joined and left' }] },
   { title: 'Your own', items: [{ id: 'custom', label: 'Custom' }] },
 ]
 const ALL = GROUPS.flatMap((g) => g.items)
@@ -69,11 +63,7 @@ export default function ReportsPage() {
       {report === 'revenue' && <RevenueReport />}
       {report === 'retention' && <RetentionReport />}
       {report === 'admissions' && <AdmissionsReport />}
-      {report === 'dues' && DuesReport && (
-        <Suspense fallback={<div aria-busy="true" aria-label="Loading" className="skeleton h-40 rounded-[var(--radius-lg)]" />}>
-          <DuesReport />
-        </Suspense>
-      )}
+      {report === 'movement' && <MovementReport />}
       {report === 'custom' && <CustomReport />}
       </ControlsSlot.Provider>
     </>
