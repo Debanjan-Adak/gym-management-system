@@ -16,7 +16,7 @@ export function MarkrBrand({ className = '', gymLogo, gymName, children }: { cla
   // The gym's own logo, on a PC only; nothing when none is uploaded (the markr. mark is not the gym's logo).
   const logo = gymLogo && <img src={gymLogo} alt={gymName ?? ''} className="hidden size-12 object-contain lg:block" />
   return (
-    <div className={`mx-auto hidden items-center justify-end gap-4 lg:flex lg:px-12 lg:pt-4 ${className}`}>
+    <div className={`mx-auto hidden items-center justify-end gap-4 lg:flex lg:px-8 lg:pt-4 ${className}`}>
       {children ? logo : null}
       <MarkrWord className="text-2xl" />
       {children || logo}

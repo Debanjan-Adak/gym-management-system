@@ -43,7 +43,8 @@ const card = 'kit-tone-ink kit-card flex min-w-0 flex-col gap-4 rounded-[var(--r
 /** What visitors see, live, with the page one tap away; under it (beside it on PC) the three things they look for: the gym, where it is, how to reach it. */
 function ProfileForm({ initial }: { initial: Values }) {
   const save = useSavePublicProfile()
-  const { register, handleSubmit, formState, control, reset } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: initial })
+  // `values`: a form opened on cached data takes the fresh row when it arrives, but keeps what was typed. Without it the untouched form would count as edited.
+  const { register, handleSubmit, formState, control, reset } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: initial, values: initial, resetOptions: { keepDirtyValues: true } })
   const e = formState.errors
   const live = useWatch({ control })
   const dirty = changed(initial, live)

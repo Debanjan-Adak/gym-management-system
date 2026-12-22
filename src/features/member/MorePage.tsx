@@ -20,7 +20,7 @@ const tiles = [
   { to: '/member/occupancy', label: 'How busy', Icon: Gauge },
 ]
 const rows = [
-  { to: '/member/notifications', label: 'Alerts', Icon: Bell },
+  { to: '/member/notifications', label: 'Notifications', Icon: Bell },
   { to: '/member/chat', label: 'Chat', Icon: ChatCircle },
   { to: '/member/community', label: 'Community', Icon: UsersThree },
   { to: '/member/complaints', label: 'Complaints', Icon: ChatCircleText },

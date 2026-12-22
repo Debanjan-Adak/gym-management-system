@@ -103,6 +103,8 @@
   /* z-index waits for the card to shrink back, or its neighbour would cut across it on the way down. */
   .kit-openable, .kit-press { transition: z-index 0s var(--dur-hover), transform var(--dur-press) var(--ease-out), scale var(--dur-hover) var(--ease-bounce), background-color var(--dur-press) var(--ease-out), filter var(--dur-press) var(--ease-out); }
   .kit-row:active { filter: brightness(1.3); }
+  /* Heavier than the icon set's boldest line. */
+  .kit-go { stroke: currentColor; stroke-width: 12; }
   .kit-icon, .kit-go, .kit-chevron, .kit-slide-button svg { transition: scale var(--dur-hover) var(--ease-bounce), translate var(--dur-hover) var(--ease-bounce); }
   .kit-bar, .kit-dot, .kit-dot-soft, .kit-seg { transition: background-color var(--dur-press) var(--ease-out), opacity var(--dur-press) var(--ease-out), scale var(--dur-hover) var(--ease-bounce); }
   .kit-bar { transform-origin: bottom; }
@@ -121,7 +123,7 @@
     .kit-openable:hover { background-color: color-mix(in srgb, var(--kit-bg), var(--kit-fg) 8%); }
     li.kit-card:has(> .kit-row:hover) { background-color: color-mix(in srgb, var(--kit-bg), var(--kit-fg) 8%); }
     button.kit-row:hover { background-color: transparent; filter: none; }
-    a.kit-press:not(.kit-round):hover { filter: brightness(1.08); }
+    :is(a.kit-press:not(.kit-round), .kit-quick):hover { filter: brightness(1.08); }
     .kit-round:hover, .kit-block .kit-round:not(.kit-card):hover { background-color: color-mix(in srgb, var(--kit-fg, var(--text)) 24%, transparent); }
     .kit-named { transition: padding var(--dur-hover) var(--ease-out), background-color var(--dur-press) var(--ease-out); }
     .kit-named:hover { padding-inline: 1rem 0.75rem; }
@@ -132,7 +134,7 @@
       .kit-openable:is(.kit-block-hero, .kit-block-wide, .kit-block-tall):hover { scale: 1.01; }
       /* A swiped page sits in a scrolling track, which would cut a growing card at its edge. */
       .kit-page .kit-openable:hover { scale: none; }
-      a.kit-press:not(.kit-round):hover { scale: 1.03; z-index: 1; transition-delay: 0s; }
+      :is(a.kit-press:not(.kit-round), .kit-quick):hover { scale: 1.03; z-index: 1; transition-delay: 0s; }
       .kit-round:not(.kit-named):hover { scale: 1.08; }
       .kit-block:hover .kit-icon, .kit-press:hover .kit-icon { scale: 1.14; }
       .kit-openable:hover .kit-go { translate: 3px -3px; }

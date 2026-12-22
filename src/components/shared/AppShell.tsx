@@ -65,7 +65,7 @@ export function AppShell({ label, notificationsTo, tabs, rail, more, sections, n
       <SideNav
         brand={gym?.gym_name ?? 'Gym'}
         logoUrl={logo}
-        items={headerActions ? rail : [...rail, { to: notificationsTo, label: 'Alerts', Icon: Bell, badge: unread > 0 }]}
+        items={headerActions ? rail : [...rail, { to: notificationsTo, label: 'Notifications', Icon: Bell, badge: unread > 0 }]}
         more={more}
         onSignOut={signOut}
       />
@@ -75,7 +75,7 @@ export function AppShell({ label, notificationsTo, tabs, rail, more, sections, n
             <>
               <NotificationBell to={notificationsTo} unread={unread} inHeader />
               {/* The last tab is this role's More (account) page. */}
-              <Link to={tabs[tabs.length - 1].to} aria-label="Your account" className="hidden size-12 place-items-center rounded-full lg:grid">
+              <Link to={tabs[tabs.length - 1].to} aria-label="Your account" className="hidden size-12 place-items-center rounded-full lg:grid [&>.avatar]:size-12">
                 <Avatar name={name} />
               </Link>
             </>

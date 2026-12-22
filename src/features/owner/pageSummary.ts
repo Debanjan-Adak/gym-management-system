@@ -7,7 +7,7 @@ const SUMMARY: Record<string, string> = {
   settings: 'Set how many people the gym can hold.',
   'public-profile': 'What visitors see about your gym.',
   account: 'Change your password.',
-  notifications: 'Alerts sent to you.',
+  notifications: 'What needs you, newest first.',
   'services/new': 'Create a training plan or service.',
   'services/:id': 'Change this plan or service.',
 }

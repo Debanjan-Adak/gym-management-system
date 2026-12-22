@@ -150,7 +150,7 @@ function CostRow({ c, onEdit }: { c: Cost; onEdit: () => void }) {
 function CostView({ equipmentId, cost, onDone }: { equipmentId: string; cost?: Cost; onDone: () => void }) {
   const add = useAddCost(equipmentId)
   const update = useUpdateCost()
-  const start: CostInput = cost ? { kind: cost.kind as CostKind, amount: Number(cost.amount), date: cost.incurred_on, note: cost.note ?? '' } : { kind: 'MAINTENANCE', amount: 0, date: todayStr(), note: '' }
+  const [start] = useState<CostInput>(() => cost ? { kind: cost.kind as CostKind, amount: Number(cost.amount), date: cost.incurred_on, note: cost.note ?? '' } : { kind: 'MAINTENANCE', amount: 0, date: todayStr(), note: '' })
   const [kind, setKind] = useState<CostKind>(start.kind)
   const [amount, setAmount] = useState(cost ? String(start.amount) : '')
   const [date, setDate] = useState(start.date)
@@ -210,13 +210,13 @@ function ReportForm({ equipmentId, name, onDone }: { equipmentId: string; name: 
 function IssueView({ issue, name, onDone }: { issue: Issue; name: string; onDone: () => void }) {
   const setStatus = useSetIssueStatus()
   const setCost = useSetRepairCost()
-  const was = issue.repair_cost === null ? '' : String(issue.repair_cost)
-  const [status, pick] = useState(issue.status as IssueStatus)
+  const [{ was, stood }] = useState({ was: issue.repair_cost === null ? '' : String(issue.repair_cost), stood: issue.status as IssueStatus })
+  const [status, pick] = useState(stood)
   const [cost, type] = useState(was)
   const n = Number(cost)
   const costChanged = cost.trim() !== was
   const valid = !costChanged || (cost.trim() !== '' && Number.isFinite(n) && n >= 0)
-  const dirty = status !== issue.status || costChanged
+  const dirty = status !== stood || costChanged
   useUnsaved(dirty)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -226,7 +226,7 @@ function IssueView({ issue, name, onDone }: { issue: Issue; name: string; onDone
     setFailed(false)
     try {
       if (costChanged) await setCost.mutateAsync({ issueId: issue.id, cost: n })
-      if (status !== issue.status) await setStatus.mutateAsync({ id: issue.id, status })
+      if (status !== stood) await setStatus.mutateAsync({ id: issue.id, status })
       onDone()
     } catch {
       setFailed(true)

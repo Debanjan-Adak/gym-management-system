@@ -94,13 +94,13 @@ export function SideNav({
 
       <div className="relative mt-2">
         {mounted && (
-          // Beside the rail, so the rail stays readable; up from the More row it belongs to. It never grows past the window.
+          // Up from the More row it belongs to. It never grows past the window.
           <div
             role="menu"
             aria-label="More"
             data-closing={closing || undefined}
             inert={closing}
-            className={`menu-in absolute bottom-0 left-full z-20 ml-6 max-h-[calc(100dvh-2rem)] origin-bottom-left overflow-y-auto overscroll-contain rounded-[var(--radius-lg)] border border-[var(--border-strong)] bg-[var(--surface-2)] p-4 shadow-[0_8px_32px_rgb(0_0_0/0.6)] ${groups.length > 1 ? 'w-[520px]' : 'w-[264px]'}`}
+            className={`menu-in absolute bottom-full left-0 z-20 mb-2 max-h-[calc(100dvh-6rem)] origin-bottom-left overflow-y-auto overscroll-contain rounded-[var(--radius-lg)] border border-[var(--border-strong)] bg-[var(--surface-2)] p-4 shadow-[0_8px_32px_rgb(0_0_0/0.6)] ${groups.length > 1 ? 'w-[520px]' : 'w-[264px]'}`}
           >
             <div className={groups.length > 1 ? 'columns-2 gap-4' : ''}>
               {groups.map((g) => (
@@ -119,7 +119,7 @@ export function SideNav({
                 </div>
               ))}
             </div>
-            <button type="button" role="menuitem" onClick={onSignOut} className={`flex h-11 w-full items-center gap-3 rounded-full px-3 text-left text-base ${rowHover}`}>
+            <button type="button" role="menuitem" onClick={onSignOut} className="flex h-11 w-full items-center gap-3 rounded-full px-3 text-left text-base font-bold text-[var(--danger)] hover:bg-[var(--danger)]/15">
               <SignOut size={24} weight="fill" className="shrink-0" aria-hidden="true" />
               Log out
             </button>

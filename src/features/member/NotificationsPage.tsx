@@ -89,14 +89,14 @@ export default function NotificationsPage() {
   const today = todayIST()
 
   return (
-    <div className="lg:max-w-3xl max-lg:[&>header>div:first-child]:pr-[var(--bell-room,3.5rem)]">
-      <PageHead title="Alerts" actions={[
+    <div className="max-lg:[&>header>div:first-child]:pr-[var(--bell-room,3.5rem)]">
+      <PageHead title="Notifications" actions={[
         ...(unread > 0 ? [{ label: 'Mark all read', Icon: Checks, onClick: () => markAll.mutate() }] : []),
         ...(total > 0 ? [{ label: 'Clear all', Icon: Trash, onClick: () => setAskClear(true) }] : []),
       ]} />
       <ConfirmSheet
         open={askClear}
-        title="Clear all alerts?"
+        title="Clear all notifications?"
         body={`Deletes all ${total}.`}
         confirmLabel={`Clear ${total}`}
         danger
@@ -111,9 +111,10 @@ export default function NotificationsPage() {
             <p className="text-base font-semibold">Couldn’t load. Try again.</p>
             <button type="button" onClick={() => query.refetch()} className={btn('secondary', 'lg')}>Try again</button>
           </div>
-        ) : total === 0 ? <RowGroup title="Alerts" empty="No alerts" />
+        ) : total === 0 ? <RowGroup title="Today" empty="No notifications yet" />
           : (
-            <div className="flex flex-col gap-2">
+            // PC: today beside earlier, across the page; one group alone takes the whole width.
+            <div className="flex flex-col gap-2 lg:flex-row lg:gap-4 lg:[&>*]:min-w-0 lg:[&>*]:flex-1">
               <Notes title="Today" rows={rows.filter((n) => istDay(n.created_at) === today)} />
               <Notes title="Earlier" rows={rows.filter((n) => istDay(n.created_at) !== today)} />
             </div>

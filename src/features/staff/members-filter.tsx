@@ -62,16 +62,20 @@ export function useMemberList() {
 
   const plans = [...new Set(members.flatMap((m) => m.row.sub_plan ?? []))].sort()
   const trainerIds = [...new Set(members.flatMap((m) => m.trainers))]
+  const byPlan = plans.length > 1 && <FilterPick label="Plan" usual="all" value={plan} onChange={setPlan} options={[{ value: 'all', label: 'All plans' }, ...plans.map((p) => ({ value: p, label: p }))]} />
+  const byGroup = !!groups.data?.length && <FilterPick label="Group" usual="all" value={group} onChange={setGroup} options={[{ value: 'all', label: 'All groups' }, ...groups.data.map((g) => ({ value: g.id, label: g.name }))]} />
   const filters: ReactNode = (
     <>
       {kinds.data && <FilterChips<Kind> value={kind} onChange={setKind} options={[{ value: 'GYM', label: 'Gym' }, { value: 'YOGA', label: 'Yoga' }]} />}
-      {plans.length > 1 && <FilterPick label="Plan" usual="all" value={plan} onChange={setPlan} options={[{ value: 'all', label: 'All plans' }, ...plans.map((p) => ({ value: p, label: p }))]} />}
-      {!!groups.data?.length && <FilterPick label="Group" usual="all" value={group} onChange={setGroup} options={[{ value: 'all', label: 'All groups' }, ...groups.data.map((g) => ({ value: g.id, label: g.name }))]} />}
+      {byPlan}
+      {byGroup}
       {trainerIds.length > 0 && <FilterPick label="Trainer" usual="all" value={trainer} onChange={setTrainer} options={[{ value: 'all', label: 'All trainers' }, ...trainerIds.map((t) => ({ value: t, label: people.data?.get(t)?.full_name ?? 'Trainer' }))]} />}
     </>
   )
   return {
     directory, fingerIds, rows, q, setQ, filters,
+    /** A phone shows only the two that are used most. */
+    phoneFilters: <>{byPlan}{byGroup}</>,
     filtered: !!kind || plan !== 'all' || group !== 'all' || trainer !== 'all' || q !== '',
     clear: () => { setQ(''); setKind(null); setPlan('all'); setGroup('all'); setTrainer('all') },
   }

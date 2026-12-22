@@ -185,7 +185,7 @@ function DashboardSkeleton() {
   const b = 'rounded-[var(--radius-lg)] min-h-[var(--block-h)]'
   return (
     <div role="status" aria-busy="true" aria-label="Loading the overview" className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-      <Skel className="col-span-full h-32 rounded-[var(--radius-lg)] max-lg:order-last" />
+      <Skel className="col-span-full h-32 rounded-[var(--radius-lg)]" />
       <Skel className={`${b} col-span-2 min-h-80 lg:col-start-3 lg:row-span-2 lg:row-start-2 lg:min-h-0`} i={1} />
       {[2, 3, 4, 5].map((i) => <Skel key={i} className={b} i={i} />)}
       <Skel className={`${b} col-span-2`} i={6} />
@@ -226,7 +226,7 @@ export default function OwnerDashboardPage() {
             <RevenueHero />
             <div className="col-span-2 grid grid-cols-2 gap-[var(--tile-gap)]"><SmallFigures /></div>
           </div>
-          <div className="lg:order-first"><QuickTools /></div>
+          <div className="order-first"><QuickTools /></div>
           <SlowerFigures />
           <People />
           <MarkrTile />

@@ -41,7 +41,8 @@ const BLANK: Values = { name: '', description: '', duration_days: 30, price: NaN
 /** New or changed plan, in a window over the list. Editing keeps the preview beside it on a PC. */
 function PlanForm({ id, initial, onDone }: { id?: string; initial: Values; onDone: () => void }) {
   const save = useSavePlan(id)
-  const { register, handleSubmit, formState, control, setValue } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: initial })
+  // `values`: a form opened on cached data takes the fresh row when it arrives, but keeps what was typed. Without it the untouched form would count as edited.
+  const { register, handleSubmit, formState, control, setValue } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: initial, values: initial, resetOptions: { keepDirtyValues: true } })
   const kind = useWatch({ control, name: 'kind' })
   const live = useWatch({ control })
   const dirty = changed(initial, live)

@@ -2,7 +2,7 @@ import { NoValue } from '@/components/shared/NoValue'
 import { Plus } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { Block, PageHead, Row, RowGroup, type Tone } from '@/components/kit'
+import { Block, PageHead, type Tone } from '@/components/kit'
 import { ContactIcons } from '@/components/shared/ContactIcons'
 import { DataToolbar } from '@/components/shared/DataTable'
 import { FilterPick } from '@/components/shared/FilterChips'
@@ -15,13 +15,14 @@ import { tagCls } from '@/components/shared/styles'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { shortDate } from '@/lib/short'
 import { addDays, planDaysLeft, todayIst } from '../owner/ist'
-import { useMemberPanel } from '../owner/MemberPanel'
+import { useMemberPanel, useWide } from '../owner/MemberPanel'
 import { useGymProfile } from '@/features/public/api'
 import { useSessions } from '../owner/api'
 import { hello, planText } from '../staff/comms/wa-text'
-import { PickRow, SelectionBar, useSelection } from '../staff/AddToGroup'
+import { SelectionBar, useSelection } from '../staff/AddToGroup'
 import { Tick } from '../owner/table-parts'
 import { idLabel, type DirectoryRow } from '../staff/members-api'
+import { MemberCards } from '../staff/MemberCards'
 import { ClearFilters, useMemberList } from '../staff/members-filter'
 import { plainContact } from './contactPlain'
 import { openRegister } from '@/features/staff/windows'
@@ -53,7 +54,7 @@ function state(m: Member, week: string): { label: string; tone: TagTone } {
   return { label: 'Active', tone: 'good' }
 }
 
-/** The members themselves: a table on PC, one card of rows on phones. Every row is a real link to members/:id. */
+/** The members themselves: a table on PC, one card a person on phones. Every row is a real link to members/:id. */
 function List({ rows, week, gym, ids, selection }: { selection: ReturnType<typeof useSelection>; rows: Member[]; week: string; gym: string; ids: Map<string, number[]> | undefined }) {
   const paged = usePaged(rows)
   const empty = 'No match'
@@ -95,20 +96,11 @@ function List({ rows, week, gym, ids, selection }: { selection: ReturnType<typeo
           </TableBody>
         </Table>
       </div>
-      <RowGroup title="All members" count={rows.length} empty={empty} className="lg:hidden">
-        {paged.rows.map((m) => selection.selecting ? <PickRow key={m.user_id} name={name(m)} line={m.sub_plan ?? 'No plan'} on={selection.picked.has(m.user_id)} onChange={(v) => selection.pick([m.user_id], v)} /> : (
-          <Row
-            key={m.user_id}
-            to={m.user_id}
-            avatar={<Avatar name={name(m)} />}
-            title={name(m)}
-            line={m.sub_end ? `Till ${shortDate(m.sub_end)}` : (m.phone?.replace('+91', '') ?? m.email ?? <NoValue />)}
-            menu={<span className={plainContact}><ContactIcons phone={m.phone} name={name(m)} text={waText(m)} only="whatsapp" /></span>}
-            status={state(m, week).label === 'Active' ? undefined : state(m, week).label === 'Ending soon' ? { label: 'Ending', tone: 'warn' } : state(m, week)}
-          />
-        ))}
-      </RowGroup>
-      <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
+      <div className="lg:hidden">
+        <MemberCards rows={rows} ids={ids} selection={selection} message={(m) => waText(m as Member)}
+          state={(m) => { const st = state(m as Member, week); return st.label === 'Active' ? null : st }} />
+      </div>
+      <div className="max-lg:hidden"><Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} /></div>
     </>
   )
 }
@@ -124,6 +116,7 @@ export function ReceptionMembersPage() {
   const [sort, setSort] = useState<Sort>('name')
   const [today] = useState(todayIst)
   const panel = useMemberPanel(true)
+  const wide = useWide()
   const inside = useMemo(() => new Set((sessions.data ?? []).filter((x) => x.status === 'ACTIVE').map((x) => x.member_user_id)), [sessions.data])
 
   const week = addDays(today, 7)
@@ -139,8 +132,8 @@ export function ReceptionMembersPage() {
 
   return (
     <>
-      <PageHead title="Members" actions={[{ label: 'Register member', Icon: Plus, onClick: () => openRegister('MEMBER') }]} />
-      <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
+      <PageHead title="Members" actions={wide ? [{ label: 'Register member', Icon: Plus, onClick: () => openRegister('MEMBER') }] : []} />
+      <div className="mb-4 grid grid-cols-4 gap-2 max-lg:hidden">
         {COUNTS.map((c) => (
           <Block
             key={c.id} tone={c.tone} label={c.label} fit={widest} loading={directory.isPending}
@@ -154,12 +147,16 @@ export function ReceptionMembersPage() {
         search={list.q}
         onSearch={list.setQ}
         placeholder="Search members"
-        status={{ value: filter === 'noplan' ? 'noplan' : 'all', onChange: (v) => setFilter(v as Filter), options: [{ value: 'all', label: 'All' }, { value: 'noplan', label: 'No plan', count: count('noplan') }] }}
-        action={<button type="button" aria-pressed={selection.selecting} onClick={selection.toggle} className="h-12 rounded-full bg-secondary px-4 text-base font-bold aria-pressed:bg-accent aria-pressed:text-accent-foreground lg:hidden">Select</button>}
+        status={!wide ? undefined : { value: filter === 'noplan' ? 'noplan' : 'all', onChange: (v) => setFilter(v as Filter), options: [{ value: 'all', label: 'All' }, { value: 'noplan', label: 'No plan', count: count('noplan') }] }}
         filters={
           <>
-            {list.filters}
-            <FilterPick label="Sort by" usual="name" value={sort} options={[...SORTS]} onChange={setSort} />
+            {wide ? list.filters : (
+              <>
+                <FilterPick label="Status" usual="all" value={filter} onChange={setFilter} options={[{ value: 'all', label: 'All members' }, ...([['ending', 'Ending soon'], ['expired', 'Expired'], ['noplan', 'No plan'], ['inside', 'Inside now']] as const).map(([value, label]) => ({ value, label: `${label} (${count(value)})` }))]} />
+                {list.phoneFilters}
+              </>
+            )}
+            {wide && <FilterPick label="Sort by" usual="name" value={sort} options={[...SORTS]} onChange={setSort} />}
             {(list.filtered || filter !== 'all') && <ClearFilters onClick={() => { list.clear(); setFilter('all') }} />}
           </>
         }

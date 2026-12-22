@@ -73,13 +73,15 @@ export const NEW_EQUIPMENT: Values = { name: '', category: '', brand: '', model:
 /** Add or change a machine, inside a window. A name is enough; the rest can wait. */
 export function EquipmentForm({ id, initial, imagePath, onDone }: { id?: string; initial: Values; imagePath: string | null; onDone: () => void }) {
   const save = useSaveEquipment(id)
-  const { register, handleSubmit, formState, control, setValue } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: initial })
+  // `values`: a form opened on cached data takes the fresh row when it arrives, but keeps what was typed. Without it the untouched form would count as edited.
+  const { register, handleSubmit, formState, control, setValue } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: initial, values: initial, resetOptions: { keepDirtyValues: true } })
   const live = useWatch({ control })
   const [file, setFile] = useState<File | null>(null)
-  const [keepPath, setKeepPath] = useState(imagePath)
+  const [cleared, setCleared] = useState(false)
+  const keepPath = cleared ? null : imagePath
   const [uploading, setUploading] = useState(false)
   const [uploadFailed, setUploadFailed] = useState(false)
-  const dirty = changed(initial, live) || !!file || keepPath !== imagePath
+  const dirty = changed(initial, live) || !!file || (cleared && !!imagePath)
   useUnsaved(dirty)
 
   const onSubmit = async (v: Values) => {
@@ -105,7 +107,7 @@ export function EquipmentForm({ id, initial, imagePath, onDone }: { id?: string;
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6" noValidate>
-      <PhotoPicker current={equipmentImageUrl(keepPath)} file={file} onPick={setFile} onClear={() => { setFile(null); setKeepPath(null) }} />
+      <PhotoPicker current={equipmentImageUrl(keepPath)} file={file} onPick={setFile} onClear={() => { setFile(null); setCleared(true) }} />
       <Field label="Name" maxLength={100} placeholder="Treadmill" error={formState.errors.name?.message} {...register('name')} />
       <Choice label="State" value={live.status ?? initial.status} onChange={(v) => setValue('status', v, { shouldDirty: true })}
         options={(Object.keys(EQUIPMENT_STATUS) as EquipmentStatus[]).map((value) => ({ value, label: EQUIPMENT_STATUS[value] }))} />
