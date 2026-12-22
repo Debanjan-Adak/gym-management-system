@@ -4,11 +4,10 @@ import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { dialable } from '@/components/shared/ContactIcons'
 import { DateRangeInput } from '@/components/shared/DateInput'
 import { Dropdown } from '@/components/shared/Dropdown'
-import { FilterTabs } from '@/components/shared/FilterTabs'
-import { Amount, Avatar, CompactRow, ListCard, Pager, RowTag, StatStrip, usePaged } from '@/components/shared/ListCard'
+import { Block, PageHead, PillBars, Row, RowGroup } from '@/components/kit'
+import { Avatar, Pager, RowTag, usePaged } from '@/components/shared/ListCard'
 import { CsvIconAction } from '@/components/shared/ListToolbar'
 import { DataToolbar, SortLabel } from '@/components/shared/DataTable'
-import { TABLE_FRAME } from '@/components/shared/StatusTag'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { ListSkeleton } from '@/components/shared/Skeleton'
 import { downloadCsv } from '@/lib/csv'
@@ -20,12 +19,13 @@ import { useFinancialSummary, usePaymentsBetween } from './reception-api'
 const METHOD: Record<string, string> = { UPI: 'UPI', CASH: 'Cash', CARD: 'Card', BANK_TRANSFER: 'Bank transfer', ONLINE_GATEWAY: 'Online', OTHER: 'Other' }
 const STATUS: Record<string, string> = { SUCCESS: 'Paid', PENDING: 'Pending', FAILED: 'Failed' }
 type Period = 'today' | 'week' | 'month' | 'custom'
+const PERIODS: { value: Period; label: string }[] = [{ value: 'today', label: 'Today' }, { value: 'week', label: '7 days' }, { value: 'month', label: 'Month' }, { value: 'custom', label: 'Custom' }]
 type Key = 'date' | 'member' | 'method' | 'amount' | 'status'
 type Dir = 'asc' | 'desc'
 
 const tone = (s: string) => (s === 'SUCCESS' ? 'good' : s === 'PENDING' ? 'warn' : 'bad') as 'good' | 'warn' | 'bad'
 
-/** The front desk's payments: figures for the period, then every payment in a table you can filter, search and sort. */
+/** The front desk's payments: the money for the period (picked on the title line), then every payment in a table you can filter, search and sort. */
 export function ReceptionPaymentsPage() {
   const navigate = useNavigate()
   const [today] = useState(todayIst)
@@ -64,6 +64,20 @@ export function ReceptionPaymentsPage() {
     })
   }, [rows, status, method, needle, sort])
   const paged = usePaged(shown)
+  // Money taken on each day of the period (the last two weeks of a longer one), from the successful payments.
+  const days = (() => {
+    const out: string[] = []
+    for (let d = to; d >= from && out.length < 14; d = addDays(d, -1)) out.unshift(d)
+    return out.map((day) => ({
+      label: String(Number(day.slice(8))),
+      value: rows.filter((p) => p.status === 'SUCCESS' && new Date(p.paid_at ?? p.created_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) === day).reduce((s, p) => s + Number(p.amount), 0),
+    }))
+  })()
+  const collected = summary.data ? formatINR(total) : '–'
+  const refunds = summary.data ? formatINR(refunded) : '–'
+  // Both money figures share one number size: equal widths, fitted to the longer one, under one cap.
+  const fit = collected.length >= refunds.length ? collected : refunds
+  const figures = '[--fig-cap:3rem]'
   const when = (p: (typeof rows)[number]) => p.paid_at ?? p.created_at
   const flip = (key: Key) => setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: key === 'member' || key === 'method' ? 'asc' : 'desc' }))
   const csv = () => downloadCsv(`payments-${from}-to-${to}.csv`, [
@@ -79,20 +93,26 @@ export function ReceptionPaymentsPage() {
 
   return (
     <>
-      <h1 className="mb-4 text-4xl font-black">Payments</h1>
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <FilterTabs label="Period" value={period} onChange={setPeriod} tabs={[{ id: 'today', label: 'Today' }, { id: 'week', label: '7 days' }, { id: 'month', label: 'This month' }, { id: 'custom', label: 'Custom' }]} />
-        {period === 'custom' && (
-          <DateRangeInput label="Period" max={today} from={custom.from} to={custom.to} onChange={(r) => setCustom((c) => ({ from: r.from ?? c.from, to: r.to ?? c.to }))}
-            className="h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base hover:bg-foreground/5 sm:ml-auto sm:w-72" />
-        )}
+      <PageHead title="Payments" avatar={
+        <span className="kit-tone-ink kit-card inline-flex min-h-12 items-center rounded-full px-3">
+          <Dropdown label="Period" value={period} options={PERIODS} onChange={setPeriod} align="right" />
+        </span>
+      } />
+      {period === 'custom' && (
+        <DateRangeInput label="Period" max={today} from={custom.from} to={custom.to} onChange={(r) => setCustom((c) => ({ from: r.from ?? c.from, to: r.to ?? c.to }))}
+          className="mb-4 h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base hover:bg-foreground/5 sm:w-72" />
+      )}
+      <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-12">
+        <Block
+          tone="orange" size="hero" label="Net collected" figure={collected} fit={fit} loading={summary.isPending} className={`${figures} lg:col-span-8`}
+          visual={rows.some((p) => p.status === 'SUCCESS') && days.length > 1 && <PillBars caption="Money taken by day" format={formatINR} data={days} size="lg" />}
+        />
+        <div className="col-span-2 grid grid-cols-2 gap-2 lg:col-span-4">
+          <Block label="Refunded" figure={refunds} loading={summary.isPending} className={`${figures} col-span-2`} />
+          <Block label="Paid" figure={query.data ? String(count('SUCCESS')) : '–'} loading={query.isPending} />
+          <Block label="Pending" figure={query.data ? String(count('PENDING')) : '–'} loading={query.isPending} onOpen={() => setStatus('PENDING')} />
+        </div>
       </div>
-      <StatStrip uniform loading={summary.isPending} items={[
-        { label: 'Collected, after refunds', value: summary.data ? formatINR(total) : '–' },
-        { label: 'Payments', value: rows.filter((p) => p.status === 'SUCCESS').length },
-        { label: 'Pending', value: count('PENDING') },
-        { label: 'Refunded', value: formatINR(refunded) },
-      ]} />
 
       <DataToolbar
         search={q}
@@ -114,14 +134,14 @@ export function ReceptionPaymentsPage() {
             </div>
           </>
         }
-        action={<><p className="text-xs text-muted-foreground"><span className="font-semibold tabular-nums text-foreground">{shown.length}</span> {shown.length === 1 ? 'payment' : 'payments'}</p>{shown.length > 0 && <CsvIconAction onClick={csv} />}</>}
+        action={<><p className="text-sm text-muted-foreground max-lg:hidden"><span className="font-semibold tabular-nums text-foreground">{shown.length}</span> {shown.length === 1 ? 'payment' : 'payments'}</p>{shown.length > 0 && <CsvIconAction onClick={csv} />}</>}
       />
 
       {query.isPending ? <ListSkeleton rows={5} label="Loading payments" />
-        : query.isError ? <p role="alert" className="text-sm">Couldn&apos;t load payments. <button onClick={() => query.refetch()} className="underline">Try again</button></p>
-        : shown.length === 0 ? <p className="rounded-[var(--radius-lg)] border bg-card py-12 text-center text-sm text-muted-foreground">{rows.length === 0 ? 'No payments in this period' : 'No payments match. Try another status, method or search.'}</p>
+        : query.isError ? <p role="alert" className="text-sm">Couldn’t load payments. <button onClick={() => query.refetch()} className="underline">Try again</button></p>
+        : shown.length === 0 ? <p className="rounded-[var(--radius-lg)] border bg-card py-12 text-center text-sm text-muted-foreground">{rows.length === 0 ? 'No payments' : 'No match'}</p>
         : (
-          <div className={TABLE_FRAME}>
+          <div className="lg:overflow-hidden lg:rounded-[var(--radius-lg)] lg:bg-[var(--surface)] lg:p-2">
             <Table className="hidden lg:table">
               <TableHeader>
                 <TableRow className="hover:bg-transparent"><Th k="member">Member</Th><Th k="date">Date</Th><Th k="method">Method</Th><Th k="amount" right>Amount</Th><Th k="status">Status</Th><TableHead className="w-16"><span className="sr-only">Actions</span></TableHead></TableRow>
@@ -148,33 +168,20 @@ export function ReceptionPaymentsPage() {
                 ))}
               </TableBody>
             </Table>
-            <div className="lg:hidden">
-              <ListCard className="border-0 bg-transparent">
-                {paged.rows.map((p) => (
-                  <CompactRow
-                    key={p.id}
-                    to={`/reception/members/${p.member_user_id}`}
-                    avatar={<Avatar name={p.name} />}
-                    title={p.name}
-                    tag={<RowTag tone={tone(p.status)}>{STATUS[p.status] ?? p.status}</RowTag>}
-                    action={
-                      <RowMenu label={`Actions for ${p.name}`}>
-                        {(close) => (
-                          <>
-                            <MenuItem onClick={() => { close(); navigate(`/reception/members/${p.member_user_id}`) }}>Open member</MenuItem>
-                            <MenuItem disabled={!dialable(p.phone)} onClick={() => { close(); window.location.href = `tel:${dialable(p.phone)}` }}>Call</MenuItem>
-                            <MenuItem disabled={!dialable(p.phone)} onClick={() => { close(); window.open(`https://wa.me/${dialable(p.phone)!.replace('+', '')}`, '_blank', 'noopener,noreferrer') }}>WhatsApp</MenuItem>
-                          </>
-                        )}
-                      </RowMenu>
-                    }
-                    meta={`${shortDate(when(p))} · ${METHOD[p.payment_method] ?? p.payment_method}`}
-                    value={<Amount value={formatINR(Number(p.amount))} />}
-                  />
-                ))}
-              </ListCard>
-            </div>
-            <div className="px-4 lg:px-6"><Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} /></div>
+            <RowGroup title="Payments" count={shown.length} className="lg:hidden">
+              {paged.rows.map((p) => (
+                <Row
+                  key={p.id}
+                  to={`/reception/members/${p.member_user_id}`}
+                  avatar={<Avatar name={p.name} />}
+                  title={p.name}
+                  truncate
+                  line={<><span className="block truncate font-bold tabular-nums text-foreground">{formatINR(Number(p.amount))}</span>{shortDate(when(p))} · {METHOD[p.payment_method] ?? p.payment_method}</>}
+                  status={{ label: STATUS[p.status] ?? p.status, tone: tone(p.status) }}
+                />
+              ))}
+            </RowGroup>
+            <div className="lg:px-6"><Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} /></div>
           </div>
         )}
     </>

@@ -131,7 +131,7 @@ export function useSetAppointmentStatus() {
     },
     onError: (_e, { id }, ctx) => {
       if (ctx?.before) put(id, ctx.before)
-      toast({ tone: 'info', title: "Couldn't update the session", body: 'It is back as it was. Try again.' })
+      toast({ tone: 'info', title: 'Couldn’t update the session', body: 'Try again.' })
     },
     onSettled: refresh,
   })

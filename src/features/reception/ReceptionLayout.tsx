@@ -8,7 +8,7 @@ import { type NavItem } from '@/components/shared/SideNav'
 const tabs: Tab[] = [
   { to: '/reception/desk', label: 'Desk', Icon: House },
   { to: '/reception/members', label: 'Members', Icon: UsersThree },
-  { to: '/reception/registrations', label: 'Sign-ups', Icon: ClipboardText },
+  { to: '/reception/registrations', label: 'Registrations', Icon: ClipboardText },
   { to: '/reception/fingerprints', label: 'Fingerprints', Icon: Fingerprint },
   { to: '/reception/more', label: 'More', Icon: DotsThreeCircle },
 ]
@@ -27,7 +27,7 @@ const railMore: NavItem[] = [
 
 // Pages that are parts of one job link each other with tabs (see OWNER_SECTIONS).
 const RECEPTION_SECTIONS: Section[] = [
-  { title: 'Sign-ups', items: [{ to: '/reception/invitations', label: 'Invite' }, { to: '/reception/registrations', label: 'To review' }] },
+  { title: 'Registrations', items: [{ to: '/reception/invitations', label: 'Invite' }, { to: '/reception/registrations', label: 'To review' }] },
   { title: 'Billing', items: [
     { to: '/reception/payments', label: 'Payments' }, { to: '/reception/bills', label: 'Bills' }, { to: '/reception/dues', label: 'Dues' },
   ] },
