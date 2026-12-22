@@ -1,6 +1,6 @@
-import { ArrowClockwise, Money } from '@phosphor-icons/react'
+import { ArrowClockwise, Money, PersonSimpleTaiChi } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { PageHead, Row, RowGroup } from '@/components/kit'
+import { Block, PageHead, Row, RowGroup } from '@/components/kit'
 import { btn } from '@/components/shared/styles'
 import { formatINR } from '@/lib/format'
 import { pickCurrent, useMyPayments, useMySubscriptions } from './api'
@@ -23,16 +23,19 @@ export default function MembershipPage() {
     { key: current?.id ?? 'plan', node: <MembershipCard /> },
     ...others.map((s) => ({ key: s.id, node: <MembershipCard tone="lilac" sub={s} /> })),
   ]
-  const yogaClasses = current?.plan_kind === 'GYM' ? current.yoga_classes_left : 0
+  // Gym plans count free yoga classes; yoga plans have yoga included.
+  const classes = current?.status === 'ACTIVE' && current.plan_kind === 'GYM' ? current.yoga_classes_left ?? 0 : null
   const rows = payments.data ?? []
   return (
     <>
       <PageHead title="Plan" />
       <div className="flex flex-col gap-2">
-        <div className="min-w-0 lg:max-w-md">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-2 lg:grid-cols-[28rem_16rem]">
           <Pager label="Plans" dots="top" pages={pages} />
+          {classes !== null && (
+            <Block tone="pink" icon={PersonSimpleTaiChi} label="Yoga classes" figure={String(classes)} unit="left" note={classes > 0 ? 'One each Sunday' : 'Ask at the desk'} />
+          )}
         </div>
-        {yogaClasses > 0 && <p className="text-base text-muted-foreground">{yogaClasses} yoga {yogaClasses === 1 ? 'class' : 'classes'} left</p>}
         <RowGroup
           title="Payments"
           count={rows.length || undefined}

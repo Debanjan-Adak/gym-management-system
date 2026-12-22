@@ -8,6 +8,7 @@ import { Podium } from '@/components/ui/leaderboard-podium'
 import { Score } from '@/components/ui/leaderboard-score'
 import { EASE_OUT, calm, gsap } from '@/lib/motion'
 import { BOARD_LIMIT, useLeaderboardBoard, type Board } from './api'
+import { nextAbove } from './leaderboard-gap'
 
 const TABS: { board: Board; label: string; empty: string }[] = [
   { board: 'STREAK', label: 'Streak', empty: 'No streaks yet' },
@@ -80,15 +81,6 @@ function PinnedRow({ row, anchor, hero }: { row: Entry; anchor: RefObject<HTMLDi
   )
 }
 
-/** How far the member is behind the next score up, from what the board already shows. */
-function gapLine(rows: Entry[]) {
-  const me = rows.find((r) => r.is_me)
-  const next = me && rows.filter((r) => r.value > me.value).at(-1)
-  if (!me || !next) return null
-  const by = next.value - me.value
-  return `${by} ${by === 1 ? 'day' : 'days'} behind ${next.display_name.split(' ')[0]}`
-}
-
 export default function LeaderboardPage() {
   const [board, setBoard] = useState<Board>('STREAK')
   const query = useLeaderboardBoard(board)
@@ -102,7 +94,7 @@ export default function LeaderboardPage() {
   const rest = rows.filter((r) => r !== outside).slice(3)
   // Seven to a group, so no list runs on ungrouped.
   const groups = Array.from({ length: Math.ceil(rest.length / 7) }, (_, i) => rest.slice(i * 7, i * 7 + 7))
-  const gap = gapLine(rows)
+  const gap = nextAbove(rows)
 
   // The board whose rows are on screen: the old one stays until the new one has arrived.
   const list = useRef<HTMLDivElement>(null)
@@ -165,7 +157,7 @@ export default function LeaderboardPage() {
             </div>
           )}
         </section>
-        {gap && <p className="text-base font-bold">{gap}</p>}
+        {gap && <p className="text-base font-bold">{gap.by} {gap.by === 1 ? 'day' : 'days'} behind {gap.name}</p>}
         {query.isPending && <RowGroup title="Rankings" loading />}
         <div ref={list} className={`flex flex-col gap-2 ${MINE}`}>
           <div className={`grid gap-2 ${groups.length > 1 ? 'lg:grid-cols-2' : ''}`}>

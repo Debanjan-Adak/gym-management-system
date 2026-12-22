@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { useFeed } from '../community/community-api'
-import { useMyTarget } from '../nutrition/nutrition-api'
-import { useMySubscriptions, useUserId, useYogaOnly, pickCurrent } from './api'
+import { useMySubscriptions, useYogaOnly, pickCurrent } from './api'
 import { homeSlides } from './home-slides'
 import { useMembershipUrgent } from './MembershipCard'
 
@@ -17,18 +16,15 @@ export function useHomeSlides() {
   const yoga = useYogaOnly()
   const urgent = useMembershipUrgent()
   const subs = useMySubscriptions()
-  const target = useMyTarget(useUserId())
   const feed = useFeed()
   const reducedMotion = useSyncExternalStore(watchMotion, () => window.matchMedia(REDUCED).matches)
-  const hasCalorieTarget = !!target.data?.target?.kcal
   return {
-    loading: subs.isPending || target.isPending || (!hasCalorieTarget && feed.isPending),
+    loading: subs.isPending || feed.isPending,
     ...homeSlides({
       // A failed load still gets the slide: the card says so and offers a retry.
       hasMembership: subs.isError || !!pickCurrent(subs.data ?? []),
       urgent,
       hasBoard: !yoga,
-      hasCalorieTarget,
       hasPost: !!feed.data?.length,
       reducedMotion,
     }),

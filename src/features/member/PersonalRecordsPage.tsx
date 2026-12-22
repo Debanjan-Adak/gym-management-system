@@ -187,7 +187,7 @@ function Latest({ list, onOpen }: { list: ExerciseGroup[]; onOpen: (g: ExerciseG
     : unit === 'DISTANCE' ? [String(+((p.distance_m ?? 0) / 1000).toFixed(2)), 'km']
       : p.weight_kg ? [String(p.weight_kg), 'kg'] : [String(p.reps ?? 0), 'reps']
   const reps = unit === 'WEIGHT_REPS' && p.weight_kg && p.reps ? `${p.reps} reps, ` : ''
-  return <Block tone="orange" size="hero" label={g.exercise.name} figure={figure} unit={word} note={`${reps}${shortDate(p.achieved_on)}`} onOpen={() => onOpen(g)} />
+  return <Block tone="orange" size="hero" icon={Medal} label={g.exercise.name} figure={figure} unit={word} note={`${reps}${shortDate(p.achieved_on)}`} onOpen={() => onOpen(g)} />
 }
 
 export default function PersonalRecordsPage() {

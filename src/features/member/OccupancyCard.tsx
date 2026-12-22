@@ -1,4 +1,4 @@
-import { ArrowClockwise } from '@phosphor-icons/react'
+import { ArrowClockwise, UsersThree } from '@phosphor-icons/react'
 import { useIsFetching, useQueryClient } from '@tanstack/react-query'
 import { occupancyLevel } from '@/lib/occupancy'
 import { Block, SplitBar } from '@/components/kit'
@@ -37,11 +37,11 @@ export function OccupancyCard({ size = 'tall', to }: CardProps) {
   const { data, isPending, isError, refetch } = useOccupancy()
   const { data: capacity } = useGymCapacity()
 
-  if (isPending) return <Block tone="pink" size={size} label="Busy now" loading />
-  if (isError || !data) return <Block tone="pink" size={size} label="Busy now" figure="–" note="Couldn’t load" action={{ label: 'Try again', Icon: ArrowClockwise, onClick: () => void refetch() }} />
+  if (isPending) return <Block tone="pink" size={size} icon={UsersThree} label="Busy now" loading />
+  if (isError || !data) return <Block tone="pink" size={size} icon={UsersThree} label="Busy now" figure="–" note="Couldn’t load" action={{ label: 'Try again', Icon: ArrowClockwise, onClick: () => void refetch() }} />
 
   // Without a capacity there is no level to show: just the count.
-  if (!capacity || capacity <= 0) return <Block tone="pink" size={size} label="Busy now" figure={String(data.current_occupancy)} note="In the gym" to={to} />
+  if (!capacity || capacity <= 0) return <Block tone="pink" size={size} icon={UsersThree} label="Busy now" figure={String(data.current_occupancy)} note="In the gym" to={to} />
 
   return <OccupancyTile count={data.current_occupancy} capacity={capacity} size={size} to={to} />
 }
@@ -50,7 +50,7 @@ export function OccupancyCard({ size = 'tall', to }: CardProps) {
 export function OccupancyTile({ count, capacity, size = 'tall', to }: CardProps & { count: number; capacity: number }) {
   return (
     <Block
-      tone="pink" size={size} label="Busy now" to={to}
+      tone="pink" size={size} icon={UsersThree} label="Busy now" to={to}
       figure={String(count)}
       unit={`/${capacity}`}
       note={HOW_BUSY[occupancyLevel(count, capacity).key]}

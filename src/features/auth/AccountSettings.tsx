@@ -1,16 +1,23 @@
-import { ShieldCheck } from '@phosphor-icons/react'
+import { Key, ShieldCheck } from '@phosphor-icons/react'
+import { useState } from 'react'
 import { useLocation } from 'react-router'
+import { Row } from '@/components/kit'
 import { RowLink } from '@/components/shared/RowLink'
+import { Sheet } from '@/components/shared/Sheet'
 import { ThemeSwitch } from '@/components/shared/ThemeSwitch'
 import { ChangePasswordForm } from './ChangePasswordForm'
 
 /** The settings every role has on its account page: colour mode, then password, then the privacy policy.
  *  One component, so a new setting lands everywhere. */
 export function AccountSettings({ privacy = true }: { privacy?: boolean }) {
+  const [changing, setChanging] = useState(false)
   return (
     <div className="flex flex-col gap-8">
       <ThemeSwitch />
-      <ChangePasswordForm />
+      <ul><Row icon={Key} title="Change password" onClick={() => setChanging(true)} /></ul>
+      <Sheet open={changing} onClose={() => setChanging(false)} title="Change password">
+        {changing && <ChangePasswordForm onDone={() => setChanging(false)} />}
+      </Sheet>
       {privacy && <PrivacyLink />}
     </div>
   )

@@ -1,4 +1,4 @@
-import { ArrowClockwise } from '@phosphor-icons/react'
+import { ArrowClockwise, UsersThree } from '@phosphor-icons/react'
 import { Block, DotColumns } from '@/components/kit'
 import { useExpectedArrivals } from './api'
 
@@ -11,7 +11,7 @@ export function ExpectedArrivalsCard() {
   return (
     <div className="col-span-2 lg:col-start-3 lg:row-span-2 lg:row-start-1 [&>*]:h-full">
       <Block
-        size="tall" label="Expected today" loading={isPending}
+        size="tall" icon={UsersThree} label="Expected today" loading={isPending}
         figure={isError ? '–' : String(rows.reduce((n, r) => n + r.planned_count, 0))}
         note={isError ? 'Couldn’t load' : rows.length === 0 ? 'None yet' : undefined}
         action={isError ? { label: 'Try again', Icon: ArrowClockwise, onClick: () => void refetch() } : undefined}

@@ -1,3 +1,4 @@
+import { SlideButton } from './SlideButton'
 import { ArrowClockwise, IdentificationCard } from '@phosphor-icons/react'
 import { Block, SplitBar, type Tone } from '@/components/kit'
 import { daysBetween, todayIST } from './dates'
@@ -29,7 +30,7 @@ type Sub = NonNullable<ReturnType<typeof useMySubscriptions>['data']>[number]
 const dayMonth = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 const dayMonthYear = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
-/** Days left as the large figure over a bar. `to` makes the card a link (Home). `sub` picks a plan other than the current one.
+/** Days left as the large figure, over a row of days on the Plan page. `to` makes the card a link (Home) with a button. `sub` picks a plan other than the current one.
  */
 export function MembershipCard({ to, tone = 'orange', className = '', sub: given }: { to?: string; tone?: Tone; className?: string; sub?: Sub }) {
   const { data, isPending, isError, refetch } = useMySubscriptions()
@@ -58,16 +59,19 @@ export function MembershipCard({ to, tone = 'orange', className = '', sub: given
     : sub.status === 'PENDING_PAYMENT' ? 'Pay at the desk'
     : `Ended ${day(sub.end_date)}`
 
+  const button = to && <SlideButton>{counting && daysLeft > EXPIRING_DAYS ? 'See plan' : 'How to renew'}</SlideButton>
+
   return (
     <Block
-      tone={tone} size={size} icon={icon} label={sub.plan_name_snapshot} to={to} className={`[--fig-cap:6rem] ${className}`}
+      tone={tone} size={size} icon={icon} label={sub.plan_name_snapshot} to={to} className={`${to ? 'kit-stack' : ''} ${className}`}
       figure={counting ? String(daysLeft) : undefined}
       unit={counting ? (daysLeft === 1 ? 'day left' : 'days left') : undefined}
       note={counting ? foot : undefined}
-      visual={counting && total > 0
-        ? <SplitBar label="Plan days" legend={false} segments={[{ label: 'Left', value: daysLeft }]} total={total} />
+      visual={counting && button ? button
+        // The row of days is for the Plan page; Home shows the count alone.
+        : counting && total > 0 ? <SplitBar label="Plan days" legend={false} segments={[{ label: 'Left', value: daysLeft }]} total={total} />
         // A state is a word, not a figure: the dot font would run off the card.
-        : counting ? undefined : <div className="flex flex-col gap-2"><p className="break-words text-4xl font-black leading-10">{headline}</p><p className="text-base">{foot}</p></div>}
+        : counting ? undefined : <div className="flex flex-col gap-2"><p className="break-words text-4xl font-black leading-10">{headline}</p><p className="text-base">{foot}</p>{button}</div>}
     />
   )
 }

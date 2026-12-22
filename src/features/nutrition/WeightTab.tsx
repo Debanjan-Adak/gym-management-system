@@ -1,4 +1,4 @@
-import { ChartLineUp, Flag, Plus } from '@phosphor-icons/react'
+import { ChartLineUp, Flag, Plus, Barbell } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Block } from '@/components/kit/Block'
 import { RowGroup, Row } from '@/components/kit/RowGroup'
@@ -34,7 +34,7 @@ export function WeightTab({ userId }: { userId: string }) {
       {points.length > 0 ? (
         <MeasureHero label="Body weight" unit="kg" points={points} goal={goal} />
       ) : (
-        <Block tone="orange" size="hero" label="Body weight" figure="–" note={goal ? `Goal ${goal} kg` : 'No weight yet'}
+        <Block tone="orange" size="hero" icon={Barbell} label="Body weight" figure="–" note={goal ? `Goal ${goal} kg` : 'No weight yet'}
           action={{ label: 'Add weight', Icon: Plus, onClick: () => setAdding(true) }} />
       )}
       {points.length >= 2 && <MeasureBars label="Weight readings" unit="kg" points={points} />}

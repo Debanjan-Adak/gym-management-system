@@ -1,3 +1,5 @@
+import { SlideButton } from './SlideButton'
+import { FoodCard } from './FoodCard'
 import { ArrowClockwise, Barbell, Fire, UsersThree } from '@phosphor-icons/react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
@@ -32,7 +34,7 @@ function WeekCard() {
   const week = useWeekDays(days)
   const title = query.isPending ? 'This week' : current > 0 ? `${current} day streak` : 'No streak yet'
   return (
-    <section aria-label="This week" className="kit-tone-ink kit-card kit-enter relative col-span-2 flex flex-col justify-center gap-4 rounded-[var(--radius-lg)] p-4">
+    <section aria-label="This week" className="kit-tone-ink kit-card kit-enter relative flex grow flex-col justify-center gap-4 rounded-[var(--radius-lg)] p-4">
       {query.isError ? (
         <div role="alert">
           <p className="text-base font-bold">Couldn’t load your visits. Try again.</p>
@@ -52,7 +54,7 @@ function WeekCard() {
   )
 }
 
-/** The workout your trainer sent: the newest one not yet answered, else the newest one. Its first three exercises,
+/** The workout your trainer sent: the newest one not yet answered, else the newest one. Its first two exercises,
  *  or the titles of the waiting workouts when none has any. */
 function WorkoutsBlock() {
   const userId = useUserId()
@@ -76,16 +78,16 @@ function WorkoutsBlock() {
   const lines = exercises.length > 0
     ? exercises.map((e) => ({ id: e.id, over: setsText(e), name: e.exercise_name }))
     : pool.length > 1 ? pool.map((w) => ({ id: w.id, over: '', name: w.title })) : []
-  const more = lines.length - 3
+  const more = lines.length - 2
   return (
     <Block
-      tone="blue" size="tall" icon={Barbell} label={exercises.length > 0 || pool.length === 1 ? next!.title : 'Workouts'} to="/member/workouts" loading={isPending} className="lg:min-h-36"
+      tone="blue" size="tall" icon={Barbell} label={exercises.length > 0 || pool.length === 1 ? next!.title : 'Workouts'} to="/member/workouts" loading={isPending}
       note={isError ? 'Couldn’t load' : !next ? 'None yet' : next.workout_confirmations[0]?.response === 'CONFIRMED' ? 'Done' : undefined}
       action={isError ? { label: 'Try again', Icon: ArrowClockwise, onClick: () => void refetch() } : undefined}
       visual={lines.length > 0 ? (
         <div>
           <ul className="flex flex-col divide-y divide-[color-mix(in_srgb,var(--kit-fg)_24%,transparent)]">
-            {lines.slice(0, 3).map((l) => (
+            {lines.slice(0, 2).map((l) => (
               <li key={l.id} className="py-2">
                 {l.over && <p className="text-sm font-semibold leading-5 tabular-nums">{l.over}</p>}
                 <p className="line-clamp-2 text-base font-bold leading-6">{l.name}</p>
@@ -93,6 +95,7 @@ function WorkoutsBlock() {
             ))}
           </ul>
           {more > 0 && <p className="text-base leading-6">+{more} more</p>}
+          <div className="mt-3"><SlideButton>Open</SlideButton></div>
         </div>
       ) : undefined}
     />
@@ -130,22 +133,16 @@ export default function DashboardPage() {
         <div className="col-span-2 min-w-0 empty:hidden">
           <HomeCarousel {...highlights} />
         </div>
-        {!yoga ? (
-          <>
-            <WeekCard />
-            <div className="min-w-0 lg:col-span-2 [&>*]:h-full"><WorkoutsBlock /></div>
-            <div className="grid min-w-0 grid-rows-2 gap-[var(--tile-gap)] lg:col-span-2 lg:grid-cols-2 lg:grid-rows-1">
-              <OccupancyCard size="small" to="/member/occupancy" />
-              <ArrivalVoteCard size="small" />
-            </div>
-            <UpcomingSessions />
-          </>
-        ) : (
-          <div className="col-span-2 grid auto-cols-fr grid-flow-col gap-[var(--tile-gap)] [&>*]:h-full">
-            <OccupancyCard size="small" to="/member/occupancy" />
-            {isWeekendIST() && <ArrivalVoteCard size="small" />}
-          </div>
-        )}
+        {!yoga && <div className="min-w-0 [&>*]:h-full"><WorkoutsBlock /></div>}
+        <div className={`grid min-w-0 gap-[var(--tile-gap)] [&>*]:h-full ${yoga ? 'col-span-2 auto-cols-fr grid-flow-col' : 'grid-rows-2'}`}>
+          {(!yoga || isWeekendIST()) && <ArrivalVoteCard size="small" />}
+          <OccupancyCard size="small" to="/member/occupancy" />
+        </div>
+        <div className="col-span-2 grid min-w-0 gap-[var(--tile-gap)] lg:col-span-4 lg:grid-cols-2">
+          <FoodCard />
+          {!yoga && <WeekCard />}
+        </div>
+        {!yoga && <UpcomingSessions />}
         {!highlights.loading && !highlights.slides.includes('post') && <CommunityRow />}
       </div>
     </>

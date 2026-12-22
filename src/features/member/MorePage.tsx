@@ -1,3 +1,4 @@
+import { MarkrWord } from '@/components/shared/MarkrBrand'
 import { AppleLogo, Barbell, BowlFood, Bell, ChartLineUp, ChatCircle, ChatCircleText, Gauge, Medal, Ranking, PersonSimpleRun, ShieldCheck, SignOut, UserCircle, UsersThree } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 import { PageHead } from '@/components/kit/PageHead'
@@ -42,7 +43,7 @@ export default function MorePage() {
   return (
     // PC: a readable column, not tiles stretched across the whole screen.
     <div className="lg:max-w-2xl max-lg:[&>header>div:first-child]:pr-[var(--bell-room,3.5rem)]">
-      <PageHead title="More" />
+      <PageHead title="More" avatar={<MarkrWord className="text-2xl lg:hidden" />} />
       <ul className="grid grid-cols-3 gap-[var(--tile-gap)]">
         {shown.map((item, i) => (
           <li key={item.to}>

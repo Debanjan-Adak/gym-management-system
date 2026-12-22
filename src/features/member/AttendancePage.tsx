@@ -91,7 +91,7 @@ export default function AttendancePage() {
 
           <div className="lg:col-span-2">
             <Block
-              size="wide" icon={Clock} loading={loading} className="[--fig-cap:4rem]"
+              size="wide" icon={Clock} loading={loading}
               label={yoga ? 'Average visit' : 'Total time'}
               figure={span(yoga ? averageMs : totalMs)}
               note={yoga ? undefined : `Average ${span(averageMs)}`}

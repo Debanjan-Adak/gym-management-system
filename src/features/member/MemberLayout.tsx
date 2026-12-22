@@ -11,9 +11,9 @@ import { useCheckInToasts } from './useCheckInToasts'
 // Phones: icon-only bottom bar (Regular for inactive, Fill for the selected tab; aria-label keeps each tab named).
 const tabs: Tab[] = [
   { to: '/member/dashboard', label: 'Home', Icon: House },
-  { to: '/member/membership', label: 'Plan', Icon: IdentificationCard },
-  { to: '/member/attendance', label: 'Attendance', Icon: CalendarCheck },
   { to: '/member/workouts', label: 'Workouts', Icon: Barbell },
+  { to: '/member/attendance', label: 'Attendance', Icon: CalendarCheck },
+  { to: '/member/membership', label: 'Plan', Icon: IdentificationCard },
   { to: '/member/more', label: 'More', Icon: DotsThreeCircle },
 ]
 
@@ -39,9 +39,9 @@ export default function MemberLayout() {
 
   const rail: NavItem[] = [
     { to: '/member/dashboard', label: 'Home', Icon: House },
-    { to: '/member/membership', label: 'Plan', Icon: IdentificationCard },
-    { to: '/member/attendance', label: 'Attendance', Icon: CalendarCheck },
     yoga ? { to: '/member/progress', label: 'Progress', Icon: ChartLineUp } : { to: '/member/workouts', label: 'Workouts', Icon: Barbell },
+    { to: '/member/attendance', label: 'Attendance', Icon: CalendarCheck },
+    { to: '/member/membership', label: 'Plan', Icon: IdentificationCard },
     { to: '/member/nutrition', label: 'Nutrition', Icon: AppleLogo },
     { to: '/member/community', label: 'Community', Icon: UsersThree },
   ]

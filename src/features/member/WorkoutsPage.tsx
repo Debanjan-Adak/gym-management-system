@@ -1,11 +1,12 @@
-import { Barbell, CaretDown, Medal } from '@phosphor-icons/react'
+import { toast } from '@/lib/toast'
+import { Barbell, CaretDown, Medal, CalendarCheck, CheckCircle } from '@phosphor-icons/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Block } from '@/components/kit/Block'
 import { PageHead } from '@/components/kit/PageHead'
 import { RowGroup } from '@/components/kit/RowGroup'
-import { WeekDots, type DayState } from '@/components/kit/WeekDots'
+import { WeekDots } from '@/components/kit/WeekDots'
 import { ListRow, Pager, RowTag, usePaged } from '@/components/shared/ListCard'
 import { SectionTabs } from '@/components/shared/SectionTabs'
 import { StatTile, TILE, TILE_LABEL, TONE } from '@/components/shared/StatTile'
@@ -13,6 +14,7 @@ import { supabase } from '@/lib/supabase/client'
 import { useMyAttendanceRange, useMyTrainer, useUserId, useYogaOnly } from './api'
 import { addDays, istParts, mondayOf, todayIst } from '../owner/ist'
 import { shortDate } from './dates'
+import { useWeekDays } from './ActivityCalendar'
 import { useMyPrs } from './pr-api'
 import { setsText } from './sets'
 import { WorkoutDeck } from './WorkoutDeck'
@@ -50,22 +52,27 @@ function useRespond() {
         : await supabase.from('workout_confirmations').insert({ workout_session_id: id, member_user_id: userId, response, member_comment: comment || null })
       if (error) throw error
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['member', userId, 'workouts'] }),
+    onSuccess: (_, { response }) => {
+      toast({ tone: 'info', title: response === 'CONFIRMED' ? 'Workout done' : 'Reply sent' })
+      return qc.invalidateQueries({ queryKey: ['member', userId, 'workouts'] })
+    },
   })
 }
 
 function Respond({ id, onFill = false }: { id: string; onFill?: boolean }) {
-  // On a coloured tile the quiet button is white with dark text, so it reads on any fill.
-  const quiet = btn('secondary', 'sm', onFill ? '!border-transparent !bg-white !text-black hover:!bg-white/90' : '')
+  // On a coloured card the main button is black and the quiet one white, so both read on any fill.
+  const main = btn('primary', onFill ? 'md' : 'sm', onFill ? '!bg-[var(--occ-fg)] !text-white' : '')
+  const quiet = btn('secondary', onFill ? 'md' : 'sm', onFill ? '!border-transparent !bg-white !text-black hover:!bg-white/90' : '')
+  const row = onFill ? 'grid grid-cols-2 gap-2' : buttonRow
   const respond = useRespond()
   const [disputing, setDisputing] = useState(false)
   const [comment, setComment] = useState('')
   return (
     <div className="flex flex-col gap-2">
       {!disputing ? (
-        <div className={buttonRow}>
-          <button type="button" disabled={respond.isPending} onClick={() => respond.mutate({ id, response: 'CONFIRMED', comment: '' })} className={btn('primary', 'sm')}>
-            {respond.isPending ? <><Spinner />Saving…</> : 'I did this'}
+        <div className={row}>
+          <button type="button" disabled={respond.isPending} onClick={() => respond.mutate({ id, response: 'CONFIRMED', comment: '' })} className={main}>
+            {respond.isPending ? <><Spinner />Saving…</> : 'Done'}
           </button>
           <button type="button" onClick={() => setDisputing(true)} className={quiet}>Not right</button>
         </div>
@@ -77,14 +84,14 @@ function Respond({ id, onFill = false }: { id: string; onFill?: boolean }) {
             if (comment.trim().length >= 3) respond.mutate({ id, response: 'DISPUTED', comment: comment.trim() })
           }}
         >
-          <input aria-label="What was different" placeholder="What was different?" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={300} className="h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base" />
-          <div className={buttonRow}>
-            <button type="submit" disabled={comment.trim().length < 3 || respond.isPending} className={btn('primary', 'sm')}>Send reply</button>
+          <input aria-label="What was different" placeholder="What was different?" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={300} className={`h-12 w-full rounded-full border px-4 text-base ${onFill ? 'border-transparent bg-white text-black placeholder:text-black/60' : 'border-[var(--border-strong)] bg-background'}`} />
+          <div className={row}>
+            <button type="submit" disabled={comment.trim().length < 3 || respond.isPending} className={main}>Send reply</button>
             <button type="button" onClick={() => setDisputing(false)} className={quiet}>Back</button>
           </div>
         </form>
       )}
-      {respond.isError && <p role="alert" className="text-base text-[var(--danger)]">Couldn’t save. Try again.</p>}
+      {respond.isError && <p role="alert" className={`text-base ${onFill ? 'font-bold' : 'text-[var(--danger)]'}`}>Couldn’t save. Try again.</p>}
     </div>
   )
 }
@@ -201,7 +208,8 @@ export default function WorkoutsPage() {
   const today = todayIst()
   const monday = mondayOf(today)
   const sunday = addDays(monday, 6)
-  const visits = useMyAttendanceRange(monday, sunday)
+  // The gym week is Monday to Friday, as in the streak.
+  const visits = useMyAttendanceRange(monday, addDays(monday, 4))
   const rows = query.data ?? []
   const days = new Set((visits.data ?? []).map((v) => istParts(v.check_in).date))
   const minutes = Math.round((visits.data ?? []).reduce((sum, v) => sum + ((v.check_out ? Date.parse(v.check_out) : Date.now()) - Date.parse(v.check_in)) / 60000, 0))
@@ -210,25 +218,21 @@ export default function WorkoutsPage() {
   const done = sent.filter((w) => w.workout_confirmations[0]?.response === 'CONFIRMED').length
   const pending = rows.filter((w) => !w.workout_confirmations[0])
   const recorded = records.data?.filter((g) => g.best).length
-  const week = Array.from({ length: 7 }, (_, i) => {
-    const date = addDays(monday, i)
-    const state: DayState = days.has(date) ? 'done' : date === today ? 'today' : date > today ? 'future' : 'missed'
-    return { day: new Date(`${date}T00:00:00Z`).toLocaleDateString('en-IN', { weekday: 'long', timeZone: 'UTC' }), state }
-  })
+  const week = useWeekDays(days)
   return (
     <div className="lg:max-w-5xl max-lg:[&>header>div:first-child]:pr-[var(--bell-room,3.5rem)]">
       <PageHead title="Workouts" tabs={<WorkoutSections />} />
       <div className="flex flex-col gap-2 lg:grid lg:grid-cols-2 lg:items-start">
         <div className="flex flex-col gap-2">
-          {pending.length > 0 ? <WorkoutDeck list={pending} /> : (
+          {pending.length > 0 ? <WorkoutDeck list={pending} answer={(id) => <Respond id={id} onFill />} /> : (
             <Block tone="orange" size="hero" label="Next workout" icon={Barbell} loading={query.isPending}
               note={query.isError ? 'Couldn’t load' : 'Nothing to do'} />
           )}
           <div className="grid grid-cols-2 gap-2">
             <Block tone="lilac" label="Records" icon={Medal} figure={recorded == null ? '–' : String(recorded)} loading={records.isPending} to="/member/records" />
-            <Block tone="pink" label="Done this week" figure={query.isError ? '–' : String(done)} note={`of ${sent.length}`} loading={query.isPending} />
+            <Block tone="pink" icon={CheckCircle} label="Done this week" figure={query.isError ? '–' : String(done)} unit={query.isError ? undefined : `of ${sent.length}`} loading={query.isPending} />
           </div>
-          <Block size="wide" label="This week" figure={visits.isPending ? '–' : String(days.size)} unit="days" note={visits.isPending ? undefined : time}
+          <Block size="wide" icon={CalendarCheck} label="This week" loading={visits.isPending} figure={visits.isPending ? undefined : String(days.size)} unit={days.size === 1 ? 'day' : 'days'} note={visits.isPending ? undefined : time}
             visual={<WeekDots label="Days you came in" days={week} loading={visits.isPending} />} />
         </div>
         <AllWorkouts query={query} />

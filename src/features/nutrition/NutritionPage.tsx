@@ -1,4 +1,4 @@
-import { Plus, X } from '@phosphor-icons/react'
+import { Plus, X, ForkKnife } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { Block } from '@/components/kit/Block'
@@ -61,7 +61,7 @@ function Summary({ day, target }: { day: string; target: Target | null }) {
   return (
     <section aria-label="Calories each day" className="flex flex-col gap-2">
       <FilterTabs label="Period" value={view} onChange={setView} tabs={[{ id: 'week', label: 'Week' }, { id: 'month', label: 'Month' }]} />
-      <Block size="wide" label={view === 'week' ? 'Week average' : 'Month average'} figure={logged.length ? kc(average) : '–'} unit="kcal" note={note} loading={log.isPending}
+      <Block size="wide" icon={ForkKnife} label={view === 'week' ? 'Week average' : 'Month average'} figure={logged.length ? kc(average) : '–'} unit="kcal" note={note} loading={log.isPending}
         visual={<PillBars caption="Calories each day" format={kc} data={data} highlight={days.findIndex((x) => x.d === day && x.n)} />} />
     </section>
   )
@@ -131,6 +131,7 @@ function DayView({ day, isToday, target, loading, onAdd }: {
         <Block
           tone="orange"
           size="hero"
+          icon={ForkKnife}
           label={isToday ? 'Calories today' : 'Calories'}
           figure={kc(total.kcal)}
           unit="kcal"

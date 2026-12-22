@@ -1,3 +1,4 @@
+import { useSwipeStep } from '@/lib/useSwipeStep'
 import { CaretLeft, CaretRight, Check } from '@phosphor-icons/react'
 import { useState } from 'react'
 import type { DayState } from '@/components/kit'
@@ -5,7 +6,7 @@ import { SkeletonCard } from '@/components/shared/Skeleton'
 import { formatDuration } from '@/lib/format'
 import { isoWeekday, useClosedWeekdays } from '@/features/public/api'
 import { useClosures } from '@/features/owner/closures-api'
-import { useMySubscriptions, useMyVisitTimes } from './api'
+import { useMySubscriptions, useMyVisitTimes, useYogaOnly } from './api'
 import { timeRange, todayIST } from './dates'
 import { addDays } from '@/features/owner/ist'
 import { shiftMonth, weekOf } from './attendance-stats'
@@ -13,8 +14,8 @@ import { btn } from '@/components/shared/styles'
 
 // Attendance: one month at a time (a green check per visited day), and the streak rule.
 // Days are IST calendar days. A streak is consecutive days with a visit; today does not break it until the day is over,
-// and days the member was not due in never break it: the gym's closed days and holidays, Sundays on a gym plan
-// (yoga only), and Monday to Friday on a yoga plan.
+// and closed days neither break it nor count, even with a visit: the weekend, the gym's closed days and holidays
+// (on a yoga plan, Monday to Friday instead of the weekend).
 
 const istDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' })
 /** 0 = Sunday … 6 = Saturday. */
@@ -51,7 +52,7 @@ function useClosedDay(from: string, to: string) {
     const w = isoWeekday(d)
     if (weekly.has(w) || holidays?.has(d)) return true
     const kind = subs?.find((s) => s.status !== 'CANCELLED' && s.start_date <= d && d <= s.end_date)?.plan_kind
-    return (kind === 'GYM' && w === 7) || (kind === 'YOGA' && w <= 5)
+    return kind === 'YOGA' ? w <= 5 : w >= 6
   }
 }
 
@@ -65,18 +66,19 @@ const monthTitle = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateStri
 export function useStreaks(days: Set<string>) {
   const today = todayIST()
   const closed = useClosedDay(addDays(today, -400), today)
-  return streaks(days, today, closed)
+  return streaks(new Set([...days].filter((d) => !closed(d))), today, closed)
 }
 
-/** This week, Monday first, for the seven day circles. */
+/** This week's days for the day circles: Monday to Friday, or the weekend on a yoga plan. */
 export function useWeekDays(days: Set<string>) {
   const today = todayIST()
   const week = weekOf(today)
   const closed = useClosedDay(week[0], week[6])
   const names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
-  return week.map((d, i): { day: string; state: DayState } => ({
+  const yoga = useYogaOnly()
+  return week.map((d, i) => ({ d, i })).filter(({ i }) => (i >= 5) === yoga).map(({ d, i }): { day: string; state: DayState } => ({
     day: names[i],
-    state: days.has(d) ? 'done' : closed(d) ? 'closed' : d === today ? 'today' : d > today ? 'future' : 'missed',
+    state: closed(d) ? 'closed' : days.has(d) ? 'done' : d === today ? 'today' : d > today ? 'future' : 'missed',
   }))
 }
 
@@ -100,6 +102,8 @@ export function ActivityCalendar({ month, onMonth: setMonth }: { month: string; 
   const count = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate()
   const cells = Array.from({ length: count }, (_, i) => addDays(first, i))
   const atNow = month >= today.slice(0, 7)
+  const step = (n: number) => { setMonth(shiftMonth(month, n)); setPicked(null) }
+  const swipe = useSwipeStep(() => step(-1), atNow ? null : () => step(1))
   const visits = picked ? byDay.get(picked) ?? [] : []
   const slot = (n: number) => ((lead + n) % 7)
 
@@ -117,12 +121,12 @@ export function ActivityCalendar({ month, onMonth: setMonth }: { month: string; 
       ) : (
         <>
           <div className="flex items-center justify-between">
-            <button type="button" aria-label="Previous month" onClick={() => { setMonth(shiftMonth(month, -1)); setPicked(null) }} className={btn('quiet', 'icon')}><CaretLeft size={24} aria-hidden="true" /></button>
+            <button type="button" aria-label="Previous month" onClick={() => step(-1)} className={btn('quiet', 'icon')}><CaretLeft size={24} aria-hidden="true" /></button>
             <h3 className="text-lg font-extrabold">{monthTitle(month)}</h3>
-            <button type="button" aria-label="Next month" disabled={atNow} onClick={() => { setMonth(shiftMonth(month, 1)); setPicked(null) }} className={btn('quiet', 'icon')}><CaretRight size={24} aria-hidden="true" /></button>
+            <button type="button" aria-label="Next month" disabled={atNow} onClick={() => step(1)} className={btn('quiet', 'icon')}><CaretRight size={24} aria-hidden="true" /></button>
           </div>
 
-          <div role="group" aria-label={`Days in the gym, ${monthTitle(month)}`} className="grid grid-cols-7 text-center">
+          <div role="group" aria-label={`Days in the gym, ${monthTitle(month)}`} className="grid min-h-76 auto-rows-min grid-cols-7 text-center" {...swipe}>
             {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((w, i) => <span key={i} aria-hidden="true" className="py-2 text-sm font-semibold text-muted-foreground">{w}</span>)}
             {Array.from({ length: lead }, (_, i) => <span key={`b${i}`} aria-hidden="true" />)}
             {cells.map((d, n) => {

@@ -1,3 +1,4 @@
+import { NoValue } from '@/components/shared/NoValue'
 import { Coffee, Cookie, ForkKnife, MagnifyingGlass, Minus, MoonStars, Plus, Sparkle, X } from '@phosphor-icons/react'
 import { useEffect, useId, useState, type KeyboardEvent } from 'react'
 import { Sheet } from '@/components/shared/Sheet'
@@ -195,7 +196,7 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
                 <li key={i.key} className="kit-tone-ink kit-card flex flex-col gap-3 rounded-[var(--radius-lg)] p-4">
                   <div className="flex items-center gap-2">
                     <p className="min-w-0 flex-1 truncate pl-1 text-base font-bold">{i.food.name}</p>
-                    <p className="dot-num shrink-0 text-2xl">{n ? kc(n.kcal) : '–'}<span className="unit">kcal</span></p>
+                    <p className="dot-num shrink-0 text-2xl">{n ? kc(n.kcal) : <NoValue />}<span className="unit">kcal</span></p>
                     {remove}
                   </div>
                   <div className="flex items-center gap-2">

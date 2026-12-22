@@ -1,5 +1,6 @@
+import { useRubberBand } from '@/lib/useRubberBand'
 import { CaretLeft, CaretRight } from '@phosphor-icons/react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useMyTrainer } from './api'
 import { shortDate } from './dates'
 import { setsText } from './sets'
@@ -8,11 +9,12 @@ import type { Workout } from './WorkoutsPage'
 /** More than this and the dots give way to "3 of 20". */
 const MAX_DOTS = 8
 
-/** The workouts waiting for you, side by side, oldest first. The platform does the scrolling and the snapping; the next
- *  card peeks in at the edge. Marking one done or not right happens in the list below. */
-export function WorkoutDeck({ list }: { list: Workout[] }) {
+/** The workouts waiting for you, side by side, oldest first. The platform does the scrolling and the snapping.
+ *  `answer`: the Done and Not right buttons of a card. */
+export function WorkoutDeck({ list, answer }: { list: Workout[]; answer: (id: string) => ReactNode }) {
   const cards = [...list].sort((a, b) => a.session_date.localeCompare(b.session_date))
   const track = useRef<HTMLUListElement>(null)
+  useRubberBand(track)
   const [seen, setSeen] = useState(0)
   // Where the arrows are heading, so quick presses add up while the scroll is still moving.
   const goal = useRef<number | null>(null)
@@ -56,11 +58,11 @@ export function WorkoutDeck({ list }: { list: Workout[] }) {
         onPointerDown={release}
         onTouchStart={release}
         onWheel={release}
-        className="flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain [scrollbar-width:none]"
+        className="flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-none [scrollbar-width:none]"
       >
         {cards.map((w) => (
           <li key={w.id} data-no-swipe={count > 1 || undefined}
-            className={`kit-tone-orange kit-card flex min-h-72 shrink-0 snap-start flex-col gap-4 rounded-[var(--radius-lg)] p-4 last:snap-end ${count > 1 ? 'w-[calc(100%-2rem)]' : 'w-full'}`}>
+            className={`kit-tone-orange kit-card flex min-h-72 shrink-0 snap-start flex-col gap-4 rounded-[var(--radius-lg)] p-4 last:snap-end w-full`}>
             <div>
               <p className="text-base font-semibold">{shortDate(w.session_date)}</p>
               <h2 className="mt-1 break-words text-4xl font-black leading-none">{w.title ?? 'Workout'}</h2>
@@ -74,6 +76,7 @@ export function WorkoutDeck({ list }: { list: Workout[] }) {
               ))}
             </ul>
             {w.trainer_notes && <p className="text-base"><span className="font-bold">{trainer ?? 'Trainer'}:</span> {w.trainer_notes}</p>}
+            <div className="mt-auto">{answer(w.id)}</div>
           </li>
         ))}
       </ul>
