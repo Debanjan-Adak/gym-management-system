@@ -1,3 +1,4 @@
+import { ChartLineUp } from '@phosphor-icons/react'
 import { Block } from '@/components/kit/Block'
 import { SplitBar } from '@/components/kit/SplitBar'
 import { goalProgress, signed } from './goal'
@@ -11,7 +12,7 @@ export function MeasureHero({ label, unit, points, goal }: {
   const last = points[points.length - 1]
   const progress = goal ? goalProgress(first.value, last.value, goal) : null
   return (
-    <Block tone="orange" size="hero" label={label} figure={String(last.value)} unit={unit}
+    <Block tone="orange" size="hero" icon={ChartLineUp} label={label} figure={String(last.value)} unit={unit}
       note={progress ? progress.text : points.length < 2 ? 'First reading' : `${signed(last.value - first.value, unit)} so far`}
       visual={progress ? <SplitBar label={`${label} goal`} legend={false} total={100} segments={[{ label: 'Done', value: Math.round(progress.fill * 100), text: `${Math.round(progress.fill * 100)}%, ${progress.text}` }]} /> : undefined} />
   )
