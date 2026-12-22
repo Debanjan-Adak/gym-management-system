@@ -17,7 +17,6 @@ import { shortDate } from '@/lib/short'
 import { endsIn, planDaysLeft, todayIst } from '../owner/ist'
 import { classLabel, uploadMemberPhoto, useFingerprintIds, useGenderAddress, usePhotoUrl, useSetGenderAddress, useSetMemberDetails, type DirectoryRow } from './members-api'
 import { GENDER_LABEL, GenderAddressFields } from './GenderAddressFields'
-import { openNewBill } from './windows'
 import { YogaTile } from './YogaClasses'
 import { WelcomeCardButton } from './WelcomeCard'
 import { Photo } from '@/components/shared/Photo'
@@ -148,14 +147,12 @@ const breakable = (text: string) => (
 /** Round contact buttons in the card's own tint, so the orange button is the only loud one. */
 const quietContact = 'contents [&_a]:!bg-foreground/10 [&_a]:!text-foreground [&_a]:!shadow-none [&_a:hover]:!bg-foreground/20 [&_button]:!bg-foreground/10 [&_button]:!text-foreground [&_button]:!shadow-none'
 
-/** Who the member is: photo, name, status, the contact buttons and Edit. A row on phones, a centred column on PC, where
- *  selling or renewing the plan is the main button. `menu` is the "..." button, in the corner. */
+/** Who the member is: photo, name, status, the contact buttons and Edit. A row on phones, a centred column on PC. `menu` is the "..." button, in the corner. */
 export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: ReactNode }) {
   const [editing, setEditing] = useState(false)
   const days = daysLeftOf(member)
   const gym = useGymProfile().data?.gym_name ?? 'the gym'
   const text = days != null && days <= 7 ? planText(member.full_name, member.sub_plan, days, gym) : hello(member.full_name, gym)
-  const open = member.member_class !== 'DELETED' && member.member_class !== 'BLOCKED'
   return (
     <section aria-label="Member" className="kit-tone-ink kit-card relative flex flex-col gap-4 rounded-[var(--radius-lg)] p-4">
       <div className="flex items-start gap-3 @4xl:flex-col @4xl:items-center @4xl:pt-4 @4xl:text-center">
@@ -177,7 +174,6 @@ export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: Re
           </button>
         </span>
       </div>
-      {open && <button type="button" onClick={() => openNewBill(member.user_id)} className={btn('primary', 'lg', 'hidden w-full @4xl:inline-flex')}>{member.sub_end ? 'Renew plan' : 'Sell a plan'}</button>}
 
       {/* Editing opens over the page in a sheet (bottom on phones, centred on PC), so the page does not jump. */}
       <Sheet open={editing} onClose={() => setEditing(false)} title="Edit details">
@@ -198,7 +194,8 @@ function SmsIcon({ phone }: { phone: string | null | undefined }) {
 /** Days left on a running plan (0 = ends today); null without one. */
 const daysLeftOf = (m: DirectoryRow) => (m.member_class === 'ACTIVE' && m.sub_status === 'ACTIVE' && m.sub_end ? planDaysLeft(m.sub_end) : null)
 
-/** One strip of small colour tiles: days left, visits, yoga classes (gym plans only) and the last payment. */
+/** One strip of small colour tiles: days left, visits, yoga classes (gym plans only) and the last payment. A phone leaves out
+ *  the days, and the payment beside yoga classes: the plan card above says both. */
 export function MemberFigures({ member, visits90 }: {
   member: DirectoryRow
   /** Visits in the last 90 days; null while unknown. */
@@ -214,11 +211,11 @@ export function MemberFigures({ member, visits90 }: {
   const fit = paid.length > 3 ? paid : '000'
   return (
     <div className="@container">
-      <div className={`grid grid-cols-2 gap-2 ${yoga ? '@2xl:grid-cols-4' : '[&>:first-child]:max-@2xl:col-span-2 @2xl:grid-cols-3'}`}>
-        <Block tone="orange" icon={HourglassMedium} label={days === 1 ? 'Day left' : 'Days left'} figure={running ? String(days) : '–'} fit={fit} note={running && member.sub_end ? `Ends ${shortDate(member.sub_end)}` : 'No plan'} />
+      <div className={`grid grid-cols-2 gap-2 ${yoga ? '@2xl:grid-cols-4' : '@2xl:grid-cols-3'}`}>
+        <div className="hidden @2xl:grid"><Block tone="orange" icon={HourglassMedium} label={days === 1 ? 'Day left' : 'Days left'} figure={running ? String(days) : '–'} fit={fit} note={running && member.sub_end ? `Ends ${shortDate(member.sub_end)}` : 'No plan'} /></div>
         <Block tone="lilac" icon={CalendarCheck} label="Visits" figure={visits90 == null ? '–' : String(visits90)} fit={fit} note="Last 90 days" />
         {yoga && <YogaTile memberId={member.user_id} left={sub.yoga_classes_left ?? 0} fit={fit} />}
-        <Block tone="yellow" icon={Money} label="Last paid" loading={payments.isPending} figure={paid} fit={fit} note={last ? shortDate(last.paid_at ?? last.created_at) : 'None yet'} />
+        <div className={yoga ? 'hidden @2xl:grid' : 'grid'}><Block tone="yellow" icon={Money} label="Last paid" loading={payments.isPending} figure={paid} fit={fit} note={last ? shortDate(last.paid_at ?? last.created_at) : 'None yet'} /></div>
       </div>
     </div>
   )

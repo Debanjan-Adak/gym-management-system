@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { CaretRight, Clock, Fingerprint, PersonSimpleRun, UsersThree } from '@phosphor-icons/react'
+import { CaretRight, Clock, Fingerprint, PersonSimpleRun, SignIn, SignOut, UsersThree } from '@phosphor-icons/react'
 import { Block, PageHead, Row, RowGroup } from '@/components/kit'
 import { Avatar, Pager, usePaged } from '@/components/shared/ListCard'
 import { FilterTabs } from '@/components/shared/FilterTabs'
@@ -31,14 +31,6 @@ import { CELL, HEAD_ROW, TABLE_CARD } from './table-parts'
 
 /** Row times are short: "8:15 pm" and "20 Nov" (IST); the full stamp is in the CSV. */
 const shortTime = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })
-/** "3:00 to 4:15 pm" (am/pm once when both match), or "3:00 pm to now". */
-const timeRange = (from: string, to: string | null) => {
-  const a = shortTime(from)
-  if (!to) return `${a} to now`
-  const b = shortTime(to)
-  const ma = a.slice(-2), mb = b.slice(-2)
-  return ma === mb ? `${a.slice(0, -3)} to ${b}` : `${a} to ${b}`
-}
 const shortDay = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
 
 const REASON: Record<string, string> = {
@@ -161,7 +153,7 @@ function LoadMore({ shown, limit, max, onMore, busy }: { shown: number; limit: n
 }
 
 const WHO = [['all', 'Everyone'], ['member', 'Members'], ['trainer', 'Trainers'], ['desk', 'Receptionists']] as const
-const STATUS = [['all', 'All'], ['inside', 'Inside now'], ['finished', 'Finished'], ['auto', 'Auto-closed']] as const
+const STATUS = [['all', 'Any status'], ['inside', 'Inside now'], ['finished', 'Finished'], ['auto', 'Auto-closed']] as const
 const SORT = [['newest', 'Newest'], ['oldest', 'Oldest'], ['longest', 'Longest visit'], ['shortest', 'Shortest visit'], ['name', 'Name A–Z']] as const
 const EXTRA = ['who', 'status', 'sort']
 
@@ -228,7 +220,7 @@ function Sessions() {
     <>
       <Toolbar
         f={f} title={rangeTitle('Visits', f.kind)} count={query.data ? rows.length : undefined} searchLabel="Search by name" extra={EXTRA} onExport={exportCsv} exportDisabled={rows.length === 0}
-        secondary={<><Pick f={f} k="who" label="Who" opts={WHO} def="all" /><Pick f={f} k="sort" label="Sort" opts={SORT} def="newest" /><Pick f={f} k="status" label="Status" opts={STATUS} def="all" pills /></>}
+        secondary={<><Pick f={f} k="who" label="Who" opts={WHO} def="all" /><Pick f={f} k="status" label="Status" opts={STATUS} def="all" pills={wide} /><Pick f={f} k="sort" label="Sort" opts={SORT} def="newest" /></>}
       />
       <PersonSheet userId={person} base="/owner/members" onClose={() => setPerson(null)} />
       <QueryList skeleton={wide ? <TableSkeleton toolbar={false} cols={4} /> : <RowGroup title={rangeTitle('Visits', f.kind)} loading skeletonRows={5} />} query={{ ...query, data: query.data ? rows : undefined } as typeof query} emptyTitle="No visits match" emptyHint="Try a wider date range.">
@@ -248,11 +240,12 @@ type ListProps = { list: Visit[]; nameOf: (id: string) => string; roleOf: (id: s
 const visitState = (s: Visit): { label: string; tone: Tone } =>
   !s.check_out ? { label: 'Inside', tone: 'good' } : s.status === 'MANUALLY_CLOSED' ? { label: 'Auto-closed', tone: 'warn' } : { label: 'Finished', tone: 'neutral' }
 
-/** A phone row is narrow. A system close has no real leaving time; a staff row gives the role and the check-in, and the pill the length. */
-const rowTime = (s: Visit, role: string | undefined) =>
-  role ? `${role}, ${shortTime(s.check_in)}`
-  : s.status === 'MANUALLY_CLOSED' ? `From ${shortTime(s.check_in)}`
-  : timeRange(s.check_in, s.check_out)
+/** Entry is green and exit is red, each with its own arrow, so the two never depend on colour alone. */
+const WAY = { in: { Icon: SignIn, word: 'In', cls: 'text-[var(--success)]' }, out: { Icon: SignOut, word: 'Out', cls: 'text-[var(--danger)]' } }
+function At({ way, time }: { way: keyof typeof WAY; time: string }) {
+  const { Icon, word, cls } = WAY[way]
+  return <span className={`inline-flex items-center gap-1 whitespace-nowrap font-bold tabular-nums ${cls}`}><Icon size={20} weight="fill" aria-hidden="true" /><span className="sr-only">{word} </span>{time}</span>
+}
 
 /** Phones: one row per visit under its day. The pill says how long a finished visit lasted. */
 function VisitRows({ list, nameOf, roleOf, onPerson }: ListProps) {
@@ -277,8 +270,14 @@ function VisitRows({ list, nameOf, roleOf, onPerson }: ListProps) {
               onClick={!s.check_out ? () => onPerson(s.member_user_id) : undefined}
               avatar={<Avatar name={name} />}
               title={name}
-              line={rowTime(s, roleOf(s.member_user_id))}
-              status={done ? { label: formatDuration(s.check_in, s.check_out!).replace(' hr', 'h').replace(' min', 'm'), tone: 'neutral' } : visitState(s)}
+              line={<span className="flex gap-2"><At way="in" time={done && shortTime(s.check_in).slice(-2) === shortTime(s.check_out!).slice(-2) ? shortTime(s.check_in).slice(0, -3) : shortTime(s.check_in)} />{done && <At way="out" time={shortTime(s.check_out!)} />}</span>}
+              status={done ? undefined : visitState(s)}
+              menu={done || roleOf(s.member_user_id) ? (
+                <span className="shrink-0 pr-1 text-right leading-6">
+                  {done && <span className="block text-base font-bold tabular-nums">{formatDuration(s.check_in, s.check_out!).replace(' hr', 'h').replace(' min', 'm')}</span>}
+                  {roleOf(s.member_user_id) && <span className="kit-note block text-sm">{roleOf(s.member_user_id)}</span>}
+                </span>
+              ) : undefined}
             />
           )
         })}
@@ -292,14 +291,13 @@ function VisitRows({ list, nameOf, roleOf, onPerson }: ListProps) {
 /** Check in, a line with the time inside on it, check out. */
 function InOut({ s }: { s: Visit }) {
   const line = <span aria-hidden="true" className="h-px min-w-4 flex-1 bg-foreground/30" />
-  const dot = <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-foreground/60" />
   return (
     <span className="flex w-full max-w-md items-center gap-2 whitespace-nowrap tabular-nums">
-      <span className="w-20 font-semibold">{shortTime(s.check_in)}</span>
-      {dot}{line}
+      <span className="w-24"><At way="in" time={shortTime(s.check_in)} /></span>
+      {line}
       <span className="text-sm text-muted-foreground">{s.check_out ? formatDuration(s.check_in, s.check_out) : 'so far'}</span>
-      {line}{dot}
-      <span className="w-20 text-right font-semibold">{s.check_out ? shortTime(s.check_out) : 'now'}</span>
+      {line}
+      <span className="flex w-24 justify-end">{!s.check_out ? <span className="font-semibold">now</span> : s.status === 'MANUALLY_CLOSED' ? <span className="text-muted-foreground">No exit</span> : <At way="out" time={shortTime(s.check_out)} />}</span>
     </span>
   )
 }
@@ -348,8 +346,8 @@ function VisitsTable({ list, nameOf, roleOf, onPerson }: ListProps) {
   )
 }
 
-const RESULT = [['all', 'All'], ['recorded', 'Recorded'], ['rejected', 'Refused']] as const
-const TYPE = [['all', 'All'], ['in', 'In'], ['out', 'Out']] as const
+const RESULT = [['all', 'Any result'], ['recorded', 'Recorded'], ['rejected', 'Refused']] as const
+const TYPE = [['all', 'In and out'], ['in', 'In'], ['out', 'Out']] as const
 const LSORT = [['newest', 'Newest'], ['oldest', 'Oldest']] as const
 const LEXTRA = ['result', 'type', 'device', 'sort']
 
@@ -393,7 +391,7 @@ function EventLog() {
     <>
       <Toolbar
         f={f} title={rangeTitle('Taps', f.kind)} count={query.data ? rows.length : undefined} searchLabel="Search name or fingerprint ID" extra={LEXTRA} onExport={exportCsv} exportDisabled={rows.length === 0}
-        secondary={<>{deviceOpts.length > 2 && <Pick f={f} k="device" label="Device" opts={deviceOpts} def="all" />}<Pick f={f} k="sort" label="Sort" opts={LSORT} def="newest" /><Pick f={f} k="result" label="Result" opts={RESULT} def="all" pills /><Pick f={f} k="type" label="Type" opts={TYPE} def="all" pills /></>}
+        secondary={<>{deviceOpts.length > 2 && <Pick f={f} k="device" label="Device" opts={deviceOpts} def="all" />}{wide && <Pick f={f} k="sort" label="Sort" opts={LSORT} def="newest" />}<Pick f={f} k="result" label="Result" opts={RESULT} def="all" pills={wide} /><Pick f={f} k="type" label="Type" opts={TYPE} def="all" pills={wide} /></>}
       />
       <QueryList skeleton={wide ? <TableSkeleton toolbar={false} cols={4} /> : <RowGroup title={rangeTitle('Taps', f.kind)} loading skeletonRows={5} />} query={{ ...query, data: query.data ? rows : undefined } as typeof query} emptyTitle="No fingerprint events match" emptyHint="Try a wider date range.">
         {(list) => wide ? <TapsTable list={list} /> : <TapRows title={rangeTitle('Taps', f.kind)} list={list} />}
@@ -409,7 +407,7 @@ const tapName = (e: Tap) => e.member_name ?? e.member_email ?? `Fingerprint ${e.
 const tapFace = (e: Tap) => (e.member_name || e.member_email ? <Avatar name={tapName(e)} /> : <Fingerprint size={28} weight="fill" aria-hidden="true" className="w-11 shrink-0" />)
 const tapWay = (e: Tap) => (e.event_type === 'ENTRY' ? 'In' : 'Out')
 const tapWhy = (e: Tap) => (e.rejection_reason ? (REASON[e.rejection_reason] ?? e.rejection_reason) : `${e.device_name}, ID ${e.device_member_identifier}`)
-const tapState = (e: Tap): { label: string; tone: Tone } => (e.processing_status === 'REJECTED' ? { label: 'Refused', tone: 'warn' } : { label: tapWay(e), tone: 'neutral' })
+const tapState = (e: Tap): { label: string; tone: Tone } => (e.processing_status === 'REJECTED' ? { label: 'Refused', tone: 'warn' } : { label: tapWay(e), tone: e.event_type === 'ENTRY' ? 'good' : 'bad' })
 
 function TapRows({ title, list }: { title: string; list: Tap[] }) {
   const paged = usePaged(list)
@@ -465,8 +463,9 @@ const hourLabel = (h: number) => `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`
 /** The hour of the day in India for a stored time. */
 const istHour = (ms: number) => new Date(ms + 5.5 * 3600_000).getUTCHours()
 
-/** Today in four tiles, back to back with the busy hours. Each tile opens its own list below. */
+/** Today in four tiles, on a PC back to back with the busy hours. Each tile opens its own list below. */
 function Today({ onOpen }: { onOpen: (tab: Tab, status?: string) => void }) {
+  const wide = useWide()
   const occupancy = useOccupancy()
   const trainers = useTrainersPresent()
   const today = todayIst()
@@ -481,7 +480,7 @@ function Today({ onOpen }: { onOpen: (tab: Tab, status?: string) => void }) {
         note={n == null ? undefined : `${n} ${n === 1 ? 'trainer' : 'trainers'} here`} onOpen={() => onOpen('sessions', 'inside')} />
       <Block tone="lilac" icon={Fingerprint} label="Visits today" loading={sessions.isPending} figure={sessions.data ? String(sessions.data.length) : '–'}
         note={sessions.isError ? 'Couldn’t load' : sessions.data?.length ? `Last at ${shortTime(sessions.data[0].check_in)}` : 'Nobody yet'} onOpen={() => onOpen('sessions')} />
-      <BusyHoursTile page className="col-span-2 max-lg:order-last lg:row-span-2" />
+      {wide && <BusyHoursTile page className="col-span-2 row-span-2" />}
       <ComingTile onOpen={() => onOpen('expected')} />
       <Block tone="pink" icon={PersonSimpleRun} label="Team in" loading={sessions.isPending || staff.isPending} figure={sessions.data && staff.data ? String(came) : '–'} unit={`/ ${team.size}`}
         note={sessions.isError || staff.isError ? 'Couldn’t load' : 'Came in today'} onOpen={() => onOpen('team')} />

@@ -6,6 +6,7 @@ import { FilterTabs } from '@/components/shared/FilterTabs'
 import { useSwipeTabs } from '@/lib/useSwipeTabs'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { UnderlineTabs } from '@/components/shared/UnderlineTabs'
+import { PlanCard } from '../staff/PlanCard'
 import { MembershipPanel } from '../staff/MembershipPanel'
 import { PaymentsPanel } from '../staff/PaymentsPanel'
 import { InvoicesPanel } from '../staff/InvoicesPanel'
@@ -87,6 +88,7 @@ export function MemberDetail({ id, desk = false }: { id: string | undefined; des
         <div className="min-w-0 @4xl:col-start-1 @4xl:row-start-1">
           {person && (
             <div className="mb-4 flex flex-col gap-2">
+              <PlanCard memberId={person.user_id} canSell={person.member_class !== 'DELETED' && person.member_class !== 'BLOCKED'} />
               <MemberFigures member={person} visits90={recent.data ? recent.data.length : null} />
               <div className="@4xl:hidden"><MemberFacts member={person} /></div>
             </div>
@@ -128,7 +130,7 @@ export function MemberDetail({ id, desk = false }: { id: string | undefined; des
       {tab === 'visits' && (
         <>
           <div className="mb-3">
-            <FilterTabs label="Visit views" value={vview} onChange={setVview} tabs={[{ id: 'chart', label: 'Entry chart' }, { id: 'days', label: 'Busy days' }, { id: 'list', label: 'All visits' }]} />
+            <FilterTabs label="Visit views" value={vview} onChange={setVview} tabs={[{ id: 'chart', label: 'Calendar' }, { id: 'days', label: 'Busy days' }, { id: 'list', label: 'All visits' }]} />
           </div>
           <div>
             {vview === 'days' ? (

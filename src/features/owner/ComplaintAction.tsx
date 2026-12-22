@@ -34,8 +34,8 @@ function RatingBar({ value, note, label }: { value: number; note?: string | null
   )
 }
 
-/** Owner, under Manage: write what was done. The member then rates it. */
-export function OwnerActionTaken({ id }: { id: string }) {
+/** Owner, under the status: write what was done, and close the complaint in the same tap. The member then rates it. */
+export function OwnerActionTaken({ id, onResolve }: { id: string; onResolve?: () => void }) {
   const action = useComplaintAction(id)
   const save = useSetComplaintAction(id)
   const [draft, setDraft] = useState<string | null>(null)
@@ -46,22 +46,27 @@ export function OwnerActionTaken({ id }: { id: string }) {
   return (
     <div className="flex flex-col gap-3">
       <TextAreaField
-        label="Action taken"
+        label="What did you do?"
         id="action-taken"
         rows={3}
         maxLength={2000}
-        placeholder="What did you do about it?"
+        placeholder="The member sees this"
         value={text}
         onChange={(e) => setDraft(e.target.value)}
       />
-      <button
-        type="button"
-        disabled={!changed || save.isPending}
-        onClick={() => save.mutate(text, { onSuccess: () => setDraft(null) })}
-        className={btn('secondary', 'lg')}
-      >
-        {save.isPending ? <><Spinner />Saving…</> : a?.action_taken ? 'Update action' : 'Save action'}
-      </button>
+      {onResolve && (
+        <button
+          type="button"
+          disabled={!text.trim() || save.isPending}
+          onClick={() => (changed ? save.mutate(text, { onSuccess: () => { setDraft(null); onResolve() } }) : onResolve())}
+          className={btn('primary', 'lg')}
+        >
+          {save.isPending ? <><Spinner />Saving…</> : changed ? 'Save and mark resolved' : 'Mark resolved'}
+        </button>
+      )}
+      {(changed || !onResolve) && (
+        <button type="button" disabled={!changed || save.isPending} onClick={() => save.mutate(text, { onSuccess: () => setDraft(null) })} className={btn('secondary', 'lg')}>Save only</button>
+      )}
       {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save. Try again.</p>}
       {a?.action_taken && (
         a.satisfaction_rating

@@ -70,8 +70,9 @@ export function DataPagination({ page, pageSize, total, onPage, onPageSize }: { 
   const to = Math.min(total, page * pageSize + pageSize)
   const btn = 'size-11 rounded-full disabled:pointer-events-none disabled:opacity-50'
   return (
-    <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-      <div className="flex items-center gap-3">
+    <div className={`mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 ${pages === 1 ? 'max-lg:hidden' : ''}`}>
+      {/* A phone keeps to back and next, on one line. */}
+      <div className="flex items-center gap-3 max-lg:hidden">
         <label className="text-sm max-sm:sr-only" id="rows-per-page">Rows per page</label>
         <Select value={String(pageSize)} onValueChange={(v) => onPageSize(Number(v))}>
           <SelectTrigger aria-labelledby="rows-per-page" className="h-11 w-fit whitespace-nowrap rounded-full px-4">
@@ -82,14 +83,14 @@ export function DataPagination({ page, pageSize, total, onPage, onPageSize }: { 
           </SelectContent>
         </Select>
       </div>
-      <p className="flex grow justify-end whitespace-nowrap text-sm text-muted-foreground" aria-live="polite">
+      <p className="flex grow justify-end whitespace-nowrap text-sm max-lg:justify-start text-muted-foreground" aria-live="polite">
         <span><span className="text-foreground tabular-nums">{from}-{to}</span> of <span className="text-foreground tabular-nums">{total}</span></span>
       </p>
       <div className="ml-auto flex items-center gap-1">
-        <Button size="icon" variant="outline" className={btn} onClick={() => onPage(0)} disabled={page === 0} aria-label="Go to first page"><ChevronFirst size={16} strokeWidth={2} aria-hidden="true" /></Button>
+        <Button size="icon" variant="outline" className={`${btn} max-lg:hidden`} onClick={() => onPage(0)} disabled={page === 0} aria-label="Go to first page"><ChevronFirst size={16} strokeWidth={2} aria-hidden="true" /></Button>
         <Button size="icon" variant="outline" className={btn} onClick={() => onPage(page - 1)} disabled={page === 0} aria-label="Go to previous page"><ChevronLeft size={16} strokeWidth={2} aria-hidden="true" /></Button>
         <Button size="icon" variant="outline" className={btn} onClick={() => onPage(page + 1)} disabled={page >= pages - 1} aria-label="Go to next page"><ChevronRight size={16} strokeWidth={2} aria-hidden="true" /></Button>
-        <Button size="icon" variant="outline" className={btn} onClick={() => onPage(pages - 1)} disabled={page >= pages - 1} aria-label="Go to last page"><ChevronLast size={16} strokeWidth={2} aria-hidden="true" /></Button>
+        <Button size="icon" variant="outline" className={`${btn} max-lg:hidden`} onClick={() => onPage(pages - 1)} disabled={page >= pages - 1} aria-label="Go to last page"><ChevronLast size={16} strokeWidth={2} aria-hidden="true" /></Button>
       </div>
     </div>
   )

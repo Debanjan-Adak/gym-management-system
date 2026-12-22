@@ -36,4 +36,8 @@ describe('back from a page filed under More', () => {
     const m = await visit(['/member', '/member/leaderboard', '/member/more', '/member/leaderboard'])
     expect(m.backTarget('/member/leaderboard')).toBe('/member/more')
   })
+  it('does not bounce between a page and the one opened from it', async () => {
+    const m = await visit(['/member/more', '/member/plan', '/member/plan/bills', '/member/print', '/member/plan/bills'])
+    expect(m.backTarget('/member/plan/bills')).not.toBe('/member/print')
+  })
 })

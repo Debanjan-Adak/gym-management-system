@@ -1,3 +1,4 @@
+import { useWide } from '@/lib/useWide'
 import { Money, Wallet } from '@phosphor-icons/react'
 import { Block, DotColumns, SplitBar, type Tone } from '@/components/kit'
 import { formatINR } from '@/lib/format'
@@ -34,6 +35,7 @@ function whenPaid(payments: { amount: number | string; status: string; paid_at: 
 
 /** The month at a glance: four figures with their change, where the money came from, when people pay, then the months. */
 export function OverviewReport() {
+  const wide = useWide()
   const today = todayIst()
   const money = useFinanceMonthly(2)
   const retention = useRetention(2)
@@ -56,7 +58,7 @@ export function OverviewReport() {
   const net = cur ? formatINR(cur.net) : '–'
   const joined = aCur ? String(aCur.first_memberships) : '–'
   const stayed = rCur?.retention_rate != null ? `${rCur.retention_rate}%` : '–'
-  const fit = [net, joined, stayed].reduce((x, y) => (y.length > x.length ? y : x))
+  const fit = [collected, net, joined, stayed].reduce((x, y) => (y.length > x.length ? y : x))
 
   const slices = (methods.data ?? []).filter((x) => x.collected > 0).sort((x, y) => y.collected - x.collected)
   const total = slices.reduce((s, x) => s + x.collected, 0)
@@ -66,9 +68,9 @@ export function OverviewReport() {
 
   return (
     <div className="flex flex-col gap-[var(--tile-gap)]">
-      <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
-        <Block tone="orange" size="hero" icon={Money} label="Collected" figure={collected} loading={money.isPending} note={cur ? since(cur.collected, prev?.collected) : undefined} />
-        <Block tone="lilac" label="Profit" figure={net} fit={fit} loading={money.isPending} note={cur ? since(cur.net, prev?.net) : undefined} className="max-lg:col-span-2" />
+      <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
+        <Block tone="orange" icon={Money} label="Collected" figure={collected} fit={fit} loading={money.isPending} note={cur ? since(cur.collected, prev?.collected) : undefined} />
+        <Block tone="lilac" label="Profit" figure={net} fit={fit} loading={money.isPending} note={cur ? since(cur.net, prev?.net) : undefined} />
         <Block tone="pink" label="New plans" figure={joined} fit={fit} loading={admissions.isPending} note={aCur ? since(aCur.first_memberships, aPrev?.first_memberships) : undefined} />
         <Block tone="yellow" label="Stayed" figure={stayed} fit={fit} loading={retention.isPending} note={rCur?.retention_rate != null ? since(rCur.retention_rate, rPrev?.retention_rate, 'pp') : undefined} />
       </div>
@@ -85,13 +87,13 @@ export function OverviewReport() {
       {payments.isError ? (
         <p role="alert" className="text-base">Couldn’t load payments. <button onClick={() => payments.refetch()} className="min-h-11 underline">Try again</button></p>
       ) : (
-        <div className="grid gap-[var(--tile-gap)] lg:grid-cols-2">
+        <div className="grid grid-cols-2 gap-[var(--tile-gap)]">
           <Block label="Best day" loading={payments.isPending} figure={paid ? DAYS[top(when.day)] : '–'}
             note={paid ? formatINR(Math.max(...when.day)) : 'No payments yet'}
-            visual={paid ? <DotColumns caption="Money taken by weekday this month" data={DAYS.map((label, i) => ({ label, value: when.day[i] }))} highlight={top(when.day)} /> : undefined} />
+            visual={paid && wide ? <DotColumns caption="Money taken by weekday this month" data={DAYS.map((label, i) => ({ label, value: when.day[i] }))} highlight={top(when.day)} /> : undefined} />
           <Block label="Best time" loading={payments.isPending} figure={paid ? TIMES[top(when.time)] : '–'}
             note={paid ? formatINR(Math.max(...when.time)) : 'No payments yet'}
-            visual={paid ? <DotColumns caption="Money taken by time of day this month" data={TIMES.map((label, i) => ({ label, value: when.time[i] }))} highlight={top(when.time)} /> : undefined} />
+            visual={paid && wide ? <DotColumns caption="Money taken by time of day this month" data={TIMES.map((label, i) => ({ label, value: when.time[i] }))} highlight={top(when.time)} /> : undefined} />
         </div>
       )}
 

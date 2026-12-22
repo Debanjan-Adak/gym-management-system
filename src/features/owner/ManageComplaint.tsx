@@ -4,42 +4,17 @@ import { useNavigate } from 'react-router'
 import { STATUS_LABEL, type Status } from '../member/complaints/api'
 import { useDeleteComplaint, useReviewShare, useSetComplaintStatus } from './api'
 import { OwnerActionTaken } from './ComplaintAction'
-import { buttonRow, SelectField } from '@/components/shared/Field'
+import { buttonRow } from '@/components/shared/Field'
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
-import { Sheet } from '@/components/shared/Sheet'
 import { Spinner } from '@/components/ui/spinner'
 import { btn } from '@/components/shared/styles'
 
 const statuses = Object.keys(STATUS_LABEL) as Status[]
-
-// The next step for each status, so the usual move is one tap. Any other status is under "Set status".
-const NEXT: Record<Status, { to: Status; label: string }> = {
-  SUBMITTED: { to: 'UNDER_REVIEW', label: 'Start review' },
-  UNDER_REVIEW: { to: 'IN_PROGRESS', label: 'Start work' },
-  IN_PROGRESS: { to: 'RESOLVED', label: 'Mark resolved' },
-  RESOLVED: { to: 'IN_PROGRESS', label: 'Reopen' },
-  REJECTED: { to: 'UNDER_REVIEW', label: 'Reopen' },
-}
-
-/** The one main action of the complaint page, in the hero: move it to its next status. */
-export function NextStepButton({ id, status }: { id: string; status: Status }) {
-  const setStatus = useSetComplaintStatus(id)
-  const next = NEXT[status]
-  return (
-    <div className="flex flex-col gap-2">
-      <button type="button" disabled={setStatus.isPending} onClick={() => setStatus.mutate(next.to)} className={btn('primary', 'cta', 'lg:w-fit')}>
-        {setStatus.isPending ? <><Spinner />Saving…</> : next.label}
-      </button>
-      {setStatus.isError && <p role="alert" className="text-sm font-semibold">Couldn't update the status. Try again.</p>}
-    </div>
-  )
-}
+const FILL: Record<Status, string> = { SUBMITTED: 'bg-[var(--status-warn)]', UNDER_REVIEW: 'bg-[var(--status-info)]', IN_PROGRESS: 'bg-[var(--status-info)]', RESOLVED: 'bg-[var(--status-good)]', REJECTED: 'bg-[var(--status-bad)]' }
 
 /** Owner-only controls. The database function re-checks the role; this UI is a convenience. */
 export function ManageComplaint({ id, status, visibility }: { id: string; status: Status; visibility: string }) {
   const navigate = useNavigate()
-  const [picking, setPicking] = useState(false)
-  const [next, setNext] = useState<Status>(status)
   const [deleting, setDeleting] = useState(false)
   const setStatus = useSetComplaintStatus(id)
   const review = useReviewShare(id)
@@ -47,7 +22,23 @@ export function ManageComplaint({ id, status, visibility }: { id: string; status
 
   return (
     <section aria-labelledby="manage" className="kit-tone-ink kit-card flex flex-col gap-4 rounded-[var(--radius-lg)] p-4">
-      <h2 id="manage" className="text-lg font-extrabold leading-6">Manage</h2>
+      <div>
+        <h2 id="manage" className="mb-2 text-lg font-extrabold leading-6">Status</h2>
+        <div role="radiogroup" aria-labelledby="manage" className="flex flex-wrap gap-2">
+          {statuses.map((s) => {
+            const on = s === (setStatus.isPending ? setStatus.variables : status)
+            return (
+              <button key={s} type="button" role="radio" aria-checked={on} disabled={setStatus.isPending} onClick={() => { if (!on) setStatus.mutate(s) }}
+                className={`kit-press inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-base font-bold ${on ? `${FILL[s]} text-white` : 'bg-foreground/10'}`}>
+                {on && setStatus.isPending && <Spinner />}{STATUS_LABEL[s]}
+              </button>
+            )
+          })}
+        </div>
+        {setStatus.isError && <p role="alert" className="mt-2 text-base text-[var(--danger)]">Couldn’t change the status. Try again.</p>}
+      </div>
+
+      <OwnerActionTaken id={id} onResolve={status === 'RESOLVED' || status === 'REJECTED' ? undefined : () => setStatus.mutate('RESOLVED')} />
 
       {visibility === 'COMMUNITY_PENDING' && (
         <div className="flex flex-col gap-3">
@@ -60,36 +51,10 @@ export function ManageComplaint({ id, status, visibility }: { id: string; status
         </div>
       )}
 
-      <OwnerActionTaken id={id} />
-
-      <div className="flex flex-col gap-3">
-        <button type="button" onClick={() => { setNext(status); setPicking(true) }} className={btn('secondary', 'lg')}>Set status</button>
-        <button type="button" onClick={() => setDeleting(true)} className={btn('danger', 'lg')}>
-          <Trash size={20} aria-hidden="true" />
-          Delete complaint
-        </button>
-      </div>
-
-      <Sheet
-        open={picking}
-        onClose={() => setPicking(false)}
-        title="Set status"
-        footer={
-          <button
-            type="button"
-            disabled={setStatus.isPending || next === status}
-            onClick={() => setStatus.mutate(next, { onSuccess: () => setPicking(false) })}
-            className={btn('primary', 'lg')}
-          >
-            {setStatus.isPending ? <><Spinner />Saving…</> : 'Save'}
-          </button>
-        }
-      >
-        <SelectField label="Status" value={next} onChange={(e) => setNext(e.target.value as Status)}>
-          {statuses.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
-        </SelectField>
-        {setStatus.isError && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">Couldn't update the status. Try again.</p>}
-      </Sheet>
+      <button type="button" onClick={() => setDeleting(true)} className={btn('quiet', 'lg', 'self-start text-[var(--danger)]')}>
+        <Trash size={20} weight="fill" aria-hidden="true" />
+        Delete complaint
+      </button>
 
       <ConfirmSheet
         open={deleting}

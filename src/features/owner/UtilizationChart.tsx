@@ -2,6 +2,7 @@ import { Clock } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Block, DotColumns } from '@/components/kit'
 import { Dropdown } from '@/components/shared/Dropdown'
+import { useWide } from '@/lib/useWide'
 import { useUtilization } from './api'
 
 const hourLabel = (h: number) => `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`
@@ -12,8 +13,10 @@ const PERIODS = [
 ] as const
 type Days = (typeof PERIODS)[number]['value']
 
-/** Busy hours on the Overview: the busiest hour as the figure, the average count by hour as dot columns. */
+/** Busy hours on the Overview: the busiest hour as the figure, the average count by hour as dot columns. A phone gets the
+ *  hour alone, as a small tile. */
 export function BusyHoursTile({ className = '', page = false }: { className?: string; /** On the Attendance page: blue, and it opens nothing. */ page?: boolean }) {
+  const wide = useWide()
   const [days, setDays] = useState<Days>('30')
   const { data, isPending, isError } = useUtilization(Number(days))
 
@@ -28,16 +31,16 @@ export function BusyHoursTile({ className = '', page = false }: { className?: st
   return (
     <div className={`relative grid min-w-0 ${className}`}>
       <Block
-        size="tall"
+        size={wide ? 'tall' : 'small'}
         tone={page ? 'blue' : 'ink'}
         icon={Clock}
         label="Busy hours"
         to={page ? undefined : '/owner/attendance'}
         loading={isPending && !data}
-        picker={<Dropdown label="Busy hours period" value={days} options={[...PERIODS]} onChange={setDays} align="right" />}
+        picker={wide && <Dropdown label="Busy hours period" value={days} options={[...PERIODS]} onChange={setDays} align="right" />}
         figure={busiest ? hourLabel(busiest.hour) : '–'}
         note={isError ? 'Couldn’t load' : busiest ? `About ${Math.round(busiest.people)} inside` : 'No visits yet'}
-        visual={busiest && <DotColumns caption={`Average people inside by hour, last ${days} days`} data={rows.map((r) => ({ label: hourLabel(r.hour), value: Math.round(r.people) }))} highlight={at} />}
+        visual={wide && busiest && <DotColumns caption={`Average people inside by hour, last ${days} days`} data={rows.map((r) => ({ label: hourLabel(r.hour), value: Math.round(r.people) }))} highlight={at} />}
       />
     </div>
   )

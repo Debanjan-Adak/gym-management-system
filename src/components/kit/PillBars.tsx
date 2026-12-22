@@ -1,5 +1,6 @@
 import { NoValue } from '@/components/shared/NoValue'
 import type { CSSProperties } from 'react'
+import { useWide } from '@/lib/useWide'
 import { pillBars, shownLabels } from './geometry'
 import { usePick } from './usePick'
 
@@ -19,16 +20,20 @@ export type PillBarsProps = {
 
 /**
  * Chunky rounded bars, one highlighted with its value in a bubble, short labels below. Pointing at (or tapping) another bar picks that one. Takes its colours from the Block
- * around it. Negative values hang below the zero line as outlines; a missing value is a dash, never an empty bar.
+ * around it. A phone shows the bars alone, with the value only for a bar that is tapped. A loss is a small
+ * hollow pill standing on the same line: the chart never goes below zero. A missing value is a dash, never an empty bar.
  *
  * @example
  * <PillBars caption="Net by month" format={inr} data={months.map((m) => ({ label: m.short, value: m.net }))} />
  */
 export function PillBars({ data, caption, format = String, highlight, size = 'md', loading }: PillBarsProps) {
   const pick = usePick()
-  const height = size === 'lg' ? 'h-44' : 'h-32'
-  if (loading) return <div role="status" aria-busy="true" aria-label={`Loading ${caption}`} className="flex flex-col gap-2 pt-8"><div className={`skeleton rounded-[var(--radius-md)] ${height}`} /><div className="h-5" /></div>
-  const values = data.map((d) => d.value)
+  const wide = useWide()
+  const height = size === 'lg' ? 'h-32 lg:h-44' : 'h-24 lg:h-32'
+  const room = wide ? 'pt-8' : 'pt-2'
+  if (loading) return <div role="status" aria-busy="true" aria-label={`Loading ${caption}`} className={`flex flex-col gap-2 ${room}`}><div className={`skeleton rounded-[var(--radius-md)] ${height}`} /><div className="h-5" /></div>
+  const lost = (v: number | null | undefined) => v != null && v < 0
+  const values = data.map((d) => (lost(d.value) ? 0 : d.value))
   const at = pick.over ?? highlight ?? values.reduce<number>((last, v, i) => (v == null ? last : i), -1)
   const { base, bars } = pillBars(values)
   const shown = shownLabels(data.length, at)
@@ -36,23 +41,23 @@ export function PillBars({ data, caption, format = String, highlight, size = 'md
   const edge = (i: number) => (data.length > 2 && i === 0 ? 'left-0' : data.length > 2 && i === data.length - 1 ? 'right-0' : 'left-1/2 -translate-x-1/2')
   return (
     <figure aria-label={caption} className="relative m-0 min-w-0" {...pick.chart}>
-      <div aria-hidden="true" className="flex flex-col gap-2 pt-8">
+      <div aria-hidden="true" className={`flex flex-col gap-2 ${room}`}>
         <div className={`flex items-stretch gap-1 ${height}`}>
           {bars.map((b, i) => {
             const on = i === at && b.kind !== 'none'
-            // The bubble sits on top of the bar, or on the zero line for a bar that hangs down.
             const top = b.kind === 'up' ? b.bottom + b.height : base
             return (
               <div key={i} {...pick.column(i)} className="kit-col relative min-w-0 flex-1" style={{ '--i': i } as CSSProperties}>
                 {b.kind === 'none' && <span className="absolute inset-x-0 text-center text-sm leading-none" style={{ bottom: `${base}%` }}><NoValue /></span>}
-                {(b.kind === 'up' || b.kind === 'down') && (
+                {b.kind === 'up' && (
                   <span
-                    className={`kit-bar absolute inset-x-0 mx-auto max-w-12 rounded-full ${b.kind === 'down' ? 'kit-bar-down' : ''} ${on ? 'kit-bar-on' : ''}`}
+                    className={`kit-bar absolute inset-x-0 mx-auto max-w-12 rounded-full ${on ? 'kit-bar-on' : ''}`}
                     style={{ bottom: `${b.bottom}%`, height: `max(8px, ${b.height}%)` }}
                   />
                 )}
-                {b.kind === 'zero' && <span className={`kit-bar absolute inset-x-0 mx-auto h-1 max-w-12 rounded-full ${on ? 'kit-bar-on' : ''}`} style={{ bottom: `${base}%` } as CSSProperties} />}
-                {on && <span key={at} className={`kit-bubble absolute z-10 mb-1 whitespace-nowrap rounded-full px-2 text-sm font-bold leading-6 ${edge(i)}`} style={{ bottom: `${top}%` }}>{text(data[i].value)}</span>}
+                {lost(data[i].value) && <span className={`kit-bar kit-bar-down absolute inset-x-0 mx-auto h-6 max-w-12 rounded-full ${on ? 'kit-bar-on !bg-transparent' : ''}`} style={{ bottom: `${base}%` }} />}
+                {b.kind === 'zero' && !lost(data[i].value) && <span className={`kit-bar absolute inset-x-0 mx-auto h-1 max-w-12 rounded-full ${on ? 'kit-bar-on' : ''}`} style={{ bottom: `${base}%` } as CSSProperties} />}
+                {on && (wide || pick.over != null) && <span key={at} className={`kit-bubble absolute z-10 mb-1 whitespace-nowrap rounded-full px-2 text-sm font-bold leading-6 ${edge(i)}`} style={{ bottom: lost(data[i].value) ? `calc(${top}% + 1.5rem)` : `${top}%` }}>{text(data[i].value)}</span>}
               </div>
             )
           })}

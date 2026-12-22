@@ -20,6 +20,8 @@ const monthLong = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateStri
 const METHOD: Record<string, string> = { CASH: 'Cash', UPI: 'UPI', CARD: 'Card', BANK_TRANSFER: 'Bank transfer', ONLINE_GATEWAY: 'Online', OTHER: 'Other' }
 const dateInput = 'kit-tone-ink kit-card h-12 rounded-full px-4 text-base'
 
+const dayFit = (r: { collected: number; expenses: number; refunds: number }) => [formatINR(r.collected), formatINR(r.expenses), formatINR(r.refunds), '000'].reduce((x, y) => (y.length > x.length ? y : x))
+
 /** One day: visits, money in, refunds, new memberships and expenses. Counts only. */
 export function DailyReport() {
   const [date, setDate] = useState(todayIst())
@@ -36,8 +38,8 @@ export function DailyReport() {
             <p className="text-sm text-muted-foreground">Nothing for this day.</p>
           ) : (
             <>
-              <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-5">
-                <Block tone="orange" size="hero" icon={Money} label="Collected" figure={formatINR(r.collected)} note={`${r.payments} ${r.payments === 1 ? 'payment' : 'payments'}`} />
+              <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
+                <Block tone="orange" icon={Money} label="Collected" figure={formatINR(r.collected)} fit={dayFit(r)} note={`${r.payments} ${r.payments === 1 ? 'payment' : 'payments'}`} />
                 {([
                   ['Visits', String(r.visits)],
                   ['Members', String(r.members_visited)],
@@ -45,7 +47,7 @@ export function DailyReport() {
                   ['Expenses', formatINR(r.expenses)],
                   ['Refunds', formatINR(r.refunds)],
                 ] as const).map(([label, value]) => (
-                  <Block key={label} label={label} figure={value} fit={[formatINR(r.expenses), formatINR(r.refunds), '000'].reduce((x, y) => (y.length > x.length ? y : x))} className={label === 'Refunds' ? 'max-lg:col-span-2' : ''} />
+                  <Block key={label} label={label} figure={value} fit={dayFit(r)} />
                 ))}
               </div>
               <CsvButton onClick={() => downloadCsv(`daily-${r.day}.csv`, [
@@ -79,8 +81,8 @@ export function CollectionReport() {
     { key: 't', label: 'Net (INR)', csv: (r) => r.net, show: (r) => formatINR(r.net), num: true },
   ]
   const payCols: Column<P>[] = [
-    { key: 'd', label: 'Date', csv: (p) => (p.paid_at ?? p.created_at).slice(0, 10), show: (p) => formatDate(p.paid_at ?? p.created_at) },
     { key: 'w', label: 'Member', csv: (p) => name(p.member_user_id) },
+    { key: 'd', label: 'Date', csv: (p) => (p.paid_at ?? p.created_at).slice(0, 10), show: (p) => formatDate(p.paid_at ?? p.created_at) },
     { key: 'a', label: 'Amount (INR)', csv: (p) => p.amount, show: (p) => formatINR(Number(p.amount)), num: true },
     { key: 'm', label: 'Method', csv: (p) => METHOD[p.payment_method] ?? p.payment_method },
     { key: 's', label: 'Status', csv: (p) => p.status, show: (p) => ({ SUCCESS: 'Paid', PENDING: 'Pending', FAILED: 'Failed' })[p.status as string] ?? p.status },
@@ -180,8 +182,8 @@ export function RetentionReport() {
           return (
             <div className="flex flex-col gap-4">
               {last && (
-                <Block tone="pink" size="hero" icon={UsersThree} label="Stayed" figure={last.retention_rate === null ? '–' : `${last.retention_rate}%`} note={monthLong(last.month)}
-                  visual={<PillBars size="lg" caption="Stayed by month" format={(v) => `${v}%`} data={q.data!.map((r) => ({ label: monthShort(r.month), value: r.retention_rate }))} />} />
+                <Block tone="pink" size="wide" icon={UsersThree} label="Stayed" figure={last.retention_rate === null ? '–' : `${last.retention_rate}%`} note={monthLong(last.month)}
+                  visual={<PillBars caption="Stayed by month" format={(v) => `${v}%`} data={q.data!.map((r) => ({ label: monthShort(r.month), value: r.retention_rate }))} />} />
               )}
               <ReportTable title="Retention" columns={cols} rows={[...q.data!].reverse()} filename={`retention-${months}-months-${todayIst()}.csv`} />
             </div>
@@ -215,8 +217,8 @@ export function AdmissionsReport() {
           return (
             <div className="flex flex-col gap-4">
               {last && (
-                <Block tone="lilac" size="hero" icon={UserPlus} label="First plans" figure={String(last.first_memberships)} note={label(last.bucket)}
-                  visual={<PillBars size="lg" caption="First plans" data={q.data!.map((r) => ({ label: grain === 'month' ? monthShort(r.bucket) : String(Number(r.bucket.slice(8, 10))), value: r.first_memberships }))} />} />
+                <Block tone="lilac" size="wide" icon={UserPlus} label="First plans" figure={String(last.first_memberships)} note={label(last.bucket)}
+                  visual={<PillBars caption="First plans" data={q.data!.map((r) => ({ label: grain === 'month' ? monthShort(r.bucket) : String(Number(r.bucket.slice(8, 10))), value: r.first_memberships }))} />} />
               )}
               <ReportTable title="Admissions" columns={cols} rows={[...q.data!].reverse()} filename={`admissions-${grain}-${todayIst()}.csv`} />
             </div>

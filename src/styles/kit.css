@@ -169,3 +169,7 @@
     .kit-press:not(:disabled):active, .kit-openable:has(> .kit-cover:active) { transform: none; }
   }
 }
+
+/* markr. Intelligence at work: the dots of its mark light up from the middle outwards. */
+@keyframes markr-dot { 0%, 60%, 100% { opacity: 1; } 30% { opacity: 0.25; } }
+.markr-dot { animation: markr-dot 1.2s ease-in-out infinite; }

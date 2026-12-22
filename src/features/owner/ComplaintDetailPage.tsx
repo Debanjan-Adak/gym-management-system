@@ -9,7 +9,7 @@ import { useUserId } from '../member/api'
 import { useComplaint } from '../member/complaints/api'
 import { ComplaintHero, ComplaintThread } from '../member/complaints/ui'
 import { useDirectory } from './api'
-import { ManageComplaint, NextStepButton } from './ManageComplaint'
+import { ManageComplaint } from './ManageComplaint'
 
 /** One complaint in a window over the list. */
 export default function OwnerComplaintDetailPage() {
@@ -39,9 +39,8 @@ function Complaint({ id }: { id: string }) {
         <ComplaintHero status={c.status} visibility={c.visibility} title={c.title} description={c.description} createdAt={c.created_at} resolvedAt={c.resolved_at}>
           <div className="flex items-center justify-between gap-3">
             <p className="min-w-0 truncate text-base font-bold">{person?.full_name ?? person?.email ?? 'Member'}</p>
-            <ContactIcons phone={person?.phone ?? null} name={person?.full_name} text={complaintText(person?.full_name, c.title, c.status, gym)} />
+            <ContactIcons phone={person?.phone ?? null} name={person?.full_name} text={complaintText(person?.full_name, c.title, c.status, gym)} only="whatsapp" />
           </div>
-          <NextStepButton id={c.id} status={c.status} />
         </ComplaintHero>
       </div>
       <aside className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:sticky lg:top-4">

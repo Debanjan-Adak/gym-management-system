@@ -16,6 +16,7 @@ import { useDues } from '../staff/billing-api'
 import { useWaiting } from '../staff/useWaiting'
 import { ContactIcons } from '@/components/shared/ContactIcons'
 import { waHref } from '@/lib/contact'
+import { useWide } from '@/lib/useWide'
 import { plainContact } from '../reception/contactPlain'
 import { birthdayText, planText } from '../staff/comms/wa-text'
 import { useDirectory, useMovement, useOverview, useRevenueSeries, type Grain } from './api'
@@ -51,7 +52,7 @@ function RevenueHero() {
   const value = isPending || isError || !row ? dash : formatINR(netOf(row))
   return (
     <Block
-      tone="blue" size="tall" icon={ChartLineUp} label="Net revenue" to="/owner/payments" loading={isPending} figure={value} className="col-span-2 lg:order-last"
+      tone="blue" size="tall" icon={ChartLineUp} label="Net revenue" to="/owner/payments" loading={isPending} figure={value} className="col-span-2 max-lg:!min-h-0 lg:order-last"
       note={isError ? 'Couldn’t load' : change === null ? NOW[grain] : `${change >= 0 ? 'Up' : 'Down'} ${Math.abs(change)}% on ${BEFORE[grain]}`}
       picker={<Dropdown label="Revenue period" value={grain} options={[...PERIODS]} onChange={setGrain} align="right" />}
       visual={data && data.length > 1 && <PillBars caption="Net revenue by period" format={formatINR} data={data.map((r) => ({ label: LABEL[grain](new Date(`${String(r.bucket).slice(0, 10)}T00:00:00Z`)), value: netOf(r) }))} />}
@@ -92,7 +93,7 @@ function SlowerFigures() {
   const now = data?.[data.length - 1]
   return (
     <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-      <div className="col-span-2 grid lg:row-span-2"><BusyHoursTile /></div>
+      <div className="grid lg:col-span-2 lg:row-span-2"><BusyHoursTile /></div>
       <Block
         tone="brown" size={open ? undefined : 'wide'} icon={UserPlus} label="Joined" to="/owner/reports?report=movement" loading={isPending} className={open ? '' : 'col-span-2 max-lg:hidden'}
         figure={now ? String(now.new_members) : dash}
@@ -100,13 +101,13 @@ function SlowerFigures() {
         visual={!open && data && data.length > 1 && <PillBars caption="New members by month" data={data.map((m) => ({ label: LABEL.month(new Date(`${m.bucket}T00:00:00Z`)), value: m.new_members }))} />}
       />
       {open > 0 && <Block tone="yellow" icon={ChatCircleText} label="Complaints" to="/owner/complaints" figure={String(open)} note="To answer" />}
-      <BirthdayTile />
+      <BirthdayTile half={open > 0} />
     </div>
   )
 }
 
 /** Whose birthday is today. Opens the names, each with a wish ready to send on WhatsApp. */
-function BirthdayTile() {
+function BirthdayTile({ half }: { half: boolean }) {
   const birthdays = useBirthdaysToday()
   const gym = useGymProfile().data?.gym_name ?? 'the gym'
   const [open, setOpen] = useState(false)
@@ -114,7 +115,7 @@ function BirthdayTile() {
   const first = born[0]?.full_name?.trim().split(/\s+/)[0] ?? 'Member'
   return (
     <>
-      <Block tone="pink" size="wide" icon={Cake} label="Birthdays today" className="!col-span-2" loading={birthdays.isPending}
+      <Block tone="pink" size="wide" icon={Cake} label={half ? 'Birthdays' : 'Birthdays today'} className={half ? '!col-span-1 lg:!col-span-2' : '!col-span-2'} loading={birthdays.isPending}
         figure={birthdays.data ? String(born.length) : dash}
         note={birthdays.isError ? 'Couldn’t load' : born.length === 0 ? 'Nobody today' : born.length === 1 ? first : `${first} and ${born.length - 1} more`}
         onOpen={born.length ? () => setOpen(true) : undefined} />
@@ -195,6 +196,7 @@ function DashboardSkeleton() {
 }
 
 export default function OwnerDashboardPage() {
+  const wide = useWide()
   const overview = useOverview()
   // Every block fetches its own data. The page stays mounted (hidden) so they all fetch at once, and shows one
   // outline until the last has answered, so they appear together.
@@ -212,7 +214,8 @@ export default function OwnerDashboardPage() {
     <>
       {!ready && <><PageHead title="Overview" /><DashboardSkeleton /></>}
       <div className={ready ? '' : 'hidden'} aria-hidden={!ready}>
-        <PageHead title="Overview" actions={[{ label: 'Add a member or trainer', Icon: Plus, onClick: () => openRegister() }]} />
+        {/* On a phone the bell and the profile sit here, and Register is the first button below. */}
+        <PageHead title="Overview" actions={wide ? [{ label: 'Add a member or trainer', Icon: Plus, onClick: () => openRegister() }] : []} />
 
         {overview.isError && (
           <div role="alert" className="kit-tone-ink kit-card mb-2 rounded-[var(--radius-lg)] p-4 text-base">

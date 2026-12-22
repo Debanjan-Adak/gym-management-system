@@ -96,10 +96,10 @@ function BillWindow({ b, owner, base, onClose }: { b: Row; owner: boolean; base:
   )
   const footer = !mode && (
     <div className="flex w-full flex-col gap-2 sm:flex-row-reverse">
-      {due && <button type="button" onClick={() => setMode('pay')} className={btn('primary', 'cta', 'flex-1')}><CurrencyInr weight="bold" aria-hidden="true" />Record payment</button>}
+      {due && <button type="button" onClick={() => setMode('pay')} className={btn('primary', 'cta', 'sm:flex-1')}><CurrencyInr weight="bold" aria-hidden="true" />Record payment</button>}
       {b.status !== 'VOID' && (hasPhone
-        ? <button type="button" onClick={() => void sendBill(b)} className={btn(due ? 'secondary' : 'primary', 'cta', 'flex-1')}><WhatsappLogo weight="fill" aria-hidden="true" />Send on WhatsApp</button>
-        : <Link to={`${base}/members/${b.member_user_id}`} className={btn(due ? 'secondary' : 'primary', 'cta', 'flex-1')}><WhatsappLogo weight="fill" aria-hidden="true" />Add their number</Link>)}
+        ? <button type="button" onClick={() => void sendBill(b)} className={btn(due ? 'secondary' : 'primary', 'cta', 'sm:flex-1')}><WhatsappLogo weight="fill" aria-hidden="true" />Send on WhatsApp</button>
+        : <Link to={`${base}/members/${b.member_user_id}`} className={btn(due ? 'secondary' : 'primary', 'cta', 'sm:flex-1')}><WhatsappLogo weight="fill" aria-hidden="true" />Add their number</Link>)}
     </div>
   )
   return (

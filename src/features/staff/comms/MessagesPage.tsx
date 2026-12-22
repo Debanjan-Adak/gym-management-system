@@ -1,13 +1,14 @@
-import { Check, Checks, Confetti, FlagBanner, Flame, FlowerLotus, FlowerTulip, HandHeart, HandsPraying, HandWaving, HourglassMedium, MoonStars, Palette, Sun, TreeEvergreen, UsersThree, WhatsappLogo, XCircle, type Icon } from '@phosphor-icons/react'
-import { useRef, useState } from 'react'
-import { Block, PageHead, Row, type Tone } from '@/components/kit'
+import { Cake, Check, Checks, Confetti, FlagBanner, Flame, FlowerLotus, FlowerTulip, HandHeart, HandsPraying, HandWaving, HourglassMedium, MoonStars, Palette, Receipt, Sun, TreeEvergreen, UsersThree, WhatsappLogo, XCircle, type Icon } from '@phosphor-icons/react'
+import { useMemo, useRef, useState } from 'react'
+import { PageHead, Row, RowGroup } from '@/components/kit'
 import { Avatar, Pager, usePaged } from '@/components/shared/ListCard'
 import { SearchField } from '@/components/shared/SearchField'
 import { Sheet } from '@/components/shared/Sheet'
 import { useGymProfile } from '@/features/public/api'
-import { normalizeIndianPhone, waHref } from '@/lib/contact'
-import { formatDate } from '@/lib/format'
+import { normalizeIndianPhone, waHref, waShare } from '@/lib/contact'
+import { formatDate, formatINR } from '@/lib/format'
 import { todayIst } from '../../owner/ist'
+import { useDues } from '../billing-api'
 import { useMemberDirectory, type DirectoryRow } from '../members-api'
 import { REMINDERS, WISHES, type Audience, type Template } from './templates'
 import { btn } from '@/components/shared/styles'
@@ -22,13 +23,17 @@ function isFor(audience: Audience, m: DirectoryRow, today: string) {
   if (audience === 'ending') return m.member_class === 'ACTIVE' && m.sub_status === 'ACTIVE' && !!m.sub_end && daysLeft(m.sub_end, today) >= 0 && daysLeft(m.sub_end, today) <= 7
   if (audience === 'expired') return m.member_class === 'EXPIRED'
   if (audience === 'inactive') return m.member_class === 'INACTIVE'
+  if (audience === 'birthday') return m.member_class === 'ACTIVE' && m.date_of_birth?.slice(5) === today.slice(5)
   return m.member_class === 'ACTIVE'
 }
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
-const REMINDER_LOOK: Record<string, { label: string; note: string; tone: Tone; Icon: Icon }> = {
-  ending: { label: 'Plan ending', note: 'Within 7 days', tone: 'orange', Icon: HourglassMedium },
-  expired: { label: 'Expired', note: 'Plan has ended', tone: 'pink', Icon: XCircle },
-  'miss-you': { label: 'Not coming', note: 'Bring them back', tone: 'lilac', Icon: HandWaving },
+const REMINDER_LOOK: Record<string, { colour: string; Icon: Icon }> = {
+  due: { colour: 'orange', Icon: Receipt },
+  ending: { colour: 'yellow', Icon: HourglassMedium },
+  expired: { colour: 'pink', Icon: XCircle },
+  birthday: { colour: 'blue', Icon: Cake },
+  'miss-you': { colour: 'lilac', Icon: HandWaving },
 }
 /** The month each festival usually falls in, only to put the next one first. */
 const WISH_LOOK: Record<string, { month: number; Icon: Icon }> = {
@@ -44,53 +49,59 @@ export default function MessagesPage() {
   // Who has had WhatsApp opened, per message, until the page is left.
   const [opened, setOpened] = useState<Set<string>>(new Set())
   const [all, setAll] = useState(false)
+  const [q, setQ] = useState('')
+  const dues = useDues(null).data
+  const owed = useMemo(() => {
+    const by = new Map<string, number>()
+    for (const d of dues ?? []) by.set(d.member_user_id, (by.get(d.member_user_id) ?? 0) + Number(d.balance))
+    return by
+  }, [dues])
+  const gym = useGymProfile().data?.gym_name ?? 'your gym'
   const now = Number(today.slice(5, 7))
-  const wishes = [...WISHES].sort((a, b) => ((WISH_LOOK[a.id].month - now + 12) % 12) - ((WISH_LOOK[b.id].month - now + 12) % 12))
-  const reached = (t: Template) => (directory.data ?? []).filter((m) => isFor(t.audience, m, today))
+  const reached = (t: Template) => (directory.data ?? []).filter((m) => (t.audience === 'owing' ? owed.has(m.user_id) : isFor(t.audience, m, today)))
+  const typed = q.trim().toLowerCase()
+  const hit = (t: Template) => `${t.label} ${t.text({ name: '', end: '', gym })}`.toLowerCase().includes(typed)
+  const reminders = ['due', 'ending', 'expired', 'birthday', 'miss-you'].map((id) => REMINDERS.find((t) => t.id === id)!).filter(hit)
+  const wishes = [...WISHES].sort((a, b) => ((WISH_LOOK[a.id].month - now + 12) % 12) - ((WISH_LOOK[b.id].month - now + 12) % 12)).filter(hit)
+  const words = (t: Template) => t.text({ name: '', end: '', gym })
+
+  /** One message: tapping it goes through the people; the WhatsApp button opens WhatsApp at once, which asks who it goes to. */
+  const line = (t: Template, I: Icon, colour: string, under: string) => (
+    <Row key={t.id} title={t.label.replace(/ wish$/, '')} line={under} onClick={() => setOpen(t)}
+      avatar={<span className="flex w-10 shrink-0 justify-center" style={{ color: `var(--ref-${colour})` }}><I size={28} weight="fill" aria-hidden="true" /></span>}
+      menu={<a href={waShare(words(t))} target="_blank" rel="noreferrer" aria-label={`Open ${t.label} in WhatsApp`} className="kit-press grid size-12 shrink-0 place-items-center rounded-full hover:bg-foreground/10"><WhatsappLogo size={28} weight="fill" color="#25D366" aria-hidden="true" /></a>} />
+  )
+  const many = (n: number) => (n === 0 ? 'Nobody now' : n === 1 ? '1 person' : `${n} people`)
+  const grid = '[&>ul]:lg:grid [&>ul]:lg:grid-cols-2'
 
   return (
     <>
       <PageHead title="Messages" />
+      <SearchField value={q} onChange={setQ} label="Search messages" className="mb-4 lg:w-96" />
       {directory.isError && <p role="alert" className="mb-4 text-base">Couldn’t load members. <button onClick={() => directory.refetch()} className="min-h-11 underline">Try again</button></p>}
 
-      <section aria-label="Reminders" className="mb-8">
-        <h2 className="mb-2 text-lg font-extrabold leading-6">Reminders</h2>
-        <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
-          {REMINDERS.map((t, i) => {
-            const look = REMINDER_LOOK[t.id]
-            return <Block key={t.id} tone={look.tone} icon={look.Icon} label={look.label} note={look.note} loading={directory.isPending} figure={directory.data ? String(reached(t).length) : '–'} onOpen={() => setOpen(t)} className={i === 0 ? 'max-lg:col-span-2' : ''} />
-          })}
-        </div>
-      </section>
-
-      <section aria-label="Wishes">
-        <h2 className="mb-2 text-lg font-extrabold leading-6">Wishes</h2>
-        <ul className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-6">
-          {(all ? wishes : wishes.slice(0, 6)).map((t, i) => {
-            const WishIcon = WISH_LOOK[t.id].Icon
-            return (
-              <li key={t.id}>
-                {/* The next one coming up is in colour. */}
-                <button type="button" onClick={() => setOpen(t)} className={`kit-tone-${i === 0 ? 'yellow' : 'ink'} kit-card kit-openable flex h-full min-h-28 w-full flex-col justify-between gap-3 rounded-[var(--radius-lg)] p-4 text-left`}>
-                  <span className="text-base font-bold leading-5">{t.label.replace(/ wish$/, '')}</span>
-                  <WishIcon size={40} weight="fill" className="kit-icon -ml-1" aria-hidden="true" />
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-        <button type="button" onClick={() => setAll((v) => !v)} className={btn('secondary', 'lg', 'mt-4 max-lg:w-full')}>{all ? 'Show fewer' : 'More wishes'}</button>
-      </section>
+      {reminders.length > 0 && (
+        <RowGroup title="Reminders" className={`mb-6 ${grid}`}>
+          {reminders.map((t) => line(t, REMINDER_LOOK[t.id].Icon, REMINDER_LOOK[t.id].colour, directory.data ? many(reached(t).length) : '…'))}
+        </RowGroup>
+      )}
+      {wishes.length > 0 && (
+        <RowGroup title="Wishes" className={grid}>
+          {(all || typed ? wishes : wishes.slice(0, 4)).map((t, i) => line(t, WISH_LOOK[t.id].Icon, ['orange', 'yellow', 'pink', 'lilac'][i % 4], MONTHS[WISH_LOOK[t.id].month - 1]))}
+        </RowGroup>
+      )}
+      {!typed && <button type="button" onClick={() => setAll((v) => !v)} className={btn('secondary', 'lg', 'mt-4 max-lg:w-full')}>{all ? 'Show fewer' : 'More wishes'}</button>}
+      {reminders.length + wishes.length === 0 && <p className="kit-tone-ink kit-card rounded-[var(--radius-md)] p-4 text-base">No message matches</p>}
 
       <Sheet open={!!open} onClose={() => setOpen(null)} title={open?.label ?? 'Message'} size="xl">
-        {open && <Send key={open.id} template={open} people={reached(open)} everyone={directory.data ?? []} opened={opened} onOpened={(key) => setOpened((o) => new Set(o).add(key))} />}
+        {open && <Send key={open.id} template={open} people={reached(open)} everyone={directory.data ?? []} owed={owed} opened={opened} onOpened={(key) => setOpened((o) => new Set(o).add(key))} />}
       </Sheet>
     </>
   )
 }
 
 /** Who it goes to beside the message as WhatsApp shows it. "All" shows the general wording; a person shows theirs, and tapping them again goes back to All. */
-function Send({ template, people, everyone, opened, onOpened }: { template: Template; people: DirectoryRow[]; everyone: DirectoryRow[]; opened: Set<string>; onOpened: (key: string) => void }) {
+function Send({ template, people, everyone, owed, opened, onOpened }: { template: Template; people: DirectoryRow[]; everyone: DirectoryRow[]; owed: Map<string, number>; opened: Set<string>; onOpened: (key: string) => void }) {
   const gym = useGymProfile().data?.gym_name ?? 'your gym'
   const [q, setQ] = useState('')
   /** null is All. */
@@ -102,7 +113,7 @@ function Send({ template, people, everyone, opened, onOpened }: { template: Temp
   const done = canReach.length - left.length
   // With All picked, sending starts with the first person not messaged yet.
   const next = picked ?? left[0] ?? null
-  const text = (m: DirectoryRow | null) => template.text({ name: m?.full_name?.split(' ')[0] ?? '', end: endDate(m?.sub_end ?? null), gym })
+  const text = (m: DirectoryRow | null) => template.text({ name: m?.full_name?.split(' ')[0] ?? '', end: endDate(m?.sub_end ?? null), gym, due: m && owed.has(m.user_id) ? formatINR(owed.get(m.user_id)!) : undefined })
   const typed = q.trim().toLowerCase()
   const rows = typed ? everyone.filter((m) => `${m.full_name ?? ''} ${m.phone ?? ''}`.toLowerCase().includes(typed)) : people
   const paged = usePaged(rows)
@@ -110,6 +121,7 @@ function Send({ template, people, everyone, opened, onOpened }: { template: Temp
   const first = (m: DirectoryRow) => name(m).split(' ')[0]
   const line = (m: DirectoryRow) =>
     !normalizeIndianPhone(m.phone) ? 'No phone number'
+    : template.audience === 'owing' && owed.has(m.user_id) ? `Owes ${formatINR(owed.get(m.user_id)!)}`
     : template.audience === 'ending' && m.sub_end ? `Ends ${endDate(m.sub_end)}`
     : template.audience === 'expired' && m.sub_end ? `Ended ${endDate(m.sub_end)}` : (m.phone ?? '')
   const pick = (m: DirectoryRow | null) => {
@@ -137,7 +149,7 @@ function Send({ template, people, everyone, opened, onOpened }: { template: Temp
         )}
         {/* wa.me without a number: WhatsApp itself asks who it goes to (a person, a group, a status). */}
         {!picked && (
-          <a href={`https://wa.me/?text=${encodeURIComponent(text(null))}`} target="_blank" rel="noreferrer" className={btn(next ? 'secondary' : 'primary', next ? 'lg' : 'cta', 'w-full')}>
+          <a href={waShare(text(null))} target="_blank" rel="noreferrer" className={btn(next ? 'secondary' : 'primary', next ? 'lg' : 'cta', 'w-full')}>
             Send to a group or status
           </a>
         )}

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Plus } from '@phosphor-icons/react'
-import { Block, PageHead, type Tone } from '@/components/kit'
+import { Block, PageHead, Row, RowGroup, type Tone } from '@/components/kit'
+import { useWide } from '@/lib/useWide'
 import { PLAN_ICON } from '@/components/shared/PlanKindIcon'
 import { Window } from '@/components/shared/Window'
 import { Outlet } from 'react-router'
@@ -22,6 +23,7 @@ const PLAN_TONES: Record<string, Tone> = { GYM: 'orange', YOGA: 'lilac', GYM_YOG
 export function PlansPage() {
   const query = useAllPlans()
   const [adding, setAdding] = useState(false)
+  const wide = useWide()
   return (
     <>
       <PageHead title="Plans" actions={[{ label: 'New plan', Icon: Plus, onClick: () => setAdding(true) }]} />
@@ -29,6 +31,20 @@ export function PlansPage() {
       <Outlet />
       <QueryList query={query} emptyTitle="No plans yet" emptyHint="Tap + to add one.">
         {(rows) => {
+          // A phone gets a list, on sale first: the kind's icon in its colour, the name, how long, the price.
+          if (!wide) {
+            const list = (title: string, some: typeof rows) => some.length > 0 && (
+              <RowGroup title={title} count={some.length}>
+                {some.map((p) => {
+                  const Icon = PLAN_ICON[p.kind]
+                  return <Row key={p.id} to={`/owner/plans/${p.id}`} title={p.name} line={formatDays(p.duration_days)}
+                    avatar={<span className="flex w-12 shrink-0 justify-center" style={{ color: `var(--ref-${PLAN_TONES[p.kind] ?? 'orange'})` }}>{Icon && <Icon size={p.kind === 'GYM_YOGA' ? 24 : 28} weight="fill" aria-hidden="true" />}</span>}
+                    menu={<span className="shrink-0 pr-2 text-base font-extrabold tabular-nums">{formatINR(p.price)}</span>} />
+                })}
+              </RowGroup>
+            )
+            return <div className="flex flex-col gap-4">{list('On sale', rows.filter((p) => p.is_active))}{list('Off sale', rows.filter((p) => !p.is_active))}</div>
+          }
           const fit = rows.map((p) => formatINR(p.price)).reduce((x, y) => (y.length > x.length ? y : x), '')
           return (
             <ul className="grid grid-cols-2 gap-2 lg:grid-cols-4">

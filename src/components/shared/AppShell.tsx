@@ -16,6 +16,7 @@ import { SideNav, type NavItem } from './SideNav'
 // The frame every role lives in (member, trainer, front desk, owner): left rail on a PC, bottom tabs on a phone, the markr.
 // mark, a back button, the page, the notification bell (in the header for owner and reception on a PC). A role passes its tabs and links; the frame is written once.
 
+// --bell-room is what sits there: the bell, or the bell and the profile.
 const BELL = 'max-lg:[&>h1:first-child]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*:has(>h1)]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*>*:has(>h1)]:pr-[var(--bell-room,3.5rem)] max-lg:[&>nav:first-child]:pr-[var(--bell-room,3.5rem)]'
 
 /** Lists whose items open in a window over them, at their own address. */
@@ -33,10 +34,12 @@ function useOpenAtTop() {
   }, [list, type])
 }
 
-export function AppShell({ label, notificationsTo, tabs, rail, more, sections, narrow = false, pageStyle, pageClassName = '', children }: {
+export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, sections, narrow = false, pageStyle, pageClassName = '', children, headerExtra }: {
   /** Names the bottom bar for screen readers ("Owner"). */
   label: string
   notificationsTo: string
+  /** The person's own page. Given, their picture sits beside the bell at the top of Home on a phone. */
+  accountTo?: string
   tabs: Tab[]
   /** Rail links, without Notifications (added here for member and trainer, with its unread dot). */
   rail: NavItem[]
@@ -48,6 +51,8 @@ export function AppShell({ label, notificationsTo, tabs, rail, more, sections, n
   pageClassName?: string
   /** Extras that float over the page (assistant buttons, guides). */
   children?: ReactNode
+  /** A button beside the bell on a PC. */
+  headerExtra?: ReactNode
 }) {
   useOpenAtTop()
   const { signOut } = useAuth()
@@ -73,6 +78,7 @@ export function AppShell({ label, notificationsTo, tabs, rail, more, sections, n
         <MarkrBrand className={`${width} lg:max-w-none`} gymLogo={logo} gymName={gym?.gym_name}>
           {headerActions && (
             <>
+              {headerExtra}
               <NotificationBell to={notificationsTo} unread={unread} inHeader />
               {/* The last tab is this role's More (account) page. */}
               <Link to={tabs[tabs.length - 1].to} aria-label="Your account" className="hidden size-12 place-items-center rounded-full lg:grid [&>.avatar]:size-12">
@@ -81,11 +87,16 @@ export function AppShell({ label, notificationsTo, tabs, rail, more, sections, n
             </>
           )}
         </MarkrBrand>
-        <div data-page style={pageStyle} className={`${pageClassName} relative mx-auto min-h-dvh ${width} px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] ${bell ? BELL : '[--bell-room:0px]'} lg:max-w-none lg:px-8 lg:pb-16 lg:pt-4`}>
+        <div data-page style={pageStyle} className={`${pageClassName} relative mx-auto min-h-dvh ${width} px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] ${bell ? `${BELL} ${accountTo ? '[--bell-room:7rem]' : ''}` : '[--bell-room:0px]'} lg:max-w-none lg:px-8 lg:pb-16 lg:pt-4`}>
           <BackButton tabs={tabs} />
           {sections && <SectionTabs sections={sections} />}
           <Outlet />
-          {bell && <NotificationBell to={notificationsTo} unread={unread} />}
+          {bell && <NotificationBell to={notificationsTo} unread={unread} besideAccount={!!accountTo} />}
+          {bell && accountTo && (
+            <Link to={accountTo} aria-label="Your account" className="kit-press absolute right-4 top-[calc(max(1rem,env(safe-area-inset-top))-4px)] z-10 grid size-12 place-items-center rounded-full lg:hidden [&>.avatar]:size-12">
+              <Avatar name={name} />
+            </Link>
+          )}
         </div>
       </div>
       <BottomTabs tabs={tabs} label={label} className={narrow ? 'max-w-md' : undefined} />

@@ -14,6 +14,8 @@ export function Dropdown<T extends string>({
 }: { value: T; options: Option<T>[]; onChange: (v: T) => void; label: string; align?: 'left' | 'right'; compact?: boolean; children?: ReactNode }) {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
+  // The row the arrow keys are on is marked only while the keys are in use; otherwise the chosen row is the only filled one.
+  const [byKey, setByKey] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const list = useRef<HTMLUListElement>(null)
@@ -27,6 +29,7 @@ export function Dropdown<T extends string>({
 
   const show = () => {
     setActive(Math.max(0, options.findIndex((o) => o.value === value)))
+    setByKey(false)
     setOpen(true)
   }
   const pick = (v: T) => { onChange(v); setOpen(false); trigger.current?.focus() }
@@ -61,6 +64,7 @@ export function Dropdown<T extends string>({
     if (e.key in move) {
       e.preventDefault()
       if (!open) { show(); return }
+      setByKey(true)
       setActive(Math.min(last, Math.max(0, move[e.key])))
     } else if ((e.key === 'Enter' || e.key === ' ') && open) {
       e.preventDefault()
@@ -94,9 +98,8 @@ export function Dropdown<T extends string>({
               <li
                 role="option"
                 aria-selected={on}
-                onMouseEnter={() => setActive(i)}
                 onClick={() => pick(o.value)}
-                className={`menu-opt flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-4 py-2 text-base font-semibold ${on ? 'bg-accent text-black' : i === active ? 'bg-white/15 text-white' : 'text-white'}`}
+                className={`menu-opt flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-4 py-2 text-base font-semibold ${on ? 'bg-accent text-black' : byKey && i === active ? 'bg-white/15 text-white' : 'text-white hover:text-accent'}`}
               >
                 <span className="min-w-0 flex-1 break-words">{o.label}</span>
                 {on && <Check size={16} weight="bold" aria-hidden="true" className="shrink-0" />}

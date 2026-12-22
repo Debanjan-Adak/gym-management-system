@@ -4,7 +4,8 @@ import { AppShell } from '@/components/shared/AppShell'
 import { type Tab } from '@/components/shared/BottomTabs'
 import { type NavItem } from '@/components/shared/SideNav'
 import { type Section } from '@/components/shared/SectionTabs'
-import { MarkrChat } from './MarkrChat'
+import { MarkrMark } from '@/components/shared/MarkrMark'
+import { MarkrChat, openMarkr } from './MarkrChat'
 import { GuideOverlay } from '@/features/member/guide/GuideOverlay'
 import { useWaiting } from '@/features/staff/useWaiting'
 import { StaffWindows } from '@/features/staff/StaffWindows'
@@ -57,7 +58,7 @@ export const OWNER_SECTIONS: Section[] = [
   { title: 'Team', items: [{ to: '/owner/team', label: 'Staff and pay' }, { to: '/owner/trainers', label: 'Trainers' }, { to: '/owner/receptionists', label: 'Receptionists' }] },
   { title: 'Attendance', items: [{ to: '/owner/attendance', label: 'Visits' }, { to: '/owner/devices', label: 'Fingerprint readers' }] },
   { title: 'Billing', items: [
-    { to: '/owner/payments', label: 'Payments' }, { to: '/owner/expenses', label: 'Expenses' }, { to: '/owner/bills', label: 'Bills' }, { to: '/owner/dues', label: 'Dues' }, { to: '/owner/reports', label: 'Reports' },
+    { to: '/owner/payments', label: 'Payments' }, { to: '/owner/bills', label: 'Bills' }, { to: '/owner/dues', label: 'Dues' }, { to: '/owner/expenses', label: 'Expenses', wideOnly: true }, { to: '/owner/reports', label: 'Reports', wideOnly: true },
   ] },
   { title: 'Plans', items: [{ to: '/owner/plans', label: 'Memberships' }, { to: '/owner/services', label: 'PT and services' }] },
   { title: 'Messages', items: [{ to: '/owner/messages', label: 'WhatsApp' }, { to: '/owner/chat-logs', label: 'Chat records' }] },
@@ -67,7 +68,9 @@ export const OWNER_SECTIONS: Section[] = [
 const alsoOf = (to: string) => OWNER_SECTIONS.find((s) => s.items.some((i) => i.to === to))?.items.map((i) => i.to).filter((t) => t !== to)
 const withAlso = <T extends { to: string }>(list: T[]): T[] => list.map((i) => ({ ...i, also: alsoOf(i.to) }))
 const RAIL = withAlso(railItems)
-const MORE = withAlso(railMore.filter((m) => !railItems.some((r) => r.to === m.to)))
+// A sibling with a line of its own (Bills beside Dues) lights only its own line.
+const listed = new Set([...railItems, ...railMore].map((i) => i.to))
+const MORE = railMore.filter((m) => !railItems.some((r) => r.to === m.to)).map((i) => ({ ...i, also: alsoOf(i.to)?.filter((t) => !listed.has(t)) }))
 // On phones every page that is not one of the three tabs lives under More, so More stays selected on all of them.
 const TABS = tabs.map((t, i) => i < tabs.length - 1 ? { ...t, also: alsoOf(t.to) }
   : { ...t, also: railMore.flatMap((i) => [i.to, ...(alsoOf(i.to) ?? [])]) })
@@ -87,12 +90,16 @@ export default function OwnerLayout() {
     <AppShell
       label="Owner"
       notificationsTo="/owner/notifications"
+      accountTo="/owner/account"
       tabs={counted(TABS)}
       rail={counted(RAIL)}
       more={MORE}
       sections={OWNER_SECTIONS.map((s) => ({ ...s, items: s.items.map((i) => ({ ...i, count: i.to === '/owner/payments' ? waiting?.payments : undefined })) }))}
       pageStyle={pageSummary(pathname)}
       pageClassName="page-summary"
+      headerExtra={
+        <button type="button" onClick={openMarkr} aria-label="Open markr. Intelligence" title="Ask markr." className="kit-press hidden size-12 place-items-center rounded-full bg-accent text-accent-foreground lg:grid"><MarkrMark size={28} /></button>
+      }
     >
       <MarkrChat />
       <StaffWindows owner />

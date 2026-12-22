@@ -1,4 +1,5 @@
-import { PencilSimple, Warning } from '@phosphor-icons/react'
+import { CaretDown, PencilSimple, Warning } from '@phosphor-icons/react'
+import { useWide } from '@/lib/useWide'
 import { useState } from 'react'
 import { primaryBtn } from '@/components/shared/Field'
 import { Sheet } from '@/components/shared/Sheet'
@@ -145,6 +146,9 @@ export function HealthProfile({ memberId, self, canEditTests }: { memberId: stri
   const q = useHealthProfile(memberId)
   const [editing, setEditing] = useState<SectionId | null>(null)
   const [firstFill, setFirstFill] = useState(false)
+  const wide = useWide()
+  // A phone starts with every section folded, each saying how much is filled; a PC shows them all.
+  const [unfolded, setUnfolded] = useState<SectionId[]>([])
   const mode = { self, canEditTests }
 
   if (q.isPending) return <SkeletonCard className="h-64 rounded-[var(--radius-lg)]" />
@@ -191,30 +195,41 @@ export function HealthProfile({ memberId, self, canEditTests }: { memberId: stri
           const filled = items.filter((x) => display(x, row) != null)
           const list = sparse ? filled : items
           const missing = items.length - filled.length
+          const open = wide || unfolded.includes(s.id)
           return (
             <section key={s.id} className="rounded-[var(--radius-lg)] border bg-card p-4" aria-labelledby={`hs-${s.id}`}>
               <div className="flex items-center justify-between gap-3">
-                <h2 id={`hs-${s.id}`} className="text-lg font-extrabold">{s.title}</h2>
-                {canEdit && (
+                {wide ? <h2 id={`hs-${s.id}`} className="text-lg font-extrabold">{s.title}</h2> : (
+                  <h2 id={`hs-${s.id}`} className="-my-2 min-w-0 flex-1">
+                    <button type="button" aria-expanded={open} onClick={() => setUnfolded((u) => (open ? u.filter((x) => x !== s.id) : [...u, s.id]))} className="flex min-h-14 w-full items-center gap-3 text-left">
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-lg font-extrabold leading-6">{s.title}</span>
+                        <span className="kit-note block text-base leading-6">{filled.length === 0 ? 'Nothing yet' : missing === 0 ? 'Complete' : `${filled.length} of ${items.length} filled`}</span>
+                      </span>
+                      <CaretDown size={20} weight="bold" aria-hidden="true" className={`shrink-0 text-muted-foreground transition-transform duration-[var(--dur-fast)] ${open ? 'rotate-180' : ''}`} />
+                    </button>
+                  </h2>
+                )}
+                {canEdit && open && (
                   <button type="button" onClick={() => setEditing(s.id)} className={btn('quiet', 'sm', '-mr-2')}>
                     <PencilSimple size={18} aria-hidden="true" /> Edit
                   </button>
                 )}
               </div>
-              {list.length > 0 && (
+              {open && list.length > 0 && (
                 <dl className="mt-2 divide-y">
                   {list.map((x) => {
                     const v = display(x, row)
                     return (
                       <div key={x.key} className="flex flex-col gap-1 py-2 sm:flex-row sm:justify-between sm:gap-4">
-                        <dt className="text-sm text-muted-foreground">{x.label.replace(/ \(optional\)$/, '')}</dt>
-                        <dd className={`text-sm sm:text-right ${v ? 'font-semibold' : 'text-[var(--text-faint)]'}`}>{v ?? 'Not added'}</dd>
+                        <dt className="text-base text-muted-foreground">{x.label.replace(/ \(optional\)$/, '')}</dt>
+                        <dd className={`text-base sm:text-right ${v ? 'font-semibold' : 'text-[var(--text-faint)]'}`}>{v ?? 'Not added'}</dd>
                       </div>
                     )
                   })}
                 </dl>
               )}
-              {sparse && missing > 0 && (
+              {open && sparse && missing > 0 && (
                 <p className="mt-2 text-sm text-[var(--text-faint)]">
                   {filled.length === 0 ? (s.id === 'tests' ? 'No tests recorded yet' : 'Nothing measured yet') : `${missing} more not added`}
                 </p>

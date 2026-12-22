@@ -63,6 +63,8 @@ export function RowGroup({ title, count, action, children, empty = 'Nothing here
 
 export type RowProps = {
   title: string
+  /** For a sentence instead of a name: the title may take two lines. */
+  wrap?: boolean
   /** One line under the title. */
   line?: ReactNode
   /** Usually <Avatar name={...} path={...} />. Wins over `icon`. */
@@ -78,17 +80,17 @@ export type RowProps = {
 
 /**
  * One row of a RowGroup, always two lines tall: avatar or icon, title, one line, and on the right a status pill, or a chevron when
- * there is no status. Long names are cut with "…", they never wrap.
+ * there is no status. Long names are cut with "…", they never wrap unless `wrap` is set.
  *
  * @example
  * <Row title="Asha Rao" line="Monthly, ends 4 Jan" avatar={<Avatar name="Asha Rao" />} status={{ label: 'Due', tone: 'warn' }} to="/owner/members/1" />
  */
-export function Row({ title, line, avatar, icon: Icon, status, to, onClick, menu }: RowProps) {
+export function Row({ title, wrap, line, avatar, icon: Icon, status, to, onClick, menu }: RowProps) {
   const body = (
     <>
       {avatar ?? (Icon && <Icon size={28} weight="fill" className="kit-icon shrink-0" aria-hidden="true" />)}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-base font-bold leading-6">{title}</span>
+        <span className={`${wrap ? 'line-clamp-2' : 'block truncate'} text-base font-bold leading-6`}>{title}</span>
         {line && <span className="kit-note block truncate text-base leading-6">{line}</span>}
       </span>
       {status && <span className={tagCls(status.tone)}>{status.label}</span>}

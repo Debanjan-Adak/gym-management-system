@@ -1,21 +1,22 @@
-import { ArrowCounterClockwise, ArrowUp, CalendarX, CaretDown, ChartBar, FilePdf, HandPointing, Receipt, Sparkle, Stop, UserMinus, WhatsappLogo, X, type Icon } from '@phosphor-icons/react'
+import { ArrowCounterClockwise, ArrowUp, CalendarX, CaretDown, ChartBar, FilePdf, HandPointing, Receipt, Stop, UserMinus, WhatsappLogo, X, type Icon } from '@phosphor-icons/react'
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { btn } from '@/components/shared/styles'
-import { Spinner } from '@/components/shared/Spinner'
+import { MarkrMark } from '@/components/shared/MarkrMark'
 import { useGuide } from '@/features/member/guide/store'
 import { asksHow, isHowQuestion, matchTask, OWNER_GUIDES, OWNER_TASKS, type GuideTask } from '@/features/member/guide/tasks'
-import { waHref, waShare } from '@/lib/contact'
+import { waShare } from '@/lib/contact'
 import { makePdf, plainText } from '@/lib/pdf'
 import { shareOrDownload } from '@/lib/share'
+import { useScrollAway } from '@/lib/useScrollAway'
 import { supabase } from '@/lib/supabase/client'
+import { Answer, layout, type Table } from './MarkrParts'
 
-// markr. Intelligence for the owner: a round button on every owner page opens a chat. It does two things: answers questions
+// markr. Intelligence for the owner: a round button (in the header on a PC) on every owner page opens a chat. It does two things: answers questions
 // from the gym's own records (the markr-ai Edge Function streams the reply), and shows where to tap (the guides). The
 // conversation is kept for the browser tab only.
 
 type Msg = { role: 'user' | 'assistant'; content: string }
-type Table = { id: string; title: string; columns: string[]; rows: (string | number | null)[][]; total: number }
 /** One question and what came back. `guide` is the guide it lit up; `list` offers every guide because none matched. */
 type Turn = { id: number; q: string; answer: string; tables: Table[]; state: 'reading' | 'writing' | 'done' | 'failed'; error?: string; guide?: string; list?: boolean }
 
@@ -32,51 +33,11 @@ const stepsText = (t: GuideTask) => `${t.steps.map((s, i) => `${i + 1}. ${s.text
 const SAVED = 'markr-chat-turns'
 const loadSaved = (): Turn[] => { try { const v = JSON.parse(sessionStorage.getItem(SAVED) ?? '[]') as unknown; return Array.isArray(v) ? v as Turn[] : [] } catch { return [] } }
 
-// Which cell names the row, and which one is its figure. The rest go on the line under the name.
-const NAMES = ['Name', 'Member', 'Title', 'Trainer', 'Staff']
-const FIGURES = ['Balance', 'Amount', 'To pay', 'This period', 'Days left', 'Visits', 'Average', 'Plan ends', 'Status']
-function layout(t: Table) {
-  const title = Math.max(0, t.columns.findIndex((c) => NAMES.includes(c)))
-  const figure = FIGURES.map((f) => t.columns.indexOf(f)).find((i) => i >= 0 && i !== title) ?? -1
-  const phone = t.columns.indexOf('Phone')
-  return { title, phone, figure, rest: t.columns.map((_, i) => i).filter((i) => i !== title && i !== figure && i !== phone && t.columns[i] !== 'Email') }
-}
 /** An answer as text for WhatsApp: what was written, then the first records of each list. */
 const asText = (turn: Turn) => [plainText(turn.answer), ...turn.tables.filter((t) => t.rows.length).map((t) => {
   const l = layout(t)
   return [`*${t.title}*`, ...t.rows.slice(0, 20).map((r) => `• ${r[l.title] ?? '–'}${l.figure >= 0 ? `: ${r[l.figure] ?? '–'}` : ''}`), ...(t.total > 20 ? [`and ${t.total - 20} more`] : [])].join('\n')
 })].filter(Boolean).join('\n\n')
-
-/** The records as they came from the database, one row each: a name, its figure, the rest under it. People with a number can be messaged. */
-function Records({ table }: { table: Table }) {
-  const [all, setAll] = useState(false)
-  const l = layout(table)
-  const rows = all ? table.rows : table.rows.slice(0, 5)
-  return (
-    <section aria-label={table.title} className="kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4">
-      <h3 className="text-base font-extrabold">{table.title}</h3>
-      {rows.length === 0 && <p className="mt-2 text-base text-muted-foreground">Nothing found</p>}
-      <ul className="mt-2 divide-y divide-border">
-        {rows.map((r, i) => {
-          const wa = l.phone >= 0 ? waHref(String(r[l.phone] ?? '')) : null
-          const line = l.rest.filter((j) => r[j] !== null && r[j] !== '' && r[j] !== 0).map((j) => `${table.columns[j]} ${r[j]}`).join(' · ')
-          return (
-            <li key={i} className="flex min-h-14 items-center gap-2 py-2">
-              <span className="min-w-0 flex-1">
-                <span className="block break-words text-base font-bold">{r[l.title] ?? '–'}</span>
-                {line && <span className="block text-sm text-muted-foreground">{line}</span>}
-              </span>
-              {l.figure >= 0 && <span className="shrink-0 text-right text-base font-bold tabular-nums">{r[l.figure] ?? '–'}{table.columns[l.figure] === 'Days left' ? ' days' : ''}</span>}
-              {wa && <a href={wa} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${r[l.title] ?? 'this person'}`} className="grid size-12 shrink-0 place-items-center rounded-full text-[var(--success)] hover:bg-foreground/10"><WhatsappLogo size={24} weight="fill" aria-hidden="true" /></a>}
-            </li>
-          )
-        })}
-      </ul>
-      {table.rows.length > 5 && <button type="button" onClick={() => setAll((v) => !v)} className={btn('secondary', 'md', 'mt-2 w-full')}>{all ? 'Show fewer' : `Show all ${table.rows.length}`}</button>}
-      {all && table.total > table.rows.length && <p className="mt-2 text-sm text-muted-foreground">The first {table.rows.length} of {table.total}</p>}
-    </section>
-  )
-}
 
 const bold = (text: string) => text.split(/(\*\*[^*]+\*\*)/g).map((p, i) => (p.length > 4 && p.startsWith('**') && p.endsWith('**') ? <strong key={i}>{p.slice(2, -2)}</strong> : p))
 /** The written part: paragraphs, bullets, numbered steps and short headings. */
@@ -122,6 +83,7 @@ export function MarkrChat() {
   const [text, setText] = useState('')
   const [guides, setGuides] = useState(false)
   const [pdfBusy, setPdfBusy] = useState(false)
+  const away = useScrollAway()
   const startGuide = useGuide((g) => g.start)
   const abort = useRef<AbortController | null>(null)
   const thread = useRef<HTMLDivElement>(null)
@@ -312,9 +274,9 @@ export function MarkrChat() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Open markr. Intelligence"
-        className={`fixed bottom-[calc(max(env(safe-area-inset-bottom),1rem)+0.5rem)] right-4 z-40 grid size-12 max-[350px]:bottom-[calc(max(env(safe-area-inset-bottom),1rem)+5rem)] lg:size-14 place-items-center rounded-full bg-accent text-accent-foreground shadow-lg shadow-black/40 transition-transform duration-[var(--dur-fast)] hover:scale-105 active:scale-95 lg:bottom-6 lg:right-6 ${open ? 'pointer-events-none opacity-0' : ''}`}
+        className={`fixed bottom-[calc(max(env(safe-area-inset-bottom),1rem)+0.5rem)] right-4 z-40 grid size-12 max-[350px]:bottom-[calc(max(env(safe-area-inset-bottom),1rem)+5rem)] place-items-center rounded-full bg-accent text-accent-foreground shadow-lg shadow-black/40 transition-[transform,opacity] duration-[var(--dur-fast)] active:scale-95 lg:hidden ${open || away ? 'pointer-events-none scale-75 opacity-0' : ''}`}
       >
-        <Sparkle size={26} weight="fill" aria-hidden="true" />
+        <MarkrMark size={28} />
       </button>
 
       {open && createPortal(
@@ -330,9 +292,9 @@ export function MarkrChat() {
           >
             <header onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd} className="relative flex touch-none items-center gap-1 border-b px-4 pb-2 pt-4 lg:touch-auto lg:pt-2">
               <span aria-hidden="true" className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-foreground/30 lg:hidden" />
-              <h2 className="min-w-0 flex-1 truncate text-xl font-black">Ask markr.</h2>
+              <h2 className="flex min-w-0 flex-1 items-center gap-3 truncate text-xl font-black"><MarkrMark size={28} className="text-accent" />Ask markr.</h2>
               {turns.length > 0 && (
-                <button type="button" onClick={reset} className={btn('secondary', 'md')}><ArrowCounterClockwise weight="bold" aria-hidden="true" />New chat</button>
+                <button type="button" onClick={reset} className={btn('secondary', 'md')}><ArrowCounterClockwise weight="bold" aria-hidden="true" />New<span className="max-sm:sr-only"> chat</span></button>
               )}
               <button ref={closeBtn} type="button" onClick={() => setOpen(false)} aria-label="Close" className="grid size-12 shrink-0 place-items-center rounded-full"><X size={20} weight="bold" aria-hidden="true" /></button>
             </header>
@@ -345,9 +307,13 @@ export function MarkrChat() {
                     return (
                       <li key={t.id} data-turn={t.id} className="page-in flex scroll-mt-4 flex-col gap-4">
                         <p className="ml-auto max-w-[85%] break-words rounded-[var(--radius-lg)] bg-secondary px-4 py-3 text-base font-semibold">{t.q}</p>
-                        {t.state === 'reading' && <p className="flex items-center gap-3 text-base text-muted-foreground"><Spinner size={24} label="" />Reading the gym’s records</p>}
-                        {t.answer.trim() && <Written text={t.answer} />}
-                        {t.tables.map((x) => <Records key={x.id} table={x} />)}
+                        {(t.state === 'reading' || t.answer.trim()) && (
+                          <div className="flex items-start gap-3">
+                            <MarkrMark thinking={t.state === 'reading' || t.state === 'writing'} className="text-accent" />
+                            <div className="min-w-0 flex-1">{t.state === 'reading' ? <p className="text-base leading-6 text-muted-foreground">Reading the gym’s records</p> : <Written text={t.answer} />}</div>
+                          </div>
+                        )}
+                        {t.tables.map((x) => <Answer key={x.id} table={x} onLeave={() => setOpen(false)} />)}
                         {t.list && <AllGuides onPick={show} />}
                         {t.error && <p role="alert" className="text-base text-[var(--danger)]">{t.error}</p>}
                         {t.state === 'failed' && <button type="button" disabled={busy} onClick={() => retry(t)} className={btn('secondary', 'lg', 'self-start')}>Try again</button>}

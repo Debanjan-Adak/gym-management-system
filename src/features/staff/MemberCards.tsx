@@ -1,4 +1,4 @@
-import { CalendarCheck, IdentificationCard, Phone, Receipt, UserPlus, WhatsappLogo } from '@phosphor-icons/react'
+import { CalendarCheck, IdentificationCard, Phone, Prohibit, Receipt, UserPlus, WhatsappLogo } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
@@ -11,6 +11,7 @@ import { waHref } from '@/lib/contact'
 import { formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
 import { toast } from '@/lib/toast'
+import { useScrollAway } from '@/lib/useScrollAway'
 import { QuickAction } from './QuickAction'
 import { actionError } from './staff-api'
 import { PickRow, type useSelection } from './AddToGroup'
@@ -19,8 +20,8 @@ import { useArchiveMember, useSetBlocked, type DirectoryRow } from './members-ap
 import { WelcomeCard } from './WelcomeCard'
 import { openNewBill, openRegister } from './windows'
 
-/** The members list on a phone: one card a person with what the desk is asked for, and the five things done with a member
- *  one tap away. `owner` adds block and delete to the "..." menu. */
+/** The members list on a phone: one card a person with what the desk is asked for, and what is done with a member one
+ *  tap away. `owner` adds blocking, and delete to the "..." menu. */
 export function MemberCards({ rows, ids, state, message, selection, owner = false }: {
   rows: DirectoryRow[]
   ids: Map<string, number[]> | undefined
@@ -32,6 +33,7 @@ export function MemberCards({ rows, ids, state, message, selection, owner = fals
   owner?: boolean
 }) {
   const paged = usePaged(rows)
+  const away = useScrollAway()
   const dues = useDues(null).data
   const owed = useMemo(() => {
     const by = new Map<string, number>()
@@ -49,7 +51,7 @@ export function MemberCards({ rows, ids, state, message, selection, owner = fals
 
   return (
     <div className="pb-16">
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-col gap-3">
         {paged.rows.map((m) => {
           const name = nameOf(m)
           if (selection.selecting) return <PickRow key={m.user_id} name={name} line={m.sub_plan ?? 'No plan'} on={selection.picked.has(m.user_id)} onChange={(v) => selection.pick([m.user_id], v)} />
@@ -58,45 +60,45 @@ export function MemberCards({ rows, ids, state, message, selection, owner = fals
           const due = owed.get(m.user_id) ?? 0
           const pill = state(m)
           const blocked = m.member_class === 'BLOCKED'
-          const fact = (label: string, value: string, bad = false) => (
-            <div className="min-w-0"><dt className="kit-note text-sm leading-5">{label}</dt><dd className={`break-words text-base font-bold leading-6 tabular-nums ${bad ? 'text-[var(--danger)]' : ''}`}>{value}</dd></div>
+          const fact = (label: string, value: string, tone = '') => (
+            <div className="min-w-0"><dt className="kit-note text-sm leading-5">{label}</dt><dd className={`break-words text-base font-bold leading-6 tabular-nums ${tone}`}>{value}</dd></div>
           )
           return (
             <li key={m.user_id} className="kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4">
               <div className="flex gap-4">
-                <Link to={m.user_id} aria-hidden="true" tabIndex={-1} className="self-start [&>.avatar]:size-16 [&>.avatar]:text-2xl"><Avatar name={name} path={m.avatar_path} /></Link>
+                <Link to={m.user_id} aria-hidden="true" tabIndex={-1} className="self-start [&>.avatar]:size-20 [&>.avatar]:text-3xl"><Avatar name={name} path={m.avatar_path} /></Link>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start gap-2">
-                    <Link to={m.user_id} className="min-w-0 flex-1 py-2 text-lg font-extrabold leading-6">
+                    <Link to={m.user_id} className="min-w-0 flex-1 text-xl font-extrabold leading-7">
                       <span className="line-clamp-2 break-words">{name}</span>
                       {pill && <span className={`${tagCls(pill.tone)} mt-1`}>{pill.label}</span>}
                     </Link>
-                    <div className="-mr-2 -mt-1">
+                    <div className="-mr-3 -mt-2">
                       <RowMenu label={`Actions for ${name}`}>
                         {(close) => (
                           <>
                             <MenuItem onClick={() => { close(); selection.toggle(); selection.pick([m.user_id], true) }}>Add to a group</MenuItem>
-                            {owner && <MenuItem onClick={() => { close(); if (blocked) setBlocked(m, false); else setAsk({ is: 'block', m }) }}>{blocked ? 'Unblock' : 'Block'}</MenuItem>}
                             {owner && <MenuItem danger onClick={() => { close(); setAsk({ is: 'delete', m }) }}>Delete member</MenuItem>}
                           </>
                         )}
                       </RowMenu>
                     </div>
                   </div>
-                  <dl className="grid grid-cols-[3fr_2fr] gap-2">
-                    {fact('Mobile', m.phone?.replace(/^\+91\s*/, '') ?? 'Not saved')}
+                  <dl className="mt-2 grid grid-cols-[2fr_3fr] gap-x-2 gap-y-3">
                     {fact('ID', ids?.get(m.user_id)?.join(', ') ?? 'None')}
-                    {fact('Plan ends', m.sub_end ? shortDate(m.sub_end) : 'No plan')}
-                    {fact('Due', dues ? formatINR(due) : '…', due > 0)}
+                    {fact('Mobile', m.phone?.replace(/^\+91\s*/, '') ?? 'Not saved')}
+                    {fact('Plan ends', m.sub_end ? shortDate(m.sub_end) : 'No plan', m.member_class === 'ACTIVE' ? 'text-[var(--success)]' : m.sub_end ? 'text-[var(--danger)]' : '')}
+                    {fact('Due', dues ? formatINR(due) : '…', due > 0 ? 'text-[var(--danger)]' : '')}
                   </dl>
                 </div>
               </div>
-              <div role="group" aria-label={`Quick actions for ${name}`} className="-mx-2 mt-2 grid grid-cols-5">
+              <div role="group" aria-label={`Quick actions for ${name}`} className="-mx-2 -mb-2 mt-4 flex justify-between border-t border-[var(--border-strong)] pt-2">
                 <QuickAction label="ID card" Icon={IdentificationCard} onClick={() => setCard(m.user_id)} />
                 <QuickAction label="Call" Icon={Phone} href={num ? `tel:${num}` : undefined} onClick={noPhone} />
                 <QuickAction label="WhatsApp" Icon={WhatsappLogo} colour="#25D366" href={wa ?? undefined} onClick={noPhone} />
                 <QuickAction label="Visits" Icon={CalendarCheck} to={`${m.user_id}?tab=visits`} />
                 <QuickAction label="Renew" Icon={Receipt} onClick={() => openNewBill(m.user_id)} />
+                {owner && <QuickAction label={blocked ? 'Unblock' : 'Block'} Icon={Prohibit} onClick={() => { if (blocked) setBlocked(m, false); else setAsk({ is: 'block', m }) }} />}
               </div>
             </li>
           )
@@ -105,7 +107,7 @@ export function MemberCards({ rows, ids, state, message, selection, owner = fals
       </ul>
       <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
       {!selection.selecting && (
-        <button type="button" data-guide="add-member" onClick={() => openRegister('MEMBER')} className={btn('primary', 'lg', 'fixed bottom-[calc(max(env(safe-area-inset-bottom),1rem)+5rem)] right-4 z-30 shadow-lg shadow-black/40 max-[350px]:bottom-[calc(max(env(safe-area-inset-bottom),1rem)+9rem)]')}>
+        <button type="button" data-guide="add-member" onClick={() => openRegister('MEMBER')} className={btn('primary', 'lg', `fixed bottom-[calc(max(env(safe-area-inset-bottom),1rem)+5rem)] right-4 z-30 shadow-lg shadow-black/40 max-[350px]:bottom-[calc(max(env(safe-area-inset-bottom),1rem)+9rem)] ${away ? 'pointer-events-none opacity-0' : ''}`)}>
           <UserPlus weight="fill" aria-hidden="true" />Add member
         </button>
       )}

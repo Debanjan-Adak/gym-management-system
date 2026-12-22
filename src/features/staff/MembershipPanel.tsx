@@ -23,14 +23,42 @@ type Sub = NonNullable<ReturnType<typeof useMemberSubscriptions>['data']>[number
 
 const KIND: Record<string, string> = { GYM: 'Gym', YOGA: 'Yoga', GYM_YOGA: 'Gym + Yoga' }
 
-function SubRow({ sub, resumesOn }: { sub: Sub; resumesOn?: string }) {
+/** Pausing a plan: how long, and why. Used by the plan card and by each membership's menu. */
+export function FreezeSheet({ id, open, onClose }: { id: string; open: boolean; onClose: () => void }) {
   const freeze = useFreeze()
+  const [days, setDays] = useState('7')
+  const [reason, setReason] = useState('')
+  return (
+    <Sheet open={open} onClose={onClose} title="Freeze membership">
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={(e) => {
+          e.preventDefault()
+          freeze.mutate({ id, resumeOn: addDays(todayIst(), Number(days)), reason: reason.trim() }, { onSuccess: onClose })
+        }}
+      >
+        <SelectField label="Freeze length" value={days} onChange={(e) => setDays(e.target.value)}>
+          {[3, 7, 10, 14, 21, 30].map((d) => (
+            <option key={d} value={d}>{d} days (resumes {dateOf(addDays(todayIst(), d))})</option>
+          ))}
+        </SelectField>
+        <Field label="Reason (optional)" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
+        {freeze.error && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(freeze.error, "That didn't work. Try again.")}</p>}
+        <div className={buttonRow}>
+          <button type="submit" disabled={freeze.isPending} className={btnCls('primary', 'lg', 'lg:w-fit')}>{freeze.isPending ? <><Spinner />Freezing…</> : 'Freeze'}</button>
+          <button type="button" onClick={onClose} className={btnCls('secondary', 'lg', 'lg:w-fit')}>Back</button>
+        </div>
+      </form>
+    </Sheet>
+  )
+}
+
+function SubRow({ sub, resumesOn }: { sub: Sub; resumesOn?: string }) {
   const unfreeze = useUnfreeze()
   const cancel = useCancelSubscription()
   const [mode, setMode] = useState<'view' | 'freeze' | 'cancel' | null>(null)
-  const [days, setDays] = useState('7')
   const [reason, setReason] = useState('')
-  const err = freeze.error ?? unfreeze.error ?? cancel.error
+  const err = unfreeze.error ?? cancel.error
   const live = sub.status !== 'EXPIRED' && sub.status !== 'CANCELLED'
   const dates = `${dateOf(sub.start_date)} to ${dateOf(sub.end_date)}`
   const status = { label: STATUS[sub.status] ?? sub.status, tone: sub.status === 'ACTIVE' ? 'good' as const : sub.status === 'EXPIRED' || sub.status === 'CANCELLED' ? 'neutral' as const : 'warn' as const }
@@ -75,27 +103,7 @@ function SubRow({ sub, resumesOn }: { sub: Sub; resumesOn?: string }) {
           ))}
         </dl>
       </Sheet>
-      <Sheet open={mode === 'freeze'} onClose={close} title="Freeze membership">
-        <form
-          className="flex flex-col gap-4"
-          onSubmit={(e) => {
-            e.preventDefault()
-            freeze.mutate({ id: sub.id, resumeOn: addDays(todayIst(), Number(days)), reason: reason.trim() }, { onSuccess: close })
-          }}
-        >
-          <SelectField label="Freeze length" value={days} onChange={(e) => setDays(e.target.value)}>
-            {[3, 7, 10, 14, 21, 30].map((d) => (
-              <option key={d} value={d}>{d} days (resumes {dateOf(addDays(todayIst(), d))})</option>
-            ))}
-          </SelectField>
-          <Field label="Reason (optional)" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
-          {error}
-          <div className={buttonRow}>
-            <button type="submit" disabled={freeze.isPending} className={btnCls('primary', 'lg', 'lg:w-fit')}>{freeze.isPending ? <><Spinner />Freezing…</> : 'Freeze'}</button>
-            <button type="button" onClick={close} className={btnCls('secondary', 'lg', 'lg:w-fit')}>Back</button>
-          </div>
-        </form>
-      </Sheet>
+      <FreezeSheet id={sub.id} open={mode === 'freeze'} onClose={close} />
       <Sheet open={mode === 'cancel'} onClose={close} title="Cancel membership">
         <form
           className="flex flex-col gap-4"
