@@ -31,7 +31,7 @@ export function PlansPage() {
             {rows.map((p) => (
               <CompactRow
                 key={p.id}
-                to={p.id}
+                to={`/owner/plans/${p.id}`}
                 avatar={<Avatar><PlanKindIcon kind={p.kind} size={18} /></Avatar>}
                 title={p.name}
                 tag={p.is_active ? undefined : <RowTag>Inactive</RowTag>}

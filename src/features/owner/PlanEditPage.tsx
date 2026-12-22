@@ -1,13 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormSkeleton } from '@/components/shared/Skeleton'
 import { useForm, useWatch } from 'react-hook-form'
-import { useNavigate, useParams } from 'react-router'
+import { useLocation, useNavigate, useParams } from 'react-router'
 import { z } from 'zod'
 import { CheckField, Field, primaryBtn, TextAreaField } from '@/components/shared/Field'
 import { usePlan, useSavePlan } from './api'
 import { PlanKindIcon } from '@/components/shared/PlanKindIcon'
 import { Spinner } from '@/components/ui/spinner'
 import { PreviewCard, PreviewLayout } from '@/components/shared/PreviewLayout'
+import { Sheet } from '@/components/shared/Sheet'
+import { PlansPage } from './SmallPages'
 import { formatINR } from '@/lib/format'
 import { tagCls } from '@/components/shared/styles'
 
@@ -31,7 +33,8 @@ type Values = z.infer<typeof schema>
 
 const BLANK: Values = { name: '', description: '', duration_days: 30, price: 0, is_active: true, is_renewal: false, kind: 'GYM', free_yoga_classes: 0, carry_over_yoga: false }
 
-/** onDone: the form is in a window over the list (new plan), so it closes it instead of leaving the page, and has no preview beside it. */
+/** onDone: the form is in a window over the list (new plan), so it closes it instead of leaving the page, and has no preview beside it.
+ *  Editing is a window too, but its address is its own (plans/:id), so it goes back to the list by navigating; on PC it keeps the preview. */
 function PlanForm({ id, initial, onDone }: { id?: string; initial: Values; onDone?: () => void }) {
   const navigate = useNavigate()
   const save = useSavePlan(id)
@@ -80,22 +83,24 @@ function PlanForm({ id, initial, onDone }: { id?: string; initial: Values; onDon
         <p className="text-sm">{PLAN_KINDS.find((k) => k.id === kind)?.days}</p>
       </div>
       <Field label="Plan name" maxLength={80} error={formState.errors.name?.message} {...register('name')} />
-      <Field label="Duration (days)" type="number" inputMode="numeric" error={formState.errors.duration_days?.message} {...register('duration_days', { valueAsNumber: true })} />
-      <Field label="Price (₹)" type="number" inputMode="decimal" step="0.01" error={formState.errors.price?.message} {...register('price', { valueAsNumber: true })} />
+      <div className="grid grid-cols-2 items-start gap-2">
+        <Field label="Duration (days)" type="number" inputMode="numeric" error={formState.errors.duration_days?.message} {...register('duration_days', { valueAsNumber: true })} />
+        <Field label="Price (₹)" type="number" inputMode="decimal" step="0.01" error={formState.errors.price?.message} {...register('price', { valueAsNumber: true })} />
+      </div>
       {kind === 'GYM' && (
         <>
           <Field label="Free yoga classes (Sundays)" type="number" inputMode="numeric" min={0} error={formState.errors.free_yoga_classes?.message} {...register('free_yoga_classes', { valueAsNumber: true })} />
           <CheckField label="Unused classes carry over to the member's next plan" {...register('carry_over_yoga')} />
         </>
       )}
-      <TextAreaField label="Description (optional)" maxLength={500} error={formState.errors.description?.message} {...register('description')} />
+      <TextAreaField label="Description (optional)" rows={2} maxLength={500} error={formState.errors.description?.message} {...register('description')} />
       <CheckField label="Active: members can see and buy this plan" {...register('is_active')} />
       <CheckField label="Renewal plan: only offered when a member renews, never to a new member" {...register('is_renewal')} />
       {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't save the plan. Try again.</p>}
       <button type="submit" disabled={save.isPending} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : id ? 'Save changes' : 'Create plan'}</button>
     </form>
   )
-  return onDone ? form : <PreviewLayout label="Preview of this plan" preview={preview}>{form}</PreviewLayout>
+  return onDone ? form : <PreviewLayout label="Preview of this plan" preview={preview} hidePreviewOnPhone>{form}</PreviewLayout>
 }
 
 /** A new plan, for the window opened from the Plans list. */
@@ -103,25 +108,33 @@ export function NewPlanForm({ onClose }: { onClose: () => void }) {
   return <PlanForm initial={BLANK} onDone={onClose} />
 }
 
+/** plans/:id: the plans list with the edit window over it, so the address still opens (and reloads) that plan. */
 export default function PlanEditPage() {
   const { id } = useParams()
   const plan = usePlan(id)
+  const navigate = useNavigate()
+  const { key } = useLocation()
+  // Opened from inside the app: step back. Opened straight from the address: there is nothing behind, so go to the list.
+  const close = () => (key === 'default' ? navigate('/owner/plans', { replace: true }) : navigate(-1))
 
-  if (id && plan.isPending) return <FormSkeleton fields={5} />
-  if (id && plan.isError) return <p role="alert">Couldn't load this plan</p>
-  if (id && !plan.data) return <p>This plan isn't available.</p>
-
-  const initial: Values = plan.data
-    ? {
-        name: plan.data.name, description: plan.data.description ?? '', duration_days: plan.data.duration_days, price: Number(plan.data.price), is_active: plan.data.is_active, is_renewal: plan.data.is_renewal,
-        kind: plan.data.kind as Values['kind'], free_yoga_classes: plan.data.free_yoga_classes, carry_over_yoga: plan.data.carry_over_yoga,
-      }
-    : BLANK
+  let body
+  if (id && plan.isPending) body = <FormSkeleton fields={5} title={false} />
+  else if (id && plan.isError) body = <p role="alert">Couldn't load this plan</p>
+  else if (id && !plan.data) body = <p>This plan isn't available.</p>
+  else {
+    const initial: Values = plan.data
+      ? {
+          name: plan.data.name, description: plan.data.description ?? '', duration_days: plan.data.duration_days, price: Number(plan.data.price), is_active: plan.data.is_active, is_renewal: plan.data.is_renewal,
+          kind: plan.data.kind as Values['kind'], free_yoga_classes: plan.data.free_yoga_classes, carry_over_yoga: plan.data.carry_over_yoga,
+        }
+      : BLANK
+    body = <PlanForm key={id} id={id} initial={initial} />
+  }
 
   return (
     <>
-      <h1 className="mb-4 text-4xl font-black">{id ? 'Edit plan' : 'New plan'}</h1>
-      <PlanForm id={id} initial={initial} />
+      <PlansPage />
+      <Sheet open onClose={close} title={id ? 'Edit plan' : 'New plan'} size="xl">{body}</Sheet>
     </>
   )
 }
