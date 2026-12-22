@@ -54,8 +54,8 @@ export function Block({ tone = 'ink', size = 'small', label, icon: Icon, figure,
         ? <Link to={to} aria-label={name} className="kit-cover" />
         : <button type="button" onClick={onOpen} aria-label={name} className="kit-cover" />)}
       <div className="flex items-start justify-between gap-2">
-        <div className={`flex min-w-0 items-center gap-2 ${(Icon && !bigIcon) || action ? 'min-h-12' : 'min-h-6'}`}>
-          {Icon && !bigIcon && <span aria-hidden="true" className="kit-chip grid size-12 shrink-0 place-items-center rounded-full"><Icon size={24} weight="fill" /></span>}
+        <div className={`flex min-w-0 items-center gap-2 ${action ? 'min-h-12' : 'min-h-7'}`}>
+          {Icon && !bigIcon && <Icon size={28} weight="fill" className="shrink-0" aria-hidden="true" />}
           <p className="line-clamp-2 min-w-0 break-words text-base font-bold leading-5">{label}</p>
         </div>
         {action && !loading && <RoundButton {...action} className="z-10" />}
@@ -67,7 +67,7 @@ export function Block({ tone = 'ink', size = 'small', label, icon: Icon, figure,
         </div>
       ) : (
         <div className="kit-body mt-auto">
-          <div className="kit-split flex flex-col gap-3">
+          <div className="kit-split">
             {(shownFigure !== undefined || note) && (
               <div className="kit-figure-col min-w-0">
                 {shownFigure !== undefined && (

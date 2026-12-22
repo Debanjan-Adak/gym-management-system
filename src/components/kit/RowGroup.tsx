@@ -68,8 +68,9 @@ export type RowProps = {
   line?: ReactNode
   /** Usually <Avatar name={...} path={...} />. Wins over `icon`. */
   avatar?: ReactNode
-  /** Shown in a round chip when there is no avatar. */
+  /** A plain filled icon, shown when there is no avatar. Never put it in a circle. */
   icon?: IconType
+  /** @deprecated Has no effect: icons carry no colour of their own. */
   iconTone?: Tone
   status?: { label: string; tone: TagTone }
   to?: string
@@ -86,10 +87,10 @@ export type RowProps = {
  * @example
  * <Row title="Asha Rao" line="Monthly, ends 4 Jan" avatar={<Avatar name="Asha Rao" />} status={{ label: 'Due', tone: 'warn' }} to="/owner/members/1" />
  */
-export function Row({ title, line, avatar, icon: Icon, iconTone = 'orange', status, to, onClick, menu, truncate }: RowProps) {
+export function Row({ title, line, avatar, icon: Icon, status, to, onClick, menu, truncate }: RowProps) {
   const body = (
     <>
-      {avatar ?? (Icon && <span aria-hidden="true" className={`kit-tone-${iconTone} kit-card grid size-11 shrink-0 place-items-center rounded-full`}><Icon size={24} weight="fill" /></span>)}
+      {avatar ?? (Icon && <Icon size={28} weight="fill" className="shrink-0" aria-hidden="true" />)}
       <span className="min-w-0 flex-1">
         <span className={`block text-base font-bold leading-6 ${truncate ? 'truncate' : 'line-clamp-2 break-words'}`}>{title}</span>
         {line && <span className="kit-note block truncate text-base leading-6">{line}</span>}

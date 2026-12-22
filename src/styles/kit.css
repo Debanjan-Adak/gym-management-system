@@ -1,5 +1,5 @@
 /* The kit (src/components/kit). A tone sets four colours and everything inside reads them:
-   --kit-bg / --kit-fg the card and its text, --kit-mark / --kit-mark-fg the picked-out bar, chip or button. */
+   --kit-bg / --kit-fg the card and its text, --kit-mark / --kit-mark-fg the picked-out bar or button. */
 @layer components {
   .kit-tone-orange, .kit-tone-lilac, .kit-tone-pink, .kit-tone-yellow, .kit-tone-blue, .kit-tone-brown {
     --kit-fg: var(--occ-fg); --kit-mark: var(--occ-fg); --kit-note: var(--occ-fg);
@@ -16,7 +16,6 @@
 
   .kit-card, .kit-block { background-color: var(--kit-bg); color: var(--kit-fg); }
   .kit-note { color: var(--kit-note, var(--text-muted)); }
-  .kit-chip { background-color: var(--kit-mark); color: var(--kit-mark-fg); }
   .kit-block .kit-round { background-color: color-mix(in srgb, var(--kit-fg) 12%, transparent); color: var(--kit-fg); }
   section.kit-card .kit-round { background-color: color-mix(in srgb, var(--kit-fg) 12%, transparent); }
 
@@ -38,6 +37,7 @@
   .kit-fig > .dot-num { font-size: clamp(1.5rem, calc(100cqi / var(--fig-ems)), var(--fig-cap, 3rem)); }
   .kit-block-tall, .kit-block-wide { --fig-cap: 5rem; }
   .kit-block-hero { --fig-cap: 10rem; }
+  .kit-split { display: flex; flex-direction: column; gap: var(--space-md); }
   .kit-unit { font-family: var(--font-body); font-weight: 700; font-size: max(1rem, 0.3em); margin-left: 0.4em; white-space: nowrap; }
   .kit-unit-dot { font-family: var(--font-dot); font-weight: 900; }
   @container (min-width: 28rem) {

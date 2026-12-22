@@ -5,6 +5,7 @@
 @import './styles/tokens.css';
 @import './styles/odl.css';
 @import './styles/kit.css';
+@import './styles/holo.css';
 
 /* Map tokens to shadcn/Tailwind names so components follow the tokens. */
 @theme inline {
@@ -379,7 +380,8 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
   unicode-range: U+0000-00FF, U+2013-2026;
 }
 
-/* Doto (SIL OFL, see public/fonts/doto-OFL.txt) with the digit 0 drawn as a plain oval instead of the slashed zero. Renamed because it is a modified copy. */
+/* Doto (SIL OFL, see public/fonts/doto-OFL.txt) with the digit 0 drawn as a plain oval instead of the slashed zero, and round
+   dots (its ROND axis fixed at 100) built into the file, so canvas text and charts get circles too. Renamed because it is a modified copy. */
 @font-face {
   font-family: 'Satoshi';
   src: url('/fonts/satoshi.woff2') format('woff2');
@@ -388,7 +390,7 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
 }
 @font-face {
   font-family: 'Doto Plain Zero';
-  src: url('/fonts/doto-plain-zero.woff2') format('woff2');
+  src: url('/fonts/doto-round.woff2') format('woff2');
   font-weight: 100 900;
   font-display: swap;
 }
