@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react'
 
 /** What each owner page is for, keyed by the path after /owner/. `:id` stands for a record's id. */
 const SUMMARY: Record<string, string> = {
-  bills: 'Make bills and record what has been paid.',
+  bills: 'Bills and what is left to pay.',
   community: 'Post news and review posts.',
   settings: 'Set how many people the gym can hold.',
   'public-profile': 'What visitors see about your gym.',

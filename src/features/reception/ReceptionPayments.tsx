@@ -1,3 +1,6 @@
+import { waShare } from '@/lib/contact'
+import { useGymProfile } from '@/features/public/api'
+import { hello, paidText } from '../staff/comms/wa-text'
 import { Plus } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -66,6 +69,7 @@ export function ReceptionPaymentsPage() {
     })
   }, [rows, status, method, needle, sort])
   const paged = usePaged(shown)
+  const gym = useGymProfile().data?.gym_name ?? 'the gym'
   const collected = summary.data ? formatINR(total) : '–'
   const refunds = summary.data ? formatINR(refunded) : '–'
   // The tiles share one number size, fitted to the longer amount.
@@ -91,7 +95,7 @@ export function ReceptionPaymentsPage() {
           className="mb-4 h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base hover:bg-foreground/5 sm:w-72" />
       )}
       <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-3">
-        <Block tone="orange" label="Collected" figure={collected} fit={fit} loading={summary.isPending} className="max-lg:col-span-2" />
+        <Block tone="orange" label="Collected" figure={collected} fit={fit} loading={summary.isPending} className="kit-span max-lg:col-span-2" />
         <Block tone="lilac" label="Pending" figure={query.data ? String(count('PENDING')) : '–'} fit={fit} loading={query.isPending} onOpen={() => setStatus('PENDING')} />
         <Block tone="pink" label="Refunded" figure={refunds} fit={fit} loading={summary.isPending} />
       </div>
@@ -143,6 +147,7 @@ export function ReceptionPaymentsPage() {
                           <>
                             <MenuItem onClick={() => { close(); navigate(`/reception/members/${p.member_user_id}`) }}>Open member</MenuItem>
                             <MenuItem disabled={!dialable(p.phone)} onClick={() => { close(); window.location.href = `tel:${dialable(p.phone)}` }}>Call</MenuItem>
+                            <MenuItem disabled={!dialable(p.phone)} onClick={() => { close(); window.open(waShare(p.status === 'SUCCESS' ? paidText(p.name, Number(p.amount), shortDate(when(p)), gym) : hello(p.name, gym), p.phone), '_blank', 'noopener') }}>WhatsApp</MenuItem>
                           </>
                         )}
                       </RowMenu>
@@ -158,7 +163,7 @@ export function ReceptionPaymentsPage() {
                   to={`/reception/members/${p.member_user_id}`}
                   avatar={<Avatar name={p.name} />}
                   title={p.name}
-                  line={<><span className="block truncate font-bold tabular-nums text-foreground">{formatINR(Number(p.amount))}</span>{shortDate(when(p))} · {METHOD[p.payment_method] ?? p.payment_method}</>}
+                  line={`${formatINR(Number(p.amount))} · ${shortDate(when(p))}`}
                   status={{ label: STATUS[p.status] ?? p.status, tone: tone(p.status) }}
                 />
               ))}

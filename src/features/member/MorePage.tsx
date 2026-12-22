@@ -1,5 +1,8 @@
+import { btn } from '@/components/shared/styles'
+import { waHref } from '@/lib/contact'
+import { useGymProfile } from '@/features/public/api'
 import { MarkrWord } from '@/components/shared/MarkrBrand'
-import { AppleLogo, Barbell, BowlFood, Bell, ChartLineUp, ChatCircle, ChatCircleText, Gauge, Medal, Ranking, PersonSimpleRun, ShieldCheck, SignOut, UserCircle, UsersThree } from '@phosphor-icons/react'
+import { AppleLogo, Barbell, BowlFood, Bell, ChartLineUp, ChatCircle, ChatCircleText, Gauge, Medal, Ranking, PersonSimpleRun, ShieldCheck, SignOut, UserCircle, UsersThree, WhatsappLogo } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 import { PageHead } from '@/components/kit/PageHead'
 import { dangerBtn } from '@/components/shared/Field'
@@ -38,6 +41,7 @@ export default function MorePage() {
   const { signOut } = useAuth()
   // Yoga only: no trainer or chat; My progress is already a tab.
   const yoga = useYogaOnly()
+  const gym = waHref(useGymProfile().data?.public_phone)
   const hidden = yoga ? ['/member/trainer', '/member/chat', '/member/progress', '/member/leaderboard'] : []
   const shown = tiles.filter((i) => !hidden.includes(i.to))
   return (
@@ -57,6 +61,11 @@ export default function MorePage() {
       <RowGroup title="Account" className="mt-4">
         {rows.filter((i) => !hidden.includes(i.to)).map((i) => <Row key={i.to} title={i.label} icon={i.Icon} to={i.to} />)}
       </RowGroup>
+      {gym && (
+        <a href={gym} target="_blank" rel="noreferrer" className={btn('secondary', 'cta', 'mt-6 w-full')}>
+          <WhatsappLogo size={24} weight="fill" aria-hidden="true" />WhatsApp the gym
+        </a>
+      )}
       <button onClick={signOut} className={`${dangerBtn} mt-6 lg:w-full`}>
         <SignOut size={20} aria-hidden="true" />
         Log out

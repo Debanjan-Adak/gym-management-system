@@ -1,3 +1,7 @@
+import { plainContact } from '@/features/reception/contactPlain'
+import { ContactIcons } from '@/components/shared/ContactIcons'
+import { useGymProfile } from '@/features/public/api'
+import { dueText, planText } from '@/features/staff/comms/wa-text'
 import { Clock, HourglassMedium, Money } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router'
@@ -19,10 +23,19 @@ function MemberLink({ id, name }: { id: string; name: string | null }) {
   const area = useLocation().pathname.startsWith('/reception') ? 'reception' : 'owner'
   return <Link to={`/${area}/members/${id}`} className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">{name || 'Member'}</Link>
 }
-const memberLink = (id: string, name: string | null) => <MemberLink id={id} name={name} />
+/** The member, with their WhatsApp beside the name and the reminder already written. */
+function Remind({ id, phone, name, text }: { id: string; phone: string | null; name: string | null; text: (gym: string) => string }) {
+  const gym = useGymProfile().data?.gym_name ?? 'the gym'
+  return (
+    <span className={`flex items-center justify-between gap-2 ${plainContact}`}>
+      <MemberLink id={id} name={name} />
+      <ContactIcons phone={phone} name={name} text={text(gym)} only="whatsapp" />
+    </span>
+  )
+}
 
 const dueColumns: Column<Due>[] = [
-  { key: 'member', label: 'Member', csv: (r) => r.member_name, show: (r) => memberLink(r.member_user_id, r.member_name) },
+  { key: 'member', label: 'Member', csv: (r) => r.member_name, show: (r) => <Remind id={r.member_user_id} phone={r.member_phone} name={r.member_name} text={(gym) => dueText(r.member_name, Number(r.balance), r.invoice_number, dateOf(r.due_on), gym)} /> },
   { key: 'phone', label: 'Phone', csv: (r) => r.member_phone },
   { key: 'bill', label: 'Bill', csv: (r) => r.invoice_number },
   { key: 'items', label: 'Items', csv: (r) => r.kinds.map((k) => KIND_LABEL[k] ?? k).join(', ') },
@@ -34,7 +47,7 @@ const dueColumns: Column<Due>[] = [
 ]
 
 const renewalColumns: Column<Renewal>[] = [
-  { key: 'member', label: 'Member', csv: (r) => r.member_name, show: (r) => memberLink(r.member_user_id, r.member_name) },
+  { key: 'member', label: 'Member', csv: (r) => r.member_name, show: (r) => <Remind id={r.member_user_id} phone={r.member_phone} name={r.member_name} text={(gym) => planText(r.member_name, r.plan_name, r.days_left, gym)} /> },
   { key: 'phone', label: 'Phone', csv: (r) => r.member_phone },
   { key: 'plan', label: 'Plan', csv: (r) => r.plan_name },
   { key: 'end', label: 'Ends on', csv: (r) => r.end_date, show: (r) => dateOf(r.end_date) },
@@ -55,7 +68,7 @@ function DuesReport() {
   return (
     <section className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
-        <Block tone="orange" icon={Money} label="To collect" loading={all.isPending} figure={all.data ? formatINR(owed) : '–'} className="max-lg:col-span-2"
+        <Block tone="orange" icon={Money} label="To collect" loading={all.isPending} figure={all.data ? formatINR(owed) : '–'} className="kit-span max-lg:col-span-2"
           note={all.isError ? 'Couldn’t load' : people ? `From ${people} ${people === 1 ? 'member' : 'members'}` : 'Nobody owes'} />
         <Block tone="pink" icon={Clock} label="Late" loading={all.isPending} figure={late == null ? '–' : String(late)} note="Past the date" />
         <Block tone="yellow" icon={HourglassMedium} label="Renewals" loading={renewals.isPending} figure={renewals.data ? String(renewals.data.length) : '–'} note="Within 15 days" onOpen={() => setTab('RENEWALS')} />

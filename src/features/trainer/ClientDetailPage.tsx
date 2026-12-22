@@ -1,3 +1,5 @@
+import { useGymProfile } from '@/features/public/api'
+import { hello } from '../staff/comms/wa-text'
 import { useState } from 'react'
 import { useParams } from 'react-router'
 import { Block, PageHead } from '@/components/kit'
@@ -16,6 +18,7 @@ const days = (from: string, to: string) => Math.max(0, Math.round((Date.parse(`$
 export default function ClientDetailPage() {
   const { memberId } = useParams()
   const clients = useMyClients()
+  const gym = useGymProfile().data?.gym_name ?? 'the gym'
   const [today] = useState(todayIst)
   const client = clients.data?.find((c) => c.member_user_id === memberId)
   if (clients.isPending) return <SkeletonCard className="h-72 rounded-[var(--radius-lg)]" />
@@ -33,7 +36,7 @@ export default function ClientDetailPage() {
           note={left !== null ? 'days left' : !client.sub_status ? 'No plan' : client.sub_status === 'ACTIVE' ? 'Active' : client.sub_status === 'EXPIRED' ? 'Expired' : client.sub_status === 'FROZEN' ? 'Frozen' : 'Starts soon'}
         />
       </div>
-      <div className="my-4"><ContactButtons phone={client.phone} sms={false} /></div>
+      <div className="my-4"><ContactButtons phone={client.phone} text={hello(client.full_name, gym)} sms={false} /></div>
       {client.phone && <p className="mb-4 text-base text-muted-foreground">{client.phone}</p>}
       <ProgressView memberId={client.member_user_id} canAdd self={false} />
       <h2 className="mb-2 mt-8 text-2xl font-extrabold">Health profile</h2>

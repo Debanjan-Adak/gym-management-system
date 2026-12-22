@@ -1,3 +1,6 @@
+import { ContactIcons } from '@/components/shared/ContactIcons'
+import { registrationText } from '@/features/staff/comms/wa-text'
+import { useGymProfile } from '@/features/public/api'
 import { NoValue } from '@/components/shared/NoValue'
 import { useState } from 'react'
 import { useParams } from 'react-router'
@@ -28,6 +31,7 @@ export default function RegistrationDetailPage() {
 function Registration({ id }: { id: string | undefined }) {
   const q = useRegistration(id)
   const plans = useAllPlans()
+  const gym = useGymProfile().data?.gym_name ?? 'the gym'
   const fingerFor = useFingers()
   const decide = useDecideRegistration()
   const createAccount = useCreateAccount()
@@ -74,6 +78,7 @@ function Registration({ id }: { id: string | undefined }) {
       <p className="mb-4 flex flex-wrap items-center gap-2 text-base text-muted-foreground">
         <RowTag tone={pending ? 'warn' : approved ? 'good' : 'neutral'}>{REVIEW[r.status] ?? r.status}</RowTag>
         {member ? 'New member' : 'Trainer application'}
+        <span className="ml-auto"><ContactIcons phone={r.phone} name={r.full_name} text={registrationText(r.status, r.full_name, gym)} /></span>
       </p>
 
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start [&>*]:min-w-0">

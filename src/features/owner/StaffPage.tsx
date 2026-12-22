@@ -1,3 +1,5 @@
+import { useGymProfile } from '@/features/public/api'
+import { hello } from '../staff/comms/wa-text'
 import { SearchField } from '@/components/shared/SearchField'
 import { FilePdf, Fingerprint, Clock, Check, Minus, Phone, Plus, WhatsappLogo, X, Wallet } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
@@ -934,7 +936,8 @@ export function StaffDetailPage() {
   const months = Array.from({ length: 24 }, (_, i) => shiftMonth(monthOf(), -i))
   const monthOptions = (months.includes(month) ? months : [month, ...months]).map((m) => ({ value: m, label: new Date(`${m}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' }) }))
   const tel = telHref(person?.phone)
-  const wa = tel ? waHref(person?.phone) : null
+  const gym = useGymProfile().data?.gym_name ?? 'the gym'
+  const wa = waHref(person?.phone, hello(person?.full_name, gym))
   const round = 'grid size-12 shrink-0 place-items-center rounded-full bg-foreground/10'
 
   return (

@@ -1,3 +1,5 @@
+import { complaintText } from '@/features/staff/comms/wa-text'
+import { useGymProfile } from '@/features/public/api'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useParams } from 'react-router'
 import { ContactIcons } from '@/components/shared/ContactIcons'
@@ -19,6 +21,7 @@ function Complaint({ id }: { id: string }) {
   const userId = useUserId()
   const complaint = useComplaint(id)
   const directory = useDirectory()
+  const gym = useGymProfile().data?.gym_name ?? 'the gym'
 
   if (complaint.isPending) return <SkeletonCard className="h-40 rounded-[var(--radius-lg)]" />
   if (complaint.isError) return <p role="alert" className="flex flex-wrap items-center gap-3 text-base">Couldn't load this complaint. <button type="button" onClick={() => complaint.refetch()} className={btn('secondary', 'md')}>Try again</button></p>
@@ -36,7 +39,7 @@ function Complaint({ id }: { id: string }) {
         <ComplaintHero status={c.status} visibility={c.visibility} title={c.title} description={c.description} createdAt={c.created_at} resolvedAt={c.resolved_at}>
           <div className="flex items-center justify-between gap-3">
             <p className="min-w-0 truncate text-base font-bold">{person?.full_name ?? person?.email ?? 'Member'}</p>
-            <ContactIcons phone={person?.phone ?? null} name={person?.full_name} />
+            <ContactIcons phone={person?.phone ?? null} name={person?.full_name} text={complaintText(person?.full_name, c.title, c.status, gym)} />
           </div>
           <NextStepButton id={c.id} status={c.status} />
         </ComplaintHero>

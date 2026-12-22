@@ -36,6 +36,9 @@
     .kit-filters > .kit-pill > div, .kit-filters > .kit-pill > div > button { flex: 1; justify-content: center; }
   }
 
+  /* Over two half-width blocks on a phone: its number gets their width, so all three share one size. */
+  @media (max-width: 1023px) { .kit-span .kit-figure-col { width: calc(50% - var(--space-md) - var(--space-sm)); } }
+
   /* The link or button that makes a whole block open, under the block's own action button. */
   .kit-cover { position: absolute; inset: 0; border-radius: inherit; }
   button.kit-cover:hover { background-color: transparent; }

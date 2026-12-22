@@ -1,3 +1,5 @@
+import { useGymProfile } from '@/features/public/api'
+import { hello, planText } from './comms/wa-text'
 import { Cake, CalendarCheck, Camera, CaretDown, ChatText, Check, Copy, Envelope, Fingerprint, HourglassMedium, MapPin, Money, PencilSimple, Phone, User, type Icon as IconType } from '@phosphor-icons/react'
 import { Block } from '@/components/kit'
 import { IMAGE_ACCEPT, imageErrorMessage, prepareImageFile } from '@/lib/image'
@@ -151,6 +153,8 @@ const quietContact = 'contents [&_a]:!bg-foreground/10 [&_a]:!text-foreground [&
 export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: ReactNode }) {
   const [editing, setEditing] = useState(false)
   const days = daysLeftOf(member)
+  const gym = useGymProfile().data?.gym_name ?? 'the gym'
+  const text = days != null && days <= 7 ? planText(member.full_name, member.sub_plan, days, gym) : hello(member.full_name, gym)
   const open = member.member_class !== 'DELETED' && member.member_class !== 'BLOCKED'
   return (
     <section aria-label="Member" className="kit-tone-ink kit-card relative flex flex-col gap-4 rounded-[var(--radius-lg)] p-4">
@@ -166,7 +170,7 @@ export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: Re
       </div>
       <div className="flex items-center gap-2 @4xl:justify-center">
         <span className={quietContact}>
-          <ContactIcons phone={member.phone} name={member.full_name} />
+          <ContactIcons phone={member.phone} name={member.full_name} text={text} />
           <SmsIcon phone={member.phone} />
           <button type="button" onClick={() => setEditing(true)} aria-haspopup="dialog" aria-label="Edit details" title="Edit details" className="kit-press ml-auto grid size-11 shrink-0 place-items-center rounded-full hover:!bg-foreground/20 @4xl:ml-0 lg:size-12">
             <PencilSimple size={24} weight="fill" aria-hidden="true" />

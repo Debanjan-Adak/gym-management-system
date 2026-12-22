@@ -1,6 +1,9 @@
+import { waShare } from '@/lib/contact'
+import { useGymProfile } from '@/features/public/api'
+import { hello, paidText } from '../staff/comms/wa-text'
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
-import { ChartLineUp, Money, Receipt, Target } from '@phosphor-icons/react'
+import { ChartLineUp, Money, Receipt, Target, WhatsappLogo } from '@phosphor-icons/react'
 import { Block, PageHead, Row, RowGroup } from '@/components/kit'
 import { shortMoney } from '@/components/kit/geometry'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
@@ -76,6 +79,8 @@ function Payments({ range, label }: { range: Range; label: string }) {
   const [method, setMethod] = useState('all')
   const [q, setQ] = useState('')
   const [open, setOpen] = useState<PayRow | null>(null)
+  const gym = useGymProfile().data?.gym_name ?? 'the gym'
+  const text = open && (open.status === 'SUCCESS' ? paidText : (n: string | null | undefined) => hello(n, gym))(directory.data?.get(open.member_user_id)?.full_name, open.amount, shortDate(open.paid_at ?? open.created_at), gym)
   const phone = open ? dialable(directory.data?.get(open.member_user_id)?.phone) : null
   const rows = query.data ?? []
   const count = (st: string) => rows.filter((p) => st === 'all' || p.status === st).length
@@ -178,7 +183,7 @@ function Payments({ range, label }: { range: Range; label: string }) {
             {phone && (
               <div className="grid grid-cols-2 gap-2">
                 <a href={`tel:${phone}`} className={btn('secondary', 'lg')}>Call</a>
-                <a href={`https://wa.me/${phone.replace('+', '')}`} target="_blank" rel="noopener noreferrer" className={btn('secondary', 'lg')}>WhatsApp</a>
+                <a href={waShare(text ?? '', phone)} target="_blank" rel="noopener noreferrer" className={btn('secondary', 'lg')}><WhatsappLogo weight="fill" aria-hidden="true" />WhatsApp</a>
               </div>
             )}
           </dl>
