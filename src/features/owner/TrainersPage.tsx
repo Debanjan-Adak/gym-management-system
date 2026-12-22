@@ -1,6 +1,5 @@
 import { SearchField } from '@/components/shared/SearchField'
 import { ArrowsClockwise, Barbell, Footprints, IdentificationCard, Plus, UserMinus, Wallet, type Icon } from '@phosphor-icons/react'
-import { useNavigate } from 'react-router'
 import { useState } from 'react'
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
 import { Dropdown } from '@/components/shared/Dropdown'
@@ -16,6 +15,7 @@ import { useAssignClient, useEndClient, useSetClientFee, useSetTrainerMargin, us
 import { buttonRow, Field, SelectField } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
 import { btn as btnCls } from '@/components/shared/styles'
+import { openRegister } from '@/features/staff/windows'
 
 type Trainer = NonNullable<ReturnType<typeof useTrainerStats>['data']>[number]
 
@@ -205,10 +205,9 @@ export default function TrainersPage() {
   const [period, setPeriod] = useState<(typeof PERIODS)[number]['value']>('30')
   const query = useTrainerStats(Number(period))
   const [q, setQ] = useState('')
-  const navigate = useNavigate()
   return (
     <>
-      <PageHead title="Trainers" actions={[{ label: 'Add a trainer', Icon: Plus, onClick: () => void navigate('/owner/registrations?invite=trainer') }]} />
+      <PageHead title="Trainers" actions={[{ label: 'Add a trainer', Icon: Plus, onClick: () => openRegister('TRAINER') }]} />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <SearchField value={q} onChange={setQ} label="Search trainers" className="min-w-0 flex-1 lg:max-w-80" />
         <Dropdown label="Period" value={period} options={[...PERIODS]} onChange={setPeriod} />

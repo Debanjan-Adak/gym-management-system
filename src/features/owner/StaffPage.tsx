@@ -1,7 +1,7 @@
 import { SearchField } from '@/components/shared/SearchField'
 import { FilePdf, Fingerprint, Clock, Check, Minus, Phone, Plus, WhatsappLogo, X, Wallet } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
 import { CheckField, Field, primaryBtn } from '@/components/shared/Field'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Avatar, RowTag, rowActionBtn } from '@/components/shared/ListCard'
@@ -30,6 +30,7 @@ import { btn, tagCls } from '@/components/shared/styles'
 import { TempPassword } from '../staff/TempPassword'
 import { AttendanceDay } from './staff/AttendanceDay'
 import { hm } from './staff/day'
+import { openRegister } from '@/features/staff/windows'
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 export const roleName = (r: string) => r.charAt(0) + r.slice(1).toLowerCase()
@@ -183,12 +184,11 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
   const names = new Map(people.map((x) => { const d = directory.data?.get(x.user_id); return [x.user_id, d?.full_name ?? d?.email ?? 'Staff'] as const }))
   const toPay = sum((p) => Number(p.net_pay))
   const noPay = people.filter((x) => !pay.get(x.user_id)?.has_settings).length
-  const navigate = useNavigate()
   const [correcting, setCorrecting] = useState<{ userId: string; day: StaffDay } | null>(null)
   const money = (n: number) => (payroll.isPending || payroll.isError ? '–' : formatINR(n))
   const figures = [money(toPay), money(sum((p) => Number(p.monthly_salary))), money(sum((p) => Number(p.total_cut))), ...(role ? [] : [trainerStats.data ? formatINR(brought) : '–'])]
   const fit = figures.reduce((a, b) => (b.length > a.length ? b : a))
-  const addTrainer = () => void navigate('/owner/registrations?invite=trainer')
+  const addTrainer = () => openRegister('TRAINER')
 
   const team: TeamRow[] = found.map((s) => {
     const p = directory.data?.get(s.user_id)

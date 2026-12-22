@@ -2,6 +2,7 @@ import { AppShell } from '@/components/shared/AppShell'
 import { type Section } from '@/components/shared/SectionTabs'
 import { ChatText, ClipboardText, ClockCountdown, CurrencyInr, DotsThreeCircle, Fingerprint, House, Lock, Megaphone, Receipt, UsersThree } from '@phosphor-icons/react'
 import { type Tab } from '@/components/shared/BottomTabs'
+import { StaffWindows } from '@/features/staff/StaffWindows'
 import { useWaiting } from '@/features/staff/useWaiting'
 import { type NavItem } from '@/components/shared/SideNav'
 
@@ -37,5 +38,5 @@ export default function ReceptionLayout() {
   const waiting = useWaiting()
   const counts: Record<string, number | undefined> = { '/reception/registrations': waiting?.registrations, '/reception/payments': waiting?.payments }
   const counted = <T extends { to: string }>(list: T[]) => list.map((i) => ({ ...i, count: counts[i.to] }))
-  return <AppShell label="Reception" notificationsTo="/reception/notifications" tabs={counted(tabs)} rail={counted(railItems)} more={railMore} sections={RECEPTION_SECTIONS} />
+  return <AppShell label="Reception" notificationsTo="/reception/notifications" tabs={counted(tabs)} rail={counted(railItems)} more={railMore} sections={RECEPTION_SECTIONS}><StaffWindows /></AppShell>
 }

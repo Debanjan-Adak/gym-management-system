@@ -3,7 +3,6 @@ import { Block } from '@/components/kit'
 import { IMAGE_ACCEPT, imageErrorMessage, prepareImageFile } from '@/lib/image'
 import { deleteImage } from '@/lib/media'
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
-import { Link, useLocation } from 'react-router'
 import { Field, primaryBtn, buttonRow } from '@/components/shared/Field'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { Sheet } from '@/components/shared/Sheet'
@@ -16,7 +15,7 @@ import { shortDate } from '@/lib/short'
 import { endsIn, planDaysLeft, todayIst } from '../owner/ist'
 import { classLabel, uploadMemberPhoto, useFingerprintIds, useGenderAddress, usePhotoUrl, useSetGenderAddress, useSetMemberDetails, type DirectoryRow } from './members-api'
 import { GENDER_LABEL, GenderAddressFields } from './GenderAddressFields'
-import { newBillPath } from './NewBillFlow'
+import { openNewBill } from './windows'
 import { YogaTile } from './YogaClasses'
 import { WelcomeCardButton } from './WelcomeCard'
 import { Photo } from '@/components/shared/Photo'
@@ -151,7 +150,6 @@ const quietContact = 'contents [&_a]:!bg-foreground/10 [&_a]:!text-foreground [&
  *  selling or renewing the plan is the main button. `menu` is the "..." button, in the corner. */
 export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: ReactNode }) {
   const [editing, setEditing] = useState(false)
-  const { pathname } = useLocation()
   const days = daysLeftOf(member)
   const open = member.member_class !== 'DELETED' && member.member_class !== 'BLOCKED'
   return (
@@ -175,7 +173,7 @@ export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: Re
           </button>
         </span>
       </div>
-      {open && <Link to={newBillPath(pathname, member.user_id)} className={btn('primary', 'lg', 'hidden w-full @4xl:inline-flex')}>{member.sub_end ? 'Renew plan' : 'Sell a plan'}</Link>}
+      {open && <button type="button" onClick={() => openNewBill(member.user_id)} className={btn('primary', 'lg', 'hidden w-full @4xl:inline-flex')}>{member.sub_end ? 'Renew plan' : 'Sell a plan'}</button>}
 
       {/* Editing opens over the page in a sheet (bottom on phones, centred on PC), so the page does not jump. */}
       <Sheet open={editing} onClose={() => setEditing(false)} title="Edit details">

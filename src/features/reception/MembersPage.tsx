@@ -24,6 +24,7 @@ import { Tick } from '../owner/table-parts'
 import { idLabel, type DirectoryRow } from '../staff/members-api'
 import { ClearFilters, useMemberList } from '../staff/members-filter'
 import { plainContact } from './contactPlain'
+import { openRegister } from '@/features/staff/windows'
 
 type Member = DirectoryRow & { inside: boolean }
 type Filter = 'all' | 'ending' | 'expired' | 'noplan' | 'inside'
@@ -138,7 +139,7 @@ export function ReceptionMembersPage() {
 
   return (
     <>
-      <PageHead title="Members" actions={[{ label: 'Register member', Icon: Plus, to: '/reception/registrations?invite=member' }]} />
+      <PageHead title="Members" actions={[{ label: 'Register member', Icon: Plus, onClick: () => openRegister('MEMBER') }]} />
       <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
         {COUNTS.map((c) => (
           <Block

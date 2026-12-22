@@ -1,6 +1,6 @@
 import { NoValue } from '@/components/shared/NoValue'
 import { useState } from 'react'
-import { Link, useLocation, Outlet, useSearchParams } from 'react-router'
+import { Link, useLocation, Outlet } from 'react-router'
 import { Barbell, Fingerprint, UserPlus, WhatsappLogo, X } from '@phosphor-icons/react'
 import { PageHead, Row, RowGroup } from '@/components/kit'
 import { Avatar, Pager, usePaged } from '@/components/shared/ListCard'
@@ -16,7 +16,7 @@ import { SearchField } from '@/components/shared/SearchField'
 import { TONE } from '@/components/shared/StatTile'
 import { useGymProfile } from '@/features/public/api'
 import { registrationText } from '@/features/staff/comms/wa-text'
-import { InviteList, InviteWindow } from '@/features/staff/invite'
+import { InviteList } from '@/features/staff/invite'
 import { waHref } from '@/lib/contact'
 import { useRealtimeInvalidate } from '@/lib/supabase/realtime'
 import { shortDate } from '@/lib/short'
@@ -24,6 +24,7 @@ import { useCreateAccount, useDecideRegistration, useLinkFingerprintNow, useRegi
 import { useWide } from './MemberPanel'
 import { ACCOUNT, FINGER, registrationState, useFingers, type Finger } from './registration-parts'
 import { CELL, HEAD_ROW, TABLE_CARD } from './table-parts'
+import { openRegister } from '@/features/staff/windows'
 
 type Reg = NonNullable<ReturnType<typeof useRegistrations>['data']>[number]
 
@@ -176,9 +177,6 @@ export default function RegistrationsPage() {
   const fingerFor = useFingers()
   // Trainer applications are the owner's to decide; the front desk sees member registrations only.
   const isOwner = useLocation().pathname.startsWith('/owner')
-  const [params] = useSearchParams()
-  const asked = params.get('invite')
-  const [inviting, setInviting] = useState<'MEMBER' | 'TRAINER' | null>(asked === 'trainer' && isOwner ? 'TRAINER' : asked ? 'MEMBER' : null)
   const [tab, setTab] = useState<Tab>('review')
   const [q, setQ] = useState('')
   useRealtimeInvalidate({ table: 'registration_requests', queryKey: ['owner', 'invitations'] })
@@ -192,11 +190,10 @@ export default function RegistrationsPage() {
     <>
       <PageHead title="Registrations" />
       <Outlet />
-      {inviting && <InviteWindow kind={inviting} onClose={() => setInviting(null)} />}
       <nav aria-label="Add someone" className="mb-6 grid grid-cols-2 gap-[var(--tile-gap)]">
-        <QuickTile onClick={() => setInviting('MEMBER')} label="New member" icon={UserPlus} tone={TONE.refOrange} />
+        <QuickTile onClick={() => openRegister('MEMBER')} label="New member" icon={UserPlus} tone={TONE.refOrange} />
         {isOwner
-          ? <QuickTile onClick={() => setInviting('TRAINER')} label="New trainer" icon={Barbell} tone={TONE.refLilac} />
+          ? <QuickTile onClick={() => openRegister('TRAINER')} label="New trainer" icon={Barbell} tone={TONE.refLilac} />
           : <QuickTile to="/reception/fingerprints" label="Fingerprint" icon={Fingerprint} tone={TONE.refLilac} />}
       </nav>
       <div className="mb-4 flex flex-col gap-2 lg:flex-row lg:items-center">

@@ -7,6 +7,7 @@ import { type Section } from '@/components/shared/SectionTabs'
 import { MarkrChat } from './MarkrChat'
 import { GuideOverlay } from '@/features/member/guide/GuideOverlay'
 import { useWaiting } from '@/features/staff/useWaiting'
+import { StaffWindows } from '@/features/staff/StaffWindows'
 import { pageSummary } from './pageSummary'
 
 // Phones: four tabs; everything else is under More, in the same groups the PC rail menu uses.
@@ -28,23 +29,23 @@ const railItems: NavItem[] = [
 ]
 // Same groups, order and colours as the More page (People, Money, Members, Gym); notifications live on the bell, not here.
 const railMore: NavItem[] = [
-  { to: '/owner/team', label: 'Team and pay', Icon: PersonSimpleRun, tone: '--group-people' },
-  { to: '/owner/attendance', label: 'Attendance', Icon: Fingerprint, tone: '--group-people' },
-  { to: '/owner/registrations', label: 'Registrations', Icon: QrCode, tone: '--group-people' },
-  { to: '/owner/reports', label: 'Reports', Icon: ChartBar, tone: '--group-money' },
-  { to: '/owner/expenses', label: 'Expenses', Icon: Wallet, tone: '--group-money' },
-  { to: '/owner/bills', label: 'Bills', Icon: Receipt, tone: '--group-money' },
-  { to: '/owner/dues', label: 'Dues', Icon: ClockCountdown, tone: '--group-money' },
-  { to: '/owner/plans', label: 'Plans', Icon: Ticket, tone: '--group-money' },
-  { to: '/owner/messages', label: 'Messages', Icon: ChatText, tone: '--group-members' },
-  { to: '/owner/complaints', label: 'Complaints', Icon: ChatCircleText, tone: '--group-members' },
-  { to: '/owner/community', label: 'Community', Icon: Megaphone, tone: '--group-members' },
-  { to: '/owner/leaderboard', label: 'Leaderboard', Icon: Ranking, tone: '--group-members' },
-  { to: '/owner/settings', label: 'Gym settings', Icon: Gear, tone: '--group-gym' },
-  { to: '/owner/public-profile', label: 'Public profile', Icon: Storefront, tone: '--group-gym' },
-  { to: '/owner/closures', label: 'Holidays and closed days', Icon: CalendarX, tone: '--group-gym' },
-  { to: '/owner/equipment', label: 'Equipment', Icon: Wrench, tone: '--group-gym' },
-  { to: '/owner/account', label: 'Account and password', Icon: Lock, tone: '--group-gym' },
+  { to: '/owner/team', label: 'Team and pay', Icon: PersonSimpleRun, tone: '--group-people', group: 'People' },
+  { to: '/owner/attendance', label: 'Attendance', Icon: Fingerprint, tone: '--group-people', group: 'People' },
+  { to: '/owner/registrations', label: 'Registrations', Icon: QrCode, tone: '--group-people', group: 'People' },
+  { to: '/owner/reports', label: 'Reports', Icon: ChartBar, tone: '--group-money', group: 'Money' },
+  { to: '/owner/expenses', label: 'Expenses', Icon: Wallet, tone: '--group-money', group: 'Money' },
+  { to: '/owner/bills', label: 'Bills', Icon: Receipt, tone: '--group-money', group: 'Money' },
+  { to: '/owner/dues', label: 'Dues', Icon: ClockCountdown, tone: '--group-money', group: 'Money' },
+  { to: '/owner/plans', label: 'Plans', Icon: Ticket, tone: '--group-money', group: 'Money' },
+  { to: '/owner/messages', label: 'Messages', Icon: ChatText, tone: '--group-members', group: 'Members' },
+  { to: '/owner/complaints', label: 'Complaints', Icon: ChatCircleText, tone: '--group-members', group: 'Members' },
+  { to: '/owner/community', label: 'Community', Icon: Megaphone, tone: '--group-members', group: 'Members' },
+  { to: '/owner/leaderboard', label: 'Leaderboard', Icon: Ranking, tone: '--group-members', group: 'Members' },
+  { to: '/owner/settings', label: 'Gym settings', Icon: Gear, tone: '--group-gym', group: 'Gym' },
+  { to: '/owner/public-profile', label: 'Public profile', Icon: Storefront, tone: '--group-gym', group: 'Gym' },
+  { to: '/owner/closures', label: 'Holidays', Icon: CalendarX, tone: '--group-gym', group: 'Gym' },
+  { to: '/owner/equipment', label: 'Equipment', Icon: Wrench, tone: '--group-gym', group: 'Gym' },
+  { to: '/owner/account', label: 'Password', Icon: Lock, tone: '--group-gym', group: 'Gym' },
 ]
 
 /** Tabs join only pages that are views or stages of one thing. Setup pages (settings, profile, closed days,
@@ -94,6 +95,7 @@ export default function OwnerLayout() {
       pageClassName="page-summary"
     >
       <MarkrChat />
+      <StaffWindows owner />
       <GuideOverlay />
     </AppShell>
   )

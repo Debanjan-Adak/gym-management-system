@@ -11,8 +11,7 @@ import {
 import { addDays, todayIst } from '@/features/owner/ist'
 import { buttonRow, Field, SelectField } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
-import { useLocation, useNavigate } from 'react-router'
-import { newBillPath } from './NewBillFlow'
+import { openNewBill } from './windows'
 import { btn as btnCls } from '@/components/shared/styles'
 
 const STATUS: Record<string, string> = {
@@ -124,8 +123,6 @@ export function MembershipPanel({ memberId }: { memberId: string; owner?: boolea
   const frozenIds = (subs.data ?? []).filter((s) => s.status === 'FROZEN').map((s) => s.id)
   const freezes = useOpenFreezes(frozenIds)
 
-  const { pathname } = useLocation()
-  const navigate = useNavigate()
 
   return (
     <div className="flex flex-col gap-3">
@@ -136,7 +133,7 @@ export function MembershipPanel({ memberId }: { memberId: string; owner?: boolea
       ) : (
         <RowGroup
           title="Memberships"
-          action={{ label: 'Sell or renew a membership', Icon: Plus, onClick: () => navigate(newBillPath(pathname, memberId)) }}
+          action={{ label: 'Sell or renew a membership', Icon: Plus, onClick: () => openNewBill(memberId) }}
           empty="No memberships yet"
         >
           {subs.data.map((s) => (

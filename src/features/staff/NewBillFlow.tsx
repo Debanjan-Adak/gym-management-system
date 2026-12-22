@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { FilterTabs } from '@/components/shared/FilterTabs'
-import { PageHead, Row, RowGroup } from '@/components/kit'
+import { Row, RowGroup } from '@/components/kit'
 import { Avatar, Pager, RowTag, usePaged } from '@/components/shared/ListCard'
 import { btn } from '@/components/shared/styles'
 import { FilterPick } from '@/components/shared/FilterChips'
@@ -36,7 +35,7 @@ const toHit = (m: DirectoryRow): Hit => ({ user_id: m.user_id, full_name: m.full
 const STATUS_TONE: Record<string, 'good' | 'warn' | 'bad' | 'neutral'> = { ACTIVE: 'good', FROZEN: 'warn', EXPIRED: 'bad' }
 const STATUS_LABEL: Record<string, string> = { ACTIVE: 'Active', FROZEN: 'Frozen', EXPIRED: 'Expired', CANCELLED: 'Cancelled' }
 
-/** Bill a member, on the Bills page itself: search, see where their plan stands, say whether this is a new member or a
+/** Bill a member, in a window over any page: search, see where their plan stands, say whether this is a new member or a
  *  renewal, make the bill and send it. Shared by owner and front desk. */
 export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onClose: () => void; memberId?: string }) {
   const [q, setQ] = useState('')
@@ -99,7 +98,7 @@ export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onCl
           </div>
 
           <div className="self-start">
-            <FilterTabs label="Who is this bill for" value={renewing ? 'renew' : 'new'} onChange={(v) => setRenewing(v === 'renew')} tabs={[{ id: 'new', label: 'New member' }, { id: 'renew', label: 'Previous active member' }]} />
+            <FilterTabs label="Who is this bill for" value={renewing ? 'renew' : 'new'} onChange={(v) => setRenewing(v === 'renew')} tabs={[{ id: 'new', label: 'New member' }, { id: 'renew', label: 'Renewal' }]} />
           </div>
 
           <InvoiceForm
@@ -114,27 +113,5 @@ export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onCl
         </PreviewLayout>
       )}
     </div>
-  )
-}
-
-/** Where New bill lives: its own page under the Bills area of whoever is signed in. A member's page passes `member` so they are already chosen. */
-export function newBillPath(pathname: string, memberId?: string) {
-  const base = pathname.startsWith('/reception') ? '/reception' : '/owner'
-  return `${base}/bills/new${memberId ? `?member=${memberId}` : ''}`
-}
-
-/** New bill, a page of its own. The preview is the only thing that opens over it. */
-export default function NewBillPage() {
-  const { pathname } = useLocation()
-  const owner = !pathname.startsWith('/reception')
-  const [params] = useSearchParams()
-  const navigate = useNavigate()
-  const memberId = params.get('member') ?? undefined
-  const back = memberId ? `${owner ? '/owner' : '/reception'}/members/${memberId}` : `${owner ? '/owner' : '/reception'}/bills`
-  return (
-    <>
-      <PageHead title="New bill" />
-      <NewBillFlow owner={owner} onClose={() => navigate(back, { replace: true })} memberId={memberId} />
-    </>
   )
 }

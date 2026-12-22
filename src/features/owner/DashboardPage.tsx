@@ -21,6 +21,7 @@ import { birthdayText, planText } from '../staff/comms/wa-text'
 import { useDirectory, useMovement, useOverview, useRevenueSeries, type Grain } from './api'
 import { useBirthdaysToday, useMemberClasses, useMemberCounts, useToday } from './dashboard-api'
 import { BusyHoursTile } from './UtilizationChart'
+import { openRegister } from '@/features/staff/windows'
 
 const dash = '–'
 
@@ -142,7 +143,7 @@ function QuickTools() {
   const waiting = useWaiting()
   return (
     <QuickTiles label="Quick tools">
-      <QuickTile to="/owner/registrations?invite=member" label="Register" icon={UserPlus} tone={TONE.refOrange} />
+      <QuickTile onClick={() => openRegister('MEMBER')} label="Register" icon={UserPlus} tone={TONE.refOrange} />
       <QuickTile to="/owner/registrations" label="Registrations" icon={ClipboardText} count={waiting?.registrations} tone={TONE.refLilac} />
       <QuickTile to="/owner/attendance" label="Attendance" icon={Fingerprint} tone={TONE.refPink} />
       <QuickTile to="/owner/payments" label="Payments" icon={Wallet} count={waiting?.payments} tone={TONE.refYellow} />
@@ -211,7 +212,7 @@ export default function OwnerDashboardPage() {
     <>
       {!ready && <><PageHead title="Overview" /><DashboardSkeleton /></>}
       <div className={ready ? '' : 'hidden'} aria-hidden={!ready}>
-        <PageHead title="Overview" actions={[{ label: 'Add a member or trainer', Icon: Plus, to: '/owner/registrations' }]} />
+        <PageHead title="Overview" actions={[{ label: 'Add a member or trainer', Icon: Plus, onClick: () => openRegister() }]} />
 
         {overview.isError && (
           <div role="alert" className="kit-tone-ink kit-card mb-2 rounded-[var(--radius-lg)] p-4 text-base">

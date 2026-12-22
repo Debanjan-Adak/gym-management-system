@@ -1,7 +1,7 @@
 import { Plus } from '@phosphor-icons/react'
 import { Row, RowGroup } from '@/components/kit'
 import { useRef, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { Sheet } from '@/components/shared/Sheet'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
@@ -10,7 +10,7 @@ import { formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
 import { KIND_LABEL, METHODS, hasRecentSamePayment, useMemberInvoices, useRecordInvoicePayment, useReopenInvoice, useUpdateInvoiceDetails, useVoidInvoice, type BillWithLines } from './billing-api'
 import { DateInput } from '@/components/shared/DateInput'
-import { newBillPath } from './NewBillFlow'
+import { openNewBill } from './windows'
 import { sendBill } from './bill-share'
 import { actionError, type PaymentMethod } from './staff-api'
 import { buttonRow, Field } from '@/components/shared/Field'
@@ -184,8 +184,6 @@ function BillRow({ b, owner, printBase }: { b: BillWithLines; owner: boolean; pr
 /** A member's bills, what they still owe, and the desk actions: new bill, record a (part) payment, print, void (owner). */
 export function InvoicesPanel({ memberId, owner = false, printBase }: { memberId: string; owner?: boolean; printBase: string }) {
   const bills = useMemberInvoices(memberId)
-  const { pathname } = useLocation()
-  const navigate = useNavigate()
   const owed = (bills.data ?? []).filter((b) => b.status === 'DUE').reduce((s, b) => s + Number(b.total) - Number(b.amount_paid), 0)
 
   return (
@@ -197,7 +195,7 @@ export function InvoicesPanel({ memberId, owner = false, printBase }: { memberId
       ) : (
         <RowGroup
           title={owed > 0 ? `Bills · ${formatINR(owed)} due` : 'Bills'}
-          action={{ label: 'New bill', Icon: Plus, onClick: () => navigate(newBillPath(pathname, memberId)) }}
+          action={{ label: 'New bill', Icon: Plus, onClick: () => openNewBill(memberId) }}
           empty="No bills yet"
         >
           {bills.data.map((b) => (

@@ -17,12 +17,12 @@ import { useBirthdaysToday } from '../owner/dashboard-api'
 import { todayIst } from '../owner/ist'
 import { TimeRail } from '../trainer/TimeRail'
 import { ComingToday } from './ComingToday'
-import { InviteWindow } from '../staff/invite'
 import { useDues } from '../staff/billing-api'
 import { birthdayText, dueText, planText } from '../staff/comms/wa-text'
 import { plainContact } from './contactPlain'
 import { useDesk, useFinancialSummary, useMemberSearch } from './reception-api'
 import { useCapped } from './useCapped'
+import { openNewBill, openRegister } from '@/features/staff/windows'
 
 type Desk = NonNullable<ReturnType<typeof useDesk>['data']>
 const daysTo = (day: string, today: string) => Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000)
@@ -195,7 +195,6 @@ function Today({ desk, loading, today }: { desk: Desk | undefined; loading: bool
  *  whose plan is ending. */
 export function DeskPage() {
   const desk = useDesk()
-  const [registering, setRegistering] = useState(false)
   const gym = useGymProfile().data?.gym_name ?? 'the gym'
   const now = useNow()
   const [today] = useState(todayIst)
@@ -205,12 +204,11 @@ export function DeskPage() {
   return (
     <>
       <PersonSheet userId={person} base="/reception/members" onClose={() => setPerson(null)} />
-      {registering && <InviteWindow kind="MEMBER" onClose={() => setRegistering(false)} />}
       <PageHead title="Desk" />
       {desk.isError && <p role="alert" className="mb-4 text-base">Couldn’t load the desk. <button onClick={() => desk.refetch()} className="min-h-11 underline">Try again</button></p>}
       <div className="mb-4 flex flex-col gap-4 lg:flex-row lg:items-start">
         <Search />
-        <button type="button" onClick={() => setRegistering(true)} className={btn('primary', 'cta', 'lg:h-14')}><UserPlus weight="fill" aria-hidden="true" />Register member</button>
+        <button type="button" onClick={() => openRegister('MEMBER')} className={btn('primary', 'cta', 'lg:h-14')}><UserPlus weight="fill" aria-hidden="true" />Register member</button>
       </div>
       {/* PC: the tiles and who is inside share one line. */}
       <div className="mb-4 flex flex-col gap-4 lg:flex-row">
@@ -218,7 +216,7 @@ export function DeskPage() {
           <QuickTiles>
             <QuickTile to="/reception/members" label="Members" icon={UsersThree} tone={TONE.refOrange} />
             <QuickTile to="/reception/registrations" label="Registrations" icon={ClipboardText} count={data?.pendingRegs ?? 0} tone={TONE.refLilac} />
-            <QuickTile to="/reception/bills/new" label="Take payment" icon={CurrencyInr} tone={TONE.refPink} />
+            <QuickTile onClick={() => openNewBill()} label="Take payment" icon={CurrencyInr} tone={TONE.refPink} />
             <QuickTile to="/reception/payments" label="Payments" icon={Wallet} tone={TONE.refYellow} />
           </QuickTiles>
         </div>

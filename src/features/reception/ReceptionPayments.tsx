@@ -16,6 +16,7 @@ import { formatINR } from '@/lib/format'
 import { shortAgo, shortDate } from '@/lib/short'
 import { addDays, todayIst } from '../owner/ist'
 import { useFinancialSummary, usePaymentsBetween } from './reception-api'
+import { openNewBill } from '@/features/staff/windows'
 
 const METHOD: Record<string, string> = { UPI: 'UPI', CASH: 'Cash', CARD: 'Card', BANK_TRANSFER: 'Bank transfer', ONLINE_GATEWAY: 'Online', OTHER: 'Other' }
 const STATUS: Record<string, string> = { SUCCESS: 'Paid', PENDING: 'Pending', FAILED: 'Failed' }
@@ -84,7 +85,7 @@ export function ReceptionPaymentsPage() {
 
   return (
     <>
-      <PageHead title="Payments" actions={[{ label: 'Take payment', Icon: Plus, to: '/reception/bills/new' }]} />
+      <PageHead title="Payments" actions={[{ label: 'Take payment', Icon: Plus, onClick: () => openNewBill() }]} />
       {period === 'custom' && (
         <DateRangeInput label="Period" max={today} from={custom.from} to={custom.to} onChange={(r) => setCustom((c) => ({ from: r.from ?? c.from, to: r.to ?? c.to }))}
           className="mb-4 h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base hover:bg-foreground/5 sm:w-72" />

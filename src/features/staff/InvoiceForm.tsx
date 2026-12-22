@@ -187,7 +187,7 @@ export function InvoiceForm({ memberId, owner, onDone, renewing, onSaveAndSend, 
                   <Field label="Price (₹)" inputMode="decimal" value={r.price} onChange={(e) => set(r.id, { price: e.target.value })} />
                 </div>
               )}
-              <div className="grid grid-cols-[5rem_minmax(0,1fr)_7rem] gap-3">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-[5rem_minmax(0,1fr)_7rem] [&>*:first-child]:max-sm:col-span-2">
                 <Field label="Qty" inputMode="numeric" value={r.kind === 'MEMBERSHIP' ? '1' : r.qty} disabled={r.kind === 'MEMBERSHIP'} onChange={(e) => set(r.id, { qty: e.target.value })} />
                 <Field label="Discount" placeholder="None" inputMode="decimal" value={r.dValue} onChange={(e) => set(r.id, { dValue: e.target.value })} />
                 <SelectField label="Off by" value={r.dKind} onChange={(e) => set(r.id, { dKind: e.target.value as 'FIXED' | 'PERCENT' })}>

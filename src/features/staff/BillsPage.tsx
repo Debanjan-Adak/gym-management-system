@@ -23,7 +23,7 @@ import { downloadBill, sendBill, shareBill } from './bill-share'
 import { BillPreview } from './BillPreview'
 import { useAllInvoices, type BillWithLines } from './billing-api'
 import { BillForm, type BillMode } from './InvoicesPanel'
-import { newBillPath } from './NewBillFlow'
+import { openNewBill } from './windows'
 import { classLabel, useMemberDirectory, type DirectoryRow } from './members-api'
 import { btn } from '@/components/shared/styles'
 import { useWide } from '../owner/MemberPanel'
@@ -127,7 +127,6 @@ const MODE_TITLE: Record<BillMode, string> = { pay: 'Record payment', edit: 'Cha
 /** Every bill in one table, with one search box for anything about the bill or its member. A bill and a new bill each open in their own window on this page. Shared by owner and front desk. */
 export default function BillsPage() {
   const { pathname } = useLocation()
-  const navigate = useNavigate()
   const base = pathname.startsWith('/reception') ? '/reception' : '/owner'
   const owner = base === '/owner'
   const bills = useAllInvoices()
@@ -233,7 +232,7 @@ export default function BillsPage() {
   const pickStatus = (v: Status) => { setStatus(v); setPagination((p) => ({ ...p, pageIndex: 0 })) }
   const title = status === 'all' ? 'All bills' : `${STATUS_LABEL[status]} bills`
   const emptyText = q ? 'No bill matches that search' : rows.length === 0 ? 'No bills yet' : 'No bills here'
-  const newBill = () => navigate(newBillPath(pathname))
+  const newBill = () => openNewBill()
 
   return (
     <>

@@ -18,18 +18,20 @@ import { toast } from '@/lib/toast'
 import { inviteText } from './comms/wa-text'
 
 type Kind = 'MEMBER' | 'TRAINER'
+const WHO = [{ value: 'MEMBER' as Kind, label: 'Member' }, { value: 'TRAINER' as Kind, label: 'Trainer' }]
 const EXPIRY = [{ value: 60, label: '1 hour' }, { value: 1440, label: '1 day' }, { value: 10080, label: '7 days' }]
 const STATUS: Record<string, string> = { ACTIVE: 'Waiting', REDEEMED: 'Used', REVOKED: 'Cancelled' }
 
-/** Registering someone means giving them a link: they fill in the form on their own phone. Pick how long it works, then send it on WhatsApp or show the QR code. */
-export function InviteWindow({ kind, onClose }: { kind: Kind; onClose: () => void }) {
+/** Registering someone means giving them a link: they fill in the form on their own phone. Pick how long it works, then send it on WhatsApp or show the QR code. Without a kind it asks who it is for. */
+export function InviteWindow({ kind: given, onClose }: { kind?: Kind; onClose: () => void }) {
   const create = useCreateInvitation()
+  const [kind, setKind] = useState<Kind>(given ?? 'MEMBER')
   const gym = useGymProfile().data?.gym_name ?? 'the gym'
   const [minutes, setMinutes] = useState(1440)
   const [phone, setPhone] = useState('')
   const [copied, setCopied] = useState(false)
   const url = create.data ? `${appUrl}/register/${create.data}` : null
-  const title = kind === 'TRAINER' ? 'Register trainer' : 'Register member'
+  const title = !given && !create.data ? 'Register' : kind === 'TRAINER' ? 'Register trainer' : 'Register member'
   const copy = () => navigator.clipboard.writeText(url!).then(() => setCopied(true), () => toast({ tone: 'info', title: 'Couldn’t copy' }))
 
   return (
@@ -37,6 +39,7 @@ export function InviteWindow({ kind, onClose }: { kind: Kind; onClose: () => voi
       {!url ? (
         <form onSubmit={(e) => { e.preventDefault(); create.mutate({ type: kind, minutes }) }} className="flex flex-col gap-6">
           <p className="text-base">You get a link. They fill in the form on their own phone.</p>
+          {!given && <Choice label="Who" value={kind} options={WHO} onChange={setKind} />}
           <Choice label="Link works for" value={minutes} options={EXPIRY} onChange={setMinutes} />
           {create.isError && <p role="alert" className="text-base text-[var(--danger)]">Couldn’t make the link. Try again.</p>}
           <button type="submit" disabled={create.isPending} className={btn('primary', 'cta', 'w-full')}>{create.isPending ? <><Spinner />Making the link…</> : 'Make link'}</button>

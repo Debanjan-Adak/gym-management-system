@@ -21,6 +21,7 @@ import { useSessions, useVisitStats } from './api'
 import { formatMinutes, planDaysLeft } from './ist'
 import { MembersTable } from './MembersTable'
 import { useMemberPanel, useWide } from './MemberPanel'
+import { openRegister } from '@/features/staff/windows'
 
 type Sort = 'time' | 'visits' | 'name' | 'recent'
 type Tab = 'all' | 'active' | 'ending' | 'inactive' | 'expired' | 'blocked' | 'frozen'
@@ -126,7 +127,7 @@ export default function MembersPage() {
         title="Members"
         actions={[
           { label: 'Send messages', Icon: ChatText, to: '/owner/messages' },
-          { label: 'Register member', Icon: Plus, to: '/owner/registrations?invite=member' },
+          { label: 'Register member', Icon: Plus, onClick: () => openRegister('MEMBER') },
         ]}
       />
 
