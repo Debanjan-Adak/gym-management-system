@@ -1,5 +1,5 @@
 import { CurrencyInr, MagnifyingGlass, UserPlus, UsersThree } from '@phosphor-icons/react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Block, PageHead, Row, RowGroup } from '@/components/kit'
 import { ContactIcons } from '@/components/shared/ContactIcons'
@@ -18,7 +18,7 @@ import { useDues, useRenewalsDue } from '../staff/billing-api'
 import { birthdayText, dueText, planText, planToo } from '../staff/comms/wa-text'
 import { plainContact } from './contactPlain'
 import { useDesk, useFinancialSummary, useMemberSearch } from './reception-api'
-import { followUps } from './follow-up'
+import { followUps, type FollowUp } from './follow-up'
 import { useCapped } from './useCapped'
 import { openNewBill, openRegister } from '@/features/staff/windows'
 
@@ -86,40 +86,63 @@ const listEnd = 'flex min-h-12 w-full items-center justify-center rounded-full t
 
 const WhatsApp = (p: { phone: string | null; name: string | null; text: string }) => <span className={plainContact}><ContactIcons {...p} only="whatsapp" /></span>
 
-/** Who to speak to: money owed and plans ending, one row a person. WhatsApp opens with the message written. */
-function ToFollowUp({ today, gym }: { today: string; gym: string }) {
+/** One person to speak to: what about, the button that settles it, and WhatsApp with the message written. */
+function Person({ p, today, gym, children, action }: { p: FollowUp; today: string; gym: string; children: ReactNode; action: ReactNode }) {
+  const left = p.plan && daysTo(p.plan.endsOn, today)
+  const text = (p.owes ? dueText(p.name, p.owes.amount, p.owes.bills.join(' and '), shortDate(p.owes.dueOn), gym) : '')
+    + (p.plan ? p.owes ? planToo(p.plan.name, left!) : planText(p.name, p.plan.name, left!, gym) : '')
+  return (
+    <li className="kit-tone-ink kit-card flex items-center rounded-[var(--radius-md)] pr-2">
+      <Link to={`/reception/members/${p.id}`} className="kit-row flex min-h-[4.5rem] min-w-0 flex-1 flex-col justify-center rounded-[inherit] py-3 pl-4 pr-2 text-base leading-6">
+        <span className="block truncate font-bold">{p.name}</span>
+        {children}
+      </Link>
+      {action}
+      <WhatsApp phone={p.phone} name={p.name} text={text} />
+    </li>
+  )
+}
+
+const Retry = ({ onClick }: { onClick: () => void }) => <li role="alert" className="text-base">Couldn’t load this. <button type="button" onClick={onClick} className="min-h-11 underline">Try again</button></li>
+
+/** The two lists the desk works through: plans to renew, then money to collect. */
+function ToDo({ today, gym, inside }: { today: string; gym: string; inside: Set<string> }) {
   const dues = useDues(null)
   // Leaves out anyone who has renewed already.
   const ending = useRenewalsDue(7)
-  const failed = [dues, ending].filter((q) => q.isError)
-  const people = followUps(ending.data ?? [], dues.data ?? [])
-  const { shown, more } = useCapped(people, 5)
+  const { plans, money } = followUps(ending.data ?? [], dues.data ?? [])
+  const { shown, more } = useCapped(plans, 5)
   const owed = (dues.data ?? []).reduce((sum, d) => sum + Number(d.balance), 0)
   return (
-    <RowGroup title="To follow up" count={people.length} loading={dues.isPending || ending.isPending} empty="No money due, no plans ending">
-      {failed.length > 0 && <li role="alert" className="text-base">Couldn’t load everyone. <button type="button" onClick={() => failed.forEach((q) => q.refetch())} className="min-h-11 underline">Try again</button></li>}
-      {shown.map(({ id, name, phone, owes, plan }) => {
-        const due = owes && daysTo(owes.dueOn, today)
-        const left = plan && daysTo(plan.endsOn, today)
-        const text = (owes ? dueText(name, owes.amount, owes.bills.join(' and '), shortDate(owes.dueOn), gym) : '')
-          + (plan ? owes ? planToo(plan.name, left!) : planText(name, plan.name, left!, gym) : '')
-        return (
-          <li key={id} className="kit-tone-ink kit-card flex items-center rounded-[var(--radius-md)] pr-2">
-            <Link to={`/reception/members/${id}`} className="kit-row flex min-h-[4.5rem] min-w-0 flex-1 items-center gap-3 rounded-[inherit] py-3 pl-4 pr-1">
-              <Avatar name={name} />
-              <span className="min-w-0 flex-1 text-base leading-6">
-                <span className="block truncate font-bold">{name}</span>
-                {owes && <span className={`block ${due! <= 0 ? urgent : 'kit-note'}`}>{formatINR(owes.amount)} {due! < 0 ? `is ${-due!} ${due === -1 ? 'day' : 'days'} late` : due === 0 ? 'due today' : `due ${shortDate(owes.dueOn)}`}</span>}
-                {plan && <span className={`block ${left! <= 0 ? urgent : 'kit-note'}`}>Plan ends {left! <= 0 ? 'today' : left === 1 ? 'tomorrow' : shortDate(plan.endsOn)}</span>}
-              </span>
-            </Link>
-            <WhatsApp phone={phone} name={name} text={text} />
-          </li>
-        )
-      })}
-      {more}
-      {owed > 0 && <li><Link to="/reception/dues" className={listEnd}>All dues, {formatINR(owed)}</Link></li>}
-    </RowGroup>
+    <>
+      <RowGroup title="Plans ending this week" count={ending.data && plans.length} loading={ending.isPending} empty="No plans ending in 7 days">
+        {ending.isError && <Retry onClick={() => ending.refetch()} />}
+        {shown.map((p) => {
+          const left = daysTo(p.plan!.endsOn, today)
+          const also = [inside.has(p.id) && 'In gym', p.owes && `${inside.has(p.id) ? 'owes' : 'Owes'} ${formatINR(p.owes.amount)}`].filter(Boolean).join(', ')
+          return (
+            <Person key={p.id} p={p} today={today} gym={gym} action={<button type="button" aria-label={`Renew ${p.name}’s plan`} onClick={() => openNewBill(p.id)} className={btn('secondary', 'sm')}>Renew</button>}>
+              <span className={left <= 0 ? urgent : 'kit-note'}>Ends {left <= 0 ? 'today' : left === 1 ? 'tomorrow' : shortDate(p.plan!.endsOn)}</span>
+              {also && <span className="kit-note">{also}</span>}
+            </Person>
+          )
+        })}
+        {more}
+      </RowGroup>
+      <RowGroup title="Money due" count={dues.data && money.length} loading={dues.isPending} empty="Nobody owes money">
+        {dues.isError && <Retry onClick={() => dues.refetch()} />}
+        {money.slice(0, 5).map((p) => {
+          const { amount, dueOn, billId } = p.owes!
+          const due = daysTo(dueOn, today)
+          return (
+            <Person key={p.id} p={p} today={today} gym={gym} action={<Link to={billId ? `/reception/bills?bill=${billId}` : `/reception/members/${p.id}`} aria-label={`Collect from ${p.name}`} className={btn('secondary', 'sm')}>Collect</Link>}>
+              <span className={due <= 0 ? urgent : 'kit-note'}>{formatINR(amount)}{due < 0 ? `, ${-due} ${due === -1 ? 'day' : 'days'} late` : due === 0 ? ', due today' : ` by ${shortDate(dueOn)}`}</span>
+            </Person>
+          )
+        })}
+        {owed > 0 && <li><Link to="/reception/dues" className={listEnd}>All dues, {formatINR(owed)}</Link></li>}
+      </RowGroup>
+    </>
   )
 }
 
@@ -153,8 +176,8 @@ function Today({ desk, loading, today }: { desk: Desk | undefined; loading: bool
   )
 }
 
-/** The front desk home, a work screen: find a member, take a payment or add one; then who is here, who is coming and who
- *  to speak to. Pages the menu already lists get no tile here. */
+/** The front desk home, a work screen: find a member, take a payment or add one; then whose plan to renew,
+ *  who owes money, and who is here or coming. Pages the menu already lists get no tile here. */
 export function DeskPage() {
   const desk = useDesk()
   const gym = useGymProfile().data?.gym_name ?? 'the gym'
@@ -175,15 +198,15 @@ export function DeskPage() {
         </div>
       </div>
       <Today desk={data} loading={desk.isPending} today={today} />
-      {/* Two columns on a small PC, three on a wide one, so the day fits one screen. */}
+      {/* What needs doing comes first, then who is here. Two columns on a small PC, three on a wide one. */}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 xl:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-4 xl:contents">
+          <ToDo today={today} gym={gym} inside={new Set(data?.inside.map((s) => s.member_user_id))} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-4">
           {desk.isPending && <RowGroup title="Today’s visits" loading />}
           {data && <Visits desk={data} now={now} onPick={setPerson} />}
           <ComingToday base="/reception" />
-        </div>
-        <div className="flex min-w-0 flex-col gap-4">
-          <ToFollowUp today={today} gym={gym} />
           <Birthdays gym={gym} />
         </div>
       </div>
