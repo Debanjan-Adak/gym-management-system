@@ -112,29 +112,27 @@ function WorkoutRow({ w }: { w: Workout }) {
   const response = w.workout_confirmations[0]?.response
   const n = w.workout_exercises.length
   return (
-    <ListRow className="!py-3" swipe={response ? undefined : { label: 'Done', side: 'right', onAction: () => respond.mutate({ id: w.id, response: 'CONFIRMED', comment: '' }) }}>
-      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="block w-full rounded-md text-left">
-        <div className="flex min-h-11 items-center gap-3">
-          <Barbell size={28} weight="fill" aria-hidden="true" className="shrink-0" />
-          <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 items-center gap-2">
-              <p className="min-w-0 truncate font-semibold leading-snug">{w.title ?? 'Workout'}</p>
-              <RowTag tone={response === 'CONFIRMED' ? 'good' : 'warn'}>{response === 'CONFIRMED' ? 'Done' : response === 'DISPUTED' ? 'Disputed' : 'To do'}</RowTag>
-            </div>
-            <p className="mt-1 truncate text-base text-[var(--text-muted)]">{shortDate(w.session_date)} · {n} {n === 1 ? 'exercise' : 'exercises'}</p>
-          </div>
-          <CaretDown size={16} aria-hidden="true" className={`shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`} />
-        </div>
+    <ListRow className="kit-tone-ink kit-card !rounded-[var(--radius-md)] !bg-[var(--kit-bg)] !p-0" swipe={response ? undefined : { label: 'Done', side: 'right', onAction: () => respond.mutate({ id: w.id, response: 'CONFIRMED', comment: '' }) }}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex min-h-[4.5rem] w-full items-center gap-3 rounded-[inherit] px-4 py-3 text-left">
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-base font-bold leading-6">{w.title ?? 'Workout'}</span>
+          <span className="kit-note block truncate text-base leading-6">{shortDate(w.session_date)}, {n} {n === 1 ? 'exercise' : 'exercises'}</span>
+        </span>
+        <RowTag tone={response === 'CONFIRMED' ? 'good' : 'warn'}>{response === 'CONFIRMED' ? 'Done' : response === 'DISPUTED' ? 'Disputed' : 'To do'}</RowTag>
+        <CaretDown size={20} weight="bold" aria-hidden="true" className={`kit-note shrink-0 transition-transform duration-[var(--dur-fast)] ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
-        <div className="mt-2 flex flex-col gap-3 pl-14">
-          <ul className="flex flex-col gap-1 text-base">
+        <div className="flex flex-col gap-4 px-4 pb-4">
+          <ul className="flex flex-col text-base">
             {[...w.workout_exercises].sort((a, b) => a.exercise_order - b.exercise_order).map((e) => (
-              <li key={e.id}>{e.exercise_name}{e.sets ? ` · ${setsText(e)}` : ''}{e.weight_kg ? ` · ${e.weight_kg} kg` : ''}</li>
+              <li key={e.id} className="flex items-baseline justify-between gap-4 border-t border-[var(--border-strong)] py-3">
+                <span className="min-w-0 break-words font-semibold">{e.exercise_name}</span>
+                <span className="kit-note shrink-0 tabular-nums">{[e.sets ? setsText(e) : '', e.weight_kg ? `${e.weight_kg} kg` : ''].filter(Boolean).join(', ')}</span>
+              </li>
             ))}
           </ul>
-          {w.trainer_notes && <p className="text-base text-muted-foreground">{trainer ?? 'Trainer'}: {w.trainer_notes}</p>}
-          {response === 'CONFIRMED' && w.workout_confirmations[0]?.responded_at && <p className="text-base text-muted-foreground">Completed {shortDate(w.workout_confirmations[0].responded_at)}</p>}
+          {w.trainer_notes && <p className="kit-note text-base">{trainer ?? 'Trainer'}: {w.trainer_notes}</p>}
+          {response === 'CONFIRMED' && w.workout_confirmations[0]?.responded_at && <p className="kit-note text-base">Completed {shortDate(w.workout_confirmations[0].responded_at)}</p>}
           {!response && <Respond id={w.id} />}
         </div>
       )}
