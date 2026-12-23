@@ -76,7 +76,10 @@ async function provision(requestId: string): Promise<string | null> {
         const { data: other, error: otherError } = await admin.from('registration_requests').select('id')
           .eq('auth_user_id', uid).neq('id', requestId).limit(1)
         if (otherError) throw otherError
-        if (other.length) {
+        // A staff login is never reused for a sign-up, whoever typed its email.
+        const { data: staff, error: staffError } = await admin.from('user_roles').select('role').eq('user_id', uid).in('role', ['OWNER', 'RECEPTIONIST', 'TRAINER']).limit(1)
+        if (staffError) throw staffError
+        if (other.length || staff.length) {
           await admin.from('registration_requests').update({ provisioning_status: 'FAILED' }).eq('id', requestId).eq('provisioning_status', 'IN_PROGRESS')
           return 'email_in_use'
         }
