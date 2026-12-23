@@ -1,7 +1,7 @@
 import { waHref } from '@/lib/contact'
 import { formatINR } from '@/lib/format'
 import { makePdf, type PdfBlock } from '@/lib/pdf'
-import { gymLogoUrl } from '@/features/public/api'
+import { billLogoUrl } from '@/features/public/api'
 import { shareOrDownload } from '@/lib/share'
 import { supabase } from '@/lib/supabase/client'
 import { toast } from '@/lib/toast'
@@ -17,13 +17,13 @@ const STATE: Record<string, string> = { PAID: 'Paid', DUE: 'Due', VOID: 'Void' }
 /** The gym's logo link and name from its public profile (the name is used when the bill settings have none). */
 async function gymProfile() {
   const { data } = await supabase.from('gym_public_profile').select('logo_path, gym_name, updated_at').maybeSingle()
-  return { logo: gymLogoUrl(data), name: data?.gym_name ?? null }
+  return { logo: billLogoUrl(data), name: data?.gym_name ?? null }
 }
 
 /** The bill as an A4 PDF: gym, bill to, the lines, the totals and what is left to pay. */
 export async function billPdf(b: BillWithLines) {
   const s = (b.billing_snapshot ?? {}) as Snapshot
-  const gym = await gymProfile().catch(() => ({ logo: null, name: null }))
+  const gym = await gymProfile().catch(() => ({ logo: billLogoUrl(null), name: null }))
   const tax = Number(b.tax_percent)
   const left = Number(b.total) - Number(b.amount_paid)
   const totals: (string | number)[][] = [['Price', money(b.subtotal)]]

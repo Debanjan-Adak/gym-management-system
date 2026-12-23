@@ -1,4 +1,4 @@
-import { gymLogoUrl, useGymProfile } from '@/features/public/api'
+import { billLogoUrl, useGymProfile } from '@/features/public/api'
 import { formatINR } from '@/lib/format'
 import { MarkrWord } from '@/components/shared/MarkrBrand'
 import { shortDate } from '@/lib/short'
@@ -31,7 +31,6 @@ export function BillPreview({ draft, memberName, memberPhone, renewing, bill, pa
   const snap = (bill?.billing_snapshot ?? null) as Snap | null
   const settings = bill ? { business_name: snap?.business_name, billing_address: snap?.billing_address, gstin: snap?.gstin, invoice_header: snap?.invoice_header, invoice_footer: snap?.invoice_footer } : live
   const profile = useGymProfile().data
-  const logo = gymLogoUrl(profile)
   const d = bill ? draftOf(bill) : draft ?? null
   memberName = bill ? snap?.member_name || 'Member' : memberName ?? ''
   memberPhone = bill ? snap?.member_phone ?? '' : memberPhone ?? ''
@@ -43,7 +42,7 @@ export function BillPreview({ draft, memberName, memberPhone, renewing, bill, pa
   return (
     <article aria-label="Bill preview" className="rounded-[var(--radius-lg)] bg-white p-4 text-neutral-900 shadow-sm">
       <header className="flex items-start gap-3">
-        {logo && <img src={logo} alt="" className="size-12 shrink-0 rounded-md object-contain" />}
+        <img src={billLogoUrl(profile)} alt="" className="size-16 shrink-0 object-contain" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-base font-bold leading-tight">{settings?.business_name || profile?.gym_name || 'Your gym'}</p>
           {settings?.billing_address && <p className="line-clamp-2 text-xs text-neutral-500">{settings.billing_address}</p>}

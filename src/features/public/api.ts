@@ -15,6 +15,9 @@ export function gymLogoUrl(profile: { logo_path: string | null; updated_at: stri
   return `${data.publicUrl}?v=${encodeURIComponent(profile.updated_at)}`
 }
 
+/** The logo at the top left of a bill: the one the gym uploaded, else its own icon on black, which shows on white paper. */
+export const billLogoUrl = (profile: Parameters<typeof gymLogoUrl>[0]) => gymLogoUrl(profile) ?? '/icons/transform-bill.png'
+
 /** Public URL of an equipment photo (the path already carries a unique name per upload). */
 export function equipmentImageUrl(path: string | null | undefined) {
   if (!path) return null
