@@ -108,7 +108,7 @@ export default function EquipmentPage() {
                   const img = equipmentImageUrl(e.image_path)
                   const n = openBy.get(e.id) ?? 0
                   return (
-                    <Row key={e.id} to={e.id} title={e.name}
+                    <Row key={e.id} to={e.id} title={e.name} wrap
                       line={n ? `${n} ${n === 1 ? 'problem' : 'problems'}` : (e.category ?? 'No category')}
                       avatar={img ? <Photo src={img} alt="" loading="lazy" className={`size-12 shrink-0 rounded-[var(--radius-md)] object-cover ${e.status === 'RETIRED' ? 'grayscale' : ''}`} /> : undefined}
                       icon={Barbell}

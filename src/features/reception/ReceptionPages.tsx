@@ -36,13 +36,15 @@ export function ReceptionMorePage() {
         ]} />
         <TrainerPasswords className="lg:col-span-3" />
       </div>
-      <div className="mt-6 lg:max-w-2xl">
-        <AccountSettings />
-        <p className="mt-8 break-words text-base text-muted-foreground">{session?.user.email}</p>
-        <button onClick={signOut} className={`${dangerBtn} mt-2 inline-flex items-center justify-center gap-2`}>
+      <div className="mt-6">
+        <AccountSettings across />
+        <div className="mt-8 lg:mt-6 lg:flex lg:flex-row-reverse lg:items-center lg:justify-end lg:gap-4">
+        <p className="break-words text-base text-muted-foreground">{session?.user.email}</p>
+        <button onClick={signOut} className={`${dangerBtn} mt-2 inline-flex items-center justify-center gap-2 lg:mt-0`}>
           <SignOut size={20} aria-hidden="true" />
           Log out
         </button>
+        </div>
       </div>
     </>
   )

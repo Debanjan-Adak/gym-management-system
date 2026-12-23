@@ -28,7 +28,7 @@ export default function ProfilePage() {
   )
 
   return (
-    <div className="lg:max-w-5xl">
+    <div>
       <MyDetailsForm
         name={data?.full_name ?? null}
         email={email}

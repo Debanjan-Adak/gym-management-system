@@ -81,19 +81,21 @@ export default function DownloadsPage() {
   )
 
   return (
-    <div className="lg:max-w-2xl">
+    <div>
       <PageHead title="Downloads" />
-      <div className="odl-field">
+      <div className="odl-field lg:max-w-md">
         <span className="odl-name">Dates</span>
         <DateRangeInput label="Dates" className="odl-input" from={from} to={to} max={today} onChange={setRange} />
       </div>
-      <RowGroup title="In these dates" className="mt-4">
+      <div className="mt-4 grid gap-4 lg:grid-cols-2 lg:items-start">
+      <RowGroup title="In these dates">
         {lists.map((l) => <Row key={l.title} title={l.title} icon={l.Icon} onClick={() => void save(l)} menu={end(l.title)} />)}
       </RowGroup>
-      <RowGroup title="Everything" className="mt-4">
+      <RowGroup title="Everything">
         <Row title={memberList.title} icon={UsersThree} onClick={() => void save(memberList)} menu={end(memberList.title)} />
         <Row title="Chat records" icon={ChatCircle} to="/owner/chat-logs" />
       </RowGroup>
+      </div>
     </div>
   )
 }

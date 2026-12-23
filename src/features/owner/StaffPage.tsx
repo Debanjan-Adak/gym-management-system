@@ -152,14 +152,14 @@ function ShiftRoster({ people, names }: { people: { user_id: string }[]; names: 
         <table className="w-full min-w-[34rem] border-separate border-spacing-y-1.5 text-sm">
           <thead>
             <tr className="text-left text-muted-foreground">
-              <th scope="col" className="w-32 pb-1 font-semibold">Staff</th>
+              <th scope="col" className="w-48 pb-1 font-semibold">Staff</th>
               {ROSTER_DAYS.map((d, i) => <th key={d} scope="col" className={`pb-1 text-center font-semibold ${i + 1 === today ? 'text-foreground' : ''}`}>{d}</th>)}
             </tr>
           </thead>
           <tbody>
             {people.map((x) => (
               <tr key={x.user_id}>
-                <th scope="row" className="max-w-32 truncate pr-2 text-left font-semibold">{names.get(x.user_id) ?? 'Staff'}</th>
+                <th scope="row" className="max-w-48 truncate pr-2 text-left font-semibold">{names.get(x.user_id) ?? 'Staff'}</th>
                 {ROSTER_DAYS.map((d, i) => {
                   const sh = by.get(`${x.user_id}|${i + 1}`)
                   return (

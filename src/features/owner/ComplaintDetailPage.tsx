@@ -34,7 +34,7 @@ function Complaint({ id }: { id: string }) {
   return (
     // The complaint and the conversation on the left; the owner's controls stay in view on the right. On a phone the
     // order is the complaint, the controls, then the conversation.
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start [&>*]:min-w-0">
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:grid-rows-[auto_1fr] lg:items-start [&>*]:min-w-0">
       <div className="lg:col-start-1">
         <ComplaintHero status={c.status} visibility={c.visibility} title={c.title} description={c.description} createdAt={c.created_at} resolvedAt={c.resolved_at}>
           <div className="flex items-center justify-between gap-3">

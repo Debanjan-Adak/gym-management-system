@@ -96,6 +96,7 @@ function ExpenseLine({ e }: { e: ExpenseRow }) {
       menu={
         <span className="flex shrink-0 items-center gap-1">
           <span className="text-base font-bold tabular-nums">{formatINR(e.amount)}</span>
+          {isEquipment && <span className="w-11" />}
           {!isEquipment && (
             <>
               <RowMenu label={`Actions for ${e.category}`}>

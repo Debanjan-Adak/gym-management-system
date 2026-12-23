@@ -63,9 +63,10 @@ export default function MorePage() {
   const hidden = yoga ? ['/member/trainer', '/member/chat', '/member/progress', '/member/leaderboard'] : []
   const shown = tiles.filter((i) => !hidden.includes(i.to))
   return (
-    // PC: a readable column, not tiles stretched across the whole screen.
-    <div className="lg:max-w-2xl max-lg:[&>header>div:first-child]:pr-[var(--bell-room,3.5rem)]">
+    <div className="max-lg:[&>header>div:first-child]:pr-[var(--bell-room,3.5rem)]">
       <PageHead title="More" />
+      {/* PC: tiles on the left, the account beside them. */}
+      <div className="lg:grid lg:grid-cols-2 lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-8">
       <ul className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
         {shown.map((item, i) => (
           <li key={item.to}>
@@ -76,22 +77,23 @@ export default function MorePage() {
           </li>
         ))}
       </ul>
-      <RowGroup title="Account" className="mt-4">
+      <RowGroup title="Account" className="mt-4 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-0">
         {rows.filter((i) => !hidden.includes(i.to)).map((i) => <Row key={i.to} title={i.label} icon={i.Icon} to={i.to} />)}
         <Row title="Download my visits" icon={DownloadSimple} onClick={() => void downloadVisits()} menu={<></>} />
       </RowGroup>
       {gym && (
-        <a href={gym} target="_blank" rel="noreferrer" className={btn('secondary', 'cta', 'mt-6 w-full')}>
+        <a href={gym} target="_blank" rel="noreferrer" className={btn('secondary', 'cta', 'mt-6 w-full lg:col-start-1 lg:row-start-3 lg:mt-4')}>
           <WhatsappLogo size={24} weight="fill" aria-hidden="true" />WhatsApp the gym
         </a>
       )}
-      <button onClick={signOut} className={`${dangerBtn} mt-6 lg:w-full`}>
+      <button onClick={signOut} className={`${dangerBtn} mt-6 lg:col-start-2 lg:row-start-4 lg:mt-4 lg:w-full`}>
         <SignOut size={20} aria-hidden="true" />
         Log out
       </button>
-      <RowGroup title="AI plans" className="mt-4">
+      <RowGroup title="AI plans" className="mt-4 lg:col-start-1 lg:row-start-2">
         {SOON.filter((x) => !(yoga && x.training)).map((x) => <Row key={x.title} title={x.title} icon={x.Icon} menu={<RowTag tone="warn"><span className="inline-flex items-center gap-1"><Hourglass size={12} weight="bold" aria-hidden="true" />Coming soon</span></RowTag>} />)}
       </RowGroup>
+      </div>
     </div>
   )
 }

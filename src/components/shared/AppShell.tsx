@@ -100,8 +100,8 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
         action={railAction}
         onSignOut={signOut}
       />
-      <div className="lg:pl-[var(--rail-room)]">
-        <MarkrBrand className={`${width} lg:max-w-none`} gymLogo={logo} gymName={gym?.gym_name}>
+      <div className="relative lg:ml-[var(--rail-room)]">
+        <MarkrBrand gymLogo={logo} gymName={gym?.gym_name}>
           {headerActions && (
             <>
               <NotificationBell to={notificationsTo} unread={unread} inHeader />
@@ -112,7 +112,7 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
             </>
           )}
         </MarkrBrand>
-        <div ref={pageRef} data-page style={pageStyle} className={`${pageClassName} relative mx-auto min-h-dvh ${width} px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] ${bell ? `${BELL} ${picture ? '[--bell-room:7rem]' : ''}` : corner ? BELL : '[--bell-room:0px]'} lg:max-w-none lg:px-8 lg:pb-16 lg:pt-4`}>
+        <div ref={pageRef} data-page style={{ ...pageStyle, '--brand-room': `${(headerActions ? 14.5 : 7) + (logo ? 4 : 0)}rem` } as CSSProperties} className={`${pageClassName} relative mx-auto min-h-dvh ${width} px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] ${bell ? `${BELL} ${picture ? '[--bell-room:7rem]' : ''}` : corner ? BELL : '[--bell-room:0px]'} lg:max-w-none lg:px-8 lg:pb-16 lg:pt-4`}>
           <BackButton tabs={tabs} />
           {sections && <SectionTabs sections={sections} />}
           <Outlet />

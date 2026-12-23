@@ -230,10 +230,6 @@ export default function TrainersPage() {
   return (
     <>
       <PageHead title="Trainers" actions={[{ label: 'Add a trainer', Icon: Plus, onClick: () => openRegister('TRAINER') }]} />
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <SearchField value={q} onChange={setQ} label="Search trainers" className="min-w-0 flex-1 lg:max-w-80" />
-        <Dropdown label="Period" value={period} options={[...PERIODS]} onChange={setPeriod} />
-      </div>
       <QueryList query={query} emptyTitle="No trainers yet" emptyHint="Tap + to invite one.">
         {(rows) => {
           const total = (f: (t: Trainer) => number) => rows.reduce((n, t) => n + f(t), 0)
@@ -247,6 +243,10 @@ export default function TrainersPage() {
                 <Block tone="orange" className="col-span-2 lg:col-span-1" label="Clients" figure={String(total((t) => t.active_clients))} fit={fit} />
                 <Block tone="lilac" label="Your share" figure={share} fit={fit} />
                 <Block tone="pink" label="Trainer share" figure={theirs} fit={fit} />
+              </div>
+              <div className="mb-4 flex flex-wrap items-center gap-2">
+                <SearchField value={q} onChange={setQ} label="Search trainers" className="min-w-0 flex-1 lg:max-w-80" />
+                <Dropdown label="Period" value={period} options={[...PERIODS]} onChange={setPeriod} />
               </div>
               {/* One row per trainer; their figures, cut and clients open on their Team page. */}
               <RowGroup title="Trainers" count={shown.length} empty="No trainer matches">

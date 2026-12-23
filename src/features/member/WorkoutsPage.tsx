@@ -218,7 +218,7 @@ export default function WorkoutsPage() {
   const recorded = records.data?.filter((g) => g.best).length
   const week = useWeekDays(days)
   return (
-    <div className="lg:max-w-5xl max-lg:[&>header>div:first-child]:pr-[var(--bell-room,3.5rem)]">
+    <div className="max-lg:[&>header>div:first-child]:pr-[var(--bell-room,3.5rem)]">
       <PageHead title="Workouts" tabs={<WorkoutSections />} />
       <div className="flex flex-col gap-2 lg:grid lg:grid-cols-2 lg:items-start">
         <div className="flex flex-col gap-2">

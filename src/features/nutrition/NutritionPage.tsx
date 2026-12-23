@@ -126,7 +126,8 @@ function DayView({ day, isToday, target, loading, onAdd }: {
   }
 
   return (
-    <>
+    <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-4">
+      <div>
       <div className="grid grid-cols-3 gap-2">
         <Block
           tone="orange"
@@ -146,8 +147,10 @@ function DayView({ day, isToday, target, loading, onAdd }: {
         ))}
       </div>
       {target && <p className="mt-2 text-base text-muted-foreground">Estimates, not medical advice.</p>}
+      </div>
 
-      <RowGroup title="Meals" className="mt-2" loading={busy} skeletonRows={4}>
+      <div>
+      <RowGroup title="Meals" className="mt-2 lg:mt-0" loading={busy} skeletonRows={4}>
         {byMeal.map((m) => (
           <Row
             key={m.id}
@@ -159,6 +162,7 @@ function DayView({ day, isToday, target, loading, onAdd }: {
         ))}
       </RowGroup>
       {!sheet.open && removeFailed && <div className="mt-4">{removeFailed}</div>}
+      </div>
 
       <Sheet
         open={sheet.open}
@@ -182,7 +186,7 @@ function DayView({ day, isToday, target, loading, onAdd }: {
           </ListCard>
         </div>
       </Sheet>
-    </>
+    </div>
   )
 }
 
@@ -202,7 +206,7 @@ export default function NutritionPage() {
   )
 
   return (
-    <div className="lg:max-w-5xl max-lg:[&>header>div:first-child]:pr-[var(--bell-room,3.5rem)]">
+    <div className="max-lg:[&>header>div:first-child]:pr-[var(--bell-room,3.5rem)]">
       <PageHead
         title="Nutrition"
         actions={tab === 'today' ? [{ label: 'Add food', Icon: Plus, onClick: () => { setPreset(null); setAdding(true) } }] : []}

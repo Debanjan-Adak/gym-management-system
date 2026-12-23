@@ -469,7 +469,14 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
 @keyframes sheet-fade-out { to { opacity: 0; } }
 .sheet[data-closing] { animation: sheet-down var(--dur-sheet-out) var(--ease-out) forwards; pointer-events: none; }
 .sheet-scrim[data-closing] { animation: sheet-fade-out var(--dur-sheet-out) var(--ease-out) forwards; pointer-events: none; }
+/* A full page over another on a phone: in from the right, back out the same way. */
+@keyframes page-in { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes page-out { to { transform: translateX(100%); } }
+.sheet.sheet-page { animation-name: page-in; }
+.sheet.sheet-page[data-closing] { animation-name: page-out; }
 @media (min-width: 1024px) {
+  .sheet.sheet-page { animation-name: sheet-fade; }
+  .sheet.sheet-page[data-closing] { animation-name: sheet-fade-out; }
   .sheet { animation: sheet-fade var(--dur-sheet) var(--ease-out) both; }
   .sheet[data-closing] { animation: sheet-fade-out var(--dur-sheet-out) var(--ease-out) forwards; }
 }
@@ -551,3 +558,11 @@ h1.text-4xl { font-size: clamp(1.75rem, 10vw, 2.25rem); }
 
 /* The Back row (or the row of section tabs) already holds the corner button, so the title row below it keeps its full width. */
 [data-back] ~ *, [data-page] > nav ~ * { --bell-room: 0px; }
+
+/* PC: markr. (with the bell and picture for owner and reception) sits at the right end of the page's first row, so that row
+   keeps room for it: the section tabs, else the title. A page that starts with neither starts below it. */
+@media (min-width: 1024px) {
+  [data-page] > nav, [data-page] > h1, [data-page] > * > h1, [data-page] > div:has(> h1), [data-page] > * > div:has(> h1), [data-page] header > div:first-child:has(> h1) { padding-right: var(--brand-room); }
+  [data-page] > nav ~ *, [data-page] > [data-back='detail'] ~ * { --brand-room: 0px; }
+  [data-page]:not(:has(> nav, h1, > [data-back='detail'])) { padding-top: 5rem; }
+}
