@@ -1,4 +1,4 @@
-import { CurrencyInr, MagnifyingGlass, UserPlus, UsersThree } from '@phosphor-icons/react'
+import { CurrencyInr, MagnifyingGlass, UsersThree } from '@phosphor-icons/react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Block, PageHead, Row, RowGroup } from '@/components/kit'
@@ -21,7 +21,7 @@ import { DOOR_REASON } from './door'
 import { useDesk, useFinancialSummary, useMemberSearch, useRefusedToday } from './reception-api'
 import { followUps, type FollowUp } from './follow-up'
 import { useCapped } from './useCapped'
-import { openNewBill, openRegister } from '@/features/staff/windows'
+import { openNewBill } from '@/features/staff/windows'
 
 type Desk = NonNullable<ReturnType<typeof useDesk>['data']>
 const daysTo = (day: string, today: string) => Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000)
@@ -213,7 +213,7 @@ function Today({ desk, loading, today }: { desk: Desk | undefined; loading: bool
   )
 }
 
-/** The front desk home, a work screen: find a member, take a payment or add one; then whose plan to renew,
+/** The front desk home, a work screen: find a member or take a payment; then whose plan to renew,
  *  who owes money, and who is here or coming. Pages the menu already lists get no tile here. */
 export function DeskPage() {
   const desk = useDesk()
@@ -229,10 +229,7 @@ export function DeskPage() {
       {desk.isError && <p role="alert" className="mb-4 text-base">Couldn’t load the desk. <button onClick={() => desk.refetch()} className="min-h-11 underline">Try again</button></p>}
       <div className="mb-4 flex flex-col gap-4 lg:flex-row lg:items-start">
         <Search />
-        <div className="grid shrink-0 grid-cols-2 gap-2">
-          <button type="button" onClick={() => openNewBill()} className={btn('secondary', 'cta', 'min-w-0 lg:h-14')}><CurrencyInr weight="bold" aria-hidden="true" />Take payment</button>
-          <button type="button" onClick={() => openRegister('MEMBER')} className={btn('primary', 'cta', 'min-w-0 lg:h-14')}><UserPlus weight="fill" aria-hidden="true" />Add member</button>
-        </div>
+        <button type="button" onClick={() => openNewBill()} className={btn('primary', 'cta', 'shrink-0 lg:h-14')}><CurrencyInr weight="bold" aria-hidden="true" />Take payment</button>
       </div>
       <Today desk={data} loading={desk.isPending} today={today} />
       <Refused />
