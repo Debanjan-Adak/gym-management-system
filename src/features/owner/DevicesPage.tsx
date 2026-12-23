@@ -454,7 +454,7 @@ function Linked() {
       <div className="flex items-center gap-2">
         <SearchField value={q} onChange={setQ} label="Search name or ID" className="min-w-0 max-lg:flex-1 lg:mr-auto lg:w-80" />
         {active.length > 0 && (
-          <CsvIconAction onClick={() => downloadCsv('linked-fingerprints.csv', [['Fingerprint ID', 'Name', 'Reader'], ...shown.map((m) => [m.device_member_identifier, m.member_name ?? m.member_email ?? '', m.device_name])])} />
+          <CsvIconAction phone onClick={() => downloadCsv('linked-fingerprints.csv', [['Fingerprint ID', 'Name', 'Reader'], ...shown.map((m) => [m.device_member_identifier, m.member_name ?? m.member_email ?? '', m.device_name])])} />
         )}
         {wide
           ? <button type="button" onClick={() => setAdding(true)} className={btn('primary', 'lg')}><Plus weight="bold" aria-hidden="true" />Link fingerprint</button>

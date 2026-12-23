@@ -10,7 +10,7 @@ import { useMemberDirectory } from '../staff/members-api'
 import { useDirectory } from './api'
 import { fetchTaps, fetchVisits } from './attendance-api'
 import { useExpenseList, usePaymentsInRange } from './finance-api'
-import { addDays, todayIst } from './ist'
+import { addDays, istParts, todayIst } from './ist'
 
 type Cells = Parameters<typeof downloadCsv>[1]
 
@@ -41,7 +41,7 @@ export default function DownloadsPage() {
     { title: 'Payments', Icon: CurrencyInr, file: `payments-${from}-to-${to}`, rows: async () => {
       const [name, { data = [] }] = await Promise.all([names(), payments.refetch({ throwOnError: true })])
       return [['Date', 'Member', 'Amount (INR)', 'Method', 'Status', 'Reference'], ...data.map((p) => [
-        (p.paid_at ?? p.created_at).slice(0, 10), name(p.member_user_id), p.amount, p.payment_method, p.status, p.provider_reference,
+        istParts(p.paid_at ?? p.created_at).date, name(p.member_user_id), p.amount, p.payment_method, p.status, p.provider_reference,
       ])]
     } },
     { title: 'Expenses', Icon: Wallet, file: `expenses-${from}-to-${to}`, rows: async () => {
