@@ -6,7 +6,7 @@ import { addDays, istParts, todayIst } from '@/features/owner/ist'
 import { toast } from '@/lib/toast'
 import { ClientPicker } from './ClientPicker'
 import { clashWith, stillNeeded } from './sessions'
-import { useAppointments, useGymClosures, useMoveSession, useMyClients, useScheduleSessions, type ScheduleResult } from './trainer-api'
+import { CLASH, useAppointments, useGymClosures, useMoveSession, useMyClients, useScheduleSessions, type ScheduleResult } from './trainer-api'
 import { Spinner } from '@/components/ui/spinner'
 import { btn, tagCls } from '@/components/shared/styles'
 
@@ -80,7 +80,7 @@ export function ScheduleSessionForm({ memberId = '', edit, onClose }: { edit?: {
   const clash = edit && ready ? clashWith(appts.data ?? [], edit.id, startsAt, endsAt) : undefined
   const blocked = !edit || !ready || same ? null
     : Date.parse(startsAt) <= Date.now() ? 'That time has passed.'
-    : clash ? 'You already have a session at that time.' : null
+    : clash ? CLASH : null
   const first = client?.full_name?.trim().split(/\s+/)[0] ?? 'your client'
   const closedThisMonth = [...closed].filter(([d]) => d.startsWith(focus.slice(0, 7)))
 
@@ -156,7 +156,7 @@ export function ScheduleSessionForm({ memberId = '', edit, onClose }: { edit?: {
 
       {edit ? (
         <>
-          {move.isError && <p role="alert" className="text-base text-[var(--danger)]">Couldn’t save. Try again.</p>}
+          {move.isError && <p role="alert" className="text-base text-[var(--danger)]">{move.error.message === CLASH ? CLASH : 'Couldn’t save. Try again.'}</p>}
           <button type="submit" disabled={!ready || same || !!blocked || move.isPending} className={primaryBtn}>
             {move.isPending ? <><Spinner />Saving…</> : moved ? `Save and tell ${first}` : 'Save'}
           </button>

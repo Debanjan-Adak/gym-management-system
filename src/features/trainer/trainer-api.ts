@@ -199,10 +199,16 @@ export type ScheduleResult = 'BOOKED' | 'PAST' | 'TOO_FAR' | 'ENDED' | 'CLOSED' 
 
 /** Book one client at one time on many days. The database checks each day and books the ones that are free. */
 /** A new time for a session that has not started. The database tells the client when the start changes. */
+export const CLASH = 'You already have a session at that time.'
+
 export function useMoveSession() {
   const refresh = useRefreshTrainer()
   return useMutation({
     mutationFn: async (v: { id: string; startsAt: string; endsAt: string }) => {
+      // Asked again here: the page holds only the next 100 sessions.
+      const { data: clash, error: e1 } = await supabase.from('training_appointments').select('id').eq('status', 'SCHEDULED').neq('id', v.id).lt('starts_at', v.endsAt).gt('ends_at', v.startsAt).limit(1)
+      if (e1) throw e1
+      if (clash.length) throw new Error(CLASH)
       const { error } = await supabase.from('training_appointments').update({ starts_at: v.startsAt, ends_at: v.endsAt }).eq('id', v.id).eq('status', 'SCHEDULED').select('id').single()
       if (error) throw error
     },

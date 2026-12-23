@@ -219,12 +219,12 @@ export function TrainerSchedule() {
     const started = a.status === 'SCHEDULED' && Date.parse(a.starts_at) <= now
     return (
       <li key={a.id}>
-        <SessionCard tone={CARD_TONES[order.indexOf(a.id) % CARD_TONES.length]} name={name} when={when} from={a.starts_at} to={a.ends_at} answer={started && (
+        <SessionCard tone={CARD_TONES[order.indexOf(a.id) % CARD_TONES.length]} name={name} when={when} from={a.starts_at} to={a.ends_at} answer={a.status !== 'SCHEDULED' ? null : started ? (
           <div role="group" aria-label={`How did it go with ${name}?`} className="mt-2 grid grid-cols-2 gap-2">
             <button type="button" onClick={() => mark(a, 'COMPLETED')} className={btn('primary', 'lg', '!bg-[var(--occ-fg)] !text-white')}><Check size={20} weight="bold" aria-hidden="true" />Done</button>
             <button type="button" onClick={() => mark(a, 'NO_SHOW')} className={btn('secondary', 'lg', '!bg-white !text-[var(--occ-fg)]')}><X size={20} weight="bold" aria-hidden="true" />No show</button>
           </div>
-        ) || a.status === 'SCHEDULED' && (
+        ) : (
           <div className="mt-2 grid grid-cols-2 gap-2">
             <button type="button" onClick={() => setEditing(a)} aria-label={`Change the time of the session with ${name}`} className={btn('secondary', 'lg', '!bg-black/10 !text-[var(--kit-fg)]')}>Change time</button>
             <button type="button" onClick={() => setCancelId(a.id)} aria-label={`Cancel the session with ${name}`} className={btn('secondary', 'lg', '!bg-black/10 !text-[var(--kit-fg)]')}>Cancel</button>

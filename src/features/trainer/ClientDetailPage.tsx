@@ -73,6 +73,7 @@ export default function ClientDetailPage() {
       {view === 'overview' && (
         <div className="flex flex-col gap-4">
           {health.data && <HealthNotes row={health.data} />}
+          {health.isError && <p role="alert" className="text-base">Couldn’t load health notes. <button type="button" onClick={() => void health.refetch()} className="min-h-11 underline">Try again</button></p>}
           <div className="grid grid-cols-2 gap-2">
             <Block tone="lilac" label="Last visit" figure={seen === null ? '–' : String(seen)} note={seen === null ? 'No visits' : seen === 0 ? 'Today' : seen === 1 ? 'day ago' : 'days ago'} />
             <Block
