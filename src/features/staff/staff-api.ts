@@ -124,10 +124,10 @@ export function useMemberPayments(memberId: string | undefined) {
         .order('created_at', { ascending: false })
       if (error) throw error
       const ids = pays.map((p) => p.id)
-      const { data: refunds, error: e2 } = ids.length
-        ? await supabase.from('payment_refunds').select('id, payment_id, amount, status, reason, created_at').in('payment_id', ids)
-        : { data: [], error: null }
-      if (e2) throw e2
+      // A hundred ids at a time: a long list makes an address the server refuses.
+      const parts = await Promise.all(Array.from({ length: Math.ceil(ids.length / 100) }, (_, i) =>
+        supabase.from('payment_refunds').select('id, payment_id, amount, status, reason, created_at').in('payment_id', ids.slice(i * 100, i * 100 + 100))))
+      const refunds = parts.flatMap(({ data, error: e2 }) => { if (e2) throw e2; return data })
       return pays.map((p) => ({ ...p, refunds: refunds.filter((r) => r.payment_id === p.id) }))
     },
   })

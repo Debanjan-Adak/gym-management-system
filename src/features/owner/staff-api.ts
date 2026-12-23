@@ -111,12 +111,16 @@ export function useHasFingerprint(userId: string | undefined) {
     enabled: !!userId,
     queryFn: async () => {
       const [mapped, queued] = await Promise.all([
-        supabase.from('member_device_mappings').select('id', { count: 'exact', head: true }).eq('member_user_id', userId!).eq('is_active', true),
-        supabase.from('fingerprint_enrollment_queue').select('id', { count: 'exact', head: true }).eq('member_user_id', userId!).in('status', ['QUEUED', 'CLAIMED', 'ENROLLED']),
+        // The tables themselves are closed to the browser; these two functions check the role.
+        supabase.rpc('list_device_mappings'),
+        supabase.rpc('list_enrollment_queue'),
       ])
       if (mapped.error) throw mapped.error
       if (queued.error) throw queued.error
-      return { linked: (mapped.count ?? 0) > 0, queued: (queued.count ?? 0) > 0 }
+      return {
+        linked: mapped.data.some((m) => m.member_user_id === userId && m.is_active),
+        queued: queued.data.some((q) => q.member_user_id === userId && ['QUEUED', 'CLAIMED', 'ENROLLED'].includes(q.status)),
+      }
     },
   })
 }
