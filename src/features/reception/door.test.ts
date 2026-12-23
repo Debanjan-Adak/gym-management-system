@@ -16,3 +16,9 @@ test('a double tap neither shows nor hides a real refusal', () => {
   expect(refusedNow([tap('1', '08:00', 'too_soon')])).toEqual([])
   expect(refusedNow([tap('1', '08:00', 'membership_expired'), tap('1', '08:01', 'too_soon')])).toHaveLength(1)
 })
+
+test('one person with two fingers is one row, and drops off when the other finger is let in', () => {
+  const by = (id: string, time: string, reason: string | null = null) => ({ ...tap(id, time, reason), member_email: 'a@example.test' })
+  expect(refusedNow([by('7', '08:00', 'membership_expired'), by('8', '08:05', 'membership_expired')])).toHaveLength(1)
+  expect(refusedNow([by('7', '08:00', 'membership_expired'), by('8', '08:20')])).toEqual([])
+})

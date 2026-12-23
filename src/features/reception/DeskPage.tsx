@@ -236,7 +236,8 @@ export function DeskPage() {
   const desk = useDesk()
   const gym = useGymProfile().data?.gym_name ?? 'the gym'
   const now = useNow()
-  const [today] = useState(todayIst)
+  // Read again each minute with `now`, so a Desk left open overnight moves on to the new day.
+  const today = todayIst()
   const [person, setPerson] = useState<string | null>(null)
   const data = desk.data
   return (
