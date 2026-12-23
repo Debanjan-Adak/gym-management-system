@@ -35,6 +35,12 @@ export function step(value: string, by: number, min: number): string | null {
   return next === 0 ? '' : `${next}${m[2] ?? ''}`
 }
 
+/** Who a workout goes to. A draft saved for one client goes to that client or nobody; a trainer's only client needs no picking. */
+export function sendTo(clientIds: string[], picked: string[], fixed?: string): string[] {
+  if (fixed) return clientIds.filter((id) => id === fixed)
+  return clientIds.length === 1 ? clientIds : picked.filter((id) => clientIds.includes(id))
+}
+
 /** What still has to be filled in, as one short line; null when it can be saved. Who it goes to is asked last. */
 export function missing(rows: ExerciseRow[], title: string): string | null {
   if (rows.length === 0) return 'Add an exercise'

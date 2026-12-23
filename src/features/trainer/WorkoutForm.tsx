@@ -16,7 +16,7 @@ import { useBackCloses } from '@/lib/useBackCloses'
 import { useWide } from '@/lib/useWide'
 import { setsText } from '../member/sets'
 import { useExerciseCatalogue, useDeleteDraft, useMyClients, useSaveWorkout, useTrainerWorkouts } from './trainer-api'
-import { missing, startingRow, step, suggestTitle, toRow, type CatalogueItem, type ExerciseRow } from './workout-form'
+import { missing, sendTo, startingRow, step, suggestTitle, toRow, type CatalogueItem, type ExerciseRow } from './workout-form'
 
 export type WorkoutToEdit = NonNullable<ReturnType<typeof useTrainerWorkouts>['data']>[number]
 type Day = 'today' | 'tomorrow' | 'other'
@@ -151,7 +151,7 @@ export function WorkoutForm({ from, copy, memberId: forMember, onClose }: { from
 
   const list = clients.data ?? []
   // Only people who are still this trainer's clients.
-  const to = list.length === 1 ? [list[0].member_user_id] : picked.filter((id) => list.some((c) => c.member_user_id === id))
+  const to = sendTo(list.map((c) => c.member_user_id), picked, fixed)
   const past = workouts.data ?? []
   const title = name ?? suggestTitle(rows, catalogue.data ?? [])
   const need = missing(rows, title)
@@ -165,7 +165,7 @@ export function WorkoutForm({ from, copy, memberId: forMember, onClose }: { from
   const toggle = (exercise: string, unit?: string) => {
     setRows((xs) => {
       const rest = xs.filter((x) => x.exercise_name.toLowerCase() !== exercise.toLowerCase())
-      return rest.length < xs.length ? rest : [...xs, startingRow(exercise, unit, picked.length === 1 ? picked[0] : undefined, past)]
+      return rest.length < xs.length ? rest : [...xs, startingRow(exercise, unit, to.length === 1 ? to[0] : undefined, past)]
     })
   }
   const store = (memberId: string, submit: boolean) => {
@@ -178,7 +178,7 @@ export function WorkoutForm({ from, copy, memberId: forMember, onClose }: { from
   const keepDraft = async () => {
     if (need || sending) return
     // Saved for the one client picked, otherwise for nobody yet. An open draft stays as it is.
-    const one = editing ? fixed : to.length === 1 && list.length > 1 ? to[0] : undefined
+    const one = editing ? fixed : picked.length === 1 && to.length === 1 ? to[0] : undefined
     setSending(true); setFailed(null)
     try { await store(one ?? '', false); done('Draft saved', to.length && !one ? 'Choose who gets it when you send it.' : undefined) }
     catch { setFailed('Couldn’t save the draft. Try again.'); setSending(false) }
@@ -210,7 +210,7 @@ export function WorkoutForm({ from, copy, memberId: forMember, onClose }: { from
   const grow = 'flex-1 max-sm:!w-auto'
   const reach = (i: number) => i === 0 || (i === 1 ? rows.length > 0 : !need)
   // Only what this step still needs.
-  const hint = at === 0 ? (rows.length ? null : 'Add an exercise') : need ?? (at === 2 && !to.length && list.length > 0 ? 'Choose who gets it' : null)
+  const hint = at === 0 ? (rows.length ? null : 'Add an exercise') : need ?? (at === 2 && !to.length && list.length > 0 && !fixed ? 'Choose who gets it' : null)
   const only = to.length === 1 ? list.find((c) => c.member_user_id === to[0]) : undefined
 
   return (
@@ -246,6 +246,7 @@ export function WorkoutForm({ from, copy, memberId: forMember, onClose }: { from
               <h3 className="text-base font-extrabold">Send to</h3>
               {clients.isPending ? <p role="status" className="flex items-center gap-2 text-base"><Spinner />Loading clients…</p>
                 : clients.isError ? <p role="alert" className="text-base">Couldn’t load your clients. <button type="button" onClick={() => void clients.refetch()} className="min-h-11 underline">Try again</button></p>
+                : fixed && !to.length ? <p className="text-base">This draft was for someone who is no longer your client, so it cannot be sent. Start a new workout for someone else.</p>
                 : list.length === 0 ? <p className="text-base">You have no clients yet. Save it as a draft for now.</p>
                 : list.length === 1 && only ? <p className="text-xl font-black">{nameOf(only)}</p>
                 : <People clients={list} to={to} fixed={fixed} onToggle={(id) => setPicked(to.includes(id) ? to.filter((x) => x !== id) : [...to, id])} />}
