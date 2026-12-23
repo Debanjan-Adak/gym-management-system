@@ -138,7 +138,15 @@ export function useRefusedToday() {
       const { data: people, error: e2 } = emails.length ? await supabase.from('profiles').select('id, email').in('email', emails) : { data: [], error: null }
       if (e2) throw e2
       const idOf = new Map(people.map((p) => [p.email, p.id]))
-      return taps.map((t) => ({ ...t, member_user_id: t.member_email ? idOf.get(t.member_email) ?? null : null }))
+      const ids = people.map((p) => p.id)
+      // Renewed since: someone whose plan runs today is sorted out; one that starts later or waits for payment must not be sold twice.
+      const { data: plans, error: e3 } = ids.length ? await supabase.from('subscriptions').select('member_user_id, status').in('member_user_id', ids).in('status', ['ACTIVE', 'FROZEN', 'SCHEDULED', 'PENDING_PAYMENT']).gte('end_date', today) : { data: [], error: null }
+      if (e3) throw e3
+      const has = (id: string | null, running: boolean) => plans.some((s) => s.member_user_id === id && (!running || s.status === 'ACTIVE'))
+      return taps.map((t) => {
+        const id = t.member_email ? idOf.get(t.member_email) ?? null : null
+        return { ...t, member_user_id: id, canRenew: !!id && t.rejection_reason === 'membership_expired' && !has(id, false) }
+      }).filter((t) => t.rejection_reason !== 'membership_expired' || !has(t.member_user_id, true))
     },
   })
 }

@@ -27,6 +27,7 @@ import { openNewBill, openRegister } from '@/features/staff/windows'
 import { useWaiting } from '@/features/staff/useWaiting'
 
 type Desk = NonNullable<ReturnType<typeof useDesk>['data']>
+const NEAR: Record<number, string> = { [-1]: 'yesterday', 0: 'today', 1: 'tomorrow' }
 const daysTo = (day: string, today: string) => Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000)
 
 /** The thing the desk does most: find a member. */
@@ -130,7 +131,7 @@ function ToDo({ today, gym, inside }: { today: string; gym: string; inside: Set<
           const also = [inside.has(p.id) && 'In gym', p.owes && `${inside.has(p.id) ? 'owes' : 'Owes'} ${formatINR(p.owes.amount)}`].filter(Boolean).join(', ')
           return (
             <Person key={p.id} p={p} today={today} gym={gym} action={<button type="button" aria-label={`Renew ${p.name}’s plan`} onClick={() => openNewBill(p.id)} className={btn('secondary', 'sm')}>Renew</button>}>
-              <span className={left <= 0 ? urgent : 'kit-note'}>{left < 0 ? 'Ended' : 'Ends'} {left === -1 ? 'yesterday' : left === 0 ? 'today' : left === 1 ? 'tomorrow' : shortDate(p.plan!.endsOn)}</span>
+              <span className={left <= 0 ? urgent : 'kit-note'}>{left < 0 ? 'Ended' : 'Ends'} {NEAR[left] ?? shortDate(p.plan!.endsOn)}</span>
               {also && <span className="kit-note">{also}</span>}
             </Person>
           )
@@ -175,7 +176,7 @@ function Refused() {
                 <span className="block truncate font-bold">{name}</span>
                 <span className={urgent}>{DOOR_REASON[t.rejection_reason!]}, {shortTime(t.device_timestamp)}</span>
               </Link>
-              {id && t.rejection_reason === 'membership_expired' && <button type="button" aria-label={`Renew ${name}’s plan`} onClick={() => openNewBill(id)} className={btn('secondary', 'sm')}>Renew</button>}
+              {id && t.canRenew && <button type="button" aria-label={`Renew ${name}’s plan`} onClick={() => openNewBill(id)} className={btn('secondary', 'sm')}>Renew</button>}
               {!id && <Link to="/reception/fingerprints" aria-label={`Link ${name}`} className={btn('secondary', 'sm')}>Link</Link>}
             </li>
           )
@@ -216,13 +217,12 @@ function Today({ desk, loading, today }: { desk: Desk | undefined; loading: bool
   )
 }
 
-/** The owner's four quick tools, for the desk: it has Fingerprints where the owner has Attendance.
- *  Add member is not orange here, because the orange button above it is the main one. */
+/** The owner's four quick tools, for the desk: it has Fingerprints where the owner has Attendance. */
 function QuickTools() {
   const waiting = useWaiting()
   return (
     <QuickTiles label="Quick tools">
-      <QuickTile onClick={() => openRegister('MEMBER')} label="Add member" icon={UserPlus} tone={TONE.refBlue} />
+      <QuickTile onClick={() => openRegister('MEMBER')} label="Add member" icon={UserPlus} tone={TONE.refOrange} />
       <QuickTile to="/reception/fingerprints" label="Fingerprints" icon={Fingerprint} tone={TONE.refLilac} />
       <QuickTile to="/reception/payments" label="Payments" icon={Wallet} count={waiting?.payments} tone={TONE.refPink} />
       <QuickTile to="/reception/registrations" label="Registrations" icon={ClipboardText} count={waiting?.registrations} tone={TONE.refYellow} />
