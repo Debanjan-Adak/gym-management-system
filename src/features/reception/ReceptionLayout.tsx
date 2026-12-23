@@ -1,6 +1,6 @@
 import { AppShell } from '@/components/shared/AppShell'
 import { type Section } from '@/components/shared/SectionTabs'
-import { ChatText, ClipboardText, ClockCountdown, CurrencyInr, DotsThreeCircle, Fingerprint, House, Lock, Megaphone, Receipt, UsersThree } from '@phosphor-icons/react'
+import { ChatText, ClipboardText, ClockCountdown, CurrencyInr, DotsThreeCircle, Fingerprint, House, Lock, Megaphone, Money, Ranking, Receipt, UsersThree } from '@phosphor-icons/react'
 import { type Tab } from '@/components/shared/BottomTabs'
 import { StaffWindows } from '@/features/staff/StaffWindows'
 import { useWaiting } from '@/features/staff/useWaiting'
@@ -21,10 +21,11 @@ const railItems: NavItem[] = [
   { to: '/reception/dues', label: 'Dues', Icon: ClockCountdown },
 ]
 const railMore: NavItem[] = [
-  { to: '/reception/messages', label: 'Send messages', Icon: ChatText },
-  { to: '/reception/community', label: 'Community', Icon: Megaphone },
-  { to: '/reception/pay', label: 'My pay slip', Icon: Receipt },
-  { to: '/reception/more', label: 'Account', Icon: Lock },
+  { to: '/reception/messages', label: 'Send messages', Icon: ChatText, tone: '--group-members', group: 'Messages' },
+  { to: '/reception/community', label: 'Community', Icon: Megaphone, tone: '--group-members', group: 'Messages' },
+  { to: '/reception/leaderboard', label: 'Leaderboard', Icon: Ranking, tone: '--group-members', group: 'Messages' },
+  { to: '/reception/pay', label: 'My pay slip', Icon: Money, tone: '--group-people', group: 'You' },
+  { to: '/reception/more', label: 'Account', Icon: Lock, tone: '--group-people', group: 'You' },
 ]
 
 // Pages that are parts of one job link each other with tabs (see OWNER_SECTIONS).
