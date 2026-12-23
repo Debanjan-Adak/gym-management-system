@@ -1,8 +1,7 @@
-import { ArrowCounterClockwise, ArrowUp, CalendarX, CaretDown, ChartBar, FilePdf, HandPointing, Receipt, Stop, UserMinus, WhatsappLogo, X, type Icon } from '@phosphor-icons/react'
+import { ArrowCounterClockwise, ArrowUp, CalendarX, CaretDown, ChartBar, FilePdf, HandPointing, Receipt, Sparkle, Stop, UserMinus, WhatsappLogo, X, type Icon } from '@phosphor-icons/react'
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { btn } from '@/components/shared/styles'
-import { MarkrMark } from '@/components/shared/MarkrMark'
 import { useGuide } from '@/features/member/guide/store'
 import { asksHow, isHowQuestion, matchTask, OWNER_GUIDES, OWNER_TASKS, type GuideTask } from '@/features/member/guide/tasks'
 import { waShare } from '@/lib/contact'
@@ -19,10 +18,10 @@ type Msg = { role: 'user' | 'assistant'; content: string }
 /** One question and what came back. `guide` is the guide it lit up; `list` offers every guide because none matched. */
 type Turn = { id: number; q: string; answer: string; tables: Table[]; state: 'reading' | 'writing' | 'done' | 'failed'; error?: string; guide?: string; list?: boolean }
 
-const ASK: { label: string; q: string; Icon: Icon; tone: string }[] = [
+const ASK: { label: string; q: string; Icon: Icon; tone: string; /** Left out on a phone, which offers three questions and the guides. */ wideOnly?: boolean }[] = [
   { label: 'Unpaid dues', q: 'Unpaid dues', Icon: Receipt, tone: 'orange' },
   { label: 'Plans ending', q: 'Memberships ending soon', Icon: CalendarX, tone: 'yellow' },
-  { label: 'Stopped coming', q: 'Who stopped coming', Icon: UserMinus, tone: 'pink' },
+  { label: 'Stopped coming', q: 'Who stopped coming', Icon: UserMinus, tone: 'pink', wideOnly: true },
   { label: 'This month', q: 'Analyse the last 30 days', Icon: ChartBar, tone: 'lilac' },
 ]
 const SHOW = ['add-member', 'bill', 'payment', 'remind-ending'].map((id) => OWNER_TASKS.find((t) => t.id === id)!)
@@ -242,16 +241,20 @@ export function MarkrChat() {
       <section aria-label="Ask about the gym">
         <h3 className="mb-2 text-lg font-extrabold">Ask about the gym</h3>
         <div className="grid grid-cols-2 gap-2">
-          {ASK.map(({ label, q, Icon: I, tone }) => (
-            <button key={label} type="button" onClick={() => void ask(q)} className={`kit-tone-${tone} kit-card kit-openable flex min-h-28 flex-col justify-between gap-2 rounded-[var(--radius-lg)] p-4 text-left`}>
+          {ASK.map(({ label, q, Icon: I, tone, wideOnly }) => (
+            <button key={label} type="button" onClick={() => void ask(q)} className={`${wideOnly ? 'max-lg:hidden' : ''} kit-tone-${tone} kit-card kit-openable flex min-h-28 flex-col justify-between gap-2 rounded-[var(--radius-lg)] p-4 text-left`}>
               <span className="text-base font-bold leading-5">{label}</span>
               <I size={32} weight="fill" className="kit-icon" aria-hidden="true" />
             </button>
           ))}
+          <button type="button" aria-expanded={guides} onClick={() => setGuides((g) => !g)} className="kit-tone-ink kit-card kit-openable flex min-h-28 flex-col justify-between gap-2 rounded-[var(--radius-lg)] p-4 text-left lg:hidden">
+            <span className="text-base font-bold leading-5">Show me how</span>
+            <HandPointing size={32} weight="fill" className="kit-icon text-accent" aria-hidden="true" />
+          </button>
         </div>
       </section>
-      <section aria-label="Show me how">
-        <h3 className="mb-2 text-lg font-extrabold">Show me how</h3>
+      <section aria-label="Show me how" className={guides ? '' : 'max-lg:hidden'}>
+        <h3 className="mb-2 text-lg font-extrabold max-lg:sr-only">Show me how</h3>
         {guides ? <AllGuides onPick={show} /> : (
           <div className="flex flex-col gap-2">
             {SHOW.map((t) => (
@@ -281,7 +284,7 @@ export function MarkrChat() {
           >
             <header onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd} className="relative flex touch-none items-center gap-1 border-b px-4 pb-2 pt-4 lg:touch-auto lg:pt-2">
               <span aria-hidden="true" className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-foreground/30 lg:hidden" />
-              <h2 className="flex min-w-0 flex-1 items-center gap-3 truncate text-xl font-black"><MarkrMark size={28} className="text-accent" />Ask markr.</h2>
+              <h2 className="flex min-w-0 flex-1 items-center gap-3 truncate text-xl font-black"><Sparkle size={28} weight="fill" aria-hidden="true" className="shrink-0 text-accent" />Ask markr.</h2>
               {turns.length > 0 && (
                 <button type="button" onClick={reset} className={btn('secondary', 'md')}><ArrowCounterClockwise weight="bold" aria-hidden="true" />New<span className="max-sm:sr-only"> chat</span></button>
               )}
@@ -298,7 +301,7 @@ export function MarkrChat() {
                         <p className="ml-auto max-w-[85%] break-words rounded-[var(--radius-lg)] bg-secondary px-4 py-3 text-base font-semibold">{t.q}</p>
                         {(t.state === 'reading' || t.answer.trim()) && (
                           <div className="flex items-start gap-3">
-                            <MarkrMark thinking={t.state === 'reading' || t.state === 'writing'} className="text-accent" />
+                            <Sparkle size={24} weight="fill" aria-hidden="true" className={`shrink-0 text-accent ${t.state === 'done' ? '' : 'markr-thinking'}`} />
                             <div className="min-w-0 flex-1">{t.state === 'reading' ? <p className="text-base leading-6 text-muted-foreground">Reading the gym’s records</p> : <Written text={t.answer} />}</div>
                           </div>
                         )}

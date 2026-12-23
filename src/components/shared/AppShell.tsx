@@ -51,7 +51,7 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
   pageClassName?: string
   /** Extras that float over the page (assistant buttons, guides). */
   children?: ReactNode
-  /** A row above More in the PC rail, and the last button of the tab bar on a phone. */
+  /** A row above More in the PC rail. On a phone: a floating button on Home, the top right corner everywhere else. */
   railAction?: RailAction
 }) {
   useOpenAtTop()
@@ -66,6 +66,7 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
   // room for their own tabs and buttons); pages under them keep the whole title row.
   const { pathname } = useLocation()
   const bell = (label === 'Owner' ? tabs.slice(0, 1) : tabs).some((t) => t.to === pathname)
+  const corner = !!railAction && !bell
   // No picture on the page it would open.
   const picture = !!accountTo && accountTo !== pathname
   const width = narrow ? 'max-w-md' : 'max-w-3xl'
@@ -91,7 +92,7 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
             </>
           )}
         </MarkrBrand>
-        <div data-page style={pageStyle} className={`${pageClassName} relative mx-auto min-h-dvh ${width} px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] ${bell ? `${BELL} ${picture ? '[--bell-room:7rem]' : ''}` : '[--bell-room:0px]'} lg:max-w-none lg:px-8 lg:pb-16 lg:pt-4`}>
+        <div data-page style={pageStyle} className={`${pageClassName} relative mx-auto min-h-dvh ${width} px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] ${bell ? `${BELL} ${picture ? '[--bell-room:7rem]' : ''}` : corner ? BELL : '[--bell-room:0px]'} lg:max-w-none lg:px-8 lg:pb-16 lg:pt-4`}>
           <BackButton tabs={tabs} />
           {sections && <SectionTabs sections={sections} />}
           <Outlet />
@@ -101,9 +102,20 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
               <Avatar name={name} />
             </Link>
           )}
+          {corner && (
+            <button type="button" onClick={railAction.onClick} aria-label={railAction.name} className="kit-tone-ink kit-card kit-press absolute right-4 top-[calc(max(1rem,env(safe-area-inset-top))-4px)] z-10 grid size-12 place-items-center rounded-full lg:hidden">
+              <railAction.Icon size={24} weight="fill" className="text-accent" aria-hidden="true" />
+            </button>
+          )}
         </div>
       </div>
-      <BottomTabs tabs={tabs} label={label} action={railAction} className={narrow ? 'max-w-md' : undefined} />
+      {railAction && bell && (
+        // Just above the tab bar (72px tall, 16px from the bottom), in the thumb's corner.
+        <button type="button" onClick={railAction.onClick} aria-label={railAction.name} className="kit-press fixed bottom-[calc(max(env(safe-area-inset-bottom),1rem)+5rem)] right-4 z-30 grid size-14 place-items-center rounded-full bg-accent text-accent-foreground shadow-[0_8px_24px_rgb(0_0_0/0.5)] lg:hidden">
+          <railAction.Icon size={28} weight="fill" aria-hidden="true" />
+        </button>
+      )}
+      <BottomTabs tabs={tabs} label={label} className={narrow ? 'max-w-md' : undefined} />
       {children}
     </GestureShell>
   )
