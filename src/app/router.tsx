@@ -1,7 +1,7 @@
 import { createBrowserRouter, Navigate, Outlet } from 'react-router'
 import { NotFoundPage, RouteError } from '@/components/shared/ErrorPages'
 import { OfflineBanner } from '@/components/shared/OfflineBanner'
-import { PageSkeleton } from '@/components/shared/Skeleton'
+import { Splash } from '@/components/shared/Splash'
 import { ToastHost } from '@/components/shared/ToastHost'
 import { RedirectIfSignedIn, RequireRole } from '@/features/auth/guards'
 
@@ -18,7 +18,7 @@ export const router = createBrowserRouter([
   {
     element: <Root />,
     errorElement: <RouteError />,
-    hydrateFallbackElement: <PageSkeleton />,
+    hydrateFallbackElement: <Splash />,
     children: [
       {
         lazy: async () => ({ Component: (await import('@/features/public/PublicLayout')).default }),

@@ -8,6 +8,7 @@ import { Field, primaryBtn } from '@/components/shared/Field'
 import { MarkrWord } from '@/components/shared/MarkrBrand'
 import { supabase } from '@/lib/supabase/client'
 import { RESET_EMAILS_ON } from './password'
+import { TickMark } from '@/components/shared/TickMark'
 import { Spinner } from '@/components/ui/spinner'
 import { shake } from '@/lib/motion'
 
@@ -20,15 +21,21 @@ type Values = z.infer<typeof schema>
 export default function LoginPage() {
   const [failed, setFailed] = useState(false)
   const [show, setShow] = useState(false)
+  const [entered, setEntered] = useState(false)
   const fields = useRef<HTMLDivElement>(null)
-  const { register, handleSubmit, formState } = useForm<Values>({ resolver: zodResolver(schema) })
+  const { register, handleSubmit, formState, setFocus } = useForm<Values>({ resolver: zodResolver(schema) })
 
   const onSubmit = async (v: Values) => {
     setFailed(false)
     const { error } = await supabase.auth.signInWithPassword(v)
-    // On success the auth listener updates state and the route redirects by role.
-    if (error) { setFailed(true); shake(fields.current) }
+    // On success the auth listener updates state and the route redirects by role; the button says so until then.
+    if (!error) return setEntered(true)
+    setFailed(true)
+    shake(fields.current)
+    setFocus('password', { shouldSelect: true })
   }
+
+  const typing = () => setFailed(false)
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))]">
@@ -42,9 +49,9 @@ export default function LoginPage() {
       </h1>
 
       <div className="flex flex-col gap-6">
-        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6" noValidate>
+        <form onSubmit={handleSubmit(onSubmit, () => shake(fields.current))} className="flex flex-col gap-6" noValidate>
             <div ref={fields} className="flex flex-col gap-6">
-            <Field label="Email" type="email" autoComplete="email" inputMode="email" aria-invalid={failed || !!formState.errors.email} error={formState.errors.email?.message} {...register('email')} />
+            <Field label="Email" type="email" autoComplete="email" inputMode="email" aria-invalid={failed || !!formState.errors.email} error={formState.errors.email?.message} {...register('email', { onChange: typing })} />
             <div className="odl-field">
               <label htmlFor="login-password" className="odl-lab">
                 <span className="odl-name">Password</span>
@@ -56,7 +63,7 @@ export default function LoginPage() {
                     aria-invalid={failed || !!formState.errors.password}
                     aria-describedby={formState.errors.password ? 'login-password-err' : undefined}
                     className="odl-input w-full !pr-14"
-                    {...register('password')}
+                    {...register('password', { onChange: typing })}
                   />
                   <button
                     type="button"
@@ -65,7 +72,7 @@ export default function LoginPage() {
                     aria-pressed={show}
                     className="absolute inset-y-0 right-0 grid w-12 place-items-center text-muted-foreground"
                   >
-                    {show ? <EyeSlash size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
+                    {show ? <EyeSlash key="hide" size={20} className="kit-swap" aria-hidden="true" /> : <Eye key="show" size={20} className="kit-swap" aria-hidden="true" />}
                   </button>
                 </span>
               </label>
@@ -77,9 +84,9 @@ export default function LoginPage() {
               )}
             </div>
             </div>
-            {failed && <p role="alert" className="text-sm text-[var(--danger)]">Email or password is incorrect.</p>}
-            <button type="submit" disabled={formState.isSubmitting} className={`${primaryBtn} lg:w-full`}>
-              {formState.isSubmitting ? <><Spinner />Logging in…</> : 'Log in'}
+            {failed && <p role="alert" className="error-in text-base text-[var(--danger)]">Email or password is incorrect.</p>}
+            <button type="submit" disabled={formState.isSubmitting || entered} className={`${primaryBtn} lg:w-full`}>
+              {entered ? <><TickMark className="size-6" />Welcome</> : formState.isSubmitting ? <><Spinner />Logging in…</> : 'Log in'}
             </button>
           </form>
         {RESET_EMAILS_ON && <Link to="/forgot-password" className="inline-flex min-h-12 items-center justify-center text-sm text-muted-foreground underline">Forgot password?</Link>}

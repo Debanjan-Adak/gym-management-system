@@ -1,16 +1,18 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link } from 'react-router'
 import { z } from 'zod'
 import { Field, primaryBtn } from '@/components/shared/Field'
 import { RESET_EMAILS_ON, RESET_MESSAGES, requestPasswordReset, type ResetResult } from './password'
+import { shake } from '@/lib/motion'
 import { Spinner } from '@/components/ui/spinner'
 
 const schema = z.object({ email: z.email('Enter a valid email') })
 type Values = z.infer<typeof schema>
 
 export default function ForgotPasswordPage() {
+  const form = useRef<HTMLFormElement>(null)
   const [result, setResult] = useState<ResetResult | null>(null)
   const { register, handleSubmit, formState } = useForm<Values>({ resolver: zodResolver(schema) })
 
@@ -27,7 +29,7 @@ export default function ForgotPasswordPage() {
       ) : result === 'sent' ? (
         <p role="status">If that email has an account, a reset link is on the way.</p>
       ) : (
-        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6" noValidate>
+        <form ref={form} onSubmit={handleSubmit(onSubmit, () => shake(form.current))} className="flex flex-col gap-6" noValidate>
           <Field label="Email" type="email" autoComplete="email" inputMode="email" error={formState.errors.email?.message} {...register('email')} />
           {result && <p role="alert" className="text-sm text-[var(--danger)]">{RESET_MESSAGES[result]}</p>}
           <button type="submit" disabled={formState.isSubmitting} className={primaryBtn}>

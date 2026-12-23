@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router'
 import { z } from 'zod'
@@ -9,6 +9,8 @@ import { Field, primaryBtn } from '@/components/shared/Field'
 import { supabase } from '@/lib/supabase/client'
 import { useAuth } from './AuthProvider'
 import { RESET_EMAILS_ON } from './password'
+import { shake } from '@/lib/motion'
+import { toast } from '@/lib/toast'
 import { Spinner } from '@/components/ui/spinner'
 
 // Min 12 matches the Supabase Auth setting; the server also enforces strength rules.
@@ -20,6 +22,7 @@ type Values = z.infer<typeof schema>
 export default function ResetPasswordPage() {
   const { loading, session } = useAuth()
   const navigate = useNavigate()
+  const form = useRef<HTMLFormElement>(null)
   const [serverError, setServerError] = useState<string | null>(null)
   const { register, handleSubmit, formState } = useForm<Values>({ resolver: zodResolver(schema) })
 
@@ -36,15 +39,16 @@ export default function ResetPasswordPage() {
   const onSubmit = async ({ password }: Values) => {
     setServerError(null)
     const { error } = await supabase.auth.updateUser({ password })
-    if (error) return setServerError(error.message) // surface the server policy message
+    if (error) { shake(form.current); return setServerError(error.message) } // surface the server policy message
     await supabase.auth.signOut()
+    toast({ tone: 'done', title: 'Password saved', body: 'Log in with it.' })
     navigate('/login', { replace: true })
   }
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-4">
       <h1 className="text-balance text-4xl font-black">Set a new password</h1>
-      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6" noValidate>
+      <form ref={form} onSubmit={handleSubmit(onSubmit, () => shake(form.current))} className="flex flex-col gap-6" noValidate>
         <Field label="New password" type="password" autoComplete="new-password" error={formState.errors.password?.message} {...register('password')} />
         <Field label="Confirm password" type="password" autoComplete="new-password" error={formState.errors.confirm?.message} {...register('confirm')} />
         {serverError && <p role="alert" className="text-sm text-[var(--danger)]">{serverError}</p>}
