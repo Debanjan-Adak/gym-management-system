@@ -95,7 +95,8 @@ export function useSaveWorkout() {
         if (e4) throw e4
       }
     },
-    onSettled: refresh,
+    // Not waited for: the same workout may be going to several people, one after another.
+    onSettled: () => { void refresh() },
   })
 }
 
@@ -147,7 +148,7 @@ export function useSetAppointmentStatus() {
   const put = (id: string, status: string) =>
     qc.setQueryData<{ id: string; status: string }[]>(key, (old) => old?.map((a) => (a.id === id ? { ...a, status } : a)))
   return useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: 'COMPLETED' | 'CANCELLED' | 'NO_SHOW' }) => {
+    mutationFn: async ({ id, status }: { id: string; status: 'SCHEDULED' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW' }) => {
       const { error } = await supabase.from('training_appointments').update({ status }).eq('id', id)
       if (error) throw error
     },
@@ -162,7 +163,8 @@ export function useSetAppointmentStatus() {
       if (ctx?.before) put(id, ctx.before)
       toast({ tone: 'bad', title: 'Couldn’t update the session', body: 'Try again.' })
     },
-    onSettled: refresh,
+    // Not waited for, so the message with Undo shows at once.
+    onSettled: () => { void refresh() },
   })
 }
 
@@ -181,6 +183,18 @@ export function useGymClosures(from: string, to: string) {
 export type ScheduleResult = 'BOOKED' | 'PAST' | 'TOO_FAR' | 'ENDED' | 'CLOSED' | 'CLASH'
 
 /** Book one client at one time on many days. The database checks each day and books the ones that are free. */
+/** A new time for a session that has not started. The database tells the client when the start changes. */
+export function useMoveSession() {
+  const refresh = useRefreshTrainer()
+  return useMutation({
+    mutationFn: async (v: { id: string; startsAt: string; endsAt: string }) => {
+      const { error } = await supabase.from('training_appointments').update({ starts_at: v.startsAt, ends_at: v.endsAt }).eq('id', v.id).eq('status', 'SCHEDULED').select('id').single()
+      if (error) throw error
+    },
+    onSuccess: () => { void refresh() },
+  })
+}
+
 export function useScheduleSessions() {
   const refresh = useRefreshTrainer()
   return useMutation({

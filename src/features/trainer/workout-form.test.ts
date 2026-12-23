@@ -34,8 +34,7 @@ it('steps numbers and keeps the words after them', () => {
 })
 
 it('says what is still missing', () => {
-  expect(missing(false, [], '')).toBe('Choose a client')
-  expect(missing(true, [], 'Legs')).toBe('Add an exercise')
-  expect(missing(true, [row('Squat', '0')], 'Legs')).toBe('Check the numbers for Squat')
-  expect(missing(true, [row('Squat', '3', '8-12', '42.5')], 'Legs')).toBeNull()
+  expect(missing([], 'Legs')).toBe('Add an exercise')
+  expect(missing([row('Squat', '0')], 'Legs')).toBe('Check the numbers for Squat')
+  expect(missing([row('Squat', '3', '8-12', '42.5')], 'Legs')).toBeNull()
 })

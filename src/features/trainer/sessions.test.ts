@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countdown, dayHeading, splitSessions, stillNeeded } from './sessions'
+import { clashWith, countdown, dayHeading, splitSessions, stillNeeded } from './sessions'
 
 const at = (s: string) => new Date(`${s}+05:30`).toISOString()
 const session = (start: string, end: string, status = 'SCHEDULED') => ({ starts_at: at(start), ends_at: at(end), status })
@@ -38,4 +38,12 @@ describe('words', () => {
     expect(stillNeeded(true, false, 2)).toBe('Still needed: a start time.')
     expect(stillNeeded(true, true, 1)).toBeNull()
   })
+})
+
+it('finds the booked session a new time would run into, never the session itself or a cancelled one', () => {
+  const s = (id: string, from: string, to: string, status = 'SCHEDULED') => ({ id, starts_at: `2026-12-24T${from}:00Z`, ends_at: `2026-12-24T${to}:00Z`, status })
+  const rows = [s('a', '10:00', '11:00'), s('b', '12:00', '13:00'), s('c', '14:00', '15:00', 'CANCELLED')]
+  expect(clashWith(rows, 'a', '2026-12-24T12:30:00Z', '2026-12-24T13:30:00Z')?.id).toBe('b')
+  expect(clashWith(rows, 'a', '2026-12-24T11:00:00Z', '2026-12-24T12:00:00Z')).toBeUndefined()
+  expect(clashWith(rows, 'a', '2026-12-24T14:00:00Z', '2026-12-24T15:00:00Z')).toBeUndefined()
 })

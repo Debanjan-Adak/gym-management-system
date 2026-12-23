@@ -2,10 +2,11 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { CalendarMonth, calendarKeys } from '@/components/shared/DateInput'
 import { primaryBtn } from '@/components/shared/Field'
 import { FilterTabs } from '@/components/shared/FilterTabs'
-import { addDays, todayIst } from '@/features/owner/ist'
+import { addDays, istParts, todayIst } from '@/features/owner/ist'
+import { toast } from '@/lib/toast'
 import { ClientPicker } from './ClientPicker'
-import { stillNeeded } from './sessions'
-import { useGymClosures, useMyClients, useScheduleSessions, type ScheduleResult } from './trainer-api'
+import { clashWith, stillNeeded } from './sessions'
+import { useAppointments, useGymClosures, useMoveSession, useMyClients, useScheduleSessions, type ScheduleResult } from './trainer-api'
 import { Spinner } from '@/components/ui/spinner'
 import { btn, tagCls } from '@/components/shared/styles'
 
@@ -28,18 +29,28 @@ const RESULT: Record<ScheduleResult, string> = {
 }
 const dayFmt = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
 
-/** Schedule a Session: pick a client, a time and a length, then tap the days on the calendar. One button books them all. */
-export function ScheduleSessionForm({ memberId = '', onClose }: { /** Opened from this client. */ memberId?: string; onClose?: () => void }) {
+/** The India day and "HH:MM" clock of a moment. */
+const clockOf = (at: string) => {
+  const { date, minutes } = istParts(at)
+  return { date, time: `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}` }
+}
+
+/** Schedule a Session: pick a client, a time and a length, then tap the days on the calendar. One button books them all.
+ *  With `edit` it changes one booked session: the same choices, already filled in, and one day. */
+export function ScheduleSessionForm({ memberId = '', edit, onClose }: { edit?: { id: string; member_user_id: string; starts_at: string; ends_at: string }; /** Opened from this client. */ memberId?: string; onClose?: () => void }) {
   const clients = useMyClients()
   const schedule = useScheduleSessions()
+  const move = useMoveSession()
+  const appts = useAppointments()
+  const was = edit && clockOf(edit.starts_at)
   const [today] = useState(todayIst)
   const closures = useGymClosures(today, addDays(today, AHEAD))
-  const [who, setWho] = useState(memberId)
-  const [time, setTime] = useState('')
-  const [part, setPart] = useState<Part>(() => partOf(Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Kolkata' }).format(new Date()))))
-  const [minutes, setMinutes] = useState(60)
-  const [days, setDays] = useState<Set<string>>(new Set())
-  const [focus, setFocus] = useState(today)
+  const [who, setWho] = useState(edit?.member_user_id ?? memberId)
+  const [time, setTime] = useState(was?.time ?? '')
+  const [part, setPart] = useState<Part>(() => partOf(was ? Number(was.time.slice(0, 2)) : Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Kolkata' }).format(new Date()))))
+  const [minutes, setMinutes] = useState(edit ? Math.round((Date.parse(edit.ends_at) - Date.parse(edit.starts_at)) / 60_000) : 60)
+  const [days, setDays] = useState<Set<string>>(new Set(was ? [was.date] : []))
+  const [focus, setFocus] = useState(was?.date ?? today)
   const calendar = useRef<HTMLDivElement>(null)
   // Arrow keys move the focused day.
   useLayoutEffect(() => {
@@ -56,10 +67,21 @@ export function ScheduleSessionForm({ memberId = '', onClose }: { /** Opened fro
   const toggle = (d: string) => {
     if (d < today || d > addDays(today, AHEAD) || closed.has(d)) return
     setFocus(d)
+    if (edit) return setDays(new Set([d]))
     const next = new Set(days)
     if (!next.delete(d)) next.add(d)
     setDays(next)
   }
+  const startsAt = `${[...days][0]}T${time}:00+05:30`
+  const endsAt = edit && ready ? new Date(Date.parse(startsAt) + minutes * 60_000).toISOString() : ''
+  const moved = !!edit && ready && Date.parse(startsAt) !== Date.parse(edit.starts_at)
+  // Only the start and the length can change; a change to neither is nothing to save.
+  const same = !!edit && ready && !moved && Date.parse(endsAt) === Date.parse(edit.ends_at)
+  const clash = edit && ready ? clashWith(appts.data ?? [], edit.id, startsAt, endsAt) : undefined
+  const blocked = !edit || !ready || same ? null
+    : Date.parse(startsAt) <= Date.now() ? 'That time has passed.'
+    : clash ? 'You already have a session at that time.' : null
+  const first = client?.full_name?.trim().split(/\s+/)[0] ?? 'your client'
   const closedThisMonth = [...closed].filter(([d]) => d.startsWith(focus.slice(0, 7)))
 
   if (schedule.data) {
@@ -92,10 +114,16 @@ export function ScheduleSessionForm({ memberId = '', onClose }: { /** Opened fro
       className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault()
+        if (edit) {
+          if (ready && !same && !blocked) move.mutate({ id: edit.id, startsAt: new Date(startsAt).toISOString(), endsAt }, {
+            onSuccess: () => { toast({ tone: 'done', title: 'Session changed', body: moved ? `${first} has been told.` : undefined }); onClose?.() },
+          })
+          return
+        }
         if (ready) schedule.mutate({ linkId: chosen, days: [...days].sort(), start: time, minutes })
       }}
     >
-      {clients.isPending ? <p role="status" className="flex items-center gap-2 text-base"><Spinner />Loading clients…</p>
+      {edit ? <p className="text-xl font-black">{client?.full_name ?? 'Client'}</p> : clients.isPending ? <p role="status" className="flex items-center gap-2 text-base"><Spinner />Loading clients…</p>
         : clients.isError ? <p role="alert" className="text-base">Couldn’t load your clients. <button type="button" onClick={() => void clients.refetch()} className="min-h-11 underline">Try again</button></p>
         : <ClientPicker clients={list} value={client?.member_user_id ?? ''} onPick={setWho} />}
       <div className="flex flex-col gap-2">
@@ -126,11 +154,21 @@ export function ScheduleSessionForm({ memberId = '', onClose }: { /** Opened fro
         </ul>
       )}
 
+      {edit ? (
+        <>
+          {move.isError && <p role="alert" className="text-base text-[var(--danger)]">Couldn’t save. Try again.</p>}
+          <button type="submit" disabled={!ready || same || !!blocked || move.isPending} className={primaryBtn}>
+            {move.isPending ? <><Spinner />Saving…</> : moved ? `Save and tell ${first}` : 'Save'}
+          </button>
+          {blocked && <p role="alert" className="text-base text-[var(--danger)]">{blocked}</p>}
+        </>
+      ) : <>
       {schedule.isError && <p role="alert" className="text-sm text-[var(--danger)]">{schedule.error.message || 'Couldn’t book. Try again.'}</p>}
       <button type="submit" disabled={!ready || schedule.isPending} className={primaryBtn}>
         {schedule.isPending ? <><Spinner />Booking…</> : days.size === 0 ? 'Book' : days.size === 1 ? 'Book 1 session' : `Book ${days.size} sessions`}
       </button>
       {missing && <p aria-live="polite" className="text-base text-muted-foreground">{missing}</p>}
+      </>}
     </form>
   )
 }

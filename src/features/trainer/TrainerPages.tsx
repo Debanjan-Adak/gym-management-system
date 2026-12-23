@@ -1,7 +1,9 @@
 import { WorkoutForm, type WorkoutToEdit } from './WorkoutForm'
+import { useLocalDrafts, type LocalDraft } from './local-drafts'
 import { setsText } from '../member/sets'
-import { Barbell, ChatCircle, ChatText, Megaphone, Plus, QrCode, Ranking, Receipt, SignOut, UsersThree, PaperPlaneTilt } from '@phosphor-icons/react'
-import { useState } from 'react'
+import { Barbell, ChatCircle, Check, X, ChatText, Megaphone, Plus, QrCode, Ranking, Receipt, SignOut, UsersThree, PaperPlaneTilt } from '@phosphor-icons/react'
+import { useState, type ReactNode } from 'react'
+import { toast } from '@/lib/toast'
 import { Block, PageHead, Row, RowGroup, SplitBar, type Tone } from '@/components/kit'
 import { AddButton } from '@/components/shared/AddButton'
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
@@ -25,9 +27,10 @@ import {
 import { ScheduleSessionForm } from './ScheduleSessionForm'
 import { countdown, dayHeading, istDay, splitSessions } from './sessions'
 import { SessionCard } from './SessionCard'
+import { workoutStatus as statusOf } from './workout-status'
 import { useNames } from './trainer-names'
 import { Spinner } from '@/components/ui/spinner'
-import { btn, tagCls, type Tone as TagTone } from '@/components/shared/styles'
+import { btn, tagCls } from '@/components/shared/styles'
 
 export { TrainerHome } from './TrainerHome'
 
@@ -89,18 +92,14 @@ export function TrainerClients() {
 
 type WorkoutRowData = NonNullable<ReturnType<typeof useTrainerWorkouts>['data']>[number]
 
-const statusOf = (w: WorkoutRowData): { label: string; tone: TagTone } => {
-  if (w.status === 'DRAFT') return { label: 'Draft', tone: 'neutral' }
-  const r = w.workout_confirmations[0]?.response
-  return r === 'CONFIRMED' ? { label: 'Confirmed', tone: 'good' } : r === 'DISPUTED' ? { label: 'Disputed', tone: 'warn' } : { label: 'Sent', tone: 'info' }
-}
 const sorted = (w: WorkoutRowData) => [...w.workout_exercises].sort((a, b) => a.exercise_order - b.exercise_order)
 const nExercises = (n: number) => `${n} ${n === 1 ? 'exercise' : 'exercises'}`
 
-function WorkoutGroup({ title, rows, names, empty, onOpen, className }: { title: string; rows: WorkoutRowData[]; names: Map<string, string>; empty: string; onOpen: (id: string) => void; className?: string }) {
+function WorkoutGroup({ title, rows, names, empty, onOpen, children, extra = 0 }: { /** Rows of another kind, shown first, and how many. */ children?: ReactNode; extra?: number; title: string; rows: WorkoutRowData[]; names: Map<string, string>; empty: string; onOpen: (id: string) => void }) {
   const { shown, more } = useCapped(rows)
   return (
-    <RowGroup title={title} count={rows.length} empty={empty} className={className}>
+    <RowGroup title={title} count={rows.length + extra} empty={empty}>
+      {children}
       {shown.map((w) => (
         <Row
           key={w.id}
@@ -121,7 +120,9 @@ export function TrainerWorkouts() {
   const submit = useSubmitWorkout()
   const names = useNames()
   const wide = useWide()
-  const [form, setForm] = useState<{ from?: WorkoutToEdit; copy?: boolean } | null>(null)
+  const local = useLocalDrafts()
+  const [form, setForm] = useState<{ from?: WorkoutToEdit; copy?: boolean; draft?: LocalDraft } | null>(null)
+  const [removing, setRemoving] = useState<LocalDraft | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   const open = query.data?.find((w) => w.id === openId)
   const exercises = open ? sorted(open) : []
@@ -155,7 +156,8 @@ export function TrainerWorkouts() {
           </div>
         )}
       </Sheet>
-      <QueryList query={query} emptyTitle="No workouts yet">
+      <ConfirmSheet open={!!removing} title="Delete this draft?" body={removing?.title ?? ''} confirmLabel="Delete" danger onConfirm={() => { if (removing) local.remove(removing.id); setRemoving(null) }} onClose={() => setRemoving(null)} />
+      <QueryList query={query} emptyTitle={local.drafts.length ? undefined : 'No workouts yet'}>
         {(rows) => {
           const drafts = rows.filter((w) => w.status === 'DRAFT')
           const sent = rows.filter((w) => w.status !== 'DRAFT')
@@ -166,7 +168,14 @@ export function TrainerWorkouts() {
                 tone="orange" size="wide" icon={PaperPlaneTilt} label="Sent" figure={String(sent.length)} className="lg:col-span-2"
                 visual={sent.length > 0 && <SplitBar label="Client answers" segments={[{ label: 'Confirmed', value: count('Confirmed') }, { label: 'Waiting', value: count('Sent') }, { label: 'Disputed', value: count('Disputed') }]} />}
               />
-              <WorkoutGroup title="Drafts" rows={drafts} names={names} empty="No drafts" onOpen={setOpenId} />
+              <WorkoutGroup title="Drafts" rows={drafts} names={names} empty="No drafts" onOpen={setOpenId} extra={local.drafts.length}>
+                {local.drafts.map((d) => (
+                  <Row
+                    key={d.id} icon={Barbell} title={d.title} line="Only on this device" onClick={() => setForm({ draft: d })}
+                    menu={<RowMenu label={`Actions for ${d.title}`}>{(shut) => <MenuItem danger onClick={() => { shut(); setRemoving(d) }}>Delete draft</MenuItem>}</RowMenu>}
+                  />
+                ))}
+              </WorkoutGroup>
               <WorkoutGroup title="Sent" rows={sent} names={names} empty="None sent" onOpen={setOpenId} />
             </div>
           )
@@ -185,6 +194,7 @@ export function TrainerSchedule() {
   const wide = useWide()
   const [adding, setAdding] = useState(false)
   const closeAdd = () => setAdding(false)
+  const [editing, setEditing] = useState<Appointment | null>(null)
   const [cancelId, setCancelId] = useState<string | null>(null)
   const now = useNow()
   const today = todayIst()
@@ -201,22 +211,34 @@ export function TrainerSchedule() {
   // Colours run on through the groups, so neighbours never match.
   const order = [...toMark, ...upcoming.flatMap((g) => g.rows), ...done].map((a) => a.id)
 
+  // Neither tells the client anything, so one tap is enough, with a way back.
+  const mark = (a: Appointment, status: 'COMPLETED' | 'NO_SHOW') => setStatus.mutate({ id: a.id, status }, {
+    onSuccess: () => toast({ tone: 'done', title: `${names.get(a.member_user_id) ?? 'Client'}: ${status === 'COMPLETED' ? 'done' : 'no show'}`, action: { label: 'Undo', run: () => setStatus.mutate({ id: a.id, status: 'SCHEDULED' }) } }),
+  })
+
   const card = (a: Appointment, when?: string) => {
     const name = names.get(a.member_user_id) ?? 'Client'
     const soon = a.id === nextId ? countdown(a, now) : null
+    const started = a.status === 'SCHEDULED' && Date.parse(a.starts_at) <= now
     return (
       <li key={a.id}>
-        <SessionCard tone={CARD_TONES[order.indexOf(a.id) % CARD_TONES.length]} name={name} when={when} from={a.starts_at} to={a.ends_at}>
+        <SessionCard tone={CARD_TONES[order.indexOf(a.id) % CARD_TONES.length]} name={name} when={when} from={a.starts_at} to={a.ends_at} answer={started && (
+          <div role="group" aria-label={`How did it go with ${name}?`} className="mt-2 grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => mark(a, 'COMPLETED')} className={btn('primary', 'lg', '!bg-[var(--occ-fg)] !text-white')}><Check size={20} weight="bold" aria-hidden="true" />Done</button>
+            <button type="button" onClick={() => mark(a, 'NO_SHOW')} className={btn('secondary', 'lg', '!bg-white !text-[var(--occ-fg)]')}><X size={20} weight="bold" aria-hidden="true" />No show</button>
+          </div>
+        ) || a.status === 'SCHEDULED' && (
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => setEditing(a)} aria-label={`Change the time of the session with ${name}`} className={btn('secondary', 'lg', '!bg-black/10 !text-[var(--kit-fg)]')}>Change time</button>
+            <button type="button" onClick={() => setCancelId(a.id)} aria-label={`Cancel the session with ${name}`} className={btn('secondary', 'lg', '!bg-black/10 !text-[var(--kit-fg)]')}>Cancel</button>
+          </div>
+        )}>
           {soon && <span className="inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-full bg-[var(--occ-fg)] px-3 text-sm font-bold text-white">{soon}</span>}
           {a.status !== 'SCHEDULED' && <span className={tagCls(a.status === 'COMPLETED' ? 'good' : 'warn')}>{APPT[a.status] ?? a.status}</span>}
-          {a.status === 'SCHEDULED' && (
+          {started && (
             <RowMenu label={`Actions for the session with ${name}`}>
               {(close) => (
-                <>
-                  <MenuItem disabled={setStatus.isPending} onClick={() => { close(); setStatus.mutate({ id: a.id, status: 'COMPLETED' }) }}>Mark done</MenuItem>
-                  <MenuItem disabled={setStatus.isPending} onClick={() => { close(); setStatus.mutate({ id: a.id, status: 'NO_SHOW' }) }}>No show</MenuItem>
-                  <MenuItem danger disabled={setStatus.isPending} onClick={() => { close(); setCancelId(a.id) }}>Cancel session</MenuItem>
-                </>
+                <MenuItem danger disabled={setStatus.isPending} onClick={() => { close(); setCancelId(a.id) }}>Cancel session</MenuItem>
               )}
             </RowMenu>
           )}
@@ -230,6 +252,7 @@ export function TrainerSchedule() {
       <ConfirmSheet open={!!cancelId} title="Cancel this session?" confirmLabel="Cancel session" danger pending={setStatus.isPending} onConfirm={() => { if (cancelId) setStatus.mutate({ id: cancelId, status: 'CANCELLED' }); setCancelId(null) }} onClose={() => setCancelId(null)} />
       <PageHead title="Schedule" actions={wide ? [{ label: 'Schedule a session', Icon: Plus, onClick: () => setAdding(true) }] : []} />
       {!wide && <AddButton label="Schedule a session" onClick={() => setAdding(true)} />}
+      {editing && <OpensHere title="Change session" onClose={() => setEditing(null)}><ScheduleSessionForm edit={editing} onClose={() => setEditing(null)} /></OpensHere>}
       {adding && <OpensHere title="Schedule a session" onClose={closeAdd}><ScheduleSessionForm onClose={closeAdd} /></OpensHere>}
       <QueryList query={appts} emptyTitle="No sessions booked">
         {() => (
@@ -278,13 +301,15 @@ export function TrainerMore() {
         <MenuGroup title="Members" links={[{ to: '/trainer/invitations?add=1', label: 'Invite a member', Icon: QrCode }]} />
         <MenuGroup title="Billing" links={[{ to: '/trainer/pay', label: 'My pay slip', Icon: Receipt }]} />
       </div>
-      <div className="mt-6 lg:max-w-2xl">
-        <AccountSettings />
-        <p className="mt-8 break-words text-base text-muted-foreground">{session?.user.email}</p>
-        <button onClick={signOut} className={`${dangerBtn} mt-2 inline-flex items-center justify-center gap-2`}>
+      <div className="mt-6">
+        <AccountSettings across />
+        <div className="mt-8 lg:mt-6 lg:flex lg:flex-row-reverse lg:items-center lg:justify-end lg:gap-4">
+        <p className="break-words text-base text-muted-foreground">{session?.user.email}</p>
+        <button onClick={signOut} className={`${dangerBtn} mt-2 inline-flex items-center justify-center gap-2 lg:mt-0`}>
           <SignOut size={20} aria-hidden="true" />
           Log out
         </button>
+        </div>
       </div>
     </>
   )

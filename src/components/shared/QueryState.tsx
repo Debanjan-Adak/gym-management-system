@@ -5,7 +5,8 @@ import { ListSkeleton } from './Skeleton'
 
 type Props<T> = {
   query: UseQueryResult<T[]>
-  emptyTitle: string
+  /** Left out: an empty list is drawn by `children` too. */
+  emptyTitle?: string
   emptyHint?: string
   /** What to draw while loading; a list outline by default. */
   skeleton?: ReactNode
@@ -23,7 +24,7 @@ export function QueryList<T>({ query, emptyTitle, emptyHint, skeleton, children 
       </div>
     )
   }
-  if (query.data.length === 0) {
+  if (query.data.length === 0 && emptyTitle) {
     return (
       <div className="rounded-[var(--radius-lg)] border border-dashed p-6">
         <Tray size={28} className="mb-2 text-muted-foreground" aria-hidden="true" />

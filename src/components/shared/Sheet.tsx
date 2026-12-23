@@ -16,11 +16,14 @@ const setBehindInert = (on: boolean) => {
 
 /** A details panel: slides up from the bottom on phones, a centred card on PC (the .sheet styles in index.css).
  *  Escape, the scrim and the close button close it; focus goes to the close button and back to where it came from.
+ *  size="page" fills the phone and comes in from the side, with a back arrow, for a task of several steps; a window on PC.
  *  size="panel" is a tall panel on the right (PC), below the other sheets so they, and row menus, open over it. */
-export function Sheet({ open, onClose, title, children, footer, size = 'md', actions, onBack }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; size?: 'md' | 'lg' | 'xl' | 'panel'; actions?: ReactNode; /** Shows a back arrow before the title: a step inside this window, back to its first view. */ onBack?: () => void }) {
+export function Sheet({ open, onClose, title, children, footer, size = 'md', actions, onBack }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; size?: 'md' | 'lg' | 'xl' | 'panel' | 'page'; actions?: ReactNode; /** Shows a back arrow before the title: a step inside this window, back to its first view. */ onBack?: () => void }) {
   const close = useRef<HTMLButtonElement>(null)
+  const backButton = useRef<HTMLButtonElement>(null)
   const dialog = useRef<HTMLDivElement>(null)
   const panel = size === 'panel'
+  const page = size === 'page'
   // Stays mounted while it slides out (shorter than the way in); inert meanwhile.
   const { mounted, closing } = usePresence(open, '--dur-sheet-out')
   // The latest onClose lives in a ref so a parent re-render (every keystroke in a form) never re-runs the effect below,
@@ -36,7 +39,7 @@ export function Sheet({ open, onClose, title, children, footer, size = 'md', act
     stack.push(self)
     onlyTopActive()
     // Focus the close button only when nothing inside the sheet has taken focus yet.
-    close.current?.focus()
+    ;(close.current?.offsetParent ? close.current : backButton.current)?.focus()
     const esc = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || stack[stack.length - 1] !== self) return
       // In the panel, an open menu or list takes this Escape first.
@@ -67,7 +70,7 @@ export function Sheet({ open, onClose, title, children, footer, size = 'md', act
       setTimeout(() => { if (el.isConnected && !el.dataset.closing) back() }, 60)
     } else back()
   }
-  const grip = panel ? {} : {
+  const grip = panel || page ? {} : {
     onTouchStart: (e: TouchEvent) => { drag.current = innerWidth < 1024 && !(e.target as Element).closest('button, a') && e.touches.length === 1 ? { y: e.touches[0].clientY, t: e.timeStamp } : null },
     onTouchMove: (e: TouchEvent) => {
       if (!drag.current || !dialog.current) return
@@ -89,14 +92,14 @@ export function Sheet({ open, onClose, title, children, footer, size = 'md', act
         aria-label={title}
         data-closing={closing || undefined}
         inert={closing}
-        className={panel ? 'sheet fixed inset-y-0 right-0 z-[46] flex w-full max-w-[min(64rem,calc(100%-4rem))] flex-col overflow-hidden rounded-l-[var(--radius-lg)] border-l bg-background' : `sheet fixed inset-x-0 bottom-0 z-[61] flex max-h-[88dvh] flex-col overflow-hidden rounded-t-[var(--radius-lg)] border border-b-0 bg-background lg:inset-x-auto lg:bottom-auto lg:left-1/2 lg:top-1/2 lg:w-full ${size === 'xl' ? 'lg:max-w-5xl' : size === 'lg' ? 'lg:max-w-2xl' : 'lg:max-w-md'} lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-[var(--radius-lg)] lg:border-b`}
+        className={panel ? 'sheet fixed inset-y-0 right-0 z-[46] flex w-full max-w-[min(64rem,calc(100%-4rem))] flex-col overflow-hidden rounded-l-[var(--radius-lg)] border-l bg-background' : `sheet fixed inset-x-0 bottom-0 z-[61] flex flex-col overflow-hidden bg-background ${page ? 'sheet-page max-lg:top-0 max-lg:pt-[env(safe-area-inset-top)] lg:max-h-[88dvh] lg:border' : 'max-h-[88dvh] rounded-t-[var(--radius-lg)] border border-b-0'} lg:inset-x-auto lg:bottom-auto lg:left-1/2 lg:top-1/2 lg:w-full ${size === 'xl' ? 'lg:max-w-5xl' : size === 'lg' || page ? 'lg:max-w-2xl' : 'lg:max-w-md'} lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-[var(--radius-lg)] lg:border-b`}
       >
-        <div {...grip} className={`relative flex items-center gap-3 border-b px-4 py-3 ${panel ? '' : 'max-lg:touch-none max-lg:pt-4'}`}>
-          {!panel && <span aria-hidden="true" className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-foreground/30 lg:hidden" />}
-          {onBack && <button type="button" onClick={onBack} aria-label="Back" className="-ml-2 grid size-12 shrink-0 place-items-center rounded-full"><ArrowLeft size={20} weight="bold" aria-hidden="true" /></button>}
+        <div {...grip} className={`relative flex items-center gap-3 border-b px-4 py-3 ${panel || page ? '' : 'max-lg:touch-none max-lg:pt-4'}`}>
+          {!panel && !page && <span aria-hidden="true" className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-foreground/30 lg:hidden" />}
+          {(onBack || page) && <button ref={backButton} type="button" onClick={onBack ?? onClose} aria-label="Back" className={`-ml-2 grid ${onBack ? '' : 'lg:hidden'} size-12 shrink-0 place-items-center rounded-full`}><ArrowLeft size={20} weight="bold" aria-hidden="true" /></button>}
           <h2 className="min-w-0 flex-1 truncate text-xl font-black">{title}</h2>
           {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
-          <button ref={close} type="button" onClick={onClose} aria-label="Close" className="grid size-12 shrink-0 place-items-center rounded-full">
+          <button ref={close} type="button" onClick={onClose} aria-label="Close" className={`grid size-12 shrink-0 place-items-center rounded-full ${page && !onBack ? 'max-lg:hidden' : ''}`}>
             <X size={20} weight="bold" aria-hidden="true" />
           </button>
         </div>

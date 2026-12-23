@@ -35,9 +35,8 @@ export function step(value: string, by: number, min: number): string | null {
   return next === 0 ? '' : `${next}${m[2] ?? ''}`
 }
 
-/** What still has to be filled in, as one short line; null when it can be saved. */
-export function missing(client: boolean, rows: ExerciseRow[], title: string): string | null {
-  if (!client) return 'Choose a client'
+/** What still has to be filled in, as one short line; null when it can be saved. Who it goes to is asked last. */
+export function missing(rows: ExerciseRow[], title: string): string | null {
   if (rows.length === 0) return 'Add an exercise'
   if (title.trim().length < 2) return 'Give it a name'
   const bad = rows.find((r) => (r.sets && !/^[1-9]\d?$/.test(r.sets)) || (r.weight_kg && !/^\d{1,3}(\.\d{1,2})?$/.test(r.weight_kg)))
