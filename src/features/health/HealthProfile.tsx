@@ -3,7 +3,7 @@ import { useWide } from '@/lib/useWide'
 import { useEffect, useRef, useState } from 'react'
 import { primaryBtn } from '@/components/shared/Field'
 import { Sheet } from '@/components/shared/Sheet'
-import { StepBar } from '@/components/shared/StepBar'
+import { toast } from '@/lib/toast'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { TILE_LABEL } from '@/components/shared/StatTile'
 import { HealthFields } from './HealthFields'
@@ -96,6 +96,26 @@ const readDraft = (memberId: string): Draft | null => {
   try { return JSON.parse(sessionStorage.getItem(draftKey(memberId)) ?? 'null') } catch { return null }
 }
 
+/** One bar that fills quickly to about 70% as the form opens (the owner's choice: it should feel nearly done, not like step 1
+ *  of 8), then moves on with every answer group and never back past where it opened. */
+function AlmostThere({ at }: { at: number }) {
+  const [shown, setShown] = useState(0)
+  const share = 0.72 + 0.24 * (at / Math.max(1, STEPS.length - 1))
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setShown(share))
+    return () => cancelAnimationFrame(id)
+  }, [share])
+  const text = at === STEPS.length - 1 ? 'Last one' : 'Almost there'
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-base font-bold">{text}</p>
+      <div role="progressbar" aria-label="Health profile" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)} aria-valuetext={text} className="h-2 overflow-hidden rounded-full bg-foreground/15">
+        <div className="h-full origin-left rounded-full bg-accent transition-transform duration-500 ease-[var(--ease-out)] motion-reduce:transition-none" style={{ transform: `scaleX(${shown})` }} />
+      </div>
+    </div>
+  )
+}
+
 /** First fill for a member who has no health profile yet (e.g. joined before the form existed): one short group of questions at a
  *  time under a progress bar, the declaration last. Closing keeps the answers until the browser tab closes. */
 function FirstFillSheet({ memberId, onClose }: { memberId: string; onClose: () => void }) {
@@ -122,7 +142,7 @@ function FirstFillSheet({ memberId, onClose }: { memberId: string; onClose: () =
     const first = Object.keys(e)[0]
     if (first) return void requestAnimationFrame(() => (document.getElementById(`first-${first}`) ?? document.getElementById(`first-${first}-l`))?.scrollIntoView({ block: 'center', behavior: 'smooth' }))
     if (!last) return go(step + 1)
-    if (consent) save.mutate({ data: toPayload(ASKED, values), consent: true }, { onSuccess: () => { sessionStorage.removeItem(draftKey(memberId)); onClose() } })
+    if (consent) save.mutate({ data: toPayload(ASKED, values), consent: true }, { onSuccess: () => { sessionStorage.removeItem(draftKey(memberId)); toast({ tone: 'info', title: 'Health profile saved' }); onClose() } })
   }
   return (
     <Sheet
@@ -140,10 +160,7 @@ function FirstFillSheet({ memberId, onClose }: { memberId: string; onClose: () =
       }
     >
       <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-2">
-          <p className="text-base text-muted-foreground">Step {step + 1} of {STEPS.length}</p>
-          <StepBar steps={STEPS.map((x) => x.title)} at={step} />
-        </div>
+        <AlmostThere at={step} />
         <h3 ref={heading} tabIndex={-1} className="text-2xl font-black outline-none">{STEPS[step].title}</h3>
         <HealthFields key={step} idPrefix="first" questions={STEPS[step].questions} values={values} errors={errors} onChange={(k, v) => { setValues((p) => ({ ...p, [k]: v })); setErrors((e) => clearError(e, k)) }} />
         {last && <Declaration checked={consent} onChange={(v) => { setConsent(v); setConsentErr(false) }} error={consentErr} />}
