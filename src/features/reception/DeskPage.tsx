@@ -1,10 +1,12 @@
-import { CurrencyInr, MagnifyingGlass, UserPlus, UsersThree } from '@phosphor-icons/react'
+import { ClipboardText, CurrencyInr, Fingerprint, MagnifyingGlass, UserPlus, UsersThree, Wallet } from '@phosphor-icons/react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Block, PageHead, Row, RowGroup } from '@/components/kit'
 import { ContactIcons } from '@/components/shared/ContactIcons'
 import { Avatar } from '@/components/shared/ListCard'
 import { PersonSheet } from '@/components/shared/PersonSheet'
+import { QuickTile, QuickTiles } from '@/components/shared/QuickTile'
+import { TONE } from '@/components/shared/StatTile'
 import { btn } from '@/components/shared/styles'
 import { formatINR } from '@/lib/format'
 import { useGymProfile } from '@/features/public/api'
@@ -22,6 +24,7 @@ import { useDesk, useFinancialSummary, useMemberSearch, useRefusedToday } from '
 import { followUps, type FollowUp } from './follow-up'
 import { useCapped } from './useCapped'
 import { openNewBill, openRegister } from '@/features/staff/windows'
+import { useWaiting } from '@/features/staff/useWaiting'
 
 type Desk = NonNullable<ReturnType<typeof useDesk>['data']>
 const daysTo = (day: string, today: string) => Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000)
@@ -206,15 +209,29 @@ function Today({ desk, loading, today }: { desk: Desk | undefined; loading: bool
   // What the cash drawer should hold from today.
   const cash = paid.data?.find((r) => r.payment_method === 'CASH')
   return (
-    <section aria-label="Today" className="mb-4 grid grid-cols-2 gap-2 lg:gap-4">
+    <section aria-label="Today" className="grid grid-cols-2 gap-[var(--tile-gap)]">
       <Block tone="blue" icon={UsersThree} label="In the gym" figure={desk?.occupancy != null ? String(desk.occupancy) : '–'} fit={taken} loading={loading} />
       <Block tone="lilac" label="Paid today" figure={taken} fit={taken} note={cash ? `Cash ${formatINR(Number(cash.net))}` : undefined} loading={paid.isPending} to="/reception/payments" />
     </section>
   )
 }
 
+/** The owner's four quick tools, for the desk: it has Fingerprints where the owner has Attendance.
+ *  Add member is not orange here, because the orange button above it is the main one. */
+function QuickTools() {
+  const waiting = useWaiting()
+  return (
+    <QuickTiles label="Quick tools">
+      <QuickTile onClick={() => openRegister('MEMBER')} label="Add member" icon={UserPlus} tone={TONE.refBlue} />
+      <QuickTile to="/reception/fingerprints" label="Fingerprints" icon={Fingerprint} tone={TONE.refLilac} />
+      <QuickTile to="/reception/payments" label="Payments" icon={Wallet} count={waiting?.payments} tone={TONE.refPink} />
+      <QuickTile to="/reception/registrations" label="Registrations" icon={ClipboardText} count={waiting?.registrations} tone={TONE.refYellow} />
+    </QuickTiles>
+  )
+}
+
 /** The front desk home, a work screen: find a member, take a payment or add one; then whose plan to renew,
- *  who owes money, and who is here or coming. Pages the menu already lists get no tile here. */
+ *  who owes money, and who is here or coming. */
 export function DeskPage() {
   const desk = useDesk()
   const gym = useGymProfile().data?.gym_name ?? 'the gym'
@@ -234,7 +251,11 @@ export function DeskPage() {
           <button type="button" onClick={() => openRegister('MEMBER')} className={btn('primary', 'cta', 'min-w-0 lg:h-14')}><UserPlus weight="fill" aria-hidden="true" />Add member</button>
         </div>
       </div>
-      <Today desk={data} loading={desk.isPending} today={today} />
+      {/* One row on a wide PC, so the lists stay high on the page. */}
+      <div className="mb-4 grid gap-[var(--tile-gap)] xl:grid-cols-3">
+        <div className="min-w-0 xl:col-span-2 xl:[&>nav]:h-full xl:[&_.kit-quick]:h-full"><QuickTools /></div>
+        <Today desk={data} loading={desk.isPending} today={today} />
+      </div>
       <Refused />
       {/* What needs doing comes first, then who is here. Two columns on a small PC, three on a wide one. */}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 xl:grid-cols-3">
