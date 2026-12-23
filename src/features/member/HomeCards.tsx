@@ -92,8 +92,9 @@ export function FoodSlide() {
 export function RecordSlide() {
   const groups = (useMyPrs().data ?? []).filter((g) => g.best)
   const latest = (g: (typeof groups)[number]) => g.prs[0].achieved_on
-  const [g, ...others] = groups.sort((a, b) => latest(b).localeCompare(latest(a)))
-  for (const x of g ? [g, ...others] : []) {
+  groups.sort((a, b) => latest(b).localeCompare(latest(a)))
+  const g = groups[0]
+  for (const x of groups) {
     const goal = goalOf(x.exercise.unit, x.prs)
     if (goal && !goal.reached) return <Block tone="blue" size="hero" icon={Target} label="Your goal" to="/member/records" visual={<SlideWords line={`${x.exercise.name}, ${formatGoal(goal.measure, goal.left)} to go`} button="Add a record">{formatGoal(goal.measure, goal.goal)}</SlideWords>} />
   }
