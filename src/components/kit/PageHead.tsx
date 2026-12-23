@@ -4,7 +4,7 @@ import { RoundButton, type RoundAction } from './RoundButton'
 
 export type PageHeadProps = {
   title: string
-  /** The + is the page's main action, so it is orange. Round buttons on the right, same line as the title (add, filter, search). Two at most on a phone; on Home the layout adds its bell. */
+  /** The + is the page's main action, so it is orange. Round buttons on the right, same line as the title (add, filter, search). Two at most on a phone, none on a main tab: the layout puts its bell and the person's picture there. */
   actions?: RoundAction[]
   /** Usually <Avatar name={...} path={...} />, or a Link around it. */
   avatar?: ReactNode
@@ -22,10 +22,12 @@ export type PageHeadProps = {
  * <PageHead title="Members" actions={[{ label: 'Add member', Icon: Plus, onClick: openAdd }]} />
  */
 export function PageHead({ title, actions = [], avatar, tabs, loading }: PageHeadProps) {
+  // One long word ("Registrations") would break in the middle beside two round buttons.
+  const long = title.split(' ').some((w) => w.length > 11)
   return (
     <header className="mb-4 flex flex-col gap-4">
       <div className="flex items-start gap-3 max-lg:-mt-1">
-        <h1 className="flex min-h-12 min-w-0 flex-1 flex-col justify-center break-words text-4xl font-extrabold leading-none">{title}</h1>
+        <h1 className={`flex min-h-12 min-w-0 flex-1 flex-col justify-center break-words font-extrabold leading-none ${long ? 'text-3xl lg:text-4xl' : 'text-4xl'}`}>{title}</h1>
         {(actions.length > 0 || avatar) && (
           <div className="flex min-h-12 shrink-0 items-center gap-2">
             {actions.map((a) => loading

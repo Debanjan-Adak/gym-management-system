@@ -49,7 +49,7 @@ function Actions({ r, finger }: { r: Reg; finger?: Finger }) {
 
   return (
     <div className="flex shrink-0 items-center justify-end gap-2">
-      {wa && <a href={wa} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${r.full_name}`} title="WhatsApp" className="kit-press grid size-11 place-items-center rounded-full hover:bg-foreground/10 max-lg:hidden"><WhatsappLogo size={28} weight="fill" aria-hidden="true" /></a>}
+      {wa && <a href={wa} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${r.full_name}`} title="WhatsApp" className="kit-press grid size-11 shrink-0 place-items-center rounded-full hover:bg-foreground/10 max-lg:hidden"><WhatsappLogo size={28} weight="fill" aria-hidden="true" /></a>}
       {r.status === 'PENDING_REVIEW' && (
         <>
           {/* One way to approve, from here or from Invites: the one-screen page (details, plan, fingerprint, account, welcome card). */}

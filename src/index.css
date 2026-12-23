@@ -534,4 +534,4 @@ h1.text-4xl { font-size: clamp(1.75rem, 10vw, 2.25rem); }
 }
 
 /* The Back row already holds the notification bell, so the title row below it keeps its full width. */
-[data-back] ~ * { --bell-room: 0px; }
+[data-back] ~ *, [data-page] > nav ~ * { --bell-room: 0px; }

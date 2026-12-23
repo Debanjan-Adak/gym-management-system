@@ -11,10 +11,12 @@ export function SectionTabs({ sections }: { sections: Section[] }) {
   const section = sections.find((s) => s.items.some((i) => i.to === pathname))
   if (!section) return null
   const phone = section.items.filter((i) => !i.wideOnly)
+  // Five names fill a phone's width; fewer start at the left edge, 24px apart, in the same place on every sibling page.
+  const full = phone.length > 4
   const here = section.items.find((i) => i.to === pathname)
   return (
     <nav aria-label={section.title} className={`mb-4 ${here?.wideOnly ? 'max-lg:hidden' : ''}`}>
-      <div className={`flex flex-wrap lg:gap-1 ${phone.length > 4 ? 'max-lg:justify-between' : 'max-lg:justify-center'}`}>
+      <div className={`flex flex-wrap lg:gap-1 ${full ? 'max-lg:justify-between' : 'max-lg:-mx-2 max-lg:gap-x-2'}`}>
         {section.items.map((i) => (
           <NavLink
             key={i.to}
@@ -22,12 +24,12 @@ export function SectionTabs({ sections }: { sections: Section[] }) {
             end
             replace
             className={({ isActive }) =>
-              `${underlineTab(isActive)} ${phone.length > 4 ? 'max-lg:px-1' : 'max-lg:px-2'} ${i.wideOnly ? 'max-lg:hidden' : ''}`
+              `${underlineTab(isActive)} ${full ? 'max-lg:min-w-11 max-lg:justify-center max-lg:px-1' : 'max-lg:px-2'} ${i.wideOnly ? 'max-lg:hidden' : ''}`
             }
           >
             {i.label}
-            {/* Five names fill a phone's width; the count is on the bottom bar there. */}
-            {!!i.count && <span className={`${countBadge} ${phone.length > 4 ? 'max-lg:hidden' : ''}`}>{i.count}<span className="sr-only"> waiting</span></span>}
+            {/* No room beside five names; the count is on the bottom bar there. */}
+            {!!i.count && <span className={`${countBadge} ${full ? 'max-lg:hidden' : ''}`}>{i.count}<span className="sr-only"> waiting</span></span>}
           </NavLink>
         ))}
       </div>

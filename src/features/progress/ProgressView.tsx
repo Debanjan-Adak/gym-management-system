@@ -3,6 +3,7 @@ import { Plus } from '@phosphor-icons/react'
 import { Block } from '@/components/kit/Block'
 import { PageHead } from '@/components/kit/PageHead'
 import { RowGroup } from '@/components/kit/RowGroup'
+import { AddButton } from '@/components/shared/AddButton'
 import { Sheet } from '@/components/shared/Sheet'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useHealthProfile } from '@/features/health/health-api'
@@ -12,6 +13,7 @@ import { MeasurementForm } from './MeasurementForm'
 import { signed } from './goal'
 import { PARAMS, shortDay, useMeasurements, type Measurement, type ParamKey } from './progress-api'
 import { btn } from '@/components/shared/styles'
+import { useWide } from '@/lib/useWide'
 
 function series(rows: Measurement[]) {
   return PARAMS.map((p) => ({
@@ -26,13 +28,15 @@ function series(rows: Measurement[]) {
 function Body({ memberId, canAdd, self, rows, goal, head }: { memberId: string; canAdd: boolean; self: boolean; rows: Measurement[]; goal: number | null; head?: string }) {
   const [pick, setPick] = useState<ParamKey>('weight_kg')
   const [adding, setAdding] = useState(false)
+  const wide = useWide()
   const have = series(rows).filter((s) => s.points.length > 0)
   const s = have.find((h) => h.key === pick) ?? have[0]
   const open = () => setAdding(true)
 
   return (
     <>
-      {head && <PageHead title={head} actions={canAdd ? [{ label: 'Add measurements', Icon: Plus, onClick: open }] : []} />}
+      {head && <PageHead title={head} actions={canAdd && wide ? [{ label: 'Add measurements', Icon: Plus, onClick: open }] : []} />}
+      {head && canAdd && !wide && s && <AddButton label="Add measurements" onClick={open} />}
       <div className="@container flex flex-col gap-2">
         {!head && canAdd && s && (
           <button type="button" onClick={open} className={btn('primary', 'md', 'w-fit')}><Plus weight="bold" aria-hidden="true" />Add</button>

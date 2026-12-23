@@ -5,12 +5,13 @@ import { Link } from 'react-router'
 import { Block, PageHead, Row, RowGroup } from '@/components/kit'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { Avatar } from '@/components/shared/ListCard'
-import { tagCls } from '@/components/shared/styles'
+import { btn, tagCls } from '@/components/shared/styles'
 import { useMyChats } from '@/features/chat/chat-api'
 import { useMyProfile, useOccupancy } from '@/features/member/api'
 import { todayIst } from '@/features/owner/ist'
 import { shortTime } from '@/lib/short'
 import { useNow } from '@/lib/useNow'
+import { useWide } from '@/lib/useWide'
 import { countdown, dayHeading, istDay, splitSessions } from './sessions'
 import { useAppointments, useClientsInside, useMyClients, useTrainerWorkouts } from './trainer-api'
 import { useNames } from './trainer-names'
@@ -77,6 +78,7 @@ export function TrainerHome() {
   const todayStr = todayIst()
   const [adding, setAdding] = useState<'session' | 'workout' | null>(null)
   const close = () => setAdding(null)
+  const wide = useWide()
 
   const day = (appts.data ?? []).filter((a) => (a.status === 'SCHEDULED' || a.status === 'COMPLETED') && istDay(a.starts_at) === todayStr)
   const { upcoming, past } = splitSessions(appts.data ?? [], now)
@@ -94,11 +96,18 @@ export function TrainerHome() {
     <>
       <PageHead
         title={first ? `Hi ${first}` : 'Hi'}
-        actions={[
+        actions={wide ? [
           { label: 'Book a session', Icon: Plus, onClick: () => setAdding('session') },
           { label: 'New workout', Icon: Barbell, onClick: () => setAdding('workout') },
-        ]}
+        ] : []}
       />
+      {/* On a phone the bell and the picture hold the title row. */}
+      {!wide && (
+        <div className="mb-4 grid grid-cols-2 gap-2">
+          <button type="button" onClick={() => setAdding('session')} className={btn('primary', 'lg', '!px-2')}><Plus size={20} weight="bold" aria-hidden="true" />Book session</button>
+          <button type="button" onClick={() => setAdding('workout')} className={btn('secondary', 'lg', '!px-2')}><Barbell size={20} weight="fill" aria-hidden="true" />New workout</button>
+        </div>
+      )}
       {adding === 'session' && <OpensHere title="Schedule a session" onClose={close}><ScheduleSessionForm onClose={close} /></OpensHere>}
       {adding === 'workout' && <WorkoutForm onClose={close} />}
       <div className="grid grid-cols-1 gap-2 lg:grid-cols-12">

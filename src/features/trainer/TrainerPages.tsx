@@ -1,9 +1,9 @@
-import { MarkrWord } from '@/components/shared/MarkrBrand'
 import { WorkoutForm, type WorkoutToEdit } from './WorkoutForm'
 import { setsText } from '../member/sets'
 import { Barbell, ChatCircle, ChatText, Megaphone, Plus, QrCode, Ranking, Receipt, SignOut, UsersThree, PaperPlaneTilt } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Block, PageHead, Row, RowGroup, SplitBar, type Tone } from '@/components/kit'
+import { AddButton } from '@/components/shared/AddButton'
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
 import { dangerBtn, buttonRow } from '@/components/shared/Field'
 import { Avatar } from '@/components/shared/ListCard'
@@ -13,6 +13,7 @@ import { QueryList } from '@/components/shared/QueryState'
 import { Sheet } from '@/components/shared/Sheet'
 import { addDays, todayIst } from '@/features/owner/ist'
 import { useNow } from '@/lib/useNow'
+import { useWide } from '@/lib/useWide'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { AccountSettings } from '@/features/auth/AccountSettings'
 import { MenuGroup } from '@/features/reception/MenuGroup'
@@ -119,6 +120,7 @@ export function TrainerWorkouts() {
   const query = useTrainerWorkouts()
   const submit = useSubmitWorkout()
   const names = useNames()
+  const wide = useWide()
   const [form, setForm] = useState<{ from?: WorkoutToEdit; copy?: boolean } | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   const open = query.data?.find((w) => w.id === openId)
@@ -126,7 +128,8 @@ export function TrainerWorkouts() {
   const said = open?.workout_confirmations[0]?.member_comment
   return (
     <>
-      <PageHead title="Workouts" actions={[{ label: 'New workout', Icon: Plus, onClick: () => setForm({}) }]} />
+      <PageHead title="Workouts" actions={wide ? [{ label: 'New workout', Icon: Plus, onClick: () => setForm({}) }] : []} />
+      {!wide && <AddButton label="New workout" onClick={() => setForm({})} />}
       {form && <WorkoutForm {...form} onClose={() => setForm(null)} />}
       <Sheet open={!!open} onClose={() => setOpenId(null)} title={open?.title ?? 'Workout'}>
         {open && (
@@ -179,6 +182,7 @@ export function TrainerSchedule() {
   const appts = useAppointments()
   const setStatus = useSetAppointmentStatus()
   const names = useNames()
+  const wide = useWide()
   const [adding, setAdding] = useState(false)
   const closeAdd = () => setAdding(false)
   const [cancelId, setCancelId] = useState<string | null>(null)
@@ -224,7 +228,8 @@ export function TrainerSchedule() {
   return (
     <>
       <ConfirmSheet open={!!cancelId} title="Cancel this session?" confirmLabel="Cancel session" danger pending={setStatus.isPending} onConfirm={() => { if (cancelId) setStatus.mutate({ id: cancelId, status: 'CANCELLED' }); setCancelId(null) }} onClose={() => setCancelId(null)} />
-      <PageHead title="Schedule" actions={[{ label: 'Schedule a session', Icon: Plus, onClick: () => setAdding(true) }]} />
+      <PageHead title="Schedule" actions={wide ? [{ label: 'Schedule a session', Icon: Plus, onClick: () => setAdding(true) }] : []} />
+      {!wide && <AddButton label="Schedule a session" onClick={() => setAdding(true)} />}
       {adding && <OpensHere title="Schedule a session" onClose={closeAdd}><ScheduleSessionForm onClose={closeAdd} /></OpensHere>}
       <QueryList query={appts} emptyTitle="No sessions booked">
         {() => (
@@ -262,7 +267,7 @@ export function TrainerMore() {
   const { signOut, session } = useAuth()
   return (
     <>
-      <PageHead title="More" avatar={<MarkrWord className="text-2xl lg:hidden" />} />
+      <PageHead title="More" />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <MenuGroup title="Messages" links={[
           { to: '/trainer/messages', label: 'Send messages', Icon: ChatText },

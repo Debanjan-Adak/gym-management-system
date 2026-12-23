@@ -17,7 +17,7 @@ import { SideNav, type NavItem, type RailAction } from './SideNav'
 // mark, a back button, the page, the notification bell (in the header for owner and reception on a PC). A role passes its tabs and links; the frame is written once.
 
 // --bell-room is what sits there: the bell, or the bell and the profile.
-const BELL = 'max-lg:[&>h1:first-child]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*:has(>h1)]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*>*:has(>h1)]:pr-[var(--bell-room,3.5rem)] max-lg:[&>nav:first-child]:pr-[var(--bell-room,3.5rem)]'
+const BELL = 'max-lg:[&>h1:first-child]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*:has(>h1)]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*>*:has(>h1)]:pr-[var(--bell-room,3.5rem)]'
 
 /** Lists whose items open in a window over them, at their own address. */
 const OVER_LIST = /^(\/[^/]+\/(?:plans|services|equipment|complaints|registrations))\/./
@@ -62,8 +62,12 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
   const name = useMyProfile().data?.full_name
   // Owner and reception on a PC: the bell and the profile sit beside markr. at the top right, not in the rail.
   const headerActions = label === 'Owner' || label === 'Reception'
-  // On a phone the bell sits on Home only (the first tab); other pages keep the whole title row.
-  const bell = useLocation().pathname === tabs[0].to
+  // On a phone the bell and the person's picture sit on every main tab (the owner: Overview only, whose other tabs need the
+  // room for their own tabs and buttons); pages under them keep the whole title row.
+  const { pathname } = useLocation()
+  const bell = (label === 'Owner' ? tabs.slice(0, 1) : tabs).some((t) => t.to === pathname)
+  // No picture on the page it would open.
+  const picture = !!accountTo && accountTo !== pathname
   const width = narrow ? 'max-w-md' : 'max-w-3xl'
   return (
     <GestureShell>
@@ -87,12 +91,12 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
             </>
           )}
         </MarkrBrand>
-        <div data-page style={pageStyle} className={`${pageClassName} relative mx-auto min-h-dvh ${width} px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] ${bell ? `${BELL} ${accountTo ? '[--bell-room:7rem]' : ''}` : '[--bell-room:0px]'} lg:max-w-none lg:px-8 lg:pb-16 lg:pt-4`}>
+        <div data-page style={pageStyle} className={`${pageClassName} relative mx-auto min-h-dvh ${width} px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] ${bell ? `${BELL} ${picture ? '[--bell-room:7rem]' : ''}` : '[--bell-room:0px]'} lg:max-w-none lg:px-8 lg:pb-16 lg:pt-4`}>
           <BackButton tabs={tabs} />
           {sections && <SectionTabs sections={sections} />}
           <Outlet />
-          {bell && <NotificationBell to={notificationsTo} unread={unread} besideAccount={!!accountTo} />}
-          {bell && accountTo && (
+          {bell && <NotificationBell to={notificationsTo} unread={unread} besideAccount={picture} />}
+          {bell && picture && (
             <Link to={accountTo} aria-label="Your account" className="kit-press absolute right-4 top-[calc(max(1rem,env(safe-area-inset-top))-4px)] z-10 grid size-12 place-items-center rounded-full lg:hidden [&>.avatar]:size-12">
               <Avatar name={name} />
             </Link>

@@ -1,7 +1,7 @@
 import { Bell } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 
-/** The bell at the top right of Home on a phone, on the same line as the page title. The layout reserves room
+/** The bell at the top right of each main tab on a phone, on the same line as the page title. The layout reserves room
  *  for it (see the pr-14 rule on the first child). On a PC, `inHeader` puts it beside the markr. mark (owner and
  *  reception); member and trainer have Notifications in the side rail instead. */
 export function NotificationBell({ to, unread, inHeader, besideAccount }: { to: string; unread: number; inHeader?: boolean; /** Leaves the corner to the person's picture. */ besideAccount?: boolean }) {

@@ -69,7 +69,7 @@ export function MemberCards({ rows, ids, state, message, selection, owner = fals
                 <Link to={m.user_id} aria-hidden="true" tabIndex={-1} className="self-start [&>.avatar]:size-20 [&>.avatar]:text-3xl"><Avatar name={name} path={m.avatar_path} /></Link>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start gap-2">
-                    <Link to={m.user_id} className="min-w-0 flex-1 text-xl font-extrabold leading-7">
+                    <Link to={m.user_id} className="min-h-11 min-w-0 flex-1 text-xl font-extrabold leading-7">
                       <span className="line-clamp-2 break-words">{name}</span>
                       {pill && <span className={`${tagCls(pill.tone)} mt-1`}>{pill.label}</span>}
                     </Link>
