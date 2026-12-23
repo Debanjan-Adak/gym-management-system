@@ -63,13 +63,50 @@ const renewalColumns: Column<Renewal>[] = [
   { key: 'bill', label: 'Renewal bill', csv: (r) => r.renewal_invoice_number ?? '', show: (r) => r.renewal_invoice_number ?? 'Not made', detail: true },
 ]
 
+/** Memberships ending soon with no renewal yet. */
+function Renewals({ days }: { days: number }) {
+  const gym = useGymProfile().data?.gym_name ?? 'the gym'
+  const renewals = useRenewalsDue(days)
+  const ends = (r: Renewal) => planText(r.member_name, r.plan_name, r.days_left, gym)
+  return (
+    <Loading q={renewals}>
+      {() => (
+        <ReportTable
+          title={`Ending in ${days} days`}
+          columns={renewalColumns}
+          rows={renewals.data ?? []}
+          filename="renewals-due.csv"
+          empty="No renewals due"
+          rowEnd={(r) => <Remind phone={r.member_phone} name={r.member_name} text={ends(r)} />}
+          actions={(r) => <RowActions phone={r.member_phone} text={ends(r)}><button type="button" onClick={() => openNewBill(r.member_user_id)} className={btn('secondary', 'cta', 'sm:flex-1')}>Renew plan</button></RowActions>}
+        />
+      )}
+    </Loading>
+  )
+}
+
+/** The front desk's own page for them, a tab beside Dues. */
+export function PlansEndingPage() {
+  const [days, setDays] = useState<'7' | '15' | '30'>('15')
+  return (
+    <>
+      <PageHead title="Plans ending" />
+      <div className="mb-4">
+        <FilterTabs label="Ending within" value={days} onChange={setDays} tabs={[{ id: '7', label: '7 days' }, { id: '15', label: '15 days' }, { id: '30', label: '30 days' }]} />
+      </div>
+      <Renewals days={Number(days)} />
+    </>
+  )
+}
+
 /** What is owed in all, how much of it is late, then plan dues, PT dues and memberships ending soon with no renewal yet. Each table exports to CSV. */
 function DuesReport() {
   const [tab, setTab] = useState<Tab>('PLAN')
-  const area = useLocation().pathname.startsWith('/reception') ? '/reception' : '/owner'
+  // The front desk has Plans ending as a page of its own.
+  const desk = useLocation().pathname.startsWith('/reception')
+  const area = desk ? '/reception' : '/owner'
   const gym = useGymProfile().data?.gym_name ?? 'the gym'
   const owes = (r: Due) => dueText(r.member_name, Number(r.balance), r.invoice_number, dateOf(r.due_on), gym)
-  const ends = (r: Renewal) => planText(r.member_name, r.plan_name, r.days_left, gym)
   const dues = useDues(tab === 'RENEWALS' ? null : (tab as DueKind))
   const renewals = useRenewalsDue(15)
   const all = useDues(null)
@@ -83,30 +120,18 @@ function DuesReport() {
         <Block tone="orange" icon={Money} label="To collect" loading={all.isPending} figure={all.data ? formatINR(owed) : '–'} className="kit-span max-lg:col-span-2"
           note={all.isError ? 'Couldn’t load' : people ? `From ${people} ${people === 1 ? 'member' : 'members'}` : 'Nobody owes'} />
         <Block tone="pink" icon={Clock} label="Late" loading={all.isPending} figure={late == null ? '–' : String(late)} note="Past the date" />
-        <Block tone="yellow" icon={HourglassMedium} label="Renewals" loading={renewals.isPending} figure={renewals.data ? String(renewals.data.length) : '–'} note="Within 15 days" onOpen={() => setTab('RENEWALS')} />
+        <Block tone="yellow" icon={HourglassMedium} label={desk ? 'Plans ending' : 'Renewals'} loading={renewals.isPending} figure={renewals.data ? String(renewals.data.length) : '–'} note="Within 15 days" {...(desk ? { to: '/reception/ending' } : { onOpen: () => setTab('RENEWALS') })} />
       </div>
       <div>
         <FilterTabs<Tab>
           label="Dues report"
           value={tab}
           onChange={setTab}
-          tabs={[{ id: 'PLAN', label: 'Plans' }, { id: 'PT', label: 'PT' }, { id: 'RENEWALS', label: 'Renewals' }]}
+          tabs={[{ id: 'PLAN', label: 'Plans' }, { id: 'PT', label: 'PT' }, ...(desk ? [] : [{ id: 'RENEWALS' as const, label: 'Renewals' }])]}
         />
       </div>
       {tab === 'RENEWALS' ? (
-        <Loading q={renewals}>
-          {() => (
-            <ReportTable
-              title="Ending in 15 days"
-              columns={renewalColumns}
-              rows={renewals.data ?? []}
-              filename="renewals-due.csv"
-              empty="No renewals due"
-              rowEnd={(r) => <Remind phone={r.member_phone} name={r.member_name} text={ends(r)} />}
-              actions={(r) => <RowActions phone={r.member_phone} text={ends(r)}><button type="button" onClick={() => openNewBill(r.member_user_id)} className={btn('secondary', 'cta', 'sm:flex-1')}>Renew plan</button></RowActions>}
-            />
-          )}
-        </Loading>
+        <Renewals days={15} />
       ) : (
         <Loading q={dues}>
           {() => (

@@ -1,6 +1,6 @@
 import { AppShell } from '@/components/shared/AppShell'
 import { type Section } from '@/components/shared/SectionTabs'
-import { ChatText, ClipboardText, ClockCountdown, CurrencyInr, DotsThreeCircle, Fingerprint, House, Lock, Megaphone, Money, Ranking, Receipt, UsersThree } from '@phosphor-icons/react'
+import { ChatText, ClipboardText, ClockCountdown, CurrencyInr, DotsThreeCircle, Fingerprint, HourglassMedium, House, Lock, Megaphone, Money, Ranking, Receipt, UsersThree } from '@phosphor-icons/react'
 import { type Tab } from '@/components/shared/BottomTabs'
 import { StaffWindows } from '@/features/staff/StaffWindows'
 import { useWaiting } from '@/features/staff/useWaiting'
@@ -19,6 +19,7 @@ const railItems: NavItem[] = [
   { to: '/reception/payments', label: 'Payments', Icon: CurrencyInr },
   { to: '/reception/bills', label: 'Bills', Icon: Receipt },
   { to: '/reception/dues', label: 'Dues', Icon: ClockCountdown },
+  { to: '/reception/ending', label: 'Plans ending', Icon: HourglassMedium },
 ]
 const railMore: NavItem[] = [
   { to: '/reception/messages', label: 'Send messages', Icon: ChatText, tone: '--group-members', group: 'Messages' },
@@ -31,7 +32,7 @@ const railMore: NavItem[] = [
 // Pages that are parts of one job link each other with tabs (see OWNER_SECTIONS).
 const RECEPTION_SECTIONS: Section[] = [
   { title: 'Billing', items: [
-    { to: '/reception/payments', label: 'Payments' }, { to: '/reception/bills', label: 'Bills' }, { to: '/reception/dues', label: 'Dues' },
+    { to: '/reception/payments', label: 'Payments' }, { to: '/reception/bills', label: 'Bills' }, { to: '/reception/dues', label: 'Dues' }, { to: '/reception/ending', label: 'Plans ending' },
   ] },
 ]
 

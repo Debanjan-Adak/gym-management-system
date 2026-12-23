@@ -1,4 +1,4 @@
-import { ChatText, ClockCountdown, CurrencyInr, Megaphone, Money, Ranking, Receipt, SignOut } from '@phosphor-icons/react'
+import { ChatText, ClockCountdown, CurrencyInr, HourglassMedium, Megaphone, Money, Ranking, Receipt, SignOut } from '@phosphor-icons/react'
 import { PageHead } from '@/components/kit'
 import { dangerBtn } from '@/components/shared/Field'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -33,6 +33,7 @@ export function ReceptionMorePage() {
               { to: '/reception/payments', label: 'Payments', Icon: CurrencyInr },
               { to: '/reception/bills', label: 'Bills', Icon: Receipt },
               { to: '/reception/dues', label: 'Dues', Icon: ClockCountdown },
+              { to: '/reception/ending', label: 'Plans ending', Icon: HourglassMedium },
               { to: '/reception/pay', label: 'My pay slip', Icon: Money },
             ]} />
             <MenuGroup title="Messages" links={[

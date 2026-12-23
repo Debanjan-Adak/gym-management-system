@@ -19,32 +19,22 @@ export function useMemberSearch(text: string) {
 }
 
 
-/** The numbers and the "ending soon" list on the Desk home screen. */
+/** How full the gym is, who is inside and today's visits, for the Desk. */
 export function useDesk() {
   return useQuery({
     queryKey: ['staff', 'desk'],
     refetchInterval: 30_000,
     queryFn: async () => {
       const today = todayIst()
-      const head = { count: 'exact', head: true } as const
-      const [occupancy, regs, ending, inside, visits] = await Promise.all([
+      const [occupancy, inside, visits] = await Promise.all([
         supabase.from('occupancy_state').select('current_occupancy').eq('id', 1).maybeSingle(),
-        supabase.from('registration_requests').select('id', head).eq('status', 'PENDING_REVIEW'),
-        supabase
-          .from('subscriptions')
-          .select('id, member_user_id, plan_name_snapshot, end_date')
-          .eq('status', 'ACTIVE')
-          .gte('end_date', today)
-          .lte('end_date', addDays(today, 7))
-          .order('end_date'),
         supabase.from('attendance_sessions').select('id, member_user_id, check_in').eq('status', 'ACTIVE').order('check_in', { ascending: false }).limit(100),
         // Today's check-ins, gone home or not: the desk's arrivals table and its by-hour dots.
         supabase.from('attendance_sessions').select('id, member_user_id, check_in, check_out').gte('check_in', `${today}T00:00:00+05:30`).order('check_in', { ascending: false }).limit(500),
       ])
-      if (ending.error) throw ending.error
       if (inside.error) throw inside.error
-      const ids = [...new Set([...ending.data, ...inside.data, ...(visits.data ?? [])].map((s) => s.member_user_id))]
-      const { data: people, error } = ids.length ? await supabase.from('profiles').select('id, full_name, email, phone').in('id', ids) : { data: [], error: null }
+      const ids = [...new Set([...inside.data, ...(visits.data ?? [])].map((s) => s.member_user_id))]
+      const { data: people, error } = ids.length ? await supabase.from('profiles').select('id, full_name, email').in('id', ids) : { data: [], error: null }
       if (error) throw error
       const byId = new Map(people.map((p) => [p.id, p]))
       const nameOf = (id: string) => byId.get(id)?.full_name ?? byId.get(id)?.email ?? 'Member'
@@ -52,8 +42,6 @@ export function useDesk() {
         // null when the read failed: the desk then hides what it would draw from it.
         visits: visits.error ? null : visits.data.map((s) => ({ ...s, name: nameOf(s.member_user_id) })),
         occupancy: occupancy.data?.current_occupancy ?? null,
-        pendingRegs: regs.error ? null : (regs.count ?? 0),
-        ending: ending.data.map((s) => ({ ...s, name: nameOf(s.member_user_id), phone: byId.get(s.member_user_id)?.phone ?? null })),
         inside: inside.data.map((s) => ({ ...s, name: nameOf(s.member_user_id) })),
       }
     },

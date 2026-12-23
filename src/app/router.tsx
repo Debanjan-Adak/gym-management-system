@@ -116,6 +116,7 @@ export const router = createBrowserRouter([
               { path: 'invitations', lazy: async () => ({ Component: (await import('@/features/owner/InvitationsPage')).default }) },
               { path: 'fingerprints', lazy: async () => ({ Component: (await import('@/features/owner/DevicesPage')).default }) },
               { path: 'dues', lazy: async () => ({ Component: (await import('@/features/owner/reports/DuesReport')).default }) },
+              { path: 'ending', lazy: async () => ({ Component: (await import('@/features/owner/reports/DuesReport')).PlansEndingPage }) },
               { path: 'bills', lazy: async () => ({ Component: (await import('@/features/staff/BillsPage')).default }) },
               { path: 'payments', lazy: async () => ({ Component: (await import('@/features/reception/ReceptionPages')).ReceptionPaymentsPage }) },
               { path: 'messages', lazy: async () => ({ Component: (await import('@/features/staff/comms/MessagesPage')).default }) },
