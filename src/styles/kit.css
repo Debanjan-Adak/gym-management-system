@@ -30,8 +30,8 @@
   @media (min-width: 1024px) { :root { --block-h: 11rem; } .kit-block-hero { min-height: 13.5rem; } .kit-block-small { --fig-cap: 4rem; } }
   .kit-block-hero, .kit-block-wide { grid-column: 1 / -1; }
 
-  /* Filter pills: each keeps its own tint of the tile colours, so the row reads as separate choices. Orange means picked. */
-  .kit-pill { --pill: var(--ref-lilac); background-color: color-mix(in srgb, var(--pill) 26%, var(--surface-2, var(--tile-ink))); }
+  /* Filter pills: each is a solid tile colour with black text, so the row reads as separate choices. Orange means picked. */
+  .kit-pill { --pill: var(--ref-lilac); background-color: var(--pill); color: var(--occ-fg); }
   .kit-filters > .kit-pill:nth-child(3n + 2) { --pill: var(--ref-pink); }
   .kit-filters > .kit-pill:nth-child(3n + 3) { --pill: var(--ref-blue); }
 
