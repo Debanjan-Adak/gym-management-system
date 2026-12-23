@@ -49,15 +49,15 @@ const dayDate = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short
 const at = (d: string) => new Date(`${d}T00:00:00Z`)
 
 /** The gym is closed today, or for a holiday this week. */
-export function ClosedSlide() {
+export function ClosedSlide({ to: link = '/member/attendance', button = 'See calendar' }: { to?: string; button?: string }) {
   const { closure } = useNextClosure()
   if (!closure) return null
   const { from, to, reason, opens, now } = closure
   const day = (d: string) => (d === addDays(todayIST(), 1) ? 'tomorrow' : `${dayName.format(at(d))}, ${dayDate.format(at(d))}`)
   const when = now ? 'Closed today' : from === to ? `Closed ${day(from)}` : `Closed ${dayDate.format(at(from))} to ${dayDate.format(at(to))}`
   return (
-    <Block tone="yellow" size="hero" icon={CalendarX} label={reason ?? 'Gym closed'} to="/member/attendance"
-      visual={<SlideWords line={`Opens ${day(opens)}`} button="See calendar">{when}</SlideWords>} />
+    <Block tone="yellow" size="hero" icon={CalendarX} label={reason ?? 'Gym closed'} to={link}
+      visual={<SlideWords line={`Opens ${day(opens)}`} button={button}>{when}</SlideWords>} />
   )
 }
 

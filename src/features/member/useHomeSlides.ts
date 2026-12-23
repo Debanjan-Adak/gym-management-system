@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { useReducedMotion } from '@/lib/useReducedMotion'
 import { useFeed } from '../community/community-api'
 import { useHealthProfile } from '../health/health-api'
 import { add, nutrientsOf, useDayLog, useMyTarget, ZERO } from '../nutrition/nutrition-api'
@@ -14,13 +14,6 @@ import { homeSlides, nextClosure } from './home-slides'
 import { useMembershipUrgent } from './MembershipCard'
 import { useMyPrs } from './pr-api'
 import { useUpcomingSessions } from './UpcomingSessions'
-
-const REDUCED = '(prefers-reduced-motion: reduce)'
-const watchMotion = (onChange: () => void) => {
-  const query = window.matchMedia(REDUCED)
-  query.addEventListener('change', onChange)
-  return () => query.removeEventListener('change', onChange)
-}
 
 /** Today at the gym: the open visit, a trainer session still to come, or the last finished visit. */
 export function useToday() {
@@ -82,7 +75,7 @@ export function useHomeSlides() {
   const calories = useCaloriesLeft()
   const weight = useWeightGoal()
   const records = useMyPrs()
-  const reducedMotion = useSyncExternalStore(watchMotion, () => window.matchMedia(REDUCED).matches)
+  const reducedMotion = useReducedMotion()
   return {
     loading: subs.isPending || feed.isPending || today.loading || closureLoading || calories.loading || weight.loading || records.isPending,
     ...homeSlides({
