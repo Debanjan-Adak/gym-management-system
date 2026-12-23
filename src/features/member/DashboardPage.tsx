@@ -71,38 +71,41 @@ function WorkoutsBlock() {
     },
   })
   const isWaiting = (w: { workout_confirmations: unknown[] }) => w.workout_confirmations.length === 0
-  const shown = [...(data ?? [])].sort((a, b) => Number(isWaiting(b)) - Number(isWaiting(a))).slice(0, 5)
+  const shown = [...(data ?? [])].sort((a, b) => Number(isWaiting(b)) - Number(isWaiting(a))).slice(0, 3)
   if (shown.length === 0) return (
     <Block
       tone="blue" size="tall" icon={Barbell} label="Workouts" to="/member/workouts" loading={isPending} note={isError ? 'Couldn’t load' : 'None yet'}
       action={isError ? { label: 'Try again', Icon: ArrowClockwise, onClick: () => void refetch() } : undefined}
     />
   )
+  // The tile stays still; only the workout inside it slides. The pages sit above the tile's own link, so each is one too.
   return (
-    <SlidePager label="Workouts" dots="below" pages={shown.map((w) => {
-      const exercises = [...w.workout_exercises].sort((a, b) => a.exercise_order - b.exercise_order)
-      const more = exercises.length - 2
-      const foot = [more > 0 ? `${more} more` : '', w.workout_confirmations[0]?.response === 'CONFIRMED' ? 'Done' : ''].filter(Boolean).join(', ')
-      return { key: w.id, node: (
-        <Block
-          tone="blue" size="tall" icon={Barbell} label="Workouts" to="/member/workouts"
-          visual={
-            <div>
-              <p className="line-clamp-2 break-words text-lg font-black leading-6">{w.title}</p>
-              <ul className="mt-2 flex flex-col divide-y divide-[color-mix(in_srgb,var(--kit-fg)_24%,transparent)]">
-                {exercises.slice(0, 2).map((e) => (
-                  <li key={e.id} className="py-2">
-                    <p className="line-clamp-2 break-words text-base font-bold leading-5">{e.exercise_name}</p>
-                    {!!setsText(e) && <p className="text-base leading-6 tabular-nums">{setsText(e)}</p>}
-                  </li>
-                ))}
-              </ul>
-              {foot && <p className="text-base font-bold leading-6">{foot}</p>}
-            </div>
-          }
-        />
-      ) }
-    })} />
+    <Block
+      tone="blue" size="tall" icon={Barbell} label="Workouts" to="/member/workouts"
+      visual={
+        <div className="relative z-10 -mx-4">
+          <SlidePager label="Workouts" dots="still" pages={shown.map((w) => {
+            const exercises = [...w.workout_exercises].sort((a, b) => a.exercise_order - b.exercise_order)
+            const more = exercises.length - 2
+            const foot = [more > 0 ? `${more} more` : '', w.workout_confirmations[0]?.response === 'CONFIRMED' ? 'Done' : ''].filter(Boolean).join(', ')
+            return { key: w.id, node: (
+              <Link to="/member/workouts" tabIndex={-1} className="block h-full px-4">
+                <p className="line-clamp-2 break-words text-lg font-black leading-6">{w.title}</p>
+                <ul className="mt-2 flex flex-col divide-y divide-[color-mix(in_srgb,var(--kit-fg)_24%,transparent)]">
+                  {exercises.slice(0, 2).map((e) => (
+                    <li key={e.id} className="py-2">
+                      <p className="line-clamp-2 break-words text-base font-bold leading-5">{e.exercise_name}</p>
+                      {!!setsText(e) && <p className="text-base leading-6 tabular-nums">{setsText(e)}</p>}
+                    </li>
+                  ))}
+                </ul>
+                {foot && <p className="text-base font-bold leading-6">{foot}</p>}
+              </Link>
+            ) }
+          })} />
+        </div>
+      }
+    />
   )
 }
 
