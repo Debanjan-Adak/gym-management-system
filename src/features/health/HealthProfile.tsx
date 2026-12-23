@@ -96,16 +96,16 @@ const readDraft = (memberId: string): Draft | null => {
   try { return JSON.parse(sessionStorage.getItem(draftKey(memberId)) ?? 'null') } catch { return null }
 }
 
-/** One bar that fills quickly to about 70% as the form opens (the owner's choice: it should feel nearly done, not like step 1
- *  of 8), then moves on with every answer group and never back past where it opened. */
+/** One bar in place of "step 1 of 8" (the owner's choice): empty at the first group, about 70% two groups later, then a little
+ *  more with every group. Going back a group is the only thing that lowers it. */
 function AlmostThere({ at }: { at: number }) {
   const [shown, setShown] = useState(0)
-  const share = 0.72 + 0.24 * (at / Math.max(1, STEPS.length - 1))
+  const share = at < 2 ? at * 0.45 : 0.7 + 0.27 * ((at - 2) / Math.max(1, STEPS.length - 3))
   useEffect(() => {
     const id = requestAnimationFrame(() => setShown(share))
     return () => cancelAnimationFrame(id)
   }, [share])
-  const text = at === STEPS.length - 1 ? 'Last one' : 'Almost there'
+  const text = at === STEPS.length - 1 ? 'Last one' : at >= 2 ? 'Almost there' : at ? 'Good start' : 'A few quick questions'
   return (
     <div className="flex flex-col gap-2">
       <p className="text-base font-bold">{text}</p>
