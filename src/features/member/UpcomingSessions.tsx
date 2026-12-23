@@ -7,7 +7,7 @@ import { relDay, shortDate, timeRange } from './dates'
 
 // Training sessions your trainer has booked for you. Shown on Home so a new booking is easy to spot.
 
-function useUpcomingSessions() {
+export function useUpcomingSessions() {
   const userId = useUserId()
   return useQuery({
     queryKey: ['member', userId, 'appointments'],

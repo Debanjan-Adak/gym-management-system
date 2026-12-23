@@ -14,7 +14,6 @@ import { isWeekendIST, useMyProfile, useMyVisitTimes, useUserId, useYogaOnly } f
 import { ArrivalVoteCard } from './ArrivalVoteCard'
 import { visitDate } from './attendance-stats'
 import { HomeCarousel } from './HomeCarousel'
-import { InGymBanner } from './InGymBanner'
 import { OccupancyCard } from './OccupancyCard'
 import { setsText } from './sets'
 import { UpcomingSessions } from './UpcomingSessions'
@@ -134,9 +133,6 @@ export default function DashboardPage() {
         avatar={<Link to="/member/profile" aria-label="Your profile" className="hidden size-12 place-items-center rounded-full lg:grid"><Avatar name={profile?.full_name} /></Link>}
       />
       <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-        <div className="col-span-2 empty:hidden lg:col-span-4">
-          <InGymBanner />
-        </div>
         <div className="col-span-2 min-w-0 empty:hidden">
           <HomeCarousel {...highlights} />
         </div>

@@ -1,16 +1,16 @@
 import { ArrowClockwise, Trophy, UsersThree } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
 import { Block } from '@/components/kit'
-import { Podium } from '@/components/ui/leaderboard-podium'
 import { SlidePager } from '@/components/shared/SlidePager'
 import { useFeed } from '../community/community-api'
 import { useLeaderboardBoard } from './api'
 import type { Slide } from './home-slides'
+import { ClosedSlide, FoodSlide, HealthSlide, RecordSlide, TodaySlide, WeightSlide } from './HomeCards'
 import { challenge } from './leaderboard-gap'
 import { MembershipCard } from './MembershipCard'
-import { SlideButton } from './SlideButton'
+import { SlideWords } from './SlideWords'
 
-/** The streak board as a challenge: who to pass and by how much, the top three with their streaks, and the way in. */
+/** The streak board as a challenge: who to pass and by how much, and the way in. */
 function RankSlide() {
   const query = useLeaderboardBoard('STREAK')
   const rows = query.data ?? []
@@ -21,16 +21,7 @@ function RankSlide() {
       to={query.isError ? undefined : '/member/leaderboard'}
       action={query.isError ? { label: 'Try again', Icon: ArrowClockwise, onClick: () => void query.refetch() } : undefined}
       note={query.isError ? 'Couldn’t load' : undefined}
-      visual={query.isError ? undefined : (
-        <div className="flex flex-col gap-4">
-          <div>
-            <p className="whitespace-pre-line break-words pb-1 text-3xl font-black leading-[1.25]">{headline}</p>
-            {place && <p className="mt-1 text-base font-bold">{place}</p>}
-          </div>
-          {rows.length > 0 && <Podium compact places={rows.slice(0, 3).map((r) => ({ rank: r.rank, name: r.display_name, isMe: r.is_me, value: r.value }))} />}
-          <SlideButton>See everyone</SlideButton>
-        </div>
-      )}
+      visual={query.isError ? undefined : <SlideWords line={place ?? undefined} button="See everyone">{headline}</SlideWords>}
     />
   )
 }
@@ -42,18 +33,19 @@ function PostSlide() {
   return (
     <Block
       tone="brown" size="hero" label="Community" icon={UsersThree} to="/member/community"
-      visual={
-        <div className="flex flex-col gap-4">
-          <p className="line-clamp-4 break-words pb-1 text-4xl font-black leading-[1.25]">{post.title}</p>
-          <SlideButton>Read it</SlideButton>
-        </div>
-      }
+      visual={<SlideWords button="Read it">{post.title}</SlideWords>}
     />
   )
 }
 
 const SLIDE: Record<Slide, () => ReactNode> = {
+  today: () => <TodaySlide />,
+  closed: () => <ClosedSlide />,
   membership: () => <MembershipCard to="/member/membership" />,
+  health: () => <HealthSlide />,
+  food: () => <FoodSlide />,
+  record: () => <RecordSlide />,
+  weight: () => <WeightSlide />,
   leaderboard: () => <RankSlide />,
   post: () => <PostSlide />,
 }

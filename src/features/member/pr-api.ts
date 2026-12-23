@@ -23,7 +23,7 @@ export function formatPr(unit: Unit, p: Pick<Pr, 'weight_kg' | 'reps' | 'duratio
 }
 
 /** Higher is better in every unit; for weight and reps the weight counts first, then the reps. */
-export const score = (unit: Unit, p: Pr) =>
+export const score = (unit: Unit, p: Pick<Pr, 'weight_kg' | 'reps' | 'duration_seconds' | 'distance_m'>) =>
   unit === 'TIME' ? (p.duration_seconds ?? 0) : unit === 'DISTANCE' ? (p.distance_m ?? 0) : (p.weight_kg ?? 0) * 1000 + (p.reps ?? 0)
 
 export function useMyPrs() {

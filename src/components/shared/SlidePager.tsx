@@ -29,6 +29,10 @@ export function SlidePager({ label, pages, auto = false, dots = 'inside' }: { la
     return () => window.clearInterval(timer)
   }, [auto, stopped, at, pages.length])
 
+  // Something new in front (tapping in at the door, say) is shown at once.
+  const front = pages[0]?.key
+  useEffect(() => go(0, false), [front])
+
   const many = pages.length > 1
   const still = dots === 'still'
   const arrow = 'kit-press pointer-events-auto hidden size-11 place-items-center rounded-full bg-[var(--occ-fg)] text-white disabled:opacity-30 lg:grid'

@@ -118,7 +118,7 @@ function AlmostThere({ at }: { at: number }) {
 
 /** First fill for a member who has no health profile yet (e.g. joined before the form existed): one short group of questions at a
  *  time under a progress bar, the declaration last. Closing keeps the answers until the browser tab closes. */
-function FirstFillSheet({ memberId, onClose }: { memberId: string; onClose: () => void }) {
+export function FirstFillSheet({ memberId, onClose }: { memberId: string; onClose: () => void }) {
   const [draft] = useState(() => readDraft(memberId))
   const [step, setStep] = useState(Math.min(draft?.step ?? 0, STEPS.length - 1))
   const [values, setValues] = useState<FormValues>(() => ({ ...emptyValues(ASKED), ...draft?.values }))
@@ -142,7 +142,7 @@ function FirstFillSheet({ memberId, onClose }: { memberId: string; onClose: () =
     const first = Object.keys(e)[0]
     if (first) return void requestAnimationFrame(() => (document.getElementById(`first-${first}`) ?? document.getElementById(`first-${first}-l`))?.scrollIntoView({ block: 'center', behavior: 'smooth' }))
     if (!last) return go(step + 1)
-    if (consent) save.mutate({ data: toPayload(ASKED, values), consent: true }, { onSuccess: () => { sessionStorage.removeItem(draftKey(memberId)); toast({ tone: 'info', title: 'Health profile saved' }); onClose() } })
+    if (consent) save.mutate({ data: toPayload(ASKED, values), consent: true }, { onSuccess: () => { sessionStorage.removeItem(draftKey(memberId)); toast({ tone: 'done', title: 'Health profile saved' }); onClose() } })
   }
   return (
     <Sheet
