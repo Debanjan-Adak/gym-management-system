@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase/client'
 import { useDebounced } from '@/lib/useDebounced'
 import { addDays, todayIst } from '@/features/owner/ist'
+import { refusedNow } from './door'
 
 // Reads for the front desk. The database decides what a receptionist may see; nothing here is a security boundary.
 
@@ -119,6 +120,25 @@ export function useComingToday() {
       if (e2) throw e2
       const byId = new Map(people.map((p) => [p.id, p]))
       return data.map((v) => ({ ...v, name: byId.get(v.member_user_id)?.full_name ?? byId.get(v.member_user_id)?.email ?? 'Member', phone: byId.get(v.member_user_id)?.phone ?? null }))
+    },
+  })
+}
+
+/** Who the door turned away today and has not let in since, with the member's id where the fingerprint is linked. */
+export function useRefusedToday() {
+  return useQuery({
+    queryKey: ['staff', 'refused-today', todayIst()],
+    refetchInterval: 15_000,
+    queryFn: async () => {
+      const today = todayIst()
+      const { data, error } = await supabase.rpc('attendance_event_log_range', { p_from: `${today}T00:00:00+05:30`, p_to: `${addDays(today, 1)}T00:00:00+05:30`, p_limit: 1000 })
+      if (error) throw error
+      const taps = refusedNow(data)
+      const emails = [...new Set(taps.flatMap((t) => t.member_email ?? []))]
+      const { data: people, error: e2 } = emails.length ? await supabase.from('profiles').select('id, email').in('email', emails) : { data: [], error: null }
+      if (e2) throw e2
+      const idOf = new Map(people.map((p) => [p.email, p.id]))
+      return taps.map((t) => ({ ...t, member_user_id: t.member_email ? idOf.get(t.member_email) ?? null : null }))
     },
   })
 }

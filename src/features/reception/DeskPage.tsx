@@ -14,10 +14,11 @@ import { useBirthdaysToday } from '../owner/dashboard-api'
 import { todayIst } from '../owner/ist'
 import { lengthText } from '../trainer/sessions'
 import { ComingToday } from './ComingToday'
-import { useDues, useRenewalsDue } from '../staff/billing-api'
+import { useDues, useRecentlyEnded, useRenewalsDue } from '../staff/billing-api'
 import { birthdayText, dueText, planText, planToo } from '../staff/comms/wa-text'
 import { plainContact } from './contactPlain'
-import { useDesk, useFinancialSummary, useMemberSearch } from './reception-api'
+import { DOOR_REASON } from './door'
+import { useDesk, useFinancialSummary, useMemberSearch, useRefusedToday } from './reception-api'
 import { followUps, type FollowUp } from './follow-up'
 import { useCapped } from './useCapped'
 import { openNewBill, openRegister } from '@/features/staff/windows'
@@ -110,19 +111,23 @@ function ToDo({ today, gym, inside }: { today: string; gym: string; inside: Set<
   const dues = useDues(null)
   // Leaves out anyone who has renewed already.
   const ending = useRenewalsDue(7)
-  const { plans, money } = followUps(ending.data ?? [], dues.data ?? [])
-  const { shown, more } = useCapped(plans, 5)
+  const ended = useRecentlyEnded(7)
+  const failed = [ending, ended].filter((q) => q.isError)
+  const { plans, money } = followUps([...(ended.data ?? []), ...(ending.data ?? [])], dues.data ?? [])
+  // The day nearest today first, so someone gone a week does not push down a plan that ends today.
+  const near = (p: FollowUp) => Math.abs(daysTo(p.plan!.endsOn, today))
+  const { shown, more } = useCapped([...plans].sort((a, b) => near(a) - near(b)), 5)
   const owed = (dues.data ?? []).reduce((sum, d) => sum + Number(d.balance), 0)
   return (
     <>
-      <RowGroup title="Plans ending this week" count={ending.data && plans.length} loading={ending.isPending} empty="No plans ending in 7 days">
-        {ending.isError && <Retry onClick={() => ending.refetch()} />}
+      <RowGroup title="Plans ending or ended" count={ending.data && ended.data && plans.length} loading={ending.isPending || ended.isPending} empty="No plan ends this week">
+        {failed.length > 0 && <Retry onClick={() => failed.forEach((q) => q.refetch())} />}
         {shown.map((p) => {
           const left = daysTo(p.plan!.endsOn, today)
           const also = [inside.has(p.id) && 'In gym', p.owes && `${inside.has(p.id) ? 'owes' : 'Owes'} ${formatINR(p.owes.amount)}`].filter(Boolean).join(', ')
           return (
             <Person key={p.id} p={p} today={today} gym={gym} action={<button type="button" aria-label={`Renew ${p.name}’s plan`} onClick={() => openNewBill(p.id)} className={btn('secondary', 'sm')}>Renew</button>}>
-              <span className={left <= 0 ? urgent : 'kit-note'}>Ends {left <= 0 ? 'today' : left === 1 ? 'tomorrow' : shortDate(p.plan!.endsOn)}</span>
+              <span className={left <= 0 ? urgent : 'kit-note'}>{left < 0 ? 'Ended' : 'Ends'} {left === -1 ? 'yesterday' : left === 0 ? 'today' : left === 1 ? 'tomorrow' : shortDate(p.plan!.endsOn)}</span>
               {also && <span className="kit-note">{also}</span>}
             </Person>
           )
@@ -148,6 +153,36 @@ function ToDo({ today, gym, inside }: { today: string; gym: string; inside: Set<
 
 const urgent = 'font-bold text-[var(--danger)]'
 
+/** Someone is standing at the door. Shows only while there is a refusal nobody has sorted out. */
+function Refused() {
+  const door = useRefusedToday()
+  const { shown, more } = useCapped(door.data ?? [], 3)
+  if (door.isError) return <p role="alert" className="mb-4 text-base">Couldn’t load who was refused at the door. <button type="button" onClick={() => door.refetch()} className="min-h-11 underline">Try again</button></p>
+  if (!door.data?.length) return null
+  return (
+    <section aria-label="Refused at the door" className="mb-4">
+      <h2 className="flex min-h-12 items-center text-lg font-extrabold">Refused at the door<span className="kit-note ml-2 tabular-nums">{door.data.length}</span></h2>
+      <ul className="mt-2 grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-x-4 xl:grid-cols-3">
+        {shown.map((t) => {
+          const name = t.member_name ?? t.member_email ?? `Fingerprint ${t.device_member_identifier}`
+          const id = t.member_user_id
+          return (
+            <li key={t.id} className="kit-tone-ink kit-card flex items-center rounded-[var(--radius-md)] pr-4">
+              <Link to={id ? `/reception/members/${id}` : '/reception/fingerprints'} className="kit-row flex min-h-[4.5rem] min-w-0 flex-1 flex-col justify-center rounded-[inherit] py-3 pl-4 pr-2 text-base leading-6">
+                <span className="block truncate font-bold">{name}</span>
+                <span className={urgent}>{DOOR_REASON[t.rejection_reason!]}, {shortTime(t.device_timestamp)}</span>
+              </Link>
+              {id && t.rejection_reason === 'membership_expired' && <button type="button" aria-label={`Renew ${name}’s plan`} onClick={() => openNewBill(id)} className={btn('secondary', 'sm')}>Renew</button>}
+              {!id && <Link to="/reception/fingerprints" aria-label={`Link ${name}`} className={btn('secondary', 'sm')}>Link</Link>}
+            </li>
+          )
+        })}
+        {more}
+      </ul>
+    </section>
+  )
+}
+
 /** Takes no room on a day without one. */
 function Birthdays({ gym }: { gym: string }) {
   const born = useBirthdaysToday()
@@ -168,10 +203,12 @@ function Birthdays({ gym }: { gym: string }) {
 function Today({ desk, loading, today }: { desk: Desk | undefined; loading: boolean; today: string }) {
   const paid = useFinancialSummary(today, today)
   const taken = paid.data ? formatINR(paid.data.reduce((sum, r) => sum + Number(r.net), 0)) : '–'
+  // What the cash drawer should hold from today.
+  const cash = paid.data?.find((r) => r.payment_method === 'CASH')
   return (
     <section aria-label="Today" className="mb-4 grid grid-cols-2 gap-2 lg:gap-4">
       <Block tone="blue" icon={UsersThree} label="In the gym" figure={desk?.occupancy != null ? String(desk.occupancy) : '–'} fit={taken} loading={loading} />
-      <Block tone="lilac" label="Paid today" figure={taken} fit={taken} loading={paid.isPending} to="/reception/payments" />
+      <Block tone="lilac" label="Paid today" figure={taken} fit={taken} note={cash ? `Cash ${formatINR(Number(cash.net))}` : undefined} loading={paid.isPending} to="/reception/payments" />
     </section>
   )
 }
@@ -198,6 +235,7 @@ export function DeskPage() {
         </div>
       </div>
       <Today desk={data} loading={desk.isPending} today={today} />
+      <Refused />
       {/* What needs doing comes first, then who is here. Two columns on a small PC, three on a wide one. */}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 xl:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-4 xl:contents">
