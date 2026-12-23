@@ -120,6 +120,8 @@ function ShiftRoster({ people, names }: { people: { user_id: string }[]; names: 
   const by = new Map((shifts.data ?? []).map((s) => [`${s.user_id}|${s.weekday}`, s]))
   const today = isoWeekday(todayIst())
   const wide = useWide()
+  if (shifts.isError) return <p role="alert" className="mb-4 text-base">Couldn’t load the shifts. <button type="button" onClick={() => void shifts.refetch()} className="min-h-11 underline">Try again</button></p>
+  if (shifts.isLoading) return <SkeletonCard className="mb-4 h-72 rounded-[var(--radius-lg)]" />
   // A phone has no room for seven words a person: which shift it is, then the week as seven round letters.
   if (!wide) return (
     <section aria-label="Shift roster" className="flex flex-col gap-2">
