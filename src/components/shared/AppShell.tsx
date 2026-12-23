@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { Bell } from '@phosphor-icons/react'
 import { Link, Outlet, useLocation, useNavigationType } from 'react-router'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -12,6 +12,7 @@ import { MarkrBrand } from './MarkrBrand'
 import { NotificationBell } from './NotificationBell'
 import { SectionTabs, type Section } from './SectionTabs'
 import { SideNav, type NavItem, type RailAction } from './SideNav'
+import { useArriveTogether } from './useArriveTogether'
 
 // The frame every role lives in (member, trainer, front desk, owner): left rail on a PC, bottom tabs on a phone, the markr.
 // mark, a back button, the page, the notification bell (in the header for owner and reception on a PC). A role passes its tabs and links; the frame is written once.
@@ -32,6 +33,23 @@ function useOpenAtTop() {
     if (last.current !== list && type !== 'POP') window.scrollTo({ top: 0, behavior: 'instant' })
     last.current = list
   }, [list, type])
+}
+
+/** On a keyboard, / puts the cursor in the page's search box. */
+function useSlashToSearch() {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || document.getElementById('root')?.inert) return
+      if ((e.target as Element).closest('input, textarea, select, [contenteditable]')) return
+      const box = [...document.querySelectorAll<HTMLInputElement>('[data-page] input[type="search"]')].find((i) => i.offsetParent)
+      if (!box) return
+      e.preventDefault()
+      box.focus()
+      box.select()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
 }
 
 export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, sections, narrow = false, pageStyle, pageClassName = '', children, railAction }: {
@@ -55,6 +73,7 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
   railAction?: RailAction
 }) {
   useOpenAtTop()
+  useSlashToSearch()
   const { signOut } = useAuth()
   const { data: gym } = useGymProfile()
   const unread = useNotifications().data?.filter((n) => !n.read_at).length ?? 0
@@ -65,6 +84,7 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
   // On a phone the bell and the person's picture sit on every main tab (the owner: Overview only, whose other tabs need the
   // room for their own tabs and buttons); pages under them keep the whole title row.
   const { pathname } = useLocation()
+  const pageRef = useArriveTogether(pathname)
   const bell = (label === 'Owner' ? tabs.slice(0, 1) : tabs).some((t) => t.to === pathname)
   const corner = !!railAction && !bell
   // No picture on the page it would open.
@@ -92,7 +112,7 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
             </>
           )}
         </MarkrBrand>
-        <div data-page style={pageStyle} className={`${pageClassName} relative mx-auto min-h-dvh ${width} px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] ${bell ? `${BELL} ${picture ? '[--bell-room:7rem]' : ''}` : corner ? BELL : '[--bell-room:0px]'} lg:max-w-none lg:px-8 lg:pb-16 lg:pt-4`}>
+        <div ref={pageRef} data-page style={pageStyle} className={`${pageClassName} relative mx-auto min-h-dvh ${width} px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] ${bell ? `${BELL} ${picture ? '[--bell-room:7rem]' : ''}` : corner ? BELL : '[--bell-room:0px]'} lg:max-w-none lg:px-8 lg:pb-16 lg:pt-4`}>
           <BackButton tabs={tabs} />
           {sections && <SectionTabs sections={sections} />}
           <Outlet />

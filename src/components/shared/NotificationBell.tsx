@@ -13,7 +13,7 @@ export function NotificationBell({ to, unread, inHeader, besideAccount }: { to: 
       >
         <Bell size={24} weight={unread > 0 ? 'fill' : 'regular'} aria-hidden="true" />
         {unread > 0 && (
-          <span className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-accent px-1 text-xs font-semibold leading-5 text-black" aria-hidden="true">
+          <span key={unread} className="kit-bubble absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-accent px-1 text-xs font-semibold leading-5 text-black" aria-hidden="true">
             {unread > 9 ? '9+' : unread}
           </span>
         )}

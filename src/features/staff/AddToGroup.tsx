@@ -57,7 +57,7 @@ function AddToGroup({ members, onClose, onDone }: { members: DirectoryRow[]; onC
     const ids = members.filter((m) => !group.id || !m.group_ids.includes(group.id)).map((m) => m.user_id)
     addMany.mutate({ groupId: group.id, name: group.name, memberIds: ids }, {
       onSuccess: (groupId) => {
-        toast({ tone: 'info', title: `${ids.length} added to ${group.name}`, action: { label: 'Undo', run: () => removeMany.mutate({ groupId, memberIds: ids }) } })
+        toast({ tone: 'done', title: `${ids.length} added to ${group.name}`, action: { label: 'Undo', run: () => removeMany.mutate({ groupId, memberIds: ids }) } })
         onDone()
       },
     })

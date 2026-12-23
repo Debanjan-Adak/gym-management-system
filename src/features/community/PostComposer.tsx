@@ -57,7 +57,7 @@ export function PostComposer({ kind = 'ANNOUNCEMENT', onDone }: { kind?: PostTyp
     if (ends && !(ends.getTime() > Date.now())) return setError('Pick a time that is still to come.')
     try {
       await create.mutateAsync({ postType: type, audience, title: v.title, body: v.body.trim(), expiresAt: ends?.toISOString() ?? null, image })
-      toast({ tone: 'info', title: 'Posted' })
+      toast({ tone: 'done', title: 'Posted' })
       onDone()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not post. Try again.')

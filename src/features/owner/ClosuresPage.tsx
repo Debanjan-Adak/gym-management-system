@@ -33,7 +33,7 @@ function WeeklyClosed() {
     const next = new Set(current)
     if (next.has(w)) next.delete(w)
     else next.add(w)
-    save.mutate({ closed_weekdays: [...next].sort() }, { onSuccess: () => toast({ tone: 'info', title: 'Weekly closed days saved' }) })
+    save.mutate({ closed_weekdays: [...next].sort() }, { onSuccess: () => toast({ tone: 'done', title: 'Weekly closed days saved' }) })
   }
   const summary = profile.isError ? 'Not available' : profile.isPending ? <Block className="mt-1 h-4 w-32 rounded-md" /> : WEEK.filter((_, i) => current.has(i + 1)).join(', ') || 'None'
   return (
@@ -79,7 +79,7 @@ function AddHoliday({ onDone }: { onDone: (from: string) => void }) {
       className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault()
-        mark.mutate({ dates, reason }, { onSuccess: () => { toast({ tone: 'info', title: `Gym closed: ${spanText(dates)}` }); onDone(range.from) } })
+        mark.mutate({ dates, reason }, { onSuccess: () => { toast({ tone: 'done', title: `Gym closed: ${spanText(dates)}` }); onDone(range.from) } })
       }}
     >
       <div className="odl-field">
@@ -220,11 +220,11 @@ export default function ClosuresPage() {
           </p>
           <Field label="Reason (optional)" name="closure-reason" placeholder="For example Diwali" maxLength={120} value={reason} onChange={(e) => setReason(e.target.value)} />
           <div className="sheet-row flex flex-wrap items-center gap-3">
-            <button type="button" disabled={mark.isPending} onClick={() => mark.mutate({ dates: sorted, reason }, { onSuccess: () => { toast({ tone: 'info', title: closedIn.length === sorted.length ? 'Reason saved' : `Gym closed: ${spanText(sorted)}` }); clear() } })} className={primaryBtn}>
+            <button type="button" disabled={mark.isPending} onClick={() => mark.mutate({ dates: sorted, reason }, { onSuccess: () => { toast({ tone: 'done', title: closedIn.length === sorted.length ? 'Reason saved' : `Gym closed: ${spanText(sorted)}` }); clear() } })} className={primaryBtn}>
               {mark.isPending ? <><Spinner />Saving…</> : closedIn.length === sorted.length ? 'Save reason' : sorted.length > 1 ? `Close ${sorted.length} days` : 'Mark closed'}
             </button>
             {closedIn.length > 0 && (
-              <button type="button" disabled={unmark.isPending} onClick={() => unmark.mutate(closedIn, { onSuccess: () => { toast({ tone: 'info', title: `Gym open: ${spanText(closedIn)}` }); clear() } })} className={btn('secondary', 'lg')}>
+              <button type="button" disabled={unmark.isPending} onClick={() => unmark.mutate(closedIn, { onSuccess: () => { toast({ tone: 'done', title: `Gym open: ${spanText(closedIn)}` }); clear() } })} className={btn('secondary', 'lg')}>
                 {closedIn.length > 1 ? `Open ${closedIn.length} days again` : 'Open again'}
               </button>
             )}

@@ -1,6 +1,7 @@
 import { ForkKnife, Plus } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { Digits } from '@/components/shared/Figure'
 import { NoValue } from '@/components/shared/NoValue'
 import { btn } from '@/components/shared/styles'
 import { AddFoodSheet } from '../nutrition/AddFoodSheet'
@@ -22,7 +23,7 @@ export function FoodCard() {
       <div className="min-w-0">
         <p className="flex items-center gap-2 text-lg font-black leading-6"><ForkKnife size={28} weight="fill" className="shrink-0" aria-hidden="true" />Food today</p>
         <p className="mt-2 whitespace-nowrap text-base text-muted-foreground">
-          <b className="text-2xl font-black text-foreground">{log.isSuccess ? n(kcal) : <NoValue />}</b> {target ? `of ${n(target)} kcal` : 'kcal'}
+          <b className="text-2xl font-black text-foreground">{log.isSuccess ? <Digits text={n(kcal)} /> : <NoValue />}</b> {target ? `of ${n(target)} kcal` : 'kcal'}
         </p>
         {log.isError && <p role="alert" className="text-base">Couldn’t load</p>}
       </div>

@@ -90,7 +90,7 @@ export function Block({ tone = 'ink', size = 'small', label, icon, figure, unit,
                   <div className="kit-fig" data-len={Math.min(18, Math.ceil(ems * 2))}>
                     {/* Dots are for figures; a word such as "Sun" uses the body font. */}
                     <p className={`dot-num flex flex-wrap items-baseline break-words ${/\d|^–$/.test(shownFigure) ? '' : 'num-plain'}`} style={{ '--fig-ems': ems } as CSSProperties}>
-                      <span className="whitespace-nowrap"><DotText value={shownFigure} /></span>
+                      <span className="whitespace-nowrap"><DotText key={loading ? 'loading' : 'ready'} value={shownFigure} /></span>
                       {shownUnit && <span className="kit-unit">{shownUnit}</span>}
                     </p>
                   </div>

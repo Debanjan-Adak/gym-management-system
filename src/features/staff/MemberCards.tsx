@@ -45,9 +45,9 @@ export function MemberCards({ rows, ids, state, message, selection, owner = fals
   const [card, setCard] = useState<string | null>(null)
   const [ask, setAsk] = useState<{ is: 'block' | 'delete'; m: DirectoryRow } | null>(null)
   const nameOf = (m: DirectoryRow) => m.full_name ?? m.email ?? 'Member'
-  const failed = (e: unknown) => toast({ tone: 'info', title: actionError(e, 'That did not work. Try again.') })
+  const failed = (e: unknown) => toast({ tone: 'bad', title: actionError(e, 'That did not work. Try again.') })
   const noPhone = () => toast({ tone: 'info', title: 'No phone number saved' })
-  const setBlocked = (m: DirectoryRow, blocked: boolean) => block.mutate({ id: m.user_id, blocked }, { onError: failed, onSuccess: () => toast({ tone: 'info', title: `${nameOf(m)} ${blocked ? 'blocked' : 'unblocked'}` }) })
+  const setBlocked = (m: DirectoryRow, blocked: boolean) => block.mutate({ id: m.user_id, blocked }, { onError: failed, onSuccess: () => toast({ tone: 'done', title: `${nameOf(m)} ${blocked ? 'blocked' : 'unblocked'}` }) })
 
   return (
     <div className="pb-16">
@@ -120,7 +120,7 @@ export function MemberCards({ rows, ids, state, message, selection, owner = fals
         onConfirm={() => {
           if (!ask) return
           if (ask.is === 'block') setBlocked(ask.m, true)
-          else archive.mutate({ id: ask.m.user_id, reason: '' }, { onError: failed, onSuccess: () => toast({ tone: 'info', title: `${nameOf(ask.m)} deleted` }) })
+          else archive.mutate({ id: ask.m.user_id, reason: '' }, { onError: failed, onSuccess: () => toast({ tone: 'done', title: `${nameOf(ask.m)} deleted` }) })
           setAsk(null)
         }}
       />

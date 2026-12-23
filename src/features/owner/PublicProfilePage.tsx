@@ -60,7 +60,7 @@ function ProfileForm({ initial }: { initial: Values }) {
       public_phone: nz(v.public_phone),
       public_email: nz(v.public_email),
       website_url: nz(v.website_url),
-    }, { onSuccess: () => toast({ tone: 'in', title: 'Public profile saved' }) })
+    }, { onSuccess: () => toast({ tone: 'done', title: 'Public profile saved' }) })
 
   const preview = (
     <div className="flex flex-col gap-2">

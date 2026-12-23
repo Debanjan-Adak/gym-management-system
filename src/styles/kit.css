@@ -64,6 +64,8 @@
   /* Three across on a phone: no room for an icon beside the label, the word would break. */
   @media (max-width: 1023px) { .grid-cols-3 > .kit-block .kit-label-icon, .grid-cols-3 > li > .kit-block .kit-label-icon { display: none; } }
   .kit-split { display: flex; flex-direction: column; gap: var(--space-md); }
+  /* "hr" and "min" match the unit beside any other number. */
+  .kit-fig .dot-num .unit { font-size: max(1rem, 0.3em); opacity: 1; }
   .kit-unit { font-family: var(--font-body); letter-spacing: 0; font-weight: 700; font-size: max(1rem, 0.3em); margin-left: 0.4em; white-space: nowrap; }
   @container (min-width: 28rem) {
     :is(.kit-block-wide, .kit-block-hero) .kit-split { flex-direction: row; align-items: flex-end; gap: var(--space-xl); }

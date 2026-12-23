@@ -195,6 +195,10 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
    not drawn. */
 .tile-loading { pointer-events: none; background-color: var(--surface-2) !important; border-color: transparent !important; }
 .tile-loading > * { visibility: hidden; }
+/* A page that is still loading (useArriveTogether): every card is a placeholder until all of them have their data. */
+[data-waiting] :is(.kit-block, .tile, :is(section, li, div, a).kit-card:not(.rounded-full)) { pointer-events: none; background-color: var(--surface-2) !important; border-color: transparent !important; }
+[data-waiting] :is(.kit-block, .tile, :is(section, li, div, a).kit-card:not(.rounded-full)) > * { visibility: hidden; }
+[data-arrived] :is(.kit-block, .tile, :is(section, li, div, a).kit-card:not(.rounded-full)) > * { animation: row-fade var(--dur-fast) var(--ease-out); }
 /* Tile grids (lib/hover-grid.ts): the hovered tile's column widens and the others give way. Smooth, no bounce. */
 /* Ease-out quint over 600ms: starts gently and settles slowly, so the reflow glides instead of snapping. */
 .tile-grid { transition: grid-template-columns 600ms cubic-bezier(0.22, 1, 0.36, 1); }
@@ -314,12 +318,12 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
 @keyframes skeleton-sweep {
   to { transform: translateX(100%); }
 }
-.skeleton {
+.skeleton, [data-waiting] :is(.kit-block, .tile, :is(section, li, div, a).kit-card:not(.rounded-full)) {
   position: relative;
   overflow: hidden;
   background-color: var(--surface-2);
 }
-.skeleton::after {
+.skeleton::after, [data-waiting] :is(.kit-block, .tile, :is(section, li, div, a).kit-card:not(.rounded-full))::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -329,7 +333,7 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
   animation-delay: inherit;
 }
 @media (prefers-reduced-motion: reduce) {
-  .skeleton::after { animation: none; display: none; }
+  .skeleton::after, [data-waiting] :is(.kit-block, .tile, :is(section, li, div, a).kit-card:not(.rounded-full))::after { animation: none; display: none; }
 }
 
 /* Pop-up messages slide down and fade in (transform and opacity only). */
@@ -338,6 +342,18 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
   to { opacity: 1; transform: none; }
 }
 @keyframes toast-out { to { opacity: 0; transform: translateY(-8px); } }
+/* A tick that draws itself: something was saved. */
+.tick-draw { stroke-dasharray: 1; animation: tick-draw var(--dur-sheet) var(--ease-in-out) 80ms backwards; }
+@keyframes tick-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+/* An error line arrives under its field; the field itself has already shaken. */
+.error-in, .odl-field .odl-error { animation: error-in var(--dur-fast) var(--ease-out); }
+@keyframes error-in { from { opacity: 0; transform: translateY(-4px); } }
+/* The logo while the app opens. A quick start never shows it. */
+.splash { animation: row-fade var(--dur-page) var(--ease-out) 200ms backwards; }
+/* A digit that changed rolls in: up when the number grew, down when it shrank. The others hold still. */
+.digit-in { display: inline-block; animation: digit-in 340ms cubic-bezier(0.33, 1, 0.68, 1); }
+@keyframes digit-in { from { opacity: 0; transform: translateY(calc(0.6em * var(--roll, 1))); filter: blur(0.1em); } }
+@media (prefers-reduced-motion: reduce) { .tick-draw { animation: none; } .error-in, .odl-field .odl-error { animation-name: row-fade; } .digit-in { animation-name: row-fade; } }
 .toast-in { animation: toast-in var(--dur-fast) var(--ease-out) both; }
 .toast-in[data-closing] { animation: toast-out var(--dur-toast-out) var(--ease-out) forwards; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) {

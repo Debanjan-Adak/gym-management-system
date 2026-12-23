@@ -56,13 +56,13 @@ export default function EquipmentPage() {
     { tone: 'pink', label: 'Retired', figure: figure(count('RETIRED')), show: 'RETIRED' },
   ]
 
-  const failed = () => toast({ tone: 'info', title: 'Couldn’t save. Try again.' })
+  const failed = () => toast({ tone: 'bad', title: 'Couldn’t save. Try again.' })
   const fixed = (i: (typeof problems)[number]) => setIssue.mutate({ id: i.id, status: 'RESOLVED' }, {
-    onSuccess: () => toast({ tone: 'in', title: 'Marked as fixed', body: i.title, action: { label: 'Undo', run: () => setIssue.mutate({ id: i.id, status: i.status }, { onError: failed }) } }),
+    onSuccess: () => toast({ tone: 'done', title: 'Marked as fixed', body: i.title, action: { label: 'Undo', run: () => setIssue.mutate({ id: i.id, status: i.status }, { onError: failed }) } }),
     onError: failed,
   })
   const mark = (e: (typeof items)[number], status: EquipmentStatus) => setState.mutate({ id: e.id, status }, {
-    onSuccess: () => toast({ tone: 'in', title: `${e.name}: ${EQUIPMENT_STATUS[status].toLowerCase()}`, action: { label: 'Undo', run: () => setState.mutate({ id: e.id, status: e.status }, { onError: failed }) } }),
+    onSuccess: () => toast({ tone: 'done', title: `${e.name}: ${EQUIPMENT_STATUS[status].toLowerCase()}`, action: { label: 'Undo', run: () => setState.mutate({ id: e.id, status: e.status }, { onError: failed }) } }),
     onError: failed,
   })
 

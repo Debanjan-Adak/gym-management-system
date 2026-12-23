@@ -48,7 +48,7 @@ export function BottomTabs({ tabs, label, className = 'max-w-3xl' }: { tabs: Tab
             {() => (
               <span className={`relative grid size-[var(--tab)] place-items-center rounded-full transition-colors duration-[var(--dur-sheet)] motion-reduce:transition-none ${on ? 'text-accent-foreground' : 'text-[var(--tabs-fg)]'}`}>
                 <Icon size={28} weight={on ? 'fill' : 'regular'} aria-hidden="true" />
-                {!!count && <span aria-hidden="true" className={`absolute right-0 top-0 grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs font-bold tabular-nums ${on ? 'bg-black text-white' : 'bg-accent text-accent-foreground'}`}>{count > 9 ? '9+' : count}</span>}
+                {!!count && <span key={count} aria-hidden="true" className={`kit-bubble absolute right-0 top-0 grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs font-bold tabular-nums ${on ? 'bg-black text-white' : 'bg-accent text-accent-foreground'}`}>{count > 9 ? '9+' : count}</span>}
               </span>
             )}
           </NavLink>

@@ -40,7 +40,7 @@ export default function ClientDetailPage() {
   const noPhone = () => toast({ tone: 'info', title: 'No phone number saved' })
   const openChat = () => chat.mutate(client.member_user_id, {
     onSuccess: (id) => navigate(`/trainer/chat/${id}`),
-    onError: () => toast({ tone: 'info', title: 'Couldn’t open the chat', body: 'Try again.' }),
+    onError: () => toast({ tone: 'bad', title: 'Couldn’t open the chat', body: 'Try again.' }),
   })
   const close = () => setAdding(null)
   return (

@@ -73,7 +73,7 @@ function ExpenseForm({ initial, submitLabel, pending, onSubmit, onCancel }: {
   )
 }
 
-const failed = () => toast({ tone: 'info', title: 'Couldn’t save', body: 'Try again.' })
+const failed = () => toast({ tone: 'bad', title: 'Couldn’t save', body: 'Try again.' })
 
 function ExpenseLine({ e }: { e: ExpenseRow }) {
   const [editing, setEditing] = useState(false)

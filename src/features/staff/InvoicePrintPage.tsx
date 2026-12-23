@@ -35,7 +35,7 @@ export default function InvoicePrintPage() {
   const b = bill.data
   const send = async () => {
     setSending(true)
-    try { await sendBill(b) } catch { toast({ tone: 'info', title: 'Couldn’t make the PDF', body: 'Try again, or print the bill.' }) }
+    try { await sendBill(b) } catch { toast({ tone: 'bad', title: 'Couldn’t make the PDF', body: 'Try again, or print the bill.' }) }
     setSending(false)
   }
 

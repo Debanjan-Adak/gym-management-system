@@ -53,7 +53,7 @@ function useRespond() {
       if (error) throw error
     },
     onSuccess: (_, { response }) => {
-      toast({ tone: 'info', title: response === 'CONFIRMED' ? 'Workout done' : 'Reply sent' })
+      toast({ tone: 'done', title: response === 'CONFIRMED' ? 'Workout done' : 'Reply sent' })
       return qc.invalidateQueries({ queryKey: ['member', userId, 'workouts'] })
     },
   })

@@ -233,7 +233,7 @@ function CopyButton({ text, what }: { text: string; what: string }) {
   return (
     <button
       type="button" aria-label={copied ? `${what} copied` : `Copy ${what}`} title={copied ? 'Copied' : 'Copy'}
-      onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true), () => toast({ tone: 'info', title: 'Couldn’t copy' }))}
+      onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true), () => toast({ tone: 'bad', title: 'Couldn’t copy' }))}
       className={`kit-press grid size-11 shrink-0 place-items-center rounded-full hover:bg-foreground/10 ${copied ? 'text-[var(--success)]' : 'text-muted-foreground'}`}
     >
       <Icon key={String(copied)} size={20} weight={copied ? 'bold' : 'fill'} aria-hidden="true" className="kit-swap" />

@@ -55,7 +55,7 @@ export default function MorePage() {
         !s.check_out ? 'Inside now' : s.status === 'MANUALLY_CLOSED' ? 'Auto-closed after 12 hours' : '',
       ]),
     ])
-    toast({ tone: 'info', title: 'Visits downloaded' })
+    toast({ tone: 'done', title: 'Visits downloaded' })
   }
   // Yoga only: no trainer or chat; My progress is already a tab.
   const yoga = useYogaOnly()

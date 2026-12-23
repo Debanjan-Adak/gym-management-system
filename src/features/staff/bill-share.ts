@@ -85,7 +85,7 @@ export async function sendBill(b: BillWithLines) {
   if (done === 'downloaded') {
     const wa = waHref(s.member_phone, text)
     if (wa) window.open(wa, '_blank', 'noopener')
-    toast({ tone: 'info', title: 'PDF saved', body: wa ? 'Attach it in the WhatsApp chat that opened.' : 'This member has no phone number saved, so no chat opened.' })
+    toast({ tone: 'done', title: 'PDF saved', body: wa ? 'Attach it in the WhatsApp chat that opened.' : 'This member has no phone number saved, so no chat opened.' })
   }
   return done
 }

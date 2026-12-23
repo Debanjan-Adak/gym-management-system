@@ -1,6 +1,8 @@
 import { create } from 'zustand'
+import { buzz } from './motion'
 
-export type Toast = { id: number; tone: 'in' | 'out' | 'info'; title: string; body?: string; /** A button on the toast. */ action?: { label: string; run: () => void }; /** Stays until dismissed. */ sticky?: boolean }
+/** `in` and `out` are the gym door; `done` is something saved, `bad` something that failed; `info` is anything else. */
+export type Toast = { id: number; tone: 'in' | 'out' | 'info' | 'done' | 'bad'; title: string; body?: string; /** A button on the toast. */ action?: { label: string; run: () => void }; /** Stays until dismissed. */ sticky?: boolean }
 
 type ToastState = {
   toasts: Toast[]
@@ -20,4 +22,7 @@ export const useToasts = create<ToastState>((set) => ({
 }))
 
 /** Show a toast from anywhere (no hook needed). */
-export const toast = (t: Omit<Toast, 'id'>) => useToasts.getState().push(t)
+export const toast = (t: Omit<Toast, 'id'>) => {
+  if (t.tone !== 'info') buzz(t.tone === 'bad' ? [20, 40, 20] : 10)
+  useToasts.getState().push(t)
+}

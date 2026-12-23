@@ -9,10 +9,11 @@ import { Sheet } from '@/components/shared/Sheet'
 import { btn } from '@/components/shared/styles'
 import { Spinner } from '@/components/ui/spinner'
 import { todayIst } from '../owner/ist'
+import { toast } from '@/lib/toast'
 import { shortDate } from './dates'
 import {
   formatPr, UNIT_LABEL, useExerciseSearch, useMyPrs, usePrActions,
-  type ExerciseGroup, type Pr, type PrInput, type Suggestion, type Unit,
+  score, type ExerciseGroup, type Pr, type PrInput, type Suggestion, type Unit,
 } from './pr-api'
 import { WorkoutSections } from './WorkoutsPage'
 
@@ -238,7 +239,12 @@ export default function PersonalRecordsPage() {
       <Sheet open={!!logging} onClose={() => setLogging(null)} title={logging ? `New record · ${logging.exercise.name}` : ''}>
         {logging && (
           <PrForm unit={logging.exercise.unit} busy={actions.log.isPending} error={actions.log.isError ? 'Couldn’t save. Try again.' : undefined} submitLabel="Save record"
-            onSubmit={(pr) => actions.log.mutate({ exerciseId: logging.exercise.id, pr }, { onSuccess: () => setLogging(null) })} />
+            onSubmit={(pr) => actions.log.mutate({ exerciseId: logging.exercise.id, pr }, { onSuccess: () => {
+              const { unit } = logging.exercise
+              const beaten = !!logging.best && score(unit, pr) > score(unit, logging.best)
+              toast({ tone: 'done', title: beaten ? 'New record' : 'Record saved', body: beaten ? formatPr(unit, pr) : undefined })
+              setLogging(null)
+            } })} />
         )}
       </Sheet>
       <Sheet open={!!editing} onClose={closeEdit} title={editing ? `Edit record · ${editing.g.exercise.name}` : ''}>

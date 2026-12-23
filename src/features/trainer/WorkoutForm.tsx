@@ -126,7 +126,7 @@ export function WorkoutForm({ from, copy, memberId: forMember, onClose }: { from
     const date = day === 'today' ? today : day === 'tomorrow' ? tomorrow : other
     save.mutate(
       { savedId, linkId: client.link_id, memberId: client.member_user_id, title: title.trim(), date, notes: notes.trim(), exercises: rows, submit },
-      { onSuccess: () => { toast({ tone: 'info', title: submit ? `Sent to ${client.full_name ?? 'client'}` : 'Draft saved' }); onClose() } },
+      { onSuccess: () => { toast({ tone: 'done', title: submit ? `Sent to ${client.full_name ?? 'client'}` : 'Draft saved' }); onClose() } },
     )
   }
   const close = () => { if (save.isPending) return; if (changed(opened, now)) setLeaving(true); else onClose() }

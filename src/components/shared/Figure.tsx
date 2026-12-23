@@ -1,6 +1,6 @@
 import { NoValue } from './NoValue'
 import { Block } from './Skeleton'
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
 /** The big number of a tile. Every tile uses the same cap size (72px, 96px on large screens); a long value is measured against
  *  its tile and shrinks to fit. The zone has a fixed height and the number sits on its bottom edge. A tile reads top to bottom as:
@@ -11,15 +11,36 @@ export function DotUnits({ text }: { text: string }) {
   return <>{text.split(/(\d+)/).filter((part) => part.trim() !== '').map((part, i) => (/\d/.test(part) ? part : <span key={i} className="unit">{part.trim()}</span>))}</>
 }
 
+/** A number that rolls only the digits that changed, compared from the right (ones with ones). The first one shown stands still. */
+export function Digits({ text }: { text: string }) {
+  const [was, setWas] = useState({ text, from: null as string | null })
+  if (was.text !== text) setWas({ text, from: was.text })
+  if (was.from === null) return <>{text}</>
+  const amount = (s: string) => Number(s.replace(/[^\d.]/g, '')) || 0
+  const roll = { '--roll': amount(text) >= amount(was.from) ? 1 : -1 } as CSSProperties
+  return (
+    <>
+      <span className="sr-only">{text}</span>
+      <span aria-hidden="true">
+        {[...text].map((c, i) => {
+          const place = text.length - i
+          const same = was.from![was.from!.length - place] === c
+          return <span key={`${place}${c}`} className={same ? 'inline-block' : 'digit-in'} style={same ? undefined : roll}>{c}</span>
+        })}
+      </span>
+    </>
+  )
+}
+
 /** A value inside dot type, one treatment everywhere: the rupee sign (also after a minus) and % in the body font,
  *  duration units small, a missing value as three dots. */
 export function DotText({ value }: { value: string }) {
   if (value === '–') return <NoValue className="missing" />
   const r = value.indexOf('₹')
-  if (r >= 0) return <>{value.slice(0, r)}<span className="rupee">₹</span>{value.slice(r + 1)}</>
+  if (r >= 0) return <>{value.slice(0, r)}<span className="rupee">₹</span><Digits text={value.slice(r + 1)} /></>
   if (/\d/.test(value) && /[a-z]/.test(value)) return <DotUnits text={value} />
   if (value.endsWith('%')) return <>{value.slice(0, -1)}<span className="pct">%</span></>
-  return <>{value}</>
+  return <Digits text={value} />
 }
 
 /** `hero`: the one number a screen is about (a member's days left). Up to 160px instead of the tile cap of 96px. */
@@ -32,19 +53,7 @@ export function DotText({ value }: { value: string }) {
  *  footers (buttons vs. text) still put their numbers on one line. */
 export function Figure({ value, suffix, unit, unitBelow, fit, fitEm, loading, hero, reserve, top }: { value: string; suffix?: ReactNode; unit?: string; unitBelow?: boolean; fit?: string; fitEm?: number; loading?: boolean; hero?: boolean; reserve?: number; top?: boolean }) {
   const zone = useRef<HTMLDivElement>(null)
-  const text = useRef<HTMLParagraphElement>(null)
-  const previous = useRef(value)
   const [size, setSize] = useState(60)
-  // A changed value fades and rises into place, so a live update is noticed. Skipped for reduced motion.
-  useEffect(() => {
-    if (previous.current === value) return
-    previous.current = value
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    text.current?.animate(
-      [{ opacity: 0.35, transform: 'translateY(0.12em)' }, { opacity: 1, transform: 'none' }],
-      { duration: 250, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' },
-    )
-  }, [value])
   useLayoutEffect(() => {
     const el = zone.current
     if (!el) return
@@ -91,7 +100,7 @@ export function Figure({ value, suffix, unit, unitBelow, fit, fitEm, loading, he
   return (
     <div ref={zone} data-fig className={`${top ? '' : 'mt-auto'} flex items-end pt-4 ${hero ? 'min-h-[5.5rem]' : 'h-[5.5rem] lg:h-[7rem]'}`}>
       {loading ? <Block className="h-12 w-24 rounded-[var(--radius-md)] lg:h-16 lg:w-32" /> : (
-      <p ref={text} className={`dot-num whitespace-nowrap ${size < 30 ? 'num-plain' : ''}`} style={{ fontSize: `${size / 16}rem` }}>
+      <p className={`dot-num whitespace-nowrap ${size < 30 ? 'num-plain' : ''}`} style={{ fontSize: `${size / 16}rem` }}>
         <DotText value={value} />
         {unit && <span className={`fig-unit ${unitBelow ? 'max-lg:mt-2 max-lg:ml-0 max-lg:block' : ''}`}>{unit}</span>}
         {suffix}

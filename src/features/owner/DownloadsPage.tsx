@@ -69,10 +69,10 @@ export default function DownloadsPage() {
       if (rows.length < 2) toast({ tone: 'info', title: `No ${l.title.toLowerCase()} to download` })
       else {
         downloadCsv(`${l.file}.csv`, rows)
-        toast({ tone: 'info', title: `Downloaded ${rows.length - 1} ${rows.length === 2 ? 'row' : 'rows'}` })
+        toast({ tone: 'done', title: `Downloaded ${rows.length - 1} ${rows.length === 2 ? 'row' : 'rows'}` })
       }
     } catch {
-      toast({ tone: 'info', title: 'Couldn’t download. Try again.' })
+      toast({ tone: 'bad', title: 'Couldn’t download. Try again.' })
     }
     setBusy(null)
   }
