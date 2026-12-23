@@ -1,5 +1,4 @@
-import { MarkrWord } from '@/components/shared/MarkrBrand'
-import { Ranking, CalendarX, ChartBar, ChatCircleText, ChatText, ClockCountdown, Fingerprint, Gear, Lock, Megaphone, PersonSimpleRun, QrCode, Receipt, SignOut, Storefront, Ticket, Wallet, Wrench } from '@phosphor-icons/react'
+import { Ranking, CalendarX, ChartBar, ChatCircleText, ChatText, ClockCountdown, DownloadSimple, Fingerprint, Gear, Lock, Megaphone, PersonSimpleRun, QrCode, Receipt, SignOut, Storefront, Ticket, Wallet, Wrench } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 import { PageHead } from '@/components/kit/PageHead'
 import { dangerBtn } from '@/components/shared/Field'
@@ -33,6 +32,7 @@ const areas = [
     { to: '/owner/public-profile', label: 'Public profile', Icon: Storefront },
     { to: '/owner/closures', label: 'Holidays', Icon: CalendarX },
     { to: '/owner/equipment', label: 'Equipment', Icon: Wrench },
+    { to: '/owner/downloads', label: 'Downloads', Icon: DownloadSimple },
     { to: '/owner/account', label: 'Password', Icon: Lock },
   ] },
 ]
@@ -46,7 +46,7 @@ export default function OwnerMorePage() {
   const counts: Record<string, number | undefined> = { '/owner/registrations': waiting?.registrations, '/owner/complaints': waiting?.complaints }
   return (
     <>
-      <PageHead title="More" avatar={<MarkrWord className="text-2xl lg:hidden" />} />
+      <PageHead title="More" />
       <div className="flex flex-col gap-4 lg:hidden">
         {areas.map((g) => <MenuGroup key={g.title} title={g.title} tone={g.tone} links={g.items.map((t) => ({ ...t, count: counts[t.to] }))} />)}
       </div>

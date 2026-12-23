@@ -1,4 +1,4 @@
-import { CalendarX, ChartBar, ChatCircleText, ChatText, ClockCountdown, CurrencyInr, DotsThreeCircle, Fingerprint, Gear, House, Lock, Megaphone, PersonSimpleRun, QrCode, Ranking, Receipt, Sparkle, Storefront, Ticket, UsersThree, Wallet, Wrench } from '@phosphor-icons/react'
+import { DownloadSimple, CalendarX, ChartBar, ChatCircleText, ChatText, ClockCountdown, CurrencyInr, DotsThreeCircle, Fingerprint, Gear, House, Lock, Megaphone, PersonSimpleRun, QrCode, Ranking, Receipt, Sparkle, Storefront, Ticket, UsersThree, Wallet, Wrench } from '@phosphor-icons/react'
 import { useLocation } from 'react-router'
 import { AppShell } from '@/components/shared/AppShell'
 import { type Tab } from '@/components/shared/BottomTabs'
@@ -45,6 +45,7 @@ const railMore: NavItem[] = [
   { to: '/owner/public-profile', label: 'Public profile', Icon: Storefront, tone: '--group-gym', group: 'Gym' },
   { to: '/owner/closures', label: 'Holidays', Icon: CalendarX, tone: '--group-gym', group: 'Gym' },
   { to: '/owner/equipment', label: 'Equipment', Icon: Wrench, tone: '--group-gym', group: 'Gym' },
+  { to: '/owner/downloads', label: 'Downloads', Icon: DownloadSimple, tone: '--group-gym', group: 'Gym' },
   { to: '/owner/account', label: 'Password', Icon: Lock, tone: '--group-gym', group: 'Gym' },
 ]
 

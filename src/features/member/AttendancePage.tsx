@@ -1,9 +1,8 @@
-import { CalendarCheck, Clock, DownloadSimple, Fire, SignIn, Trophy } from '@phosphor-icons/react'
+import { CalendarCheck, Clock, Fire, SignIn, Trophy } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Block, PageHead, Row, RowGroup, WeekDots } from '@/components/kit'
 import { btn, tagCls } from '@/components/shared/styles'
-import { downloadCsv } from '@/lib/csv'
-import { formatDuration, formatTime } from '@/lib/format'
+import { formatDuration } from '@/lib/format'
 import { ActivityCalendar, useStreaks, useWeekDays } from './ActivityCalendar'
 import { useMyVisitTimes, useYogaOnly } from './api'
 import { monthStats, visitDate, weekOf } from './attendance-stats'
@@ -41,21 +40,9 @@ export default function AttendancePage() {
   const weeks: [string, typeof rows][] = byWeek.size ? [...byWeek].slice(0, all ? undefined : 1) : [[thisWeek, []]]
   const loading = query.isPending
 
-  const exportCsv = () =>
-    downloadCsv(`visits-${month}.csv`, [
-      ['Date', 'In', 'Out', 'Minutes', 'Note'],
-      ...rows.map((s) => [
-        visitDate(s.check_in),
-        formatTime(s.check_in),
-        s.check_out ? formatTime(s.check_out) : '',
-        s.check_out ? Math.round((Date.parse(s.check_out) - Date.parse(s.check_in)) / 60000) : '',
-        !s.check_out ? 'Inside now' : s.status === 'MANUALLY_CLOSED' ? 'Auto-closed after 12 hours' : '',
-      ]),
-    ])
-
   return (
     <>
-      <PageHead title="Attendance" actions={rows.length > 0 ? [{ label: 'Download visits as CSV', Icon: DownloadSimple, onClick: exportCsv }] : []} />
+      <PageHead title="Attendance" />
       {query.isError ? (
         <div role="alert" className="kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4">
           <p className="text-lg font-bold">Couldn’t load your visits. Try again.</p>

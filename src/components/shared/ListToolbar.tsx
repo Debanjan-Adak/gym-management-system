@@ -1,12 +1,15 @@
 import { DownloadSimple, Plus } from '@phosphor-icons/react'
 import { IconAction } from './ListCard'
 
-/** Download a list as CSV, as a quiet round icon in the list card's header. The label says the rest. */
+/** Download a list as CSV, as a quiet round icon in the list card's header. The label says the rest. PC only: on a phone
+ *  downloads live in More. */
 export function CsvIconAction({ onClick }: { onClick: () => void }) {
   return (
-    <IconAction label="Download as CSV (opens in Excel)" onClick={onClick}>
-      <DownloadSimple size={20} aria-hidden="true" />
-    </IconAction>
+    <span className="max-lg:hidden">
+      <IconAction label="Download as CSV (opens in Excel)" onClick={onClick}>
+        <DownloadSimple size={20} aria-hidden="true" />
+      </IconAction>
+    </span>
   )
 }
 

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase/client'
+import { fetchAll } from '@/lib/supabase/fetchAll'
 import { useRealtimeInvalidate } from '@/lib/supabase/realtime'
 import { istStart } from './ist'
 
@@ -8,6 +9,19 @@ const bounds = (from: string, to: string) => {
   const end = new Date(`${to}T00:00:00Z`)
   end.setUTCDate(end.getUTCDate() + 1)
   return { start: istStart(from), end: istStart(end.toISOString().slice(0, 10)) }
+}
+
+/** Every visit in the range, for a download. */
+export const fetchVisits = (from: string, to: string) => {
+  const { start, end } = bounds(from, to)
+  return fetchAll((a, b) => supabase.from('attendance_sessions').select('id, member_user_id, check_in, check_out, status')
+    .gte('check_in', start).lt('check_in', end).order('check_in', { ascending: false }).order('id').range(a, b))
+}
+
+/** Every fingerprint tap in the range, for a download. */
+export const fetchTaps = (from: string, to: string) => {
+  const { start, end } = bounds(from, to)
+  return fetchAll((a, b) => supabase.rpc('attendance_event_log_range', { p_from: start, p_to: end, p_limit: b - a + 1, p_offset: a }))
 }
 
 export function useSessionsRange(from: string, to: string, limit: number) {

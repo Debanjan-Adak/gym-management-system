@@ -155,7 +155,7 @@ export function ExpensesList({ range, label }: { range: Range; label: string }) 
         <RowGroup title="Expenses" count={rows.length} loading={query.isPending} empty={`No expenses for ${label}`}
           action={{ label: 'Add expense', Icon: Plus, onClick: () => setAdding(true) }}>
           {paged.rows.map((e) => <ExpenseLine key={`${e.source}-${e.id}`} e={e} />)}
-          {rows.length > 0 && <li className="flex justify-end pt-2"><CsvButton onClick={csv} /></li>}
+          {rows.length > 0 && <li className="flex justify-end pt-2 max-lg:hidden"><CsvButton onClick={csv} /></li>}
         </RowGroup>
       )}
       <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />

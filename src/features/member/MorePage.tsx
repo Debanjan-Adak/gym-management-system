@@ -1,14 +1,18 @@
 import { btn } from '@/components/shared/styles'
 import { waHref } from '@/lib/contact'
 import { useGymProfile } from '@/features/public/api'
-import { MarkrWord } from '@/components/shared/MarkrBrand'
-import { AppleLogo, Barbell, BowlFood, Bell, ChartLineUp, ChatCircle, ChatCircleText, Gauge, Medal, Ranking, PersonSimpleRun, ShieldCheck, SignOut, UserCircle, UsersThree, WhatsappLogo } from '@phosphor-icons/react'
+import { AppleLogo, Barbell, BowlFood, Bell, ChartLineUp, ChatCircle, ChatCircleText, DownloadSimple, Gauge, Hourglass, Medal, Ranking, PersonSimpleRun, ShieldCheck, SignOut, UserCircle, UsersThree, WhatsappLogo } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 import { PageHead } from '@/components/kit/PageHead'
 import { dangerBtn } from '@/components/shared/Field'
 import { Row, RowGroup } from '@/components/kit/RowGroup'
 import { useAuth } from '@/features/auth/AuthProvider'
-import { useYogaOnly } from './api'
+import { RowTag } from '@/components/shared/ListCard'
+import { downloadCsv } from '@/lib/csv'
+import { formatTime } from '@/lib/format'
+import { toast } from '@/lib/toast'
+import { useMyVisitTimes, useYogaOnly } from './api'
+import { visitDate } from './attendance-stats'
 
 // The most used, as equal squares. The member card lives on the Plan tab.
 const tiles = [
@@ -17,7 +21,7 @@ const tiles = [
   { to: '/member/progress', label: 'Progress', Icon: ChartLineUp },
   { to: '/member/records', label: 'Records', Icon: Medal },
   { to: '/member/nutrition', label: 'Nutrition', Icon: AppleLogo },
-  { to: '/member/occupancy', label: 'How busy', Icon: Gauge },
+  { to: '/member/occupancy', label: 'In the gym', Icon: Gauge },
 ]
 const rows = [
   { to: '/member/notifications', label: 'Notifications', Icon: Bell },
@@ -33,12 +37,26 @@ const TONES = ['orange', 'lilac', 'pink', 'yellow', 'blue', 'brown']
 
 // AI features are not built yet (owner decision). The meal log is built (Nutrition), so it is not listed. No sample content.
 const SOON = [
-  { title: 'AI workout plan', Icon: Barbell, training: true },
-  { title: 'AI diet chart', Icon: BowlFood, training: false },
+  { title: 'Workout plan', Icon: Barbell, training: true },
+  { title: 'Diet chart', Icon: BowlFood, training: false },
 ]
 
 export default function MorePage() {
   const { signOut } = useAuth()
+  const visits = useMyVisitTimes()
+  const downloadVisits = async () => {
+    const list = visits.data ?? (await visits.refetch()).data
+    if (!list?.length) return toast({ tone: 'info', title: list ? 'No visits yet' : 'Couldn’t download. Try again.' })
+    downloadCsv('my-visits.csv', [
+      ['Date', 'In', 'Out', 'Minutes', 'Note'],
+      ...list.map((s) => [
+        visitDate(s.check_in), formatTime(s.check_in), s.check_out ? formatTime(s.check_out) : '',
+        s.check_out ? Math.round((Date.parse(s.check_out) - Date.parse(s.check_in)) / 60000) : '',
+        !s.check_out ? 'Inside now' : s.status === 'MANUALLY_CLOSED' ? 'Auto-closed after 12 hours' : '',
+      ]),
+    ])
+    toast({ tone: 'info', title: 'Visits downloaded' })
+  }
   // Yoga only: no trainer or chat; My progress is already a tab.
   const yoga = useYogaOnly()
   const gym = waHref(useGymProfile().data?.public_phone)
@@ -47,7 +65,7 @@ export default function MorePage() {
   return (
     // PC: a readable column, not tiles stretched across the whole screen.
     <div className="lg:max-w-2xl max-lg:[&>header>div:first-child]:pr-[var(--bell-room,3.5rem)]">
-      <PageHead title="More" avatar={<MarkrWord className="text-2xl lg:hidden" />} />
+      <PageHead title="More" />
       <ul className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
         {shown.map((item, i) => (
           <li key={item.to}>
@@ -60,6 +78,7 @@ export default function MorePage() {
       </ul>
       <RowGroup title="Account" className="mt-4">
         {rows.filter((i) => !hidden.includes(i.to)).map((i) => <Row key={i.to} title={i.label} icon={i.Icon} to={i.to} />)}
+        <Row title="Download my visits" icon={DownloadSimple} onClick={() => void downloadVisits()} menu={<></>} />
       </RowGroup>
       {gym && (
         <a href={gym} target="_blank" rel="noreferrer" className={btn('secondary', 'cta', 'mt-6 w-full')}>
@@ -70,8 +89,8 @@ export default function MorePage() {
         <SignOut size={20} aria-hidden="true" />
         Log out
       </button>
-      <RowGroup title="Coming soon" className="mt-4">
-        {SOON.filter((x) => !(yoga && x.training)).map((x) => <Row key={x.title} title={x.title} icon={x.Icon} />)}
+      <RowGroup title="AI plans" className="mt-4">
+        {SOON.filter((x) => !(yoga && x.training)).map((x) => <Row key={x.title} title={x.title} icon={x.Icon} menu={<RowTag tone="warn"><span className="inline-flex items-center gap-1"><Hourglass size={12} weight="bold" aria-hidden="true" />Coming soon</span></RowTag>} />)}
       </RowGroup>
     </div>
   )

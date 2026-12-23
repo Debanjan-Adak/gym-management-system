@@ -154,6 +154,7 @@ export const router = createBrowserRouter([
               { path: 'leaderboard', lazy: async () => ({ Component: (await import('@/features/member/LeaderboardPage')).default }) },
               { path: 'notifications', lazy: async () => ({ Component: (await import('@/features/member/NotificationsPage')).default }) },
               { path: 'community', lazy: async () => ({ Component: (await import('@/features/community/CommunityFeed')).StaffCommunityPage }) },
+              { path: 'downloads', lazy: async () => ({ Component: (await import('@/features/owner/DownloadsPage')).default }) },
               { path: 'chat-logs', lazy: async () => ({ Component: (await import('@/features/chat/ChatLogsExport')).default }) },
               { path: 'more', lazy: async () => ({ Component: (await import('@/features/owner/MorePage')).default }) },
               { path: 'privacy', lazy: async () => ({ Component: (await import('@/features/public/PrivacyPage')).default }) },
