@@ -79,7 +79,7 @@ function AddHoliday({ onDone }: { onDone: (from: string) => void }) {
       className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault()
-        mark.mutate({ dates, reason }, { onSuccess: () => { toast({ tone: 'done', title: `Gym closed: ${spanText(dates)}` }); onDone(range.from) } })
+        mark.mutate({ dates, reason, keep: !reason.trim() }, { onSuccess: () => { toast({ tone: 'done', title: `Gym closed: ${spanText(dates)}` }); onDone(range.from) } })
       }}
     >
       <div className="odl-field">
