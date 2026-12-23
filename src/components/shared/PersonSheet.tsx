@@ -4,15 +4,14 @@ import { ContactIcons } from '@/components/shared/ContactIcons'
 import { Sheet } from '@/components/shared/Sheet'
 import { Block, SkeletonCard } from '@/components/shared/Skeleton'
 import { btn } from '@/components/shared/styles'
-import { todayIst } from '@/features/owner/ist'
+import { daysLeftText, planDaysLeft } from '@/features/owner/ist'
 import { classLabel, useLastVisit, useMemberDirectory } from '@/features/staff/members-api'
 import { shortAgo, shortDate } from '@/lib/short'
 
-/** "12 days left", "Ends today", "Ended 3 days ago" for a plan end date. */
+/** "12 days left" (today and the last day both counted), "Ends today", "Ended 3 days ago" for a plan end date. */
 function daysLeftLabel(end: string) {
-  const n = Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${todayIst()}T00:00:00Z`)) / 86_400_000)
-  const d = (k: number) => `${k} ${k === 1 ? 'day' : 'days'}`
-  return n > 0 ? `${d(n)} left` : n === 0 ? 'Ends today' : `Ended ${d(-n)} ago`
+  const n = planDaysLeft(end)
+  return n >= 0 ? daysLeftText(n) : `Ended ${-n} ${n === -1 ? 'day' : 'days'} ago`
 }
 
 /** Who someone is, opened over the page they were tapped on: contact icons first, so they can be reached straight away.
