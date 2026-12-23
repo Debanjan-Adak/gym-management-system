@@ -252,6 +252,64 @@ export function DateInput({ value, defaultValue, onChange, onBlur, name, id, min
   )
 }
 
+const MONTHS = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(2026, i, 1)).toLocaleDateString('en-IN', { month: 'short', timeZone: 'UTC' }))
+
+/** Picks a month: a year with an arrow on each side, then its twelve months. One tap chooses. Values are 'YYYY-MM-01'. */
+export function MonthInput({ value, min, max, display, onPick, className = '' }: { value: string; min?: string; max?: string; display: string; onPick: (month: string) => void; className?: string }) {
+  const trigger = useRef<HTMLButtonElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  const pop = usePopover(trigger, panel)
+  const [focus, setFocus] = useState(value)
+  const [year, month] = parts(focus)
+  const out = (m: string) => (!!min && m.slice(0, 7) < min.slice(0, 7)) || (!!max && m.slice(0, 7) > max.slice(0, 7))
+  // Moving a year or a month past the limits stops at the limit.
+  const go = (m: string) => setFocus(!!max && m.slice(0, 7) > max.slice(0, 7) ? `${max.slice(0, 7)}-01` : !!min && m.slice(0, 7) < min.slice(0, 7) ? `${min.slice(0, 7)}-01` : m)
+  useLayoutEffect(() => {
+    if (pop.open) panel.current?.querySelector<HTMLButtonElement>(`[data-month="${focus}"]`)?.focus()
+  }, [pop.open, focus])
+  const toggle = () => {
+    if (pop.open) return pop.close(false)
+    setFocus(`${value.slice(0, 7)}-01`)
+    pop.show()
+  }
+  const keys = (e: KeyboardEvent) => {
+    const step: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3, PageUp: -12, PageDown: 12 }
+    if (e.key === 'Escape') { e.preventDefault(); pop.close() }
+    else if (step[e.key]) { e.preventDefault(); go(addMonths(focus, step[e.key])) }
+  }
+  const arrow = 'grid size-11 place-items-center rounded-full hover:bg-foreground/10 disabled:opacity-30'
+  return (
+    <>
+      <Trigger trigger={trigger} open={pop.open} onToggle={toggle} className={className} text={display} empty={false} aria-label={`Choose a month, ${display}`} />
+      {pop.open &&
+        createPortal(
+          <div ref={panel} role="dialog" aria-label="Choose a month" onKeyDown={keys}
+            className="menu-in fixed z-[80] rounded-[var(--radius-lg)] border border-white/10 bg-black p-4 text-white shadow-[0_12px_32px_rgb(0_0_0/0.5)]" style={pop.style}>
+            <div className="mb-2 flex items-center justify-between">
+              <button type="button" aria-label="Previous year" disabled={out(iso(year - 1, 11, 1))} onClick={() => go(addMonths(focus, -12))} className={arrow}><CaretLeft size={20} weight="bold" aria-hidden="true" /></button>
+              <p aria-live="polite" className="text-lg font-extrabold tabular-nums">{year}</p>
+              <button type="button" aria-label="Next year" disabled={out(iso(year + 1, 0, 1))} onClick={() => go(addMonths(focus, 12))} className={arrow}><CaretRight size={20} weight="bold" aria-hidden="true" /></button>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              {MONTHS.map((name, i) => {
+                const m = iso(year, i, 1)
+                const on = m.slice(0, 7) === value.slice(0, 7)
+                return (
+                  <button key={m} type="button" data-month={m} tabIndex={i === month - 1 ? 0 : -1} aria-pressed={on} disabled={out(m)} aria-label={`${name} ${year}`}
+                    onClick={() => { onPick(m); pop.close() }}
+                    className={`min-h-12 rounded-full text-base font-bold disabled:opacity-30 ${on ? 'bg-accent text-black' : 'hover:bg-white/15'}`}>
+                    {name}
+                  </button>
+                )
+              })}
+            </div>
+          </div>,
+          document.body,
+        )}
+    </>
+  )
+}
+
 /** From and To in one calendar. Turning to another month takes that whole month. A tap starts a range, a second tap ends it
  *  (tapping before the start starts again there); one tap alone is that one day. Nothing changes until Apply. */
 export function DateRangeInput({ from, to, onChange, min, max, className = '', label: name = 'Dates', startOpen = false }: {

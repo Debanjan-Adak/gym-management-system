@@ -7,8 +7,8 @@ import { segItem, segPill, segTrack } from './styles'
 export function FilterTabs<T extends string>({
   tabs, value, onChange, label,
 }: { tabs: { id: T; label: string; count?: number }[]; value: T; onChange: (id: T) => void; label: string }) {
-  // Four very short names still fit side by side on a phone.
-  const many = tabs.length > 4 || (tabs.length === 4 && tabs.some((t) => t.label.length > 6 || t.count !== undefined))
+  // Four names of one short word still fit side by side on a phone.
+  const many = tabs.length > 4 || (tabs.length === 4 && tabs.some((t) => t.label.length > 7 || t.count !== undefined))
   const list = useRef<HTMLDivElement>(null)
   // One filled pill slides to the picked tab instead of the fill jumping between buttons. It is measured from the
   // picked button, so it follows wrapping rows and resizes; the first placement does not slide in from nowhere.

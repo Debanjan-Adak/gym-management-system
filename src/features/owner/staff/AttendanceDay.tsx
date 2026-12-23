@@ -119,19 +119,20 @@ export function AttendanceDay({ people, tiles = true, onAdd, onCorrect }: {
   return (
     <>
       {tiles && <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
-        <Block tone="orange" label="Total staff" figure={String(people.length)} fit="000" />
+        <Block tone="orange" label="Total staff" figure={String(people.length)} fit="000" onOpen={() => pickFilter('all')} />
         <Block tone="lilac" label="Present" figure={count('present')} fit="000" loading={loading} onOpen={() => pickFilter('present')} />
         <Block tone="pink" label="Absent" figure={count('absent')} fit="000" loading={loading} onOpen={() => pickFilter('absent')} />
         <Block tone="yellow" label="Late" figure={count('late')} fit="000" loading={loading} onOpen={() => pickFilter('late')} />
       </div>}
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <SearchField value={q} onChange={(v) => { setQ(v); setPage(0) }} label="Search staff" className="min-w-0 max-lg:w-full lg:w-64" />
+        <SearchField value={q} onChange={(v) => { setQ(v); setPage(0) }} label="Search staff" className={`min-w-0 max-lg:w-full lg:w-64 ${people.length > 7 ? '' : 'max-lg:hidden'}`} />
         <DateNav unit="day" label={dayName(date)} onPrev={() => setDate(addDays(date, -1))} onNext={() => setDate(addDays(date, 1))} canNext={date < today} className="!ml-0"
           pick={{ value: date, max: today, onPick: setDate }} />
-        <div className="ml-auto flex flex-wrap items-center gap-2 max-lg:w-full">
+        {/* On a phone the tiles above filter the list and the page's own + adds a trainer. */}
+        <div className="ml-auto flex flex-wrap items-center gap-2 max-lg:hidden">
           {tiles && <Dropdown label="Filter" value={filter} options={[...FILTERS]} onChange={pickFilter} />}
-          {onAdd && <button type="button" onClick={onAdd} className={btn('primary', 'lg', 'max-sm:w-full')}><Plus weight="bold" aria-hidden="true" />Add trainer</button>}
+          {onAdd && <button type="button" onClick={onAdd} className={btn('primary', 'lg')}><Plus weight="bold" aria-hidden="true" />Add trainer</button>}
         </div>
       </div>
       {!tiles && (
@@ -197,7 +198,7 @@ export function AttendanceDay({ people, tiles = true, onAdd, onCorrect }: {
               </div>
               <DataPagination page={at} pageSize={size} total={rows.length} onPage={setPage} onPageSize={(n) => { setSize(n); setPage(0) }} />
             </div>
-            <RowGroup title="Attendance" count={rows.length} className="lg:hidden">
+            <RowGroup title={filter === 'all' ? 'Attendance' : FILTERS.find((x) => x.value === filter)!.label} count={rows.length} className="lg:hidden">
               {rows.map((r) => (
                 <Row
                   key={r.user_id}
