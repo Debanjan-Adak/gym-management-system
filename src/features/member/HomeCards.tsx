@@ -1,4 +1,4 @@
-import { Barbell, CalendarX, CheckCircle, ForkKnife, Heartbeat, Medal, Scales, SignIn } from '@phosphor-icons/react'
+import { Barbell, CalendarX, CheckCircle, ForkKnife, Heartbeat, Medal, Scales, SignIn, Target } from '@phosphor-icons/react'
 import { lazy, Suspense, useState } from 'react'
 import { Block } from '@/components/kit'
 import { formatDuration } from '@/lib/format'
@@ -8,6 +8,7 @@ import { addDays } from '../owner/ist'
 import { useUserId } from './api'
 import { daysBetween, shortTime, timeRange, todayIST } from './dates'
 import { formatPr, useMyPrs } from './pr-api'
+import { formatGoal, goalOf } from './pr-goal'
 import { SlideButton } from './SlideButton'
 import { SlideWords } from './SlideWords'
 import { useCaloriesLeft, useNextClosure, useToday, useWeightGoal } from './useHomeSlides'
@@ -87,11 +88,15 @@ export function FoodSlide() {
   )
 }
 
-/** The record to beat: the exercise logged last. */
+/** The goal closest at hand: one the member set, otherwise the record to beat on the exercise logged last. */
 export function RecordSlide() {
   const groups = (useMyPrs().data ?? []).filter((g) => g.best)
   const latest = (g: (typeof groups)[number]) => g.prs[0].achieved_on
-  const [g] = groups.sort((a, b) => latest(b).localeCompare(latest(a)))
+  const [g, ...others] = groups.sort((a, b) => latest(b).localeCompare(latest(a)))
+  for (const x of g ? [g, ...others] : []) {
+    const goal = goalOf(x.exercise.unit, x.prs)
+    if (goal && !goal.reached) return <Block tone="blue" size="hero" icon={Target} label="Your goal" to="/member/records" visual={<SlideWords line={`${x.exercise.name}, ${formatGoal(goal.measure, goal.left)} to go`} button="Add a record">{formatGoal(goal.measure, goal.goal)}</SlideWords>} />
+  }
   if (!g?.best) return <Block tone="blue" size="hero" icon={Medal} label="Records" to="/member/records" visual={<SlideWords button="Add a record">Set your first record</SlideWords>} />
   // A best from the last two days is news; after that it is the one to beat.
   const fresh = g.prs.length > 1 && daysBetween(g.best.achieved_on, todayIST()) <= 2
