@@ -21,7 +21,7 @@ export function BackButton({ tabs }: { tabs: Tab[] }) {
         if (to) navigate(to)
       }}
       aria-label="Back"
-      data-back
+      data-back={detail ? 'detail' : 'phone'}
       className={`-ml-3 mb-2 flex h-12 w-fit items-center gap-2 rounded-full px-3 text-base font-semibold transition-colors duration-[var(--dur-fast)] hover:bg-foreground/10 ${detail ? 'lg:-ml-3' : 'lg:hidden'}`}
     >
       <ArrowLeft size={24} weight="bold" aria-hidden="true" />

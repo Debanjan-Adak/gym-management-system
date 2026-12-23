@@ -1,4 +1,4 @@
-import { ArrowRight, Cake, ChartLineUp, ChatCircleText, ClipboardText, Fingerprint, IdentificationCard, Money, Plus, UserPlus, Wallet, WhatsappLogo } from '@phosphor-icons/react'
+import { ArrowRight, Cake, ChartLineUp, ChatCircleText, ClipboardText, Fingerprint, IdentificationCard, Money, UserPlus, Wallet, WhatsappLogo } from '@phosphor-icons/react'
 import { MarkrTile } from './MarkrAnalysis'
 import { useEffect, useState } from 'react'
 import { useIsFetching } from '@tanstack/react-query'
@@ -237,7 +237,6 @@ function DashboardSkeleton() {
 }
 
 export default function OwnerDashboardPage() {
-  const wide = useWide()
   const overview = useOverview()
   // Every block fetches its own data. The page stays mounted (hidden) so they all fetch at once, and shows one
   // outline until the last has answered, so they appear together.
@@ -255,8 +254,8 @@ export default function OwnerDashboardPage() {
     <>
       {!ready && <><PageHead title="Overview" /><DashboardSkeleton /></>}
       <div className={ready ? '' : 'hidden'} aria-hidden={!ready}>
-        {/* On a phone the bell and the profile sit here, and Add member is the first button below. */}
-        <PageHead title="Overview" actions={wide ? [{ label: 'Add a member or trainer', Icon: Plus, onClick: () => openRegister() }] : []} />
+        {/* No button here: Add member is the first quick tool below. */}
+        <PageHead title="Overview" />
 
         {overview.isError && (
           <div role="alert" className="kit-tone-ink kit-card mb-2 rounded-[var(--radius-lg)] p-4 text-base">

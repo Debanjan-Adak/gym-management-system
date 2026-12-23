@@ -30,8 +30,8 @@
   @media (min-width: 1024px) { :root { --block-h: 11rem; } .kit-block-hero { min-height: 13.5rem; } .kit-block-small { --fig-cap: 4rem; } }
   .kit-block-hero, .kit-block-wide { grid-column: 1 / -1; }
 
-  /* Filter pills: each keeps its own tint of the tile colours, so the row reads as separate choices. Orange means picked. */
-  .kit-pill { --pill: var(--ref-lilac); background-color: color-mix(in srgb, var(--pill) 26%, var(--surface-2, var(--tile-ink))); }
+  /* Filter pills: each is a solid tile colour with black text, so the row reads as separate choices. Orange means picked. */
+  .kit-pill { --pill: var(--ref-lilac); background-color: var(--pill); color: var(--occ-fg); }
   .kit-filters > .kit-pill:nth-child(3n + 2) { --pill: var(--ref-pink); }
   .kit-filters > .kit-pill:nth-child(3n + 3) { --pill: var(--ref-blue); }
 
@@ -64,6 +64,8 @@
   /* Three across on a phone: no room for an icon beside the label, the word would break. */
   @media (max-width: 1023px) { .grid-cols-3 > .kit-block .kit-label-icon, .grid-cols-3 > li > .kit-block .kit-label-icon { display: none; } }
   .kit-split { display: flex; flex-direction: column; gap: var(--space-md); }
+  /* "hr" and "min" match the unit beside any other number. */
+  .kit-fig .dot-num .unit { font-size: max(1rem, 0.3em); opacity: 1; }
   .kit-unit { font-family: var(--font-body); letter-spacing: 0; font-weight: 700; font-size: max(1rem, 0.3em); margin-left: 0.4em; white-space: nowrap; }
   @container (min-width: 28rem) {
     :is(.kit-block-wide, .kit-block-hero) .kit-split { flex-direction: row; align-items: flex-end; gap: var(--space-xl); }
@@ -174,6 +176,6 @@
   }
 }
 
-/* markr. Intelligence at work: the dots of its mark light up from the middle outwards. */
-@keyframes markr-dot { 0%, 60%, 100% { opacity: 1; } 30% { opacity: 0.25; } }
-.markr-dot { animation: markr-dot 1.2s ease-in-out infinite; }
+/* markr. Intelligence at work: its sparkle dims and lights up. */
+@keyframes markr-thinking { 0%, 60%, 100% { opacity: 1; } 30% { opacity: 0.25; } }
+.markr-thinking { animation: markr-thinking 1.2s ease-in-out infinite; }

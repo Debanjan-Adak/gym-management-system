@@ -1,17 +1,19 @@
 import { useState } from 'react'
-import { CaretDown } from '@phosphor-icons/react'
+import { CaretDown, Plus } from '@phosphor-icons/react'
 import { PageHead, Row, RowGroup } from '@/components/kit'
 import { CheckField, Field, primaryBtn } from '@/components/shared/Field'
 import { Block } from '@/components/shared/Skeleton'
 import { Spinner } from '@/components/ui/spinner'
+import { DateRangeInput } from '@/components/shared/DateInput'
 import { DateNav } from '@/components/shared/DateNav'
 import { Sheet } from '@/components/shared/Sheet'
 import { shortDate } from '@/lib/short'
+import { toast } from '@/lib/toast'
 import { actionError } from '../staff/staff-api'
 import { useClosureActions, useClosures } from './closures-api'
 import { isoWeekday, useClosedWeekdays, useGymProfile } from '@/features/public/api'
 import { useSavePublicProfile } from './api'
-import { DAY_NAMES, todayIst } from './ist'
+import { addDays, DAY_NAMES, todayIst } from './ist'
 import { btn } from '@/components/shared/styles'
 
 const monthFmt = new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' })
@@ -31,7 +33,7 @@ function WeeklyClosed() {
     const next = new Set(current)
     if (next.has(w)) next.delete(w)
     else next.add(w)
-    save.mutate({ closed_weekdays: [...next].sort() })
+    save.mutate({ closed_weekdays: [...next].sort() }, { onSuccess: () => toast({ tone: 'done', title: 'Weekly closed days saved' }) })
   }
   const summary = profile.isError ? 'Not available' : profile.isPending ? <Block className="mt-1 h-4 w-32 rounded-md" /> : WEEK.filter((_, i) => current.has(i + 1)).join(', ') || 'None'
   return (
@@ -62,7 +64,38 @@ function WeeklyClosed() {
   )
 }
 
-/** Holidays and closed days. The month is the page: big days that show whether the gym is open, and why not.
+/** "24 Dec", or "3 days". */
+const spanText = (days: string[]) => days.length === 1 ? shortDate(days[0]) : `${days.length} days`
+
+/** The page's main action: first and last day, a reason, done. */
+function AddHoliday({ onDone }: { onDone: (from: string) => void }) {
+  const [range, setRange] = useState({ from: todayIst(), to: todayIst() })
+  const [reason, setReason] = useState('')
+  const { mark } = useClosureActions()
+  const dates: string[] = []
+  for (let d = range.from; d <= range.to; d = addDays(d, 1)) dates.push(d)
+  return (
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={(e) => {
+        e.preventDefault()
+        mark.mutate({ dates, reason, keep: !reason.trim() }, { onSuccess: () => { toast({ tone: 'done', title: `Gym closed: ${spanText(dates)}` }); onDone(range.from) } })
+      }}
+    >
+      <div className="odl-field">
+        <span className="odl-name">First and last day</span>
+        <DateRangeInput label="First and last day" className="odl-input" from={range.from} to={range.to} onChange={setRange} />
+      </div>
+      <Field label="Reason (optional)" name="holiday-reason" placeholder="For example Diwali" maxLength={120} value={reason} onChange={(e) => setReason(e.target.value)} />
+      <button type="submit" disabled={mark.isPending || dates.length === 0} className={primaryBtn}>
+        {mark.isPending ? <><Spinner />Saving…</> : dates.length > 1 ? `Close for ${dates.length} days` : 'Close for the day'}
+      </button>
+      {mark.error && <p role="alert" className="text-base text-[var(--danger)]">{actionError(mark.error, "Couldn't save. Try again.")}</p>}
+    </form>
+  )
+}
+
+/** Holidays and closed days. Add holiday is the main way in. The month is the page: big days that show whether the gym is open, and why not.
  *  Tap a day to open it; tick "Select several days" to tap a few (a festival over three days), then the button under the
  *  month closes them together. Nothing changes until Mark closed or Open again. */
 export default function ClosuresPage() {
@@ -73,6 +106,7 @@ export default function ClosuresPage() {
   const [reason, setReason] = useState('')
   // The window over the page. One tap opens it for a single day; several days are all picked first.
   const [asking, setAsking] = useState(false)
+  const [adding, setAdding] = useState(false)
 
   const days = new Date(Date.UTC(ym.y, ym.m + 1, 0)).getUTCDate()
   const lead = (new Date(Date.UTC(ym.y, ym.m, 1)).getUTCDay() + 6) % 7
@@ -98,7 +132,10 @@ export default function ClosuresPage() {
 
   return (
     <>
-      <PageHead title="Holidays and closed days" />
+      <PageHead title="Holidays" actions={[{ label: 'Add holiday', Icon: Plus, onClick: () => { clear(); setAdding(true) } }]} />
+      <Sheet open={adding} onClose={() => setAdding(false)} title="Add holiday">
+        <AddHoliday onDone={(d) => { setAdding(false); setYm({ y: Number(d.slice(0, 4)), m: Number(d.slice(5, 7)) - 1 }) }} />
+      </Sheet>
 
       {/* The month comes first; the closed days of that month sit beside it on PC and under it on a phone. */}
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-4">
@@ -183,11 +220,11 @@ export default function ClosuresPage() {
           </p>
           <Field label="Reason (optional)" name="closure-reason" placeholder="For example Diwali" maxLength={120} value={reason} onChange={(e) => setReason(e.target.value)} />
           <div className="sheet-row flex flex-wrap items-center gap-3">
-            <button type="button" disabled={mark.isPending} onClick={() => mark.mutate({ dates: sorted, reason }, { onSuccess: clear })} className={primaryBtn}>
+            <button type="button" disabled={mark.isPending} onClick={() => mark.mutate({ dates: sorted, reason }, { onSuccess: () => { toast({ tone: 'done', title: closedIn.length === sorted.length ? 'Reason saved' : `Gym closed: ${spanText(sorted)}` }); clear() } })} className={primaryBtn}>
               {mark.isPending ? <><Spinner />Saving…</> : closedIn.length === sorted.length ? 'Save reason' : sorted.length > 1 ? `Close ${sorted.length} days` : 'Mark closed'}
             </button>
             {closedIn.length > 0 && (
-              <button type="button" disabled={unmark.isPending} onClick={() => unmark.mutate(closedIn, { onSuccess: clear })} className={btn('secondary', 'lg')}>
+              <button type="button" disabled={unmark.isPending} onClick={() => unmark.mutate(closedIn, { onSuccess: () => { toast({ tone: 'done', title: `Gym open: ${spanText(closedIn)}` }); clear() } })} className={btn('secondary', 'lg')}>
                 {closedIn.length > 1 ? `Open ${closedIn.length} days again` : 'Open again'}
               </button>
             )}

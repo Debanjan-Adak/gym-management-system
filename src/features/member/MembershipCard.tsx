@@ -1,4 +1,5 @@
 import { SlideButton } from './SlideButton'
+import { SlideWords } from './SlideWords'
 import { ArrowClockwise, IdentificationCard, PersonSimpleTaiChi } from '@phosphor-icons/react'
 import { Block, SplitBar, type Tone } from '@/components/kit'
 import { daysBetween, todayIST } from './dates'
@@ -62,20 +63,23 @@ export function MembershipCard({ to, tone = 'orange', className = '', sub: given
     : sub.status === 'PENDING_PAYMENT' ? 'Pay at the desk'
     : `Ended ${day(sub.end_date)}`
 
-  const button = to && <SlideButton>{counting && daysLeft > EXPIRING_DAYS ? 'See plan' : 'How to renew'}</SlideButton>
+  // The last week is said on this card, not on one of its own.
+  const ending = counting && daysLeft <= EXPIRING_DAYS
+  const go = to && (counting && !ending ? 'See plan' : 'How to renew')
+  const label = ending ? `${sub.plan_name_snapshot} ends ${daysLeft === 1 ? 'today' : 'soon'}` : sub.plan_name_snapshot
 
   return (
     <Block
-      tone={tone} size={size} icon={icon} label={sub.plan_name_snapshot} to={to} className={`${to ? 'kit-stack' : ''} ${className}`}
+      tone={tone} size={size} icon={icon} label={label} to={to} className={`${to ? 'kit-stack' : ''} ${className}`}
       figure={counting ? String(daysLeft) : undefined}
       unit={counting ? (daysLeft === 1 ? 'day left' : 'days left') : undefined}
       note={counting ? foot : undefined}
       badge={classes !== null && <><PersonSimpleTaiChi size={24} weight="fill" aria-hidden="true" />{classes}<span className="sr-only"> yoga {classes === 1 ? 'class' : 'classes'} left</span></>}
-      visual={counting && button ? button
+      visual={counting && go ? <SlideButton>{go}</SlideButton>
         // The row of days is for the Plan page; Home shows the count alone.
         : counting && total > 0 ? <SplitBar label="Plan days" legend={false} segments={[{ label: 'Left', value: daysLeft }]} total={total} />
         // A state is a word, not a figure: the dot font would run off the card.
-        : counting ? undefined : <div className="flex flex-col gap-2"><p className="break-words text-4xl font-black leading-10">{headline}</p><p className="text-base">{foot}</p>{button}</div>}
+        : counting ? undefined : <SlideWords line={foot} button={go}>{headline}</SlideWords>}
     />
   )
 }

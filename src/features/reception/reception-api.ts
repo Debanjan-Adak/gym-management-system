@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase/client'
 import { useDebounced } from '@/lib/useDebounced'
 import { addDays, todayIst } from '@/features/owner/ist'
+import { refusedNow } from './door'
 
 // Reads for the front desk. The database decides what a receptionist may see; nothing here is a security boundary.
 
@@ -19,32 +20,22 @@ export function useMemberSearch(text: string) {
 }
 
 
-/** The numbers and the "ending soon" list on the Desk home screen. */
+/** How full the gym is, who is inside and today's visits, for the Desk. */
 export function useDesk() {
   return useQuery({
     queryKey: ['staff', 'desk'],
     refetchInterval: 30_000,
     queryFn: async () => {
       const today = todayIst()
-      const head = { count: 'exact', head: true } as const
-      const [occupancy, regs, ending, inside, visits] = await Promise.all([
+      const [occupancy, inside, visits] = await Promise.all([
         supabase.from('occupancy_state').select('current_occupancy').eq('id', 1).maybeSingle(),
-        supabase.from('registration_requests').select('id', head).eq('status', 'PENDING_REVIEW'),
-        supabase
-          .from('subscriptions')
-          .select('id, member_user_id, plan_name_snapshot, end_date')
-          .eq('status', 'ACTIVE')
-          .gte('end_date', today)
-          .lte('end_date', addDays(today, 7))
-          .order('end_date'),
         supabase.from('attendance_sessions').select('id, member_user_id, check_in').eq('status', 'ACTIVE').order('check_in', { ascending: false }).limit(100),
         // Today's check-ins, gone home or not: the desk's arrivals table and its by-hour dots.
         supabase.from('attendance_sessions').select('id, member_user_id, check_in, check_out').gte('check_in', `${today}T00:00:00+05:30`).order('check_in', { ascending: false }).limit(500),
       ])
-      if (ending.error) throw ending.error
       if (inside.error) throw inside.error
-      const ids = [...new Set([...ending.data, ...inside.data, ...(visits.data ?? [])].map((s) => s.member_user_id))]
-      const { data: people, error } = ids.length ? await supabase.from('profiles').select('id, full_name, email, phone').in('id', ids) : { data: [], error: null }
+      const ids = [...new Set([...inside.data, ...(visits.data ?? [])].map((s) => s.member_user_id))]
+      const { data: people, error } = ids.length ? await supabase.from('profiles').select('id, full_name, email').in('id', ids) : { data: [], error: null }
       if (error) throw error
       const byId = new Map(people.map((p) => [p.id, p]))
       const nameOf = (id: string) => byId.get(id)?.full_name ?? byId.get(id)?.email ?? 'Member'
@@ -52,8 +43,6 @@ export function useDesk() {
         // null when the read failed: the desk then hides what it would draw from it.
         visits: visits.error ? null : visits.data.map((s) => ({ ...s, name: nameOf(s.member_user_id) })),
         occupancy: occupancy.data?.current_occupancy ?? null,
-        pendingRegs: regs.error ? null : (regs.count ?? 0),
-        ending: ending.data.map((s) => ({ ...s, name: nameOf(s.member_user_id), phone: byId.get(s.member_user_id)?.phone ?? null })),
         inside: inside.data.map((s) => ({ ...s, name: nameOf(s.member_user_id) })),
       }
     },
@@ -131,6 +120,33 @@ export function useComingToday() {
       if (e2) throw e2
       const byId = new Map(people.map((p) => [p.id, p]))
       return data.map((v) => ({ ...v, name: byId.get(v.member_user_id)?.full_name ?? byId.get(v.member_user_id)?.email ?? 'Member', phone: byId.get(v.member_user_id)?.phone ?? null }))
+    },
+  })
+}
+
+/** Who the door turned away today and has not let in since, with the member's id where the fingerprint is linked. */
+export function useRefusedToday() {
+  return useQuery({
+    queryKey: ['staff', 'refused-today', todayIst()],
+    refetchInterval: 15_000,
+    queryFn: async () => {
+      const today = todayIst()
+      const { data, error } = await supabase.rpc('attendance_event_log_range', { p_from: `${today}T00:00:00+05:30`, p_to: `${addDays(today, 1)}T00:00:00+05:30`, p_limit: 1000 })
+      if (error) throw error
+      const taps = refusedNow(data)
+      const emails = [...new Set(taps.flatMap((t) => t.member_email ?? []))]
+      const { data: people, error: e2 } = emails.length ? await supabase.from('profiles').select('id, email').in('email', emails) : { data: [], error: null }
+      if (e2) throw e2
+      const idOf = new Map(people.map((p) => [p.email, p.id]))
+      const ids = people.map((p) => p.id)
+      // Renewed since: someone whose plan runs today is sorted out; one that starts later or waits for payment must not be sold twice.
+      const { data: plans, error: e3 } = ids.length ? await supabase.from('subscriptions').select('member_user_id, status').in('member_user_id', ids).in('status', ['ACTIVE', 'FROZEN', 'SCHEDULED', 'PENDING_PAYMENT']).gte('end_date', today) : { data: [], error: null }
+      if (e3) throw e3
+      const has = (id: string | null, running: boolean) => plans.some((s) => s.member_user_id === id && (!running || s.status === 'ACTIVE'))
+      return taps.map((t) => {
+        const id = t.member_email ? idOf.get(t.member_email) ?? null : null
+        return { ...t, member_user_id: id, canRenew: !!id && t.rejection_reason === 'membership_expired' && !has(id, false) }
+      }).filter((t) => t.rejection_reason !== 'membership_expired' || !has(t.member_user_id, true))
     },
   })
 }

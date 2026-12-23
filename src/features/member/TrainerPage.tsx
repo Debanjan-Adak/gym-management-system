@@ -11,7 +11,7 @@ export default function TrainerPage() {
   const { data, isPending, isError, refetch } = useMyTrainer()
   const name = data?.display_name ?? 'Your trainer'
   return (
-    <div className="lg:max-w-3xl max-lg:[&>header>div:first-child]:pr-[var(--bell-room,3.5rem)]">
+    <div className="max-lg:[&>header>div:first-child]:pr-[var(--bell-room,3.5rem)]">
       <PageHead title="My trainer" />
       {isPending ? (
         <Block tone="orange" size="wide" label="Your trainer" loading />
@@ -23,7 +23,7 @@ export default function TrainerPage() {
       ) : !data ? (
         <Block tone="orange" size="wide" icon={PersonSimpleRun} label="Your trainer" figure="–" note="No trainer yet" />
       ) : (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 lg:grid lg:grid-cols-2 lg:items-start [&>.kit-block]:col-span-1">
           <Block tone="orange" size="wide" icon={PersonSimpleRun} label="Your trainer" to="/member/chat"
             visual={
               <div className="flex flex-col gap-4">

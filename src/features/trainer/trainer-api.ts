@@ -24,9 +24,11 @@ export function useMyClients() {
   return useQuery({
     queryKey: ['trainer', 'clients'],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('trainer_my_clients')
-      if (error) throw error
-      return data
+      // The photo and gender are extras: without them the list still shows, with initials.
+      const [clients, faces] = await Promise.all([supabase.rpc('trainer_my_clients'), supabase.rpc('trainer_client_faces')])
+      if (clients.error) throw clients.error
+      const byId = new Map((faces.data ?? []).map((f) => [f.member_user_id, f]))
+      return clients.data.map((c) => ({ ...c, avatar_path: byId.get(c.member_user_id)?.avatar_path ?? null, gender: byId.get(c.member_user_id)?.gender ?? null }))
     },
   })
 }
@@ -55,7 +57,8 @@ function useRefreshTrainer() {
 export type WorkoutInput = {
   /** Null until the workout exists; set as soon as it does. */
   savedId: { current: string | null }
-  linkId: string; memberId: string; title: string; date: string; notes: string; exercises: ExerciseRow[]; submit: boolean
+  /** Null for a draft that is not for anyone yet. */
+  to: { linkId: string; memberId: string } | null; title: string; date: string; notes: string; exercises: ExerciseRow[]; submit: boolean
 }
 
 const num = (s: string) => (s.trim() === '' ? null : Number(s))
@@ -76,7 +79,7 @@ export function useSaveWorkout() {
       } else {
         const { data: ws, error } = await supabase
           .from('workout_sessions')
-          .insert({ ...head, trainer_client_id: v.linkId, trainer_user_id: trainerId, member_user_id: v.memberId, status: 'DRAFT' })
+          .insert({ ...head, trainer_client_id: v.to?.linkId ?? null, trainer_user_id: trainerId, member_user_id: v.to?.memberId ?? null, status: 'DRAFT' })
           .select('id')
           .single()
         if (error) throw error
@@ -95,7 +98,8 @@ export function useSaveWorkout() {
         if (e4) throw e4
       }
     },
-    onSettled: refresh,
+    // Not waited for: the same workout may be going to several people, one after another.
+    onSettled: () => { void refresh() },
   })
 }
 
@@ -123,6 +127,18 @@ export function useSubmitWorkout() {
   })
 }
 
+/** Deletes a draft that is not for anyone. The database refuses any other workout. */
+export function useDeleteDraft() {
+  const refresh = useRefreshTrainer()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('workout_sessions').delete().eq('id', id).is('member_user_id', null)
+      if (error) throw error
+    },
+    onSettled: () => { void refresh() },
+  })
+}
+
 export function useAppointments() {
   return useQuery({
     queryKey: ['trainer', 'appointments'],
@@ -147,7 +163,7 @@ export function useSetAppointmentStatus() {
   const put = (id: string, status: string) =>
     qc.setQueryData<{ id: string; status: string }[]>(key, (old) => old?.map((a) => (a.id === id ? { ...a, status } : a)))
   return useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: 'COMPLETED' | 'CANCELLED' | 'NO_SHOW' }) => {
+    mutationFn: async ({ id, status }: { id: string; status: 'SCHEDULED' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW' }) => {
       const { error } = await supabase.from('training_appointments').update({ status }).eq('id', id)
       if (error) throw error
     },
@@ -160,9 +176,10 @@ export function useSetAppointmentStatus() {
     },
     onError: (_e, { id }, ctx) => {
       if (ctx?.before) put(id, ctx.before)
-      toast({ tone: 'info', title: 'Couldn’t update the session', body: 'Try again.' })
+      toast({ tone: 'bad', title: 'Couldn’t update the session', body: 'Try again.' })
     },
-    onSettled: refresh,
+    // Not waited for, so the message with Undo shows at once.
+    onSettled: () => { void refresh() },
   })
 }
 
@@ -181,6 +198,24 @@ export function useGymClosures(from: string, to: string) {
 export type ScheduleResult = 'BOOKED' | 'PAST' | 'TOO_FAR' | 'ENDED' | 'CLOSED' | 'CLASH'
 
 /** Book one client at one time on many days. The database checks each day and books the ones that are free. */
+/** A new time for a session that has not started. The database tells the client when the start changes. */
+export const CLASH = 'You already have a session at that time.'
+
+export function useMoveSession() {
+  const refresh = useRefreshTrainer()
+  return useMutation({
+    mutationFn: async (v: { id: string; startsAt: string; endsAt: string }) => {
+      // Asked again here: the page holds only the next 100 sessions.
+      const { data: clash, error: e1 } = await supabase.from('training_appointments').select('id').eq('status', 'SCHEDULED').neq('id', v.id).lt('starts_at', v.endsAt).gt('ends_at', v.startsAt).limit(1)
+      if (e1) throw e1
+      if (clash.length) throw new Error(CLASH)
+      const { error } = await supabase.from('training_appointments').update({ starts_at: v.startsAt, ends_at: v.endsAt }).eq('id', v.id).eq('status', 'SCHEDULED').select('id').single()
+      if (error) throw error
+    },
+    onSuccess: () => { void refresh() },
+  })
+}
+
 export function useScheduleSessions() {
   const refresh = useRefreshTrainer()
   return useMutation({

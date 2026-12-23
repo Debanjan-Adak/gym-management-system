@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { missing, startingRow, step, suggestTitle } from './workout-form'
+import { missing, sendTo, startingRow, step, suggestTitle } from './workout-form'
 
 const row = (exercise_name: string, sets = '3', reps = '10', weight_kg = '') => ({ exercise_name, sets, reps, weight_kg })
 const saved = (member: string, name: string, weight: number) => ({ member_user_id: member, workout_exercises: [{ exercise_name: name, exercise_order: 1, sets: 4, reps: '8', weight_kg: weight }] })
@@ -34,8 +34,19 @@ it('steps numbers and keeps the words after them', () => {
 })
 
 it('says what is still missing', () => {
-  expect(missing(false, [], '')).toBe('Choose a client')
-  expect(missing(true, [], 'Legs')).toBe('Add an exercise')
-  expect(missing(true, [row('Squat', '0')], 'Legs')).toBe('Check the numbers for Squat')
-  expect(missing(true, [row('Squat', '3', '8-12', '42.5')], 'Legs')).toBeNull()
+  expect(missing([], 'Legs')).toBe('Add an exercise')
+  expect(missing([row('Squat', '0')], 'Legs')).toBe('Check the numbers for Squat')
+  expect(missing([row('Squat', '3', '8-12', '42.5')], 'Legs')).toBeNull()
+})
+
+it('a draft saved for one client never goes to anyone else', () => {
+  expect(sendTo(['b'], ['a'], 'a')).toEqual([])
+  expect(sendTo(['b', 'c'], ['a', 'b'], 'a')).toEqual([])
+  expect(sendTo(['a', 'b'], ['a', 'b'], 'a')).toEqual(['a'])
+})
+
+it('the only client needs no picking, and people who left are dropped', () => {
+  expect(sendTo(['a'], [])).toEqual(['a'])
+  expect(sendTo(['a', 'b'], ['b', 'gone'])).toEqual(['b'])
+  expect(sendTo(['a', 'b'], [])).toEqual([])
 })

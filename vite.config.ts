@@ -35,7 +35,7 @@ export default defineConfig({
         // App shell only. Supabase API/auth responses are never cached by the service worker.
         globPatterns: ['**/*.{js,css,html,svg,woff2}'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/functions\//, /^\/rest\//, /^\/auth\//],
+        navigateFallbackDenylist: [/^\/functions\//, /^\/rest\//, /^\/auth\//, /^\/(sitemap\.xml|robots\.txt)$/],
       },
     }),
   ],

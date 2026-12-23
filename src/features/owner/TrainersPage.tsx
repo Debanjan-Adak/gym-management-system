@@ -1,5 +1,5 @@
 import { SearchField } from '@/components/shared/SearchField'
-import { ArrowsClockwise, Barbell, Footprints, IdentificationCard, Plus, UserMinus, Wallet, type Icon } from '@phosphor-icons/react'
+import { ArrowsClockwise, Barbell, CaretDown, Footprints, IdentificationCard, Plus, UserMinus, Wallet, type Icon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
 import { Dropdown } from '@/components/shared/Dropdown'
@@ -115,6 +115,7 @@ function Clients({ trainerId }: { trainerId: string }) {
       )}
       <RowGroup
         title="Clients"
+        count={mine.length}
         action={adding ? undefined : { label: 'Add a client', Icon: Plus, onClick: () => setAdding(true) }}
         empty="No clients yet"
       >
@@ -130,7 +131,7 @@ function Clients({ trainerId }: { trainerId: string }) {
               to={`/owner/members/${l.member_user_id}`}
               avatar={<Avatar name={name(l.member_user_id)} />}
               title={name(l.member_user_id)}
-              line={`${formatINR(Number(l.monthly_fee))} a month \u00b7 since ${shortDate(l.started_on)}`}
+              line={<>{formatINR(Number(l.monthly_fee))} a month<span className="max-lg:hidden"> · since {shortDate(l.started_on)}</span></>}
               menu={
                 <RowMenu label={`Actions for ${name(l.member_user_id)}`}>
                   {(close) => (
@@ -151,7 +152,7 @@ function Clients({ trainerId }: { trainerId: string }) {
 
 /** One trainer's figures, cut and clients: the Clients tab of their Team page. Figures sit in a small grid (many
  *  trainers each with many clients, so no big tiles). */
-export function TrainerClientsPanel({ t, part = 'all' }: { t: Trainer; part?: 'all' | 'main' | 'side' }) {
+export function TrainerClientsPanel({ t, part = 'all' }: { t: Trainer; part?: 'all' | 'main' | 'side' | 'phone' }) {
   // Four tiles for what the owner checks first, then the rest as icon rows in one card, then the cut, then the clients.
   const more: { k: string; v: string | number; Icon: Icon }[] = [
     { k: 'With a plan', v: t.clients_with_plan, Icon: IdentificationCard },
@@ -171,6 +172,27 @@ export function TrainerClientsPanel({ t, part = 'all' }: { t: Trainer; part?: 'a
       <Block tone="ink" label="Gym’s share" figure={share} fit={fit} />
       <Block tone="ink" label="Trainer share" figure={theirs} fit={fit} />
     </div>
+  )
+  // On a phone: the money, the clients, and the rest of the figures and the share behind one row.
+  if (part === 'phone') return (
+    <>
+      <div className="grid grid-cols-2 gap-2">
+        <Block tone="orange" label="Gym’s share" figure={share} fit={fit} />
+        <Block tone="lilac" label="Trainer share" figure={theirs} fit={fit} />
+      </div>
+      <Clients trainerId={t.trainer_user_id} />
+      <details className="group kit-tone-ink kit-card rounded-[var(--radius-lg)]">
+        <summary className="flex h-14 cursor-pointer list-none items-center justify-between px-4 text-base font-bold [&::-webkit-details-marker]:hidden">
+          Last 30 days and share<CaretDown size={18} weight="bold" aria-hidden="true" className="transition-transform duration-[var(--dur-fast)] group-open:rotate-180" />
+        </summary>
+        <dl className="flex flex-col gap-2 px-4">
+          {[{ k: 'Client visits', v: t.client_visits }, ...more].map(({ k, v }) => (
+            <div key={k} className="flex items-center justify-between gap-3 text-base"><dt>{k}</dt><dd className="font-bold tabular-nums">{v}</dd></div>
+          ))}
+        </dl>
+        <div className="px-4 pb-4"><MarginForm key={t.margin_percent} trainer={t} /></div>
+      </details>
+    </>
   )
   const last30 = (
     <section aria-label="Last 30 days" className="kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4">
@@ -208,10 +230,6 @@ export default function TrainersPage() {
   return (
     <>
       <PageHead title="Trainers" actions={[{ label: 'Add a trainer', Icon: Plus, onClick: () => openRegister('TRAINER') }]} />
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <SearchField value={q} onChange={setQ} label="Search trainers" className="min-w-0 flex-1 lg:max-w-80" />
-        <Dropdown label="Period" value={period} options={[...PERIODS]} onChange={setPeriod} />
-      </div>
       <QueryList query={query} emptyTitle="No trainers yet" emptyHint="Tap + to invite one.">
         {(rows) => {
           const total = (f: (t: Trainer) => number) => rows.reduce((n, t) => n + f(t), 0)
@@ -226,6 +244,10 @@ export default function TrainersPage() {
                 <Block tone="lilac" label="Your share" figure={share} fit={fit} />
                 <Block tone="pink" label="Trainer share" figure={theirs} fit={fit} />
               </div>
+              <div className="mb-4 flex flex-wrap items-center gap-2">
+                <SearchField value={q} onChange={setQ} label="Search trainers" className="min-w-0 flex-1 lg:max-w-80" />
+                <Dropdown label="Period" value={period} options={[...PERIODS]} onChange={setPeriod} />
+              </div>
               {/* One row per trainer; their figures, cut and clients open on their Team page. */}
               <RowGroup title="Trainers" count={shown.length} empty="No trainer matches">
                 {shown.map((t) => (
@@ -234,7 +256,7 @@ export default function TrainersPage() {
                     to={`/owner/team/${t.trainer_user_id}?tab=clients`}
                     avatar={<Avatar name={t.display_name} />}
                     title={t.display_name}
-                    line={`${formatINR(Number(t.owner_cut))} yours \u00b7 ${t.active_clients} ${t.active_clients === 1 ? 'client' : 'clients'} \u00b7 ${t.client_visits} visits`}
+                    line={<>{formatINR(Number(t.owner_cut))} yours · {t.active_clients} {t.active_clients === 1 ? 'client' : 'clients'}<span className="max-lg:hidden"> · {t.client_visits} visits</span></>}
                   />
                 ))}
               </RowGroup>

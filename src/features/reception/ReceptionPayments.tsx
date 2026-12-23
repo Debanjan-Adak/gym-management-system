@@ -121,7 +121,7 @@ export function ReceptionPaymentsPage() {
             </div>
           </>
         }
-        action={<><p className="text-sm text-muted-foreground max-lg:hidden"><span className="font-semibold tabular-nums text-foreground">{shown.length}</span> {shown.length === 1 ? 'payment' : 'payments'}</p>{shown.length > 0 && <CsvIconAction onClick={csv} />}</>}
+        action={<><p className="text-sm text-muted-foreground max-lg:hidden"><span className="font-semibold tabular-nums text-foreground">{shown.length}</span> {shown.length === 1 ? 'payment' : 'payments'}</p>{shown.length > 0 && <CsvIconAction phone onClick={csv} />}</>}
       />
 
       {query.isPending ? <ListSkeleton rows={5} label="Loading payments" />

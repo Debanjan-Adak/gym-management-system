@@ -789,6 +789,7 @@ export type Database = {
           distance_m: number | null
           duration_seconds: number | null
           exercise_id: string
+          goal: number | null
           id: string
           member_user_id: string
           note: string | null
@@ -802,6 +803,7 @@ export type Database = {
           distance_m?: number | null
           duration_seconds?: number | null
           exercise_id: string
+          goal?: number | null
           id?: string
           member_user_id?: string
           note?: string | null
@@ -814,6 +816,7 @@ export type Database = {
           distance_m?: number | null
           duration_seconds?: number | null
           exercise_id?: string
+          goal?: number | null
           id?: string
           member_user_id?: string
           note?: string | null
@@ -3295,12 +3298,12 @@ export type Database = {
         Row: {
           created_at: string
           id: string
-          member_user_id: string
+          member_user_id: string | null
           session_date: string
           status: Database["public"]["Enums"]["workout_session_status"]
           submitted_at: string | null
           title: string
-          trainer_client_id: string
+          trainer_client_id: string | null
           trainer_notes: string | null
           trainer_user_id: string
         }
@@ -3308,24 +3311,24 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
-          member_user_id: string
+          member_user_id?: string | null
           session_date?: string
           status?: Database["public"]["Enums"]["workout_session_status"]
           submitted_at?: string | null
           title: string
-          trainer_client_id: string
+          trainer_client_id?: string | null
           trainer_notes?: string | null
           trainer_user_id: string
         }
         Update: {
           created_at?: string
           id?: string
-          member_user_id?: string
+          member_user_id?: string | null
           session_date?: string
           status?: Database["public"]["Enums"]["workout_session_status"]
           submitted_at?: string | null
           title?: string
-          trainer_client_id?: string
+          trainer_client_id?: string | null
           trainer_notes?: string | null
           trainer_user_id?: string
         }
@@ -4349,6 +4352,14 @@ export type Database = {
           p_user: string
         }
         Returns: boolean
+      }
+      trainer_client_faces: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          avatar_path: string
+          gender: string
+          member_user_id: string
+        }[]
       }
       trainer_my_clients: {
         Args: Record<PropertyKey, never>

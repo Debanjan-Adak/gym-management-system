@@ -57,7 +57,7 @@ export function TargetForm({ month, current, onSaved }: { month: string; current
   const [value, setValue] = useState(current === null ? '' : String(current))
   const n = Number(value)
   const valid = value.trim() !== '' && Number.isFinite(n) && n >= 0
-  const failed = () => toast({ tone: 'info', title: 'Couldn’t save the goal', body: 'Try again.' })
+  const failed = () => toast({ tone: 'bad', title: 'Couldn’t save the goal', body: 'Try again.' })
   return (
     <form
       className="flex flex-col gap-2"

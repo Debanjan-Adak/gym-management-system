@@ -81,7 +81,7 @@ export function MemberGroupChips({ member }: { member: DirectoryRow }) {
       <h2 className="mb-3 text-lg font-extrabold">Groups</h2>
       <div className="flex flex-wrap gap-2">
         {mine.map((g) => (
-          <button key={g.id} type="button" disabled={drop.isPending} onClick={() => drop.mutate({ groupId: g.id, memberId: member.user_id }, { onSuccess: () => toast({ tone: 'info', title: `Removed from ${g.name}`, action: { label: 'Undo', run: () => add.mutate({ groupId: g.id, memberId: member.user_id }) } }) })} aria-label={`Remove from ${g.name}`} className="kit-press inline-flex h-11 items-center gap-2 rounded-full bg-foreground px-4 text-base font-semibold text-background disabled:opacity-50">
+          <button key={g.id} type="button" disabled={drop.isPending} onClick={() => drop.mutate({ groupId: g.id, memberId: member.user_id }, { onSuccess: () => toast({ tone: 'done', title: `Removed from ${g.name}`, action: { label: 'Undo', run: () => add.mutate({ groupId: g.id, memberId: member.user_id }) } }) })} aria-label={`Remove from ${g.name}`} className="kit-press inline-flex h-11 items-center gap-2 rounded-full bg-foreground px-4 text-base font-semibold text-background disabled:opacity-50">
             {g.name}<X size={16} weight="bold" aria-hidden="true" />
           </button>
         ))}

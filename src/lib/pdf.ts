@@ -42,7 +42,7 @@ async function loadLogo(url: string): Promise<{ url: string; ratio: number; form
   } catch { return null }
 }
 
-/** opts.logoUrl: the gym's logo, drawn top right. */
+/** opts.logoUrl: the gym's logo, drawn top left with the title beside it. */
 export async function makePdf(title: string, subtitle: string | null, blocks: PdfBlock[], opts: { logoUrl?: string | null } = {}): Promise<Blob> {
   const [{ jsPDF }, logo, gymLogo] = await Promise.all([import('jspdf'), markrImage().catch(() => null), opts.logoUrl ? loadLogo(opts.logoUrl) : null])
   const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true })
@@ -72,11 +72,17 @@ export async function makePdf(title: string, subtitle: string | null, blocks: Pd
   }
 
   if (gymLogo) {
-    const h = 16
+    const h = 18
     const w = Math.min(h * gymLogo.ratio, 40)
-    doc.addImage(gymLogo.url, gymLogo.format, W - M - w, M, w, w / gymLogo.ratio, 'gym-logo', 'FAST')
-  }
-  para(title, 18, { bold: true, gap: 1 })
+    doc.addImage(gymLogo.url, gymLogo.format, M, M, w, w / gymLogo.ratio, 'gym-logo', 'FAST')
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(18)
+    doc.setTextColor(20)
+    const lines = doc.splitTextToSize(clean(title), W - 2 * M - w - 5) as string[]
+    const block = Math.max(h, lines.length * 8.1)
+    lines.forEach((line, i) => doc.text(line, M + w + 5, M + (block - lines.length * 8.1) / 2 + i * 8.1 + 6.3))
+    y = M + block + 4
+  } else para(title, 18, { bold: true, gap: 1 })
   if (subtitle) para(subtitle, 10, { gray: true, gap: 4 })
 
   for (const b of blocks) {

@@ -22,9 +22,13 @@ export function cssMs(token: string, fallback = 200) {
 /** True when the person asked their device for less motion: every animation here then skips to its end state. */
 export const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
+/** A short buzz under the finger, on phones that allow it (Android; an iPhone ignores it). Only with something visible on screen. */
+export const buzz = (pattern: number | number[] = 10) => { if (!calm()) navigator.vibrate?.(pattern) }
+
 /** A short sideways shake: "that was wrong". Pair it with a red border and a message, never use it alone. */
 export function shake(el: Element | null) {
   if (!el || calm()) return
+  buzz([20, 40, 20])
   gsap.killTweensOf(el)
   gsap.fromTo(el, { x: 0 }, { keyframes: { x: [-12, 10, -8, 6, -3, 0] }, duration: 0.36, ease: EASE_OUT, clearProps: 'transform' })
 }

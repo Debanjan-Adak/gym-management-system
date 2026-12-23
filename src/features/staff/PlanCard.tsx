@@ -66,7 +66,7 @@ export function PlanCard({ memberId, canSell }: { memberId: string; canSell: boo
   const share = async () => {
     if (!bill) return
     setSending(true)
-    try { await sendBill(bill) } catch { toast({ tone: 'info', title: 'Couldn’t make the PDF' }) }
+    try { await sendBill(bill) } catch { toast({ tone: 'bad', title: 'Couldn’t make the PDF' }) }
     setSending(false)
   }
 

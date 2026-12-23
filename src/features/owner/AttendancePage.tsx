@@ -131,9 +131,11 @@ function Toolbar({ f, title, count, searchLabel, extra, secondary, onExport, exp
   return (
     <>
       <h2 className="mb-2 text-lg font-extrabold max-lg:hidden">{title} <span className="ml-2 tabular-nums text-muted-foreground">{count}</span></h2>
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <SearchField value={text} onChange={setText} label={searchLabel} placeholder="Search" className="min-w-0 max-lg:flex-1 lg:w-80" />
-        {!exportDisabled && <CsvIconAction onClick={onExport} />}
+      {/* PC: search, filters and download on one line. */}
+      <div className="lg:mb-4 lg:flex lg:flex-wrap lg:items-center lg:gap-2 lg:[&>.kit-filters]:mb-0">
+      <div className="mb-2 flex items-center justify-between gap-2 lg:contents">
+        <SearchField value={text} onChange={setText} label={searchLabel} placeholder="Search" className="min-w-0 max-lg:flex-1 lg:w-60" />
+        {!exportDisabled && <span className="lg:order-last lg:ml-auto"><CsvIconAction onClick={onExport} /></span>}
       </div>
       <FilterRow>
         <FilterPick label="Date" value={f.kind} usual="week" options={RANGES.map((r) => ({ value: r.id, label: r.label }))}
@@ -142,6 +144,7 @@ function Toolbar({ f, title, count, searchLabel, extra, secondary, onExport, exp
         {active > 0 && <button type="button" onClick={() => f.clear([...extra, 'range', 'from', 'to'])} className="h-11 rounded-full px-4 text-base font-bold text-muted-foreground">Clear</button>}
         {f.kind === 'custom' && <DateRangeInput className={`${field} w-full`} from={f.from} to={f.to} onChange={(r) => f.set(r)} />}
       </FilterRow>
+      </div>
     </>
   )
 }

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { addDays, todayIst } from '@/features/owner/ist'
 import { supabase } from '@/lib/supabase/client'
 import type { Database } from '@/lib/supabase/database.types'
 import type { PaymentMethod } from './staff-api'
@@ -272,6 +273,32 @@ export function useRenewalsDue(days = 15) {
       const { data, error } = await supabase.rpc('staff_renewals_due', { p_days: days })
       if (error) throw error
       return data
+    },
+  })
+}
+
+/** Members whose last plan ended in the past few days and who have no newer one, in the shape of useRenewalsDue. */
+export function useRecentlyEnded(days = 7) {
+  return useQuery({
+    queryKey: ['billing', 'renewals', 'ended', days],
+    queryFn: async () => {
+      const today = todayIst()
+      const { data: ended, error } = await supabase.from('subscriptions').select('member_user_id, plan_name_snapshot, end_date')
+        .in('status', ['ACTIVE', 'EXPIRED']).gte('end_date', addDays(today, -days)).lt('end_date', today).order('end_date', { ascending: false })
+      if (error) throw error
+      const ids = [...new Set(ended.map((s) => s.member_user_id))]
+      if (!ids.length) return []
+      const [newer, people] = await Promise.all([
+        supabase.from('subscriptions').select('member_user_id').in('member_user_id', ids).in('status', ['ACTIVE', 'FROZEN', 'SCHEDULED', 'PENDING_PAYMENT']).gte('end_date', today),
+        supabase.from('profiles').select('id, full_name, phone').in('id', ids),
+      ])
+      if (newer.error) throw newer.error
+      if (people.error) throw people.error
+      const renewed = new Set(newer.data.map((s) => s.member_user_id))
+      return people.data.filter((p) => !renewed.has(p.id)).map((p) => {
+        const last = ended.find((s) => s.member_user_id === p.id)!
+        return { member_user_id: p.id, member_name: p.full_name, member_phone: p.phone, plan_name: last.plan_name_snapshot, end_date: last.end_date }
+      })
     },
   })
 }

@@ -8,7 +8,7 @@ import { canvasPng, shareOrDownload } from '@/lib/share'
 import { cardSub, drawWelcomeCard, loadWelcomeAssets, welcomeText, type WelcomeData, type WelcomeImages } from '@/features/member/card/welcomeCard'
 import { waHref } from '@/lib/contact'
 import { GENDER_LABEL } from './GenderAddressFields'
-import { useFingerprintIds, useGenderAddress, useMemberDirectory, usePhotoUrl } from './members-api'
+import { useFingerprintIds, useGenderAddress, useMemberDirectory } from './members-api'
 import { useMemberSubscriptions } from './staff-api'
 import { Spinner } from '@/components/ui/spinner'
 import { SkeletonCard } from '@/components/shared/Skeleton'
@@ -23,7 +23,6 @@ export function WelcomeCard({ memberId }: { memberId: string }) {
   const colour = own.data?.card_colour
   const { data: gym } = useGymProfile()
   const numbers = useFingerprintIds() // owner and front desk; anyone else gets none, and the card leaves it out
-  const photo = usePhotoUrl(member?.avatar_path)
   const [assets, setAssets] = useState<{ key: string; img: WelcomeImages } | null>(null)
   const [state, setState] = useState<'idle' | 'busy' | 'downloaded' | 'error'>('idle')
   const logo = gymLogoUrl(gym)
@@ -35,15 +34,15 @@ export function WelcomeCard({ memberId }: { memberId: string }) {
     end: sub?.end_date ?? null, status: sub?.status ?? null, gym: gym?.gym_name ?? null,
   }), [memberId, colour, member, gender, number, sub, gym])
 
-  const key = `${logo ?? ''}|${photo.data ?? ''}`
+  const key = logo ?? ''
   useEffect(() => {
     let live = true
-    loadWelcomeAssets(logo, photo.data).then((img) => live && setAssets({ key, img }))
+    loadWelcomeAssets(logo).then((img) => live && setAssets({ key, img }))
     return () => { live = false }
-  }, [key, logo, photo.data])
+  }, [key, logo])
   const draw = useMemo(() => (assets ? (canvas: HTMLCanvasElement) => drawWelcomeCard(canvas, data, assets.img) : null), [data, assets])
 
-  const ready = assets?.key === key && !(member?.avatar_path && photo.isPending) && !!member && !own.isPending && subs.isSuccess && !numbers.isPending
+  const ready = assets?.key === key && !!member && !own.isPending && subs.isSuccess && !numbers.isPending
   const send = async () => {
     if (!draw) return
     setState('busy')

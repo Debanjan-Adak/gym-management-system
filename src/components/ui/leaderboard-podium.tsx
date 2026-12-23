@@ -8,7 +8,6 @@ export type PodiumPlace = { rank: number; name: string; isMe: boolean; value?: n
 const initials = (name: string) => name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()
 
 const HEIGHT: Record<number, string> = { 1: 'h-40', 2: 'h-28', 3: 'h-20' }
-const SHORT: Record<number, string> = { 1: 'h-14', 2: 'h-10', 3: 'h-8' }
 /** Stepped shades of the card's own colour: the higher the place, the deeper the column. */
 const SHADE: Record<number, number> = { 1: 24, 2: 16, 3: 10 }
 
@@ -61,8 +60,8 @@ function useEntrance(playKey: string) {
 }
 
 /** Second, first, third: an avatar and name on top of a column that rises from the bottom of the card. Heights follow the
- *  rank, so members who share a rank stand level. Takes its colours from the card around it. `compact` is the Home slide. */
-export function Podium({ places, playKey = '', compact }: { places: PodiumPlace[]; playKey?: string; compact?: boolean }) {
+ *  rank, so members who share a rank stand level. Takes its colours from the card around it. */
+export function Podium({ places, playKey = '' }: { places: PodiumPlace[]; playKey?: string }) {
   const root = useEntrance(playKey)
   return (
     <ol ref={root} aria-label="Top three" className="grid grid-cols-3 items-end gap-2">
@@ -70,14 +69,14 @@ export function Podium({ places, playKey = '', compact }: { places: PodiumPlace[
         const p = places[slot]
         if (!p) return <li key={slot} aria-hidden="true" />
         const place = Math.min(p.rank, 3)
-        const size = compact ? (slot === 0 ? 'size-14 text-lg' : 'size-11 text-base') : slot === 0 ? 'size-20 text-2xl' : 'size-16 text-xl'
+        const size = slot === 0 ? 'size-20 text-2xl' : 'size-16 text-xl'
         return (
           <li key={slot} className="flex min-w-0 flex-col items-center text-center">
             <div data-head={slot} className="flex w-full flex-col items-center gap-1 pb-2">
-              {slot === 0 && <span data-crown><Crown size={compact ? 20 : 28} weight="fill" aria-hidden="true" /></span>}
+              {slot === 0 && <span data-crown><Crown size={28} weight="fill" aria-hidden="true" /></span>}
               <span aria-hidden="true" className={`grid shrink-0 place-items-center rounded-full bg-[var(--occ-fg)] font-black text-[var(--kit-bg)] ${size} ${p.isMe ? 'ring-4 ring-white' : ''}`}>{initials(p.name)}</span>
               {/* Wraps between first name and initial: a name is never cut. */}
-              <span className="w-full break-words text-base font-bold leading-5">{p.isMe ? 'You' : compact ? p.name.split(' ')[0] : p.name}</span>
+              <span className="w-full break-words text-base font-bold leading-5">{p.isMe ? 'You' : p.name}</span>
               <span className="sr-only">rank {p.rank}</span>
               {p.value !== undefined && (
                 <span className="rounded-full bg-[var(--occ-fg)] px-2 text-base font-bold leading-6 text-white"><Score value={p.value} delay={0.3} /></span>
@@ -88,9 +87,9 @@ export function Podium({ places, playKey = '', compact }: { places: PodiumPlace[
               data-column={slot}
               aria-hidden="true"
               style={{ background: `color-mix(in srgb, var(--occ-fg) ${SHADE[place]}%, transparent)` }}
-              className={`flex w-full justify-center rounded-t-[var(--radius-md)] ${compact ? 'rounded-b-[var(--radius-sm)] pt-1' : 'pt-2'} ${(compact ? SHORT : HEIGHT)[place]}`}
+              className={`flex w-full justify-center rounded-t-[var(--radius-md)] pt-2 ${HEIGHT[place]}`}
             >
-              <span className={`dot-num ${compact ? 'text-2xl' : 'text-6xl'}`}>{p.rank}</span>
+              <span className="dot-num text-6xl">{p.rank}</span>
             </div>
           </li>
         )

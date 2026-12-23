@@ -2,6 +2,7 @@ import { ArrowsClockwise } from '@phosphor-icons/react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
+import { buzz } from '@/lib/motion'
 import { backTarget } from './navTrail'
 
 // Product rule: swipe LEFT goes back, pull DOWN refreshes, and the page stretches under the finger at both ends. (Opposite of the iOS edge-swipe convention;
@@ -73,7 +74,10 @@ export function GestureShell({ children }: { children: ReactNode }) {
       if (!s.moved && (Math.abs(dy) < 10 || Math.abs(dx) >= Math.abs(dy))) return
       s.moved = true
       if (s.atEnd && dy < 0) return shift(-stretch(-dy))
+      const before = pullRef.current
       pullRef.current = s.atTop && dy > 0 ? stretch(dy) : 0
+      // Felt once at the point where letting go refreshes.
+      if (before < PULL_TRIGGER_PX && pullRef.current >= PULL_TRIGGER_PX) buzz()
       setPull(pullRef.current)
       shift(pullRef.current)
     }

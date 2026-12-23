@@ -1,5 +1,6 @@
 import { ArrowRight } from '@phosphor-icons/react'
 import { useRef, useState, type PointerEvent } from 'react'
+import { buzz } from '@/lib/motion'
 import { Spinner } from '@/components/ui/spinner'
 
 /** The thumb (48px) and the 4px around it. */
@@ -28,7 +29,7 @@ export function SlideConfirm({ label, busy, disabled, onDone }: { label: string;
     if (from.current === null) return
     from.current = null
     setDragging(false)
-    if (at >= room() * ENOUGH) onDone()
+    if (at >= room() * ENOUGH) { buzz(); onDone() }
     setAt(0)
   }
   const x = busy ? room() : at

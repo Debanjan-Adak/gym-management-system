@@ -165,7 +165,7 @@ function useOptimisticRead(userId: string) {
     },
     onError: (_e: unknown, _v: unknown, ctx: { ids: Set<string> } | undefined) => {
       queryClient.setQueryData<Row[]>(key, (old) => old?.map((n) => (ctx?.ids.has(n.id) ? { ...n, read_at: null } : n)))
-      toast({ tone: 'info', title: "Couldn't mark as read", body: 'Try again in a moment.' })
+      toast({ tone: 'bad', title: "Couldn't mark as read", body: 'Try again in a moment.' })
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
   }

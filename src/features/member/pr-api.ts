@@ -4,7 +4,7 @@ import { useUserId } from './api'
 
 export type Unit = 'WEIGHT_REPS' | 'TIME' | 'DISTANCE'
 export type Exercise = { id: string; name: string; muscle_group: string | null; unit: Unit; owner_user_id: string | null }
-export type Pr = { id: string; exercise_id: string; weight_kg: number | null; reps: number | null; duration_seconds: number | null; distance_m: number | null; achieved_on: string; note: string | null }
+export type Pr = { id: string; exercise_id: string; weight_kg: number | null; reps: number | null; duration_seconds: number | null; distance_m: number | null; achieved_on: string; note: string | null; /** In this record's own measure. */ goal: number | null }
 export type Suggestion = { name: string; muscle_group: string | null; unit: Unit; exercise_id: string | null }
 
 export const UNIT_LABEL: Record<Unit, string> = { WEIGHT_REPS: 'Weight and reps', TIME: 'Time', DISTANCE: 'Distance' }
@@ -23,7 +23,7 @@ export function formatPr(unit: Unit, p: Pick<Pr, 'weight_kg' | 'reps' | 'duratio
 }
 
 /** Higher is better in every unit; for weight and reps the weight counts first, then the reps. */
-export const score = (unit: Unit, p: Pr) =>
+export const score = (unit: Unit, p: Pick<Pr, 'weight_kg' | 'reps' | 'duration_seconds' | 'distance_m'>) =>
   unit === 'TIME' ? (p.duration_seconds ?? 0) : unit === 'DISTANCE' ? (p.distance_m ?? 0) : (p.weight_kg ?? 0) * 1000 + (p.reps ?? 0)
 
 export function useMyPrs() {
@@ -33,7 +33,7 @@ export function useMyPrs() {
     queryFn: async () => {
       const [ex, prs] = await Promise.all([
         supabase.from('exercises').select('id, name, muscle_group, unit, owner_user_id').order('name').limit(500),
-        supabase.from('exercise_prs').select('id, exercise_id, weight_kg, reps, duration_seconds, distance_m, achieved_on, note').eq('member_user_id', userId)
+        supabase.from('exercise_prs').select('id, exercise_id, weight_kg, reps, duration_seconds, distance_m, achieved_on, note, goal').eq('member_user_id', userId)
           .order('achieved_on', { ascending: false }).order('created_at', { ascending: false }).limit(1000),
       ])
       if (ex.error) throw ex.error
@@ -107,6 +107,17 @@ export function usePrActions() {
       mutationFn: async ({ id, pr }: { id: string; pr: PrInput }) => {
         const { error } = await supabase.from('exercise_prs').update(pr).eq('id', id).eq('member_user_id', userId)
         if (error) throw error
+      },
+      onSuccess: done,
+    }),
+    /** One goal for each exercise, kept on its best record. Null takes it away. */
+    setGoal: useMutation({
+      mutationFn: async ({ best, goal }: { best: Pr; goal: number | null }) => {
+        const mine = () => supabase.from('exercise_prs')
+        const { error } = await mine().update({ goal }).eq('id', best.id).eq('member_user_id', userId)
+        if (error) throw error
+        const { error: e2 } = await mine().update({ goal: null }).eq('exercise_id', best.exercise_id).eq('member_user_id', userId).neq('id', best.id).not('goal', 'is', null)
+        if (e2) throw e2
       },
       onSuccess: done,
     }),

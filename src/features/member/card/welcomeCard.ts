@@ -3,7 +3,7 @@ import { cardColour } from './cardColour'
 import { CARD_H, CARD_W, loadCardFonts, readTokens, text } from './drawCard'
 
 // The member's gym card, laid out like a bank card: one flat pastel, large arcs from the bottom right, ink text.
-// Gym, plan, name, member number, gender, validity and (small) photo. No contact details.
+// Gym, plan, name, member number, gender, validity, and the markr. mark top right. No photo, no contact details.
 // The same picture is the member's own card and the welcome card staff send.
 
 export type WelcomeData = {
@@ -42,12 +42,12 @@ function loadImage(src: string) {
 }
 
 /** `gym` is the logo to draw; `own` means it is the gym's own upload (adapted so it shows on the card). */
-export type WelcomeImages = { gym: HTMLImageElement | null; own: boolean; photo?: HTMLImageElement | null }
+export type WelcomeImages = { gym: HTMLImageElement | null; own: boolean }
 
-/** Fonts, the gym's logo and the person's photo, before the first draw. A picture that will not load is left out. */
-export async function loadWelcomeAssets(gymLogo?: string | null, photo?: string | null): Promise<WelcomeImages> {
-  const [, logo, face] = await Promise.all([loadCardFonts(), gymLogo ? loadImage(gymLogo) : null, photo ? loadImage(photo) : null])
-  return { gym: logo, own: true, photo: face }
+/** Fonts and the gym's logo, before the first draw. A logo that will not load is left out. */
+export async function loadWelcomeAssets(gymLogo?: string | null): Promise<WelcomeImages> {
+  const [, logo] = await Promise.all([loadCardFonts(), gymLogo ? loadImage(gymLogo) : null])
+  return { gym: logo, own: true }
 }
 
 /** The gym's logo on the pastel card. A logo with a solid background keeps its picture, inside a white rounded square.
@@ -179,24 +179,23 @@ export function drawWelcomeCard(canvas: HTMLCanvasElement, d: WelcomeData, img: 
   const state = d.status === 'ACTIVE' && d.end && d.end < new Date(Date.now() + 19_800_000).toISOString().slice(0, 10) ? 'EXPIRED' : d.status
   const status = state && state !== 'ACTIVE' ? (STATUS[state] ?? state) : null
 
-  // Top right: the photo if there is one, and the status when the plan is not running.
-  let right = W - P
-  if (img.photo) {
-    const size = 116
-    const s = Math.max(size / img.photo.width, size / img.photo.height)
-    ctx.save()
-    ctx.beginPath()
-    ctx.arc(right - size / 2, P + size / 2, size / 2, 0, Math.PI * 2)
-    ctx.clip()
-    ctx.drawImage(img.photo, right - size / 2 - (img.photo.width * s) / 2, P + size / 2 - (img.photo.height * s) / 2, img.photo.width * s, img.photo.height * s)
-    ctx.restore()
-    right -= size + 28
-  }
+  // Top right: markr. as MarkrWord writes it (the dot font, then the period as one solid circle), and under it the status
+  // when the plan is not running.
+  const MARK = 84 // 28px on a phone, the dot font's smallest size
+  const period = MARK * 0.17
+  ctx.beginPath()
+  ctx.arc(W - P - period / 2, P + 40 - period / 2, period / 2, 0, Math.PI * 2)
+  ctx.fill()
+  const markFont = `700 ${MARK}px ${t.dot}`
+  write('markr', W - P - period * 1.35, P + 40, markFont, 'right')
+  ctx.font = markFont
+  let markWidth = ctx.measureText('markr').width + period * 1.35
   if (status) {
-    write(status, right, P + 42, heavy(SMALL), 'right')
-    ctx.font = heavy(SMALL)
-    right -= ctx.measureText(status).width + 28
+    write(status, W - P, P + 94, heavy(LABEL), 'right')
+    ctx.font = heavy(LABEL)
+    markWidth = Math.max(markWidth, ctx.measureText(status).width)
   }
+  const right = W - P - markWidth - 28
 
   // Top left: the gym, with the plan under it, one line each.
   const logo = 100

@@ -1,7 +1,7 @@
 import { createBrowserRouter, Navigate, Outlet } from 'react-router'
 import { NotFoundPage, RouteError } from '@/components/shared/ErrorPages'
 import { OfflineBanner } from '@/components/shared/OfflineBanner'
-import { PageSkeleton } from '@/components/shared/Skeleton'
+import { Splash } from '@/components/shared/Splash'
 import { ToastHost } from '@/components/shared/ToastHost'
 import { RedirectIfSignedIn, RequireRole } from '@/features/auth/guards'
 
@@ -18,7 +18,7 @@ export const router = createBrowserRouter([
   {
     element: <Root />,
     errorElement: <RouteError />,
-    hydrateFallbackElement: <PageSkeleton />,
+    hydrateFallbackElement: <Splash />,
     children: [
       {
         lazy: async () => ({ Component: (await import('@/features/public/PublicLayout')).default }),
@@ -154,6 +154,7 @@ export const router = createBrowserRouter([
               { path: 'leaderboard', lazy: async () => ({ Component: (await import('@/features/member/LeaderboardPage')).default }) },
               { path: 'notifications', lazy: async () => ({ Component: (await import('@/features/member/NotificationsPage')).default }) },
               { path: 'community', lazy: async () => ({ Component: (await import('@/features/community/CommunityFeed')).StaffCommunityPage }) },
+              { path: 'downloads', lazy: async () => ({ Component: (await import('@/features/owner/DownloadsPage')).default }) },
               { path: 'chat-logs', lazy: async () => ({ Component: (await import('@/features/chat/ChatLogsExport')).default }) },
               { path: 'more', lazy: async () => ({ Component: (await import('@/features/owner/MorePage')).default }) },
               { path: 'privacy', lazy: async () => ({ Component: (await import('@/features/public/PrivacyPage')).default }) },

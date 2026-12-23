@@ -32,7 +32,7 @@ export function InviteWindow({ kind: given, onClose }: { kind?: Kind; onClose: (
   const [copied, setCopied] = useState(false)
   const url = create.data ? `${appUrl}/register/${create.data}` : null
   const title = !given && !create.data ? 'Add someone' : kind === 'TRAINER' ? 'Add trainer' : 'Add member'
-  const copy = () => navigator.clipboard.writeText(url!).then(() => setCopied(true), () => toast({ tone: 'info', title: 'Couldn’t copy' }))
+  const copy = () => navigator.clipboard.writeText(url!).then(() => setCopied(true), () => toast({ tone: 'bad', title: 'Couldn’t copy' }))
 
   return (
     <Sheet open onClose={onClose} title={title}>

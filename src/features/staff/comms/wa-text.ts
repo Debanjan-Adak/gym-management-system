@@ -11,10 +11,12 @@ export const registrationText = (status: string, name: string, gym: string) =>
   status === 'APPROVED' ? `${hi(name)}, you are approved at ${gym}. Come to the front desk to save your fingerprint.`
   : status === 'PENDING_REVIEW' ? `${hi(name)}, ${gym} has your registration. We will write here once it is approved.`
   : hello(name, gym)
-export const planText = (name: string | null | undefined, plan: string | null | undefined, daysLeft: number, gym: string) => {
-  const when = daysLeft < 0 ? 'has ended' : daysLeft === 0 ? 'ends today' : daysLeft === 1 ? 'ends tomorrow' : `ends in ${daysLeft} days`
-  return `${hi(name)}, your ${plan ?? 'membership'} at ${gym} ${when}. Renew at the front desk to keep coming in.`
-}
+const planEnds = (daysLeft: number) => daysLeft < 0 ? 'has ended' : daysLeft === 0 ? 'ends today' : daysLeft === 1 ? 'ends tomorrow' : `ends in ${daysLeft} days`
+const RENEW = 'Renew at the front desk to keep coming in.'
+export const planText = (name: string | null | undefined, plan: string | null | undefined, daysLeft: number, gym: string) =>
+  `${hi(name)}, your ${plan ?? 'membership'} at ${gym} ${planEnds(daysLeft)}. ${RENEW}`
+/** Added after a message about money, for a person whose plan is ending too. */
+export const planToo = (plan: string | null | undefined, daysLeft: number) => ` Your ${plan ?? 'membership'} ${planEnds(daysLeft)} too. ${RENEW}`
 export const dueText = (name: string | null | undefined, amount: number, bill: string, payBy: string, gym: string) =>
   `${hi(name)}, ${formatINR(amount)} is left to pay on bill ${bill} at ${gym}, due ${payBy}. You can pay at the front desk.`
 export const paidText = (name: string | null | undefined, amount: number, day: string, gym: string) =>

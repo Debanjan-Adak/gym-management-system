@@ -29,19 +29,19 @@ function ReloadButton() {
 
 type CardProps = { size?: 'wide' | 'small'; to?: string }
 
-const HOW_BUSY = { low: 'Quiet', mid: 'Not too busy', high: 'Busy', full: 'Full' }
+const HOW_BUSY = { low: 'Quiet', mid: 'Steady', high: 'Filling up', full: 'Full' }
 
 /** The live "how busy is it" card: the count over capacity and the level in words. Its colour is the level too: green, yellow, orange, red.
- *  Wide (Busy page) adds a bar; small is the one on Home. */
+ *  Wide (its own page) adds a bar; small is the one on Home. */
 export function OccupancyCard({ size = 'wide', to }: CardProps) {
   const { data, isPending, isError, refetch } = useOccupancy()
   const { data: capacity } = useGymCapacity()
 
-  if (isPending) return <Block tone="pink" size={size} icon={UsersThree} label="Busy now" loading />
-  if (isError || !data) return <Block tone="pink" size={size} icon={UsersThree} label="Busy now" figure="–" note="Couldn’t load" action={{ label: 'Try again', Icon: ArrowClockwise, onClick: () => void refetch() }} />
+  if (isPending) return <Block tone="pink" size={size} icon={UsersThree} label="In the gym" loading />
+  if (isError || !data) return <Block tone="pink" size={size} icon={UsersThree} label="In the gym" figure="–" note="Couldn’t load" action={{ label: 'Try again', Icon: ArrowClockwise, onClick: () => void refetch() }} />
 
   // Without a capacity there is no level to show: just the count.
-  if (!capacity || capacity <= 0) return <Block tone="pink" size={size} icon={UsersThree} label="Busy now" figure={String(data.current_occupancy)} note="In the gym" to={to} />
+  if (!capacity || capacity <= 0) return <Block tone="pink" size={size} icon={UsersThree} label="In the gym" figure={String(data.current_occupancy)} note="Right now" to={to} />
 
   return <OccupancyTile count={data.current_occupancy} capacity={capacity} size={size} to={to} />
 }
@@ -51,9 +51,9 @@ export function OccupancyTile({ count, capacity, size = 'wide', to }: CardProps 
   const { key } = occupancyLevel(count, capacity)
   return (
     <Block
-      tone={key} size={size} icon={UsersThree} label="Busy now" to={to}
+      tone={key} size={size} icon={UsersThree} label="In the gym" to={to}
       figure={String(count)}
-      unit={`/${capacity}`}
+      unit={`of ${capacity}`}
       note={count === 0 ? 'Empty' : HOW_BUSY[key]}
       visual={size === 'wide' ? <SplitBar label="Gym capacity used" segments={[{ label: 'Inside', value: count }]} total={capacity} legend={false} /> : undefined}
     />
@@ -66,7 +66,7 @@ export function TrainersHere() {
   return <Block tone="blue" icon={PersonSimpleRun} label="Trainers" loading={isPending} figure={isError ? '–' : String(data ?? 0)} note="Here now" />
 }
 
-/** Busy page only: how fresh the count is, with a manual reload. */
+/** In the gym page only: how fresh the count is, with a manual reload. */
 export function OccupancyStatus() {
   const { data } = useOccupancy()
   if (!data) return null

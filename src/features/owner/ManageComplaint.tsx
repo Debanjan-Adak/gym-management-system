@@ -34,7 +34,7 @@ export function ManageComplaint({ id, status, visibility }: { id: string; status
     try {
       if (newText) { await setAction.mutateAsync(text); setDraft(null) }
       if (newStatus) await setStatus.mutateAsync(picked)
-      toast({ tone: 'in', title: 'Saved and sent' })
+      toast({ tone: 'done', title: 'Saved and sent' })
     } catch { /* the message under the button says so */ }
   }
   const review = useReviewShare(id)

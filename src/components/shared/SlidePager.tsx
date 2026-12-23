@@ -7,8 +7,9 @@ const EVERY_MS = 6000
 
 /** Swipeable pages with round dots, on native scroll snap. Each page fills the width and carries its own dots, so they move with it.
  *  `dots`: at the bottom right of each page, at its top right, or on a line of their own under what the page shows. A PC also gets previous and next buttons.
+ *  `still`: for the inside of one card. The dots stay in place on a line under the pages, and only the pages slide.
  *  With `auto` it moves on its own until the member touches, focuses or swipes it. */
-export function SlidePager({ label, pages, auto = false, dots = 'inside' }: { label: string; pages: { key: string; node: ReactNode }[]; auto?: boolean; dots?: 'inside' | 'top' | 'below' }) {
+export function SlidePager({ label, pages, auto = false, dots = 'inside' }: { label: string; pages: { key: string; node: ReactNode }[]; auto?: boolean; dots?: 'inside' | 'top' | 'below' | 'still' }) {
   const track = useRef<HTMLDivElement>(null)
   useRubberBand(track)
   const [at, setAt] = useState(0)
@@ -28,8 +29,22 @@ export function SlidePager({ label, pages, auto = false, dots = 'inside' }: { la
     return () => window.clearInterval(timer)
   }, [auto, stopped, at, pages.length])
 
+  // Something new in front (tapping in at the door, say) is shown at once.
+  const front = pages[0]?.key
+  useEffect(() => go(0, false), [front])
+
   const many = pages.length > 1
+  const still = dots === 'still'
   const arrow = 'kit-press pointer-events-auto hidden size-11 place-items-center rounded-full bg-[var(--occ-fg)] text-white disabled:opacity-30 lg:grid'
+  const controls = (n: number) => (
+    <>
+      <span aria-hidden="true" className="flex gap-2">
+        {pages.map((q, i) => <span key={q.key} className={`size-2 rounded-full bg-current ${i === n ? '' : 'opacity-30'}`} />)}
+      </span>
+      <button type="button" aria-label="Previous" disabled={n === 0} onClick={() => go(n - 1, !calm())} className={arrow}><CaretLeft size={20} weight="bold" aria-hidden="true" /></button>
+      <button type="button" aria-label="Next" disabled={n === pages.length - 1} onClick={() => go(n + 1, !calm())} className={arrow}><CaretRight size={20} weight="bold" aria-hidden="true" /></button>
+    </>
+  )
   return (
     <section aria-label={label} className="h-full min-w-0" onPointerDown={stop} onTouchStart={stop} onFocusCapture={stop} onWheel={stop} onKeyDown={stop}>
       <div
@@ -40,21 +55,18 @@ export function SlidePager({ label, pages, auto = false, dots = 'inside' }: { la
       >
         {pages.map((p, n) => (
           <div key={p.key} className="w-full min-w-0 shrink-0 snap-start">
-            <div className={`relative h-full [&>.kit-block]:h-full ${many ? 'kit-page' : ''} ${many && dots === 'below' ? '[&>.kit-block]:pb-12 lg:[&>.kit-block]:pb-16' : ''}`}>
+            <div className={`relative h-full [&>.kit-block]:h-full ${many && !still ? 'kit-page' : ''} ${many && dots === 'below' ? '[&>.kit-block]:pb-12 lg:[&>.kit-block]:pb-16' : ''}`}>
               {p.node}
-              {many && (
+              {many && !still && (
                 <div className={`pointer-events-none absolute right-4 z-10 flex h-11 items-center gap-2 text-[var(--occ-fg)] ${dots === 'top' ? 'top-2' : dots === 'below' ? 'bottom-0 lg:bottom-4' : 'bottom-4'}`}>
-                  <span aria-hidden="true" className="flex gap-2">
-                    {pages.map((q, i) => <span key={q.key} className={`size-2 rounded-full bg-current ${i === n ? '' : 'opacity-30'}`} />)}
-                  </span>
-                  <button type="button" aria-label="Previous" disabled={n === 0} onClick={() => go(n - 1, !calm())} className={arrow}><CaretLeft size={20} weight="bold" aria-hidden="true" /></button>
-                  <button type="button" aria-label="Next" disabled={n === pages.length - 1} onClick={() => go(n + 1, !calm())} className={arrow}><CaretRight size={20} weight="bold" aria-hidden="true" /></button>
+                  {controls(n)}
                 </div>
               )}
             </div>
           </div>
         ))}
       </div>
+      {many && still && <div className="mt-2 flex items-center justify-end gap-2 px-4 text-[var(--occ-fg)]">{controls(at)}</div>}
     </section>
   )
 }

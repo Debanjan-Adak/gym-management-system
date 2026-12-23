@@ -3,7 +3,7 @@ import { hello } from '../staff/comms/wa-text'
 import { SearchField } from '@/components/shared/SearchField'
 import { FilePdf, Fingerprint, Clock, Check, Minus, Phone, Plus, WhatsappLogo, X, Wallet } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
-import { useParams, useSearchParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { CheckField, Field, primaryBtn } from '@/components/shared/Field'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Avatar, RowTag, rowActionBtn } from '@/components/shared/ListCard'
@@ -15,12 +15,12 @@ import { isoWeekday, useClosedWeekdays } from '@/features/public/api'
 import { useDirectory, useStaff, useTrainerStats } from './api'
 import { todayIst } from './ist'
 import { useEnqueueMember } from './devices-api'
+import { MonthInput } from '@/components/shared/DateInput'
 import { DateNav } from '@/components/shared/DateNav'
 import { Block, PageHead, Row, RowGroup, SplitBar } from '@/components/kit'
 import { useWide } from './MemberPanel'
 import { TeamList, type TeamRow } from './TeamList'
 import { TrainerClientsPanel } from './TrainersPage'
-import { Dropdown } from '@/components/shared/Dropdown'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { telHref, waHref } from '@/lib/contact'
 import {
@@ -49,6 +49,11 @@ export function MonthSwitch({ month, onChange, className }: { month: string; onC
   const current = monthOf()
   return <DateNav unit="month" label={monthLabel(month)} onPrev={() => onChange(shiftMonth(month, -1))} onNext={() => onChange(shiftMonth(month, 1))} canNext={month < current} className={className}
     pick={{ value: month, max: todayIst(), onPick: (d) => onChange(`${d.slice(0, 7)}-01`) }} />
+}
+
+/** The month alone in a pill ("Dec 2026"), where there is no room for the arrows. */
+function MonthPill({ month, onChange }: { month: string; onChange: (m: string) => void }) {
+  return <MonthInput value={month} max={monthOf()} display={new Date(`${month}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' })} onPick={onChange} className="h-12 shrink-0 rounded-full bg-secondary px-3 text-base font-semibold" />
 }
 
 function useMonthParam() {
@@ -114,6 +119,34 @@ function ShiftRoster({ people, names }: { people: { user_id: string }[]; names: 
   const shifts = useAllShifts(people.map((x) => x.user_id))
   const by = new Map((shifts.data ?? []).map((s) => [`${s.user_id}|${s.weekday}`, s]))
   const today = isoWeekday(todayIst())
+  const wide = useWide()
+  if (shifts.isError) return <p role="alert" className="mb-4 text-base">Couldn’t load the shifts. <button type="button" onClick={() => void shifts.refetch()} className="min-h-11 underline">Try again</button></p>
+  if (shifts.isLoading) return <SkeletonCard className="mb-4 h-72 rounded-[var(--radius-lg)]" />
+  // A phone has no room for seven words a person: which shift it is, then the week as seven round letters.
+  if (!wide) return (
+    <section aria-label="Shift roster" className="flex flex-col gap-2">
+      {people.map((x) => {
+        const name = names.get(x.user_id) ?? 'Staff'
+        const mine = ROSTER_DAYS.map((_, i) => by.get(`${x.user_id}|${i + 1}`))
+        const kinds = [...new Set(mine.flatMap((s) => (s ? [shiftName(s.start_time)] : [])))]
+        return (
+          <Link key={x.user_id} to={`/owner/team/${x.user_id}?tab=shift`} className="kit-tone-ink kit-card kit-press flex flex-col gap-2 rounded-[var(--radius-lg)] p-4">
+            <span className="flex items-baseline justify-between gap-2 text-base">
+              <span className="min-w-0 truncate font-bold">{name}</span>
+              <span className="shrink-0 text-muted-foreground">{kinds.join(', ') || 'No shift'}</span>
+            </span>
+            <span className="flex justify-between">
+              {mine.map((s, i) => (
+                <span key={ROSTER_DAYS[i]} className={`grid size-8 place-items-center rounded-full text-sm font-bold ${s ? 'bg-accent text-accent-foreground' : 'bg-foreground/10 text-muted-foreground'} ${i + 1 === today ? 'outline-2 outline-offset-2 outline-foreground' : ''}`}>
+                  <span aria-hidden="true">{ROSTER_DAYS[i].slice(0, 1)}</span><span className="sr-only">{ROSTER_DAYS[i]} {s ? shiftName(s.start_time) : 'off'}</span>
+                </span>
+              ))}
+            </span>
+          </Link>
+        )
+      })}
+    </section>
+  )
   return (
     <section aria-label="Shift roster" className="kit-tone-ink kit-card mb-4 overflow-hidden rounded-[var(--radius-lg)] px-4">
       <h2 className="pb-3 pt-4 text-lg font-extrabold lg:pt-4">Shift roster</h2>
@@ -121,14 +154,14 @@ function ShiftRoster({ people, names }: { people: { user_id: string }[]; names: 
         <table className="w-full min-w-[34rem] border-separate border-spacing-y-1.5 text-sm">
           <thead>
             <tr className="text-left text-muted-foreground">
-              <th scope="col" className="w-32 pb-1 font-semibold">Staff</th>
+              <th scope="col" className="w-48 pb-1 font-semibold">Staff</th>
               {ROSTER_DAYS.map((d, i) => <th key={d} scope="col" className={`pb-1 text-center font-semibold ${i + 1 === today ? 'text-foreground' : ''}`}>{d}</th>)}
             </tr>
           </thead>
           <tbody>
             {people.map((x) => (
               <tr key={x.user_id}>
-                <th scope="row" className="max-w-32 truncate pr-2 text-left font-semibold">{names.get(x.user_id) ?? 'Staff'}</th>
+                <th scope="row" className="max-w-48 truncate pr-2 text-left font-semibold">{names.get(x.user_id) ?? 'Staff'}</th>
                 {ROSTER_DAYS.map((d, i) => {
                   const sh = by.get(`${x.user_id}|${i + 1}`)
                   return (
@@ -217,10 +250,10 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
 
   return (
     <>
-      <PageHead title={role ? 'Receptionists' : 'Team'} actions={role || (wide && view === 'staff') || view === 'log' ? [] : [{ label: 'Add a trainer', Icon: Plus, onClick: addTrainer }]} />
+      <PageHead title={role ? 'Receptionists' : 'Team'} actions={role || (wide && (view === 'staff' || view === 'log')) ? [] : [{ label: 'Add a trainer', Icon: Plus, onClick: addTrainer }]} />
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="max-w-full max-lg:w-full">
+      <div className="mb-4 flex items-center gap-2 lg:flex-wrap">
+        <div className="min-w-0 max-w-full max-lg:flex-1">
           <FilterTabs label="Team views" value={view} onChange={setView} tabs={[
             { id: 'staff', label: 'Staff', count: people.length },
             { id: 'today', label: 'Today' },
@@ -228,10 +261,16 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
             { id: 'log', label: 'Attendance' },
           ]} />
         </div>
-        {view !== 'log' && <MonthSwitch month={month} onChange={setMonth} className="!ml-0 lg:!ml-auto" />}
+        {/* Only pay goes by month: Today is today, and shifts are the same every week. */}
+        {view === 'staff' && (wide ? <MonthSwitch month={month} onChange={setMonth} /> : <MonthPill month={month} onChange={setMonth} />)}
       </div>
 
-      {view === 'staff' && (
+      {/* A phone gets the one figure the month comes down to; each person's cut is on their row and page. */}
+      {view === 'staff' && !wide && (
+        <Block tone="orange" size="wide" className="mb-4" label="To pay" figure={money(toPay)} loading={payroll.isPending}
+          note={[sum((p) => Number(p.total_cut)) > 0 && `${money(sum((p) => Number(p.total_cut)))} cut`, noPay > 0 && `${noPay} to set up`].filter(Boolean).join(', ') || 'No cuts'} />
+      )}
+      {view === 'staff' && wide && (
         <div className={`mb-4 grid grid-cols-2 gap-2 ${role ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
           <Block tone="orange" className={role ? 'col-span-2 lg:col-span-1' : ''} label="To pay" figure={money(toPay)} fit={fit} loading={payroll.isPending} note={noPay === 0 && people.length > 0 ? 'Payroll ready' : `${noPay} to set up`} />
           <Block tone="lilac" label="Salaries" figure={money(sum((p) => Number(p.monthly_salary)))} fit={fit} loading={payroll.isPending} note="This month" />
@@ -253,7 +292,8 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
       {view === 'staff' && (
         <>
           <h2 className="mb-2 text-lg font-extrabold max-lg:hidden">{role ? 'Receptionists' : 'Staff and pay'} <span className="ml-2 tabular-nums text-muted-foreground">{staff.data ? found.length : ''}</span></h2>
-          <div className="mb-4 flex items-center justify-between gap-2">
+          {/* A handful of people is read, not searched. */}
+          <div className={`mb-4 flex items-center justify-between gap-2 ${people.length > 7 ? '' : 'max-lg:hidden'}`}>
             <SearchField value={q} onChange={setQ} label={role ? 'Search receptionists' : 'Search the team'} className="min-w-0 max-lg:flex-1 lg:w-80" />
             {wide && !role && <button type="button" aria-label="Add a trainer" onClick={addTrainer} className={btn('primary', 'lg')}><Plus weight="bold" aria-hidden="true" />Add a trainer</button>}
           </div>
@@ -812,6 +852,8 @@ export function PaySlipCard({ slip, days, month, name, merged = false }: { slip:
     { label: 'Absent', value: slip.absent_days },
     { label: 'Paid leave', value: slip.excused_days },
   ]
+  // On the person's page Present, Late and Absent have their own tiles, and a line of zero says nothing.
+  const counted = counts.filter((c) => !merged || (!('Present Late Absent'.split(' ').includes(c.label)) && c.value !== 0))
   const shown = days.filter((d) => d.state !== 'OFF')
 
   const download = async () => {
@@ -887,13 +929,13 @@ export function PaySlipCard({ slip, days, month, name, merged = false }: { slip:
         </tfoot>}
       </table>
 
-      <div className="border-t p-4 lg:px-6">
+      {(slip.working_days === 0 || counted.length > 0) && <div className="border-t p-4 lg:px-6">
         <h3 className={merged ? 'sr-only' : 'mb-2 text-xs font-semibold text-muted-foreground'}>Attendance</h3>
         {slip.working_days === 0 ? (
           <p className="text-sm text-muted-foreground">No shift days this month.</p>
         ) : (
           <dl className="flex flex-col gap-2">
-            {counts.filter((c) => !merged || !('Present Late Absent'.split(' ').includes(c.label))).map((c) => (
+            {counted.map((c) => (
               <div key={c.label} className={`flex items-center justify-between gap-3 text-base ${c.value === 0 ? 'text-muted-foreground' : ''}`}>
                 <dt>{c.label}</dt>
                 <dd className="font-bold tabular-nums">{c.value}</dd>
@@ -901,12 +943,13 @@ export function PaySlipCard({ slip, days, month, name, merged = false }: { slip:
             ))}
           </dl>
         )}
-      </div>
+      </div>}
     </section>
   )
 }
 
-type Tab = 'days' | 'clients' | 'shift' | 'pay'
+/** 'slip' is a phone's own first tab; a PC shows the pay beside the tabs at all times. */
+type Tab = 'slip' | 'days' | 'clients' | 'shift' | 'pay'
 
 export function StaffDetailPage() {
   const { id = '' } = useParams()
@@ -928,110 +971,137 @@ export function StaffDetailPage() {
   const slip = row?.has_settings ? row : null
   const t = trainerStats.data?.find((x) => x.trainer_user_id === id)
   // Trainers get a Clients tab (their figures, cut and clients); everyone has days, shift and pay settings.
-  const tabs: { id: Tab; label: string }[] = [
+  const wide = useWide()
+  const tabs: { id: Tab; label: string }[] = wide ? [
     { id: 'days', label: 'Days' }, ...(t ? [{ id: 'clients' as const, label: 'Clients' }] : []),
     { id: 'shift', label: 'Weekly shift' }, { id: 'pay', label: 'Pay settings' },
+  ] : [
+    { id: 'slip', label: 'Pay' }, { id: 'days', label: 'Days' }, { id: 'shift', label: 'Shift' }, ...(t ? [{ id: 'clients' as const, label: 'Clients' }] : []),
   ]
-  const tab: Tab = tabs.some((x) => x.id === params.get('tab')) ? (params.get('tab') as Tab) : 'days'
-  const months = Array.from({ length: 24 }, (_, i) => shiftMonth(monthOf(), -i))
-  const monthOptions = (months.includes(month) ? months : [month, ...months]).map((m) => ({ value: m, label: new Date(`${m}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' }) }))
+  const asked = params.get('tab')
+  const tab: Tab = asked === 'pay' || tabs.some((x) => x.id === asked) ? (asked as Tab) : tabs[0].id
   const tel = telHref(person?.phone)
   const gym = useGymProfile().data?.gym_name ?? 'the gym'
   const wa = waHref(person?.phone, hello(person?.full_name, gym))
   const round = 'grid size-12 shrink-0 place-items-center rounded-full bg-foreground/10'
 
-  return (
-    <>
-      {/* PC: the person and their pay on the right, the month on the left. Phones: person and pay first. */}
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start">
-        <div className="flex min-w-0 flex-col gap-2 lg:col-start-2 lg:row-start-1">
-          <section aria-label="Profile" className="kit-tone-ink kit-card flex flex-col gap-4 rounded-[var(--radius-lg)] p-4">
-            <div className="flex items-center gap-3">
-              <Avatar big name={name} />
-              <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
-                <h1 className="max-w-full break-words text-xl font-black leading-7 lg:text-2xl lg:leading-8">{name}</h1>
-                <p className="flex flex-wrap items-center gap-2">
-                  {roles.map((r) => <RowTag key={r} tone="info">{roleName(r)}</RowTag>)}
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {tel && <a href={tel} aria-label={`Call ${name}`} title="Call" className={round}><Phone size={24} weight="fill" aria-hidden="true" /></a>}
-              {wa && <a href={wa} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${name}`} title="WhatsApp" className={round}><WhatsappLogo size={24} weight="fill" aria-hidden="true" /></a>}
-              {!roles.includes('OWNER') && (
-                <RowMenu label="Staff actions">
-                  {(close) => <MenuItem onClick={() => { close(); setPassword(true) }}>Set a temporary password</MenuItem>}
-                </RowMenu>
-              )}
-              <div className="ml-auto"><Dropdown label="Month" align="right" value={month} options={monthOptions} onChange={setMonth} /></div>
-            </div>
-            {person?.full_name && person.email && <p className="kit-note text-base [overflow-wrap:anywhere]">{person.email}</p>}
-          </section>
-          <Sheet open={password} onClose={() => setPassword(false)} title="Temporary password">
-            <div className="flex flex-col gap-4">
-              <p className="text-base">{name}’s old password will stop working.</p>
-              <TempPassword userId={id} name={person?.full_name} />
-            </div>
-          </Sheet>
-
-          {/* One block: what to pay on top, the slip that makes it up underneath. */}
-          <div className="overflow-hidden rounded-[var(--radius-lg)]">
-          <Block
-            tone="orange"
-            className="!rounded-none"
-            size="hero"
-            icon={Wallet}
-            label="To pay"
-            loading={payroll.isPending}
-            figure={slip ? formatINR(Number(slip.net_pay)) : '\u2013'}
-            note={slip ? undefined : 'Pay not set up'}
-            visual={slip && Number(slip.monthly_salary) > 0 ? (
-              <SplitBar label="Salary kept and cut" total={Number(slip.monthly_salary)} segments={[
-                { label: 'Kept', value: Number(slip.net_pay), text: formatINR(Number(slip.net_pay)) },
-                { label: 'Cut', value: Number(slip.total_cut), text: formatINR(Number(slip.total_cut)), tone: 'paper' },
-              ]} />
-            ) : undefined}
-          />
-          {payroll.isPending ? <SkeletonCard className="h-64 rounded-[var(--radius-lg)]" />
-            : slip ? <PaySlipCard merged slip={slip} days={days.data ?? []} month={month} name={name} />
-            : (
-              <section className="kit-tone-ink p-4">
-                <button type="button" onClick={() => setTab('pay')} className={btn('primary', 'lg', 'w-full')}>Set up pay</button>
-              </section>
-            )}
-          </div>
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1">
-          <div className="grid grid-cols-3 gap-2">
-            <Block tone="ink" label="Present" loading={payroll.isPending} fit="000" figure={slip ? String(slip.days_present) : '\u2013'} note={slip ? `of ${slip.working_days}` : undefined} />
-            <Block tone="ink" label="Late" loading={payroll.isPending} fit="000" figure={slip ? String(slip.late_days) : '\u2013'} note={slip ? 'days' : undefined} />
-            <Block tone="ink" label="Absent" loading={payroll.isPending} fit="000" figure={slip ? String(slip.absent_days) : '\u2013'} note={slip ? 'days' : undefined} />
-          </div>
-          {fp.data && !fp.data.linked && (
-            <section aria-label="Fingerprint" className="kit-tone-ink kit-card flex flex-wrap items-center gap-3 rounded-[var(--radius-lg)] p-4">
-              <Fingerprint size={24} weight="fill" aria-hidden="true" />
-              <p className="min-w-48 flex-1 text-base">{fp.data.queued ? 'Waiting at the reader' : 'No fingerprint linked'}</p>
-              {!fp.data.queued && (
-                <button type="button" disabled={enqueue.isPending} onClick={() => enqueue.mutate(id)} className={btn('primary', 'md')}>
-                  {enqueue.isPending ? <><Spinner />Adding…</> : 'Add fingerprint'}
-                </button>
-              )}
-              {enqueue.isError && <p role="alert" className="w-full text-base text-[var(--danger)]">Couldn’t add: {enqueue.error.message}</p>}
-            </section>
-          )}
-          <div className="max-w-full">
-            <FilterTabs label="Staff sections" tabs={tabs} value={tab} onChange={setTab} />
-          </div>
-          {/* Held tall, so a new month or tab does not move the page while it loads. */}
-          <div className="flex min-h-[40rem] min-w-0 flex-col gap-4">
-            {tab === 'days' && <DaysTab userId={id} month={month} />}
-            {tab === 'clients' && t && <><TrainerClientsPanel t={t} part="main" /><TrainerClientsPanel t={t} part="side" /></>}
-            {tab === 'shift' && <ShiftTab userId={id} />}
-            {tab === 'pay' && <PayTab userId={id} />}
-          </div>
+  const profile = (
+    <section aria-label="Profile" className="kit-tone-ink kit-card flex flex-col gap-4 rounded-[var(--radius-lg)] p-4">
+      <div className="flex items-center gap-3">
+        <Avatar big={wide} name={name} />
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
+          <h1 className="max-w-full break-words text-xl font-black leading-7 lg:text-2xl lg:leading-8">{name}</h1>
+          <p className="flex flex-wrap items-center gap-2">
+            {roles.map((r) => <RowTag key={r} tone="info">{roleName(r)}</RowTag>)}
+          </p>
         </div>
       </div>
-    </>
+      <div className="flex flex-wrap items-center gap-2">
+        {tel && <a href={tel} aria-label={`Call ${name}`} title="Call" className={round}><Phone size={24} weight="fill" aria-hidden="true" /></a>}
+        {wa && <a href={wa} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${name}`} title="WhatsApp" className={round}><WhatsappLogo size={24} weight="fill" aria-hidden="true" /></a>}
+        {!roles.includes('OWNER') && (
+          <RowMenu label="Staff actions">
+            {(close) => <MenuItem onClick={() => { close(); setPassword(true) }}>Set a temporary password</MenuItem>}
+          </RowMenu>
+        )}
+        {/* On a phone the month sits with what it changes: Pay and Days. */}
+        {(wide || tab === 'slip' || tab === 'days') && <div className="ml-auto"><MonthPill month={month} onChange={setMonth} /></div>}
+      </div>
+      {wide && person?.full_name && person.email && <p className="kit-note text-base [overflow-wrap:anywhere]">{person.email}</p>}
+    </section>
+  )
+  // One block: what to pay on top, the slip that makes it up underneath.
+  const pay = (
+    <div className="overflow-hidden rounded-[var(--radius-lg)]">
+      <Block
+        tone="orange"
+        className="!rounded-none"
+        size={wide ? 'hero' : 'wide'}
+        icon={Wallet}
+        label="To pay"
+        loading={payroll.isPending}
+        figure={slip ? formatINR(Number(slip.net_pay)) : '\u2013'}
+        note={slip ? undefined : 'Pay not set up'}
+        visual={slip && Number(slip.monthly_salary) > 0 && (wide || Number(slip.total_cut) > 0) ? (
+          <SplitBar label="Salary kept and cut" total={Number(slip.monthly_salary)} segments={[
+            { label: 'Kept', value: Number(slip.net_pay), text: formatINR(Number(slip.net_pay)) },
+            { label: 'Cut', value: Number(slip.total_cut), text: formatINR(Number(slip.total_cut)), tone: 'paper' },
+          ]} />
+        ) : undefined}
+      />
+      {payroll.isPending ? <SkeletonCard className="h-64 rounded-[var(--radius-lg)]" />
+        : slip ? <PaySlipCard merged slip={slip} days={days.data ?? []} month={month} name={name} />
+        : (
+          <section className="kit-tone-ink p-4">
+            <button type="button" onClick={() => setTab('pay')} className={btn('primary', 'lg', 'w-full')}>Set up pay</button>
+          </section>
+        )}
+    </div>
+  )
+  const counts = (
+    <div className="grid grid-cols-3 gap-2">
+      <Block tone="ink" label="Present" loading={payroll.isPending} fit="000" figure={slip ? String(slip.days_present) : '\u2013'} note={slip ? `of ${slip.working_days}` : undefined} />
+      <Block tone="ink" label="Late" loading={payroll.isPending} fit="000" figure={slip ? String(slip.late_days) : '\u2013'} note={slip ? 'days' : undefined} />
+      <Block tone="ink" label="Absent" loading={payroll.isPending} fit="000" figure={slip ? String(slip.absent_days) : '\u2013'} note={slip ? 'days' : undefined} />
+    </div>
+  )
+  const fingerprint = fp.data && !fp.data.linked && (
+    <section aria-label="Fingerprint" className="kit-tone-ink kit-card flex flex-wrap items-center gap-3 rounded-[var(--radius-lg)] p-4">
+      <Fingerprint size={24} weight="fill" aria-hidden="true" />
+      <p className="min-w-48 flex-1 text-base">{fp.data.queued ? 'Waiting at the reader' : 'No fingerprint linked'}</p>
+      {!fp.data.queued && (
+        <button type="button" disabled={enqueue.isPending} onClick={() => enqueue.mutate(id)} className={btn('primary', 'md')}>
+          {enqueue.isPending ? <><Spinner />Adding…</> : 'Add fingerprint'}
+        </button>
+      )}
+      {enqueue.isError && <p role="alert" className="w-full text-base text-[var(--danger)]">Couldn’t add: {enqueue.error.message}</p>}
+    </section>
+  )
+  const passwordSheet = (
+    <Sheet open={password} onClose={() => setPassword(false)} title="Temporary password">
+      <div className="flex flex-col gap-4">
+        <p className="text-base">{name}’s old password will stop working.</p>
+        <TempPassword userId={id} name={person?.full_name} />
+      </div>
+    </Sheet>
+  )
+
+  // A phone shows who it is, the tabs, and only what the chosen tab is about.
+  if (!wide) return (
+    <div className="flex min-w-0 flex-col gap-4">
+      {profile}
+      {passwordSheet}
+      <FilterTabs label="Staff sections" tabs={tabs} value={tab === 'pay' ? 'slip' : tab} onChange={setTab} />
+      {tab === 'slip' && <>{pay}{slip && <button type="button" onClick={() => setTab('pay')} className={btn('secondary', 'lg', 'w-full')}>Change salary and cuts</button>}</>}
+      {tab === 'pay' && <><PayTab userId={id} /><button type="button" onClick={() => setTab('slip')} className={btn('secondary', 'lg', 'w-full')}>Back to the pay slip</button></>}
+      {tab === 'days' && <>{counts}{fingerprint}<DaysTab userId={id} month={month} /></>}
+      {tab === 'shift' && <ShiftTab userId={id} />}
+      {tab === 'clients' && t && <TrainerClientsPanel t={t} part="phone" />}
+    </div>
+  )
+
+  // PC: the person and their pay on the right, the month on the left.
+  return (
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start">
+      <div className="flex min-w-0 flex-col gap-2 lg:col-start-2 lg:row-start-1">
+        {profile}
+        {passwordSheet}
+        {pay}
+      </div>
+      <div className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1">
+        {counts}
+        {fingerprint}
+        <div className="max-w-full">
+          <FilterTabs label="Staff sections" tabs={tabs} value={tab} onChange={setTab} />
+        </div>
+        {/* Held tall, so a new month or tab does not move the page while it loads. */}
+        <div className="flex min-h-[40rem] min-w-0 flex-col gap-4">
+          {tab === 'days' && <DaysTab userId={id} month={month} />}
+          {tab === 'clients' && t && <><TrainerClientsPanel t={t} part="main" /><TrainerClientsPanel t={t} part="side" /></>}
+          {tab === 'shift' && <ShiftTab userId={id} />}
+          {tab === 'pay' && <PayTab userId={id} />}
+        </div>
+      </div>
+    </div>
   )
 }

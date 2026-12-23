@@ -25,8 +25,9 @@ export default function MembershipPage() {
   return (
     <>
       <PageHead title="Plan" />
-      <div className="flex flex-col gap-2">
-        <div className="min-w-0 lg:w-[28rem]"><SlidePager label="Plans" dots="below" pages={pages} /></div>
+      <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[28rem_minmax(0,1fr)] lg:items-start lg:gap-4">
+        <div className="min-w-0"><SlidePager label="Plans" dots="below" pages={pages} /></div>
+        <div className="flex min-w-0 flex-col gap-2">
         <RowGroup
           title="Payments"
           count={paged.total || undefined}
@@ -45,6 +46,7 @@ export default function MembershipPage() {
           ))}
         </RowGroup>
         <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
+        </div>
       </div>
     </>
   )

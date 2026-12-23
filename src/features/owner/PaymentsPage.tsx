@@ -23,7 +23,7 @@ import { useFinanceMonthly, useFinanceSummary, usePaymentsInRange, type Range } 
 import { usePeriod } from './finance/period'
 import { PeriodDates, PeriodMenu } from './finance/PeriodPicker'
 import { ProfitChart, TargetForm } from './finance/ProfitChart'
-import { todayIst } from './ist'
+import { istParts, todayIst } from './ist'
 import { btn } from '@/components/shared/styles'
 
 const STATUS: Record<string, string> = { SUCCESS: 'Paid', PENDING: 'Pending', FAILED: 'Failed' }
@@ -92,7 +92,7 @@ function Payments({ range, label }: { range: Range; label: string }) {
   const paged = usePaged(shown)
   const csv = () => downloadCsv(`payments-${range.from}-to-${range.to}.csv`, [
     ['Date', 'Member', 'Amount (INR)', 'Method', 'Status', 'Reference'],
-    ...shown.map((p) => [(p.paid_at ?? p.created_at).slice(0, 10), name(p.member_user_id), p.amount, p.payment_method, p.status, p.provider_reference]),
+    ...shown.map((p) => [istParts(p.paid_at ?? p.created_at).date, name(p.member_user_id), p.amount, p.payment_method, p.status, p.provider_reference]),
   ])
 
   if (query.isPending) return <ListSkeleton rows={5} label="Loading payments" />

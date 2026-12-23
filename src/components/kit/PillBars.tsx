@@ -35,6 +35,8 @@ export function PillBars({ data, caption, format = String, highlight, size = 'md
   const lost = (v: number | null | undefined) => v != null && v < 0
   const values = data.map((d) => (lost(d.value) ? 0 : d.value))
   const at = pick.over ?? highlight ?? values.reduce<number>((last, v, i) => (v == null ? last : i), -1)
+  // A PC column is wide enough for its label; on a phone the first and last labels stay inside the card.
+  const under = (i: number) => (wide ? 'left-1/2 -translate-x-1/2' : edge(i))
   const { base, bars } = pillBars(values)
   const shown = shownLabels(data.length, at)
   const text = (v: number | null | undefined) => (v == null ? 'no data' : format(v))
@@ -65,7 +67,7 @@ export function PillBars({ data, caption, format = String, highlight, size = 'md
         <div className="flex h-5 gap-1">
           {data.map((d, i) => (
             <span key={i} className="relative min-w-0 flex-1">
-              {shown[i] && <span className={`absolute whitespace-nowrap text-sm leading-5 ${i === at ? 'font-bold' : ''} ${edge(i)}`}>{d.label}</span>}
+              {shown[i] && <span className={`absolute whitespace-nowrap text-sm leading-5 ${i === at ? 'font-bold' : ''} ${under(i)}`}>{d.label}</span>}
             </span>
           ))}
         </div>

@@ -3,7 +3,7 @@
 export type ExerciseRow = { exercise_name: string; sets: string; reps: string; weight_kg: string }
 export type CatalogueItem = { name: string; muscle_group: string | null; unit: string }
 type SavedExercise = { exercise_name: string; exercise_order: number; sets: number | null; reps: string | null; weight_kg: number | null }
-export type SavedWorkout = { member_user_id: string; created_at?: string; workout_exercises: SavedExercise[] }
+export type SavedWorkout = { member_user_id: string | null; created_at?: string; workout_exercises: SavedExercise[] }
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
@@ -35,9 +35,14 @@ export function step(value: string, by: number, min: number): string | null {
   return next === 0 ? '' : `${next}${m[2] ?? ''}`
 }
 
-/** What still has to be filled in, as one short line; null when it can be saved. */
-export function missing(client: boolean, rows: ExerciseRow[], title: string): string | null {
-  if (!client) return 'Choose a client'
+/** Who a workout goes to. A draft saved for one client goes to that client or nobody; a trainer's only client needs no picking. */
+export function sendTo(clientIds: string[], picked: string[], fixed?: string): string[] {
+  if (fixed) return clientIds.filter((id) => id === fixed)
+  return clientIds.length === 1 ? clientIds : picked.filter((id) => clientIds.includes(id))
+}
+
+/** What still has to be filled in, as one short line; null when it can be saved. Who it goes to is asked last. */
+export function missing(rows: ExerciseRow[], title: string): string | null {
   if (rows.length === 0) return 'Add an exercise'
   if (title.trim().length < 2) return 'Give it a name'
   const bad = rows.find((r) => (r.sets && !/^[1-9]\d?$/.test(r.sets)) || (r.weight_kg && !/^\d{1,3}(\.\d{1,2})?$/.test(r.weight_kg)))

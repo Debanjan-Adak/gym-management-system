@@ -3,6 +3,7 @@ import { Plus } from '@phosphor-icons/react'
 import { Block } from '@/components/kit/Block'
 import { PageHead } from '@/components/kit/PageHead'
 import { RowGroup } from '@/components/kit/RowGroup'
+import { AddButton } from '@/components/shared/AddButton'
 import { Sheet } from '@/components/shared/Sheet'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useHealthProfile } from '@/features/health/health-api'
@@ -12,6 +13,7 @@ import { MeasurementForm } from './MeasurementForm'
 import { signed } from './goal'
 import { PARAMS, shortDay, useMeasurements, type Measurement, type ParamKey } from './progress-api'
 import { btn } from '@/components/shared/styles'
+import { useWide } from '@/lib/useWide'
 
 function series(rows: Measurement[]) {
   return PARAMS.map((p) => ({
@@ -26,22 +28,25 @@ function series(rows: Measurement[]) {
 function Body({ memberId, canAdd, self, rows, goal, head }: { memberId: string; canAdd: boolean; self: boolean; rows: Measurement[]; goal: number | null; head?: string }) {
   const [pick, setPick] = useState<ParamKey>('weight_kg')
   const [adding, setAdding] = useState(false)
+  const wide = useWide()
   const have = series(rows).filter((s) => s.points.length > 0)
   const s = have.find((h) => h.key === pick) ?? have[0]
   const open = () => setAdding(true)
 
   return (
     <>
-      {head && <PageHead title={head} actions={canAdd ? [{ label: 'Add measurements', Icon: Plus, onClick: open }] : []} />}
+      {head && <PageHead title={head} actions={canAdd && wide ? [{ label: 'Add measurements', Icon: Plus, onClick: open }] : []} />}
+      {head && canAdd && !wide && s && <AddButton label="Add measurements" onClick={open} />}
       <div className="@container flex flex-col gap-2">
         {!head && canAdd && s && (
           <button type="button" onClick={open} className={btn('primary', 'md', 'w-fit')}><Plus weight="bold" aria-hidden="true" />Add</button>
         )}
         {s ? (
-          <>
-            <MeasureHero label={s.label} unit={s.unit} points={s.points} goal={s.key === 'weight_kg' ? goal : null} />
+          // Beside each other where there is room: the picked measurement, its bars and readings, then the others.
+          <div className={`flex flex-col gap-2 [&>*]:min-w-0 ${have.length > 1 ? '@3xl:grid @3xl:grid-cols-2 @3xl:grid-rows-[auto_auto_1fr] @3xl:items-start @3xl:gap-x-4' : ''}`}>
+            <div className="@3xl:col-start-1 @3xl:row-start-1"><MeasureHero label={s.label} unit={s.unit} points={s.points} goal={s.key === 'weight_kg' ? goal : null} /></div>
             {have.length > 1 && (
-              <RowGroup title="Measurements">
+              <RowGroup title="Measurements" className="@3xl:col-start-2 @3xl:row-span-3 @3xl:row-start-1">
                 {have.filter((h) => h.key !== s.key).map((h) => {
                   const last = h.points[h.points.length - 1].value
                   return (
@@ -58,8 +63,8 @@ function Body({ memberId, canAdd, self, rows, goal, head }: { memberId: string; 
                 })}
               </RowGroup>
             )}
-            {s.points.length >= 2 && <MeasureBars label={s.label} unit={s.unit} points={s.points} />}
-            <RowGroup title="Readings" count={s.points.length}>
+            {s.points.length >= 2 && <div className="@3xl:col-start-1 @3xl:row-start-2"><MeasureBars label={s.label} unit={s.unit} points={s.points} /></div>}
+            <RowGroup title="Readings" count={s.points.length} className="@3xl:col-start-1 @3xl:row-start-3">
               <li className="kit-tone-ink kit-card rounded-[var(--radius-md)] px-4 py-2">
                 <ul className="max-h-72 overflow-y-auto">
                   {[...s.points].reverse().map((p, i) => (
@@ -68,7 +73,7 @@ function Body({ memberId, canAdd, self, rows, goal, head }: { memberId: string; 
                 </ul>
               </li>
             </RowGroup>
-          </>
+          </div>
         ) : (
           <Block tone="orange" size="wide" label="No measurements yet" note={canAdd ? undefined : 'Your trainer adds them.'}
             action={canAdd ? { label: 'Add measurements', Icon: Plus, onClick: open } : undefined} />
@@ -112,7 +117,7 @@ export function ProgressView({ memberId, canAdd, self, head }: { memberId: strin
 export default function MemberProgressPage() {
   const uid = useAuth().session?.user.id
   return (
-    <div className="lg:max-w-5xl max-lg:[&>header>div:first-child]:pr-[var(--bell-room,3.5rem)]">
+    <div className="max-lg:[&>header>div:first-child]:pr-[var(--bell-room,3.5rem)]">
       {uid && <ProgressView memberId={uid} canAdd self head="Progress" />}
     </div>
   )

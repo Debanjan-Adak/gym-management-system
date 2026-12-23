@@ -49,7 +49,7 @@ function Actions({ r, finger }: { r: Reg; finger?: Finger }) {
 
   return (
     <div className="flex shrink-0 items-center justify-end gap-2">
-      {wa && <a href={wa} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${r.full_name}`} title="WhatsApp" className="kit-press grid size-11 place-items-center rounded-full hover:bg-foreground/10 max-lg:hidden"><WhatsappLogo size={28} weight="fill" aria-hidden="true" /></a>}
+      {wa && <a href={wa} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${r.full_name}`} title="WhatsApp" className="kit-press grid size-11 shrink-0 place-items-center rounded-full hover:bg-foreground/10 max-lg:hidden"><WhatsappLogo size={28} weight="fill" aria-hidden="true" /></a>}
       {r.status === 'PENDING_REVIEW' && (
         <>
           {/* One way to approve, from here or from Invites: the one-screen page (details, plan, fingerprint, account, welcome card). */}
@@ -137,7 +137,7 @@ function Requests({ title, rows, fingerFor, empty }: { title: string; rows: Reg[
             <TableHeader>
               <TableRow className={`${HEAD_ROW} hover:bg-transparent`}>
                 <TableHead className="w-[24%]">Name</TableHead>
-                <TableHead className="w-[9%]">Sent</TableHead>
+                <TableHead className="w-24">Sent</TableHead>
                 <TableHead>Progress</TableHead>
                 <TableHead className="w-[12%]">Status</TableHead>
                 <TableHead className="w-56"><span className="sr-only">Actions</span></TableHead>
@@ -153,7 +153,7 @@ function Requests({ title, rows, fingerFor, empty }: { title: string; rows: Reg[
                     <TableCell className={CELL}>
                       <Link to={r.id} className="flex min-h-11 min-w-0 items-center gap-3"><Avatar name={r.full_name} /><b className="truncate font-semibold">{r.full_name}</b></Link>
                     </TableCell>
-                    <TableCell className={`${CELL} text-muted-foreground`}>{shortDate(r.submitted_at)}</TableCell>
+                    <TableCell className={`${CELL} whitespace-nowrap text-muted-foreground`}>{shortDate(r.submitted_at)}</TableCell>
                     <TableCell className={`${CELL} truncate text-muted-foreground`} title={detail}>{detail || <NoValue />}</TableCell>
                     <TableCell className={CELL}><span className={tagCls(state.tone)}>{state.label}</span></TableCell>
                     <TableCell className={CELL}><Actions r={r} finger={finger} /></TableCell>
@@ -190,12 +190,13 @@ export default function RegistrationsPage() {
     <>
       <PageHead title="Registrations" />
       <Outlet />
-      <nav aria-label="Add someone" className="mb-6 grid grid-cols-2 gap-[var(--tile-gap)]">
+      {/* Not a nav: the layout keeps room for the bell beside a page's first nav, which is its row of tabs. */}
+      <div role="group" aria-label="Add someone" className="mb-6 grid grid-cols-2 gap-[var(--tile-gap)]">
         <QuickTile onClick={() => openRegister('MEMBER')} label="New member" icon={UserPlus} tone={TONE.refOrange} />
         {isOwner
           ? <QuickTile onClick={() => openRegister('TRAINER')} label="New trainer" icon={Barbell} tone={TONE.refLilac} />
           : <QuickTile to="/reception/fingerprints" label="Fingerprint" icon={Fingerprint} tone={TONE.refLilac} />}
-      </nav>
+      </div>
       <div className="mb-4 flex flex-col gap-2 lg:flex-row lg:items-center">
         {tab !== 'links' && <SearchField value={q} onChange={setQ} label="Search name, phone or email" className="min-w-0 lg:w-80" />}
         <FilterTabs<Tab> label="Show" value={tab} onChange={setTab} tabs={[{ id: 'review', label: 'To review', count: query.data ? waiting.length : undefined }, { id: 'done', label: 'Done' }, { id: 'links', label: 'Links' }]} />

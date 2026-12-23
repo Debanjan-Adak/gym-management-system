@@ -56,13 +56,13 @@ export default function EquipmentPage() {
     { tone: 'pink', label: 'Retired', figure: figure(count('RETIRED')), show: 'RETIRED' },
   ]
 
-  const failed = () => toast({ tone: 'info', title: 'Couldn’t save. Try again.' })
+  const failed = () => toast({ tone: 'bad', title: 'Couldn’t save. Try again.' })
   const fixed = (i: (typeof problems)[number]) => setIssue.mutate({ id: i.id, status: 'RESOLVED' }, {
-    onSuccess: () => toast({ tone: 'in', title: 'Marked as fixed', body: i.title, action: { label: 'Undo', run: () => setIssue.mutate({ id: i.id, status: i.status }, { onError: failed }) } }),
+    onSuccess: () => toast({ tone: 'done', title: 'Marked as fixed', body: i.title, action: { label: 'Undo', run: () => setIssue.mutate({ id: i.id, status: i.status }, { onError: failed }) } }),
     onError: failed,
   })
   const mark = (e: (typeof items)[number], status: EquipmentStatus) => setState.mutate({ id: e.id, status }, {
-    onSuccess: () => toast({ tone: 'in', title: `${e.name}: ${EQUIPMENT_STATUS[status].toLowerCase()}`, action: { label: 'Undo', run: () => setState.mutate({ id: e.id, status: e.status }, { onError: failed }) } }),
+    onSuccess: () => toast({ tone: 'done', title: `${e.name}: ${EQUIPMENT_STATUS[status].toLowerCase()}`, action: { label: 'Undo', run: () => setState.mutate({ id: e.id, status: e.status }, { onError: failed }) } }),
     onError: failed,
   })
 
@@ -108,7 +108,7 @@ export default function EquipmentPage() {
                   const img = equipmentImageUrl(e.image_path)
                   const n = openBy.get(e.id) ?? 0
                   return (
-                    <Row key={e.id} to={e.id} title={e.name}
+                    <Row key={e.id} to={e.id} title={e.name} wrap
                       line={n ? `${n} ${n === 1 ? 'problem' : 'problems'}` : (e.category ?? 'No category')}
                       avatar={img ? <Photo src={img} alt="" loading="lazy" className={`size-12 shrink-0 rounded-[var(--radius-md)] object-cover ${e.status === 'RETIRED' ? 'grayscale' : ''}`} /> : undefined}
                       icon={Barbell}

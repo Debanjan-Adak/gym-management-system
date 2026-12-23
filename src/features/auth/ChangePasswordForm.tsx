@@ -1,9 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { Field, primaryBtn } from '@/components/shared/Field'
 import { supabase } from '@/lib/supabase/client'
+import { shake } from '@/lib/motion'
 import { toast } from '@/lib/toast'
 import { useAuth } from './AuthProvider'
 import { RESET_EMAILS_ON, RESET_MESSAGES, requestPasswordReset, type ResetResult } from './password'
@@ -24,6 +25,7 @@ type Values = z.infer<typeof schema>
 /** Shared by every role. Server rules (strength, current password) are enforced by Supabase Auth. */
 export function ChangePasswordForm({ onDone }: { onDone: () => void }) {
   const { session } = useAuth()
+  const form = useRef<HTMLFormElement>(null)
   const [serverError, setServerError] = useState<string | null>(null)
   const [reset, setReset] = useState<ResetResult | null>(null)
   const { register, handleSubmit, reset: resetForm, formState } = useForm<Values>({ resolver: zodResolver(schema) })
@@ -31,9 +33,9 @@ export function ChangePasswordForm({ onDone }: { onDone: () => void }) {
   const onSubmit = async (v: Values) => {
     setServerError(null)
     const { error } = await supabase.auth.updateUser({ password: v.next, current_password: v.current })
-    if (error) return setServerError(error.message) // show the server's own wording
+    if (error) { shake(form.current); return setServerError(error.message) } // show the server's own wording
     resetForm()
-    toast({ tone: 'info', title: 'Password updated' })
+    toast({ tone: 'done', title: 'Password updated' })
     onDone()
   }
 
@@ -41,7 +43,7 @@ export function ChangePasswordForm({ onDone }: { onDone: () => void }) {
 
   return (
     <>
-      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6" noValidate>
+      <form ref={form} onSubmit={handleSubmit(onSubmit, () => shake(form.current))} className="flex flex-col gap-6" noValidate>
         <Field label="Current password" type="password" autoComplete="current-password" error={formState.errors.current?.message} {...register('current')} />
         <Field label="New password" type="password" autoComplete="new-password" error={formState.errors.next?.message} {...register('next')} />
         <Field label="Confirm new password" type="password" autoComplete="new-password" error={formState.errors.confirm?.message} {...register('confirm')} />

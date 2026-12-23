@@ -1,4 +1,4 @@
-import { MagnifyingGlass, Medal, PencilSimple, Plus, Trash } from '@phosphor-icons/react'
+import { MagnifyingGlass, Medal, PencilSimple, Plus, Target, Trash } from '@phosphor-icons/react'
 import { useId, useState, type FormEvent } from 'react'
 import { Field, primaryBtn, SelectField } from '@/components/shared/Field'
 import { Block } from '@/components/kit/Block'
@@ -9,11 +9,13 @@ import { Sheet } from '@/components/shared/Sheet'
 import { btn } from '@/components/shared/styles'
 import { Spinner } from '@/components/ui/spinner'
 import { todayIst } from '../owner/ist'
+import { toast } from '@/lib/toast'
 import { shortDate } from './dates'
 import {
   formatPr, UNIT_LABEL, useExerciseSearch, useMyPrs, usePrActions,
-  type ExerciseGroup, type Pr, type PrInput, type Suggestion, type Unit,
+  score, type ExerciseGroup, type Pr, type PrInput, type Suggestion, type Unit,
 } from './pr-api'
+import { formatGoal, goalOf, measureOf } from './pr-goal'
 import { WorkoutSections } from './WorkoutsPage'
 
 const num = (s: string) => (s.trim() === '' ? null : Number(s))
@@ -151,11 +153,48 @@ function AddExercise({ onDone }: { onDone: () => void }) {
   )
 }
 
+/** The goal for one exercise: one number, above the best so far. */
+function GoalForm({ g, best, onDone }: { g: ExerciseGroup; best: Pr; onDone: () => void }) {
+  const { setGoal } = usePrActions()
+  const current = goalOf(g.exercise.unit, g.prs)
+  const measure = measureOf(g.exercise.unit, best)
+  const now = best[measure] ?? 0
+  const start = current && current.measure === measure && !current.reached ? current.goal : null
+  const [value, setValue] = useState(start === null ? '' : String(measure === 'distance_m' ? start / 1000 : measure === 'duration_seconds' ? Math.floor(start / 60) : start))
+  const [sec, setSec] = useState(start !== null && measure === 'duration_seconds' ? String(start % 60) : '')
+  const [problem, setProblem] = useState('')
+  const typed = measure === 'distance_m' ? Math.round((num(value) ?? 0) * 1000) : measure === 'duration_seconds' ? (num(value) ?? 0) * 60 + (num(sec) ?? 0) : num(value) ?? 0
+  const label = { weight_kg: 'Goal (kg)', reps: 'Goal (reps)', distance_m: 'Goal (km)', duration_seconds: 'Minutes' }[measure]
+  const save = (goal: number | null) => setGoal.mutate({ best, goal }, { onSuccess: () => { toast({ tone: 'done', title: goal ? 'Goal set' : 'Goal removed', body: goal ? formatGoal(measure, goal) : undefined }); onDone() } })
+  return (
+    <form className="flex flex-col gap-4" onSubmit={(e) => {
+      e.preventDefault()
+      if (!(typed > now)) return setProblem(`Pick more than your best, ${formatGoal(measure, now)}.`)
+      setProblem(''); save(typed)
+    }}>
+      <p className="text-base text-muted-foreground">Your best is {formatGoal(measure, now)}</p>
+      <div className={measure === 'duration_seconds' ? 'grid grid-cols-2 gap-4' : ''}>
+        <Field label={label} type="number" inputMode={measure === 'weight_kg' || measure === 'distance_m' ? 'decimal' : 'numeric'} min="0" step={measure === 'weight_kg' ? '0.5' : measure === 'distance_m' ? '0.01' : '1'} value={value} onChange={(e) => setValue(e.target.value)} />
+        {measure === 'duration_seconds' && <Field label="Seconds" type="number" inputMode="numeric" min="0" max="59" step="1" value={sec} onChange={(e) => setSec(e.target.value)} />}
+      </div>
+      {(problem || setGoal.isError) && <p role="alert" className="text-base text-[var(--danger)]">{problem || 'Couldn’t save. Try again.'}</p>}
+      <button type="submit" disabled={setGoal.isPending} className={primaryBtn}>{setGoal.isPending ? <><Spinner />Saving…</> : 'Save goal'}</button>
+      {current && <button type="button" disabled={setGoal.isPending} onClick={() => save(null)} className={btn('secondary', 'lg')}>Remove goal</button>}
+    </form>
+  )
+}
+
 /** One exercise's records: log a new one, or edit an old one. */
-function ExerciseDetail({ g, onLog, onEdit }: { g: ExerciseGroup; onLog: () => void; onEdit: (p: Pr) => void }) {
+function ExerciseDetail({ g, onGoal, onLog, onEdit }: { g: ExerciseGroup; onGoal: () => void; onLog: () => void; onEdit: (p: Pr) => void }) {
   const { exercise, best, prs } = g
+  const goal = goalOf(exercise.unit, prs)
   return (
     <div className="flex flex-col gap-4">
+      {best && (
+        <ul>
+          <Row icon={Target} title={goal ? `Goal ${formatGoal(goal.measure, goal.goal)}` : 'Set a goal'} line={!goal ? 'Something to work towards' : goal.reached ? 'Reached. Set the next one' : `${formatGoal(goal.measure, goal.left)} to go`} onClick={onGoal} />
+        </ul>
+      )}
       {prs.length === 0 ? <p className="text-base text-muted-foreground">No record yet</p> : (
         <ul className="flex flex-col gap-2">
           {prs.map((p) => (
@@ -197,6 +236,7 @@ export default function PersonalRecordsPage() {
   const [openId, setOpenId] = useState<string | null>(null)
   const [logging, setLogging] = useState<ExerciseGroup | null>(null)
   const [editing, setEditing] = useState<{ g: ExerciseGroup; pr: Pr } | null>(null)
+  const [aiming, setAiming] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const closeEdit = () => { setEditing(null); setConfirmDelete(false) }
   const list = query.data ?? []
@@ -205,7 +245,7 @@ export default function PersonalRecordsPage() {
   const groups = [...new Set(list.map((g) => g.exercise.muscle_group ?? 'Other'))]
   const open = (g: ExerciseGroup) => setOpenId(g.exercise.id)
   return (
-    <div className="lg:max-w-5xl max-lg:[&>header>div:first-child]:pr-[var(--bell-room,3.5rem)]">
+    <div className="max-lg:[&>header>div:first-child]:pr-[var(--bell-room,3.5rem)]">
       <PageHead title="Records" tabs={<WorkoutSections />} actions={[{ label: 'Add exercise', Icon: Plus, onClick: () => setAdding(true) }]} />
       {query.isError ? (
         <div role="alert" className="kit-tone-ink kit-card flex flex-col items-start gap-3 rounded-[var(--radius-lg)] p-4">
@@ -232,13 +272,23 @@ export default function PersonalRecordsPage() {
         )}
 
       <Sheet open={!!opened} onClose={() => setOpenId(null)} title={opened?.exercise.name ?? ''}>
-        {opened && <ExerciseDetail g={opened} onLog={() => setLogging(opened)} onEdit={(pr) => setEditing({ g: opened, pr })} />}
+        {opened && <ExerciseDetail g={opened} onGoal={() => setAiming(true)} onLog={() => setLogging(opened)} onEdit={(pr) => setEditing({ g: opened, pr })} />}
+      </Sheet>
+      <Sheet open={aiming && !!opened?.best} onClose={() => setAiming(false)} title={opened ? `Goal · ${opened.exercise.name}` : ''}>
+        {opened?.best && <GoalForm g={opened} best={opened.best} onDone={() => setAiming(false)} />}
       </Sheet>
       <Sheet open={adding} onClose={() => setAdding(false)} title="Add exercise"><AddExercise onDone={() => setAdding(false)} /></Sheet>
       <Sheet open={!!logging} onClose={() => setLogging(null)} title={logging ? `New record · ${logging.exercise.name}` : ''}>
         {logging && (
           <PrForm unit={logging.exercise.unit} busy={actions.log.isPending} error={actions.log.isError ? 'Couldn’t save. Try again.' : undefined} submitLabel="Save record"
-            onSubmit={(pr) => actions.log.mutate({ exerciseId: logging.exercise.id, pr }, { onSuccess: () => setLogging(null) })} />
+            onSubmit={(pr) => actions.log.mutate({ exerciseId: logging.exercise.id, pr }, { onSuccess: () => {
+              const { unit } = logging.exercise
+              const beaten = !!logging.best && score(unit, pr) > score(unit, logging.best)
+              const before = goalOf(unit, logging.prs)
+              const hit = !!before && !before.reached && (pr[before.measure] ?? 0) >= before.goal
+              toast({ tone: 'done', title: hit ? 'Goal reached' : beaten ? 'New record' : 'Record saved', body: hit || beaten ? formatPr(unit, pr) : undefined })
+              setLogging(null)
+            } })} />
         )}
       </Sheet>
       <Sheet open={!!editing} onClose={closeEdit} title={editing ? `Edit record · ${editing.g.exercise.name}` : ''}>

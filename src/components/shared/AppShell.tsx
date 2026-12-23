@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { Bell } from '@phosphor-icons/react'
 import { Link, Outlet, useLocation, useNavigationType } from 'react-router'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -12,12 +12,13 @@ import { MarkrBrand } from './MarkrBrand'
 import { NotificationBell } from './NotificationBell'
 import { SectionTabs, type Section } from './SectionTabs'
 import { SideNav, type NavItem, type RailAction } from './SideNav'
+import { useArriveTogether } from './useArriveTogether'
 
 // The frame every role lives in (member, trainer, front desk, owner): left rail on a PC, bottom tabs on a phone, the markr.
 // mark, a back button, the page, the notification bell (in the header for owner and reception on a PC). A role passes its tabs and links; the frame is written once.
 
 // --bell-room is what sits there: the bell, or the bell and the profile.
-const BELL = 'max-lg:[&>h1:first-child]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*:has(>h1)]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*>*:has(>h1)]:pr-[var(--bell-room,3.5rem)] max-lg:[&>nav:first-child]:pr-[var(--bell-room,3.5rem)]'
+const BELL = 'max-lg:[&>h1:first-child]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*:has(>h1)]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*>*:has(>h1)]:pr-[var(--bell-room,3.5rem)]'
 
 /** Lists whose items open in a window over them, at their own address. */
 const OVER_LIST = /^(\/[^/]+\/(?:plans|services|equipment|complaints|registrations))\/./
@@ -32,6 +33,23 @@ function useOpenAtTop() {
     if (last.current !== list && type !== 'POP') window.scrollTo({ top: 0, behavior: 'instant' })
     last.current = list
   }, [list, type])
+}
+
+/** On a keyboard, / puts the cursor in the page's search box. */
+function useSlashToSearch() {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || document.getElementById('root')?.inert) return
+      if ((e.target as Element).closest('input, textarea, select, [contenteditable]')) return
+      const box = [...document.querySelectorAll<HTMLInputElement>('[data-page] input[type="search"]')].find((i) => i.offsetParent)
+      if (!box) return
+      e.preventDefault()
+      box.focus()
+      box.select()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
 }
 
 export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, sections, narrow = false, pageStyle, pageClassName = '', children, railAction }: {
@@ -51,10 +69,11 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
   pageClassName?: string
   /** Extras that float over the page (assistant buttons, guides). */
   children?: ReactNode
-  /** A row above More in the PC rail, and the last button of the tab bar on a phone. */
+  /** A row above More in the PC rail. On a phone: a floating button on Home, the top right corner everywhere else. */
   railAction?: RailAction
 }) {
   useOpenAtTop()
+  useSlashToSearch()
   const { signOut } = useAuth()
   const { data: gym } = useGymProfile()
   const unread = useNotifications().data?.filter((n) => !n.read_at).length ?? 0
@@ -62,8 +81,14 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
   const name = useMyProfile().data?.full_name
   // Owner and reception on a PC: the bell and the profile sit beside markr. at the top right, not in the rail.
   const headerActions = label === 'Owner' || label === 'Reception'
-  // On a phone the bell sits on Home only (the first tab); other pages keep the whole title row.
-  const bell = useLocation().pathname === tabs[0].to
+  // On a phone the bell and the person's picture sit on every main tab (the owner: Overview only, whose other tabs need the
+  // room for their own tabs and buttons); pages under them keep the whole title row.
+  const { pathname } = useLocation()
+  const pageRef = useArriveTogether(pathname)
+  const bell = (label === 'Owner' ? tabs.slice(0, 1) : tabs).some((t) => t.to === pathname)
+  const corner = !!railAction && !bell
+  // No picture on the page it would open.
+  const picture = !!accountTo && accountTo !== pathname
   const width = narrow ? 'max-w-md' : 'max-w-3xl'
   return (
     <GestureShell>
@@ -75,31 +100,43 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
         action={railAction}
         onSignOut={signOut}
       />
-      <div className="lg:pl-[var(--rail-room)]">
-        <MarkrBrand className={`${width} lg:max-w-none`} gymLogo={logo} gymName={gym?.gym_name}>
+      <div className="relative lg:ml-[var(--rail-room)]">
+        <MarkrBrand gymLogo={logo} gymName={gym?.gym_name}>
           {headerActions && (
-            <>
+            // The same gap as a page's own round buttons, so the two rows line up.
+            <div className="flex items-center gap-2">
               <NotificationBell to={notificationsTo} unread={unread} inHeader />
               {/* The last tab is this role's More (account) page. */}
               <Link to={tabs[tabs.length - 1].to} aria-label="Your account" className="hidden size-12 place-items-center rounded-full lg:grid [&>.avatar]:size-12">
                 <Avatar name={name} />
               </Link>
-            </>
+            </div>
           )}
         </MarkrBrand>
-        <div data-page style={pageStyle} className={`${pageClassName} relative mx-auto min-h-dvh ${width} px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] ${bell ? `${BELL} ${accountTo ? '[--bell-room:7rem]' : ''}` : '[--bell-room:0px]'} lg:max-w-none lg:px-8 lg:pb-16 lg:pt-4`}>
+        <div ref={pageRef} data-page style={{ ...pageStyle, '--brand-room': `${(headerActions ? 14.5 : 7) + (logo ? 4 : 0)}rem` } as CSSProperties} className={`${pageClassName} relative mx-auto min-h-dvh ${width} px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] ${bell ? `${BELL} ${picture ? '[--bell-room:7rem]' : ''}` : corner ? BELL : '[--bell-room:0px]'} lg:max-w-none lg:px-8 lg:pb-16 lg:pt-4`}>
           <BackButton tabs={tabs} />
           {sections && <SectionTabs sections={sections} />}
           <Outlet />
-          {bell && <NotificationBell to={notificationsTo} unread={unread} besideAccount={!!accountTo} />}
-          {bell && accountTo && (
+          {bell && <NotificationBell to={notificationsTo} unread={unread} besideAccount={picture} />}
+          {bell && picture && (
             <Link to={accountTo} aria-label="Your account" className="kit-press absolute right-4 top-[calc(max(1rem,env(safe-area-inset-top))-4px)] z-10 grid size-12 place-items-center rounded-full lg:hidden [&>.avatar]:size-12">
               <Avatar name={name} />
             </Link>
           )}
+          {corner && (
+            <button type="button" onClick={railAction.onClick} aria-label={railAction.name} className="kit-tone-ink kit-card kit-press absolute right-4 top-[calc(max(1rem,env(safe-area-inset-top))-4px)] z-10 grid size-12 place-items-center rounded-full lg:hidden">
+              <railAction.Icon size={24} weight="fill" className="text-accent" aria-hidden="true" />
+            </button>
+          )}
         </div>
       </div>
-      <BottomTabs tabs={tabs} label={label} action={railAction} className={narrow ? 'max-w-md' : undefined} />
+      {railAction && bell && (
+        // Just above the tab bar (72px tall, 16px from the bottom), in the thumb's corner.
+        <button type="button" onClick={railAction.onClick} aria-label={railAction.name} className="kit-press fixed bottom-[calc(max(env(safe-area-inset-bottom),1rem)+5rem)] right-4 z-30 grid size-14 place-items-center rounded-full bg-accent text-accent-foreground shadow-[0_8px_24px_rgb(0_0_0/0.5)] lg:hidden">
+          <railAction.Icon size={28} weight="fill" aria-hidden="true" />
+        </button>
+      )}
+      <BottomTabs tabs={tabs} label={label} className={narrow ? 'max-w-md' : undefined} />
       {children}
     </GestureShell>
   )

@@ -26,7 +26,7 @@ function YogaForm({ memberId, left, onClose }: { memberId: string; left: number;
     },
     onSuccess: (now) => {
       void qc.invalidateQueries({ queryKey: ['staff', 'subscriptions', memberId] })
-      toast({ tone: 'info', title: `${classes(now)} left` })
+      toast({ tone: 'done', title: `${classes(now)} left` })
       onClose()
     },
   })

@@ -138,7 +138,7 @@ function List({ t, text }: { t: Table; text?: (r: Cell[]) => string }) {
                   <span className="block truncate text-base font-bold leading-6">{r[l.title] ?? '–'}</span>
                   {line && <span className="kit-note block truncate text-base leading-6">{line}</span>}
                 </span>
-                {l.figure >= 0 && <span className="shrink-0 text-right text-base font-bold tabular-nums">{r[l.figure] ?? '–'}{t.columns[l.figure] === 'Days left' ? (r[l.figure] === 1 ? ' day' : ' days') : ''}</span>}
+                {l.figure >= 0 && <span className="shrink-0 text-right text-base font-bold tabular-nums">{t.columns[l.figure] === 'Days left' && !blank(r[l.figure]) ? (Number(r[l.figure]) > 0 ? `${Number(r[l.figure]) + 1} days` : 'Today') : (r[l.figure] ?? '–')}</span>}
                 {wa && <a href={wa} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${r[l.title] ?? 'this person'}`} className="-mr-2 grid size-12 shrink-0 place-items-center rounded-full hover:bg-foreground/10"><WhatsappLogo size={24} weight="fill" color="#25D366" aria-hidden="true" /></a>}
               </li>
             )

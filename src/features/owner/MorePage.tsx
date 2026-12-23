@@ -1,5 +1,4 @@
-import { MarkrWord } from '@/components/shared/MarkrBrand'
-import { Ranking, CalendarX, ChartBar, ChatCircleText, ChatText, ClockCountdown, Fingerprint, Gear, Lock, Megaphone, PersonSimpleRun, QrCode, Receipt, SignOut, Storefront, Ticket, Wallet, Wrench } from '@phosphor-icons/react'
+import { Ranking, CalendarX, ChartBar, ChatCircleText, ChatText, ClockCountdown, DownloadSimple, Fingerprint, Gear, Lock, Megaphone, PersonSimpleRun, QrCode, Receipt, SignOut, Storefront, Ticket, Wallet, Wrench } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 import { PageHead } from '@/components/kit/PageHead'
 import { dangerBtn } from '@/components/shared/Field'
@@ -33,12 +32,10 @@ const areas = [
     { to: '/owner/public-profile', label: 'Public profile', Icon: Storefront },
     { to: '/owner/closures', label: 'Holidays', Icon: CalendarX },
     { to: '/owner/equipment', label: 'Equipment', Icon: Wrench },
+    { to: '/owner/downloads', label: 'Downloads', Icon: DownloadSimple },
     { to: '/owner/account', label: 'Password', Icon: Lock },
   ] },
 ]
-
-/** PC: a row holds three, the rest share the next one, so every row is full. A phone shows lists instead of tiles. */
-const fill = (i: number, n: number) => (n % 3 === 0 || (n === 5 && i < 3) ? 'col-span-2' : 'col-span-3')
 
 export default function OwnerMorePage() {
   const { signOut, session } = useAuth()
@@ -46,7 +43,7 @@ export default function OwnerMorePage() {
   const counts: Record<string, number | undefined> = { '/owner/registrations': waiting?.registrations, '/owner/complaints': waiting?.complaints }
   return (
     <>
-      <PageHead title="More" avatar={<MarkrWord className="text-2xl lg:hidden" />} />
+      <PageHead title="More" />
       <div className="flex flex-col gap-4 lg:hidden">
         {areas.map((g) => <MenuGroup key={g.title} title={g.title} tone={g.tone} links={g.items.map((t) => ({ ...t, count: counts[t.to] }))} />)}
       </div>
@@ -54,9 +51,9 @@ export default function OwnerMorePage() {
         {areas.map((g) => (
           <section key={g.title} aria-label={g.title}>
             <h2 className="mb-2 text-lg font-extrabold leading-6">{g.title}</h2>
-            <ul className="grid grid-cols-6 gap-[var(--tile-gap)]">
-              {g.items.map((t, i) => (
-                <li key={t.to} className={fill(i, g.items.length)}>
+            <ul className="grid grid-cols-3 gap-[var(--tile-gap)]">
+              {g.items.map((t) => (
+                <li key={t.to}>
                   <Link to={t.to} className={`kit-tone-${g.tone} kit-card kit-press flex h-28 w-full flex-col justify-between gap-2 rounded-[var(--radius-lg)] p-4`}>
                     <span className="text-base font-bold leading-5">{t.label}</span>
                     <span className="flex items-end justify-between gap-2">
@@ -70,11 +67,11 @@ export default function OwnerMorePage() {
           </section>
         ))}
       </div>
-      <button onClick={signOut} className={`${dangerBtn} mt-6 lg:mx-auto lg:w-64`}>
+      <button onClick={signOut} className={`${dangerBtn} mt-6 lg:w-64`}>
         <SignOut size={20} aria-hidden="true" />
         Log out
       </button>
-      <p className="mt-2 text-center text-base text-muted-foreground [overflow-wrap:anywhere]">{session?.user.email}</p>
+      <p className="mt-2 text-center text-base lg:text-left text-muted-foreground [overflow-wrap:anywhere]">{session?.user.email}</p>
     </>
   )
 }

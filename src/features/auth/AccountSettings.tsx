@@ -9,10 +9,10 @@ import { ChangePasswordForm } from './ChangePasswordForm'
 
 /** The settings every role has on its account page: colour mode, then password, then the privacy policy.
  *  One component, so a new setting lands everywhere. */
-export function AccountSettings({ privacy = true }: { privacy?: boolean }) {
+export function AccountSettings({ privacy = true, across }: { privacy?: boolean; /** Side by side on a PC, for a page that has the full width. */ across?: boolean }) {
   const [changing, setChanging] = useState(false)
   return (
-    <div className="flex flex-col gap-8">
+    <div className={`flex flex-col gap-8 ${across ? 'lg:grid lg:grid-cols-3 lg:items-end lg:gap-4' : ''}`}>
       <ThemeSwitch />
       <ul><Row icon={Key} title="Change password" onClick={() => setChanging(true)} /></ul>
       <Sheet open={changing} onClose={() => setChanging(false)} title="Change password">

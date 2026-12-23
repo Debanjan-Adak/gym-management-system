@@ -35,6 +35,11 @@ export function countdown(s: { starts_at: string; ends_at: string }, now: number
   return `in ${lengthText(Math.ceil((start - now) / 60_000))}`
 }
 
+/** The other booked session this time would run into, if any. */
+export function clashWith<T extends Session & { id: string }>(rows: T[], id: string, startsAt: string, endsAt: string) {
+  return rows.find((r) => r.id !== id && r.status === 'SCHEDULED' && Date.parse(r.starts_at) < Date.parse(endsAt) && Date.parse(r.ends_at) > Date.parse(startsAt))
+}
+
 /** The one line under a disabled Book button: what is still missing, or null when nothing is. */
 export function stillNeeded(client: boolean, time: boolean, days: number) {
   const missing = [!client && 'a client', !time && 'a start time', days === 0 && 'a day'].filter(Boolean) as string[]

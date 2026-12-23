@@ -3,7 +3,7 @@ import { useWide } from '@/lib/useWide'
 import { useEffect, useRef, useState } from 'react'
 import { primaryBtn } from '@/components/shared/Field'
 import { Sheet } from '@/components/shared/Sheet'
-import { StepBar } from '@/components/shared/StepBar'
+import { toast } from '@/lib/toast'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { TILE_LABEL } from '@/components/shared/StatTile'
 import { HealthFields } from './HealthFields'
@@ -96,9 +96,29 @@ const readDraft = (memberId: string): Draft | null => {
   try { return JSON.parse(sessionStorage.getItem(draftKey(memberId)) ?? 'null') } catch { return null }
 }
 
+/** One bar in place of "step 1 of 8" (the owner's choice): empty at the first group, about 70% two groups later, then a little
+ *  more with every group. Going back a group is the only thing that lowers it. */
+function AlmostThere({ at }: { at: number }) {
+  const [shown, setShown] = useState(0)
+  const share = at < 2 ? at * 0.45 : 0.7 + 0.27 * ((at - 2) / Math.max(1, STEPS.length - 3))
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setShown(share))
+    return () => cancelAnimationFrame(id)
+  }, [share])
+  const text = at === STEPS.length - 1 ? 'Last one' : at >= 2 ? 'Almost there' : at ? 'Good start' : 'A few quick questions'
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-base font-bold">{text}</p>
+      <div role="progressbar" aria-label="Health profile" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)} aria-valuetext={text} className="h-2 overflow-hidden rounded-full bg-foreground/15">
+        <div className="h-full origin-left rounded-full bg-accent transition-transform duration-500 ease-[var(--ease-out)] motion-reduce:transition-none" style={{ transform: `scaleX(${shown})` }} />
+      </div>
+    </div>
+  )
+}
+
 /** First fill for a member who has no health profile yet (e.g. joined before the form existed): one short group of questions at a
  *  time under a progress bar, the declaration last. Closing keeps the answers until the browser tab closes. */
-function FirstFillSheet({ memberId, onClose }: { memberId: string; onClose: () => void }) {
+export function FirstFillSheet({ memberId, onClose }: { memberId: string; onClose: () => void }) {
   const [draft] = useState(() => readDraft(memberId))
   const [step, setStep] = useState(Math.min(draft?.step ?? 0, STEPS.length - 1))
   const [values, setValues] = useState<FormValues>(() => ({ ...emptyValues(ASKED), ...draft?.values }))
@@ -122,7 +142,7 @@ function FirstFillSheet({ memberId, onClose }: { memberId: string; onClose: () =
     const first = Object.keys(e)[0]
     if (first) return void requestAnimationFrame(() => (document.getElementById(`first-${first}`) ?? document.getElementById(`first-${first}-l`))?.scrollIntoView({ block: 'center', behavior: 'smooth' }))
     if (!last) return go(step + 1)
-    if (consent) save.mutate({ data: toPayload(ASKED, values), consent: true }, { onSuccess: () => { sessionStorage.removeItem(draftKey(memberId)); onClose() } })
+    if (consent) save.mutate({ data: toPayload(ASKED, values), consent: true }, { onSuccess: () => { sessionStorage.removeItem(draftKey(memberId)); toast({ tone: 'done', title: 'Health profile saved' }); onClose() } })
   }
   return (
     <Sheet
@@ -140,10 +160,7 @@ function FirstFillSheet({ memberId, onClose }: { memberId: string; onClose: () =
       }
     >
       <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-2">
-          <p className="text-base text-muted-foreground">Step {step + 1} of {STEPS.length}</p>
-          <StepBar steps={STEPS.map((x) => x.title)} at={step} />
-        </div>
+        <AlmostThere at={step} />
         <h3 ref={heading} tabIndex={-1} className="text-2xl font-black outline-none">{STEPS[step].title}</h3>
         <HealthFields key={step} idPrefix="first" questions={STEPS[step].questions} values={values} errors={errors} onChange={(k, v) => { setValues((p) => ({ ...p, [k]: v })); setErrors((e) => clearError(e, k)) }} />
         {last && <Declaration checked={consent} onChange={(v) => { setConsent(v); setConsentErr(false) }} error={consentErr} />}
@@ -164,11 +181,27 @@ export function Declaration({ checked, onChange, error }: { checked: boolean; on
   )
 }
 
+/** What to know before this person trains, from their answers. Staff only. */
+export function HealthNotes({ row }: { row: HealthRow }) {
+  const flags = healthFlags(row)
+  if (flags.length === 0) return null
+  return (
+    <section aria-label="Health notes" className="flex gap-3 rounded-[var(--radius-lg)] bg-[var(--occ-mid-bg)] p-4 text-[var(--occ-fg)]">
+      <Warning size={22} weight="fill" aria-hidden="true" className="mt-1 shrink-0" />
+      <div>
+        <p className="font-extrabold">Check before training</p>
+        <p className="mt-1 text-base">{flags.join(' · ')}</p>
+      </div>
+    </section>
+  )
+}
+
 /**
  * The member's health profile as cards, one per section of the paper form, each with its own Edit sheet.
+ * brief: only what was answered, with a count of the rest.
  * self: the member's own view (no fitness test editing). canEditTests: the owner or the assigned trainer.
  */
-export function HealthProfile({ memberId, self, canEditTests }: { memberId: string } & Mode) {
+export function HealthProfile({ memberId, self, canEditTests, brief }: { memberId: string; brief?: boolean } & Mode) {
   const q = useHealthProfile(memberId)
   const [editing, setEditing] = useState<SectionId | null>(null)
   const [firstFill, setFirstFill] = useState(false)
@@ -194,20 +227,11 @@ export function HealthProfile({ memberId, self, canEditTests }: { memberId: stri
     )
   }
 
-  const flags = self ? [] : healthFlags(row)
   const shown = SECTIONS.filter((s) => !s.staffOnly || !self || s.questions.some((x) => display(x, row)))
 
   return (
     <div className="flex flex-col gap-4">
-      {flags.length > 0 && (
-        <section aria-label="Health notes" className="flex gap-3 rounded-[var(--radius-lg)] bg-[var(--occ-mid-bg)] p-4 text-[var(--occ-fg)]">
-          <Warning size={22} weight="fill" aria-hidden="true" className="mt-1 shrink-0" />
-          <div>
-            <p className="font-extrabold">Check before training</p>
-            <p className="mt-1 text-sm">{flags.join(' · ')}</p>
-          </div>
-        </section>
-      )}
+      {!self && <HealthNotes row={row} />}
 
       <BmiTile row={row} />
 
@@ -216,7 +240,7 @@ export function HealthProfile({ memberId, self, canEditTests }: { memberId: stri
         {shown.map((s) => {
           const canEdit = s.staffOnly ? canEditTests : true
           // Body and tests: list what was measured, not a page of blanks.
-          const sparse = s.id === 'body' || s.id === 'tests'
+          const sparse = brief || s.id === 'body' || s.id === 'tests'
           const items = s.questions.filter((x) => !x.showIf || x.showIf(rowToValues(row, s.questions)))
           const filled = items.filter((x) => display(x, row) != null)
           const list = sparse ? filled : items
@@ -257,7 +281,7 @@ export function HealthProfile({ memberId, self, canEditTests }: { memberId: stri
               )}
               {open && sparse && missing > 0 && (
                 <p className="mt-2 text-sm text-[var(--text-faint)]">
-                  {filled.length === 0 ? (s.id === 'tests' ? 'No tests recorded yet' : 'Nothing measured yet') : `${missing} more not added`}
+                  {filled.length === 0 ? (s.id === 'tests' ? 'No tests recorded yet' : s.id === 'body' ? 'Nothing measured yet' : 'Nothing answered yet') : `${missing} more not added`}
                 </p>
               )}
             </section>

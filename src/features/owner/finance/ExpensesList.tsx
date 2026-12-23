@@ -73,7 +73,7 @@ function ExpenseForm({ initial, submitLabel, pending, onSubmit, onCancel }: {
   )
 }
 
-const failed = () => toast({ tone: 'info', title: 'Couldn’t save', body: 'Try again.' })
+const failed = () => toast({ tone: 'bad', title: 'Couldn’t save', body: 'Try again.' })
 
 function ExpenseLine({ e }: { e: ExpenseRow }) {
   const [editing, setEditing] = useState(false)
@@ -96,6 +96,7 @@ function ExpenseLine({ e }: { e: ExpenseRow }) {
       menu={
         <span className="flex shrink-0 items-center gap-1">
           <span className="text-base font-bold tabular-nums">{formatINR(e.amount)}</span>
+          {isEquipment && <span className="w-11" />}
           {!isEquipment && (
             <>
               <RowMenu label={`Actions for ${e.category}`}>
@@ -155,7 +156,7 @@ export function ExpensesList({ range, label }: { range: Range; label: string }) 
         <RowGroup title="Expenses" count={rows.length} loading={query.isPending} empty={`No expenses for ${label}`}
           action={{ label: 'Add expense', Icon: Plus, onClick: () => setAdding(true) }}>
           {paged.rows.map((e) => <ExpenseLine key={`${e.source}-${e.id}`} e={e} />)}
-          {rows.length > 0 && <li className="flex justify-end pt-2"><CsvButton onClick={csv} /></li>}
+          {rows.length > 0 && <li className="flex justify-end pt-2 max-lg:hidden"><CsvButton onClick={csv} /></li>}
         </RowGroup>
       )}
       <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
