@@ -1,10 +1,12 @@
 import { Plus } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
+import { btn } from '@/components/shared/styles'
 import { RoundButton, type RoundAction } from './RoundButton'
 
 export type PageHeadProps = {
   title: string
-  /** The + is the page's main action, so it is orange. Round buttons on the right, same line as the title (add, filter, search). Two at most on a phone, none on a main tab: the layout puts its bell and the person's picture there. */
+  /** The + is the page's main action, so it is orange, and on a PC it carries its name. Round buttons on the right, same line as the title (add, filter, search). Two at most on a phone, none on a main tab: the layout puts its bell and the person's picture there. */
   actions?: RoundAction[]
   /** A person's picture, left of their name, on a page about that person. */
   face?: ReactNode
@@ -16,6 +18,13 @@ export type PageHeadProps = {
   tabs?: ReactNode
   /** While loading, the actions are held as blank circles. The title is real. */
   loading?: boolean
+}
+
+/** The page's main action: orange, its name in full on a PC, a round + on a phone. */
+function MainAction({ label, Icon, to, onClick }: RoundAction) {
+  const cls = btn('primary', 'lg', 'kit-press max-lg:size-12 max-lg:px-0 max-lg:[&_svg]:size-6')
+  const body = <><Icon weight="bold" aria-hidden="true" /><span className="max-lg:sr-only">{label}</span></>
+  return to ? <Link to={to} onClick={onClick} className={cls}>{body}</Link> : <button type="button" onClick={onClick} className={cls}>{body}</button>
 }
 
 /**
@@ -37,7 +46,9 @@ export function PageHead({ title, actions = [], face, note, avatar, tabs, loadin
           <div className="flex min-h-12 shrink-0 items-center gap-2">
             {actions.map((a) => loading
               ? <span key={a.label} aria-hidden="true" className="skeleton size-12 rounded-full" />
-              : <RoundButton key={a.label} {...a} className={a.Icon === Plus ? 'bg-accent text-accent-foreground' : 'kit-tone-ink kit-card'} />)}
+              : a.Icon === Plus
+                ? <MainAction key={a.label} {...a} />
+                : <RoundButton key={a.label} {...a} className="kit-tone-ink kit-card" />)}
             {avatar}
           </div>
         )}

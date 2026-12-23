@@ -103,13 +103,14 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
       <div className="relative lg:ml-[var(--rail-room)]">
         <MarkrBrand gymLogo={logo} gymName={gym?.gym_name}>
           {headerActions && (
-            <>
+            // The same gap as a page's own round buttons, so the two rows line up.
+            <div className="flex items-center gap-2">
               <NotificationBell to={notificationsTo} unread={unread} inHeader />
               {/* The last tab is this role's More (account) page. */}
               <Link to={tabs[tabs.length - 1].to} aria-label="Your account" className="hidden size-12 place-items-center rounded-full lg:grid [&>.avatar]:size-12">
                 <Avatar name={name} />
               </Link>
-            </>
+            </div>
           )}
         </MarkrBrand>
         <div ref={pageRef} data-page style={{ ...pageStyle, '--brand-room': `${(headerActions ? 14.5 : 7) + (logo ? 4 : 0)}rem` } as CSSProperties} className={`${pageClassName} relative mx-auto min-h-dvh ${width} px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] ${bell ? `${BELL} ${picture ? '[--bell-room:7rem]' : ''}` : corner ? BELL : '[--bell-room:0px]'} lg:max-w-none lg:px-8 lg:pb-16 lg:pt-4`}>
