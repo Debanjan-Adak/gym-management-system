@@ -1,8 +1,7 @@
 import { WorkoutForm, type WorkoutToEdit } from './WorkoutForm'
-import { useLocalDrafts, type LocalDraft } from './local-drafts'
 import { setsText } from '../member/sets'
 import { Barbell, ChatCircle, Check, X, ChatText, Megaphone, Plus, QrCode, Ranking, Receipt, SignOut, UsersThree, PaperPlaneTilt } from '@phosphor-icons/react'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { toast } from '@/lib/toast'
 import { Block, PageHead, Row, RowGroup, SplitBar, type Tone } from '@/components/kit'
 import { AddButton } from '@/components/shared/AddButton'
@@ -22,7 +21,7 @@ import { MenuGroup } from '@/features/reception/MenuGroup'
 import { useCapped } from '@/features/reception/useCapped'
 import { shortAgo, shortDate } from '@/lib/short'
 import {
-  useAppointments, useClientsInside, useMyClients, useSetAppointmentStatus, useSubmitWorkout, useTrainerWorkouts,
+  useAppointments, useClientsInside, useMyClients, useSetAppointmentStatus, useDeleteDraft, useSubmitWorkout, useTrainerWorkouts,
 } from './trainer-api'
 import { ScheduleSessionForm } from './ScheduleSessionForm'
 import { countdown, dayHeading, istDay, splitSessions } from './sessions'
@@ -49,7 +48,7 @@ function ClientGroup({ title, rows, insideIds }: { title: string; rows: Client[]
         <Row
           key={c.link_id}
           to={`/trainer/clients/${c.member_user_id}`}
-          avatar={<Avatar name={c.full_name ?? c.email} />}
+          avatar={<Avatar name={c.full_name ?? c.email} path={c.avatar_path} />}
           title={c.full_name ?? c.email ?? 'Client'}
           line={c.last_visit ? `Seen ${shortAgo(c.last_visit)}` : 'No visits'}
           status={insideIds.has(c.member_user_id) ? { label: 'In gym', tone: 'good' }
@@ -93,19 +92,19 @@ export function TrainerClients() {
 type WorkoutRowData = NonNullable<ReturnType<typeof useTrainerWorkouts>['data']>[number]
 
 const sorted = (w: WorkoutRowData) => [...w.workout_exercises].sort((a, b) => a.exercise_order - b.exercise_order)
+const who = (w: WorkoutRowData, names: Map<string, string>) => (w.member_user_id ? names.get(w.member_user_id) ?? 'Client' : 'For no one yet')
 const nExercises = (n: number) => `${n} ${n === 1 ? 'exercise' : 'exercises'}`
 
-function WorkoutGroup({ title, rows, names, empty, onOpen, children, extra = 0 }: { /** Rows of another kind, shown first, and how many. */ children?: ReactNode; extra?: number; title: string; rows: WorkoutRowData[]; names: Map<string, string>; empty: string; onOpen: (id: string) => void }) {
+function WorkoutGroup({ title, rows, names, empty, onOpen }: { title: string; rows: WorkoutRowData[]; names: Map<string, string>; empty: string; onOpen: (id: string) => void }) {
   const { shown, more } = useCapped(rows)
   return (
-    <RowGroup title={title} count={rows.length + extra} empty={empty}>
-      {children}
+    <RowGroup title={title} count={rows.length} empty={empty}>
       {shown.map((w) => (
         <Row
           key={w.id}
           icon={Barbell}
           title={w.title ?? 'Workout'}
-          line={`${names.get(w.member_user_id) ?? 'Client'} • ${shortDate(w.session_date)}`}
+          line={`${who(w, names)} • ${shortDate(w.session_date)}`}
           status={statusOf(w)}
           onClick={() => onOpen(w.id)}
         />
@@ -120,9 +119,9 @@ export function TrainerWorkouts() {
   const submit = useSubmitWorkout()
   const names = useNames()
   const wide = useWide()
-  const local = useLocalDrafts()
-  const [form, setForm] = useState<{ from?: WorkoutToEdit; copy?: boolean; draft?: LocalDraft } | null>(null)
-  const [removing, setRemoving] = useState<LocalDraft | null>(null)
+  const remove = useDeleteDraft()
+  const [form, setForm] = useState<{ from?: WorkoutToEdit; copy?: boolean } | null>(null)
+  const [removing, setRemoving] = useState<WorkoutRowData | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   const open = query.data?.find((w) => w.id === openId)
   const exercises = open ? sorted(open) : []
@@ -137,7 +136,7 @@ export function TrainerWorkouts() {
           <div className="flex flex-col gap-4">
             <p className="flex flex-wrap items-center gap-2 text-base">
               <span className={tagCls(statusOf(open).tone)}>{statusOf(open).label}</span>
-              {names.get(open.member_user_id) ?? 'Client'} · {shortDate(open.session_date)} · {nExercises(exercises.length)}
+              {who(open, names)} · {shortDate(open.session_date)} · {nExercises(exercises.length)}
             </p>
             <ul className="flex flex-col gap-2 rounded-[var(--radius-lg)] bg-secondary p-4 text-base">
               {exercises.map((e) => (
@@ -145,7 +144,12 @@ export function TrainerWorkouts() {
               ))}
             </ul>
             {said && <p className="text-base text-muted-foreground">Client said: {said}</p>}
-            {open.status === 'DRAFT' ? (
+            {open.status === 'DRAFT' && !open.member_user_id ? (
+              <div className={buttonRow}>
+                <button type="button" onClick={() => { setRemoving(open); setOpenId(null) }} className={btn('danger', 'lg')}>Delete</button>
+                <button type="button" onClick={() => { setForm({ from: open }); setOpenId(null) }} className={btn('primary', 'lg')}>Edit or send</button>
+              </div>
+            ) : open.status === 'DRAFT' ? (
               <div className={buttonRow}>
                 <button type="button" onClick={() => { setForm({ from: open }); setOpenId(null) }} className={btn('secondary', 'lg')}>Edit</button>
                 <button type="button" disabled={submit.isPending || exercises.length === 0} onClick={() => submit.mutate(open.id)} className={btn('primary', 'lg')}>
@@ -156,8 +160,8 @@ export function TrainerWorkouts() {
           </div>
         )}
       </Sheet>
-      <ConfirmSheet open={!!removing} title="Delete this draft?" body={removing?.title ?? ''} confirmLabel="Delete" danger onConfirm={() => { if (removing) local.remove(removing.id); setRemoving(null) }} onClose={() => setRemoving(null)} />
-      <QueryList query={query} emptyTitle={local.drafts.length ? undefined : 'No workouts yet'}>
+      <ConfirmSheet open={!!removing} title="Delete this draft?" body={removing?.title ?? ''} confirmLabel="Delete" danger onConfirm={() => { if (removing) remove.mutate(removing.id, { onError: () => toast({ tone: 'bad', title: 'Couldn’t delete the draft', body: 'Try again.' }) }); setRemoving(null) }} onClose={() => setRemoving(null)} />
+      <QueryList query={query} emptyTitle="No workouts yet">
         {(rows) => {
           const drafts = rows.filter((w) => w.status === 'DRAFT')
           const sent = rows.filter((w) => w.status !== 'DRAFT')
@@ -168,14 +172,7 @@ export function TrainerWorkouts() {
                 tone="orange" size="wide" icon={PaperPlaneTilt} label="Sent" figure={String(sent.length)} className="lg:col-span-2"
                 visual={sent.length > 0 && <SplitBar label="Client answers" segments={[{ label: 'Confirmed', value: count('Confirmed') }, { label: 'Waiting', value: count('Sent') }, { label: 'Disputed', value: count('Disputed') }]} />}
               />
-              <WorkoutGroup title="Drafts" rows={drafts} names={names} empty="No drafts" onOpen={setOpenId} extra={local.drafts.length}>
-                {local.drafts.map((d) => (
-                  <Row
-                    key={d.id} icon={Barbell} title={d.title} line="Only on this device" onClick={() => setForm({ draft: d })}
-                    menu={<RowMenu label={`Actions for ${d.title}`}>{(shut) => <MenuItem danger onClick={() => { shut(); setRemoving(d) }}>Delete draft</MenuItem>}</RowMenu>}
-                  />
-                ))}
-              </WorkoutGroup>
+              <WorkoutGroup title="Drafts" rows={drafts} names={names} empty="No drafts" onOpen={setOpenId} />
               <WorkoutGroup title="Sent" rows={sent} names={names} empty="None sent" onOpen={setOpenId} />
             </div>
           )

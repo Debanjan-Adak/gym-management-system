@@ -15,8 +15,7 @@ import { toast } from '@/lib/toast'
 import { useBackCloses } from '@/lib/useBackCloses'
 import { useWide } from '@/lib/useWide'
 import { setsText } from '../member/sets'
-import { useExerciseCatalogue, useMyClients, useSaveWorkout, useTrainerWorkouts } from './trainer-api'
-import { useLocalDrafts, type LocalDraft } from './local-drafts'
+import { useExerciseCatalogue, useDeleteDraft, useMyClients, useSaveWorkout, useTrainerWorkouts } from './trainer-api'
 import { missing, startingRow, step, suggestTitle, toRow, type CatalogueItem, type ExerciseRow } from './workout-form'
 
 export type WorkoutToEdit = NonNullable<ReturnType<typeof useTrainerWorkouts>['data']>[number]
@@ -103,7 +102,7 @@ function People({ clients, to, fixed, onToggle }: { clients: Client[]; to: strin
           return (
             <button key={c.link_id} type="button" role="checkbox" aria-checked={on} disabled={c.member_user_id === fixed} onClick={() => onToggle(c.member_user_id)}
               className={`kit-press flex min-h-14 w-full items-center gap-3 rounded-[var(--radius-md)] px-3 text-left text-base font-bold ${on ? 'bg-accent text-accent-foreground' : 'bg-secondary'}`}>
-              <Avatar name={nameOf(c)} />
+              <Avatar name={nameOf(c)} path={c.avatar_path} />
               <span className="min-w-0 flex-1 break-words py-2">{nameOf(c)}</span>
               <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-full border-2 border-current ${on ? '' : 'opacity-40'}`}>{on && <Check size={16} weight="bold" />}</span>
             </button>
@@ -120,32 +119,34 @@ const STEPS = ['Exercises', 'Details', 'Send'] as const
 
 /** Set up a workout in three steps: tap the exercises, check the numbers, then pick who gets it and send. It can be kept as a
  *  draft from the first exercise on, with nobody picked. `from` fills it in from a saved workout: a draft is edited, `copy`
- *  starts a new one from it. `draft`: one kept on this device. `memberId`: opened from this client. */
-export function WorkoutForm({ from, copy, draft, memberId: forMember, onClose }: { from?: WorkoutToEdit; copy?: boolean; draft?: LocalDraft; memberId?: string; onClose: () => void }) {
+ *  starts a new one from it. `memberId`: opened from this client. */
+export function WorkoutForm({ from, copy, memberId: forMember, onClose }: { from?: WorkoutToEdit; copy?: boolean; memberId?: string; onClose: () => void }) {
   const clients = useMyClients()
   const workouts = useTrainerWorkouts()
   const catalogue = useExerciseCatalogue()
   const save = useSaveWorkout()
-  const local = useLocalDrafts()
+  const removeDraft = useDeleteDraft()
   const wide = useWide()
   const [today] = useState(todayIst)
   const editing = from && !copy ? from : undefined
+  /** The client this draft was saved for. It cannot move to someone else. */
+  const fixed = editing?.member_user_id ?? undefined
   const first = editing ? istParts(editing.session_date).date : today
   const tomorrow = addDays(today, 1)
-  const [picked, setPicked] = useState<string[]>(() => (editing ? [editing.member_user_id] : draft ? draft.to : forMember ? [forMember] : []))
+  const [picked, setPicked] = useState<string[]>(() => (fixed ? [fixed] : forMember ? [forMember] : []))
   const [day, setDay] = useState<Day>(first === today ? 'today' : first === tomorrow ? 'tomorrow' : 'other')
   const [other, setOther] = useState(first)
-  const [rows, setRows] = useState<ExerciseRow[]>(() => draft?.exercises ?? (from ? [...from.workout_exercises].sort((a, b) => a.exercise_order - b.exercise_order).map(toRow) : []))
-  const [name, setName] = useState<string | null>(draft?.title ?? from?.title ?? null)
-  const [notes, setNotes] = useState(draft?.notes ?? from?.trainer_notes ?? '')
+  const [rows, setRows] = useState<ExerciseRow[]>(() => (from ? [...from.workout_exercises].sort((a, b) => a.exercise_order - b.exercise_order).map(toRow) : []))
+  const [name, setName] = useState<string | null>(from?.title ?? null)
+  const [notes, setNotes] = useState(from?.trainer_notes ?? '')
   const [noting, setNoting] = useState(!!notes)
-  const [at, setAt] = useState(editing || draft ? 1 : 0)
+  const [at, setAt] = useState(editing ? 1 : 0)
   const [openRow, setOpenRow] = useState<string | null>(null)
   const [leaving, setLeaving] = useState(false)
   const [sending, setSending] = useState(false)
   const [failed, setFailed] = useState<string | null>(null)
-  // The workout already saved for each client, and who has been sent theirs: trying again after a failure never makes a second one.
-  const saved = useRef(new Map<string, { current: string | null }>(editing ? [[editing.member_user_id, { current: editing.id }]] : []))
+  // The workout already saved for each client ('' while it is for nobody), and who has been sent theirs: trying again after a failure never makes a second one.
+  const saved = useRef(new Map<string, { current: string | null }>(editing ? [[fixed ?? '', { current: editing.id }]] : []))
   const sent = useRef(new Set<string>())
 
   const list = clients.data ?? []
@@ -168,22 +169,18 @@ export function WorkoutForm({ from, copy, draft, memberId: forMember, onClose }:
     })
   }
   const store = (memberId: string, submit: boolean) => {
-    const client = list.find((c) => c.member_user_id === memberId)!
+    const client = list.find((c) => c.member_user_id === memberId)
     if (!saved.current.has(memberId)) saved.current.set(memberId, { current: null })
-    return save.mutateAsync({ savedId: saved.current.get(memberId)!, linkId: client.link_id, memberId, title: title.trim(), date, notes: notes.trim(), exercises: rows, submit })
+    return save.mutateAsync({ savedId: saved.current.get(memberId)!, to: client ? { linkId: client.link_id, memberId } : null, title: title.trim(), date, notes: notes.trim(), exercises: rows, submit })
   }
   const done = (words: string, body?: string) => { toast({ tone: 'done', title: words, body }); onClose() }
 
   const keepDraft = async () => {
     if (need || sending) return
-    const one = editing?.member_user_id ?? (to.length === 1 && list.length > 1 ? to[0] : undefined)
-    if (!one) {
-      if (local.keep({ id: draft?.id ?? crypto.randomUUID(), title: title.trim(), notes: notes.trim(), exercises: rows, to })) done('Draft saved', 'Kept on this device until you send it.')
-      else setFailed('Couldn’t save the draft on this device.')
-      return
-    }
+    // Saved for the one client picked, otherwise for nobody yet. An open draft stays as it is.
+    const one = editing ? fixed : to.length === 1 && list.length > 1 ? to[0] : undefined
     setSending(true); setFailed(null)
-    try { await store(one, false); if (draft) local.remove(draft.id); done('Draft saved') }
+    try { await store(one ?? '', false); done('Draft saved', to.length && !one ? 'Choose who gets it when you send it.' : undefined) }
     catch { setFailed('Couldn’t save the draft. Try again.'); setSending(false) }
   }
   const send = async () => {
@@ -195,7 +192,8 @@ export function WorkoutForm({ from, copy, draft, memberId: forMember, onClose }:
     }
     const got = to.filter((id) => sent.current.has(id)).length
     if (got < to.length) { setFailed(got ? `Sent to ${got} of ${to.length}. Try again for the rest.` : 'Couldn’t send the workout. Try again.'); setSending(false); return }
-    if (draft) local.remove(draft.id)
+    // Everyone has their own copy now, so the draft that was for nobody goes.
+    if (editing && !fixed) removeDraft.mutate(editing.id)
     done(`Sent to ${to.length === 1 ? nameOf(list.find((c) => c.member_user_id === to[0])!) : `${to.length} clients`}`)
   }
 
@@ -218,7 +216,7 @@ export function WorkoutForm({ from, copy, draft, memberId: forMember, onClose }:
   return (
     <>
       <Sheet
-        open size="page" onClose={close} onBack={back} title={editing || draft ? 'Edit draft' : 'New workout'}
+        open size="page" onClose={close} onBack={back} title={editing ? 'Edit draft' : 'New workout'}
         footer={
           <div className="flex w-full flex-col gap-2">
             {failed ? <p role="alert" className="text-base text-[var(--danger)]">{failed}</p>
@@ -250,7 +248,7 @@ export function WorkoutForm({ from, copy, draft, memberId: forMember, onClose }:
                 : clients.isError ? <p role="alert" className="text-base">Couldn’t load your clients. <button type="button" onClick={() => void clients.refetch()} className="min-h-11 underline">Try again</button></p>
                 : list.length === 0 ? <p className="text-base">You have no clients yet. Save it as a draft for now.</p>
                 : list.length === 1 && only ? <p className="text-xl font-black">{nameOf(only)}</p>
-                : <People clients={list} to={to} fixed={editing?.member_user_id} onToggle={(id) => setPicked(to.includes(id) ? to.filter((x) => x !== id) : [...to, id])} />}
+                : <People clients={list} to={to} fixed={fixed} onToggle={(id) => setPicked(to.includes(id) ? to.filter((x) => x !== id) : [...to, id])} />}
             </section>
             <section aria-label="Day" className="flex flex-col gap-2">
               <h3 className="text-base font-extrabold">Day</h3>

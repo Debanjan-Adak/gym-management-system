@@ -101,7 +101,7 @@ export function TrainerHome() {
           empty={clients.isError || inside.isError ? 'Couldn’t load who is in' : 'No clients in'}
         >
           {insideRows.map((s) => (
-            <Row key={s.member_user_id} to={`/trainer/clients/${s.member_user_id}`} avatar={<Avatar name={names.get(s.member_user_id)} />} title={names.get(s.member_user_id) ?? 'Client'} line={`In since ${shortTime(s.check_in)}`} />
+            <Row key={s.member_user_id} to={`/trainer/clients/${s.member_user_id}`} avatar={<Avatar name={names.get(s.member_user_id)} path={clients.data?.find((c) => c.member_user_id === s.member_user_id)?.avatar_path} />} title={names.get(s.member_user_id) ?? 'Client'} line={`In since ${shortTime(s.check_in)}`} />
           ))}
         </RowGroup>
       </div>

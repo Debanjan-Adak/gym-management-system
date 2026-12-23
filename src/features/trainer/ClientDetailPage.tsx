@@ -17,6 +17,7 @@ import { todayIst } from '@/features/owner/ist'
 import { ProgressView } from '@/features/progress/ProgressView'
 import { waHref } from '@/lib/contact'
 import { toast } from '@/lib/toast'
+import { GENDER_LABEL } from '../staff/GenderAddressFields'
 import { QuickAction } from '../staff/QuickAction'
 import { ScheduleSessionForm } from './ScheduleSessionForm'
 import { dayHeading, istDay, splitSessions } from './sessions'
@@ -58,7 +59,7 @@ export default function ClientDetailPage() {
   const last = workouts.data?.find((w) => w.member_user_id === memberId)
   return (
     <>
-      <PageHead title={client.full_name ?? client.email ?? 'Client'} face={<Avatar name={client.full_name ?? client.email} />} />
+      <PageHead title={client.full_name ?? client.email ?? 'Client'} face={<Avatar name={client.full_name ?? client.email} path={client.avatar_path} />} note={GENDER_LABEL[client.gender ?? '']} />
       {adding === 'session' && <OpensHere title="Schedule a session" onClose={close}><ScheduleSessionForm memberId={client.member_user_id} onClose={close} /></OpensHere>}
       {adding === 'workout' && <WorkoutForm memberId={client.member_user_id} onClose={close} />}
       <div role="group" aria-label="Quick actions" className="kit-tone-ink kit-card mb-4 grid grid-cols-5 rounded-[var(--radius-lg)] p-2 lg:max-w-xl">

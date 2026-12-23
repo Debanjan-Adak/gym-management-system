@@ -12,7 +12,6 @@ import { formatDuration } from '@/lib/format'
 import { shortTime } from '@/lib/short'
 import { useNow } from '@/lib/useNow'
 import { useReducedMotion } from '@/lib/useReducedMotion'
-import { useLocalDrafts } from './local-drafts'
 import { dayHeading, istDay, splitSessions } from './sessions'
 import { useAppointments, useMyClients, useTrainerWorkouts } from './trainer-api'
 import { useNames } from './trainer-names'
@@ -29,7 +28,6 @@ export function TrainerCards({ onBook }: { onBook: () => void }) {
   const clients = useMyClients()
   const workouts = useTrainerWorkouts()
   const chats = useMyChats()
-  const local = useLocalDrafts().drafts
   const { closure, loading: closureLoading } = useNextClosure()
   const names = useNames()
   const now = useNow()
@@ -45,8 +43,8 @@ export function TrainerCards({ onBook }: { onBook: () => void }) {
   const unread = (chats.data ?? []).filter((c) => c.unread_count > 0)
   const check = clientToCheck(clients.data ?? [], today, istDay)
   const saved = (workouts.data ?? []).filter((w) => w.status === 'DRAFT')
-  const drafts = saved.length + local.length
-  const who = (id: string | undefined) => names.get(id ?? '') ?? 'Client'
+  const drafts = saved.length
+  const who = (id: string | null | undefined) => names.get(id ?? '') ?? 'Client'
 
   const { slides, auto } = trainerSlides({
     session: !next ? null : on ? 'now' : istDay(next.starts_at) === today ? 'today' : 'later',
@@ -87,7 +85,7 @@ export function TrainerCards({ onBook }: { onBook: () => void }) {
     ),
     draft: () => (
       <Block tone="brown" size="hero" icon={NotePencil} label="Not sent yet" to="/trainer/workouts"
-        visual={<SlideWords button="See drafts">{drafts === 1 ? (saved[0]?.title ?? local[0]?.title) : `${drafts} workout drafts`}</SlideWords>} />
+        visual={<SlideWords button="See drafts">{drafts === 1 ? saved[0].title : `${drafts} workout drafts`}</SlideWords>} />
     ),
   }
   return <SlidePager label="Highlights" auto={auto} pages={slides.map((s) => ({ key: s, node: CARD[s]() }))} />

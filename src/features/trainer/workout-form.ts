@@ -3,7 +3,7 @@
 export type ExerciseRow = { exercise_name: string; sets: string; reps: string; weight_kg: string }
 export type CatalogueItem = { name: string; muscle_group: string | null; unit: string }
 type SavedExercise = { exercise_name: string; exercise_order: number; sets: number | null; reps: string | null; weight_kg: number | null }
-export type SavedWorkout = { member_user_id: string; created_at?: string; workout_exercises: SavedExercise[] }
+export type SavedWorkout = { member_user_id: string | null; created_at?: string; workout_exercises: SavedExercise[] }
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 

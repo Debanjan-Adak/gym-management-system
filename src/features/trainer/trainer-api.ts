@@ -24,9 +24,11 @@ export function useMyClients() {
   return useQuery({
     queryKey: ['trainer', 'clients'],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('trainer_my_clients')
-      if (error) throw error
-      return data
+      // The photo and gender are extras: without them the list still shows, with initials.
+      const [clients, faces] = await Promise.all([supabase.rpc('trainer_my_clients'), supabase.rpc('trainer_client_faces')])
+      if (clients.error) throw clients.error
+      const byId = new Map((faces.data ?? []).map((f) => [f.member_user_id, f]))
+      return clients.data.map((c) => ({ ...c, avatar_path: byId.get(c.member_user_id)?.avatar_path ?? null, gender: byId.get(c.member_user_id)?.gender ?? null }))
     },
   })
 }
@@ -55,7 +57,8 @@ function useRefreshTrainer() {
 export type WorkoutInput = {
   /** Null until the workout exists; set as soon as it does. */
   savedId: { current: string | null }
-  linkId: string; memberId: string; title: string; date: string; notes: string; exercises: ExerciseRow[]; submit: boolean
+  /** Null for a draft that is not for anyone yet. */
+  to: { linkId: string; memberId: string } | null; title: string; date: string; notes: string; exercises: ExerciseRow[]; submit: boolean
 }
 
 const num = (s: string) => (s.trim() === '' ? null : Number(s))
@@ -76,7 +79,7 @@ export function useSaveWorkout() {
       } else {
         const { data: ws, error } = await supabase
           .from('workout_sessions')
-          .insert({ ...head, trainer_client_id: v.linkId, trainer_user_id: trainerId, member_user_id: v.memberId, status: 'DRAFT' })
+          .insert({ ...head, trainer_client_id: v.to?.linkId ?? null, trainer_user_id: trainerId, member_user_id: v.to?.memberId ?? null, status: 'DRAFT' })
           .select('id')
           .single()
         if (error) throw error
@@ -121,6 +124,18 @@ export function useSubmitWorkout() {
       if (error) throw error
     },
     onSuccess: refresh,
+  })
+}
+
+/** Deletes a draft that is not for anyone. The database refuses any other workout. */
+export function useDeleteDraft() {
+  const refresh = useRefreshTrainer()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('workout_sessions').delete().eq('id', id).is('member_user_id', null)
+      if (error) throw error
+    },
+    onSettled: () => { void refresh() },
   })
 }
 
