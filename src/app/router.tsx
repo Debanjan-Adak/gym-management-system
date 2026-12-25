@@ -3,7 +3,7 @@ import { NotFoundPage, RouteError } from '@/components/shared/ErrorPages'
 import { OfflineBanner } from '@/components/shared/OfflineBanner'
 import { Splash } from '@/components/shared/Splash'
 import { ToastHost } from '@/components/shared/ToastHost'
-import { RedirectIfSignedIn, RequireRole } from '@/features/auth/guards'
+import { PublicHome, RedirectIfSignedIn, RequireRole } from '@/features/auth/guards'
 
 const Root = () => (
   <>
@@ -21,9 +21,15 @@ export const router = createBrowserRouter([
     hydrateFallbackElement: <Splash />,
     children: [
       {
+        element: <PublicHome />,
+        children: [{
+          lazy: async () => ({ Component: (await import('@/features/public/PublicLayout')).default }),
+          children: [{ path: '/', lazy: async () => ({ Component: (await import('@/features/public/HomePage')).default }) }],
+        }],
+      },
+      {
         lazy: async () => ({ Component: (await import('@/features/public/PublicLayout')).default }),
         children: [
-          { path: '/', lazy: async () => ({ Component: (await import('@/features/public/HomePage')).default }) },
           { path: '/plans', lazy: async () => ({ Component: (await import('@/features/public/PlansPage')).default }) },
           { path: '/trainers', lazy: async () => ({ Component: (await import('@/features/public/TrainersPage')).default }) },
           { path: '/equipment', lazy: async () => ({ Component: (await import('@/features/public/EquipmentPage')).default }) },

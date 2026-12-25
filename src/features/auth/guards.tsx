@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate, Outlet, useLocation } from 'react-router'
+import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router'
 import { useAuth } from './AuthProvider'
 import { pickHome, type AppRole } from './roles'
 import { Splash } from '@/components/shared/Splash'
@@ -14,6 +14,16 @@ export function RequireRole({ role }: { role: AppRole }) {
   if (roles.length === 0) return <Navigate to="/no-access" replace />
   if (!roles.includes(role)) return <Navigate to={pickHome(roles)!} replace />
   return <Outlet />
+}
+
+/** The gym's public front page. Nobody who is logged in lands on it, and the installed app opens on the login page instead.
+ *  "See page" in the owner's settings asks for it with ?preview. */
+export function PublicHome() {
+  const { loading, session } = useAuth()
+  const [params] = useSearchParams()
+  if (params.has('preview')) return <Outlet />
+  if (!loading && !session && window.matchMedia('(display-mode: standalone)').matches) return <Navigate to="/login" replace />
+  return <RedirectIfSignedIn />
 }
 
 /** Public-only pages (login): send signed-in users to their area. */
