@@ -53,6 +53,7 @@ function Comments({ postId, comments, staff }: { postId: string; comments: PostC
   const add = useAddComment()
   const remove = useDeleteComment()
   const [text, setText] = useState('')
+  const [asking, setAsking] = useState<PostComment | null>(null)
   const send = () => {
     const body = text.trim()
     if (!body || add.isPending) return
@@ -60,6 +61,7 @@ function Comments({ postId, comments, staff }: { postId: string; comments: PostC
   }
   return (
     <section aria-label="Comments" className="flex min-h-0 flex-col border-t lg:border-l lg:border-t-0">
+      <ConfirmSheet open={!!asking} title="Delete this comment?" body="It is deleted for good and cannot be brought back." confirmLabel="Delete comment" danger pending={remove.isPending} onConfirm={() => { if (asking) remove.mutate(asking.id); setAsking(null) }} onClose={() => setAsking(null)} />
       <h3 className="px-4 py-3 text-sm font-bold sm:px-4">{comments.length === 0 ? 'Comments' : `Comments · ${comments.length}`}</h3>
       <ul className="flex max-h-72 min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-3 sm:px-4 lg:max-h-none">
         {comments.length === 0 && <li className="text-sm text-muted-foreground">No comments yet. Say something.</li>}
@@ -71,7 +73,7 @@ function Comments({ postId, comments, staff }: { postId: string; comments: PostC
               <p className="text-xs text-[var(--text-faint)]">{formatAgo(c.created_at)}</p>
             </div>
             {(c.mine || staff) && (
-              <button type="button" aria-label="Delete this comment" disabled={remove.isPending} onClick={() => remove.mutate(c.id)} className={btn('quiet', 'icon', 'shrink-0')}>
+              <button type="button" aria-label="Delete this comment" disabled={remove.isPending} aria-haspopup="dialog" onClick={() => setAsking(c)} className={btn('quiet', 'icon', 'shrink-0')}>
                 <Trash size={18} aria-hidden="true" />
               </button>
             )}
