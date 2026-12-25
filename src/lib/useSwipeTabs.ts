@@ -24,9 +24,13 @@ export function useSwipeTabs<T extends string>(ids: readonly T[], value: T, onCh
   }
   return {
     ref: el,
+    // The page's own swipe-back (GestureShell) leaves this area alone, or one swipe would do both.
+    'data-swipe-tabs': '',
     style: { touchAction: 'pan-y' } as const,
     onPointerDown: (e: React.PointerEvent) => {
       if (e.pointerType === 'mouse') return
+      // React also passes on touches in a window opened from here, which is not on this page.
+      if (!e.currentTarget.contains(e.target as Node)) return
       // Not while the touch began on something that scrolls sideways (a table, a chart) or a swipe row.
       if ((e.target as HTMLElement).closest('[data-no-swipe], table, [role="grid"], [data-swipe-row]')) return
       gsap.killTweensOf(el.current)
