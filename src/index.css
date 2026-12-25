@@ -266,6 +266,22 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
 @keyframes row-fade { from { opacity: 0; } to { opacity: 1; } }
 .row-in { animation: row-in var(--dur-sheet) var(--ease-out) backwards; animation-delay: calc(min(var(--row, 0), 5) * 50ms); }
 @media (prefers-reduced-motion: reduce) { .row-in { animation-name: row-fade; animation-delay: 0ms; } }
+/* A list's rows follow one another in, 50ms apart for the first six. They wait for the page's cards to arrive (useArriveTogether) and start then. */
+.stagger > li { animation: row-in var(--dur-sheet) var(--ease-out) 250ms backwards; }
+.stagger > li:nth-child(1) { animation-delay: 0ms; }
+.stagger > li:nth-child(2) { animation-delay: 50ms; }
+.stagger > li:nth-child(3) { animation-delay: 100ms; }
+.stagger > li:nth-child(4) { animation-delay: 150ms; }
+.stagger > li:nth-child(5) { animation-delay: 200ms; }
+[data-waiting] .stagger > li { animation: none; }
+@media (prefers-reduced-motion: reduce) { .stagger > li { animation-name: row-fade; animation-delay: 0ms !important; } }
+/* A row that opens its menu on press and hold (RowMenu): no text selection or link preview under the finger, and it gives a little while held. */
+@media (pointer: coarse) {
+  [data-hold] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  li[data-hold] { transition: scale var(--dur-move) var(--ease-out); }
+  li[data-holding] { scale: 0.98; transition-delay: 120ms; }
+}
+@media (prefers-reduced-motion: reduce) { li[data-holding] { scale: none; } }
 /* A liked heart pops: 0.6 to 1.15 to 1 in 260ms. */
 @keyframes heart-pop { 0% { transform: scale(0.6); } 60% { transform: scale(1.15); } 100% { transform: none; } }
 .heart-pop { animation: heart-pop var(--dur-sheet) var(--ease-out); }

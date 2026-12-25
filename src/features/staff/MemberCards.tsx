@@ -51,7 +51,7 @@ export function MemberCards({ rows, ids, state, message, selection, owner = fals
 
   return (
     <div className="pb-16">
-      <ul className="flex flex-col gap-3">
+      <ul className="stagger flex flex-col gap-3">
         {paged.rows.map((m) => {
           const name = nameOf(m)
           if (selection.selecting) return <PickRow key={m.user_id} name={name} line={m.sub_plan ?? 'No plan'} on={selection.picked.has(m.user_id)} onChange={(v) => selection.pick([m.user_id], v)} />

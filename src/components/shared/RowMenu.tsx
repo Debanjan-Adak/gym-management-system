@@ -1,11 +1,15 @@
 import { DotsThree } from '@phosphor-icons/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { buzz } from '@/lib/motion'
 import { usePresence } from '@/lib/usePresence'
+
+const HOLD_MS = 450
 
 /** The "..." button at the end of a row. Its items are the rare or risky actions.
  *  The menu is drawn in a portal with fixed position: list rows use content-visibility, which clips anything that
- *  overflows them, so an absolutely positioned menu inside a row would open invisibly. It flips up near the bottom. */
+ *  overflows them, so an absolutely positioned menu inside a row would open invisibly. It flips up near the bottom.
+ *  Pressing and holding the row on a phone, or right-clicking it on a PC, opens the same menu where the finger or pointer is. */
 export function RowMenu({ label, note, children }: { label: string; note?: string; children: (close: () => void) => ReactNode }) {
   const [pos, setPos] = useState<{ top?: number; bottom?: number; right: number } | null>(null)
   const button = useRef<HTMLButtonElement>(null)
@@ -22,12 +26,60 @@ export function RowMenu({ label, note, children }: { label: string; note?: strin
     const right = window.innerWidth - r.right
     return window.innerHeight - r.bottom < 200 ? { bottom: window.innerHeight - r.top + 4, right } : { top: r.bottom + 4, right }
   }
-  const toggle = () => (pos ? close() : setPos(place()))
+  const toggle = () => { atPoint.current = false; if (pos) close(); else setPos(place()) }
+  const atPoint = useRef(false)
+  useEffect(() => {
+    const row = button.current?.closest<HTMLElement>('li, tr')
+    if (!row) return
+    row.dataset.hold = ''
+    const openAt = (x: number, y: number) => {
+      atPoint.current = true
+      const right = Math.max(8, window.innerWidth - x - 224) // the menu's own width, kept on screen
+      setPos(window.innerHeight - y < 260 ? { bottom: window.innerHeight - y, right } : { top: y, right })
+    }
+    const typing = (e: Event) => !!(e.target as Element).closest('input, textarea, select, [contenteditable]')
+    let timer = 0
+    let from: { x: number; y: number } | null = null
+    let held = false
+    const stop = () => { clearTimeout(timer); from = null; delete row.dataset.holding }
+    const down = (e: TouchEvent) => {
+      stop()
+      held = false
+      if (e.touches.length !== 1 || typing(e)) return
+      const at = { x: e.touches[0].clientX, y: e.touches[0].clientY }
+      from = at
+      row.dataset.holding = ''
+      timer = window.setTimeout(() => { held = true; stop(); buzz(); openAt(at.x, at.y) }, HOLD_MS)
+    }
+    const move = (e: TouchEvent) => { if (from && Math.hypot(e.touches[0].clientX - from.x, e.touches[0].clientY - from.y) > 10) stop() }
+    // Letting go after a hold must not also press what was under the finger.
+    const up = (e: TouchEvent) => { stop(); if (held && e.cancelable) e.preventDefault() }
+    // Right click, and the browser's own long-press menu on Android.
+    const menuKey = (e: MouseEvent) => {
+      if (typing(e)) return
+      e.preventDefault()
+      if (held) return
+      stop()
+      if (e.clientX || e.clientY) openAt(e.clientX, e.clientY)
+      else { atPoint.current = false; setPos(place()) } // the keyboard's menu key has no pointer
+    }
+    row.addEventListener('touchstart', down, { passive: true })
+    row.addEventListener('touchmove', move, { passive: true })
+    row.addEventListener('touchend', up)
+    row.addEventListener('touchcancel', stop)
+    row.addEventListener('contextmenu', menuKey)
+    return () => {
+      stop()
+      delete row.dataset.hold
+      row.removeEventListener('touchstart', down); row.removeEventListener('touchmove', move); row.removeEventListener('touchend', up)
+      row.removeEventListener('touchcancel', stop); row.removeEventListener('contextmenu', menuKey)
+    }
+  }, [])
   useEffect(() => {
     if (!pos) return
     menu.current?.querySelector<HTMLElement>('[role=menuitem]:not([disabled])')?.focus({ preventScroll: true })
     // Follow the button when the page scrolls, instead of closing (a phone may still be settling after a swipe).
-    const follow = () => setPos(place())
+    const follow = () => (atPoint.current ? close() : setPos(place()))
     const away = (e: MouseEvent) => { if (!menu.current?.contains(e.target as Node) && !button.current?.contains(e.target as Node)) close() }
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); close(); button.current?.focus() } }
     document.addEventListener('mousedown', away)

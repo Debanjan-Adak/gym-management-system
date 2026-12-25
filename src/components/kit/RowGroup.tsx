@@ -55,7 +55,7 @@ export function RowGroup({ title, count, action, children, empty = 'Nothing here
       ) : none ? (
         <p className="kit-tone-ink kit-card kit-note mt-2 rounded-[var(--radius-md)] p-4 text-base">{empty}</p>
       ) : (
-        <ul className="mt-2 flex flex-col gap-2">{children}</ul>
+        <ul className="stagger mt-2 flex flex-col gap-2">{children}</ul>
       )}
     </section>
   )
