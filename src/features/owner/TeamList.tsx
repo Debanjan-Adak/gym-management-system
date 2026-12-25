@@ -17,6 +17,7 @@ export type TeamRow = {
   name: string
   email: string | null
   phone: string | null
+  photo: string | null
   roles: string
   salary: number | null
   net: number | null
@@ -40,7 +41,7 @@ export function TeamList({ title, rows, wide, month }: { title: string; rows: Te
     return (
       <RowGroup title={title} count={rows.length} empty="Nobody matches">
         {rows.map((r) => (
-          <Row key={r.user_id} to={r.to} avatar={<Avatar name={r.name} />} title={r.name}
+          <Row key={r.user_id} to={r.to} avatar={<Avatar name={r.name} path={r.photo} />} title={r.name}
             line={<span className="flex min-w-0 items-center gap-2">
               <span className={tagCls(r.status.tone)}>{r.status.label}</span>
               <span className="truncate tabular-nums">{r.net == null ? r.roles : formatINR(r.net)}</span>
@@ -85,7 +86,7 @@ export function TeamList({ title, rows, wide, month }: { title: string; rows: Te
                   <TableCell className={`${CELL} w-11 px-2`}><Tick label={`Select ${r.name}`} checked={picked.has(r.user_id)} onChange={(v) => pick([r.user_id], v)} /></TableCell>
                   <TableCell className={CELL}>
                     <Link to={r.to} className="flex min-w-0 items-center gap-3">
-                      <Avatar name={r.name} />
+                      <Avatar name={r.name} path={r.photo} />
                       <span className="min-w-0 max-w-56">
                         <span className="block truncate font-bold">{r.name}</span>
                         <span className="block truncate text-sm text-muted-foreground">{r.email ?? r.roles}</span>

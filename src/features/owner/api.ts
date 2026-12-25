@@ -56,7 +56,7 @@ export function useDirectory() {
   return useQuery({
     queryKey: ['owner', 'directory'],
     queryFn: async () => {
-      const data = await fetchAll((a, b) => supabase.from('profiles').select('id, full_name, email, phone').order('id').range(a, b))
+      const data = await fetchAll((a, b) => supabase.from('profiles').select('id, full_name, email, phone, avatar_path').order('id').range(a, b))
       return new Map(data.map((p) => [p.id, p]))
     },
   })
