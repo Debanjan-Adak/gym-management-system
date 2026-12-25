@@ -147,6 +147,7 @@ export function ReceptionMembersPage() {
         search={list.q}
         onSearch={list.setQ}
         placeholder="Search members"
+        stickySearch={!wide}
         status={!wide ? undefined : { value: filter === 'noplan' ? 'noplan' : 'all', onChange: (v) => setFilter(v as Filter), options: [{ value: 'all', label: 'All' }, { value: 'noplan', label: 'No plan', count: count('noplan') }] }}
         filters={
           <>

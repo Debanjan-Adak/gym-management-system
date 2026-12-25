@@ -121,6 +121,7 @@ export default function MembersPage() {
         search={list.q}
         onSearch={list.setQ}
         placeholder="Search members"
+        stickySearch={!wide}
         filters={
           <>
             {wide && list.filters}

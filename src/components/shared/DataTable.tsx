@@ -8,7 +8,9 @@ import { FilterChips } from './FilterChips'
 import { SearchField } from './SearchField'
 
 /** The one toolbar above every table: search on the left, then the filters in view, the page's one action on the right. On a phone the filters wrap onto the next line. */
-export function DataToolbar({ search, onSearch, placeholder, status, columns, filters, action, stacked }: {
+export function DataToolbar({ search, onSearch, placeholder, status, columns, filters, action, stacked, stickySearch }: {
+  /** On a phone the search bar stays at the top while the list scrolls under it. */
+  stickySearch?: boolean
   /** For a list with many filters: search and action on one line, the filters on the next. */
   stacked?: boolean
   search: string
@@ -21,9 +23,13 @@ export function DataToolbar({ search, onSearch, placeholder, status, columns, fi
   action?: ReactNode
 }) {
   const all = status?.options[0].value ?? ''
+  const field = <SearchField value={search} onChange={onSearch} label={placeholder} className={`min-w-0 max-lg:flex-1 ${stacked ? 'lg:w-[28rem]' : 'lg:w-72'}`} />
   return (
+    <>
+    {/* Its own bar, straight in the page: inside the toolbar it could only stick as long as the toolbar is in view. */}
+    {stickySearch && <div className="sticky top-0 z-20 -mx-4 flex bg-background px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">{field}</div>}
     <div className="mb-4 flex flex-wrap items-center gap-2">
-      <SearchField value={search} onChange={onSearch} label={placeholder} className={`min-w-0 max-lg:flex-1 ${stacked ? 'lg:w-[28rem]' : 'lg:w-72'}`} />
+      {!stickySearch && field}
       {action && <div className={`flex items-center gap-2 lg:ml-auto ${stacked ? '' : 'lg:order-last'}`}>{action}</div>}
       {(status || filters || columns) && (
         <div role="group" aria-label="Filters" className={`kit-filters flex flex-wrap items-center gap-2 max-lg:w-full ${stacked ? 'lg:w-full' : ''}`}>
@@ -33,6 +39,7 @@ export function DataToolbar({ search, onSearch, placeholder, status, columns, fi
         </div>
       )}
     </div>
+    </>
   )
 }
 
