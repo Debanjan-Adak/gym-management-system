@@ -8,6 +8,8 @@ import { SearchField } from '@/components/shared/SearchField'
 import { PreviewLayout } from '@/components/shared/PreviewLayout'
 import { shortDate } from '@/lib/short'
 import { useWide } from '@/lib/useWide'
+import { FormSkeleton } from '@/components/shared/Skeleton'
+import { toast } from '@/lib/toast'
 import { daysLeftText } from '../owner/ist'
 import { sendBill } from './bill-share'
 import { fetchBill } from './billing-api'
@@ -41,26 +43,28 @@ const STATUS_LABEL: Record<string, string> = { ACTIVE: 'Active', FROZEN: 'Frozen
  *  renewal, make the bill and send it. Shared by owner and front desk. */
 export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onClose: () => void; memberId?: string }) {
   const [q, setQ] = useState('')
-  const [picked, setPicked] = useState<Hit | null>(null)
-  const [renewing, setRenewing] = useState(true)
+  // Opened from a member's own page: that member is already chosen.
+  const directory = useMemberDirectory()
+  const own = memberId ? directory.data?.find((m) => m.user_id === memberId) : undefined
+  const [picked, setPicked] = useState<Hit | null>(own ? toHit(own) : null)
+  const [renewing, setRenewing] = useState(own ? !!own.sub_plan : true)
   const [draft, setDraft] = useState<BillDraft | null>(null)
   const wide = useWide()
   // Worked out from whether they ever had a plan; a phone keeps the choice under More options.
   const billKind = <FilterTabs label="Who is this bill for" value={renewing ? 'renew' : 'new'} onChange={(v) => setRenewing(v === 'renew')} tabs={[{ id: 'new', label: 'New member' }, { id: 'renew', label: 'Renewal' }]} />
 
   const pick = (h: Hit) => { setPicked(h); setRenewing(!!h.sub_plan) }
-  // Opened from a member's own page: that member is already chosen.
-  const directory = useMemberDirectory()
   const [tab, setTab] = useState<TabId>('all')
   const text = q.trim().toLowerCase()
   const shown = (directory.data ?? []).filter((m) => inTab(m, tab) && (!text || `${m.full_name ?? ''} ${m.phone ?? ''} ${m.email ?? ''}`.toLowerCase().includes(text)))
   const paged = usePaged(shown)
   useEffect(() => {
-    if (!memberId || picked) return
-    const m = directory.data?.find((x) => x.user_id === memberId)
-    if (m) pick({ user_id: m.user_id, full_name: m.full_name ?? m.email ?? 'Member', phone: m.phone ?? '', sub_plan: m.sub_plan ?? '', sub_end: m.sub_end ?? '', sub_status: m.sub_status ?? '' })
+    if (own && !picked) pick(toHit(own))
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [memberId, directory.data])
+  }, [own])
+
+  // Never the list of members while the one asked for is still loading.
+  if (memberId && !picked && directory.isPending) return <FormSkeleton fields={4} title={false} />
 
   return (
     <div>
@@ -112,7 +116,9 @@ export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onCl
             lastPlan={picked.sub_plan}
             billKind={wide ? undefined : billKind}
             onDone={onClose}
-            onSaveAndSend={async (id) => { await sendBill(await fetchBill(id)) }}
+            onSaveAndSend={async (id) => {
+              try { await sendBill(await fetchBill(id)) } catch { toast({ tone: 'bad', title: 'The bill is saved but was not sent', body: 'Open it in Bills to send it.' }) }
+            }}
             onDraft={setDraft}
           />
         </PreviewLayout>
