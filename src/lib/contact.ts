@@ -25,6 +25,14 @@ export function waHref(phone: string | null | undefined, text?: string): string 
 /** WhatsApp with the text written: that person's chat when the number is known, otherwise WhatsApp asks who to send it to. */
 export const waShare = (text: string, phone?: string | null) => waHref(phone, text) ?? `https://wa.me/?text=${encodeURIComponent(text)}`
 
+/** Opens a WhatsApp link from a tap. Call it before changing any state: a link that is redrawn while it is being followed opens the wrong person.
+ *  Where a new window is blocked (an installed app, or after a wait), the same window goes there and the phone hands over to WhatsApp. */
+export function openWhatsApp(href: string) {
+  const w = window.open(href, '_blank')
+  if (w) w.opener = null
+  else window.location.href = href
+}
+
 function isIOS(): boolean {
   if (typeof navigator === 'undefined') return false
   return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)

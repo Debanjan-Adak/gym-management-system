@@ -5,7 +5,7 @@ import { Avatar, Pager, usePaged } from '@/components/shared/ListCard'
 import { SearchField } from '@/components/shared/SearchField'
 import { Sheet } from '@/components/shared/Sheet'
 import { useGymProfile } from '@/features/public/api'
-import { normalizeIndianPhone, waHref, waShare } from '@/lib/contact'
+import { normalizeIndianPhone, openWhatsApp, waHref, waShare } from '@/lib/contact'
 import { formatDate, formatINR } from '@/lib/format'
 import { todayIst } from '../../owner/ist'
 import { useDues } from '../billing-api'
@@ -143,9 +143,9 @@ function Send({ template, people, everyone, owed, opened, onOpened }: { template
           </div>
         </div>
         {next && (
-          <a href={waHref(next.phone, text(next)) ?? undefined} target="_blank" rel="noreferrer" onClick={() => sent(next)} className={btn('primary', 'cta', 'w-full')}>
+          <button type="button" onClick={() => { openWhatsApp(waHref(next.phone, text(next))!); sent(next) }} className={btn('primary', 'cta', 'w-full')}>
             <WhatsappLogo weight="fill" aria-hidden="true" />{picked ? `Send to ${first(next)}` : `Send one by one, ${first(next)} first`}
-          </a>
+          </button>
         )}
         {/* wa.me without a number: WhatsApp itself asks who it goes to (a person, a group, a status). */}
         {!picked && (

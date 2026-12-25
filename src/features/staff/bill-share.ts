@@ -1,11 +1,13 @@
-import { waHref } from '@/lib/contact'
+import { openWhatsApp, waHref } from '@/lib/contact'
 import { formatINR } from '@/lib/format'
 import { makePdf, type PdfBlock } from '@/lib/pdf'
 import { billLogoUrl } from '@/features/public/api'
-import { shareOrDownload } from '@/lib/share'
+import { queryClient } from '@/lib/query-client'
+import { saveFile, shareOrDownload } from '@/lib/share'
 import { supabase } from '@/lib/supabase/client'
 import { toast } from '@/lib/toast'
 import { KIND_LABEL, type BillWithLines } from './billing-api'
+import type { DirectoryRow } from './members-api'
 
 // The gym and member details are the ones saved on the bill when it was made (billing_snapshot), as on the print page.
 type Snapshot = Partial<Record<'business_name' | 'billing_address' | 'gstin' | 'invoice_header' | 'invoice_footer' | 'member_name' | 'member_phone', string | null>>
@@ -52,14 +54,7 @@ export async function billPdf(b: BillWithLines) {
 
 /** Saves the bill's PDF to the device. */
 export async function downloadBill(b: BillWithLines) {
-  const url = URL.createObjectURL(await billPdf(b))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `${b.invoice_number}.pdf`
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  URL.revokeObjectURL(url)
+  saveFile(await billPdf(b), `${b.invoice_number}.pdf`)
 }
 
 /** Sends the bill by e-mail or any app: the phone's share sheet with the PDF (pick Gmail); on a PC the PDF downloads and a
@@ -73,19 +68,35 @@ export async function shareBill(b: BillWithLines, email?: string | null) {
   return done
 }
 
-/** Sends the bill to the member on WhatsApp: the phone's share sheet with the PDF (pick WhatsApp); on a PC the PDF downloads and
- *  WhatsApp opens on the member's number with a short note, so the file can be attached there. */
+/** The bill written out as a message: what was bought, the total, and what is left to pay. */
+export function billText(b: BillWithLines, name?: string | null) {
+  const s = (b.billing_snapshot ?? {}) as Snapshot
+  const left = Number(b.total) - Number(b.amount_paid)
+  return [
+    `Hi ${name?.trim().split(/\s+/)[0] || 'there'}, here is your bill ${b.invoice_number} from ${s.business_name || 'the gym'}.`,
+    '',
+    ...[...b.invoice_lines].sort((x, y) => x.position - y.position).map((l) => `${l.description}${l.period_start && l.period_end ? `, ${day(l.period_start)} to ${day(l.period_end)}` : ''}: ${money(l.amount)}`),
+    '',
+    `Total: ${money(b.total)}`,
+    ...(b.status === 'DUE' ? [`Paid: ${money(b.amount_paid)}`, `Left to pay: ${money(left)} by ${day(b.due_on)}`] : b.status === 'PAID' ? ['Paid in full. Thank you.'] : []),
+  ].join('\n')
+}
+
+/** Opens the member's own WhatsApp chat with the bill written out. Always their number, never a list to pick from. A link cannot
+ *  carry a file, so on a PC the PDF is saved as well, ready to attach; "Send another way" shares the PDF from a phone.
+ *  The chat opens before anything is waited for, or the browser would block it. */
 export async function sendBill(b: BillWithLines) {
   const s = (b.billing_snapshot ?? {}) as Snapshot
-  const first = s.member_name?.trim().split(/\s+/)[0] ?? ''
-  const left = Number(b.total) - Number(b.amount_paid)
-  const text = `Hi ${first}, here is your bill ${b.invoice_number} from ${s.business_name || 'the gym'}: ${money(b.total)}${b.status === 'DUE' ? `, ${money(left)} left to pay by ${day(b.due_on)}` : b.status === 'PAID' ? ', paid. Thank you' : ''}.`
-  const pdf = await billPdf(b)
-  const done = await shareOrDownload(pdf, `${b.invoice_number}.pdf`, { title: `Bill ${b.invoice_number}`, text })
-  if (done === 'downloaded') {
-    const wa = waHref(s.member_phone, text)
-    if (wa) window.open(wa, '_blank', 'noopener')
-    toast({ tone: 'done', title: 'PDF saved', body: wa ? 'Attach it in the WhatsApp chat that opened.' : 'This member has no phone number saved, so no chat opened.' })
+  const member = queryClient.getQueryData<DirectoryRow[]>(['staff', 'directory', false])?.find((m) => m.user_id === b.member_user_id)
+  const name = member?.full_name || s.member_name
+  const wa = waHref(member?.phone, billText(b, name)) ?? waHref(s.member_phone, billText(b, name))
+  if (!wa) {
+    toast({ tone: 'info', title: 'No phone number saved', body: `Add a number to ${name || 'this member'}'s details to send on WhatsApp.` })
+    return
   }
-  return done
+  openWhatsApp(wa)
+  if (window.matchMedia('(pointer: fine)').matches) {
+    await downloadBill(b)
+    toast({ tone: 'done', title: 'PDF saved', body: 'Attach it in the chat that opened.' })
+  }
 }

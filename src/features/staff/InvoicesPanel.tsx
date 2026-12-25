@@ -8,14 +8,15 @@ import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { Select } from '@/components/shared/Select'
 import { formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
-import { KIND_LABEL, METHODS, hasRecentSamePayment, useMemberInvoices, useRecordInvoicePayment, useReopenInvoice, useUpdateInvoiceDetails, useVoidInvoice, type BillWithLines } from './billing-api'
+import { METHODS, hasRecentSamePayment, useMemberInvoices, useRecordInvoicePayment, useReopenInvoice, useUpdateInvoiceDetails, useVoidInvoice, type BillWithLines } from './billing-api'
 import { DateInput } from '@/components/shared/DateInput'
 import { openNewBill } from './windows'
-import { sendBill } from './bill-share'
+import { sendBill, shareBill } from './bill-share'
+import { BillPreview } from './BillPreview'
 import { actionError, type PaymentMethod } from './staff-api'
 import { buttonRow, Field } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
-import { btn as btnCls, tagCls } from '@/components/shared/styles'
+import { btn as btnCls } from '@/components/shared/styles'
 
 const field = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base transition-[border-color,background-color] duration-[var(--dur-fast)] ease-[var(--ease-in-out)] hover:bg-foreground/5 focus:border-foreground'
 const dateOf = (d: string) => shortDate(d)
@@ -134,10 +135,7 @@ const MODE_TITLE: Record<BillMode, string> = { pay: 'Record payment', void: 'Voi
 function BillRow({ b, owner, printBase }: { b: BillWithLines; owner: boolean; printBase: string }) {
   const navigate = useNavigate()
   const [mode, setMode] = useState<BillMode | 'view' | null>(null)
-  const balance = Number(b.total) - Number(b.amount_paid)
-  const kinds = [...new Set(b.invoice_lines.map((l) => KIND_LABEL[l.line_kind] ?? l.line_kind))].join(', ')
   const status = { label: STATUS[b.status] ?? b.status, tone: b.status === 'PAID' ? 'good' as const : b.status === 'DUE' ? 'warn' as const : 'neutral' as const }
-  const when = b.status === 'DUE' ? `Pay by ${dateOf(b.due_on)}` : dateOf(b.issued_on)
   const canVoid = owner && b.status === 'DUE' && Number(b.amount_paid) === 0
   const print = () => navigate(`${printBase}/${b.id}/print`)
   return (
@@ -162,11 +160,12 @@ function BillRow({ b, owner, printBase }: { b: BillWithLines; owner: boolean; pr
       />
       <Sheet open={mode === 'view'} onClose={() => setMode(null)} title={`Bill ${b.invoice_number}`}>
         <div className="flex flex-col gap-4 text-base">
-          <p className="flex flex-wrap items-center gap-2"><span className={tagCls(status.tone)}>{status.label}</span><span className="font-semibold">{formatINR(Number(b.total))}</span></p>
-          <p className="text-muted-foreground">{[kinds, when, b.status === 'DUE' && Number(b.amount_paid) > 0 ? `${formatINR(balance)} left` : b.status === 'VOID' ? b.void_reason : null].filter(Boolean).join(' · ')}</p>
+          <BillPreview bill={b} />
+          {b.status === 'VOID' && b.void_reason && <p className="text-muted-foreground">Voided: {b.void_reason}</p>}
           {b.status === 'DUE' && <button type="button" onClick={() => setMode('pay')} className={btnCls('primary', 'lg')}>Record payment</button>}
           <div className={buttonRow}>
-            <button type="button" onClick={() => void sendBill(b)} className={btnCls('secondary', 'lg')}>WhatsApp</button>
+            <button type="button" onClick={() => void sendBill(b)} className={btnCls('secondary', 'lg')}>Send on WhatsApp</button>
+            <button type="button" onClick={() => void shareBill(b)} className={btnCls('secondary', 'lg')}>Send another way</button>
             <button type="button" onClick={print} className={btnCls('secondary', 'lg')}>Print</button>
           </div>
           {canVoid && <button type="button" onClick={() => setMode('void')} className={btnCls('danger', 'lg')}>Void bill</button>}
