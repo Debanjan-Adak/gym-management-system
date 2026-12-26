@@ -235,6 +235,9 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
 /* Tile charts (TileCharts.tsx) draw in once: the line traces, its fill and dot fade in, bars grow up. */
 .chart-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: chart-draw 1100ms cubic-bezier(0.65, 0, 0.35, 1) 150ms forwards; }
 .chart-fade { opacity: 0; animation: chart-fade 500ms var(--ease) 900ms forwards; }
+/* The picked dot on a line (MeasureLine) glides to the next reading. */
+.line-dot { transition: transform var(--dur-press) var(--ease-out); }
+@media (prefers-reduced-motion: reduce) { .line-dot { transition: none; } }
 .chart-grow { transform-origin: bottom; transform: scaleY(0); animation: chart-grow 700ms cubic-bezier(0.16, 1, 0.3, 1) 150ms forwards; }
 @keyframes chart-draw { to { stroke-dashoffset: 0; } }
 @keyframes chart-fade { to { opacity: 1; } }
