@@ -169,13 +169,20 @@ export type Target = { kcal: number; protein_g: number; carbs_g: number; fat_g: 
 export function computeTarget(v: { gender: string | null; age: number; heightCm: number; weightKg: number; activity: string | null; goals: string[] }): Target {
   const sex = v.gender === 'MALE' ? 5 : v.gender === 'FEMALE' ? -161 : -78
   const bmr = 10 * v.weightKg + 6.25 * v.heightCm - 5 * v.age + sex
-  const factor = v.activity === 'ACTIVE' ? 1.725 : v.activity === 'MODERATE' ? 1.55 : 1.2
+  // 1.3 puts the ICMR-NIN 2020 reference man (65 kg) and woman (55 kg) on its sedentary 2,110 and 1,660 kcal.
+  const factor = v.activity === 'ACTIVE' ? 1.725 : v.activity === 'MODERATE' ? 1.55 : 1.3
   const tdee = bmr * factor
+  const m2 = (v.heightCm / 100) ** 2
   const lose = v.goals.includes('FAT_LOSS')
   const gain = v.goals.includes('MUSCLE_GAIN') || v.goals.includes('WEIGHT_GAIN')
-  const goal = lose && !gain ? 'lose' : gain && !lose ? 'gain' : 'hold'
-  const kcal = Math.max(1200, Math.round(tdee + (goal === 'lose' ? -500 : goal === 'gain' ? 300 : 0)))
-  const protein_g = Math.round(v.weightKg * (goal === 'lose' ? 2 : 1.8))
+  let goal: Target['goal'] = lose && !gain ? 'lose' : gain && !lose ? 'gain' : 'hold'
+  if (goal === 'lose' && (v.weightKg / m2 < 18.5 || v.age < 18)) goal = 'hold' // no deficit for the underweight or under 18
+  // The floor never lifts a small person above what they burn.
+  const floor = Math.min(v.gender === 'MALE' ? 1500 : 1200, tdee)
+  const kcal = Math.round(goal === 'lose' ? Math.max(floor, tdee - 500) : tdee + (goal === 'gain' ? 300 : 0))
+  // Above BMI 25 only a quarter of the extra weight counts towards protein.
+  const refKg = Math.min(v.weightKg, 25 * m2 + 0.25 * (v.weightKg - 25 * m2))
+  const protein_g = Math.round(refKg * (goal === 'lose' ? 2 : 1.8))
   const fat_g = Math.round((kcal * 0.25) / 9)
   const carbs_g = Math.max(0, Math.round((kcal - protein_g * 4 - fat_g * 9) / 4))
   return { kcal, protein_g, carbs_g, fat_g, bmr: Math.round(bmr), tdee: Math.round(tdee), goal }
