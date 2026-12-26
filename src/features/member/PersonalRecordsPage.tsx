@@ -134,7 +134,7 @@ export default function PersonalRecordsPage() {
       ) : query.isPending ? <Block size="hero" label="Records" icon={Medal} loading />
         : (
           <div className="flex flex-col gap-2">
-            <button type="button" aria-haspopup="dialog" onClick={() => setAdding(true)} className={btn('primary', 'cta')}><Plus size={20} weight="bold" aria-hidden="true" />Add a record</button>
+            <button type="button" aria-haspopup="dialog" onClick={() => setAdding(true)} className={btn('primary', 'cta', 'lg:self-start')}><Plus size={20} weight="bold" aria-hidden="true" />Add a record</button>
             <RecordLines list={list} />
             {next ? <ul className="[&_.kit-icon]:text-accent"><Row icon={next.icon} title={`${next.label}: ${next.words}`} line={next.line} onClick={() => open(next.g)} /></ul>
               : <p className="text-base text-muted-foreground">No records yet</p>}
