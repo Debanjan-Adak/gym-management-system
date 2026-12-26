@@ -30,6 +30,16 @@
   @media (min-width: 1024px) { :root { --block-h: 11rem; } .kit-block-hero { min-height: 13.5rem; } .kit-block-small { --fig-cap: 4rem; } }
   .kit-block-hero, .kit-block-wide { grid-column: 1 / -1; }
 
+  /* A <details> row that opens and closes smoothly. Browsers without ::details-content just open at once. */
+  .kit-drop { interpolate-size: allow-keywords; }
+  .kit-drop::details-content { block-size: 0; overflow: clip; opacity: 0; }
+  .kit-drop[open]::details-content { block-size: auto; opacity: 1; }
+  @media (prefers-reduced-motion: no-preference) {
+    .kit-drop::details-content { transition: block-size var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out); }
+    /* Only while closing: on opening the content must count as visible at once, or its first field cannot take the cursor. */
+    .kit-drop:not([open])::details-content { transition: block-size var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out), content-visibility var(--dur-fast) allow-discrete; }
+  }
+
   /* Filter pills: each is a solid tile colour with black text, so the row reads as separate choices. Orange means picked. */
   .kit-pill { --pill: var(--ref-lilac); background-color: var(--pill); color: var(--occ-fg); }
   .kit-filters > .kit-pill:nth-child(3n + 2) { --pill: var(--ref-pink); }

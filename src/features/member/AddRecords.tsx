@@ -1,6 +1,6 @@
 import { CaretDown, Medal } from '@phosphor-icons/react'
 import gsap from 'gsap'
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Field } from '@/components/shared/Field'
 import { btn, segItem, segTrack } from '@/components/shared/styles'
 import { useUnsaved, Window } from '@/components/shared/Window'
@@ -75,9 +75,24 @@ function Records({ open, onClose, only: asked }: { open: boolean; onClose: () =>
 
   if (news) return <Window open={open} onClose={onClose} title={news.length === 1 ? 'New record' : `${news.length} new records`} footer={<button type="button" onClick={onClose} className={btn('primary', 'cta', 'w-full')}>Done</button>}><Cheer news={news} /></Window>
 
-  const fields = (e: Item) => (
+  // The exercises recorded most recently, one tap away.
+  const last = [...(mine.data ?? [])].filter((g) => g.prs.length > 0).sort((a, b) => b.prs[0].achieved_on.localeCompare(a.prs[0].achieved_on))
+    .flatMap((g) => all.find((e) => e.exercise_id === g.exercise.id) ?? []).slice(0, 4)
+  // The phone's Go or Next key moves along the row; only the Save button saves.
+  const enter = (ev: KeyboardEvent<HTMLFormElement>) => {
+    const at = ev.target
+    if (ev.key !== 'Enter' || !(at instanceof HTMLInputElement)) return
+    ev.preventDefault()
+    const inputs = [...(at.closest('[role="group"]')?.querySelectorAll('input') ?? [])]
+    if (inputs.length === 0) return
+    const next = inputs[inputs.indexOf(at) + 1]
+    if (next) next.focus()
+    else at.blur()
+  }
+
+  const fields = (e: Item, name = e.key) => (
     <>
-      <RecordFields unit={e.unit} name={e.key} value={drafts[e.key] ?? EMPTY} onChange={(d) => { setDrafts((a) => ({ ...a, [e.key]: d })); clear(e.key) }} />
+      <RecordFields stepping unit={e.unit} name={name} value={drafts[e.key] ?? EMPTY} onChange={(d) => { setDrafts((a) => ({ ...a, [e.key]: d })); clear(e.key) }} />
       {problems[e.key] && <p role="alert" className="text-base text-[var(--danger)]">{problems[e.key]}</p>}
     </>
   )
@@ -90,16 +105,16 @@ function Records({ open, onClose, only: asked }: { open: boolean; onClose: () =>
     const pr = readDraft(e.unit, drafts[e.key] ?? EMPTY, date)
     return typeof pr === 'string' ? 'Not finished' : formatPr(e.unit, pr)
   }
-  const row = (e: Item) => (
-    <Drop key={e.key} id={`rec-${e.key}`} title={e.name} typed={typed(drafts[e.key]) ? typedOf(e) : undefined} best={bestOf(e)}>
-      {fields(e)}
+  const row = (e: Item, prefix = 'rec') => (
+    <Drop key={e.key} id={`${prefix}-${e.key}`} title={e.name} typed={typed(drafts[e.key]) ? typedOf(e) : undefined} best={bestOf(e)}>
+      {fields(e, prefix === 'rec' ? e.key : `${prefix}-${e.key}`)}
     </Drop>
   )
   return (
     <Window open={open} size="page" onClose={onClose} title={only ? only.name : 'Add a record'}
-      footer={<button type="submit" form="records" disabled={addMany.isPending || (!only && filled.length === 0)} className={btn('primary', 'cta', 'w-full')}>{addMany.isPending ? <><Spinner />Saving…</> : filled.length > 1 ? `Save ${filled.length} records` : 'Save record'}</button>}>
+      footer={<button type="submit" form="records" disabled={addMany.isPending || (!only && filled.length === 0)} className={btn('primary', 'cta', 'w-full')}>{addMany.isPending ? <><Spinner />Saving…</> : filled.length > 1 ? `Save ${filled.length} records` : !only && filled.length === 0 ? 'Fill in an exercise' : 'Save record'}</button>}>
       <Dirty on={filled.length > 0} />
-      <form id="records" noValidate onSubmit={(e) => { e.preventDefault(); if (!addMany.isPending) save() }} className="flex flex-col gap-6">
+      <form id="records" noValidate onKeyDown={enter} onSubmit={(e) => { e.preventDefault(); if (!addMany.isPending) save() }} className="flex flex-col gap-6">
         {only ? (
           <div id={`rec-${all[0].key}`} role="group" aria-label={all[0].name} className="flex flex-col gap-2">
             {bestOf(all[0]) && <p className="kit-note text-base">{bestOf(all[0])}</p>}
@@ -109,12 +124,13 @@ function Records({ open, onClose, only: asked }: { open: boolean; onClose: () =>
           <div className="flex flex-col gap-6">
             {exercises.isPending && <p role="status" className="flex items-center gap-2 text-base text-muted-foreground"><Spinner />Loading exercises…</p>}
             {exercises.isError && <div role="alert" className="flex flex-col items-start gap-2"><p className="text-base">Couldn’t load the exercises.</p><button type="button" onClick={() => exercises.refetch()} className={btn('secondary', 'lg')}>Try again</button></div>}
-            {groups.map((g) => <Section key={g.title} title={g.title}>{g.list.map(row)}</Section>)}
+            {last.length > 0 && <Section title="Your last ones">{last.map((e) => row(e, 'last'))}</Section>}
+            {groups.map((g) => <Section key={g.title} title={g.title}>{g.list.map((e) => row(e))}</Section>)}
             {exercises.isSuccess && (
               <Section title="Your own">
-                {others.map(row)}
+                {others.map((e) => row(e))}
                 <Drop id={`rec-${OWN}`} title="New exercise" typed={ownOn ? typedOf(ownItem) : undefined}>
-                  <Field label="Name" maxLength={60} autoComplete="off" value={own.name} onChange={(e) => { setOwn({ ...own, name: e.target.value }); clear(OWN) }} />
+                  <Field label="Name" enterKeyHint="next" maxLength={60} autoComplete="off" value={own.name} onChange={(e) => { setOwn({ ...own, name: e.target.value }); clear(OWN) }} />
                   <div role="radiogroup" aria-label="Measured in" className={segTrack}>
                     {UNITS.map((u) => (
                       <button key={u} type="button" role="radio" aria-checked={own.unit === u} className={`${segItem(own.unit === u)} ${own.unit === u ? 'bg-accent' : ''}`}
@@ -146,9 +162,9 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 /** One exercise, opened in place. */
 function Drop({ id, title, typed, best, children }: { id: string; title: string; typed?: string; best?: string; children: ReactNode }) {
   return (
-    <details id={id} role="group" aria-label={title} className="group kit-tone-ink kit-card rounded-[var(--radius-lg)]">
+    <details id={id} role="group" aria-label={title} className="group kit-drop kit-tone-ink kit-card rounded-[var(--radius-lg)]">
       {/* Opened here and not by the browser, so the field can take the cursor within the tap. Code that opens a row for an error skips this. */}
-      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2 rounded-[var(--radius-lg)] px-4 py-2 [&::-webkit-details-marker]:hidden"
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2 rounded-[var(--radius-lg)] px-4 py-2 active:bg-[color-mix(in_srgb,var(--text)_8%,transparent)] [&::-webkit-details-marker]:hidden"
         onClick={(e) => {
           const row = e.currentTarget.parentElement as HTMLDetailsElement
           if (row.open) return
@@ -160,7 +176,7 @@ function Drop({ id, title, typed, best, children }: { id: string; title: string;
           <span className="block text-base font-bold">{title}</span>
           {typed ? <span className="block text-base font-bold text-accent">{typed}</span> : best && <span className="kit-note block text-base">{best}</span>}
         </span>
-        <CaretDown size={20} weight="bold" aria-hidden="true" className="shrink-0 transition-transform duration-[var(--dur-fast)] group-open:rotate-180 motion-reduce:transition-none" />
+        <CaretDown size={20} weight="bold" aria-hidden="true" className="shrink-0 transition-transform duration-[var(--dur-fast)] ease-[var(--ease-out)] group-open:rotate-180 motion-reduce:transition-none" />
       </summary>
       <div className="flex flex-col gap-4 px-4 pb-4 pt-2">{children}</div>
     </details>

@@ -28,9 +28,11 @@ export function readDraft(unit: Unit, d: Draft, achieved_on: string): PrInput | 
 }
 
 /** Weight and reps, a time, or a distance: the fields follow the exercise's unit. `name` tells the fields of two exercises apart. */
-export function RecordFields({ unit, value, name, onChange }: { unit: Unit; value: Draft; name: string; onChange: (d: Draft) => void }) {
+/** `stepping`: the phone key says Next, or Done on the last field. */
+export function RecordFields({ unit, value, name, stepping, onChange }: { unit: Unit; value: Draft; name: string; stepping?: boolean; onChange: (d: Draft) => void }) {
   const field = (key: keyof Draft, label: string, decimal?: string, max?: string) => (
     <Field id={`${name}-${key}`} label={label} type="number" inputMode={decimal ? 'decimal' : 'numeric'} min="0" max={max} step={decimal ?? '1'}
+      enterKeyHint={!stepping ? undefined : key === 'weight' || key === 'min' ? 'next' : 'done'}
       value={value[key]} onChange={(e) => onChange({ ...value, [key]: e.target.value })} />
   )
   if (unit === 'DISTANCE') return field('km', 'Distance (km)', '0.01')
