@@ -100,9 +100,9 @@ export function useLogActions(day: string) {
       await qc.cancelQueries({ queryKey: dayKey })
       const before = qc.getQueryData<{ id: string }[]>(dayKey)
       qc.setQueryData<{ id: string }[]>(dayKey, (old) => old?.filter((r) => r.id !== id))
-      return { before }
+      return { before, key: dayKey } // the day shown may have changed by the time a failure comes back
     },
-    onError: (_e, _id, ctx) => { if (ctx?.before) qc.setQueryData(dayKey, ctx.before) },
+    onError: (_e, _id, ctx) => { if (ctx?.before) qc.setQueryData(ctx.key, ctx.before) },
     onSettled: refresh,
   })
   const addMany = useMutation({

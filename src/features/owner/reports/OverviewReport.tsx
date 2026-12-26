@@ -1,6 +1,7 @@
 import { useWide } from '@/lib/useWide'
 import { Money, Wallet } from '@phosphor-icons/react'
 import { Block, DotColumns, SplitBar, type Tone } from '@/components/kit'
+import { Trend } from '@/components/shared/Trend'
 import { formatINR } from '@/lib/format'
 import { useAdmissions, useCollectionByMethod, useFinanceMonthly, usePaymentsInRange, useRetention } from '../finance-api'
 import { todayIst } from '../ist'
@@ -11,12 +12,15 @@ const SHARE_TONES: Tone[] = ['accent', 'lilac', 'pink', 'yellow', 'orange', 'bro
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const TIMES = ['<10am', '10–2', '2–6', '6pm+']
 
-/** One line against last month, in words. */
+/** The change against last month, as a symbol; words only when there is nothing to compare. */
 function since(now: number, before: number | null | undefined, unit = '%') {
   if (before === null || before === undefined) return 'First month'
   const diff = unit === 'pp' ? Math.round((now - before) * 10) / 10 : before === 0 ? null : Math.round(((now - before) / Math.abs(before)) * 100)
   if (diff === null) return 'Nothing last month'
-  return `${diff >= 0 ? 'Up' : 'Down'} ${Math.abs(diff)}${unit === 'pp' ? (Math.abs(diff) === 1 ? ' point' : ' points') : '%'}`
+  const size = Math.abs(diff)
+  const said = `${size}${unit === 'pp' ? (size === 1 ? ' point' : ' points') : '%'}`
+  return <Trend direction={diff > 0 ? 'up' : diff < 0 ? 'down' : 'level'} value={unit === 'pp' ? `${size} pts` : `${size}%`}
+    label={diff === 0 ? 'Level with last month' : `${diff > 0 ? 'Up' : 'Down'} ${said} on last month`} />
 }
 
 /** Money taken per weekday and per time of day, in Indian time. */

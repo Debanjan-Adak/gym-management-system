@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useIsFetching } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { Block, PageHead, PillBars, Row, RowGroup } from '@/components/kit'
+import { Trend } from '@/components/shared/Trend'
 import { Avatar } from '@/components/shared/ListCard'
 import { Dropdown } from '@/components/shared/Dropdown'
 import { QuickTile, QuickTiles } from '@/components/shared/QuickTile'
@@ -56,7 +57,8 @@ function RevenueHero() {
   return (
     <Block
       tone="blue" size="tall" icon={ChartLineUp} label="Net revenue" to="/owner/payments" loading={isPending} figure={value} className="max-lg:!min-h-0"
-      note={isError ? 'Couldn’t load' : change === null ? NOW[grain] : `${change >= 0 ? 'Up' : 'Down'} ${Math.abs(change)}% on ${BEFORE[grain]}`}
+      note={isError ? 'Couldn’t load' : change === null ? NOW[grain] : <Trend direction={change > 0 ? 'up' : change < 0 ? 'down' : 'level'} value={`${Math.abs(change)}%`}
+        label={change === 0 ? `Level with ${BEFORE[grain]}` : `${change > 0 ? 'Up' : 'Down'} ${Math.abs(change)}% on ${BEFORE[grain]}`} />}
       picker={<Dropdown label="Revenue period" value={grain} options={[...PERIODS]} onChange={setGrain} align="right" />}
       visual={data && data.length > 1 && <PillBars caption="Net revenue by period" format={formatINR} data={data.map((r) => ({ label: LABEL[grain](new Date(`${String(r.bucket).slice(0, 10)}T00:00:00Z`)), value: netOf(r) }))} />}
     />

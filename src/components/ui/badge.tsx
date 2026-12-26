@@ -4,13 +4,13 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
 const badgeVariants = cva(
-  "group/badge inline-flex h-7 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border border-transparent px-3 text-xs font-bold whitespace-nowrap transition-[color,background-color,border-color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3!",
+  "group/badge inline-flex h-8 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border border-transparent px-3 text-base font-bold whitespace-nowrap transition-[color,background-color,border-color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3!",
   {
     variants: {
       // Same look as tagCls() in components/shared/styles.ts. The accent is never a tag colour.
       variant: {
-        default: "bg-[var(--status-neutral)] text-[var(--status-fg)]",
-        secondary: "bg-[var(--status-neutral)] text-[var(--status-fg)]",
+        default: "border-2 border-[var(--status-neutral)] text-foreground",
+        secondary: "border-2 border-[var(--status-neutral)] text-foreground",
         destructive: "bg-[var(--status-bad)] text-[var(--status-fg)]",
         outline: "border-[var(--border-strong)] text-foreground",
         ghost: "hover:bg-muted hover:text-muted-foreground",
