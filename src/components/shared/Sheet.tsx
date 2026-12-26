@@ -50,7 +50,7 @@ export function Sheet({ open, onClose, title, children, footer, size = 'md', act
     // On a phone the keyboard covers the lower half: after a field takes focus, scroll it into the visible part of the sheet.
     const lift = (e: FocusEvent) => {
       const el = e.target as HTMLElement
-      if (el.closest('.sheet') && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 300)
+      if (el.closest('.sheet') && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && !el.matches('[type=search]')) setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 300)
     }
     document.addEventListener('focusin', lift)
     return () => { openSheets--; if (openSheets === 0) setBehindInert(false); stack.splice(stack.indexOf(self), 1); onlyTopActive(); document.removeEventListener('keydown', esc); document.removeEventListener('focusin', lift); back?.focus?.() }

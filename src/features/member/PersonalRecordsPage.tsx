@@ -3,7 +3,8 @@ import { useState, type FormEvent } from 'react'
 import { Field, primaryBtn } from '@/components/shared/Field'
 import { Block } from '@/components/kit/Block'
 import { PageHead } from '@/components/kit/PageHead'
-import { Row, RowGroup } from '@/components/kit/RowGroup'
+import { Row } from '@/components/kit/RowGroup'
+import type { Tone } from '@/components/kit/types'
 import { RowTag } from '@/components/shared/ListCard'
 import { Sheet } from '@/components/shared/Sheet'
 import { btn } from '@/components/shared/styles'
@@ -22,6 +23,22 @@ import { RecordLines } from './RecordLines'
 import { WorkoutSections } from './WorkoutsPage'
 
 const num = (s: string) => (s.trim() === '' ? null : Number(s))
+
+const TONES: Tone[] = ['orange', 'lilac', 'pink', 'yellow', 'blue', 'brown']
+
+/** A best on its tile: the weight or the time is the figure, short enough for half a phone; the reps go under it. */
+function tileOf(unit: Unit, p: Pr): { figure: string; unit: string; note?: string } {
+  if (unit === 'TIME') {
+    const s = p.duration_seconds ?? 0
+    return s >= 60 ? { figure: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, unit: 'min' } : { figure: String(s), unit: 's' }
+  }
+  if (unit === 'DISTANCE') {
+    const m = p.distance_m ?? 0
+    return m >= 1000 ? { figure: String(+(m / 1000).toFixed(2)), unit: 'km' } : { figure: String(m), unit: 'm' }
+  }
+  if (p.weight_kg) return { figure: String(p.weight_kg), unit: 'kg', note: p.reps ? formatGoal('reps', p.reps) : undefined }
+  return { figure: String(p.reps ?? 0), unit: p.reps === 1 ? 'rep' : 'reps', note: 'Bodyweight' }
+}
 
 /** One record with its date: used to edit. */
 function PrForm({ unit, initial, busy, error, onSubmit }: { unit: Unit; initial: Pr; busy: boolean; error?: string; onSubmit: (pr: PrInput) => void }) {
@@ -118,7 +135,7 @@ export default function PersonalRecordsPage() {
   const closeEdit = () => { setEditing(null); setConfirmDelete(false) }
   const list = query.data ?? []
   const opened = list.find((g) => g.exercise.id === openId)
-  // One card for each muscle group, so no list runs long.
+  // One set of tiles for each muscle group, in one colour, so no list runs long.
   const groups = [...new Set(list.map((g) => g.exercise.muscle_group ?? 'Other'))]
   const open = (g: ExerciseGroup) => setOpenId(g.exercise.id)
   return (
@@ -135,15 +152,24 @@ export default function PersonalRecordsPage() {
             <RecordLines list={list} />
             {list.length === 0 && <p className="text-base text-muted-foreground">No records yet</p>}
             <button type="button" aria-haspopup="dialog" onClick={() => setAdding(true)} className={btn('primary', 'cta', 'my-2 first:mt-0 lg:self-start')}><Plus size={20} weight="bold" aria-hidden="true" />Add a record</button>
-            <div className="grid grid-cols-1 items-start gap-2 lg:grid-cols-2">
-              {groups.map((name) => {
-                const mine = list.filter((g) => (g.exercise.muscle_group ?? 'Other') === name)
-                return (
-                  <RowGroup key={name} title={name} count={mine.length}>
-                    {mine.map((g) => <Row key={g.exercise.id} title={g.exercise.name} line={g.best ? `Best ${formatPr(g.exercise.unit, g.best)}` : 'No record yet'} icon={Medal} onClick={() => open(g)} />)}
-                  </RowGroup>
-                )
-              })}
+            <div className="grid grid-cols-1 items-start gap-x-4 gap-y-2 lg:grid-cols-2">
+            {groups.map((name, n) => {
+              const mine = list.filter((g) => (g.exercise.muscle_group ?? 'Other') === name)
+              return (
+                <section key={name} aria-label={name}>
+                  <h2 className="flex min-h-12 items-center gap-2 text-lg font-extrabold leading-6">{name}<span className="kit-note font-bold tabular-nums">{mine.length}</span></h2>
+                  <div className="grid grid-cols-2 gap-[var(--tile-gap)]">
+                    {mine.map((g, i) => {
+                      const tile = g.best ? tileOf(g.exercise.unit, g.best) : { note: 'No record yet' }
+                      const alone = i === mine.length - 1 && mine.length % 2 === 1
+                      // One capped number size on every tile; names wrap and are never cut.
+                      return <Block key={g.exercise.id} tone={TONES[n % TONES.length]} label={g.exercise.name} {...tile} onOpen={() => open(g)}
+                        className={`[--fig-cap:2rem] [&_.line-clamp-2]:line-clamp-none ${alone ? 'col-span-2' : ''}`} />
+                    })}
+                  </div>
+                </section>
+              )
+            })}
             </div>
           </div>
         )}

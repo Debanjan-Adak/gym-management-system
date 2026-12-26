@@ -10,9 +10,10 @@ const PAD = 12
 
 /** One measurement over time, bare on the page: the figure, one short line, and the readings as a line. A finger or the mouse along the
  *  line picks a reading and the figure follows it. Spaced by date, so a long gap looks long. `points` must not be empty, oldest first.
- *  `swipes`: inside a pager, where a finger along it turns the page, so a tap picks the reading. */
-export function MeasureLine({ label, unit, points, goal, swipes }: {
-  label: string; unit: string; points: { date: string; value: number }[]; goal?: number | null; swipes?: boolean
+ *  `swipes`: inside a pager, where a finger along it turns the page, so a tap picks the reading.
+ *  `best`: the figure to show while no reading is picked, instead of the last one. */
+export function MeasureLine({ label, unit, points, goal, swipes, best }: {
+  label: string; unit: string; points: { date: string; value: number }[]; goal?: number | null; swipes?: boolean; best?: number
 }) {
   const box = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
@@ -31,8 +32,10 @@ export function MeasureLine({ label, unit, points, goal, swipes }: {
   const end = points.length - 1
   const at = picked === null ? end : Math.min(picked, end)
   const shown = points[at]
-  const since = signed(shown.value - points[0].value, unit)
-  const note = at !== end ? `${shortDay(shown.date)}${at > 0 ? `, ${since}` : ', first reading'}`
+  const resting = best !== undefined && picked === null
+  const figure = resting ? best : shown.value
+  const since = signed(figure - points[0].value, unit)
+  const note = !resting && (at !== end || best !== undefined) ? `${shortDay(shown.date)}${at > 0 ? `, ${since}` : ', first reading'}`
     : end === 0 ? 'First reading'
       : goal ? goalProgress(points[0].value, shown.value, goal).text : `${since} so far`
 
@@ -55,7 +58,7 @@ export function MeasureLine({ label, unit, points, goal, swipes }: {
   const pick = (i: number) => {
     if (i === at) return
     buzz(5)
-    setPicked(i === end ? null : i)
+    setPicked(i === end && best === undefined ? null : i)
   }
   const near = (e: MouseEvent<HTMLDivElement>) => {
     const x = e.clientX - e.currentTarget.getBoundingClientRect().left
@@ -73,7 +76,7 @@ export function MeasureLine({ label, unit, points, goal, swipes }: {
     <section aria-label={label} className="flex flex-col gap-4 py-2">
       <div>
         <h2 className="text-lg font-extrabold leading-6">{label}</h2>
-        <div className="pt-6"><p className="dot-num text-7xl"><DotText value={String(shown.value)} /><span className="unit">{unit}</span></p></div>
+        <div className="pt-6"><p className="dot-num text-7xl"><DotText value={String(figure)} /><span className="unit">{unit}</span></p></div>
         <p className="mt-4 text-base text-muted-foreground">{note}</p>
       </div>
       {end > 0 && (

@@ -1,7 +1,9 @@
 import { CaretDown, Medal } from '@phosphor-icons/react'
 import gsap from 'gsap'
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { Field } from '@/components/shared/Field'
+import { SearchField, STICKY_SHEET } from '@/components/shared/SearchField'
 import { btn, segItem, segTrack } from '@/components/shared/styles'
 import { useUnsaved, Window } from '@/components/shared/Window'
 import { Spinner } from '@/components/ui/spinner'
@@ -12,6 +14,7 @@ import { todayIst } from '../owner/ist'
 import { formatPr, UNIT_LABEL, useExercises, useMyPrs, usePrActions, type PrInput, type Suggestion, type Unit } from './pr-api'
 import { EMPTY, readDraft, RecordFields, type Draft } from './record-fields'
 import { newsOf, type News } from './record-news'
+import { searchExercises } from './record-search'
 
 type Item = Suggestion & { key: string }
 const UNITS = Object.keys(UNIT_LABEL) as Unit[]
@@ -40,10 +43,13 @@ function Records({ open, onClose, only: asked }: { open: boolean; onClose: () =>
   const [date, setDate] = useState(todayIst)
   const [problems, setProblems] = useState<Record<string, string>>({})
   const [news, setNews] = useState<News[] | null>(null)
+  const [query, setQuery] = useState('')
 
   const all = only ? [itemOf(only)] : (exercises.data ?? []).map((e) => itemOf({ name: e.name, muscle_group: e.muscle_group, unit: e.unit, exercise_id: e.id }))
-  const groups = [...new Set(all.flatMap((e) => e.muscle_group ?? []))].sort().map((title) => ({ title, list: all.filter((e) => e.muscle_group === title) }))
-  const others = all.filter((e) => !e.muscle_group)
+  const searching = query.trim() !== ''
+  const shown = searchExercises(all, query)
+  const groups = [...new Set(shown.flatMap((e) => e.muscle_group ?? []))].sort().map((title) => ({ title, list: shown.filter((e) => e.muscle_group === title) }))
+  const others = shown.filter((e) => !e.muscle_group)
   const ownItem: Item = { name: own.name.trim(), muscle_group: null, unit: own.unit, exercise_id: null, key: OWN }
   const ownOn = !!ownItem.name || typed(drafts[OWN])
   const filled = [...all.filter((e) => typed(drafts[e.key])), ...(ownOn ? [ownItem] : [])]
@@ -55,6 +61,8 @@ function Records({ open, onClose, only: asked }: { open: boolean; onClose: () =>
     const missing = read.filter((r): r is { i: Item; pr: string } => typeof r.pr === 'string')
     setProblems(Object.fromEntries(missing.map((r) => [r.i.key, r.pr])))
     if (missing.length) {
+      // A row the search hides has to be back before it can be opened.
+      if (searching && !document.getElementById(`rec-${missing[0].i.key}`)) flushSync(() => setQuery(''))
       const row = document.getElementById(`rec-${missing[0].i.key}`)
       const fold = row?.closest('details')
       if (fold) fold.open = true
@@ -83,6 +91,7 @@ function Records({ open, onClose, only: asked }: { open: boolean; onClose: () =>
     const at = ev.target
     if (ev.key !== 'Enter' || !(at instanceof HTMLInputElement)) return
     ev.preventDefault()
+    if (at.type === 'search') return at.blur()
     const inputs = [...(at.closest('[role="group"]')?.querySelectorAll('input') ?? [])]
     if (inputs.length === 0) return
     const next = inputs[inputs.indexOf(at) + 1]
@@ -105,6 +114,14 @@ function Records({ open, onClose, only: asked }: { open: boolean; onClose: () =>
     const pr = readDraft(e.unit, drafts[e.key] ?? EMPTY, date)
     return typeof pr === 'string' ? 'Not finished' : formatPr(e.unit, pr)
   }
+  /** What was searched for and is not on the list becomes a new exercise, ready for its numbers. */
+  const addTyped = () => {
+    flushSync(() => { setOwn((o) => ({ ...o, name: query.trim().slice(0, 60) })); setQuery('') })
+    clear(OWN)
+    const fold = document.getElementById(`rec-${OWN}`) as HTMLDetailsElement
+    fold.open = true
+    fold.querySelector<HTMLInputElement>('input[type="number"]')?.focus()
+  }
   const row = (e: Item, prefix = 'rec') => (
     <Drop key={e.key} id={`${prefix}-${e.key}`} title={e.name} typed={typed(drafts[e.key]) ? typedOf(e) : undefined} best={bestOf(e)}>
       {fields(e, prefix === 'rec' ? e.key : `${prefix}-${e.key}`)}
@@ -121,15 +138,23 @@ function Records({ open, onClose, only: asked }: { open: boolean; onClose: () =>
             {fields(all[0])}
           </div>
         ) : (
+          <>
+          <div className={`${STICKY_SHEET} -my-2`}><SearchField value={query} onChange={(q) => { setQuery(q); document.getElementById('records')?.scrollIntoView({ block: 'start' }) }} label="Search exercises" /></div>
           <div className="flex flex-col gap-6">
             {exercises.isPending && <p role="status" className="flex items-center gap-2 text-base text-muted-foreground"><Spinner />Loading exercises…</p>}
             {exercises.isError && <div role="alert" className="flex flex-col items-start gap-2"><p className="text-base">Couldn’t load the exercises.</p><button type="button" onClick={() => exercises.refetch()} className={btn('secondary', 'lg')}>Try again</button></div>}
-            {last.length > 0 && <Section title="Your last ones">{last.map((e) => row(e, 'last'))}</Section>}
+            {!searching && last.length > 0 && <Section title="Your last ones">{last.map((e) => row(e, 'last'))}</Section>}
             {groups.map((g) => <Section key={g.title} title={g.title}>{g.list.map((e) => row(e))}</Section>)}
-            {exercises.isSuccess && (
+            {searching && exercises.isSuccess && shown.length === 0 && (
+              <div role="status" className="flex flex-col items-start gap-2">
+                <p className="text-base">Not in the list</p>
+                <button type="button" onClick={addTyped} className={btn('secondary', 'lg', 'max-w-full break-all')}>Add “{query.trim()}”</button>
+              </div>
+            )}
+            {exercises.isSuccess && (!searching || others.length > 0) && (
               <Section title="Your own">
                 {others.map((e) => row(e))}
-                <Drop id={`rec-${OWN}`} title="New exercise" typed={ownOn ? typedOf(ownItem) : undefined}>
+                {!searching && <Drop id={`rec-${OWN}`} title="New exercise" typed={ownOn ? typedOf(ownItem) : undefined}>
                   <Field label="Name" enterKeyHint="next" maxLength={60} autoComplete="off" value={own.name} onChange={(e) => { setOwn({ ...own, name: e.target.value }); clear(OWN) }} />
                   <div role="radiogroup" aria-label="Measured in" className={segTrack}>
                     {UNITS.map((u) => (
@@ -138,10 +163,11 @@ function Records({ open, onClose, only: asked }: { open: boolean; onClose: () =>
                     ))}
                   </div>
                   {fields(ownItem)}
-                </Drop>
+                </Drop>}
               </Section>
             )}
           </div>
+          </>
         )}
         <Field label="Date" type="date" max={todayIst()} value={date} onChange={(e) => setDate(e.target.value)} />
         {addMany.isError && <p role="alert" className="text-base text-[var(--danger)]">Couldn’t save. Try again.</p>}
