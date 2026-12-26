@@ -1,6 +1,7 @@
 import { Money, Wallet, UsersThree, UserPlus } from '@phosphor-icons/react'
-import { useState } from 'react'
-import { Block, PillBars } from '@/components/kit'
+import { useState, type ReactNode } from 'react'
+import { Block, PieSplit, PillBars } from '@/components/kit'
+import { Trend } from '@/components/shared/Trend'
 import { CsvButton } from '@/components/shared/ListToolbar'
 import { downloadCsv } from '@/lib/csv'
 import { FilterTabs } from '@/components/shared/FilterTabs'
@@ -96,9 +97,11 @@ export function CollectionReport() {
           {() => (
             <>
               {byMethod.data!.length > 0 && (
-                <Block tone="orange" size="wide" icon={Wallet} label="By method"
-                  visual={<PillBars caption="Collected by method" format={formatINR} highlight={byMethod.data!.reduce((best, x, i) => (x.collected > byMethod.data![best].collected ? i : best), 0)}
-                    data={byMethod.data!.map((x) => ({ label: x.payment_method === 'BANK_TRANSFER' ? 'Bank' : METHOD[x.payment_method] ?? x.payment_method, value: x.collected }))} />} />
+                <Block size="wide" icon={Wallet} label="By method"
+                  note={byMethod.data!.some((x) => x.collected > 0) ? undefined : 'No payments yet'}
+                  visual={byMethod.data!.some((x) => x.collected > 0)
+                    ? <PieSplit label="Collected by method" format={formatINR} slices={byMethod.data!.map((x) => ({ label: METHOD[x.payment_method] ?? x.payment_method, value: x.collected }))} />
+                    : undefined} />
               )}
               <ReportTable title="Methods" columns={methodCols} rows={byMethod.data!} filename={`collection-by-method-${stamp}.csv`} empty={`No payments for ${period.label}`} />
             </>
@@ -115,13 +118,19 @@ export function CollectionReport() {
 /** A month's averages and the trend, from full months only. Only the figures that exist yet. */
 function Averages({ rows }: { rows: Parameters<typeof stats>[0] }) {
   const s = stats(rows, `${todayIst().slice(0, 7)}-01`)
-  const signed = (n: number) => `${n >= 0 ? '+' : '−'}${formatINR(Math.abs(Math.round(n)))}`
-  const items: { label: string; value: string; note?: string }[] = []
+  const way = (n: number) => (n > 0 ? 'up' : n < 0 ? 'down' : 'level')
+  const said = (n: number) => (n > 0 ? 'Up' : n < 0 ? 'Down' : 'Level')
+  const items: { label: string; value: string; note?: ReactNode }[] = []
   if (s.avgCollected !== null) items.push({ label: 'Average collected', value: formatINR(Math.round(s.avgCollected)) })
   if (s.avgNet !== null) items.push({ label: 'Average profit', value: formatINR(Math.round(s.avgNet)) })
   if (s.trend) {
-    const value = s.trend.pct === null ? signed(s.trend.perMonth) : `${s.trend.pct >= 0 ? '+' : '−'}${Math.abs(s.trend.pct).toFixed(0)}%`
-    items.push({ label: 'Trend', value, note: `${signed(s.trend.perMonth)} a month` })
+    const { pct, perMonth } = s.trend
+    if (pct !== null) {
+      const n = Math.round(pct)
+      items.push({ label: 'Trend', value: `${Math.abs(n)}%`, note: <Trend direction={way(n)} label={`${said(n)} on the three months before`} /> })
+    }
+    const n = Math.round(perMonth)
+    items.push({ label: 'Each month', value: formatINR(Math.abs(n)), note: <Trend direction={way(n)} label={`${said(n)} each month`} /> })
   }
   if (!items.length) return null
   const fit = items.reduce((a, b) => (b.value.length > a.length ? b.value : a), '')

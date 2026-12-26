@@ -2,14 +2,13 @@ import { DotText } from './Figure'
 import { TILE, TILE_LABEL, TILE_LOADING } from './StatTile'
 import { Trend } from './Trend'
 
-/** Change against last month: an arrow and a percent, green when good, red when bad, the same on every report. */
+/** Change against last month, as the shared pill: a percent, or the plain difference when last month was nothing. */
 export function Delta({ now, before, unit = '%', label = 'since last month', lowIsGood = false }: { lowIsGood?: boolean; now: number; before: number | null | undefined; unit?: string; label?: string }) {
-  if (before === null || before === undefined) return <p className="text-sm font-semibold text-[var(--text-muted)]">No month before to compare</p>
-  const pct = before === 0 ? null : Math.round(((now - before) / Math.abs(before)) * 100)
-  const diff = unit === 'pp' ? Math.round((now - before) * 10) / 10 : pct
-  if (diff === null) return <p className="text-sm font-semibold text-[var(--text-muted)]">Nothing last month</p>
+  if (before === null || before === undefined) return null
+  const flat = unit !== 'pp' && before === 0 && now !== 0
+  const diff = unit === 'pp' ? Math.round((now - before) * 10) / 10 : flat ? now : before === 0 ? 0 : Math.round(((now - before) / Math.abs(before)) * 100)
   const direction = diff > 0 ? 'up' : diff < 0 ? 'down' : 'level'
-  const value = `${Math.abs(diff)}${unit === 'pp' ? ' pts' : '%'}`
+  const value = `${Math.abs(diff)}${flat ? '' : unit === 'pp' ? ' pts' : '%'}`
   const word = diff > 0 ? `Up ${value}` : diff < 0 ? `Down ${value}` : 'Level'
   return <p><Trend direction={direction} value={value} label={`${word} ${label}`} lowIsGood={lowIsGood} /></p>
 }

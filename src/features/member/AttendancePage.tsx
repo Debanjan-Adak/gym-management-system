@@ -29,8 +29,9 @@ export default function AttendancePage() {
   const week = useWeekDays(days)
   // The cards and the list follow the month the calendar shows: its arrows are the only date control.
   const { rows, totalMs, averageMs, difference } = monthStats(visits, month, today)
+  const by = Math.abs(difference ?? 0)
   const remark = month !== today.slice(0, 7) || difference == null ? null
-    : difference > 0 ? 'Up on last month' : difference < 0 ? 'Behind last month' : 'Level with last month'
+    : difference === 0 ? 'Same as last month' : `${by} ${by === 1 ? 'visit' : 'visits'} ${difference > 0 ? 'up' : 'down'} on last month`
   // The list is grouped by week, newest first; only the newest week shows until "Show all".
   const thisWeek = weekOf(today)[0]
   const byWeek = new Map<string, typeof rows>()
@@ -50,7 +51,7 @@ export default function AttendancePage() {
           <button onClick={() => query.refetch()} className={btn('secondary', 'md', 'mt-4')}>Try again</button>
         </div>
       ) : (
-        <div className="grid gap-2 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-2">
             {!yoga && (
               <section aria-label="Day streak" aria-busy={loading || undefined} className={`kit-tone-orange kit-card kit-enter flex min-h-72 flex-1 flex-col justify-between gap-4 rounded-[var(--radius-lg)] p-4 ${loading ? 'skeleton tile-loading' : ''}`}>
@@ -58,9 +59,10 @@ export default function AttendancePage() {
                   <p className={`dot-num ${String(current).length > 2 ? 'text-[6rem]' : 'text-[8rem]'}`}>{current}</p>
                   <Fire size={String(current).length > 2 ? 96 : 128} weight={current > 0 ? 'fill' : 'regular'} className="shrink-0" aria-hidden="true" />
                 </div>
+                {/* The row's height is kept while there is nothing to say, so the card does not jump. */}
                 <div className="flex min-h-8 flex-wrap items-center gap-2">
                   <p className="text-xl font-black">day streak</p>
-                  {remark && <Trend direction={difference! > 0 ? 'up' : difference! < 0 ? 'down' : 'level'} label={remark} />}
+                  {remark && <Trend direction={difference! > 0 ? 'up' : difference! < 0 ? 'down' : 'level'} value="last month" label={remark} />}
                 </div>
                 <WeekDots days={week} loading={loading} />
               </section>

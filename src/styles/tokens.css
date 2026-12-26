@@ -90,14 +90,24 @@
        green  --occ-low-bg   money, healthy          blue   --tile-blue      messages, coming today
        lilac  --tile-lilac   birthdays, extras       lime   --tile-lime      progress, streaks
      The loud --accent is NOT a tile fill: it is the one main-action button fill (primary button), nothing else. */
-  /* STATUS TAGS: bright solid pills with ink text, identical in both themes (ink on each passes 4.5:1). */
-  --status-good: #22c55e; /* Paid, Active, In */
-  --status-warn: #facc15; /* Due, Waiting, Expiring */
-  --status-bad: #ff4d4d; /* Void, Overdue, Expired, Failed */
-  --status-info: #4d9fff; /* Frozen, Scheduled */
-  --status-neutral: #6b7280; /* anything else: a ring with no fill */
-  --status-soon: #ff8a3d; /* orange: membership ends within a week */
-  --status-fg: #0a0a0a;
+  /* STATUS TAGS: loud solid pills with white text, identical in both themes (white on each passes 4.5:1). */
+  --status-good: #1f7a43; /* Paid, Active, In */
+  --status-warn: #b45309; /* Due, Waiting, Expiring */
+  --status-bad: #dc2626; /* Void, Overdue, Expired, Failed */
+  --status-info: #2748b8; /* Frozen, Scheduled */
+  --status-neutral: #4b5563; /* anything else */
+  --status-soon: #c2410c; /* orange: membership ends within a week; white text 5.2:1 */
+  --status-fg: #ffffff;
+  /* Up or down against last month (Trend): the arrow and its words, no fill. --trend-* is for the ink card and the page;
+     kit.css swaps in the -tile pair on coloured tiles, the darker -deep pair on orange and the darkest -brown pair on brown. */
+  --trend-down: var(--danger);
+  --trend-up: var(--success);
+  --trend-down-tile: #a30000;
+  --trend-up-tile: #0b4a22;
+  --trend-down-deep: #740000;
+  --trend-up-deep: #063d1e;
+  --trend-down-brown: #520000;
+  --trend-up-brown: #032a14;
   /* markr. wordmark colour: the orange of public/icons/markr/image.png, brightened to stand out on black. */
   --markr: #ffb02e;
   /* The WhatsApp look, used only by the message preview, the same in both themes. */
@@ -208,6 +218,8 @@
   --warning: #8a5a00;
   --danger: #dc2626;
   --info: #2748b8;
+  --trend-down: var(--trend-down-tile);
+  --trend-up: var(--trend-up-tile);
   --occ-low: #1f7a43;
   --occ-mid: #8a5a00;
   --occ-high: #b45309;

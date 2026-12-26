@@ -9,8 +9,8 @@ const badgeVariants = cva(
     variants: {
       // Same look as tagCls() in components/shared/styles.ts. The accent is never a tag colour.
       variant: {
-        default: "border-2 border-[var(--status-neutral)] text-foreground",
-        secondary: "border-2 border-[var(--status-neutral)] text-foreground",
+        default: "bg-[var(--status-neutral)] text-[var(--status-fg)]",
+        secondary: "bg-[var(--status-neutral)] text-[var(--status-fg)]",
         destructive: "bg-[var(--status-bad)] text-[var(--status-fg)]",
         outline: "border-[var(--border-strong)] text-foreground",
         ghost: "hover:bg-muted hover:text-muted-foreground",

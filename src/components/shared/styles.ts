@@ -40,7 +40,7 @@ export function btn(variant: BtnLook = 'primary', s: BtnSize = 'md', extra = '')
   return `${base} ${size[s]} ${look[variant]}${extra ? ` ${extra}` : ''}`
 }
 
-// ---- Tags: bright solid status pills, ink text. Pill, 32px, 16px bold, sentence case. Never the accent. ----
+// ---- Tags: solid status pills, white text. Pill, 32px, 16px bold, sentence case. Never the accent. ----
 const tag = 'inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-base font-bold leading-5'
 export type Tone = 'neutral' | 'good' | 'warn' | 'bad' | 'info'
 export const statusFill: Record<Tone, string> = {
@@ -50,8 +50,8 @@ export const statusFill: Record<Tone, string> = {
   info: 'bg-[var(--status-info)]',
   neutral: 'bg-[var(--status-neutral)]',
 }
-/** Status tag: bright solid fill, ink text. Neutral (nothing needs doing) is a ring with no fill, in the text colour of what it sits on. */
-export const tagCls = (t: Tone = 'neutral') => `${tag} ${t === 'neutral' ? 'ring-2 ring-inset ring-[var(--status-neutral)] text-[var(--kit-fg,var(--text))]' : `${statusFill[t]} text-[var(--status-fg)]`}`
+/** Status tag: solid fill, white text. */
+export const tagCls = (t: Tone = 'neutral') => `${tag} ${statusFill[t]} text-[var(--status-fg)]`
 /** Outline tag: 1px border, no fill. */
 export const tagOutline = `${tag} border border-[var(--border-strong)] text-foreground`
 /** Count badge: solid, ink on coral (or white on danger). */
