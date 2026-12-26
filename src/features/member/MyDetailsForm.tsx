@@ -16,7 +16,7 @@ import { todayIst } from '../owner/ist'
 import { GENDER_LABEL, GenderAddressFields } from '../staff/GenderAddressFields'
 import { actionError } from '../staff/staff-api'
 import { useStreaks } from './ActivityCalendar'
-import { useLeaderboardBoard, useMySubscriptions, useMyTrainer, useMyVisitTimes, useUserId, useYogaOnly } from './api'
+import { useLeaderboardBoard, useMySubscriptions, useMyTrainer, useMyVisitTimes, useUserId, useYoga } from './api'
 import { visitDate } from './attendance-stats'
 import { todayIST } from './dates'
 import { formatPr, useMyPrs, type ExerciseGroup } from './pr-api'
@@ -174,7 +174,7 @@ function CardHead() {
 export function MyDetailsForm({ name, email, phone, health, account }: { name: string | null; email: string | null; phone: string | null; health: ReactNode; account: ReactNode }) {
   const [open, setOpen] = useState<'health' | 'account' | null>(null)
   const userId = useUserId()
-  const yoga = useYogaOnly()
+  const { yoga } = useYoga()
   const trainer = useMyTrainer().data
   const qc = useQueryClient()
   const mine = useQuery({
@@ -241,7 +241,7 @@ export function MyDetailsForm({ name, email, phone, health, account }: { name: s
           </div>
         )}
 
-        {trainer && (
+        {!yoga && trainer && (
           <RowGroup title="My trainer">
             <Row title={trainer.display_name} avatar={<Avatar name={trainer.display_name} path={trainer.public_avatar_path} />} to="/member/trainer"
               menu={<Link to="/member/chat" aria-label="Chat with trainer" className="kit-tone-orange kit-card kit-press grid size-12 shrink-0 place-items-center rounded-full"><ChatCircle size={22} weight="fill" aria-hidden="true" /></Link>} />

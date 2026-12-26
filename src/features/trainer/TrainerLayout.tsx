@@ -1,3 +1,8 @@
+import { useLayoutEffect } from 'react'
+import { Navigate, useLocation } from 'react-router'
+import { useUserId } from '@/features/member/api'
+import { useMyYogaTrainer } from '@/features/yoga/yoga-api'
+import { paintMode, rememberYoga } from '@/lib/mode'
 import { AppShell } from '@/components/shared/AppShell'
 import { type Tab } from '@/components/shared/BottomTabs'
 import { type NavItem } from '@/components/shared/SideNav'
@@ -14,6 +19,19 @@ const tabs: Tab[] = [
 const railItems: NavItem[] = [...tabs.slice(0, 4), { to: '/trainer/chat', label: 'Chat', Icon: ChatCircle }, { to: '/trainer/community', label: 'Community', Icon: Megaphone }]
 const railMore: NavItem[] = [{ to: '/trainer/messages', label: 'Send messages', Icon: ChatText }, { to: '/trainer/pay', label: 'My pay slip', Icon: Receipt }, { to: '/trainer/more', label: 'Account', Icon: DotsThreeCircle }]
 
+// A trainer who only teaches yoga has no gym clients.
+const yogaTabs: Tab[] = [tabs[0], { to: '/trainer/community', label: 'Community', Icon: Megaphone }, tabs[4]]
+const GYM_ONLY = ['/trainer/clients', '/trainer/workouts', '/trainer/schedule', '/trainer/chat']
+
 export default function TrainerLayout() {
-  return <AppShell label="Trainer" notificationsTo="/trainer/notifications" accountTo="/trainer/more" tabs={tabs} rail={railItems} more={railMore} />
+  const userId = useUserId()
+  const { onlyYoga, loading } = useMyYogaTrainer()
+  const { pathname } = useLocation()
+  useLayoutEffect(() => {
+    paintMode(onlyYoga)
+    if (!loading) rememberYoga(userId, onlyYoga)
+    return () => paintMode(false)
+  }, [onlyYoga, loading, userId])
+  if (onlyYoga && GYM_ONLY.some((p) => pathname.startsWith(p))) return <Navigate to="/trainer/home" replace />
+  return <AppShell label="Trainer" notificationsTo="/trainer/notifications" accountTo="/trainer/more" tabs={onlyYoga ? yogaTabs : tabs} rail={onlyYoga ? yogaTabs.slice(0, 2) : railItems} more={railMore} />
 }

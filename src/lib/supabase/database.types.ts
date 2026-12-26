@@ -92,7 +92,7 @@ export type Database = {
         Row: {
           arrival_date: string
           created_at: string
-          expected_at: string
+          expected_at: string | null
           id: string
           member_user_id: string
           status: Database["public"]["Enums"]["arrival_vote_status"]
@@ -102,7 +102,7 @@ export type Database = {
         Insert: {
           arrival_date: string
           created_at?: string
-          expected_at: string
+          expected_at?: string | null
           id?: string
           member_user_id: string
           status?: Database["public"]["Enums"]["arrival_vote_status"]
@@ -111,7 +111,7 @@ export type Database = {
         Update: {
           arrival_date?: string
           created_at?: string
-          expected_at?: string
+          expected_at?: string | null
           id?: string
           member_user_id?: string
           status?: Database["public"]["Enums"]["arrival_vote_status"]
@@ -3342,6 +3342,28 @@ export type Database = {
           },
         ]
       }
+      yoga_agendas: {
+        Row: {
+          agenda: string
+          class_date: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          agenda: string
+          class_date: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          agenda?: string
+          class_date?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       yoga_class_events: {
         Row: {
           created_at: string
@@ -4181,6 +4203,10 @@ export type Database = {
         Args: { p_percent: number; p_trainer_id: string }
         Returns: undefined
       }
+      set_yoga_agenda: {
+        Args: { p_agenda: string; p_date: string }
+        Returns: undefined
+      }
       staff_adjust_yoga_classes: {
         Args: { p_delta: number; p_member: string; p_note?: string }
         Returns: number
@@ -4438,6 +4464,24 @@ export type Database = {
       void_invoice: {
         Args: { p_invoice_id: string; p_reason: string }
         Returns: undefined
+      }
+      yoga_leaderboard: {
+        Args: { p_board: string; p_limit?: number }
+        Returns: {
+          display_name: string
+          is_me: boolean
+          rank: number
+          value: number
+        }[]
+      }
+      yoga_weekend: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          agenda: string
+          class_date: string
+          closed: boolean
+          coming: number
+        }[]
       }
     }
     Enums: {

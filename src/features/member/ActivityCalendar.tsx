@@ -6,7 +6,7 @@ import { SkeletonCard } from '@/components/shared/Skeleton'
 import { formatDuration } from '@/lib/format'
 import { isoWeekday, useClosedWeekdays } from '@/features/public/api'
 import { useClosures } from '@/features/owner/closures-api'
-import { useMySubscriptions, useMyVisitTimes, useYogaOnly } from './api'
+import { useMySubscriptions, useMyVisitTimes, useYoga } from './api'
 import { timeRange, todayIST } from './dates'
 import { addDays } from '@/features/owner/ist'
 import { shiftMonth, weekOf } from './attendance-stats'
@@ -48,11 +48,13 @@ function useClosedDay(from: string, to: string) {
   const weekly = useClosedWeekdays()
   const holidays = useClosures(from, to).data
   const subs = useMySubscriptions().data
+  const { yoga } = useYoga()
   return (d: string) => {
     const w = isoWeekday(d)
     if (weekly.has(w) || holidays?.has(d)) return true
     const kind = subs?.find((s) => s.status !== 'CANCELLED' && s.start_date <= d && d <= s.end_date)?.plan_kind
-    return kind === 'YOGA' ? w <= 5 : w >= 6
+    // Gym + yoga in yoga mode counts as a yoga plan does.
+    return kind === 'YOGA' || (yoga && kind === 'GYM_YOGA') ? w <= 5 : w >= 6
   }
 }
 
@@ -75,7 +77,7 @@ export function useWeekDays(days: Set<string>) {
   const week = weekOf(today)
   const closed = useClosedDay(week[0], week[6])
   const names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
-  const yoga = useYogaOnly()
+  const { yoga } = useYoga()
   return week.map((d, i) => ({ d, i })).filter(({ i }) => (i >= 5) === yoga).map(({ d, i }): { day: string; state: DayState } => ({
     day: names[i],
     state: closed(d) ? 'closed' : days.has(d) ? 'done' : d === today ? 'today' : d > today ? 'future' : 'missed',

@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { lastYoga, modeFor, useMode } from '@/lib/mode'
 import { supabase } from '@/lib/supabase/client'
 import { fetchAll } from '@/lib/supabase/fetchAll'
 import { useRealtimeInvalidate } from '@/lib/supabase/realtime'
@@ -36,14 +37,15 @@ export function useMySubscriptions() {
 
 type SubRow = NonNullable<ReturnType<typeof useMySubscriptions>['data']>[number]
 
-/** True when the member's current plan is yoga only (Saturday and Sunday): gym-only screens are left out. */
-export function useYogaOnly() {
-  const subs = useMySubscriptions().data
-  return !!subs && pickCurrent(subs)?.plan_kind === 'YOGA'
+/** Whether the member app is in yoga mode (lib/mode.ts), and whether the plan lets the member switch. In yoga mode the
+ *  gym-only screens are left out. While the plan loads, what this device last showed. */
+export function useYoga() {
+  const userId = useUserId()
+  const subs = useMySubscriptions()
+  const choice = useMode((s) => s.mode)
+  if (!subs.data) return { yoga: lastYoga(userId), canSwitch: false, loading: subs.isPending }
+  return { ...modeFor(pickCurrent(subs.data)?.plan_kind, choice), loading: false }
 }
-
-/** Saturday or Sunday today, in IST. */
-export const isWeekendIST = () => [0, 6].includes(new Date(`${new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())}T00:00:00Z`).getUTCDay())
 
 /** The subscription that matters now: running, else upcoming, else awaiting payment, else latest. */
 export function pickCurrent(subs: SubRow[]): SubRow | undefined {
@@ -386,10 +388,11 @@ export function useInsideNow() {
 // ---- Leaderboard boards (RPC member_leaderboard; own row is included even outside the top) ----
 export type Board = 'STREAK' | 'WEEK' | 'ALL'
 export const BOARD_LIMIT = 20
-export function useLeaderboardBoard(board: Board) {
+export function useLeaderboardBoard(board: Board, enabled = true) {
   const userId = useUserId()
   return useQuery({
     queryKey: ['member', userId, 'leaderboard', board],
+    enabled,
     // The board before stays on screen while the next one loads.
     placeholderData: keepPreviousData,
     queryFn: async () => {

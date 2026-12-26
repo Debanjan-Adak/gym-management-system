@@ -1,10 +1,11 @@
 import { CalendarCheck, Clock, Fire, SignIn, Trophy } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Block, PageHead, Row, RowGroup, WeekDots } from '@/components/kit'
-import { btn, tagCls } from '@/components/shared/styles'
+import { btn } from '@/components/shared/styles'
+import { Trend } from '@/components/shared/Trend'
 import { formatDuration } from '@/lib/format'
 import { ActivityCalendar, useStreaks, useWeekDays } from './ActivityCalendar'
-import { useMyVisitTimes, useYogaOnly } from './api'
+import { useMyVisitTimes, useYoga } from './api'
 import { monthStats, visitDate, weekOf } from './attendance-stats'
 import { relDay, shortDate, timeRange, todayIST } from './dates'
 
@@ -18,7 +19,7 @@ const visitDay = (iso: string) => {
 
 export default function AttendancePage() {
   const [today] = useState(todayIST)
-  const yoga = useYogaOnly()
+  const { yoga } = useYoga()
   const [month, setMonth] = useState(today.slice(0, 7))
   const [all, setAll] = useState(false)
   const query = useMyVisitTimes()
@@ -57,9 +58,9 @@ export default function AttendancePage() {
                   <p className={`dot-num ${String(current).length > 2 ? 'text-[6rem]' : 'text-[8rem]'}`}>{current}</p>
                   <Fire size={String(current).length > 2 ? 96 : 128} weight={current > 0 ? 'fill' : 'regular'} className="shrink-0" aria-hidden="true" />
                 </div>
-                <div className="flex min-h-7 flex-wrap items-center gap-2">
+                <div className="flex min-h-8 flex-wrap items-center gap-2">
                   <p className="text-xl font-black">day streak</p>
-                  {remark && <span className={tagCls(difference! < 0 ? 'warn' : 'good')}>{remark}</span>}
+                  {remark && <Trend direction={difference! > 0 ? 'up' : difference! < 0 ? 'down' : 'level'} label={remark} />}
                 </div>
                 <WeekDots days={week} loading={loading} />
               </section>

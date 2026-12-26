@@ -11,7 +11,7 @@ import { ListRow, Pager, RowTag, usePaged } from '@/components/shared/ListCard'
 import { SectionTabs } from '@/components/shared/SectionTabs'
 import { StatTile, TILE, TILE_LABEL, TONE } from '@/components/shared/StatTile'
 import { supabase } from '@/lib/supabase/client'
-import { useMyAttendanceRange, useMyTrainer, useUserId, useYogaOnly } from './api'
+import { useMyAttendanceRange, useMyTrainer, useUserId, useYoga } from './api'
 import { addDays, istParts, mondayOf, todayIst } from '../owner/ist'
 import { shortDate } from './dates'
 import { useWeekDays } from './ActivityCalendar'
@@ -98,7 +98,7 @@ function Respond({ id, onFill = false }: { id: string; onFill?: boolean }) {
 
 /** Workouts and personal records share one place: a tab for each. Yoga plans have no Workouts page, so no tabs. */
 export function WorkoutSections() {
-  if (useYogaOnly()) return null
+  if (useYoga().yoga) return null
   return <SectionTabs sections={[{ title: 'Training', items: [{ to: '/member/workouts', label: 'Workouts' }, { to: '/member/records', label: 'Records' }] }]} />
 }
 

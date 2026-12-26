@@ -10,7 +10,8 @@ import { formatAgo } from '@/lib/format'
 import { supabase } from '@/lib/supabase/client'
 import { useFeed } from '../community/community-api'
 import { useStreaks, useWeekDays } from './ActivityCalendar'
-import { isWeekendIST, useMyProfile, useMyVisitTimes, useUserId, useYogaOnly } from './api'
+import { useMyProfile, useMyVisitTimes, useUserId, useYoga } from './api'
+import { ClassDays } from '../yoga/ClassDays'
 import { RecordCard } from './RecordCard'
 import { ArrivalVoteCard } from './ArrivalVoteCard'
 import { visitDate } from './attendance-stats'
@@ -124,8 +125,8 @@ function CommunityRow() {
 export default function DashboardPage() {
   const profile = useMyProfile().data
   const name = greetingName(profile)
-  // Yoga only: no streak, workouts or trainer sessions; "I'll be coming" only on Saturday and Sunday.
-  const yoga = useYogaOnly()
+  // Yoga mode: the class days in place of "coming today", and no streak, workouts or trainer sessions.
+  const { yoga } = useYoga()
   const highlights = useHomeSlides()
   return (
     <>
@@ -137,12 +138,13 @@ export default function DashboardPage() {
         <div className="col-span-2 min-w-0 empty:hidden">
           <HomeCarousel {...highlights} />
         </div>
+        {yoga && <div className="col-span-2 grid min-w-0"><ClassDays /></div>}
         {!yoga && <div className="min-w-0 [&>*]:h-full"><WorkoutsBlock /></div>}
-        <div className={`grid min-w-0 gap-[var(--tile-gap)] [&>*]:h-full ${yoga ? 'col-span-2 auto-cols-fr grid-flow-col' : 'grid-rows-2'}`}>
-          {(!yoga || isWeekendIST()) && <ArrivalVoteCard />}
+        <div className={`grid min-w-0 gap-[var(--tile-gap)] [&>*]:h-full ${yoga ? 'col-span-2' : 'grid-rows-2'}`}>
+          {!yoga && <ArrivalVoteCard />}
           <OccupancyCard size="small" to="/member/occupancy" />
         </div>
-        <div className={`col-span-2 grid min-w-0 gap-[var(--tile-gap)] lg:col-span-4 lg:grid-cols-2 ${yoga ? '' : 'xl:grid-cols-3'}`}>
+        <div className={`col-span-2 grid min-w-0 gap-[var(--tile-gap)] ${yoga ? '' : 'lg:col-span-4 lg:grid-cols-2 xl:grid-cols-3'}`}>
           {!yoga && <div className="grid lg:col-span-2 xl:col-span-1"><RecordCard /></div>}
           <FoodCard />
           {!yoga && <WeekCard />}

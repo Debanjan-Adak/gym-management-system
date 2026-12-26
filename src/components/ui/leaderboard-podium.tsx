@@ -79,7 +79,7 @@ export function Podium({ places, playKey = '' }: { places: PodiumPlace[]; playKe
               <span className="w-full break-words text-base font-bold leading-5">{p.isMe ? 'You' : p.name}</span>
               <span className="sr-only">rank {p.rank}</span>
               {p.value !== undefined && (
-                <span className="rounded-full bg-[var(--occ-fg)] px-2 text-base font-bold leading-6 text-white"><Score value={p.value} delay={0.3} /></span>
+                <span className="whitespace-nowrap rounded-full bg-[var(--occ-fg)] px-2 text-base font-bold leading-6 text-white"><Score value={p.value} delay={0.3} /></span>
               )}
               {p.extra}
             </div>

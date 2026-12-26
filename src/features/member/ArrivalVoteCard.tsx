@@ -125,7 +125,8 @@ export function ArrivalVoteCard() {
   if (isError) return <Block tone={tone} icon={Clock} label="Coming today?" figure="–" note="Couldn’t load" action={{ label: 'Try again', Icon: ArrowClockwise, onClick: () => void refetch() }} />
 
   const planned = vote?.status === 'PLANNED'
-  const saved = planned ? hhmmFmt.format(new Date(vote.expected_at)) : undefined
+  // No time: said "coming" to a yoga class, so the card offers to pick one.
+  const saved = planned && vote.expected_at ? hhmmFmt.format(new Date(vote.expected_at)) : undefined
   const shown = saved ? display(saved) : null
 
   return (

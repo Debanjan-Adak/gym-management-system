@@ -7,7 +7,7 @@ import { addDays } from '../owner/ist'
 import { goalProgress } from '../progress/goal'
 import { useMeasurements } from '../progress/progress-api'
 import { isoWeekday, useClosedWeekdays } from '../public/api'
-import { useMyAttendance, useMySubscriptions, useUserId, useYogaOnly, pickCurrent } from './api'
+import { useMyAttendance, useMySubscriptions, useUserId, useYoga, pickCurrent } from './api'
 import { visitDate } from './attendance-stats'
 import { todayIST } from './dates'
 import { homeSlides, nextClosure } from './home-slides'
@@ -66,7 +66,7 @@ export function useWeightGoal() {
 
 /** The Home top card's slides from the member's own data. `loading` holds the card back, so slides never pop in one by one. */
 export function useHomeSlides() {
-  const yoga = useYogaOnly()
+  const { yoga } = useYoga()
   const urgent = useMembershipUrgent()
   const subs = useMySubscriptions()
   const feed = useFeed()
@@ -79,7 +79,8 @@ export function useHomeSlides() {
   return {
     loading: subs.isPending || feed.isPending || today.loading || closureLoading || calories.loading || weight.loading || records.isPending,
     ...homeSlides({
-      today: today.state,
+      // A trainer session is a gym thing.
+      today: yoga && today.state === 'session' ? null : today.state,
       closed: closure ? (closure.now ? 'today' : 'soon') : null,
       // A failed load still gets the slide: the card says so and offers a retry.
       hasMembership: subs.isError || !!pickCurrent(subs.data ?? []),
@@ -88,7 +89,7 @@ export function useHomeSlides() {
       hasFoodGoal: calories.left !== null && calories.left > 0,
       hasRecord: !yoga && records.isSuccess,
       hasWeightGoal: !!weight.progress && !weight.progress.reached,
-      hasBoard: !yoga,
+      hasBoard: true,
       hasPost: !!feed.data?.length,
       newPost: Date.now() - Date.parse(feed.data?.[0]?.published_at ?? '1970-01-01') < 2 * 86_400_000,
       reducedMotion,

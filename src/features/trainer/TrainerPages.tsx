@@ -23,6 +23,7 @@ import { shortAgo, shortDate } from '@/lib/short'
 import {
   useAppointments, useClientsInside, useMyClients, useSetAppointmentStatus, useDeleteDraft, useSubmitWorkout, useTrainerWorkouts,
 } from './trainer-api'
+import { useMyYogaTrainer } from '@/features/yoga/yoga-api'
 import { ScheduleSessionForm } from './ScheduleSessionForm'
 import { countdown, dayHeading, istDay, splitSessions } from './sessions'
 import { SessionCard } from './SessionCard'
@@ -285,6 +286,8 @@ export function TrainerSchedule() {
 
 export function TrainerMore() {
   const { signOut, session } = useAuth()
+  const { onlyYoga } = useMyYogaTrainer()
+  const hidden = onlyYoga ? ['/trainer/chat', '/trainer/leaderboard'] : []
   return (
     <>
       <PageHead title="More" />
@@ -294,7 +297,7 @@ export function TrainerMore() {
           { to: '/trainer/chat', label: 'Chat', Icon: ChatCircle },
           { to: '/trainer/community', label: 'Community', Icon: Megaphone },
           { to: '/trainer/leaderboard', label: 'Leaderboard', Icon: Ranking },
-        ]} />
+        ].filter((l) => !hidden.includes(l.to))} />
         <MenuGroup title="Members" links={[{ to: '/trainer/invitations?add=1', label: 'Invite a member', Icon: QrCode }]} />
         <MenuGroup title="Billing" links={[{ to: '/trainer/pay', label: 'My pay slip', Icon: Receipt }]} />
       </div>

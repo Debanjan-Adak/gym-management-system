@@ -3,18 +3,25 @@ import type { ReactNode } from 'react'
 import { Block } from '@/components/kit'
 import { SlidePager } from '@/components/shared/SlidePager'
 import { useFeed } from '../community/community-api'
-import { useLeaderboardBoard } from './api'
+import { useYogaBoard } from '../yoga/yoga-api'
+import { useLeaderboardBoard, useYoga } from './api'
 import type { Slide } from './home-slides'
 import { ClosedSlide, FoodSlide, HealthSlide, RecordSlide, TodaySlide, WeightSlide } from './HomeCards'
 import { challenge } from './leaderboard-gap'
 import { MembershipCard } from './MembershipCard'
 import { SlideWords } from './SlideWords'
 
+type BoardQuery = { data?: Parameters<typeof challenge>[0]; isPending: boolean; isError: boolean; refetch: () => unknown }
+
 /** The streak board as a challenge: who to pass and by how much, and the way in. */
 function RankSlide() {
-  const query = useLeaderboardBoard('STREAK')
-  const rows = query.data ?? []
-  const { headline, place } = challenge(rows)
+  return useYoga().yoga ? <YogaRank /> : <GymRank />
+}
+const GymRank = () => <RankBlock query={useLeaderboardBoard('STREAK')} />
+const YogaRank = () => <RankBlock query={useYogaBoard('ALL')} yoga />
+
+function RankBlock({ query, yoga }: { query: BoardQuery; yoga?: boolean }) {
+  const { headline, place } = challenge(query.data ?? [], yoga)
   return (
     <Block
       tone="lilac" size="hero" label="Leaderboard" icon={Trophy} loading={query.isPending}

@@ -22,7 +22,7 @@ export function ComingToday({ base, className = '' }: { base: '/reception' | '/o
           <Row
             key={v.id}
             title={v.name}
-            line={shortTime(v.expected_at)}
+            line={v.expected_at ? shortTime(v.expected_at) : 'Yoga class'}
             avatar={<Avatar name={v.name} />}
             onClick={() => setPerson(v.member_user_id)}
             menu={<span className={plainContact}><ContactIcons phone={v.phone} name={v.name} /></span>}
