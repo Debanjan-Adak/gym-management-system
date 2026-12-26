@@ -137,23 +137,37 @@ export default function DashboardPage() {
         avatar={<Link to="/member/profile" aria-label="Your profile" className="hidden size-12 place-items-center rounded-full lg:grid"><Avatar name={profile?.full_name} /></Link>}
       />
       <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-        <div className="col-span-2 min-w-0 empty:hidden">
-          <HomeCarousel {...highlights} />
-        </div>
-        {/* On a PC the class cards take the whole first row, side by side; the streak then sits beside the top card. */}
-        {yoga && <div className="col-span-2 grid min-w-0 lg:order-first lg:col-span-4"><ClassDays /></div>}
-        {yoga && <div className="col-span-2 grid min-w-0"><WeekCard /></div>}
-        {!yoga && <div className="min-w-0 [&>*]:h-full"><WorkoutsBlock /></div>}
-        <div className={`grid min-w-0 gap-[var(--tile-gap)] [&>*]:h-full ${yoga ? 'col-span-2' : 'grid-rows-2'}`}>
-          {!yoga && <ArrivalVoteCard />}
-          <OccupancyCard size="small" to="/member/occupancy" />
-        </div>
-        <div className={`col-span-2 grid min-w-0 gap-[var(--tile-gap)] ${yoga ? '' : 'lg:col-span-4 lg:grid-cols-2 xl:grid-cols-3'}`}>
-          {!yoga && <div className="grid lg:col-span-2 xl:col-span-1"><RecordCard /></div>}
-          <FoodCard />
-          {!yoga && <WeekCard />}
-        </div>
-        {!yoga && <UpcomingSessions />}
+        {yoga ? (
+          // The next class first. On a PC: classes beside the streak, then the top card beside food and the gym.
+          <>
+            <div className="col-span-2 grid min-w-0"><ClassDays /></div>
+            <div className="col-span-2 grid min-w-0"><WeekCard /></div>
+            <div className="col-span-2 min-w-0 empty:hidden">
+              <HomeCarousel {...highlights} />
+            </div>
+            <div className="col-span-2 flex min-w-0 flex-col gap-[var(--tile-gap)] [&>*]:grow">
+              <FoodCard />
+              <OccupancyCard size="small" to="/member/occupancy" />
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="col-span-2 min-w-0 empty:hidden">
+              <HomeCarousel {...highlights} />
+            </div>
+            <div className="min-w-0 [&>*]:h-full"><WorkoutsBlock /></div>
+            <div className="grid min-w-0 grid-rows-2 gap-[var(--tile-gap)] [&>*]:h-full">
+              <ArrivalVoteCard />
+              <OccupancyCard size="small" to="/member/occupancy" />
+            </div>
+            <div className="col-span-2 grid min-w-0 gap-[var(--tile-gap)] lg:col-span-4 lg:grid-cols-2 xl:grid-cols-3">
+              <div className="grid lg:col-span-2 xl:col-span-1"><RecordCard /></div>
+              <FoodCard />
+              <WeekCard />
+            </div>
+            <UpcomingSessions />
+          </>
+        )}
         {!highlights.loading && !highlights.slides.includes('post') && <CommunityRow />}
       </div>
     </>
