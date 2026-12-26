@@ -63,7 +63,7 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
   const results = useFoodSearch(!sentence ? text : '')
   const list = results.data ?? []
   const showList = listOpen && !sentence && text.trim().length >= 2
-  // While looking for a food only the search shows: with a phone keyboard open there is room for nothing else.
+  // While looking for a food the picked ones step aside and the meals shrink to one line: a phone keyboard leaves little room.
   const searching = focused || text.trim().length >= 2
 
   const reset = () => { setMeal(mealNow()); setText(''); setItems([]); setActive(0); setListOpen(true); find.reset(); addEntry.reset(); addMany.reset() }
@@ -129,18 +129,19 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
     <Window open={open} onClose={close} title="Add food" size="page" footer={searching || items.length === 0 ? undefined : footer}>
       <Dirty on={items.length > 0} />
       <section aria-label="Add food" className="flex flex-col gap-4">
-        {!searching && <div role="radiogroup" aria-label="Meal" className="grid grid-cols-4 gap-2">
+        <div role="radiogroup" aria-label="Meal" className="grid grid-cols-[repeat(4,auto)] gap-2">
           {MEALS.map((m) => {
             const I = MEAL_ICON[m.id]
             const on = meal === m.id
             return (
-              <button key={m.id} type="button" role="radio" aria-checked={on} onClick={() => setMeal(m.id)}
-                className={`flex h-20 flex-col items-center justify-center gap-1 rounded-[var(--radius-lg)] text-base font-bold transition-colors ${on ? 'bg-accent text-accent-foreground' : 'kit-tone-ink kit-card'}`}>
-                <I size={24} weight="fill" aria-hidden="true" />{m.label}
+              // mousedown would take the focus from the search and close the keyboard.
+              <button key={m.id} type="button" role="radio" aria-checked={on} onMouseDown={(e) => e.preventDefault()} onClick={() => setMeal(m.id)}
+                className={`flex ${searching ? 'h-12' : 'h-20'} flex-col items-center justify-center gap-1 rounded-[var(--radius-lg)] text-base font-bold transition-colors ${on ? 'bg-accent text-accent-foreground' : 'kit-tone-ink kit-card'}`}>
+                {!searching && <I size={24} weight="fill" aria-hidden="true" />}{m.label}
               </button>
             )
           })}
-        </div>}
+        </div>
 
         {/* Stays on top while the foods scroll under it. */}
         <div className="sticky -top-4 z-10 -mx-4 -my-4 bg-background p-4">
@@ -206,7 +207,7 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
             <ul className="mt-2 flex flex-wrap gap-2">
               {recent.data.map((f) => (
                 <li key={f.id} className="max-w-full">
-                  {/* mousedown would take the focus, bring the meals back and move this button from under the finger. */}
+                  {/* mousedown would take the focus, grow the meals and move this button from under the finger. */}
                   <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => choose(f)} className="kit-press flex min-h-12 max-w-full items-center gap-2 rounded-full bg-[var(--tile-ink)] px-4 text-base font-bold text-foreground">
                     <span className="min-w-0 truncate">{f.name}</span><Plus size={20} weight="bold" aria-hidden="true" className="shrink-0 text-muted-foreground" />
                   </button>
