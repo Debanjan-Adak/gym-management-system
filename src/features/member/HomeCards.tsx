@@ -1,4 +1,4 @@
-import { Barbell, CalendarX, CheckCircle, ForkKnife, Heartbeat, Medal, Scales, SignIn, Target, type Icon } from '@phosphor-icons/react'
+import { Barbell, CalendarX, CheckCircle, ForkKnife, Heartbeat, Medal, Scales, SignIn } from '@phosphor-icons/react'
 import { lazy, Suspense, useState } from 'react'
 import { Block } from '@/components/kit'
 import { formatDuration } from '@/lib/format'
@@ -7,9 +7,9 @@ import { AddFoodSheet } from '../nutrition/AddFoodSheet'
 import { addDays } from '../owner/ist'
 import { AddRecords } from './AddRecords'
 import { useUserId } from './api'
-import { daysBetween, shortTime, timeRange, todayIST } from './dates'
-import { formatPr, useMyPrs } from './pr-api'
-import { formatGoal, goalOf } from './pr-goal'
+import { shortTime, timeRange, todayIST } from './dates'
+import { nextRecord } from './next-record'
+import { useMyPrs } from './pr-api'
 import { SlideButton } from './SlideButton'
 import { SlideWords } from './SlideWords'
 import { useCaloriesLeft, useNextClosure, useToday, useWeightGoal } from './useHomeSlides'
@@ -89,28 +89,17 @@ export function FoodSlide() {
   )
 }
 
-/** The goal closest at hand: one the member set, otherwise the record to beat on the exercise logged last. Its button logs a record.
- *  `here`: the same card at the top of Records, in black with an orange icon and button. */
-export function RecordSlide({ here }: { here?: boolean }) {
+/** The goal closest at hand: one the member set, otherwise the record to beat on the exercise logged last. Its button logs a record. */
+export function RecordSlide() {
   const [adding, setAdding] = useState(false)
-  const groups = (useMyPrs().data ?? []).filter((g) => g.best)
-  const latest = (g: (typeof groups)[number]) => g.prs[0].achieved_on
-  groups.sort((a, b) => latest(b).localeCompare(latest(a)))
-  const card = (label: string, icon: Icon, words: string, line?: string) => (
+  const next = nextRecord(useMyPrs().data ?? [])
+  return (
     <>
-      <Block tone={here ? 'ink' : 'blue'} size="hero" icon={icon} label={label} onOpen={() => setAdding(true)} className={here ? '[&_.kit-label-icon]:text-accent' : ''} visual={<SlideWords line={line} button="Add a record">{words}</SlideWords>} />
+      <Block tone="blue" size="hero" icon={next?.icon ?? Medal} label={next?.label ?? 'Records'} onOpen={() => setAdding(true)}
+        visual={<SlideWords line={next?.line} button="Add a record">{next?.words ?? 'Set your first record'}</SlideWords>} />
       <AddRecords open={adding} onClose={() => setAdding(false)} />
     </>
   )
-  for (const x of groups) {
-    const goal = goalOf(x.exercise.unit, x.prs)
-    if (goal && !goal.reached) return card('Your goal', Target, formatGoal(goal.measure, goal.goal), `${x.exercise.name}, ${formatGoal(goal.measure, goal.left)} to go`)
-  }
-  const g = groups[0]
-  if (!g?.best) return card('Records', Medal, 'Set your first record')
-  // A best from the last two days is news; after that it is the one to beat.
-  const fresh = g.prs.length > 1 && daysBetween(g.best.achieved_on, todayIST()) <= 2
-  return card(fresh ? 'New record' : 'Beat your record', Medal, formatPr(g.exercise.unit, g.best), g.exercise.name)
 }
 
 /** Kilos left to the goal weight. */

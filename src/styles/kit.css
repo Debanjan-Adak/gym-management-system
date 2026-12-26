@@ -179,6 +179,3 @@
 /* markr. Intelligence at work: its sparkle dims and lights up. */
 @keyframes markr-thinking { 0%, 60%, 100% { opacity: 1; } 30% { opacity: 0.25; } }
 .markr-thinking { animation: markr-thinking 1.2s ease-in-out infinite; }
-
-/* On a black card the slide's button is the main orange, like every other button there. */
-.kit-tone-ink .kit-slide-button { background: var(--accent); color: var(--accent-fg); }

@@ -12,7 +12,7 @@ import { todayIst } from '../owner/ist'
 import { toast } from '@/lib/toast'
 import { AddRecords } from './AddRecords'
 import { shortDate } from './dates'
-import { RecordSlide } from './HomeCards'
+import { nextRecord } from './next-record'
 import {
   formatPr, useMyPrs, usePrActions,
   type ExerciseGroup, type Pr, type PrInput, type Unit,
@@ -113,10 +113,12 @@ export default function PersonalRecordsPage() {
   const [openId, setOpenId] = useState<string | null>(null)
   const [logging, setLogging] = useState<ExerciseGroup | null>(null)
   const [editing, setEditing] = useState<{ g: ExerciseGroup; pr: Pr } | null>(null)
+  const [adding, setAdding] = useState(false)
   const [aiming, setAiming] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const closeEdit = () => { setEditing(null); setConfirmDelete(false) }
   const list = query.data ?? []
+  const next = nextRecord(list)
   const opened = list.find((g) => g.exercise.id === openId)
   // One card for each muscle group, so no list runs long.
   const groups = [...new Set(list.map((g) => g.exercise.muscle_group ?? 'Other'))]
@@ -132,8 +134,10 @@ export default function PersonalRecordsPage() {
       ) : query.isPending ? <Block size="hero" label="Records" icon={Medal} loading />
         : (
           <div className="flex flex-col gap-2">
-            <RecordSlide here />
+            <button type="button" aria-haspopup="dialog" onClick={() => setAdding(true)} className={btn('primary', 'cta')}><Plus size={20} weight="bold" aria-hidden="true" />Add a record</button>
             <RecordLines list={list} />
+            {next ? <ul className="[&_.kit-icon]:text-accent"><Row icon={next.icon} title={`${next.label}: ${next.words}`} line={next.line} onClick={() => open(next.g)} /></ul>
+              : <p className="text-base text-muted-foreground">No records yet</p>}
             <div className="grid grid-cols-1 items-start gap-2 lg:grid-cols-2">
               {groups.map((name) => {
                 const mine = list.filter((g) => (g.exercise.muscle_group ?? 'Other') === name)
@@ -153,6 +157,7 @@ export default function PersonalRecordsPage() {
       <Sheet open={aiming && !!opened?.best} onClose={() => setAiming(false)} title={opened ? `Goal · ${opened.exercise.name}` : ''}>
         {opened?.best && <GoalForm g={opened} best={opened.best} onDone={() => setAiming(false)} />}
       </Sheet>
+      <AddRecords open={adding} onClose={() => setAdding(false)} />
       <AddRecords open={!!logging} onClose={() => setLogging(null)}
         only={logging ? { name: logging.exercise.name, muscle_group: logging.exercise.muscle_group, unit: logging.exercise.unit, exercise_id: logging.exercise.id } : undefined} />
       <Sheet open={!!editing} onClose={closeEdit} title={editing ? `Edit record · ${editing.g.exercise.name}` : ''}>

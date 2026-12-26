@@ -22,7 +22,7 @@ const typed = (d?: Draft) => !!d && Object.values(d).some(Boolean)
 
 function Dirty({ on }: { on: boolean }) { useUnsaved(on); return null }
 
-/** Log records on one page: open a muscle, type the numbers next to any of its exercises, save once. A new best gets a cheer.
+/** Log records on one page: open any exercise under its muscle, type the numbers, save once. A new best gets a cheer.
  *  `only` leaves the list out and logs that exercise. */
 export function AddRecords({ open, onClose, only }: { open: boolean; onClose: () => void; only?: Suggestion }) {
   // Kept while it slides out, then dropped, so the next one starts empty.
@@ -81,39 +81,40 @@ function Records({ open, onClose, only: asked }: { open: boolean; onClose: () =>
       {problems[e.key] && <p role="alert" className="text-base text-[var(--danger)]">{problems[e.key]}</p>}
     </>
   )
-  const row = (e: Item) => {
+  const bestOf = (e: Item) => {
     const best = mine.data?.find((g) => g.exercise.id === e.exercise_id)?.best
-    return (
-      <li key={e.key} id={`rec-${e.key}`} role="group" aria-label={e.name} className="flex flex-col gap-2">
-        {(!only || best) && (
-          <div className="flex items-baseline justify-between gap-4">
-            {!only && <h3 className="min-w-0 break-words text-base font-bold">{e.name}</h3>}
-            {best && <p className="kit-note shrink-0 text-base">Best {formatPr(e.unit, best)}</p>}
-          </div>
-        )}
-        {fields(e)}
-      </li>
-    )
+    return best ? `Best ${formatPr(e.unit, best)}` : undefined
   }
+  /** What a closed row says is typed in it, so nothing typed is out of sight. */
+  const typedOf = (e: Item) => {
+    const pr = readDraft(e.unit, drafts[e.key] ?? EMPTY, date)
+    return typeof pr === 'string' ? 'Not finished' : formatPr(e.unit, pr)
+  }
+  const row = (e: Item) => (
+    <Drop key={e.key} id={`rec-${e.key}`} title={e.name} typed={typed(drafts[e.key]) ? typedOf(e) : undefined} best={bestOf(e)}>
+      {fields(e)}
+    </Drop>
+  )
   return (
     <Window open={open} size="page" onClose={onClose} title={only ? only.name : 'Add a record'}
       footer={<button type="submit" form="records" disabled={addMany.isPending || (!only && filled.length === 0)} className={btn('primary', 'cta', 'w-full')}>{addMany.isPending ? <><Spinner />Saving…</> : filled.length > 1 ? `Save ${filled.length} records` : 'Save record'}</button>}>
       <Dirty on={filled.length > 0} />
-      <form id="records" noValidate onSubmit={(e) => { e.preventDefault(); if (!addMany.isPending) save() }} className="flex flex-col gap-4">
-        {only ? <ul>{row(all[0])}</ul> : (
-          <div className="flex flex-col gap-2">
+      <form id="records" noValidate onSubmit={(e) => { e.preventDefault(); if (!addMany.isPending) save() }} className="flex flex-col gap-6">
+        {only ? (
+          <div id={`rec-${all[0].key}`} role="group" aria-label={all[0].name} className="flex flex-col gap-2">
+            {bestOf(all[0]) && <p className="kit-note text-base">{bestOf(all[0])}</p>}
+            {fields(all[0])}
+          </div>
+        ) : (
+          <div className="flex flex-col gap-6">
             {exercises.isPending && <p role="status" className="flex items-center gap-2 text-base text-muted-foreground"><Spinner />Loading exercises…</p>}
             {exercises.isError && <div role="alert" className="flex flex-col items-start gap-2"><p className="text-base">Couldn’t load the exercises.</p><button type="button" onClick={() => exercises.refetch()} className={btn('secondary', 'lg')}>Try again</button></div>}
-            {groups.map((g) => (
-              <Fold key={g.title} title={g.title} count={g.list.filter((e) => typed(drafts[e.key])).length}>
-                <ul className="flex flex-col gap-6">{g.list.map(row)}</ul>
-              </Fold>
-            ))}
+            {groups.map((g) => <Section key={g.title} title={g.title}>{g.list.map(row)}</Section>)}
             {exercises.isSuccess && (
-              <Fold title="Your own" count={others.filter((e) => typed(drafts[e.key])).length + Number(ownOn)}>
-                {others.length > 0 && <ul className="mb-6 flex flex-col gap-6">{others.map(row)}</ul>}
-                <div id={`rec-${OWN}`} role="group" aria-label="New exercise" className="flex flex-col gap-4">
-                  <Field label="New exercise" maxLength={60} autoComplete="off" value={own.name} onChange={(e) => { setOwn({ ...own, name: e.target.value }); clear(OWN) }} />
+              <Section title="Your own">
+                {others.map(row)}
+                <Drop id={`rec-${OWN}`} title="New exercise" typed={ownOn ? typedOf(ownItem) : undefined}>
+                  <Field label="Name" maxLength={60} autoComplete="off" value={own.name} onChange={(e) => { setOwn({ ...own, name: e.target.value }); clear(OWN) }} />
                   <div role="radiogroup" aria-label="Measured in" className={segTrack}>
                     {UNITS.map((u) => (
                       <button key={u} type="button" role="radio" aria-checked={own.unit === u} className={`${segItem(own.unit === u)} ${own.unit === u ? 'bg-accent' : ''}`}
@@ -121,8 +122,8 @@ function Records({ open, onClose, only: asked }: { open: boolean; onClose: () =>
                     ))}
                   </div>
                   {fields(ownItem)}
-                </div>
-              </Fold>
+                </Drop>
+              </Section>
             )}
           </div>
         )}
@@ -133,16 +134,35 @@ function Records({ open, onClose, only: asked }: { open: boolean; onClose: () =>
   )
 }
 
-/** One muscle. Closed it still says how many of its exercises have numbers, so nothing typed is out of sight. */
-function Fold({ title, count, children }: { title: string; count: number; children: ReactNode }) {
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <details className="group kit-tone-ink kit-card rounded-[var(--radius-lg)]">
-      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2 rounded-[var(--radius-lg)] px-4 [&::-webkit-details-marker]:hidden">
-        <span className="min-w-0 flex-1 text-lg font-extrabold leading-6">{title}</span>
-        {count > 0 && <span className="shrink-0 text-base font-bold text-accent">{count} filled in</span>}
+    <section className="flex flex-col gap-2">
+      <h3 className="text-lg font-extrabold leading-6">{title}</h3>
+      {children}
+    </section>
+  )
+}
+
+/** One exercise, opened in place. */
+function Drop({ id, title, typed, best, children }: { id: string; title: string; typed?: string; best?: string; children: ReactNode }) {
+  return (
+    <details id={id} role="group" aria-label={title} className="group kit-tone-ink kit-card rounded-[var(--radius-lg)]">
+      {/* Opened here and not by the browser, so the field can take the cursor within the tap. Code that opens a row for an error skips this. */}
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2 rounded-[var(--radius-lg)] px-4 py-2 [&::-webkit-details-marker]:hidden"
+        onClick={(e) => {
+          const row = e.currentTarget.parentElement as HTMLDetailsElement
+          if (row.open) return
+          e.preventDefault()
+          row.open = true
+          row.querySelector('input')?.focus()
+        }}>
+        <span className="min-w-0 flex-1 break-words">
+          <span className="block text-base font-bold">{title}</span>
+          {typed ? <span className="block text-base font-bold text-accent">{typed}</span> : best && <span className="kit-note block text-base">{best}</span>}
+        </span>
         <CaretDown size={20} weight="bold" aria-hidden="true" className="shrink-0 transition-transform duration-[var(--dur-fast)] group-open:rotate-180 motion-reduce:transition-none" />
       </summary>
-      <div className="px-4 pb-4 pt-2">{children}</div>
+      <div className="flex flex-col gap-4 px-4 pb-4 pt-2">{children}</div>
     </details>
   )
 }
