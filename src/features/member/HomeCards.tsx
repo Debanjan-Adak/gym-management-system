@@ -90,7 +90,7 @@ export function FoodSlide() {
 }
 
 /** The goal closest at hand: one the member set, otherwise the record to beat on the exercise logged last. Its button logs a record.
- *  `here`: the same card at the top of Records, in black and white. */
+ *  `here`: the same card at the top of Records, in black with an orange icon and button. */
 export function RecordSlide({ here }: { here?: boolean }) {
   const [adding, setAdding] = useState(false)
   const groups = (useMyPrs().data ?? []).filter((g) => g.best)
@@ -98,7 +98,7 @@ export function RecordSlide({ here }: { here?: boolean }) {
   groups.sort((a, b) => latest(b).localeCompare(latest(a)))
   const card = (label: string, icon: Icon, words: string, line?: string) => (
     <>
-      <Block tone={here ? 'ink' : 'blue'} size="hero" icon={icon} label={label} onOpen={() => setAdding(true)} visual={<SlideWords line={line} button="Add a record">{words}</SlideWords>} />
+      <Block tone={here ? 'ink' : 'blue'} size="hero" icon={icon} label={label} onOpen={() => setAdding(true)} className={here ? '[&_.kit-label-icon]:text-accent' : ''} visual={<SlideWords line={line} button="Add a record">{words}</SlideWords>} />
       <AddRecords open={adding} onClose={() => setAdding(false)} />
     </>
   )

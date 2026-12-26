@@ -11,7 +11,7 @@ import { supabase } from '@/lib/supabase/client'
 import { useFeed } from '../community/community-api'
 import { useStreaks, useWeekDays } from './ActivityCalendar'
 import { isWeekendIST, useMyProfile, useMyVisitTimes, useUserId, useYogaOnly } from './api'
-import { AddRecordTile } from './AddRecordTile'
+import { RecordCard } from './RecordCard'
 import { ArrivalVoteCard } from './ArrivalVoteCard'
 import { visitDate } from './attendance-stats'
 import { HomeCarousel } from './HomeCarousel'
@@ -142,8 +142,8 @@ export default function DashboardPage() {
           {(!yoga || isWeekendIST()) && <ArrivalVoteCard />}
           <OccupancyCard size="small" to="/member/occupancy" />
         </div>
-        <div className="col-span-2 grid min-w-0 gap-[var(--tile-gap)] lg:col-span-4 lg:grid-cols-2">
-          {!yoga && <div className="lg:col-span-2"><AddRecordTile /></div>}
+        <div className={`col-span-2 grid min-w-0 gap-[var(--tile-gap)] lg:col-span-4 lg:grid-cols-2 ${yoga ? '' : 'xl:grid-cols-3'}`}>
+          {!yoga && <div className="grid lg:col-span-2 xl:col-span-1"><RecordCard /></div>}
           <FoodCard />
           {!yoga && <WeekCard />}
         </div>
