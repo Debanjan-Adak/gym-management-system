@@ -85,7 +85,7 @@ export function useLogActions(day: string) {
       const { error } = await supabase.from('nutrition_entries').insert({ ...v, eaten_on: day })
       if (error) throw error
     },
-    onSuccess: refresh,
+    onSuccess: () => { void refresh() }, // saved is saved: the window does not wait for the numbers to load again
   })
   const dayKey = ['nutrition', 'day', day]
   const remove = useMutation({
@@ -108,7 +108,7 @@ export function useLogActions(day: string) {
       const { error } = await supabase.from('nutrition_entries').insert(v.map((x) => ({ ...x, eaten_on: day })))
       if (error) throw error
     },
-    onSuccess: refresh,
+    onSuccess: () => { void refresh() }, // saved is saved: the window does not wait for the numbers to load again
   })
   return { addEntry, addMany, remove }
 }

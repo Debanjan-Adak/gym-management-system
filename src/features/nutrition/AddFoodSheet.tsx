@@ -2,7 +2,8 @@ import { NoValue } from '@/components/shared/NoValue'
 import { Coffee, Cookie, ForkKnife, MagnifyingGlass, Minus, MoonStars, Plus, Sparkle, X } from '@phosphor-icons/react'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { Digits } from '@/components/shared/Figure'
-import { Sheet } from '@/components/shared/Sheet'
+import { useUnsaved, Window } from '@/components/shared/Window'
+import { toast } from '@/lib/toast'
 import { btn } from '@/components/shared/styles'
 import { Spinner } from '@/components/ui/spinner'
 import {
@@ -35,6 +36,9 @@ const kc = (n: number) => Math.round(n).toLocaleString('en-IN')
 
 /** "1 roti, 120 kcal", or per 100 g. */
 const portion = (f: Food) => (f.serving_g ? `1 ${unitsFor(f).find((u) => u.id === 'serving')?.label ?? 'serving'}, ${kc((Number(f.kcal) * Number(f.serving_g)) / 100)} kcal` : `100 g, ${kc(Number(f.kcal))} kcal`)
+
+/** Foods picked but not added yet: the window asks before it drops them. */
+function Dirty({ on }: { on: boolean }) { useUnsaved(on); return null }
 
 let seq = 0
 const fromFood = (food: Food): Item => food.serving_g
@@ -101,24 +105,29 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
   const submit = () => {
     if (ready.length === 0 || pending) return
     const rows = ready.map((i) => ({ meal, food_id: i.food!.id, grams: gramsOf(i) }))
-    if (rows.length === 1) addEntry.mutate(rows[0], { onSuccess: close })
-    else addMany.mutate(rows, { onSuccess: close })
+    const onSuccess = () => {
+      toast({ tone: 'done', title: `Added to ${MEALS.find((m) => m.id === meal)!.label.toLowerCase()}`, body: `${kc(total.kcal)} kcal` })
+      close()
+    }
+    if (rows.length === 1) addEntry.mutate(rows[0], { onSuccess })
+    else addMany.mutate(rows, { onSuccess })
   }
 
   const footer = (
     <div className="flex w-full flex-col gap-3">
-      <p className="flex items-baseline justify-between gap-3 tabular-nums">
+      <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2 tabular-nums">
         <span className="dot-num text-4xl"><Digits text={kc(total.kcal)} /><span className="unit">kcal</span></span>
-        <span className="text-base text-muted-foreground">P {Math.round(total.protein_g)} · C {Math.round(total.carbs_g)} · F {Math.round(total.fat_g)}</span>
+        <span className="text-base text-muted-foreground">Protein {Math.round(total.protein_g)}, carbs {Math.round(total.carbs_g)}, fat {Math.round(total.fat_g)} g</span>
       </p>
       <button type="button" onClick={submit} disabled={ready.length === 0 || pending} className={btn('primary', 'cta', 'w-full')}>
-        {pending ? <><Spinner />Adding…</> : ready.length === 0 ? 'Add food' : <><Plus size={20} weight="bold" aria-hidden="true" />Add {ready.length} {ready.length === 1 ? 'food' : 'foods'}</>}
+        {pending ? <><Spinner />Adding…</> : ready.length === 0 ? 'Set an amount' : <><Plus size={20} weight="bold" aria-hidden="true" />Add {ready.length} {ready.length === 1 ? 'food' : 'foods'}</>}
       </button>
     </div>
   )
 
   return (
-    <Sheet open={open} onClose={close} title="Add food" size="page" footer={searching ? undefined : footer}>
+    <Window open={open} onClose={close} title="Add food" size="page" footer={searching || items.length === 0 ? undefined : footer}>
+      <Dirty on={items.length > 0} />
       <section aria-label="Add food" className="flex flex-col gap-4">
         {!searching && <div role="radiogroup" aria-label="Meal" className="grid grid-cols-4 gap-2">
           {MEALS.map((m) => {
@@ -264,6 +273,6 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
 
         {(addEntry.isError || addMany.isError) && <p role="alert" className="text-base text-[var(--danger)]">Couldn’t add. Try again.</p>}
       </section>
-    </Sheet>
+    </Window>
   )
 }
