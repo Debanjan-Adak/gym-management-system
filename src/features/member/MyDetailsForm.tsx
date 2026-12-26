@@ -109,21 +109,20 @@ function LiftsGroup() {
   )
 }
 
-/** Visits this month, day streak and leaderboard place. Yoga members have only the visits. */
+/** Visits this month, the streak (days, or classes in yoga mode) and, in gym mode, the leaderboard place. */
 function Strip({ yoga }: { yoga: boolean }) {
   const visits = useMyVisitTimes()
   const days = new Set((visits.data ?? []).map((v) => visitDate(v.check_in)))
   const { current } = useStreaks(days)
-  const rank = useLeaderboardBoard('STREAK').data?.find((r) => r.is_me)?.rank
+  const rank = useLeaderboardBoard('STREAK', !yoga).data?.find((r) => r.is_me)?.rank
   const month = todayIST().slice(0, 7)
   const count = (visits.data ?? []).filter((v) => visitDate(v.check_in).startsWith(month)).length
   const monthName = new Date().toLocaleDateString('en-IN', { month: 'short', timeZone: 'Asia/Kolkata' })
   const shown = (n: number) => (visits.isError ? '–' : String(n))
-  if (yoga) return <Block tone="lilac" size="wide" label="Visits" figure={shown(count)} note={`In ${monthName}`} loading={visits.isPending} to="/member/attendance" />
   const fit = [count, current, rank ?? 0].map(String).reduce((a, b) => (b.length > a.length ? b : a))
   const tiles = [
     { label: 'Visits', tone: 'lilac' as const, figure: shown(count), note: `In ${monthName}`, to: '/member/attendance' },
-    { label: 'Streak', tone: 'pink' as const, figure: shown(current), note: current === 1 ? 'day' : 'days', to: '/member/attendance' },
+    { label: 'Streak', tone: 'pink' as const, figure: shown(current), note: yoga ? (current === 1 ? 'class' : 'classes') : current === 1 ? 'day' : 'days', to: '/member/attendance' },
     // No place on the board yet, no tile.
     ...(rank ? [{ label: 'Rank', tone: 'yellow' as const, figure: String(rank), note: 'Streaks', to: '/member/leaderboard' }] : []),
   ]

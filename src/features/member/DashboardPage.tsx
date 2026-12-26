@@ -27,15 +27,17 @@ function greetingName(data: ReturnType<typeof useMyProfile>['data']) {
   return name ? [...name][0].toUpperCase() + [...name].slice(1).join('') : ''
 }
 
-/** This week's visits and the streak. The whole card opens Attendance. */
+/** This week's visits (in yoga mode, the last three weekends) and the streak. The whole card opens Attendance. */
 function WeekCard() {
   const query = useMyVisitTimes()
   const days = new Set((query.data ?? []).map((v) => visitDate(v.check_in)))
   const { current } = useStreaks(days)
   const week = useWeekDays(days)
-  const title = query.isPending ? 'This week' : current > 0 ? `${current} day streak` : 'No streak yet'
+  const { yoga } = useYoga()
+  const name = yoga ? 'Class streak' : 'This week'
+  const title = query.isPending ? name : current > 0 ? `${current} ${yoga ? 'class' : 'day'} streak` : 'No streak yet'
   return (
-    <section aria-label="This week" className="kit-tone-ink kit-card kit-enter relative flex grow flex-col justify-center gap-4 rounded-[var(--radius-lg)] p-4">
+    <section aria-label={name} className="kit-tone-ink kit-card kit-enter relative flex grow flex-col justify-center gap-4 rounded-[var(--radius-lg)] p-4">
       {query.isError ? (
         <div role="alert">
           <p className="text-base font-bold">Couldn’t load your visits. Try again.</p>
@@ -48,7 +50,7 @@ function WeekCard() {
             <Fire size={28} weight="fill" aria-hidden="true" className={`shrink-0 ${current > 0 ? 'text-[var(--visit)]' : 'text-muted-foreground'}`} />
             {title}
           </p>
-          <WeekDots days={week} loading={query.isPending} />
+          <WeekDots label={yoga ? 'Last three weekends' : undefined} days={week} loading={query.isPending} />
         </>
       )}
     </section>
@@ -125,7 +127,7 @@ function CommunityRow() {
 export default function DashboardPage() {
   const profile = useMyProfile().data
   const name = greetingName(profile)
-  // Yoga mode: the class days in place of "coming today", and no streak, workouts or trainer sessions.
+  // Yoga mode: the class days in place of "coming today", the class streak under them, and no workouts or trainer sessions.
   const { yoga } = useYoga()
   const highlights = useHomeSlides()
   return (
@@ -138,7 +140,9 @@ export default function DashboardPage() {
         <div className="col-span-2 min-w-0 empty:hidden">
           <HomeCarousel {...highlights} />
         </div>
-        {yoga && <div className="col-span-2 grid min-w-0"><ClassDays /></div>}
+        {/* On a PC the class cards take the whole first row, side by side; the streak then sits beside the top card. */}
+        {yoga && <div className="col-span-2 grid min-w-0 lg:order-first lg:col-span-4"><ClassDays /></div>}
+        {yoga && <div className="col-span-2 grid min-w-0"><WeekCard /></div>}
         {!yoga && <div className="min-w-0 [&>*]:h-full"><WorkoutsBlock /></div>}
         <div className={`grid min-w-0 gap-[var(--tile-gap)] [&>*]:h-full ${yoga ? 'col-span-2' : 'grid-rows-2'}`}>
           {!yoga && <ArrivalVoteCard />}

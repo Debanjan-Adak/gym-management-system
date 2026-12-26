@@ -9,13 +9,13 @@ import { useClosures } from '@/features/owner/closures-api'
 import { useMySubscriptions, useMyVisitTimes, useYoga } from './api'
 import { timeRange, todayIST } from './dates'
 import { addDays } from '@/features/owner/ist'
-import { shiftMonth, weekOf } from './attendance-stats'
+import { classDaysShown, shiftMonth, weekOf } from './attendance-stats'
 import { btn } from '@/components/shared/styles'
 
 // Attendance: one month at a time (a green check per visited day), and the streak rule.
 // Days are IST calendar days. A streak is consecutive days with a visit; today does not break it until the day is over,
 // and closed days neither break it nor count, even with a visit: the weekend, the gym's closed days and holidays
-// (on a yoga plan, Monday to Friday instead of the weekend).
+// (on a yoga plan or in yoga mode, Monday to Friday instead of the weekend).
 
 const istDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' })
 /** 0 = Sunday … 6 = Saturday. */
@@ -53,8 +53,8 @@ function useClosedDay(from: string, to: string) {
     const w = isoWeekday(d)
     if (weekly.has(w) || holidays?.has(d)) return true
     const kind = subs?.find((s) => s.status !== 'CANCELLED' && s.start_date <= d && d <= s.end_date)?.plan_kind
-    // Gym + yoga in yoga mode counts as a yoga plan does.
-    return kind === 'YOGA' || (yoga && kind === 'GYM_YOGA') ? w <= 5 : w >= 6
+    // Yoga mode counts class days only, also for weekends before the plan began.
+    return yoga || kind === 'YOGA' ? w <= 5 : w >= 6
   }
 }
 
@@ -71,15 +71,18 @@ export function useStreaks(days: Set<string>) {
   return streaks(new Set([...days].filter((d) => !closed(d))), today, closed)
 }
 
-/** This week's days for the day circles: Monday to Friday, or the weekend on a yoga plan. */
+/** The days for the day circles: this week's Monday to Friday, or in yoga mode the last three weekends. */
 export function useWeekDays(days: Set<string>) {
   const today = todayIST()
   const week = weekOf(today)
-  const closed = useClosedDay(week[0], week[6])
-  const names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
   const { yoga } = useYoga()
-  return week.map((d, i) => ({ d, i })).filter(({ i }) => (i >= 5) === yoga).map(({ d, i }): { day: string; state: DayState } => ({
-    day: names[i],
+  const shown = yoga ? classDaysShown(today) : week.slice(0, 5)
+  const closed = useClosedDay(shown[0], week[6])
+  const said = (d: string, options: Intl.DateTimeFormatOptions) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { ...options, timeZone: 'UTC' })
+  return shown.map((d): { day: string; state: DayState; short?: string } => ({
+    // A weekend's letter says nothing, so yoga shows the date.
+    day: yoga ? `${said(d, { weekday: 'long' })} ${said(d, { day: 'numeric' })} ${said(d, { month: 'long' })}` : said(d, { weekday: 'long' }),
+    short: yoga ? said(d, { day: 'numeric' }) : undefined,
     state: closed(d) ? 'closed' : days.has(d) ? 'done' : d === today ? 'today' : d > today ? 'future' : 'missed',
   }))
 }

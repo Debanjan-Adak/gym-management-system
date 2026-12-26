@@ -53,27 +53,23 @@ export default function AttendancePage() {
       ) : (
         <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-2">
-            {!yoga && (
-              <section aria-label="Day streak" aria-busy={loading || undefined} className={`kit-tone-orange kit-card kit-enter flex min-h-72 flex-1 flex-col justify-between gap-4 rounded-[var(--radius-lg)] p-4 ${loading ? 'skeleton tile-loading' : ''}`}>
-                <div className="flex items-center justify-between gap-2">
-                  <p className={`dot-num ${String(current).length > 2 ? 'text-[6rem]' : 'text-[8rem]'}`}>{current}</p>
-                  <Fire size={String(current).length > 2 ? 96 : 128} weight={current > 0 ? 'fill' : 'regular'} className="shrink-0" aria-hidden="true" />
-                </div>
-                {/* The row's height is kept while there is nothing to say, so the card does not jump. */}
-                <div className="flex min-h-8 flex-wrap items-center gap-2">
-                  <p className="text-xl font-black">day streak</p>
-                  {remark && <Trend direction={difference! > 0 ? 'up' : difference! < 0 ? 'down' : 'level'} value="last month" label={remark} />}
-                </div>
-                <WeekDots days={week} loading={loading} />
-              </section>
-            )}
+            <section aria-label={yoga ? 'Class streak' : 'Day streak'} aria-busy={loading || undefined} className={`kit-tone-orange kit-card kit-enter flex min-h-72 flex-1 flex-col justify-between gap-4 rounded-[var(--radius-lg)] p-4 ${loading ? 'skeleton tile-loading' : ''}`}>
+              <div className="flex items-center justify-between gap-2">
+                <p className={`dot-num ${String(current).length > 2 ? 'text-[6rem]' : 'text-[8rem]'}`}>{current}</p>
+                <Fire size={String(current).length > 2 ? 96 : 128} weight={current > 0 ? 'fill' : 'regular'} className="shrink-0" aria-hidden="true" />
+              </div>
+              {/* The row's height is kept while there is nothing to say, so the card does not jump. */}
+              <div className="flex min-h-8 flex-wrap items-center gap-2">
+                <p className="text-xl font-black">{yoga ? 'class' : 'day'} streak</p>
+                {remark && <Trend direction={difference! > 0 ? 'up' : difference! < 0 ? 'down' : 'level'} value="last month" label={remark} />}
+              </div>
+              <WeekDots label={yoga ? 'Last three weekends' : undefined} days={week} loading={loading} />
+            </section>
             <div className="grid grid-cols-2 gap-2">
               <Block
                 icon={CalendarCheck} label="Visits" loading={loading} figure={String(rows.length)} fit="000"
               />
-              {yoga
-                ? <Block icon={Clock} label="Total time" loading={loading} figure={span(totalMs)} />
-                : <Block icon={Trophy} label="Best streak" loading={loading} figure={String(max)} unit={max === 1 ? 'day' : 'days'} fit="000" />}
+              <Block icon={Trophy} label="Best streak" loading={loading} figure={String(max)} unit={yoga ? (max === 1 ? 'class' : 'classes') : max === 1 ? 'day' : 'days'} fit="000" />
             </div>
           </div>
 
@@ -82,9 +78,9 @@ export default function AttendancePage() {
           <div className="lg:col-span-2">
             <Block
               size="wide" icon={Clock} loading={loading}
-              label={yoga ? 'Average visit' : 'Total time'}
-              figure={span(yoga ? averageMs : totalMs)}
-              note={yoga ? undefined : `Average ${span(averageMs)}`}
+              label="Total time"
+              figure={span(totalMs)}
+              note={`Average ${span(averageMs)}`}
             />
           </div>
 
