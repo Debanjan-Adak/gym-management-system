@@ -19,6 +19,7 @@ import { MonthInput } from '@/components/shared/DateInput'
 import { DateNav } from '@/components/shared/DateNav'
 import { Block, PageHead, Row, RowGroup, SplitBar } from '@/components/kit'
 import { useSwipeStep } from '@/lib/useSwipeStep'
+import { StaffPhotoSheet } from './StaffPhoto'
 import { MonthCalendar } from '@/components/shared/MonthCalendar'
 import { useWide } from './MemberPanel'
 import { TeamList, type TeamRow } from './TeamList'
@@ -961,6 +962,7 @@ export function StaffDetailPage() {
   const days = useStaffDays(id, month)
   const enqueue = useEnqueueMember()
   const [password, setPassword] = useState(false)
+  const [photo, setPhoto] = useState(false)
   const person = directory.data?.get(id)
   const name = person?.full_name ?? person?.email ?? 'Staff'
   const roles = (staff.data ?? []).filter((r) => r.user_id === id).map((r) => r.role)
@@ -998,7 +1000,12 @@ export function StaffDetailPage() {
         {wa && <a href={wa} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${name}`} title="WhatsApp" className={round}><WhatsappLogo size={24} weight="fill" aria-hidden="true" /></a>}
         {!roles.includes('OWNER') && (
           <RowMenu label="Staff actions">
-            {(close) => <MenuItem onClick={() => { close(); setPassword(true) }}>Set a temporary password</MenuItem>}
+            {(close) => (
+              <>
+                <MenuItem onClick={() => { close(); setPhoto(true) }}>{person?.avatar_path ? 'Change photo' : 'Add photo'}</MenuItem>
+                <MenuItem onClick={() => { close(); setPassword(true) }}>Set a temporary password</MenuItem>
+              </>
+            )}
           </RowMenu>
         )}
         {/* On a phone the month sits with what it changes: here for Pay, on the calendar itself for Days. */}
@@ -1055,12 +1062,15 @@ export function StaffDetailPage() {
     </section>
   )
   const passwordSheet = (
+    <>
+    <StaffPhotoSheet open={photo} onClose={() => setPhoto(false)} userId={id} name={name} path={person?.avatar_path} />
     <Sheet open={password} onClose={() => setPassword(false)} title="Temporary password">
       <div className="flex flex-col gap-4">
         <p className="text-base">{name}’s old password will stop working.</p>
         <TempPassword userId={id} name={person?.full_name} />
       </div>
     </Sheet>
+    </>
   )
 
   // A phone shows who it is, the tabs, and only what the chosen tab is about.

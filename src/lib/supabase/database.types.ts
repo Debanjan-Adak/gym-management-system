@@ -3947,6 +3947,10 @@ export type Database = {
           revenue: number
         }[]
       }
+      owner_set_staff_photo: {
+        Args: { p_avatar_path: string; p_user: string }
+        Returns: undefined
+      }
       owner_set_staff_week: {
         Args: { p_days: Json; p_user: string }
         Returns: undefined
