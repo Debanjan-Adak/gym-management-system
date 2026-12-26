@@ -9,6 +9,8 @@ const tabs = [
   { to: '/member/more', label: 'More', Icon: () => null },
 ]
 
+vi.stubGlobal('history', { state: null })
+
 // record() is private to useNavTrail, so drive it through a fake location.
 async function visit(paths: string[]) {
   vi.resetModules()
@@ -39,5 +41,15 @@ describe('back from a page filed under More', () => {
   it('does not bounce between a page and the one opened from it', async () => {
     const m = await visit(['/member/more', '/member/plan', '/member/plan/bills', '/member/print', '/member/plan/bills'])
     expect(m.backTarget('/member/plan/bills')).not.toBe('/member/print')
+  })
+})
+
+describe('the phone’s own back', () => {
+  beforeEach(() => store.clear())
+  it('goes to More, then Home, not to the tabs visited before', async () => {
+    const m = await visit(['/member', '/member/plan', '/member/more', '/member/progress'])
+    expect(m.phoneBack('/member/progress')).toBe('/member/more')
+    expect(m.phoneBack('/member/more')).toBe('/member')
+    expect(m.phoneBack('/member')).toBe('/member')
   })
 })

@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate, Outlet } from 'react-router'
+import { followTrailOnBack } from '@/components/shared/navTrail'
 import { NotFoundPage, RouteError } from '@/components/shared/ErrorPages'
 import { OfflineBanner } from '@/components/shared/OfflineBanner'
 import { Splash } from '@/components/shared/Splash'
@@ -14,6 +15,7 @@ const Root = () => (
 )
 
 // Each role area is lazy-loaded so a member never downloads owner code.
+followTrailOnBack()
 export const router = createBrowserRouter([
   {
     element: <Root />,
