@@ -1,11 +1,12 @@
 import { NoValue } from '@/components/shared/NoValue'
 import { Coffee, Cookie, ForkKnife, MagnifyingGlass, Minus, MoonStars, Plus, Sparkle, X } from '@phosphor-icons/react'
-import { useEffect, useId, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { Digits } from '@/components/shared/Figure'
 import { Sheet } from '@/components/shared/Sheet'
 import { btn } from '@/components/shared/styles'
 import { Spinner } from '@/components/ui/spinner'
 import {
-  add, MEALS, nutrientsOf, useFoodFinder, useFoodSearch, useLogActions, unitsFor, ZERO,
+  add, MEALS, nutrientsOf, useFoodFinder, useFoodSearch, useLogActions, useRecentFoods, unitsFor, ZERO,
   type Food, type Meal, type UnitId,
 } from './nutrition-api'
 
@@ -32,6 +33,9 @@ const gramsOf = (i: Item) => {
 const valid = (i: Item) => !!i.food && Number.isFinite(gramsOf(i)) && gramsOf(i) > 0 && gramsOf(i) <= 3000
 const kc = (n: number) => Math.round(n).toLocaleString('en-IN')
 
+/** "1 roti, 120 kcal", or per 100 g. */
+const portion = (f: Food) => (f.serving_g ? `1 ${unitsFor(f).find((u) => u.id === 'serving')?.label ?? 'serving'}, ${kc((Number(f.kcal) * Number(f.serving_g)) / 100)} kcal` : `100 g, ${kc(Number(f.kcal))} kcal`)
+
 let seq = 0
 const fromFood = (food: Food): Item => food.serving_g
   ? { key: ++seq, food, alts: [], qty: '1', unit: 'serving' }
@@ -47,11 +51,16 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
   const [items, setItems] = useState<Item[]>([])
   const [active, setActive] = useState(0)
   const [listOpen, setListOpen] = useState(true)
+  const [focused, setFocused] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
+  const recent = useRecentFoods(open)
   const listId = useId()
   const sentence = isSentence(text.trim())
   const results = useFoodSearch(!sentence ? text : '')
   const list = results.data ?? []
   const showList = listOpen && !sentence && text.trim().length >= 2
+  // While looking for a food only the search shows: with a phone keyboard open there is room for nothing else.
+  const searching = focused || text.trim().length >= 2
 
   const reset = () => { setMeal(mealNow()); setText(''); setItems([]); setActive(0); setListOpen(true); find.reset(); addEntry.reset(); addMany.reset() }
   const close = () => { reset(); onClose() }
@@ -61,16 +70,16 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
   const choose = (f: Food) => {
     setItems((a) => {
       const same = a.find((i) => i.food?.id === f.id)
-      return same ? a.map((i) => (i === same ? { ...i, qty: String(round1(Number(i.qty) + STEP[i.unit])) } : i)) : [...a, fromFood(f)]
+      return same ? a.map((i) => (i === same ? { ...i, qty: String(round1(Number(i.qty) + STEP[i.unit])) } : i)) : [fromFood(f), ...a]
     })
-    setText(''); setActive(0)
+    setText(''); setActive(0); input.current?.blur()
   }
   const work = () => {
     if (text.trim().length < 2 || find.isPending) return
     find.mutate(text.trim(), {
       onSuccess: (found) => {
-        setItems((a) => [...a, ...found.map((f) => ({ ...(f.food ? fromFood(f.food) : { key: ++seq, food: null, alts: [], qty: '', unit: 'g' as UnitId }), asked: f.asked, alts: f.alternatives.slice(0, 3), qty: f.food ? String(f.grams) : '', unit: 'g' as UnitId }))])
-        setText('')
+        setItems((a) => [...found.map((f) => ({ ...(f.food ? fromFood(f.food) : { key: ++seq, food: null, alts: [], qty: '', unit: 'g' as UnitId }), asked: f.asked, alts: f.alternatives.slice(0, 3), qty: f.food ? String(f.grams) : '', unit: 'g' as UnitId })), ...a])
+        setText(''); input.current?.blur()
       },
     })
   }
@@ -99,7 +108,7 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
   const footer = (
     <div className="flex w-full flex-col gap-3">
       <p className="flex items-baseline justify-between gap-3 tabular-nums">
-        <span className="dot-num text-4xl">{kc(total.kcal)}<span className="unit">kcal</span></span>
+        <span className="dot-num text-4xl"><Digits text={kc(total.kcal)} /><span className="unit">kcal</span></span>
         <span className="text-base text-muted-foreground">P {Math.round(total.protein_g)} · C {Math.round(total.carbs_g)} · F {Math.round(total.fat_g)}</span>
       </p>
       <button type="button" onClick={submit} disabled={ready.length === 0 || pending} className={btn('primary', 'cta', 'w-full')}>
@@ -109,9 +118,9 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
   )
 
   return (
-    <Sheet open={open} onClose={close} title="Add food" footer={footer}>
+    <Sheet open={open} onClose={close} title="Add food" size="page" footer={searching ? undefined : footer}>
       <section aria-label="Add food" className="flex flex-col gap-4">
-        <div role="radiogroup" aria-label="Meal" className="grid grid-cols-4 gap-2">
+        {!searching && <div role="radiogroup" aria-label="Meal" className="grid grid-cols-4 gap-2">
           {MEALS.map((m) => {
             const I = MEAL_ICON[m.id]
             const on = meal === m.id
@@ -122,12 +131,17 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
               </button>
             )
           })}
-        </div>
+        </div>}
 
+        {/* Stays on top while the foods scroll under it. */}
+        <div className="sticky -top-4 z-10 -mx-4 -my-4 bg-background p-4">
         <div className="relative">
           <label htmlFor={`${listId}-in`} className="sr-only">Search or describe a meal</label>
           <input
+            ref={input}
             id={`${listId}-in`}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
             role="combobox"
             aria-expanded={showList && list.length > 0}
             aria-controls={listId}
@@ -139,9 +153,11 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
             value={text}
             onChange={(e) => { setText(e.target.value); setActive(0); setListOpen(true) }}
             onKeyDown={onKey}
-            className="h-12 w-full rounded-full border border-[var(--border-strong)] bg-[var(--tile-ink)] pl-12 pr-4 text-base text-foreground placeholder:text-[var(--text-faint)] focus:border-foreground"
+            className="h-12 w-full rounded-full border border-[var(--border-strong)] bg-[var(--tile-ink)] pl-12 pr-12 text-base text-foreground placeholder:text-[var(--text-faint)] focus:border-foreground"
           />
           <MagnifyingGlass size={20} aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          {text && <button type="button" aria-label="Clear" onMouseDown={(e) => e.preventDefault()} onClick={() => setText('')} className="absolute right-0 top-0 grid size-12 place-items-center rounded-full"><X size={20} weight="bold" aria-hidden="true" /></button>}
+        </div>
         </div>
 
         {sentence && text.trim().length >= 2 && (
@@ -153,9 +169,9 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
         {find.isSuccess && find.data.length === 0 && <p className="text-base text-muted-foreground">No foods found</p>}
 
         {showList && (
-          <ul id={listId} role="listbox" aria-label="Foods" className="flex max-h-72 flex-col gap-2 overflow-y-auto">
+          <ul id={listId} role="listbox" aria-label="Foods" className="flex flex-col gap-2">
             {list.length === 0 ? (
-              <li className="px-4 py-3 text-base text-muted-foreground">{results.isPending || results.stale ? <><Spinner />Searching…</> : 'Not in the food list'}</li>
+              <li className="px-4 py-3 text-base text-muted-foreground">{results.isError ? 'Couldn’t search. Try again.' : results.isPending || results.stale ? <><Spinner />Searching…</> : 'Not in the food list'}</li>
             ) : list.map((f, i) => (
               <li
                 key={f.id}
@@ -163,16 +179,35 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
                 role="option"
                 aria-selected={i === active}
                 onMouseDown={(e) => { e.preventDefault(); choose(f) }}
-                className={`flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-full px-4 text-base ${i === active ? 'bg-foreground/15' : 'bg-[var(--tile-ink)]'}`}
+                className={`flex min-h-[4.5rem] cursor-pointer items-center justify-between gap-3 rounded-[var(--radius-md)] px-4 py-3 text-base ${i === active ? 'lg:bg-foreground/15 max-lg:bg-[var(--tile-ink)]' : 'bg-[var(--tile-ink)]'}`}
               >
-                <span className="min-w-0 truncate font-semibold">{f.name}</span>
-                <span className="shrink-0 text-base tabular-nums text-muted-foreground">{Math.round(Number(f.kcal))} kcal / 100 g</span>
+                <span className="min-w-0">
+                  <span className="block truncate font-bold leading-6">{f.name}</span>
+                  <span className="block truncate leading-6 tabular-nums text-muted-foreground">{portion(f)}</span>
+                </span>
+                <Plus size={24} weight="bold" aria-hidden="true" className="shrink-0 text-accent" />
               </li>
             ))}
           </ul>
         )}
 
-        {items.length > 0 && (
+        {text.trim().length < 2 && (focused || items.length === 0) && !!recent.data?.length && (
+          <section aria-label="Your last ones">
+            <h3 className="text-lg font-extrabold leading-6">Your last ones</h3>
+            <ul className="mt-2 flex flex-wrap gap-2">
+              {recent.data.map((f) => (
+                <li key={f.id} className="max-w-full">
+                  {/* mousedown would take the focus, bring the meals back and move this button from under the finger. */}
+                  <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => choose(f)} className="kit-press flex min-h-12 max-w-full items-center gap-2 rounded-full bg-[var(--tile-ink)] px-4 text-base font-bold text-foreground">
+                    <span className="min-w-0 truncate">{f.name}</span><Plus size={20} weight="bold" aria-hidden="true" className="shrink-0 text-muted-foreground" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {!searching && items.length > 0 && (
           <ul aria-label="Foods to add" className="flex flex-col gap-3">
             {items.map((i) => {
               const units = unitsFor(i.food)
@@ -193,7 +228,7 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
                 patch(i.key, { unit: u, qty: String(Math.max(STEP[u], Math.round((gramsOf(i) / per) / STEP[u]) * STEP[u])) })
               }
               return (
-                <li key={i.key} className="kit-tone-ink kit-card flex flex-col gap-3 rounded-[var(--radius-lg)] p-4">
+                <li key={i.key} className="kit-tone-ink kit-card kit-enter flex flex-col gap-3 rounded-[var(--radius-lg)] p-4">
                   <div className="flex items-center gap-2">
                     <p className="min-w-0 flex-1 truncate pl-1 text-base font-bold">{i.food.name}</p>
                     <p className="dot-num shrink-0 text-2xl">{n ? kc(n.kcal) : <NoValue />}<span className="unit">kcal</span></p>

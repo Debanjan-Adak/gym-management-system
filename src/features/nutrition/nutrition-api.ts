@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase/client'
+import { useAuth } from '@/features/auth/AuthProvider'
 import { useDebounced } from '@/lib/useDebounced'
 import type { Database } from '@/lib/supabase/database.types'
 
@@ -45,6 +46,20 @@ export function useFoodSearch(text: string) {
   })
   // `stale`: what is showing does not yet answer what is typed.
   return { ...query, stale: typed !== q || query.isPlaceholderData }
+}
+
+/** The foods this member logged last, newest first, for one-tap adding. */
+export function useRecentFoods(on: boolean) {
+  const userId = useAuth().session?.user.id
+  return useQuery({
+    queryKey: ['nutrition', 'recent', userId],
+    enabled: on && !!userId,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('nutrition_entries').select('foods(*)').eq('member_user_id', userId!).order('created_at', { ascending: false }).limit(60)
+      if (error) throw error
+      return [...new Map(data.flatMap((r) => (r.foods?.is_active ? [[r.foods.id, r.foods] as const] : []))).values()].slice(0, 6)
+    },
+  })
 }
 
 export function useDayLog(day: string) {
