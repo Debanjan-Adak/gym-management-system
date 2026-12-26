@@ -233,8 +233,8 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
 /* Phones and touch screens never widen tiles, so the extra line and visuals never show there. */
 @media not ((hover: hover) and (pointer: fine)) { .tile-more, .tile-panel { display: none; } }
 /* Tile charts (TileCharts.tsx) draw in once: the line traces, its fill and dot fade in, bars grow up. */
-.chart-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: chart-draw 1100ms cubic-bezier(0.65, 0, 0.35, 1) 150ms forwards; }
-.chart-fade { opacity: 0; animation: chart-fade 500ms var(--ease) 900ms forwards; }
+.chart-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: chart-draw 450ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.chart-fade { opacity: 0; animation: chart-fade 200ms var(--ease) 250ms forwards; }
 /* The picked dot on a line (MeasureLine) glides to the next reading. */
 .line-dot { transition: transform var(--dur-press) var(--ease-out); }
 @media (prefers-reduced-motion: reduce) { .line-dot { transition: none; } }
