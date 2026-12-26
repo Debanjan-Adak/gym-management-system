@@ -1,8 +1,58 @@
 import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+
+// The pages whose links get shared. Preview crawlers run no JavaScript, so each needs its tags in its own HTML file.
+const sharePages: Record<string, [title: string, description: string]> = {
+  plans: ['Plans', 'Membership plans and prices.'],
+  trainers: ['Trainers', 'Our trainers, their experience and what they teach.'],
+  equipment: ['Equipment', 'The equipment on our gym floor.'],
+  offers: ['Offers', 'Current offers and how long they are valid.'],
+  privacy: ['Privacy policy', 'How your personal data is used.'],
+  login: ['Log in', 'Log in to your gym account.'],
+  register: ['Join your gym', 'Open the link and fill in your details to join.'],
+}
+
+function linkPreviews(): Plugin {
+  let site = ''
+  const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+  const swap = (html: string, tag: RegExp, next: string) => {
+    if (!tag.test(html)) throw new Error(`link previews: ${tag} not found in index.html`)
+    return html.replace(tag, () => next)
+  }
+  const meta = (html: string, name: string, value: string) =>
+    swap(html, new RegExp(`(?<=<meta (?:name|property)="${name}" content=")[^"]*`), escape(value))
+
+  return {
+    name: 'link-previews',
+    enforce: 'post',
+    configResolved({ env }) {
+      const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL
+      site = (env.VITE_APP_URL || (vercel ? `https://${vercel}` : 'https://markr-taupe.vercel.app')).replace(/\/+$/, '')
+    },
+    transformIndexHtml: { order: 'pre', handler: (html) => html.replaceAll('%SITE_URL%', escape(site)) },
+    generateBundle(_, bundle) {
+      const index = bundle['index.html']
+      if (index?.type !== 'asset') throw new Error('link previews: index.html not built')
+      for (const [page, [name, description]] of Object.entries(sharePages)) {
+        const title = `${name} | markr.`
+        const register = page === 'register'
+        const image = `${site}/${register ? 'og-join' : 'og-image'}.png`
+        let html = swap(String(index.source), /<title>[^<]*<\/title>/, `<title>${escape(title)}</title>`)
+        for (const tag of ['description', 'og:description', 'twitter:description']) html = meta(html, tag, description)
+        for (const tag of ['og:title', 'twitter:title']) html = meta(html, tag, title)
+        for (const tag of ['og:image', 'twitter:image']) html = meta(html, tag, image)
+        // A register address carries the invite token, so it is never printed, and the page stays out of search.
+        html = register
+          ? swap(html, /<meta property="og:url"[^>]*>/, '<meta name="robots" content="noindex, nofollow" />')
+          : meta(html, 'og:url', `${site}/${page}`)
+        this.emitFile({ type: 'asset', fileName: `share/${page}.html`, source: html })
+      }
+    },
+  }
+}
 
 export default defineConfig({
   resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
@@ -12,6 +62,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    linkPreviews(),
     VitePWA({
       registerType: 'prompt',
       includeAssets: ['icons/markr-favicon-32.png', 'icons/markr-favicon-64.png', 'icons/markr-favicon-180.png', 'og-image.png'],
@@ -34,6 +85,7 @@ export default defineConfig({
       workbox: {
         // App shell only. Supabase API/auth responses are never cached by the service worker.
         globPatterns: ['**/*.{js,css,html,svg,woff2}'],
+        globIgnores: ['**/node_modules/**/*', 'share/**'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/functions\//, /^\/rest\//, /^\/auth\//, /^\/(sitemap\.xml|robots\.txt)$/],
       },

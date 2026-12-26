@@ -3,7 +3,16 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "rewrites": [{ "source": "/((?!assets/|fonts/|.*\\..*).*)", "destination": "/index.html" }],
+  "rewrites": [
+    { "source": "/plans", "destination": "/share/plans.html" },
+    { "source": "/trainers", "destination": "/share/trainers.html" },
+    { "source": "/equipment", "destination": "/share/equipment.html" },
+    { "source": "/offers", "destination": "/share/offers.html" },
+    { "source": "/privacy", "destination": "/share/privacy.html" },
+    { "source": "/login", "destination": "/share/login.html" },
+    { "source": "/register/:token", "destination": "/share/register.html" },
+    { "source": "/((?!assets/|fonts/|.*\\..*).*)", "destination": "/index.html" }
+  ],
   "headers": [
     {
       "source": "/(.*)",

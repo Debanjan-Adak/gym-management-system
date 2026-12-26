@@ -1,18 +1,24 @@
-import { createBrowserRouter, Navigate, Outlet } from 'react-router'
+import { useEffect } from 'react'
+import { createBrowserRouter, Navigate, Outlet, useLocation } from 'react-router'
 import { followTrailOnBack } from '@/components/shared/navTrail'
 import { NotFoundPage, RouteError } from '@/components/shared/ErrorPages'
 import { OfflineBanner } from '@/components/shared/OfflineBanner'
 import { Splash } from '@/components/shared/Splash'
 import { ToastHost } from '@/components/shared/ToastHost'
 import { PublicHome, RedirectIfSignedIn, RequireRole } from '@/features/auth/guards'
+import { titleFor } from './page-titles'
 
-const Root = () => (
-  <>
-    <OfflineBanner />
-    <ToastHost />
-    <Outlet />
-  </>
-)
+const Root = () => {
+  const { pathname } = useLocation()
+  useEffect(() => { document.title = titleFor(pathname) }, [pathname])
+  return (
+    <>
+      <OfflineBanner />
+      <ToastHost />
+      <Outlet />
+    </>
+  )
+}
 
 // Each role area is lazy-loaded so a member never downloads owner code.
 followTrailOnBack()
