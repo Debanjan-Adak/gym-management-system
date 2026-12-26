@@ -201,3 +201,12 @@
 /* markr. Intelligence at work: its sparkle dims and lights up. */
 @keyframes markr-thinking { 0%, 60%, 100% { opacity: 1; } 30% { opacity: 0.25; } }
 .markr-thinking { animation: markr-thinking 1.2s ease-in-out infinite; }
+
+/* The Home top card in half a row (yoga): label, figure, a short line and the dots. No pill button: the whole slide opens. */
+.kit-narrow .kit-block-hero { min-height: 13.5rem; }
+.kit-narrow .kit-slide-button { display: none; }
+.kit-narrow .kit-words { font-size: 1.25rem; line-height: 1.5rem; }
+.kit-narrow .kit-fig > .dot-num { font-size: clamp(1.75rem, calc(100cqi / var(--fig-ems)), 3.5rem); }
+@media (max-width: 359px) { .kit-narrow .kit-block { padding-inline: var(--space-md); } }
+/* A quarter of a small PC is too narrow for the arrows beside the dots; tabbing still reaches every slide. */
+@media (max-width: 1279px) { .kit-narrow button[aria-label='Previous'], .kit-narrow button[aria-label='Next'] { display: none; } }

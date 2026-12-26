@@ -6,7 +6,7 @@ import { useNow } from '@/lib/useNow'
 import { AddFoodSheet } from '../nutrition/AddFoodSheet'
 import { addDays } from '../owner/ist'
 import { AddRecords } from './AddRecords'
-import { useUserId } from './api'
+import { useUserId, useYoga } from './api'
 import { shortTime, timeRange, todayIST } from './dates'
 import { nextRecord } from './next-record'
 import { useMyPrs } from './pr-api'
@@ -79,10 +79,11 @@ export function HealthSlide() {
 export function FoodSlide() {
   const { left, goal } = useCaloriesLeft()
   const [adding, setAdding] = useState(false)
+  const { yoga } = useYoga()
   if (left === null || !goal) return null
   return (
     <>
-      <Block tone="blue" size="hero" icon={ForkKnife} label="Calorie goal" onOpen={() => setAdding(true)} className="kit-stack"
+      <Block tone={yoga ? 'yellow' : 'blue'} size="hero" icon={ForkKnife} label="Calorie goal" onOpen={() => setAdding(true)} className="kit-stack"
         figure={left.toLocaleString('en-IN')} unit="left" note={`of ${goal.toLocaleString('en-IN')} kcal`} visual={<SlideButton>Add food</SlideButton>} />
       <AddFoodSheet open={adding} onClose={() => setAdding(false)} day={todayIST()} />
     </>
@@ -105,9 +106,10 @@ export function RecordSlide() {
 /** Kilos left to the goal weight. */
 export function WeightSlide() {
   const { goal, left, progress } = useWeightGoal()
+  const { yoga } = useYoga()
   if (!progress) return null
   return (
-    <Block tone="blue" size="hero" icon={Scales} label="Goal weight" to="/member/progress" className="kit-stack" figure={String(left)} unit="kg to go" note={`Goal ${goal} kg`}
+    <Block tone={yoga ? 'yellow' : 'blue'} size="hero" icon={Scales} label="Goal weight" to="/member/progress" className="kit-stack" figure={String(left)} unit="kg to go" note={`Goal ${goal} kg`}
       visual={<SlideButton>See progress</SlideButton>} />
   )
 }

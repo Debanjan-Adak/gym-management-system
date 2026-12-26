@@ -127,7 +127,7 @@ function CommunityRow() {
 export default function DashboardPage() {
   const profile = useMyProfile().data
   const name = greetingName(profile)
-  // Yoga mode: the class days in place of "coming today", the class streak under them, and no workouts or trainer sessions.
+  // Yoga mode: the class days in place of "coming today", the class streak, and no workouts or trainer sessions.
   const { yoga } = useYoga()
   const highlights = useHomeSlides()
   return (
@@ -138,14 +138,14 @@ export default function DashboardPage() {
       />
       <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
         {yoga ? (
-          // The next class first. On a PC: classes beside the streak, then the top card beside food and the gym.
+          // The next class, then the other day beside the top card. On a PC these are the left half; the streak, food
+          // and the gym are the right, and the two halves end level.
           <>
-            <div className="col-span-2 grid min-w-0"><ClassDays /></div>
-            <div className="col-span-2 grid min-w-0"><WeekCard /></div>
-            <div className="col-span-2 min-w-0 empty:hidden">
-              <HomeCarousel {...highlights} />
+            <div className="col-span-2 grid min-w-0">
+              <ClassDays beside={(narrow) => <HomeCarousel {...highlights} narrow={narrow} />} />
             </div>
-            <div className="col-span-2 flex min-w-0 flex-col gap-[var(--tile-gap)] [&>*]:grow">
+            <div className="col-span-2 flex min-w-0 flex-col gap-[var(--tile-gap)] [&>:last-child]:grow">
+              <div className="grid"><WeekCard /></div>
               <FoodCard />
               <OccupancyCard size="small" to="/member/occupancy" />
             </div>
