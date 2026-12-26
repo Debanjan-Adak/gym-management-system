@@ -4,20 +4,28 @@ import { Avatar } from '@/components/shared/ListCard'
 import { PersonSheet } from '@/components/shared/PersonSheet'
 import { Row, RowGroup } from '@/components/kit'
 import { shortTime } from '@/lib/short'
+import { ComingHours } from '../member/ComingHours'
+import { stillComing } from '../member/coming-hours'
+import { useNow } from '@/lib/useNow'
 import { useComingToday } from './reception-api'
 import { plainContact } from './contactPlain'
 import { useCapped } from './useCapped'
 
-/** Who said they plan to come today, with the time they gave. Rows open a quick view of the member. */
+/** How many are still to come by hour, then who they are, with the time each gave. Rows open a quick view of the member. */
 export function ComingToday({ base, className = '' }: { base: '/reception' | '/owner'; className?: string }) {
   const q = useComingToday()
   const [person, setPerson] = useState<string | null>(null)
-  const { shown, more } = useCapped(q.data ?? [], 4)
-  if (q.isError) return <p role="alert" className={`text-base ${className}`}>Couldn’t load who is coming. <button onClick={() => q.refetch()} className="min-h-11 underline">Try again</button></p>
+  const now = useNow()
+  const coming = (q.data ?? []).filter((v) => stillComing(v.expected_at, now))
+  const { shown, more } = useCapped(coming, 4)
   return (
-    <>
+    <div className={`flex min-w-0 flex-col gap-4 ${className}`}>
       <PersonSheet userId={person} base={`${base}/members`} onClose={() => setPerson(null)} />
-      <RowGroup title="Coming today" count={q.data?.length} loading={q.isPending} empty="No one planned yet" className={className}>
+      {/* The owner's tab sits under a tile that already gives the count. */}
+      <ComingHours bare={base === '/owner'} yoga={coming.filter((v) => !v.expected_at).length} />
+      {q.isError ? <p role="alert" className="text-base">Couldn’t load who is coming. <button onClick={() => q.refetch()} className="min-h-11 underline">Try again</button></p> :
+      // With nobody, the card above already says so.
+      (q.isPending || coming.length > 0) && <RowGroup title="Who is coming" loading={q.isPending}>
         {shown.map((v) => (
           <Row
             key={v.id}
@@ -29,7 +37,7 @@ export function ComingToday({ base, className = '' }: { base: '/reception' | '/o
           />
         ))}
         {more}
-      </RowGroup>
-    </>
+      </RowGroup>}
+    </div>
   )
 }

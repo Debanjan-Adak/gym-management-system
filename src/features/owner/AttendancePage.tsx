@@ -20,6 +20,9 @@ import { useDevices, useDirectory, useStaff } from './api'
 import { useEventLogRange, useSessionsRange } from './attendance-api'
 import { addDays, mondayOf, todayIst } from './ist'
 import { useExpectedArrivals } from '../member/api'
+import { comingHours, stillComing } from '../member/coming-hours'
+import { useComingToday } from '../reception/reception-api'
+import { useNow } from '@/lib/useNow'
 import { ComingToday } from '../reception/ComingToday'
 import { DateRangeInput } from '@/components/shared/DateInput'
 import { btn, tagCls, type Tone } from '@/components/shared/styles'
@@ -462,10 +465,6 @@ function TapsTable({ list }: { list: Tap[] }) {
   )
 }
 
-const hourLabel = (h: number) => `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`
-/** The hour of the day in India for a stored time. */
-const istHour = (ms: number) => new Date(ms + 5.5 * 3600_000).getUTCHours()
-
 /** Today in four tiles, on a PC back to back with the busy hours. Each tile opens its own list below. */
 function Today({ onOpen }: { onOpen: (tab: Tab, status?: string) => void }) {
   const wide = useWide()
@@ -491,19 +490,20 @@ function Today({ onOpen }: { onOpen: (tab: Tab, status?: string) => void }) {
   )
 }
 
-/** How many plan to come today and the hour most of them picked. Opens the list of names. */
+/** How many are still to come today and the hour most of them picked. Opens the list of names. */
 function ComingTile({ onOpen }: { onOpen: () => void }) {
   const { data, isPending, isError } = useExpectedArrivals()
-  const rows = (data ?? []).filter((r) => r.planned_count > 0)
-  const top = rows.reduce<(typeof rows)[number] | null>((best, r) => (best && best.planned_count >= r.planned_count ? best : r), null)
+  const now = useNow()
+  const yoga = (useComingToday().data ?? []).filter((v) => !v.expected_at && stillComing(v.expected_at, now)).length
+  const { total, note } = comingHours(data ?? [], now, yoga)
   return (
     <Block
       tone="yellow"
       icon={Clock}
       label="Coming"
       loading={isPending}
-      figure={data ? String(rows.reduce((n, r) => n + r.planned_count, 0)) : '–'}
-      note={isError ? 'Couldn’t load' : top ? `Busiest at ${hourLabel(istHour(Date.parse(top.hour_start)))}` : 'Nobody yet'}
+      figure={data ? String(total) : '–'}
+      note={isError ? 'Couldn’t load' : note}
       onOpen={onOpen}
     />
   )
