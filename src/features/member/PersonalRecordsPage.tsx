@@ -19,6 +19,7 @@ import {
 } from './pr-api'
 import { formatGoal, goalOf, measureOf } from './pr-goal'
 import { draftOf, readDraft, RecordFields } from './record-fields'
+import { RecordLines } from './RecordLines'
 import { WorkoutSections } from './WorkoutsPage'
 
 const num = (s: string) => (s.trim() === '' ? null : Number(s))
@@ -132,6 +133,7 @@ export default function PersonalRecordsPage() {
         : (
           <div className="flex flex-col gap-2">
             <RecordSlide here />
+            <RecordLines list={list} />
             <div className="grid grid-cols-1 items-start gap-2 lg:grid-cols-2">
               {groups.map((name) => {
                 const mine = list.filter((g) => (g.exercise.muscle_group ?? 'Other') === name)

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
 import { DotText } from '@/components/shared/Figure'
 import { buzz } from '@/lib/motion'
 import { goalProgress, signed } from './goal'
@@ -9,9 +9,10 @@ const HEIGHT = 160
 const PAD = 12
 
 /** One measurement over time, bare on the page: the figure, one short line, and the readings as a line. A finger or the mouse along the
- *  line picks a reading and the figure follows it. Spaced by date, so a long gap looks long. `points` must not be empty, oldest first. */
-export function MeasureLine({ label, unit, points, goal }: {
-  label: string; unit: string; points: { date: string; value: number }[]; goal?: number | null
+ *  line picks a reading and the figure follows it. Spaced by date, so a long gap looks long. `points` must not be empty, oldest first.
+ *  `swipes`: inside a pager, where a finger along it turns the page, so a tap picks the reading. */
+export function MeasureLine({ label, unit, points, goal, swipes }: {
+  label: string; unit: string; points: { date: string; value: number }[]; goal?: number | null; swipes?: boolean
 }) {
   const box = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
@@ -56,10 +57,11 @@ export function MeasureLine({ label, unit, points, goal }: {
     buzz(5)
     setPicked(i === end ? null : i)
   }
-  const follow = (e: PointerEvent<HTMLDivElement>) => {
+  const near = (e: MouseEvent<HTMLDivElement>) => {
     const x = e.clientX - e.currentTarget.getBoundingClientRect().left
     pick(xy.reduce((best, p, i) => (Math.abs(p[0] - x) < Math.abs(xy[best][0] - x) ? i : best), 0))
   }
+  const follow = (e: PointerEvent<HTMLDivElement>) => { if (!swipes || e.pointerType === 'mouse') near(e) }
   const onKey = (e: KeyboardEvent) => {
     const to = { ArrowLeft: at - 1, ArrowDown: at - 1, ArrowRight: at + 1, ArrowUp: at + 1, Home: 0, End: end }[e.key]
     if (to === undefined) return
@@ -78,8 +80,8 @@ export function MeasureLine({ label, unit, points, goal }: {
         <div>
           <div ref={box} data-no-swipe role="slider" tabIndex={0} aria-label={`${label} by date`} aria-valuemin={0} aria-valuemax={end} aria-valuenow={at}
             aria-valuetext={`${shortDay(shown.date)}, ${shown.value} ${unit}`}
-            onPointerDown={follow} onPointerMove={follow} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setPicked(null) }} onKeyDown={onKey}
-            className="cursor-crosshair touch-pan-y select-none rounded-[var(--radius-md)] text-accent" style={{ height: HEIGHT }}>
+            onClick={near} onPointerDown={follow} onPointerMove={follow} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setPicked(null) }} onKeyDown={onKey}
+            className={`cursor-crosshair select-none rounded-[var(--radius-md)] text-accent ${swipes ? '' : 'touch-pan-y'}`} style={{ height: HEIGHT }}>
             {width > 0 && (
               <svg key={label} width={width} height={HEIGHT} aria-hidden="true" className="block overflow-visible">
                 <path d={`${line} L${xy[end][0]} ${HEIGHT} L${PAD} ${HEIGHT} Z`} fill="currentColor" fillOpacity={0.12} className="chart-fade" />
