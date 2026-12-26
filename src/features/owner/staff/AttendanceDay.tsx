@@ -11,7 +11,7 @@ import { Avatar, RowTag } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { RoleTags } from '@/components/shared/StatusTag'
-import { SearchField } from '@/components/shared/SearchField'
+import { SearchField, STICKY_PAGE, STICKY_PC } from '@/components/shared/SearchField'
 import { btn } from '@/components/shared/styles'
 import { Block, Row, RowGroup } from '@/components/kit'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -125,10 +125,14 @@ export function AttendanceDay({ people, tiles = true, onAdd, onCorrect }: {
         <Block tone="yellow" label="Late" figure={count('late')} fit="000" loading={loading} onOpen={() => pickFilter('late')} />
       </div>}
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <SearchField value={q} onChange={(v) => { setQ(v); setPage(0) }} label="Search staff" className={`min-w-0 max-lg:w-full lg:w-64 ${people.length > 7 ? '' : 'max-lg:hidden'}`} />
-        <DateNav unit="day" label={dayName(date)} onPrev={() => setDate(addDays(date, -1))} onNext={() => setDate(addDays(date, 1))} canNext={date < today} className="!ml-0"
-          pick={{ value: date, max: today, onPick: setDate }} />
+      <div className={`max-lg:contents ${STICKY_PC} lg:mb-2 lg:flex lg:flex-wrap lg:items-center lg:gap-2`}>
+        <div className={`${STICKY_PAGE} -mt-2 lg:contents ${people.length > 7 ? '' : 'max-lg:hidden'}`}>
+          <SearchField value={q} onChange={(v) => { setQ(v); setPage(0) }} label="Search staff" className="min-w-0 lg:w-64" />
+        </div>
+        <div className="flex max-lg:mb-4 lg:contents">
+          <DateNav unit="day" label={dayName(date)} onPrev={() => setDate(addDays(date, -1))} onNext={() => setDate(addDays(date, 1))} canNext={date < today} className="!ml-0"
+            pick={{ value: date, max: today, onPick: setDate }} />
+        </div>
         {/* On a phone the tiles above filter the list and the page's own + adds a trainer. */}
         <div className="ml-auto flex flex-wrap items-center gap-2 max-lg:hidden">
           {tiles && <Dropdown label="Filter" value={filter} options={[...FILTERS]} onChange={pickFilter} />}

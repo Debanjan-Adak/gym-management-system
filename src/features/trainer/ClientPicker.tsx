@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Avatar } from '@/components/shared/ListCard'
-import { SearchField } from '@/components/shared/SearchField'
+import { SearchField, STICKY_SHEET } from '@/components/shared/SearchField'
 import { btn } from '@/components/shared/styles'
 import type { useMyClients } from './trainer-api'
 
@@ -28,7 +28,7 @@ export function ClientPicker({ clients, value, onPick }: { clients: Client[]; va
   const found = clients.filter((c) => `${nameOf(c)} ${c.phone ?? ''}`.toLowerCase().includes(q))
   return (
     <div className="flex flex-col gap-2">
-      <SearchField value={text} onChange={setText} label="Search clients" />
+      <div className={`${STICKY_SHEET} -my-2`}><SearchField value={text} onChange={setText} label="Search clients" /></div>
       <div role="radiogroup" aria-label="Client" className="flex flex-col gap-1">
         {found.slice(0, SHOWN).map((c) => (
           <button key={c.link_id} type="button" role="radio" aria-checked={c.member_user_id === value} onClick={() => { onPick(c.member_user_id); setText(''); setOpen(false) }}

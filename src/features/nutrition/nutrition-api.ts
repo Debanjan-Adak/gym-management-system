@@ -23,7 +23,7 @@ export const add = (a: Nutrients, b: Nutrients): Nutrients => ({
   kcal: a.kcal + b.kcal, protein_g: a.protein_g + b.protein_g, carbs_g: a.carbs_g + b.carbs_g, fat_g: a.fat_g + b.fat_g,
 })
 
-/** Active foods whose name or alias contains the text (case-insensitive), best matches first. */
+/** Active foods whose name has every typed word, in any order, or whose alias is the text (case-insensitive), best matches first. */
 export function useFoodSearch(text: string) {
   const typed = text.trim()
   const q = useDebounced(typed)
@@ -33,15 +33,17 @@ export function useFoodSearch(text: string) {
     staleTime: 5 * 60 * 1000,
     placeholderData: keepPreviousData, // old matches stay on screen while the next ones load
     queryFn: async ({ signal }) => {
-      const like = `%${q.replace(/[%_,()]/g, ' ')}%`
-      const { data, error } = await supabase.from('foods').select('*').eq('is_active', true).ilike('name', like).order('name').limit(8).abortSignal(signal)
+      let find = supabase.from('foods').select('*').eq('is_active', true)
+      for (const word of q.replace(/[%_,()]/g, ' ').split(/\s+/).filter(Boolean).slice(0, 5)) find = find.ilike('name', `%${word}%`)
+      // More than are shown, so a name that starts with the text is not cut off by the alphabet.
+      const { data, error } = await find.order('name').limit(100).abortSignal(signal)
       if (error) throw error
       // Aliases ("chapati" for roti) are matched here, on the small active list.
       const { data: byAlias } = await supabase.from('foods').select('*').eq('is_active', true).contains('aliases', [q.toLowerCase()]).limit(4).abortSignal(signal)
       const seen = new Set(data.map((f) => f.id))
       const all = [...data, ...(byAlias ?? []).filter((f) => !seen.has(f.id))]
       const starts = (f: Food) => (f.name.toLowerCase().startsWith(q.toLowerCase()) ? 0 : 1)
-      return all.sort((a, b) => starts(a) - starts(b)).slice(0, 8)
+      return all.sort((a, b) => starts(a) - starts(b)).slice(0, 20)
     },
   })
   // `stale`: what is showing does not yet answer what is typed.

@@ -1,6 +1,6 @@
 import { useGymProfile } from '@/features/public/api'
 import { hello } from '../staff/comms/wa-text'
-import { SearchField } from '@/components/shared/SearchField'
+import { SearchField, STICKY_PAGE } from '@/components/shared/SearchField'
 import { FilePdf, Fingerprint, Clock, Check, Phone, Plus, WhatsappLogo, Wallet } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
@@ -298,7 +298,7 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
         <>
           <h2 className="mb-2 text-lg font-extrabold max-lg:hidden">{role ? 'Receptionists' : 'Staff and pay'} <span className="ml-2 tabular-nums text-muted-foreground">{staff.data ? found.length : ''}</span></h2>
           {/* A handful of people is read, not searched. */}
-          <div className={`mb-4 flex items-center justify-between gap-2 ${people.length > 7 ? '' : 'max-lg:hidden'}`}>
+          <div className={`${STICKY_PAGE} -mt-2 mb-2 flex items-center justify-between gap-2 ${people.length > 7 ? '' : 'max-lg:hidden'}`}>
             <SearchField value={q} onChange={setQ} label={role ? 'Search receptionists' : 'Search the team'} className="min-w-0 max-lg:flex-1 lg:w-80" />
             {wide && !role && <button type="button" aria-label="Add a trainer" onClick={addTrainer} className={btn('primary', 'lg')}><Plus weight="bold" aria-hidden="true" />Add a trainer</button>}
           </div>

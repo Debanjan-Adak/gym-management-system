@@ -38,7 +38,7 @@ export function SelectionBar({ members, onClear, children }: { members: Director
   const [open, setOpen] = useState(false)
   if (members.length === 0) return null
   return (
-    <div role="group" aria-label="Selected members" className="kit-tone-ink kit-card sticky top-2 z-20 mb-4 flex flex-wrap items-center gap-2 rounded-[var(--radius-lg)] p-2 pl-4">
+    <div role="group" aria-label="Selected members" className="kit-tone-ink kit-card sticky top-[calc(max(0.5rem,env(safe-area-inset-top))+3.5rem)] lg:top-[7.5rem] z-20 mb-4 flex flex-wrap items-center gap-2 rounded-[var(--radius-lg)] p-2 pl-4">
       <p className="mr-auto text-base font-bold tabular-nums" aria-live="polite">{members.length} selected</p>
       <button type="button" onClick={onClear} className={btn('quiet', 'md')}>Clear</button>
       {children}

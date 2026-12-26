@@ -11,7 +11,6 @@ import { waHref } from '@/lib/contact'
 import { formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
 import { toast } from '@/lib/toast'
-import { useScrollAway } from '@/lib/useScrollAway'
 import { QuickAction } from './QuickAction'
 import { actionError } from './staff-api'
 import { PickRow, type useSelection } from './AddToGroup'
@@ -33,7 +32,6 @@ export function MemberCards({ rows, ids, state, message, selection, owner = fals
   owner?: boolean
 }) {
   const paged = usePaged(rows)
-  const away = useScrollAway()
   const dues = useDues(null).data
   const owed = useMemo(() => {
     const by = new Map<string, number>()
@@ -107,7 +105,7 @@ export function MemberCards({ rows, ids, state, message, selection, owner = fals
       </ul>
       <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
       {!selection.selecting && (
-        <button type="button" data-guide="add-member" onClick={() => openRegister('MEMBER')} className={btn('primary', 'lg', `fixed bottom-[calc(max(env(safe-area-inset-bottom),1rem)+5.5rem)] right-4 z-30 shadow-lg shadow-black/40 ${away ? 'pointer-events-none opacity-0' : ''}`)}>
+        <button type="button" data-guide="add-member" onClick={() => openRegister('MEMBER')} className={btn('primary', 'lg', 'fixed bottom-[calc(max(env(safe-area-inset-bottom),1rem)+5.5rem)] right-4 z-30 shadow-lg shadow-black/40')}>
           <UserPlus weight="fill" aria-hidden="true" />Add member
         </button>
       )}

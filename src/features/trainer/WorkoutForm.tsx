@@ -3,7 +3,7 @@ import { Check, Minus, Plus, Trash } from '@phosphor-icons/react'
 import { useRef, useState } from 'react'
 import { Row, RowGroup } from '@/components/kit'
 import { Avatar } from '@/components/shared/ListCard'
-import { SearchField } from '@/components/shared/SearchField'
+import { SearchField, STICKY_SHEET } from '@/components/shared/SearchField'
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
 import { Field, TextAreaField } from '@/components/shared/Field'
 import { FilterTabs } from '@/components/shared/FilterTabs'
@@ -56,7 +56,7 @@ function Picker({ rows, catalogue, own, onToggle }: { rows: ExerciseRow[]; catal
   const chip = 'kit-press inline-flex min-h-12 items-center gap-2 rounded-full px-4 text-left text-base font-bold'
   return (
     <div className="flex flex-col gap-6">
-      <Field label="Search or type your own" type="search" value={text} onChange={(e) => setText(e.target.value)} maxLength={100} />
+      <div className={`${STICKY_SHEET} -my-2`}><Field label="Search or type your own" type="search" value={text} onChange={(e) => setText(e.target.value)} maxLength={100} /></div>
       {q.length > 1 && !known && (
         <button type="button" onClick={() => { if (!picked(text)) onToggle(text.trim()); setText('') }} className={`${chip} w-fit bg-foreground/10`}><Plus size={20} weight="bold" className="shrink-0" aria-hidden="true" /><span className="min-w-0 break-words">Add {text.trim()}</span></button>
       )}
@@ -95,7 +95,7 @@ function People({ clients, to, fixed, onToggle }: { clients: Client[]; to: strin
   const hidden = found.length - shown.length
   return (
     <div className="flex flex-col gap-2">
-      {clients.length > SHOWN && <SearchField value={text} onChange={setText} label="Search clients" />}
+      {clients.length > SHOWN && <div className={`${STICKY_SHEET} -my-2`}><SearchField value={text} onChange={setText} label="Search clients" /></div>}
       <div role="group" aria-label="Clients" className="flex flex-col gap-2">
         {shown.map((c) => {
           const on = to.includes(c.member_user_id)

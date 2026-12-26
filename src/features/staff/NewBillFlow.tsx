@@ -4,7 +4,7 @@ import { Row, RowGroup } from '@/components/kit'
 import { Avatar, Pager, RowTag, usePaged } from '@/components/shared/ListCard'
 import { btn } from '@/components/shared/styles'
 import { FilterPick } from '@/components/shared/FilterChips'
-import { SearchField } from '@/components/shared/SearchField'
+import { SearchField, STICKY_SHEET } from '@/components/shared/SearchField'
 import { PreviewLayout } from '@/components/shared/PreviewLayout'
 import { shortDate } from '@/lib/short'
 import { useWide } from '@/lib/useWide'
@@ -70,9 +70,9 @@ export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onCl
     <div>
       {!picked ? (
         <>
-          <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center">
-            <SearchField value={q} onChange={setQ} label="Search member" placeholder="Search member by name or phone" className="min-w-0 lg:w-80" />
-            <FilterPick label="Status" usual="all" value={tab} onChange={setTab} options={TABS.map((t) => ({ value: t.id, label: `${t.label} (${(directory.data ?? []).filter((m) => inTab(m, t.id)).length})` }))} />
+          <div className="max-lg:contents lg:sticky lg:-top-4 lg:z-10 lg:-mt-2 lg:mb-2 lg:flex lg:items-center lg:gap-3 lg:bg-background lg:py-2">
+            <div className={`${STICKY_SHEET} -mt-2 mb-1 lg:contents`}><SearchField value={q} onChange={setQ} label="Search member" placeholder="Search member by name or phone" className="min-w-0 lg:w-80" /></div>
+            <div className="flex max-lg:mb-4 lg:contents"><FilterPick label="Status" usual="all" value={tab} onChange={setTab} options={TABS.map((t) => ({ value: t.id, label: `${t.label} (${(directory.data ?? []).filter((m) => inTab(m, t.id)).length})` }))} /></div>
           </div>
           <RowGroup title="Pick a member" count={shown.length} loading={directory.isPending} skeletonRows={5} empty="No member matches that" className="[&>ul]:lg:grid [&>ul]:lg:grid-cols-2 [&>ul]:xl:grid-cols-3">
             {paged.rows.map((m) => {

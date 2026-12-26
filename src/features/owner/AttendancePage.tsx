@@ -8,7 +8,7 @@ import { DataPagination } from '@/components/shared/DataTable'
 import { FilterChips, FilterPick, FilterRow } from '@/components/shared/FilterChips'
 import { CsvIconAction } from '@/components/shared/ListToolbar'
 import { RoleTags } from '@/components/shared/StatusTag'
-import { SearchField } from '@/components/shared/SearchField'
+import { SearchField, STICKY_PAGE, STICKY_PC } from '@/components/shared/SearchField'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { QueryList } from '@/components/shared/QueryState'
 import { TableSkeleton } from '@/components/shared/Skeleton'
@@ -132,8 +132,8 @@ function Toolbar({ f, title, count, searchLabel, extra, secondary, onExport, exp
     <>
       <h2 className="mb-2 text-lg font-extrabold max-lg:hidden">{title} <span className="ml-2 tabular-nums text-muted-foreground">{count}</span></h2>
       {/* PC: search, filters and download on one line. */}
-      <div className="lg:mb-4 lg:flex lg:flex-wrap lg:items-center lg:gap-2 lg:[&>.kit-filters]:mb-0">
-      <div className="mb-2 flex items-center justify-between gap-2 lg:contents">
+      <div className={`max-lg:contents ${STICKY_PC} lg:mb-2 lg:flex lg:flex-wrap lg:items-center lg:gap-2 lg:[&>.kit-filters]:mb-0`}>
+      <div className={`${STICKY_PAGE} -mt-2 flex items-center justify-between gap-2 lg:contents`}>
         <SearchField value={text} onChange={setText} label={searchLabel} placeholder="Search" className="min-w-0 max-lg:flex-1 lg:w-60" />
         {!exportDisabled && <span className="lg:order-last lg:ml-auto"><CsvIconAction onClick={onExport} /></span>}
       </div>

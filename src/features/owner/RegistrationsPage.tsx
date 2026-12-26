@@ -12,7 +12,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { QuickTile } from '@/components/shared/QuickTile'
-import { SearchField } from '@/components/shared/SearchField'
+import { SearchField, STICKY_PAGE, STICKY_PC } from '@/components/shared/SearchField'
 import { TONE } from '@/components/shared/StatTile'
 import { useGymProfile } from '@/features/public/api'
 import { registrationText } from '@/features/staff/comms/wa-text'
@@ -197,9 +197,9 @@ export default function RegistrationsPage() {
           ? <QuickTile onClick={() => openRegister('TRAINER')} label="New trainer" icon={Barbell} tone={TONE.refLilac} />
           : <QuickTile to="/reception/fingerprints" label="Fingerprint" icon={Fingerprint} tone={TONE.refLilac} />}
       </div>
-      <div className="mb-4 flex flex-col gap-2 lg:flex-row lg:items-center">
-        {tab !== 'links' && <SearchField value={q} onChange={setQ} label="Search name, phone or email" className="min-w-0 lg:w-80" />}
-        <FilterTabs<Tab> label="Show" value={tab} onChange={setTab} tabs={[{ id: 'review', label: 'To review', count: query.data ? waiting.length : undefined }, { id: 'done', label: 'Done' }, { id: 'links', label: 'Links' }]} />
+      <div className={`max-lg:contents ${STICKY_PC} lg:mb-2 lg:flex lg:items-center lg:gap-2`}>
+        {tab !== 'links' && <div className={`${STICKY_PAGE} -mt-2 lg:contents`}><SearchField value={q} onChange={setQ} label="Search name, phone or email" className="min-w-0 lg:w-80" /></div>}
+        <div className="max-lg:mb-4 lg:contents"><FilterTabs<Tab> label="Show" value={tab} onChange={setTab} tabs={[{ id: 'review', label: 'To review', count: query.data ? waiting.length : undefined }, { id: 'done', label: 'Done' }, { id: 'links', label: 'Links' }]} /></div>
       </div>
       {tab === 'links' ? <InviteList /> : (
         <QueryList query={query} emptyTitle="No registrations yet">
