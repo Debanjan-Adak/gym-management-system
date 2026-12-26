@@ -98,6 +98,16 @@
   --status-neutral: #4b5563; /* anything else */
   --status-soon: #c2410c; /* orange: membership ends within a week; white text 5.2:1 */
   --status-fg: #ffffff;
+  /* Up or down against last month (Trend): the arrow and its words, no fill. --trend-* is for the ink card and the page;
+     kit.css swaps in the -tile pair on coloured tiles, the darker -deep pair on orange and the darkest -brown pair on brown. */
+  --trend-down: var(--danger);
+  --trend-up: var(--success);
+  --trend-down-tile: #a30000;
+  --trend-up-tile: #0b4a22;
+  --trend-down-deep: #740000;
+  --trend-up-deep: #063d1e;
+  --trend-down-brown: #520000;
+  --trend-up-brown: #032a14;
   /* markr. wordmark colour: the orange of public/icons/markr/image.png, brightened to stand out on black. */
   --markr: #ffb02e;
   /* The WhatsApp look, used only by the message preview, the same in both themes. */
@@ -208,6 +218,8 @@
   --warning: #8a5a00;
   --danger: #dc2626;
   --info: #2748b8;
+  --trend-down: var(--trend-down-tile);
+  --trend-up: var(--trend-up-tile);
   --occ-low: #1f7a43;
   --occ-mid: #8a5a00;
   --occ-high: #b45309;
@@ -219,3 +231,25 @@
   --chart-grid: #c9c9c2;
   --visit: #e8620c;
 }
+
+/* Yoga mode (lib/mode.ts): lavender takes orange's place, from the --ref-lilac family and stronger. Occupancy, status,
+   danger and success keep their colours. --accent-fg stays ink. */
+[data-mode='yoga'] {
+  --yoga: #b59cff; /* 8.6:1 with ink */
+  --accent: var(--yoga);
+  --nav-active: var(--yoga);
+  --markr: var(--yoga);
+  --ref-orange: var(--yoga); /* tile fills */
+  --visit: var(--yoga);
+  --streak-1: #e2d8ff;
+  --streak-2: #c9b6ff;
+  --streak-3: var(--yoga);
+}
+[data-theme='light'][data-mode='yoga'] {
+  --accent: #9674f2; /* ink on it 5.5:1, on the white page 3.6:1 */
+  --nav-active: #6d4bd8; /* 5.8:1 on the light page, 3:1 on the dark tab bar */
+  --markr: #6d4bd8;
+  --visit: #7c5ae6;
+}
+/* Lavender as words on the light page needs 4.5:1. */
+[data-theme='light'][data-mode='yoga'] .text-accent { color: #6d4bd8; }

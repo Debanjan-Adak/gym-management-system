@@ -1,22 +1,34 @@
 import { useWide } from '@/lib/useWide'
 import { Money, Wallet } from '@phosphor-icons/react'
-import { Block, DotColumns, SplitBar, type Tone } from '@/components/kit'
+import { Block, DotColumns, PieSplit } from '@/components/kit'
+import { shortMoney } from '@/components/kit/geometry'
+import { Trend } from '@/components/shared/Trend'
 import { formatINR } from '@/lib/format'
 import { useAdmissions, useCollectionByMethod, useFinanceMonthly, usePaymentsInRange, useRetention } from '../finance-api'
 import { todayIst } from '../ist'
 import { ProfitChart } from '../finance/ProfitChart'
 
 const METHOD: Record<string, string> = { CASH: 'Cash', UPI: 'UPI', CARD: 'Card', BANK_TRANSFER: 'Bank transfer', ONLINE_GATEWAY: 'Online', OTHER: 'Other' }
-const SHARE_TONES: Tone[] = ['accent', 'lilac', 'pink', 'yellow', 'orange', 'brown']
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const TIMES = ['<10am', '10–2', '2–6', '6pm+']
 
-/** One line against last month, in words. */
-function since(now: number, before: number | null | undefined, unit = '%') {
-  if (before === null || before === undefined) return 'First month'
-  const diff = unit === 'pp' ? Math.round((now - before) * 10) / 10 : before === 0 ? null : Math.round(((now - before) / Math.abs(before)) * 100)
-  if (diff === null) return 'Nothing last month'
-  return `${diff >= 0 ? 'Up' : 'Down'} ${Math.abs(diff)}${unit === 'pp' ? (Math.abs(diff) === 1 ? ' point' : ' points') : '%'}`
+/** ₹1,25,000 as "₹1.25 L", so the pill fits a tile half a phone wide. */
+const shortINR = (n: number) => {
+  const { figure, unit } = shortMoney(formatINR(n))
+  return unit ? `${figure} ${unit}` : figure
+}
+
+/** The change against last month, as a symbol and a number. Nothing to show when there is no month before. */
+function since(now: number, before: number | null | undefined, { unit = '%', plain = String }: { unit?: '%' | 'pp'; plain?: (n: number) => string } = {}) {
+  if (before === null || before === undefined) return undefined
+  // From nothing there is no percent, so the difference itself is shown.
+  const flat = unit === '%' && before === 0 && now !== 0
+  const diff = unit === 'pp' ? Math.round((now - before) * 10) / 10 : flat ? now : before === 0 ? 0 : Math.round(((now - before) / Math.abs(before)) * 100)
+  const size = Math.abs(diff)
+  const value = flat ? plain(size) : unit === 'pp' ? `${size} ${size === 1 ? 'pt' : 'pts'}` : `${size}%`
+  const said = flat ? value : unit === 'pp' ? `${size} ${size === 1 ? 'point' : 'points'}` : value
+  return <Trend direction={diff > 0 ? 'up' : diff < 0 ? 'down' : 'level'} value={value}
+    label={diff === 0 ? 'Level with last month' : `${diff > 0 ? 'Up' : 'Down'} ${said} on last month`} />
 }
 
 /** Money taken per weekday and per time of day, in Indian time. */
@@ -60,7 +72,7 @@ export function OverviewReport() {
   const stayed = rCur?.retention_rate != null ? `${rCur.retention_rate}%` : '–'
   const fit = [collected, net, joined, stayed].reduce((x, y) => (y.length > x.length ? y : x))
 
-  const slices = (methods.data ?? []).filter((x) => x.collected > 0).sort((x, y) => y.collected - x.collected)
+  const slices = (methods.data ?? []).filter((x) => x.collected > 0)
   const total = slices.reduce((s, x) => s + x.collected, 0)
   const when = payments.data && whenPaid(payments.data)
   const top = (values: number[]) => values.indexOf(Math.max(...values))
@@ -69,19 +81,18 @@ export function OverviewReport() {
   return (
     <div className="flex flex-col gap-[var(--tile-gap)]">
       <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-        <Block tone="orange" icon={Money} label="Collected" figure={collected} fit={fit} loading={money.isPending} note={cur ? since(cur.collected, prev?.collected) : undefined} />
-        <Block tone="lilac" label="Profit" figure={net} fit={fit} loading={money.isPending} note={cur ? since(cur.net, prev?.net) : undefined} />
+        <Block tone="orange" icon={Money} label="Collected" figure={collected} fit={fit} loading={money.isPending} note={cur ? since(cur.collected, prev?.collected, { plain: shortINR }) : undefined} />
+        <Block tone="lilac" label="Profit" figure={net} fit={fit} loading={money.isPending} note={cur ? since(cur.net, prev?.net, { plain: shortINR }) : undefined} />
         <Block tone="pink" label="New plans" figure={joined} fit={fit} loading={admissions.isPending} note={aCur ? since(aCur.first_memberships, aPrev?.first_memberships) : undefined} />
-        <Block tone="yellow" label="Stayed" figure={stayed} fit={fit} loading={retention.isPending} note={rCur?.retention_rate != null ? since(rCur.retention_rate, rPrev?.retention_rate, 'pp') : undefined} />
+        <Block tone="yellow" label="Stayed" figure={stayed} fit={fit} loading={retention.isPending} note={rCur?.retention_rate != null ? since(rCur.retention_rate, rPrev?.retention_rate, { unit: 'pp' }) : undefined} />
       </div>
 
       {methods.isError ? (
         <p role="alert" className="text-base">Couldn’t load methods. <button onClick={() => methods.refetch()} className="min-h-11 underline">Try again</button></p>
       ) : (
         <Block size="wide" icon={Wallet} label="By method" loading={methods.isPending}
-          figure={total ? `${Math.round((slices[0].collected / total) * 100)}%` : '–'}
-          note={total ? METHOD[slices[0].payment_method] ?? slices[0].payment_method : 'No payments yet'}
-          visual={total ? <SplitBar label="Collected by method" segments={slices.map((x, i) => ({ label: METHOD[x.payment_method] ?? x.payment_method, value: x.collected, text: formatINR(x.collected), tone: SHARE_TONES[i % 6] }))} /> : undefined} />
+          note={total ? undefined : 'No payments yet'}
+          visual={total ? <PieSplit label="Collected by method" format={formatINR} slices={slices.map((x) => ({ label: METHOD[x.payment_method] ?? x.payment_method, value: x.collected }))} /> : undefined} />
       )}
 
       {payments.isError ? (
@@ -89,10 +100,10 @@ export function OverviewReport() {
       ) : (
         <div className="grid grid-cols-2 gap-[var(--tile-gap)]">
           <Block label="Best day" loading={payments.isPending} figure={paid ? DAYS[top(when.day)] : '–'}
-            note={paid ? formatINR(Math.max(...when.day)) : 'No payments yet'}
+            note={!paid ? 'No payments yet' : wide ? formatINR(Math.max(...when.day)) : undefined}
             visual={paid && wide ? <DotColumns caption="Money taken by weekday this month" data={DAYS.map((label, i) => ({ label, value: when.day[i] }))} highlight={top(when.day)} /> : undefined} />
           <Block label="Best time" loading={payments.isPending} figure={paid ? TIMES[top(when.time)] : '–'}
-            note={paid ? formatINR(Math.max(...when.time)) : 'No payments yet'}
+            note={!paid ? 'No payments yet' : wide ? formatINR(Math.max(...when.time)) : undefined}
             visual={paid && wide ? <DotColumns caption="Money taken by time of day this month" data={TIMES.map((label, i) => ({ label, value: when.time[i] }))} highlight={top(when.time)} /> : undefined} />
         </div>
       )}

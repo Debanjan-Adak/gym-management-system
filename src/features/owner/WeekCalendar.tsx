@@ -1,12 +1,13 @@
 import { SignIn, SignOut } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { DateNav } from '@/components/shared/DateNav'
+import { MonthCalendar } from '@/components/shared/MonthCalendar'
 import { Amount, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { formatDuration } from '@/lib/format'
 import { shortDate, shortTime } from '@/lib/short'
 import { useSwipeStep } from '@/lib/useSwipeStep'
-import { addDays, DAY_NAMES, istParts, istStart, todayIst } from './ist'
+import { istParts, istStart, todayIst } from './ist'
 import { useMemberSessions } from './people-api'
 
 type Visit = { id: string; check_in: string; check_out: string | null; status?: string }
@@ -44,43 +45,6 @@ function DayVisits({ day, visits }: { day: string; visits: Visit[] }) {
   )
 }
 
-/** One month: the days they came are filled and carry the hour they walked in. Tapping a day shows it underneath. */
-function MonthGrid({ month, byDay, today, day, onPick }: { month: string; byDay: Map<string, Visit[]>; today: string; day: string; onPick: (d: string) => void }) {
-  const lead = (new Date(`${month}T00:00:00Z`).getUTCDay() + 6) % 7
-  const total = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate()
-  return (
-    <div>
-      <div className="mb-2 grid grid-cols-7 gap-1 text-center text-sm font-semibold text-muted-foreground" aria-hidden="true">
-        {DAY_NAMES.map((n) => <span key={n}>{n}</span>)}
-      </div>
-      {/* Always six weeks tall, so changing month never moves what is under it. */}
-      <div className="grid min-h-[19.25rem] auto-rows-[3rem] grid-cols-7 gap-1">
-        {Array.from({ length: lead }, (_, i) => <span key={`b${i}`} />)}
-        {Array.from({ length: total }, (_, i) => {
-          const d = addDays(month, i)
-          const came = byDay.get(d)
-          const n = came?.length ?? 0
-          const first = came && Math.min(...came.map((v) => istParts(v.check_in).minutes))
-          return (
-            <button
-              key={d}
-              type="button"
-              disabled={d > today}
-              aria-pressed={d === day}
-              onClick={() => onPick(d)}
-              aria-label={`${fmt(d, { day: 'numeric', month: 'long' })}${n ? `, ${n} ${n === 1 ? 'visit' : 'visits'}` : ', no visit'}`}
-              className={`flex min-w-0 flex-col items-center justify-center rounded-[var(--radius-sm)] leading-none transition-colors duration-[var(--dur-fast)] disabled:opacity-30 ${n ? 'bg-[var(--success)] text-black' : 'hover:bg-foreground/10'} ${d === day ? 'outline-2 outline-offset-1 outline-foreground' : ''} ${d === today && !n ? 'text-accent' : ''}`}
-            >
-              <span className="text-base font-bold tabular-nums">{i + 1}</span>
-              {first !== undefined && <span className="mt-1 whitespace-nowrap text-xs font-semibold tabular-nums">{n > 1 ? `×${n}` : hour(first)}</span>}
-            </button>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-
 /** A member's visits, a month at a time: how many, how long and when as a rule, then the calendar with the chosen day under
  *  it. `list` shows the same month as rows. */
 export function EntryCalendar({ memberId, mode = 'chart' }: { memberId: string | undefined; mode?: 'chart' | 'list' }) {
@@ -113,7 +77,7 @@ export function EntryCalendar({ memberId, mode = 'chart' }: { memberId: string |
 
   return (
     <section aria-label="Visits by month" className="kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4">
-      <DateNav unit="month" label={fmt(month, { month: 'long', year: 'numeric' })} onPrev={() => go(addMonths(month, -1))} onNext={() => go(next)} canNext={canNext} className="mb-4 justify-between" />
+      <DateNav unit="month" label={fmt(month, { month: 'long', year: 'numeric' })} onPrev={() => go(addMonths(month, -1))} onNext={() => go(next)} canNext={canNext} pick={{ value: month, max: today, onPick: (d) => go(monthStart(d)) }} className="mb-4 justify-between" />
       {q.isError ? (
         <p role="alert" className="text-base">Couldn’t load visits. <button type="button" onClick={() => q.refetch()} className="min-h-11 underline">Try again</button></p>
       ) : mode === 'chart' ? (
@@ -121,7 +85,10 @@ export function EntryCalendar({ memberId, mode = 'chart' }: { memberId: string |
           <dl className="mb-4 grid grid-cols-3 gap-2">
             {facts.map(([k, v]) => <div key={k} className="min-w-0"><dt className="kit-note text-base">{k}</dt><dd className="text-lg font-extrabold leading-6 tabular-nums">{q.isPending ? '…' : v}</dd></div>)}
           </dl>
-          <MonthGrid month={month} byDay={byDay} today={today} day={day} onPick={setChosen} />
+          <MonthCalendar month={month} today={today} chosen={day} onPick={setChosen} canPick={(d) => d <= today} look={(d) => {
+            const n = byDay.get(d)?.length ?? 0
+            return n ? { className: 'bg-[var(--success)] text-black', label: n === 1 ? '1 visit' : `${n} visits`, badge: n > 1 ? String(n) : undefined } : undefined
+          }} />
           {!q.isPending && <DayVisits day={day} visits={byDay.get(day) ?? []} />}
         </div>
       ) : (

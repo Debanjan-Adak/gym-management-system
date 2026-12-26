@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useLocation, useParams, useSearchParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { DotColumns } from '@/components/kit'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { useSwipeTabs } from '@/lib/useSwipeTabs'
+import { useWide } from '@/lib/useWide'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { UnderlineTabs } from '@/components/shared/UnderlineTabs'
 import { PlanCard } from '../staff/PlanCard'
@@ -47,7 +48,13 @@ export function MemberDetail({ id, desk = false }: { id: string | undefined; des
   const [vview, setVview] = useState<'chart' | 'days' | 'list'>('chart')
   const [params, setParams] = useSearchParams()
   const tab: Tab = TABS.some((t) => t.id === params.get('tab')) ? (params.get('tab') as Tab) : 'profile'
-  const setTab = (t: Tab) => setParams((p) => { p.set('tab', t); return p }, { replace: true, state })
+  const wide = useWide()
+  const sections = useRef<HTMLDivElement>(null)
+  const setTab = (t: Tab) => {
+    setParams((p) => { p.set('tab', t); return p }, { replace: true, state })
+    // Scrolled down in one section, the next one opens from its top.
+    if ((sections.current?.getBoundingClientRect().top ?? 0) < 0) sections.current?.scrollIntoView({ block: 'start' })
+  }
   const swipe = useSwipeTabs(TABS.map((t) => t.id), tab, setTab)
   const [money, setMoney] = useState<'payments' | 'bills'>('payments')
 
@@ -64,8 +71,15 @@ export function MemberDetail({ id, desk = false }: { id: string | undefined; des
   }, [recent.data])
   const admin = useMemberAdmin(person ?? ({ user_id: '', member_class: 'ACTIVE', group_ids: [], full_name: null } as unknown as NonNullable<typeof person>))
 
+  const plan = person && (
+    <div className="mb-4 flex flex-col gap-2">
+      <PlanCard memberId={person.user_id} canSell={person.member_class !== 'DELETED' && person.member_class !== 'BLOCKED'} />
+      <MemberFigures member={person} visits90={recent.data ? recent.data.length : null} />
+    </div>
+  )
+
   return (
-    <div {...swipe}>
+    <div>
       {person && !desk && <MemberAdminPanel a={admin} />}
       {!person && (
         <div className="mb-6">
@@ -76,7 +90,7 @@ export function MemberDetail({ id, desk = false }: { id: string | undefined; des
         </div>
       )}
 
-      {/* Narrow: person, figures, tabs. Wide (page or panel): the person is a fixed column on the right. */}
+      {/* Phone: person, tabs, then one section at a time; the plan card is the first of them. Wide (page or panel): the plan sits above the tabs and the person is a fixed column on the right. */}
       <div className="@container">
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 @4xl:grid-cols-[minmax(0,1fr)_20rem] @4xl:items-start">
         {person && (
@@ -86,25 +100,24 @@ export function MemberDetail({ id, desk = false }: { id: string | undefined; des
           </aside>
         )}
         <div className="min-w-0 @4xl:col-start-1 @4xl:row-start-1">
-          {person && (
-            <div className="mb-4 flex flex-col gap-2">
-              <PlanCard memberId={person.user_id} canSell={person.member_class !== 'DELETED' && person.member_class !== 'BLOCKED'} />
-              <MemberFigures member={person} visits90={recent.data ? recent.data.length : null} />
-              <div className="@4xl:hidden"><MemberFacts member={person} /></div>
-            </div>
-          )}
-        <div className="@container">
-      <div className="sticky top-0 z-10 -mx-4 mb-4 bg-background px-4 py-2 lg:static lg:mx-0 lg:px-0">
+          {wide && plan}
+          {wide && person && <div className="mb-4 @4xl:hidden"><MemberFacts member={person} /></div>}
+        <div ref={sections} className="@container">
+      <div className="sticky top-0 z-10 -mx-4 mb-4 bg-background px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] lg:static lg:mx-0 lg:px-0">
         <UnderlineTabs label="Member sections" tabs={TABS.map((t) => (t.id === 'money' && refunds > 0 ? { ...t, count: refunds } : t))} value={tab} onChange={setTab} />
       </div>
 
+      <div {...swipe}>
+      {tab === 'profile' && !wide && plan}
       {tab === 'profile' && (
         <div className="grid gap-8 @2xl:grid-cols-2 @2xl:items-start @2xl:gap-4 [&>*]:min-w-0">
-          {id && <MembershipPanel memberId={id} owner={!desk} />}
+          {id && wide && <MembershipPanel memberId={id} owner={!desk} />}
           <div className="flex flex-col gap-8">
             {id && <TrainerPanel memberId={id} />}
             {person && <MemberGroupChips member={person} />}
           </div>
+          {id && !wide && <MembershipPanel memberId={id} owner={!desk} />}
+          {person && !wide && <MemberFacts member={person} />}
         </div>
       )}
 
@@ -145,6 +158,7 @@ export function MemberDetail({ id, desk = false }: { id: string | undefined; des
           </div>
         </>
       )}
+      </div>
         </div>
         </div>
       </div>

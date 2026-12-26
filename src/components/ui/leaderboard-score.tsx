@@ -1,15 +1,14 @@
 import { useLayoutEffect, useRef } from 'react'
 import { EASE_OUT, calm, gsap } from '@/lib/motion'
 
-const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`
-
 /** A number of days that counts up when it first shows, and rolls to the new value when it changes. */
-export function Score({ value, delay = 0 }: { value: number; delay?: number }) {
+export function Score({ value, delay = 0, tail = '' }: { value: number; delay?: number; tail?: string }) {
   const ref = useRef<HTMLSpanElement>(null)
   const last = useRef(0)
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
+    const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}${tail}`
     const from = last.current
     last.current = value
     if (calm() || from === value) {
@@ -23,6 +22,6 @@ export function Score({ value, delay = 0 }: { value: number; delay?: number }) {
       last.current = Math.round(at.n)
       tween.kill()
     }
-  }, [value, delay])
+  }, [value, delay, tail])
   return <span ref={ref} className="tabular-nums" />
 }

@@ -1,4 +1,4 @@
-import { SearchField } from '@/components/shared/SearchField'
+import { SearchField, STICKY_PAGE } from '@/components/shared/SearchField'
 import { ArrowsClockwise, Barbell, CaretDown, Footprints, IdentificationCard, Plus, UserMinus, Wallet, type Icon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
@@ -244,7 +244,7 @@ export default function TrainersPage() {
                 <Block tone="lilac" label="Your share" figure={share} fit={fit} />
                 <Block tone="pink" label="Trainer share" figure={theirs} fit={fit} />
               </div>
-              <div className="mb-4 flex flex-wrap items-center gap-2">
+              <div className={`${STICKY_PAGE} -mt-2 mb-2 flex flex-wrap items-center gap-2`}>
                 <SearchField value={q} onChange={setQ} label="Search trainers" className="min-w-0 flex-1 lg:max-w-80" />
                 <Dropdown label="Period" value={period} options={[...PERIODS]} onChange={setPeriod} />
               </div>

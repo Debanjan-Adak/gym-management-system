@@ -55,7 +55,7 @@ export function RowGroup({ title, count, action, children, empty = 'Nothing here
       ) : none ? (
         <p className="kit-tone-ink kit-card kit-note mt-2 rounded-[var(--radius-md)] p-4 text-base">{empty}</p>
       ) : (
-        <ul className="mt-2 flex flex-col gap-2">{children}</ul>
+        <ul className="stagger mt-2 flex flex-col gap-2">{children}</ul>
       )}
     </section>
   )
@@ -90,7 +90,7 @@ export function Row({ title, wrap, line, avatar, icon: Icon, status, to, onClick
     <>
       {avatar ?? (Icon && <Icon size={28} weight="fill" className="kit-icon shrink-0" aria-hidden="true" />)}
       <span className="min-w-0 flex-1">
-        <span className={`${wrap ? 'line-clamp-2' : 'block truncate'} text-base font-bold leading-6`}>{title}</span>
+        <span className={`${wrap ? 'line-clamp-2' : 'block truncate'} text-base font-[600] leading-6`}>{title}</span>
         {line && <span className="kit-note block truncate text-base leading-6">{line}</span>}
       </span>
       {status && <span className={tagCls(status.tone)}>{status.label}</span>}

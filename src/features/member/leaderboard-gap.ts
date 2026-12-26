@@ -12,9 +12,10 @@ export function nextAbove(rows: BoardRow[]): { by: number; name: string } | null
 }
 
 /** The Home slide's words: who to catch, then the place held now and how far it moved. */
-export function challenge(rows: BoardRow[]): { headline: string; place: string | null } {
+export function challenge(rows: BoardRow[], yoga = false): { headline: string; place: string | null } {
   const me = rows.find((r) => r.is_me)
-  if (!me) return { headline: rows.length > 0 ? 'Visit today\nto join them' : 'Visit today\nand go first', place: null }
+  const go = yoga ? 'Come to class' : 'Visit today'
+  if (!me) return { headline: rows.length > 0 ? `${go}\nto join them` : `${go}\nand go first`, place: null }
   const next = nextAbove(rows)
   const moved = me.previous_rank == null ? 0 : me.previous_rank - me.rank
   return {

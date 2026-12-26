@@ -1,7 +1,7 @@
 import { useGymProfile } from '@/features/public/api'
 import { hello } from '../staff/comms/wa-text'
-import { SearchField } from '@/components/shared/SearchField'
-import { FilePdf, Fingerprint, Clock, Check, Minus, Phone, Plus, WhatsappLogo, X, Wallet } from '@phosphor-icons/react'
+import { SearchField, STICKY_PAGE } from '@/components/shared/SearchField'
+import { FilePdf, Fingerprint, Clock, Check, Phone, Plus, WhatsappLogo, Wallet } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { CheckField, Field, primaryBtn } from '@/components/shared/Field'
@@ -18,11 +18,14 @@ import { useEnqueueMember } from './devices-api'
 import { MonthInput } from '@/components/shared/DateInput'
 import { DateNav } from '@/components/shared/DateNav'
 import { Block, PageHead, Row, RowGroup, SplitBar } from '@/components/kit'
+import { useSwipeStep } from '@/lib/useSwipeStep'
+import { StaffPhotoSheet } from './StaffPhoto'
+import { MonthCalendar } from '@/components/shared/MonthCalendar'
 import { useWide } from './MemberPanel'
 import { TeamList, type TeamRow } from './TeamList'
 import { TrainerClientsPanel } from './TrainersPage'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
-import { telHref, waHref } from '@/lib/contact'
+import { openWhatsApp, telHref, waHref } from '@/lib/contact'
 import {
   monthLabel, monthOf, shiftMonth, useHasFingerprint, usePayroll, usePaySettings, useSavePay, useSaveWeek, useSetOverride,
   scansByDay, useAllShifts, useShifts, useStaffDays, useStaffScans, type PayrollRow, type StaffDay, type StaffScan,
@@ -77,6 +80,7 @@ function issues(p: PayrollRow) {
 
 /** Who has come in today: first scan time, or "Not in yet", on real scans. */
 function StaffToday({ people, names }: { people: { user_id: string; roles: string[] }[]; names: Map<string, string> }) {
+  const directory = useDirectory()
   const today = todayIst()
   const scans = useStaffScans(people.map((x) => x.user_id), `${today.slice(0, 7)}-01`)
   const first = new Map<string, StaffScan>()
@@ -96,7 +100,7 @@ function StaffToday({ people, names }: { people: { user_id: string; roles: strin
                 <Row
                   key={x.user_id}
                   to={`/owner/team/${x.user_id}`}
-                  avatar={<Avatar name={name} />}
+                  avatar={<Avatar name={name} path={directory.data?.get(x.user_id)?.avatar_path} />}
                   title={name}
                   line={x.roles.map(roleName).join(', ')}
                   status={f ? { label: clock(f.check_in), tone: 'good' } : { label: 'Not in yet', tone: 'neutral' }}
@@ -234,6 +238,7 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
       name: p?.full_name ?? p?.email ?? 'Staff',
       email: p?.email ?? null,
       phone: p?.phone ?? null,
+      photo: p?.avatar_path ?? null,
       roles: s.roles.map(roleName).join(', '),
       salary: row?.has_settings ? Number(row.monthly_salary) : null,
       net: row?.has_settings ? Number(row.net_pay) : null,
@@ -293,7 +298,7 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
         <>
           <h2 className="mb-2 text-lg font-extrabold max-lg:hidden">{role ? 'Receptionists' : 'Staff and pay'} <span className="ml-2 tabular-nums text-muted-foreground">{staff.data ? found.length : ''}</span></h2>
           {/* A handful of people is read, not searched. */}
-          <div className={`mb-4 flex items-center justify-between gap-2 ${people.length > 7 ? '' : 'max-lg:hidden'}`}>
+          <div className={`${STICKY_PAGE} -mt-2 mb-2 flex items-center justify-between gap-2 ${people.length > 7 ? '' : 'max-lg:hidden'}`}>
             <SearchField value={q} onChange={setQ} label={role ? 'Search receptionists' : 'Search the team'} className="min-w-0 max-lg:flex-1 lg:w-80" />
             {wide && !role && <button type="button" aria-label="Add a trainer" onClick={addTrainer} className={btn('primary', 'lg')}><Plus weight="bold" aria-hidden="true" />Add a trainer</button>}
           </div>
@@ -424,24 +429,15 @@ export function ScansList({ userIds, month, names }: { userIds: string[]; month:
   )
 }
 
-// How a day reads on the month calendar. The day number stands on its own; the circle under it says how the day went
-// by shape as well as colour, and every cell's name says it in words.
+// How a day reads on the month calendar: the fill of its circle. Every cell's name says it in words too, and an absent day is struck through.
 type Kind = 'ok' | 'issue' | 'absent' | 'leave' | 'off' | 'later'
 const KIND: Record<Kind, { label: string; mark: string }> = {
-  ok: { label: 'On time', mark: 'bg-accent' },
-  issue: { label: 'Late or short', mark: 'border-[3px] border-[var(--warning)]' },
-  absent: { label: 'Absent', mark: 'bg-[var(--status-bad)] text-[var(--status-fg)]' },
-  leave: { label: 'Paid leave', mark: 'bg-[var(--status-info)]' },
+  ok: { label: 'On time', mark: 'bg-accent text-accent-foreground' },
+  issue: { label: 'Late or short', mark: 'border-[3px] border-[var(--warning)] text-foreground' },
+  absent: { label: 'Absent', mark: 'bg-[var(--status-bad)] text-[var(--status-fg)] line-through decoration-2' },
+  leave: { label: 'Paid leave', mark: 'bg-[var(--status-info)] text-[var(--status-fg)]' },
   off: { label: 'Day off', mark: 'text-muted-foreground' },
-  later: { label: 'Still to come', mark: 'border-2 border-dashed border-[var(--border-strong)]' },
-}
-function Mark({ kind }: { kind: Kind }) {
-  return (
-    <span aria-hidden="true" className={`grid size-6 shrink-0 place-items-center rounded-full ${KIND[kind].mark}`}>
-      {kind === 'absent' && <X size={16} weight="bold" />}
-      {kind === 'off' && <Minus size={16} weight="bold" />}
-    </span>
-  )
+  later: { label: 'Still to come', mark: 'border-2 border-dashed border-[var(--border-strong)] text-muted-foreground' },
 }
 const kindOf = (d: StaffDay): Kind =>
   d.state === 'ABSENT' ? 'absent' : d.state === 'EXCUSED' ? 'leave' : d.state === 'OFF' ? 'off' : d.state === 'UPCOMING' ? 'later'
@@ -455,26 +451,30 @@ const dayMeta = (d: StaffDay) => {
   return [times, d.override_kind && (d.override_kind === 'EXCUSED' ? 'excused by you' : 'times set by you'), d.override_note].filter(Boolean).join(' · ') || undefined
 }
 
-/** The month at a glance: a calendar coloured by how each day went, the chosen day's times underneath, then only
+/** The month at a glance: a calendar coloured by how each day went with the chosen day's times in the same card, then only
  *  the days with a problem. Days off and days still to come are never listed. */
-function DaysTab({ userId, month }: { userId: string; month: string }) {
+function DaysTab({ userId, month, onMonth }: { userId: string; month: string; /** A phone changes the month on the calendar itself, by arrow or by swipe. */ onMonth?: (m: string) => void }) {
   const days = useStaffDays(userId, month)
   const scans = useStaffScans([userId], month)
   const [open, setOpen] = useState<StaffDay | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
+  const step = (n: number) => { const x = new Date(`${month.slice(0, 7)}-01T00:00:00Z`); x.setUTCMonth(x.getUTCMonth() + n); return x.toISOString().slice(0, 10) }
+  const canNext = step(1) <= todayIst()
+  const go = (m: string) => { setPicked(null); onMonth?.(`${m.slice(0, 7)}-01`) }
+  const swipe = useSwipeStep(onMonth ? () => go(step(-1)) : null, onMonth && canNext ? () => go(step(1)) : null)
+  const nav = onMonth && (
+    <DateNav unit="month" label={new Date(`${month}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' })}
+      onPrev={() => go(step(-1))} onNext={() => go(step(1))} canNext={canNext} pick={{ value: month, max: todayIst(), onPick: go }} className="mb-4 justify-between" />
+  )
   const byDate = new Map(scansByDay(scans.data ?? []).map((g) => [g.date, g.scans]))
   // No pay rules yet: nothing is judged, but the ins and outs are still worth seeing.
-  if (days.isSuccess && days.data.length === 0) return <ScansList userIds={[userId]} month={month} />
+  if (days.isSuccess && days.data.length === 0) return <>{nav}<ScansList userIds={[userId]} month={month} /></>
 
   return (
     <>
       <QueryList query={days} emptyTitle="No days counted yet" emptyHint="Save their pay rules to start counting.">
         {(rows) => {
           const byDay = new Map(rows.map((d) => [d.work_date, d]))
-          const first = new Date(`${month.slice(0, 7)}-01T00:00:00Z`)
-          const lead = (first.getUTCDay() + 6) % 7 // Monday first
-          const total = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate()
-          const iso = (n: number) => `${month.slice(0, 7)}-${String(n).padStart(2, '0')}`
           const counts = new Map<Kind, number>()
           for (const d of rows) counts.set(kindOf(d), (counts.get(kindOf(d)) ?? 0) + 1)
           const live = [...rows].reverse().find((d) => d.state !== 'UPCOMING' && d.state !== 'OFF')
@@ -482,59 +482,40 @@ function DaysTab({ userId, month }: { userId: string; month: string }) {
           const problems = [...rows].reverse().filter((d) => ['issue', 'absent'].includes(kindOf(d)))
           const editable = (d: StaffDay) => d.state !== 'OFF' && d.state !== 'UPCOMING'
           const correct = (d: StaffDay) => (
-            <button type="button" onClick={() => setOpen(d)} aria-label={`Correct ${dayLabel(d.work_date)}`} className="-my-2 min-h-11 rounded-full px-3 text-sm font-semibold underline underline-offset-4 hover:bg-foreground/10">Correct</button>
+            <button type="button" onClick={() => setOpen(d)} aria-label={`Correct ${dayLabel(d.work_date)}`} className={btn('secondary', 'md', 'shrink-0')}>Correct</button>
           )
           return (
             <div className="grid gap-4">
-              <section aria-label="Month calendar" className="kit-tone-ink kit-card rounded-[var(--radius-lg)] px-1 py-3">
-                <div className="grid grid-cols-7 text-center text-sm font-bold text-muted-foreground" aria-hidden="true">
-                  {WEEKDAYS.map((w) => <span key={w} className="pb-2"><span className="sm:hidden">{w.slice(0, 1)}</span><span className="max-sm:hidden">{w.slice(0, 3)}</span></span>)}
-                </div>
-                <div className="grid grid-cols-7">
-                  {Array.from({ length: lead }, (_, k) => <span key={`b${k}`} />)}
-                  {Array.from({ length: total }, (_, k) => {
-                    const date = iso(k + 1)
+              <section aria-label="Month calendar" className="kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4">
+                {nav}
+                <div {...swipe}>
+                  <MonthCalendar month={month} today={todayIst()} chosen={sel?.work_date} onPick={setPicked} canPick={(d) => byDay.has(d)} look={(date) => {
                     const d = byDay.get(date)
-                    const cell = 'flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-[var(--radius-md)] text-base tabular-nums'
-                    if (!d) return <span key={date} className={`${cell} text-[var(--text-faint)]`}>{k + 1}<span className="size-6" /></span>
-                    const on = sel?.work_date === date
-                    return (
-                      <button
-                        key={date}
-                        type="button"
-                        onClick={() => setPicked(date)}
-                        aria-pressed={on}
-                        aria-label={`${dayLabel(date)}: ${KIND[kindOf(d)].label}${d.state === 'INSIDE' ? ', at work now' : ''}${d.override_kind ? ', corrected' : ''}`}
-                        className={`${cell} font-bold hover:bg-foreground/10 ${on ? 'bg-foreground/15' : ''}`}
-                      >
-                        {k + 1}
-                        <Mark kind={kindOf(d)} />
-                      </button>
-                    )
-                  })}
+                    return d && { className: KIND[kindOf(d)].mark, label: `${KIND[kindOf(d)].label}${d.state === 'INSIDE' ? ', at work now' : ''}${d.override_kind ? ', corrected' : ''}` }
+                  }} />
                 </div>
-                <ul aria-label="Days by kind" className="flex flex-wrap gap-x-4 gap-y-2 px-3 pt-3 text-sm">
-                  {(Object.keys(KIND) as Kind[]).filter((k) => counts.get(k)).map((k) => (
-                    <li key={k} className="inline-flex items-center gap-2"><Mark kind={k} />{KIND[k].label}<span className="font-bold tabular-nums">{counts.get(k)}</span></li>
+                <ul aria-label="Days by kind" className="flex flex-wrap gap-x-4 gap-y-2 pt-3 text-base">
+                  {(Object.keys(KIND) as Kind[]).filter((k) => k !== 'off' && counts.get(k)).map((k) => (
+                    <li key={k} className="inline-flex items-center gap-2"><span aria-hidden="true" className={`size-4 rounded-full ${KIND[k].mark}`} />{KIND[k].label}<span className="font-bold tabular-nums">{counts.get(k)}</span></li>
                   ))}
                 </ul>
-              </section>
-
-              {sel && (
-                <RowGroup title={dayLabel(sel.work_date)}>
-                  <li className="flex flex-col gap-2 py-2">
-                    <div className="flex items-center justify-between gap-3">
-                      <p className="flex min-w-0 flex-wrap items-center gap-2 text-base font-bold">
-                        {KIND[kindOf(sel)].label}
-                        {(STATE[sel.state] ?? STATE.OFF).label(sel) !== KIND[kindOf(sel)].label && <RowTag tone={(STATE[sel.state] ?? STATE.OFF).tone}>{(STATE[sel.state] ?? STATE.OFF).label(sel)}</RowTag>}
-                      </p>
+                {sel && (
+                  <div aria-live="polite" className="mt-4 flex flex-col gap-2 border-t border-[var(--border-strong)] pt-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <h3 className="text-lg font-extrabold leading-6">{dayLabel(sel.work_date)}</h3>
+                        <p className="mt-1 flex min-w-0 flex-wrap items-center gap-2 text-base font-bold">
+                          {KIND[kindOf(sel)].label}
+                          {(STATE[sel.state] ?? STATE.OFF).label(sel) !== KIND[kindOf(sel)].label && <RowTag tone={(STATE[sel.state] ?? STATE.OFF).tone}>{(STATE[sel.state] ?? STATE.OFF).label(sel)}</RowTag>}
+                        </p>
+                      </div>
                       {editable(sel) && correct(sel)}
                     </div>
                     {dayMeta(sel) && <p className="kit-note text-base">{dayMeta(sel)}</p>}
                     {(byDate.get(sel.work_date)?.length ?? 0) > 1 && <ScanPairs scans={byDate.get(sel.work_date)!} />}
-                  </li>
-                </RowGroup>
-              )}
+                  </div>
+                )}
+              </section>
 
               <RowGroup title="Days with a problem" count={problems.length} empty="No late, short or absent days this month">
                 {problems.map((d) => (
@@ -572,6 +553,7 @@ function ShiftTab({ userId }: { userId: string }) {
   const shifts = useShifts(userId)
   const save = useSaveWeek(userId)
   const closedWeekly = useClosedWeekdays()
+  const wide = useWide()
   const [week, setWeek] = useState<DayForm[] | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
   const [perDayPick, setPerDay] = useState<boolean | null>(null)
@@ -613,18 +595,31 @@ function ShiftTab({ userId }: { userId: string }) {
   const perDay = perDayPick ?? new Set(working.map(key)).size > 1
   const lead = working[0] ?? week[0]
   const setAll = (v: Partial<DayForm>) => { save.reset(); setWeek((w) => w!.map((d) => ({ ...d, ...v }))) }
+  const toggles = (big: boolean) => week.map((d, i) => (
+    <button key={WEEKDAYS[i]} type="button" aria-pressed={d.on && !isClosed(i)} disabled={isClosed(i)}
+      aria-label={`${WEEKDAYS[i]}${isClosed(i) ? ', gym closed' : ''}`} onClick={() => set(i, { on: !d.on })}
+      className={big ? 'grid h-12 min-w-0 place-items-center disabled:opacity-40' : undefined}>
+      <span aria-hidden="true" className={big ? `grid size-10 place-items-center rounded-full text-base font-bold transition-colors duration-[var(--dur-fast)] ${d.on && !isClosed(i) ? 'bg-accent text-accent-foreground' : 'border border-[var(--border-strong)]'}` : undefined}>{big ? WEEKDAYS[i].slice(0, 1) : <Check size={18} weight="bold" />}</span>
+    </button>
+  ))
   const timeInputs = (d: DayForm, name: string, apply: (v: Partial<DayForm>) => void) => (
     <>
       <Field label="Entry" type="time" aria-label={`${name} entry`} value={d.start} onChange={(e) => apply({ start: e.target.value, hours: e.target.value && d.end ? hoursText(Math.max(0, span(e.target.value, d.end))) : d.hours })} />
       <Field label="Exit" type="time" aria-label={`${name} exit`} value={d.end} onChange={(e) => apply({ end: e.target.value, hours: d.start && e.target.value ? hoursText(Math.max(0, span(d.start, e.target.value))) : d.hours })} />
-      <Field label="Hours" inputMode="decimal" aria-label={`${name} hours needed`} value={d.hours} onChange={(e) => apply({ hours: e.target.value })} />
+      <Field label={wide ? 'Hours' : 'Hours they must work'} inputMode="decimal" aria-label={`${name} hours needed`} value={d.hours} onChange={(e) => apply({ hours: e.target.value })} />
     </>
   )
   const firstError = errors.find(Boolean)
   return (
     // Bento: the week tile on the left, the times and Save beside it on PC (under it on phones), so nothing sits empty.
     <div className="grid gap-3">
-    <section className="odl-habit-tracker max-sm:-mx-2 max-sm:[&_.odl-habit]:!px-1" aria-labelledby="shift-title">
+    {!wide && (
+      <section aria-label="Days on shift" className="kit-tone-ink kit-card flex flex-col gap-4 rounded-[var(--radius-lg)] p-4">
+        <p className="flex items-baseline justify-between gap-3 text-lg font-extrabold">Works on<span aria-live="polite" className="kit-note text-base font-bold">{working.length} {working.length === 1 ? 'day' : 'days'}, {hoursText(weekMinutes)} h a week</span></p>
+        <div role="group" aria-label="Days on shift" className="-mx-2 grid grid-cols-7">{toggles(true)}</div>
+      </section>
+    )}
+    {wide && <section className="odl-habit-tracker" aria-labelledby="shift-title">
       <div className="odl-card h-full">
         <div className="odl-head">
           <div>
@@ -652,19 +647,14 @@ function ShiftTab({ userId }: { userId: string }) {
                 </div>
               </div>
               <div className="odl-days" role="group" aria-label="Days on shift">
-                {week.map((d, i) => (
-                  <button key={WEEKDAYS[i]} type="button" aria-pressed={d.on && !isClosed(i)} disabled={isClosed(i)}
-                    aria-label={`${WEEKDAYS[i]}${isClosed(i) ? ', gym closed' : ''}`} onClick={() => set(i, { on: !d.on })}>
-                    <span aria-hidden="true"><Check size={18} weight="bold" /></span>
-                  </button>
-                ))}
+                {toggles(false)}
               </div>
             </li>
           </ul>
         </div>
 
       </div>
-    </section>
+    </section>}
     <section aria-label="Times" className="kit-tone-ink kit-card flex flex-col gap-3 rounded-[var(--radius-lg)] p-4">
         {working.length === 0 && <p className="text-sm text-muted-foreground">Tap the days they work to set their times.</p>}
         {working.length > 0 && (
@@ -676,14 +666,14 @@ function ShiftTab({ userId }: { userId: string }) {
             {perDay ? (
               <ul className="flex flex-col gap-2">
                 {week.map((d, i) => d.on && !isClosed(i) && (
-                  <li key={WEEKDAYS[i]} className="grid grid-cols-[3rem_repeat(3,minmax(0,1fr))] items-end gap-2">
-                    <span className="pb-3 text-sm font-bold">{WEEKDAYS[i].slice(0, 3)}</span>
+                  <li key={WEEKDAYS[i]} className={wide ? 'grid grid-cols-[3rem_repeat(3,minmax(0,1fr))] items-end gap-2' : 'grid grid-cols-2 gap-x-2 gap-y-3 border-t border-[var(--border-strong)] py-4 first:border-0 first:pt-0 [&>:last-child]:col-span-2'}>
+                    <span className={wide ? 'pb-3 text-sm font-bold' : 'col-span-2 text-lg font-extrabold leading-6'}>{wide ? WEEKDAYS[i].slice(0, 3) : WEEKDAYS[i]}</span>
                     {timeInputs(d, WEEKDAYS[i], (v) => set(i, v))}
                   </li>
                 ))}
               </ul>
             ) : (
-              <div className="grid grid-cols-3 gap-2">{timeInputs(lead, 'Every day', setAll)}</div>
+              <div className={wide ? 'grid grid-cols-3 gap-2' : 'grid grid-cols-2 gap-x-2 gap-y-4 [&>:last-child]:col-span-2'}>{timeInputs(lead, 'Every day', setAll)}</div>
             )}
             {firstError && <p role="alert" className="text-sm text-[var(--danger)]">{firstError}</p>}
           </div>
@@ -836,7 +826,7 @@ const slipDay = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateStrin
 /** The month's pay as a short subtraction anyone can check: monthly salary, each cut with its cause (days × day
  *  pay), and the amount to pay. Day counts sit under it, and the PDF carries the same lines plus every day.
  *  Used on the owner's staff page and on the trainer's or receptionist's own pay slip. */
-export function PaySlipCard({ slip, days, month, name, merged = false }: { slip: Slip; days: StaffDay[]; month: string; name: string; merged?: boolean }) {
+export function PaySlipCard({ slip, days, month, name, phone, merged = false }: { slip: Slip; days: StaffDay[]; month: string; name: string; /** Their number, on the owner's page: adds a button that opens their own WhatsApp chat. */ phone?: string | null; merged?: boolean }) {
   const [pdf, setPdf] = useState<'idle' | 'busy' | 'error'>('idle')
   const money = (n: number) => formatINR(Number(n))
   const lines: { label: string; note?: string; value: string; cut?: boolean }[] = [
@@ -852,6 +842,11 @@ export function PaySlipCard({ slip, days, month, name, merged = false }: { slip:
     { label: 'Absent', value: slip.absent_days },
     { label: 'Paid leave', value: slip.excused_days },
   ]
+  const chat = phone ? waHref(phone, [
+    `Hi ${name.split(' ')[0]}, here is your pay slip for ${monthLabel(month)}.`,
+    lines.map((l) => `${l.label}${l.note ? ` (${l.note})` : ''}: ${l.cut ? '- ' : ''}${l.value}`).join('\n'),
+    `To pay: ${money(slip.net_pay)}`,
+  ].join('\n\n')) : null
   // On the person's page Present, Late and Absent have their own tiles, and a line of zero says nothing.
   const counted = counts.filter((c) => !merged || (!('Present Late Absent'.split(' ').includes(c.label)) && c.value !== 0))
   const shown = days.filter((d) => d.state !== 'OFF')
@@ -890,10 +885,13 @@ export function PaySlipCard({ slip, days, month, name, merged = false }: { slip:
           <p className="truncate text-sm text-muted-foreground">{name}</p>
         </div>
         {merged && <p aria-hidden="true" className="text-lg font-extrabold">Pay slip</p>}
-        <button type="button" onClick={() => void download()} disabled={pdf === 'busy'} className={rowActionBtn}>
-          <FilePdf size={18} aria-hidden="true" />
-          {pdf === 'busy' ? <><Spinner />Preparing…</> : 'PDF'}
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          {chat && <button type="button" onClick={() => openWhatsApp(chat)} aria-label={`Send the pay slip to ${name} on WhatsApp`} className={rowActionBtn}><WhatsappLogo size={20} weight="fill" aria-hidden="true" />Send</button>}
+          <button type="button" onClick={() => void download()} disabled={pdf === 'busy'} className={rowActionBtn}>
+            <FilePdf size={18} aria-hidden="true" />
+            {pdf === 'busy' ? <><Spinner />Preparing…</> : 'PDF'}
+          </button>
+        </div>
       </header>
       {pdf === 'error' && <p role="alert" className="px-4 pt-3 text-sm text-[var(--danger)] lg:px-6">Couldn’t make the PDF. Try again.</p>}
 
@@ -964,6 +962,7 @@ export function StaffDetailPage() {
   const days = useStaffDays(id, month)
   const enqueue = useEnqueueMember()
   const [password, setPassword] = useState(false)
+  const [photo, setPhoto] = useState(false)
   const person = directory.data?.get(id)
   const name = person?.full_name ?? person?.email ?? 'Staff'
   const roles = (staff.data ?? []).filter((r) => r.user_id === id).map((r) => r.role)
@@ -988,7 +987,7 @@ export function StaffDetailPage() {
   const profile = (
     <section aria-label="Profile" className="kit-tone-ink kit-card flex flex-col gap-4 rounded-[var(--radius-lg)] p-4">
       <div className="flex items-center gap-3">
-        <Avatar big={wide} name={name} />
+        <Avatar big={wide} name={name} path={person?.avatar_path} />
         <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
           <h1 className="max-w-full break-words text-xl font-black leading-7 lg:text-2xl lg:leading-8">{name}</h1>
           <p className="flex flex-wrap items-center gap-2">
@@ -1001,11 +1000,16 @@ export function StaffDetailPage() {
         {wa && <a href={wa} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${name}`} title="WhatsApp" className={round}><WhatsappLogo size={24} weight="fill" aria-hidden="true" /></a>}
         {!roles.includes('OWNER') && (
           <RowMenu label="Staff actions">
-            {(close) => <MenuItem onClick={() => { close(); setPassword(true) }}>Set a temporary password</MenuItem>}
+            {(close) => (
+              <>
+                <MenuItem onClick={() => { close(); setPhoto(true) }}>{person?.avatar_path ? 'Change photo' : 'Add photo'}</MenuItem>
+                <MenuItem onClick={() => { close(); setPassword(true) }}>Set a temporary password</MenuItem>
+              </>
+            )}
           </RowMenu>
         )}
-        {/* On a phone the month sits with what it changes: Pay and Days. */}
-        {(wide || tab === 'slip' || tab === 'days') && <div className="ml-auto"><MonthPill month={month} onChange={setMonth} /></div>}
+        {/* On a phone the month sits with what it changes: here for Pay, on the calendar itself for Days. */}
+        {(wide || tab === 'slip') && <div className="ml-auto"><MonthPill month={month} onChange={setMonth} /></div>}
       </div>
       {wide && person?.full_name && person.email && <p className="kit-note text-base [overflow-wrap:anywhere]">{person.email}</p>}
     </section>
@@ -1030,7 +1034,7 @@ export function StaffDetailPage() {
         ) : undefined}
       />
       {payroll.isPending ? <SkeletonCard className="h-64 rounded-[var(--radius-lg)]" />
-        : slip ? <PaySlipCard merged slip={slip} days={days.data ?? []} month={month} name={name} />
+        : slip ? <PaySlipCard merged slip={slip} days={days.data ?? []} month={month} name={name} phone={person?.phone} />
         : (
           <section className="kit-tone-ink p-4">
             <button type="button" onClick={() => setTab('pay')} className={btn('primary', 'lg', 'w-full')}>Set up pay</button>
@@ -1058,12 +1062,15 @@ export function StaffDetailPage() {
     </section>
   )
   const passwordSheet = (
+    <>
+    <StaffPhotoSheet open={photo} onClose={() => setPhoto(false)} userId={id} name={name} path={person?.avatar_path} />
     <Sheet open={password} onClose={() => setPassword(false)} title="Temporary password">
       <div className="flex flex-col gap-4">
         <p className="text-base">{name}’s old password will stop working.</p>
         <TempPassword userId={id} name={person?.full_name} />
       </div>
     </Sheet>
+    </>
   )
 
   // A phone shows who it is, the tabs, and only what the chosen tab is about.
@@ -1074,7 +1081,7 @@ export function StaffDetailPage() {
       <FilterTabs label="Staff sections" tabs={tabs} value={tab === 'pay' ? 'slip' : tab} onChange={setTab} />
       {tab === 'slip' && <>{pay}{slip && <button type="button" onClick={() => setTab('pay')} className={btn('secondary', 'lg', 'w-full')}>Change salary and cuts</button>}</>}
       {tab === 'pay' && <><PayTab userId={id} /><button type="button" onClick={() => setTab('slip')} className={btn('secondary', 'lg', 'w-full')}>Back to the pay slip</button></>}
-      {tab === 'days' && <>{counts}{fingerprint}<DaysTab userId={id} month={month} /></>}
+      {tab === 'days' && <><DaysTab userId={id} month={month} onMonth={setMonth} />{fingerprint}</>}
       {tab === 'shift' && <ShiftTab userId={id} />}
       {tab === 'clients' && t && <TrainerClientsPanel t={t} part="phone" />}
     </div>

@@ -1,19 +1,15 @@
 import type { Icon } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { NavLink, useLocation, useNavigate } from 'react-router'
+import { NavLink, useLocation } from 'react-router'
 import { inPlace } from './SideNav'
 
 export type Tab = { to: string; label: string; Icon: Icon; also?: string[]; /** Things waiting there. Hidden at 0. */ count?: number }
 
-/** True when the app has its own page to go back to (never leave the app). */
-const canGoBack = () => (window.history.state?.idx ?? 0) > 0
-
 /** The phone/tablet tab bar: one floating dark pill, only as wide as its round icon buttons (no text); the selected one
- *  sits on a sliding accent circle. The last tab is "More": pressing it while already on the More page
- *  closes it again, going back to where the person was (or to the first tab). */
+ *  sits on a sliding accent circle. Pressing the tab you are already on
+ *  stays there and goes back to the top. */
 export function BottomTabs({ tabs, label, className = 'max-w-3xl' }: { tabs: Tab[]; label: string; className?: string }) {
   const { pathname } = useLocation()
-  const navigate = useNavigate()
   const more = tabs[tabs.length - 1]
   // A page that belongs to no tab keeps the tab it was opened from; opened on its own, it is under More.
   const own = tabs.findIndex((t) => inPlace(pathname, t.to, t === more ? undefined : t.also))
@@ -37,10 +33,9 @@ export function BottomTabs({ tabs, label, className = 'max-w-3xl' }: { tabs: Tab
             key={to}
             to={to}
             onClick={(e) => {
-              if (to !== more.to || pathname !== more.to) return
+              if (pathname !== to) return
               e.preventDefault()
-              if (canGoBack()) navigate(-1)
-              else navigate(tabs[0].to)
+              window.scrollTo({ top: 0, behavior: 'smooth' })
             }}
             aria-label={count ? `${text}, ${count} waiting` : text}
             className="tab-link relative grid h-[var(--tab)] min-w-0 place-items-center"

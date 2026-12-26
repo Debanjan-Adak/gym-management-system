@@ -13,8 +13,10 @@ import { inPlace } from './SideNav'
  *     With no previous entry at all (opened from a link, or after a reload on a new tab): one level up the URL,
  *     or the tab's own page when the page is only one level deep.
  *  4. Back never leaves the app, and tab pages themselves have no Back.
+ *  5. The phone's own back (button or edge swipe) follows the same trail, not every page ever visited: from a tab page it goes
+ *     Home, and from Home it leaves the app. On PC the browser's Back is left alone.
  * Pages that finish a form (save, delete, create) navigate with { replace: true } so Back never returns to the finished form.
- * The Back button and the swipe gesture both use backTarget(), so they always agree.
+ * The Back button and the swipe gesture both use backTarget(), so they always agree; onPop() makes the phone's back agree too.
  */
 
 const KEY = 'markr.navTrail'
@@ -78,9 +80,42 @@ export function backTarget(pathname: string): string | null {
   return parts.length > 2 ? `/${parts.slice(0, -1).join('/')}` : tab.to
 }
 
+/** Where the phone's back goes from a page: its trail, then Home from a tab page. Home stays Home. */
+export const phoneBack = (pathname: string): string => backTarget(pathname) ?? tabs[0].to
+
+/** The page on screen and its place in the browser's history (React Router counts it in history.state.idx). */
+let here: { pathname: string; idx: number } | null = null
+/** On the way down to the first history entry, so that the next back from Home leaves the app. */
+let rewinding = false
+
+/** Runs before the router reads the address: when the browser's history would open a page from an earlier visit, the entry is
+ *  rewritten to the page Back should open, so the wrong one is never drawn. */
+function onPop() {
+  const idx = (history.state as { idx?: number } | null)?.idx
+  if (!here || idx === undefined || matchMedia('(min-width: 1024px)').matches) return
+  const put = (to: string) => history.replaceState({ usr: null, key: Math.random().toString(36).slice(2, 10), idx }, '', to)
+  const home = tabs[0].to
+  if (!rewinding) {
+    // Forward, or a window closing on the same page: nothing to correct.
+    if (idx >= here.idx || location.pathname === here.pathname) return
+    const to = phoneBack(here.pathname)
+    if (pathOf(to) !== location.pathname) put(to)
+    if (to !== home) return
+  } else if (location.pathname !== home) put(home)
+  rewinding = idx > 0
+  if (rewinding) history.go(-idx)
+}
+
+/** Call before the router is made: listeners on the window run in the order they were added, and this one has to be first. */
+export const followTrailOnBack = () => window.addEventListener('popstate', onPop)
+
 /** Records every page the person visits into its tab's trail. Mounted once per role layout (by BackButton). */
 export function useNavTrail(t: Tab[]) {
   registerTabs(t)
-  const { pathname, search } = useLocation()
-  useEffect(() => { record(pathname, search) }, [pathname, search])
+  const { pathname, search, key } = useLocation()
+  useEffect(() => {
+    record(pathname, search)
+    here = { pathname, idx: (history.state as { idx?: number } | null)?.idx ?? 0 }
+  }, [pathname, search, key])
+  useEffect(() => () => { here = null }, [])
 }

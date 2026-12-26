@@ -5,6 +5,8 @@ import { OpensHere } from '@/components/shared/OpensHere'
 import { Avatar } from '@/components/shared/ListCard'
 import { btn, tagCls } from '@/components/shared/styles'
 import { useMyChats } from '@/features/chat/chat-api'
+import { ClassPlan } from '@/features/yoga/ClassPlan'
+import { useMyYogaTrainer } from '@/features/yoga/yoga-api'
 import { useMyProfile, useOccupancy } from '@/features/member/api'
 import { todayIst } from '@/features/owner/ist'
 import { shortTime } from '@/lib/short'
@@ -41,14 +43,38 @@ function DayRail({ rows, names, now }: { rows: Appointment[]; names: Map<string,
   )
 }
 
-/** What waits for the trainer, as moving cards; the day in four tiles; then today's time rail. */
+const count = (n: number | undefined) => (n == null ? '–' : String(n))
+
+/** Everyone in the gym, a count only. */
+function InGym({ className }: { className?: string }) {
+  const occupancy = useOccupancy()
+  return <Block icon={UsersThree} label="In gym" loading={occupancy.isPending} figure={count(occupancy.data?.current_occupancy)} note="Everyone" className={className} />
+}
+
 export function TrainerHome() {
+  const { teachesYoga, onlyYoga, loading } = useMyYogaTrainer()
+  const me = useMyProfile().data
+  const first = me?.full_name?.trim().split(/\s+/)[0] ?? ''
+  const title = first ? `Hi ${first}` : 'Hi'
+  // Not known yet which home this is: neither is shown, so the wrong one never flashes.
+  if (loading && !onlyYoga) return <><PageHead title={title} /><div className="skeleton h-64 rounded-[var(--radius-lg)]" /></>
+  if (!onlyYoga) return <GymHome title={title} teachesYoga={teachesYoga} />
+  return (
+    <>
+      <PageHead title={title} />
+      <div className="grid grid-cols-1 gap-2 lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-8"><ClassPlan /></div>
+        <div className="grid min-w-0 content-start lg:col-span-4"><InGym /></div>
+      </div>
+    </>
+  )
+}
+
+/** What waits for the trainer, as moving cards; the day in four tiles; then today's time rail. */
+function GymHome({ title, teachesYoga }: { title: string; teachesYoga: boolean }) {
   const clients = useMyClients()
   const appts = useAppointments()
   const names = useNames()
-  const me = useMyProfile().data
-  const first = me?.full_name?.trim().split(/\s+/)[0] ?? ''
-  const occupancy = useOccupancy()
   const inside = useClientsInside((clients.data ?? []).map((c) => c.member_user_id))
   const chats = useMyChats()
   const now = useNow()
@@ -60,14 +86,13 @@ export function TrainerHome() {
   const day = (appts.data ?? []).filter((a) => (a.status === 'SCHEDULED' || a.status === 'COMPLETED') && istDay(a.starts_at) === todayStr)
   const left = day.filter((a) => a.status === 'SCHEDULED' && Date.parse(a.ends_at) > now).length
   const clientsIn = clients.data?.length === 0 ? 0 : inside.data ? new Set(inside.data.map((s) => s.member_user_id)).size : null
-  const count = (n: number | undefined) => (n == null ? '–' : String(n))
   const unreadChats = chats.data?.filter((c) => c.unread_count > 0).length
   const insideRows = inside.data ?? []
 
   return (
     <>
       <PageHead
-        title={first ? `Hi ${first}` : 'Hi'}
+        title={title}
         actions={wide ? [
           { label: 'Book a session', Icon: Plus, onClick: () => setAdding('session') },
           { label: 'New workout', Icon: Barbell, onClick: () => setAdding('workout') },
@@ -88,8 +113,9 @@ export function TrainerHome() {
           <Block tone="lilac" icon={CalendarCheck} label="Left today" to="/trainer/schedule" loading={appts.isPending} figure={appts.data ? String(left) : '–'} note={appts.data ? `of ${day.length} ${day.length === 1 ? 'session' : 'sessions'}` : undefined} />
           <Block tone="yellow" icon={ChatCircle} label="Unread" to="/trainer/chat" loading={chats.isPending} figure={count(unreadChats)} note={unreadChats === 1 ? 'chat' : 'chats'} />
           <Block tone="pink" icon={Users} label="Clients" to="/trainer/clients" loading={clients.isPending} figure={count(clients.data?.length)} note={clientsIn == null ? undefined : `${clientsIn} in now`} />
-          <Block icon={UsersThree} label="In gym" loading={occupancy.isPending} figure={count(occupancy.data?.current_occupancy)} note="Everyone" />
+          <InGym />
         </div>
+        {teachesYoga && <div className="min-w-0 lg:col-span-12"><ClassPlan /></div>}
         <section aria-label="Today" className="kit-tone-ink kit-card kit-enter mt-2 rounded-[var(--radius-lg)] p-4 lg:col-span-8">
           <h2 className="flex min-h-12 items-center text-lg font-extrabold">Today<span className="kit-note ml-2 tabular-nums">{appts.data ? day.length : ''}</span></h2>
           {appts.isPending ? <div className="skeleton h-24 rounded-[var(--radius-md)]" />

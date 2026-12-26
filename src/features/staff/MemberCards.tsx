@@ -11,7 +11,6 @@ import { waHref } from '@/lib/contact'
 import { formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
 import { toast } from '@/lib/toast'
-import { useScrollAway } from '@/lib/useScrollAway'
 import { QuickAction } from './QuickAction'
 import { actionError } from './staff-api'
 import { PickRow, type useSelection } from './AddToGroup'
@@ -33,7 +32,6 @@ export function MemberCards({ rows, ids, state, message, selection, owner = fals
   owner?: boolean
 }) {
   const paged = usePaged(rows)
-  const away = useScrollAway()
   const dues = useDues(null).data
   const owed = useMemo(() => {
     const by = new Map<string, number>()
@@ -51,7 +49,7 @@ export function MemberCards({ rows, ids, state, message, selection, owner = fals
 
   return (
     <div className="pb-16">
-      <ul className="flex flex-col gap-3">
+      <ul className="stagger flex flex-col gap-3">
         {paged.rows.map((m) => {
           const name = nameOf(m)
           if (selection.selecting) return <PickRow key={m.user_id} name={name} line={m.sub_plan ?? 'No plan'} on={selection.picked.has(m.user_id)} onChange={(v) => selection.pick([m.user_id], v)} />
@@ -107,7 +105,7 @@ export function MemberCards({ rows, ids, state, message, selection, owner = fals
       </ul>
       <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
       {!selection.selecting && (
-        <button type="button" data-guide="add-member" onClick={() => openRegister('MEMBER')} className={btn('primary', 'lg', `fixed bottom-[calc(max(env(safe-area-inset-bottom),1rem)+5.5rem)] right-4 z-30 shadow-lg shadow-black/40 ${away ? 'pointer-events-none opacity-0' : ''}`)}>
+        <button type="button" data-guide="add-member" onClick={() => openRegister('MEMBER')} className={btn('primary', 'lg', 'fixed bottom-[calc(max(env(safe-area-inset-bottom),1rem)+5.5rem)] right-4 z-30 shadow-lg shadow-black/40')}>
           <UserPlus weight="fill" aria-hidden="true" />Add member
         </button>
       )}

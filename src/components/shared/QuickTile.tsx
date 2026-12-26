@@ -13,16 +13,16 @@ export function QuickTiles({ label = 'Quick actions', children }: { label?: stri
   )
 }
 
-/** A quick tool: its name on top, a big solid icon bottom left. `count` is what is waiting, bottom right. */
+/** A quick tool: its name on top, a solid icon bottom left, small on a phone and big from lg up. `count` is what is waiting, bottom right. */
 export function QuickTile({ to, onClick, label, icon: IconC, count, tone, loading }: {
   label: string; icon: Icon; count?: number; tone?: string; loading?: boolean
 } & ({ to: string; onClick?: never } | { to?: never; onClick: () => void })) {
-  const cls = `kit-press kit-quick flex h-28 min-w-0 flex-col justify-between rounded-[var(--radius-lg)] p-4 lg:h-32 ${tone ?? 'bg-[var(--tile-ink)]'} ${loading ? TILE_LOADING : ''}`
+  const cls = `kit-press kit-quick flex h-20 min-w-0 flex-col justify-between rounded-[var(--radius-lg)] p-4 lg:h-32 ${tone ?? 'bg-[var(--tile-ink)]'} ${loading ? TILE_LOADING : ''}`
   const body = (
     <>
       <span className="break-words text-base font-bold leading-5">{label}</span>
       <span className="flex items-end justify-between gap-2">
-        <IconC size={48} weight="fill" className="kit-icon -ml-1" aria-hidden="true" />
+        <IconC size={20} weight="fill" className="kit-icon lg:-ml-1 lg:size-12" aria-hidden="true" />
         {!!count && (
           <span className={`${countBadge} !bg-black !text-white`}>
             <span aria-hidden="true">{count}</span>

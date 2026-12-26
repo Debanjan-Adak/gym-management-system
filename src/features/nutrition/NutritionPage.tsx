@@ -1,5 +1,5 @@
-import { Plus, X, ForkKnife } from '@phosphor-icons/react'
-import { useMemo, useState } from 'react'
+import { Plus, X, ForkKnife, CaretLeft, CaretRight } from '@phosphor-icons/react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { Block } from '@/components/kit/Block'
 import { PageHead } from '@/components/kit/PageHead'
@@ -25,7 +25,7 @@ const istToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkat
 const shift = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
 const kc = (n: number) => Math.round(n).toLocaleString('en-IN')
 type View = 'week' | 'month'
-const TABS = [{ id: 'today', label: 'Today' }, { id: 'history', label: 'History' }, { id: 'progress', label: 'Progress' }] as const
+const TABS = [{ id: 'food', label: 'Food' }, { id: 'progress', label: 'Progress' }] as const
 type Tab = (typeof TABS)[number]['id']
 
 /** The Monday-to-Sunday week, or the calendar month, that holds the day. */
@@ -67,25 +67,44 @@ function Summary({ day, target }: { day: string; target: Target | null }) {
   )
 }
 
-const LETTERS = 'SMTWTFS'
+/** The chosen day in words. */
+const dayName = (d: string, today: string) =>
+  d === today ? 'Today' : d === shift(today, -1) ? 'Yesterday' : fmt(d, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '')
 
-/** Seven round days, Sunday to Saturday, around the chosen one. Days to come cannot be picked. */
+/** The chosen day in words with the calendar and week arrows, over seven day cards, Monday to Sunday.
+ *  A dot marks a day with food logged. Days to come cannot be picked. */
 function WeekStrip({ day, today, onPick }: { day: string; today: string; onPick: (d: string) => void }) {
-  const start = shift(day, -new Date(`${day}T00:00:00Z`).getUTCDay())
+  const { from, to } = rangeOf('week', day)
+  const log = useRangeLog(from, to)
+  const logged = new Set((log.data ?? []).filter((r) => r.foods).map((r) => r.eaten_on))
+  const min = shift(today, -400)
+  // Another week keeps the weekday, never past today.
+  const go = (d: string) => onPick(d > today ? today : d < min ? min : d)
   return (
-    <div role="group" aria-label="Pick a day" className="grid grid-cols-7">
-      {Array.from({ length: 7 }, (_, i) => {
-        const d = shift(start, i)
-        const on = d === day
-        const future = d > today
-        return (
-          <button key={d} type="button" disabled={future} aria-pressed={on} aria-label={fmt(d, { weekday: 'long', day: 'numeric', month: 'long' })} onClick={() => onPick(d)}
-            className="flex min-h-11 flex-col items-center gap-2 disabled:text-[var(--text-faint)]">
-            <span className="text-base font-semibold" aria-hidden="true">{LETTERS[i]}</span>
-            <span aria-hidden="true" className={`grid size-11 place-items-center rounded-full text-base font-bold tabular-nums ${on ? 'bg-foreground text-background' : d === today ? 'ring-2 ring-inset ring-foreground' : 'bg-[var(--surface-2)]'}`}>{Number(d.slice(8))}</span>
-          </button>
-        )
-      })}
+    <div className="flex flex-col gap-2 lg:max-w-xl">
+      <div className="flex items-center gap-1">
+        <h2 aria-live="polite" className="min-w-0 flex-1 truncate text-base font-extrabold">{dayName(day, today)}</h2>
+        {day !== today && <button type="button" onClick={() => onPick(today)} className={btn('secondary', 'sm')}>Today</button>}
+        <button type="button" aria-label="Previous week" disabled={from <= min} onClick={() => go(shift(day, -7))} className={btn('secondary', 'icon')}><CaretLeft weight="bold" aria-hidden="true" /></button>
+        <DateInput aria-label="Day" value={day} max={today} min={min} onChange={(e) => e.target.value && onPick(e.target.value)}
+          className="size-11 shrink-0 !justify-center !gap-0 rounded-full border [&>span]:hidden" />
+        <button type="button" aria-label="Next week" disabled={to >= today} onClick={() => go(shift(day, 7))} className={btn('secondary', 'icon')}><CaretRight weight="bold" aria-hidden="true" /></button>
+      </div>
+      <div role="group" aria-label="Pick a day" className="grid grid-cols-7 gap-1">
+        {Array.from({ length: 7 }, (_, i) => {
+          const d = shift(from, i)
+          const on = d === day
+          return (
+            <button key={d} type="button" disabled={d > today} aria-pressed={on} aria-current={d === today ? 'date' : undefined}
+              aria-label={`${fmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}${logged.has(d) ? ', food logged' : ''}`} onClick={() => onPick(d)}
+              className={`flex h-20 min-w-0 flex-col items-center justify-center gap-1 rounded-[var(--radius-md)] text-base leading-5 disabled:opacity-40 ${on ? 'bg-accent text-accent-foreground' : `bg-[var(--surface-2)] ${d === today ? 'ring-2 ring-inset ring-accent' : ''}`}`}>
+              <span aria-hidden="true">{fmt(d, { weekday: 'short' })}</span>
+              <span aria-hidden="true" className="font-bold tabular-nums">{Number(d.slice(8))}</span>
+              <span aria-hidden="true" className={`size-2 rounded-full bg-current ${logged.has(d) ? '' : 'invisible'}`} />
+            </button>
+          )
+        })}
+      </div>
     </div>
   )
 }
@@ -98,6 +117,9 @@ function DayView({ day, isToday, target, loading, onAdd }: {
   const log = useDayLog(day)
   const { remove } = useLogActions(day)
   const [sheet, setSheet] = useState<{ meal: Meal; open: boolean }>({ meal: 'BREAKFAST', open: false })
+  // A failed remove belongs to the day it happened on.
+  const { reset } = remove
+  useEffect(() => reset(), [day, reset])
   const rows = log.data ?? []
   const busy = loading || log.isPending
   const total = rows.reduce((t, r) => (r.foods ? add(t, nutrientsOf(r.foods, Number(r.grams))) : t), ZERO)
@@ -194,41 +216,30 @@ export default function NutritionPage() {
   const today = istToday()
   const userId = useUserId()
   const [params, setParams] = useSearchParams()
-  const tab: Tab = TABS.find((x) => x.id === params.get('tab'))?.id ?? 'today'
+  const tab: Tab = params.get('tab') === 'progress' ? 'progress' : 'food'
   const [day, setDay] = useState(today)
   const [adding, setAdding] = useState(false)
   const [preset, setPreset] = useState<Meal | null>(null)
   const t = useMyTarget(userId)
   const target = t.data?.target ?? null
-  const shown = tab === 'history' ? day : today
-  const dayView = (
-    <DayView key={shown} day={shown} isToday={tab === 'today'} target={target} loading={t.isPending} onAdd={(m) => { setPreset(m); setAdding(true) }} />
-  )
-
   return (
     <div className="max-lg:[&>header>div:first-child]:pr-[var(--bell-room,3.5rem)]">
       <PageHead
         title="Nutrition"
-        actions={tab === 'today' ? [{ label: 'Add food', Icon: Plus, onClick: () => { setPreset(null); setAdding(true) } }] : []}
-        tabs={<UnderlineTabs label="Nutrition" value={tab} tabs={[...TABS]} onChange={(id) => setParams(id === 'today' ? {} : { tab: id })} />}
+        actions={tab === 'food' ? [{ label: 'Add food', Icon: Plus, onClick: () => { setPreset(null); setAdding(true) } }] : []}
+        tabs={<UnderlineTabs label="Nutrition" value={tab} tabs={[...TABS]} onChange={(id) => setParams(id === 'food' ? {} : { tab: id })} />}
       />
 
-      {tab === 'today' && dayView}
-      {tab === 'history' && (
+      {tab === 'food' && (
         <>
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-lg font-extrabold">{day === today ? 'Today' : fmt(day, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</h2>
-            <DateInput aria-label="Day" value={day} max={today} min={shift(today, -400)} onChange={(e) => e.target.value && setDay(e.target.value)}
-              className="size-11 shrink-0 !justify-center !gap-0 rounded-full border [&>span]:hidden" />
-          </div>
-          <div className="mb-4 mt-2"><WeekStrip day={day} today={today} onPick={setDay} /></div>
-          {dayView}
+          <div className="mb-4"><WeekStrip day={day} today={today} onPick={setDay} /></div>
+          <DayView day={day} isToday={day === today} target={target} loading={t.isPending} onAdd={(m) => { setPreset(m); setAdding(true) }} />
           <div className="mt-6"><Summary day={day} target={target} /></div>
         </>
       )}
       {tab === 'progress' && <WeightTab userId={userId} />}
 
-      <AddFoodSheet open={adding} onClose={() => setAdding(false)} day={shown} preset={preset} />
+      <AddFoodSheet open={adding} onClose={() => setAdding(false)} day={day} preset={preset} />
     </div>
   )
 }

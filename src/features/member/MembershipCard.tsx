@@ -1,6 +1,6 @@
 import { SlideButton } from './SlideButton'
 import { SlideWords } from './SlideWords'
-import { ArrowClockwise, IdentificationCard, PersonSimpleTaiChi } from '@phosphor-icons/react'
+import { ArrowClockwise, IdentificationCard, PersonSimpleTaiChi, type Icon } from '@phosphor-icons/react'
 import { Block, SplitBar, type Tone } from '@/components/kit'
 import { daysBetween, todayIST } from './dates'
 import { pickCurrent, useMySubscriptions } from './api'
@@ -34,10 +34,9 @@ const dayMonthYear = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: '
 /** Days left as the large figure, over a row of days on the Plan page. `to` makes the card a link (Home) with a button. `sub` picks a plan other than the current one.
  *  Yoga classes left sit in a pill at the top right.
  */
-export function MembershipCard({ to, tone = 'orange', className = '', sub: given }: { to?: string; tone?: Tone; className?: string; sub?: Sub }) {
+export function MembershipCard({ to, tone = 'orange', icon = IdentificationCard, className = '', sub: given }: { to?: string; tone?: Tone; icon?: Icon; className?: string; sub?: Sub }) {
   const { data, isPending, isError, refetch } = useMySubscriptions()
   const size = 'hero'
-  const icon = IdentificationCard
 
   if (isPending) return <Block tone={tone} size={size} label="Plan" loading className={className} />
   if (isError) return <Block tone={tone} size={size} label="Plan" icon={icon} figure="–" note="Couldn’t load" action={{ label: 'Try again', Icon: ArrowClockwise, onClick: () => void refetch() }} className={className} />

@@ -14,6 +14,12 @@ export function weekOf(day: string) {
   return Array.from({ length: 7 }, (_, i) => addDays(monday, i))
 }
 
+/** The yoga class days the circles show: the last three weekends up to the one of this week, oldest first. */
+export function classDaysShown(today: string) {
+  const weekend = weekOf(today).slice(5)
+  return [-14, -7, 0].flatMap((by) => weekend.map((d) => addDays(d, by)))
+}
+
 /** One month's visits, time and average, and the change in visits against the month before. The running month is compared
  *  with the same days of the month before, so early in a month is not read as a collapse. */
 export function monthStats<T extends { check_in: string; check_out: string | null }>(visits: T[], month: string, today: string) {

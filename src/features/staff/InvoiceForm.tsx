@@ -70,6 +70,8 @@ export function InvoiceForm({ memberId, owner, onDone, renewing, lastPlan, billK
   useEffect(() => {
     try { sessionStorage.setItem(draftKey, JSON.stringify({ rows, dueOn, notes, payNow, method, reference, paid })) } catch { /* ignore */ }
   }, [draftKey, rows, dueOn, notes, payNow, method, reference, paid])
+  // Closing the window drops the draft: the next bill starts clean. A reload or a discarded tab never gets here, so it keeps it.
+  useEffect(() => () => { try { sessionStorage.removeItem(draftKey) } catch { /* ignore */ } }, [draftKey])
   const offered = useRef(false)
   useEffect(() => {
     if (offered.current || !renewing || !lastPlan || !plans.data) return
@@ -141,6 +143,9 @@ export function InvoiceForm({ memberId, owner, onDone, renewing, lastPlan, billK
   ]
   const serviceOptions = (services.data ?? []).filter((s) => s.kind === 'SERVICE').map((s) => ({ value: `svc:${s.id}`, label: `${s.name} · ${formatINR(Number(s.price))}` }))
 
+  // Why the bill cannot be saved yet, said beside the buttons instead of only greying them out.
+  const missing = priced.find((p) => !p.ready)?.row.kind
+  const todo = plans.isPending || services.isPending ? '' : missing === 'MEMBERSHIP' ? 'Choose a plan to save' : missing === 'CUSTOM' ? 'Add the item name and price to save' : missing ? 'Choose an item to save' : ''
   const planOptions = (plans.data ?? []).filter((pl) => renewing !== false || !pl.is_renewal)
   const sectionTitle = 'text-base font-bold'
   const addItem = rows.length < 20 && (
@@ -312,10 +317,12 @@ export function InvoiceForm({ memberId, owner, onDone, renewing, lastPlan, billK
           </button>
         )}
         <button type="button" onClick={onDone} className={btnCls('quiet', 'lg', 'lg:w-fit')}>Close</button>
+        {todo && <p role="status" className="text-base font-bold text-[var(--warning)]">{todo}</p>}
       </div>
       ) : (
         // Always in view: what it comes to, and the two ways to finish.
         <div className="sticky bottom-[calc(-1*max(1.5rem,env(safe-area-inset-bottom)))] z-10 -mx-4 -mb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-3 border-t bg-background px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+          {todo && <p role="status" className="text-base font-bold text-[var(--warning)]">{todo}</p>}
           <p className="flex items-baseline justify-between text-base font-bold">Total<span className="text-2xl font-black tabular-nums">{formatINR(totals.total)}</span></p>
           <div className="flex gap-2">
             <button type="submit" onClick={() => setSend(false)} disabled={!allReady || !payValid || create.isPending} className={btnCls('secondary', 'lg', 'flex-1')}>{create.isPending && !send ? <><Spinner />Saving…</> : 'Save'}</button>

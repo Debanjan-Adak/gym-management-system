@@ -7,7 +7,7 @@ import { btn } from '@/components/shared/styles'
 
 const timeFmt = new Intl.DateTimeFormat('en-IN', { timeStyle: 'short', timeZone: 'Asia/Kolkata' })
 
-const OCC_KEYS = ['occupancy', 'gym-capacity', 'trainers-present']
+const OCC_KEYS = ['occupancy', 'gym-capacity', 'trainers-present', 'expected-arrivals']
 
 /** Fetches the count, capacity and trainers-here count again. The icon spins while any of them is loading. */
 function ReloadButton() {

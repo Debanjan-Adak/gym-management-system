@@ -50,7 +50,7 @@ export function ManageComplaint({ id, status, visibility }: { id: string; status
             const on = s === picked
             return (
               <button key={s} type="button" role="radio" aria-checked={on} disabled={saving} onClick={() => setPicked(s)}
-                className={`kit-press inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-base font-bold ${on ? `${FILL[s]} text-white` : 'bg-foreground/10'}`}>
+                className={`kit-press inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-base font-bold ${on ? `${FILL[s]} text-[var(--status-fg)]` : 'bg-foreground/10'}`}>
                 {STATUS_LABEL[s]}
               </button>
             )

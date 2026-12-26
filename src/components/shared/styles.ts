@@ -4,7 +4,7 @@
 
 // ui-btn: the hover bounce and press dip (index.css).
 const base =
-  'ui-btn inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-bold disabled:pointer-events-none disabled:opacity-50 aria-busy:pointer-events-none aria-busy:opacity-70 [&_svg]:size-5 [&_svg]:shrink-0'
+  'ui-btn inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full text-base font-[600] disabled:pointer-events-none disabled:opacity-50 aria-busy:pointer-events-none aria-busy:opacity-70 [&_svg]:size-5 [&_svg]:shrink-0'
 
 const size = {
   /** Inline button: 44px. */
@@ -12,9 +12,9 @@ const size = {
   /** Inside a row or beside a field: 44px, tighter. */
   sm: 'h-11 px-4',
   /** Form actions on a sheet: 48px. */
-  lg: 'h-12 px-6 text-base',
+  lg: 'h-12 px-6',
   /** The one main action on a phone: 56px full width; keeps its own width on PC. */
-  cta: 'h-14 px-6 text-base max-lg:w-full lg:h-12',
+  cta: 'h-14 px-6 max-lg:w-full lg:h-12',
   /** Icon only, round. */
   icon: 'size-11',
 } as const
@@ -40,8 +40,8 @@ export function btn(variant: BtnLook = 'primary', s: BtnSize = 'md', extra = '')
   return `${base} ${size[s]} ${look[variant]}${extra ? ` ${extra}` : ''}`
 }
 
-// ---- Tags: loud solid status pills, white text. Pill, 28px, 13px bold, sentence case. Never the accent. ----
-const tag = 'inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-xs font-bold leading-4'
+// ---- Tags: solid status pills, white text. Pill, 32px, 16px bold, sentence case. Never the accent. ----
+const tag = 'inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-base font-bold leading-5'
 export type Tone = 'neutral' | 'good' | 'warn' | 'bad' | 'info'
 export const statusFill: Record<Tone, string> = {
   good: 'bg-[var(--status-good)]',
@@ -50,7 +50,7 @@ export const statusFill: Record<Tone, string> = {
   info: 'bg-[var(--status-info)]',
   neutral: 'bg-[var(--status-neutral)]',
 }
-/** Status tag: loud solid fill, white text. */
+/** Status tag: solid fill, white text. */
 export const tagCls = (t: Tone = 'neutral') => `${tag} ${statusFill[t]} text-[var(--status-fg)]`
 /** Outline tag: 1px border, no fill. */
 export const tagOutline = `${tag} border border-[var(--border-strong)] text-foreground`
@@ -61,7 +61,7 @@ export const countBadge = 'inline-flex h-6 min-w-6 shrink-0 items-center justify
 /** Pill track. Selected = solid accent (the bright orange of the Add member button), the rest transparent and muted. */
 export const segTrack = 'flex max-w-full flex-wrap rounded-full bg-secondary p-1'
 export const segItem = (on: boolean) =>
-  `flex h-11 min-w-0 flex-auto items-center justify-center gap-2 rounded-full px-4 text-sm font-bold transition-colors duration-[var(--dur-move)] ${on ? 'text-accent-foreground' : 'text-muted-foreground hover:text-foreground'}`
+  `flex h-11 min-w-0 flex-auto items-center justify-center gap-2 rounded-full px-4 text-base transition-colors duration-[var(--dur-move)] ${on ? 'font-bold text-accent-foreground' : 'font-medium text-muted-foreground hover:text-foreground'}`
 export const segPill = 'rounded-full bg-accent'
 /** Text tabs: 2px underline. Selected = bold text with the accent underline. */
 export const underlineTab = (on: boolean) =>

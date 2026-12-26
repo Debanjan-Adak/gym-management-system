@@ -10,6 +10,9 @@ type AuthState = {
   session: Session | null
   /** ACTIVE roles only. Suspended roles never appear here. */
   roles: AppRole[]
+  /** Signed in, but the roles could not be read (no connection). This is not the same as having no access. */
+  offline: boolean
+  retry: () => void
   signOut: () => Promise<void>
 }
 
@@ -52,18 +55,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
   })
 
+  const { refetch } = rolesQuery
+  const offline = !!userId && !rolesQuery.data && (rolesQuery.isError || rolesQuery.fetchStatus === 'paused')
   const value = useMemo<AuthState>(
     () => ({
-      loading: !initialised || (!!userId && rolesQuery.isPending),
+      loading: !initialised || (!!userId && rolesQuery.isPending && !offline),
       session,
       roles: rolesQuery.data ?? [],
+      offline,
+      retry: () => void refetch(),
       signOut: async () => {
         await supabase.auth.signOut()
         queryClient.clear()
         try { sessionStorage.clear() } catch { /* storage blocked */ }
       },
     }),
-    [initialised, userId, rolesQuery.isPending, rolesQuery.data, session, queryClient],
+    [initialised, userId, rolesQuery.isPending, rolesQuery.data, offline, refetch, session, queryClient],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

@@ -1,4 +1,5 @@
-import { btn } from '@/components/shared/styles'
+import { btn, segItem, segPill, segTrack } from '@/components/shared/styles'
+import { useMode } from '@/lib/mode'
 import { waHref } from '@/lib/contact'
 import { useGymProfile } from '@/features/public/api'
 import { AppleLogo, Barbell, BowlFood, Bell, ChartLineUp, ChatCircle, ChatCircleText, DownloadSimple, Gauge, Hourglass, Medal, Ranking, PersonSimpleRun, ShieldCheck, SignOut, UserCircle, UsersThree, WhatsappLogo } from '@phosphor-icons/react'
@@ -11,7 +12,7 @@ import { RowTag } from '@/components/shared/ListCard'
 import { downloadCsv } from '@/lib/csv'
 import { formatTime } from '@/lib/format'
 import { toast } from '@/lib/toast'
-import { useMyVisitTimes, useYogaOnly } from './api'
+import { useMyVisitTimes, useYoga } from './api'
 import { visitDate } from './attendance-stats'
 
 // The most used, as equal squares. The member card lives on the Plan tab.
@@ -57,20 +58,30 @@ export default function MorePage() {
     ])
     toast({ tone: 'done', title: 'Visits downloaded' })
   }
-  // Yoga only: no trainer or chat; My progress is already a tab.
-  const yoga = useYogaOnly()
+  // Yoga mode: no trainer, chat or records.
+  const { yoga, canSwitch } = useYoga()
+  const setMode = useMode((s) => s.set)
   const gym = waHref(useGymProfile().data?.public_phone)
-  const hidden = yoga ? ['/member/trainer', '/member/chat', '/member/progress', '/member/leaderboard'] : []
+  const hidden = yoga ? ['/member/trainer', '/member/chat', '/member/records'] : []
+  // In yoga mode the first tile is lavender, so the lilac one is left out.
+  const tones = yoga ? TONES.filter((t) => t !== 'lilac') : TONES
   const shown = tiles.filter((i) => !hidden.includes(i.to))
   return (
     <div className="max-lg:[&>header>div:first-child]:pr-[var(--bell-room,3.5rem)]">
       <PageHead title="More" />
+      {canSwitch && (
+        <div role="group" aria-label="Gym or yoga" className={`${segTrack} mb-4 lg:max-w-xs`}>
+          {([[false, 'Gym'], [true, 'Yoga']] as const).map(([on, label]) => (
+            <button key={label} type="button" aria-pressed={yoga === on} onClick={() => setMode(on ? 'yoga' : 'gym')} className={`${segItem(yoga === on)} !text-base ${yoga === on ? segPill : ''}`}>{label}</button>
+          ))}
+        </div>
+      )}
       {/* PC: tiles on the left, the account beside them. */}
       <div className="lg:grid lg:grid-cols-2 lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-8">
       <ul className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
         {shown.map((item, i) => (
           <li key={item.to}>
-            <Link to={item.to} className={`kit-tone-${TONES[i]} kit-card kit-press flex h-28 w-full flex-col justify-between gap-2 rounded-[var(--radius-lg)] p-4`}>
+            <Link to={item.to} className={`kit-tone-${tones[i]} kit-card kit-press flex h-28 w-full flex-col justify-between gap-2 rounded-[var(--radius-lg)] p-4`}>
               <span className="text-base font-bold leading-5">{item.label}</span>
               <item.Icon size={40} weight="fill" aria-hidden="true" className="kit-icon -ml-1" />
             </Link>

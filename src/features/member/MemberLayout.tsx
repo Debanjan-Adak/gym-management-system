@@ -1,11 +1,13 @@
 import {
-  AppleLogo, Barbell, CalendarCheck, ChartLineUp, ChatCircle, ChatCircleText, DotsThreeCircle, House, IdentificationCard, PersonSimpleRun, UserCircle, UsersThree,
+  AppleLogo, Barbell, CalendarCheck, ChartLineUp, ChatCircle, ChatCircleText, DotsThreeCircle, FlowerLotus, House, IdentificationCard, PersonSimpleRun, UserCircle, UsersThree,
 } from '@phosphor-icons/react'
 import { Navigate, useLocation } from 'react-router'
+import { useLayoutEffect } from 'react'
 import { AppShell } from '@/components/shared/AppShell'
 import { type Tab } from '@/components/shared/BottomTabs'
 import { type NavItem } from '@/components/shared/SideNav'
-import { useYogaOnly } from './api'
+import { paintMode, rememberYoga, useMode } from '@/lib/mode'
+import { useUserId, useYoga } from './api'
 import { useCheckInToasts } from './useCheckInToasts'
 
 // Phones: icon-only bottom bar (Regular for inactive, Fill for the selected tab; aria-label keeps each tab named).
@@ -17,9 +19,9 @@ const tabs: Tab[] = [
   { to: '/member/more', label: 'More', Icon: DotsThreeCircle },
 ]
 
-// Yoga-only members: no workouts, trainer or chat; My progress (measurements) takes the Workouts tab.
+// Yoga mode: no workouts, records, trainer or chat; My progress (measurements) takes the Workouts tab.
 const yogaTabs: Tab[] = tabs.map((t) => (t.to === '/member/workouts' ? { to: '/member/progress', label: 'Progress', Icon: ChartLineUp } : t))
-const GYM_ONLY = ['/member/workouts', '/member/trainer', '/member/chat']
+const GYM_ONLY = ['/member/workouts', '/member/records', '/member/trainer', '/member/chat']
 
 // PC: the same destinations plus the ones the phone keeps behind "More", in a left rail.
 const railMore: NavItem[] = [
@@ -31,11 +33,28 @@ const railMore: NavItem[] = [
 
 export default function MemberLayout() {
   useCheckInToasts()
-  const yoga = useYogaOnly()
+  const userId = useUserId()
+  const { yoga, canSwitch, loading } = useYoga()
+  const setMode = useMode((s) => s.set)
   const { pathname } = useLocation()
+  const gymPage = GYM_ONLY.some((p) => pathname.startsWith(p))
   const navTabs = yoga ? yogaTabs : tabs
-  const more = yoga ? railMore.filter((i) => !GYM_ONLY.includes(i.to)) : railMore
-  if (yoga && GYM_ONLY.some((p) => pathname.startsWith(p))) return <Navigate to="/member/dashboard" replace />
+  // The PC rail has no More, so a member who can switch gets a way to it.
+  const more = [
+    ...(yoga ? railMore.filter((i) => !GYM_ONLY.includes(i.to)) : railMore),
+    ...(canSwitch ? [{ to: '/member/more', label: 'Gym or yoga', Icon: FlowerLotus }] : []),
+  ]
+  // Lavender while the member app is up; logging out or another role on this phone is orange again.
+  useLayoutEffect(() => {
+    paintMode(yoga)
+    if (!loading) rememberYoga(userId, yoga)
+    return () => paintMode(false)
+  }, [yoga, loading, userId])
+  // A gym page opened on gym + yoga (from a notification, say) switches back to gym. Only on arriving at the page.
+  useLayoutEffect(() => {
+    if (yoga && canSwitch && gymPage) setMode('gym')
+  }, [pathname, canSwitch])
+  if (yoga && gymPage) return loading || canSwitch ? null : <Navigate to="/member/dashboard" replace />
 
   const rail: NavItem[] = [
     { to: '/member/dashboard', label: 'Home', Icon: House },

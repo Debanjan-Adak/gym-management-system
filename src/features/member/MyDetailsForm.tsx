@@ -16,7 +16,7 @@ import { todayIst } from '../owner/ist'
 import { GENDER_LABEL, GenderAddressFields } from '../staff/GenderAddressFields'
 import { actionError } from '../staff/staff-api'
 import { useStreaks } from './ActivityCalendar'
-import { useLeaderboardBoard, useMySubscriptions, useMyTrainer, useMyVisitTimes, useUserId, useYogaOnly } from './api'
+import { useLeaderboardBoard, useMySubscriptions, useMyTrainer, useMyVisitTimes, useUserId, useYoga } from './api'
 import { visitDate } from './attendance-stats'
 import { todayIST } from './dates'
 import { formatPr, useMyPrs, type ExerciseGroup } from './pr-api'
@@ -109,21 +109,20 @@ function LiftsGroup() {
   )
 }
 
-/** Visits this month, day streak and leaderboard place. Yoga members have only the visits. */
+/** Visits this month, the streak (days, or classes in yoga mode) and, in gym mode, the leaderboard place. */
 function Strip({ yoga }: { yoga: boolean }) {
   const visits = useMyVisitTimes()
   const days = new Set((visits.data ?? []).map((v) => visitDate(v.check_in)))
   const { current } = useStreaks(days)
-  const rank = useLeaderboardBoard('STREAK').data?.find((r) => r.is_me)?.rank
+  const rank = useLeaderboardBoard('STREAK', !yoga).data?.find((r) => r.is_me)?.rank
   const month = todayIST().slice(0, 7)
   const count = (visits.data ?? []).filter((v) => visitDate(v.check_in).startsWith(month)).length
   const monthName = new Date().toLocaleDateString('en-IN', { month: 'short', timeZone: 'Asia/Kolkata' })
   const shown = (n: number) => (visits.isError ? '–' : String(n))
-  if (yoga) return <Block tone="lilac" size="wide" label="Visits" figure={shown(count)} note={`In ${monthName}`} loading={visits.isPending} to="/member/attendance" />
   const fit = [count, current, rank ?? 0].map(String).reduce((a, b) => (b.length > a.length ? b : a))
   const tiles = [
     { label: 'Visits', tone: 'lilac' as const, figure: shown(count), note: `In ${monthName}`, to: '/member/attendance' },
-    { label: 'Streak', tone: 'pink' as const, figure: shown(current), note: current === 1 ? 'day' : 'days', to: '/member/attendance' },
+    { label: 'Streak', tone: 'pink' as const, figure: shown(current), note: yoga ? (current === 1 ? 'class' : 'classes') : current === 1 ? 'day' : 'days', to: '/member/attendance' },
     // No place on the board yet, no tile.
     ...(rank ? [{ label: 'Rank', tone: 'yellow' as const, figure: String(rank), note: 'Streaks', to: '/member/leaderboard' }] : []),
   ]
@@ -174,7 +173,7 @@ function CardHead() {
 export function MyDetailsForm({ name, email, phone, health, account }: { name: string | null; email: string | null; phone: string | null; health: ReactNode; account: ReactNode }) {
   const [open, setOpen] = useState<'health' | 'account' | null>(null)
   const userId = useUserId()
-  const yoga = useYogaOnly()
+  const { yoga } = useYoga()
   const trainer = useMyTrainer().data
   const qc = useQueryClient()
   const mine = useQuery({
@@ -241,7 +240,7 @@ export function MyDetailsForm({ name, email, phone, health, account }: { name: s
           </div>
         )}
 
-        {trainer && (
+        {!yoga && trainer && (
           <RowGroup title="My trainer">
             <Row title={trainer.display_name} avatar={<Avatar name={trainer.display_name} path={trainer.public_avatar_path} />} to="/member/trainer"
               menu={<Link to="/member/chat" aria-label="Chat with trainer" className="kit-tone-orange kit-card kit-press grid size-12 shrink-0 place-items-center rounded-full"><ChatCircle size={22} weight="fill" aria-hidden="true" /></Link>} />

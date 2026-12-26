@@ -3,7 +3,6 @@ Disallow: /owner
 Disallow: /reception
 Disallow: /trainer/
 Disallow: /member
-Disallow: /register/
 Disallow: /reset-password
 
 Sitemap: https://markr-taupe.vercel.app/sitemap.xml

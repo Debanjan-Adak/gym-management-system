@@ -1,6 +1,6 @@
 import { PageHead } from '@/components/kit'
 import { ArrivalVoteCard } from './ArrivalVoteCard'
-import { ExpectedArrivalsCard } from './ExpectedArrivalsCard'
+import { ComingHours } from './ComingHours'
 import { OccupancyCard, OccupancyStatus, TrainersHere } from './OccupancyCard'
 
 export default function OccupancyPage() {
@@ -11,7 +11,7 @@ export default function OccupancyPage() {
         <div className="col-span-2 [&>*]:h-full"><OccupancyCard /></div>
         <ArrivalVoteCard />
         <TrainersHere />
-        <ExpectedArrivalsCard />
+        <ComingHours />
       </div>
       <OccupancyStatus />
     </>

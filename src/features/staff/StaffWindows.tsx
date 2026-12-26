@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { FormSkeleton } from '@/components/shared/Skeleton'
 import { Sheet } from '@/components/shared/Sheet'
 import { InviteWindow } from './invite'
+import { useMemberDirectory } from './members-api'
 import { useWindows } from './windows'
 
 const NewBillFlow = lazy(() => import('./NewBillFlow').then((m) => ({ default: m.NewBillFlow })))
@@ -11,10 +12,16 @@ const close = () => useWindows.setState({ asked: null })
 export function StaffWindows({ owner = false }: { owner?: boolean }) {
   const asked = useWindows((s) => s.asked)
   if (asked?.is === 'register') return <InviteWindow kind={asked.kind ?? (owner ? undefined : 'MEMBER')} onClose={close} />
-  if (asked?.is === 'bill') return (
-    <Sheet open onClose={close} title="New bill" size="xl">
-      <Suspense fallback={<FormSkeleton fields={4} title={false} />}><NewBillFlow owner={owner} onClose={close} memberId={asked.memberId} /></Suspense>
+  if (asked?.is === 'bill') return <BillFor owner={owner} memberId={asked.memberId} />
+  return null
+}
+
+/** Opened for one member, the window is named for what it does: renewing the plan they had, or selling a first one. */
+function BillFor({ owner, memberId }: { owner: boolean; memberId?: string }) {
+  const member = useMemberDirectory().data?.find((m) => m.user_id === memberId)
+  return (
+    <Sheet open onClose={close} title={!member ? 'New bill' : member.sub_plan ? 'Renew plan' : 'Sell a plan'} size="xl">
+      <Suspense fallback={<FormSkeleton fields={4} title={false} />}><NewBillFlow owner={owner} onClose={close} memberId={memberId} /></Suspense>
     </Sheet>
   )
-  return null
 }

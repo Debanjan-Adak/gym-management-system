@@ -4,17 +4,17 @@ import { primaryBtn } from '@/components/shared/Field'
 import { Sheet } from '@/components/shared/Sheet'
 import { gymLogoUrl, useGymProfile } from '@/features/public/api'
 import { HoloCard } from '@/features/member/card/HoloCard'
-import { canvasPng, shareOrDownload } from '@/lib/share'
+import { canvasPng, saveFile, shareOrDownload } from '@/lib/share'
 import { cardSub, drawWelcomeCard, loadWelcomeAssets, welcomeText, type WelcomeData, type WelcomeImages } from '@/features/member/card/welcomeCard'
-import { waHref } from '@/lib/contact'
+import { openWhatsApp, waHref } from '@/lib/contact'
 import { GENDER_LABEL } from './GenderAddressFields'
 import { useFingerprintIds, useGenderAddress, useMemberDirectory } from './members-api'
 import { useMemberSubscriptions } from './staff-api'
 import { Spinner } from '@/components/ui/spinner'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 
-/** A new member's card with a welcome message, sent to their WhatsApp. Phones: the share sheet carries the picture
- *  and the text (pick their chat). PC: the picture downloads and WhatsApp opens with the text, to attach it there. */
+/** A new member's card with a welcome message, sent to their WhatsApp: the picture is saved and their own chat opens with the
+ *  text, to attach it there (a link cannot carry a file). With no number saved, the share sheet carries the picture instead. */
 export function WelcomeCard({ memberId }: { memberId: string }) {
   const member = useMemberDirectory().data?.find((m) => m.user_id === memberId)
   const subs = useMemberSubscriptions(memberId)
@@ -51,12 +51,16 @@ export function WelcomeCard({ memberId }: { memberId: string }) {
       draw(picture)
       const text = welcomeText(data)
       const name = `${(data.name ?? 'member').replace(/[^\w]+/g, '-').toLowerCase()}-card.png`
-      const r = await shareOrDownload(await canvasPng(picture), name, { title: 'Member card', text })
-      if (r === 'downloaded') {
-        const wa = waHref(member?.phone, text)
-        if (wa) window.open(wa, '_blank', 'noopener')
+      const blob = await canvasPng(picture)
+      const wa = waHref(member?.phone, text)
+      if (wa) {
+        saveFile(blob, name)
+        openWhatsApp(wa)
+        setState('downloaded')
+      } else {
+        await shareOrDownload(blob, name, { title: 'Member card', text })
+        setState('idle')
       }
-      setState(r === 'downloaded' ? 'downloaded' : 'idle')
     } catch {
       setState('error')
     }
@@ -69,9 +73,9 @@ export function WelcomeCard({ memberId }: { memberId: string }) {
       {!member?.phone && member && <p className="text-sm text-muted-foreground">No mobile number saved, so WhatsApp can't open their chat. Share the picture yourself.</p>}
       <button type="button" disabled={!ready || state === 'busy'} onClick={send} className={`${primaryBtn} inline-flex items-center justify-center gap-2`}>
         <WhatsappLogo size={20} weight="bold" aria-hidden="true" />
-        {state === 'busy' ? <><Spinner />Preparing…</> : 'Send on WhatsApp'}
+        {state === 'busy' ? <><Spinner />Preparing…</> : member && !waHref(member.phone) ? 'Share the card' : 'Send on WhatsApp'}
       </button>
-      {state === 'downloaded' && <p role="status" className="text-sm text-muted-foreground">The card was downloaded. Attach it in the WhatsApp chat that opened.</p>}
+      {state === 'downloaded' && <p role="status" className="text-sm text-muted-foreground">The card is saved on this device. Attach it in the chat that opened.</p>}
       {state === 'error' && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't make the picture. Try again.</p>}
     </section>
   )

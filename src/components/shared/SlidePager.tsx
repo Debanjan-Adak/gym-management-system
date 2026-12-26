@@ -35,7 +35,7 @@ export function SlidePager({ label, pages, auto = false, dots = 'inside' }: { la
 
   const many = pages.length > 1
   const still = dots === 'still'
-  const arrow = 'kit-press pointer-events-auto hidden size-11 place-items-center rounded-full bg-[var(--occ-fg)] text-white disabled:opacity-30 lg:grid'
+  const arrow = 'kit-press pointer-events-auto hidden size-11 place-items-center rounded-full bg-[var(--occ-fg)] text-[var(--occ-on,#fff)] disabled:opacity-30 lg:grid'
   const controls = (n: number) => (
     <>
       <span aria-hidden="true" className="flex gap-2">

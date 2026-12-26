@@ -1,4 +1,5 @@
-import { ArrowDownRight, ArrowUpRight, CaretLeft, CaretRight, User } from '@phosphor-icons/react'
+import { Trend } from './Trend'
+import { CaretLeft, CaretRight, User } from '@phosphor-icons/react'
 import { Photo } from '@/components/shared/Photo'
 import { usePhotoUrl } from '@/features/staff/members-api'
 import { ContactIcons } from './ContactIcons'
@@ -365,7 +366,7 @@ export function StatStrip({ items: raw, loading = false, uniform = true, dusk = 
         <div key={it.label} aria-busy={loading || it.loading || undefined} className={`${loading || it.loading ? TILE_LOADING : ''} strip-tile ${uniform ? '' : '@container'} flex h-32 min-w-0 flex-col rounded-[var(--radius-lg)] p-4 lg:h-40 lg:p-4 ${dotEm(it.value) > 3 || i === lastOddNarrow ? 'col-span-2 md:col-span-1' : ''} ${(dusk ? DUSK_TONE : STRIP_TONE)[i % 6]}`}>
           <dt className={`${TILE_LABEL} justify-between gap-2`}>
             <span className="min-w-0 truncate">{it.label}</span>
-            {it.trend != null && <Trend pct={it.trend} />}
+            {it.trend != null && <Trend direction={it.trend > 0 ? 'up' : it.trend < 0 ? 'down' : 'level'} value={`${Math.abs(it.trend)}%`} label={`${it.trend > 0 ? 'Up' : it.trend < 0 ? 'Down' : 'Level'} ${Math.abs(it.trend)}% on the period before`} />}
           </dt>
           {/* Big dot-font numbers (the app's signature). Each value is sized to fit its own box (container query),
               so "14" stays big and "1 hr 15 min" shrinks instead of overflowing; durations get small unit words. */}
@@ -378,18 +379,6 @@ export function StatStrip({ items: raw, loading = false, uniform = true, dusk = 
         </div>
       ))}
     </dl>
-  )
-}
-
-/** Change against the period before, as an arrow and a whole percent. The arrow carries the direction; no red or green, the tile keeps its colour. */
-function Trend({ pct }: { pct: number }) {
-  const up = pct >= 0
-  const Icon = up ? ArrowUpRight : ArrowDownRight
-  return (
-    <span className="inline-flex shrink-0 items-center gap-1 text-[0.8125rem] font-bold tabular-nums leading-none lg:text-[0.9375rem]" title="Compared with the period before">
-      <Icon size={16} weight="bold" aria-hidden="true" />
-      <span className="sr-only">{up ? 'Up' : 'Down'} </span>{Math.abs(pct)}%
-    </span>
   )
 }
 

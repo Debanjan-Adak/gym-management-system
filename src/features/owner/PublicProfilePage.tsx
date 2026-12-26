@@ -66,7 +66,7 @@ function ProfileForm({ initial }: { initial: Values }) {
     <div className="flex flex-col gap-2">
       <GymCard gym={live} heading="p" />
       <div className="grid grid-cols-2 gap-2">
-        <a href="/" target="_blank" rel="noreferrer" className={btn('secondary', 'lg')}><ArrowSquareOut weight="fill" aria-hidden="true" />See page</a>
+        <a href="/?preview" target="_blank" rel="noreferrer" className={btn('secondary', 'lg')}><ArrowSquareOut weight="fill" aria-hidden="true" />See page</a>
         <a href={waShare(`${initial.gym_name}: ${appUrl}`)} target="_blank" rel="noreferrer" className={btn('secondary', 'lg')}><WhatsappLogo weight="fill" aria-hidden="true" />Send link</a>
       </div>
     </div>

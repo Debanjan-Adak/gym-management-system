@@ -2,10 +2,10 @@ import { Cake, Check, Checks, Confetti, FlagBanner, Flame, FlowerLotus, FlowerTu
 import { useMemo, useRef, useState } from 'react'
 import { PageHead, Row, RowGroup } from '@/components/kit'
 import { Avatar, Pager, usePaged } from '@/components/shared/ListCard'
-import { SearchField } from '@/components/shared/SearchField'
+import { SearchField, STICKY_PAGE, STICKY_SHEET } from '@/components/shared/SearchField'
 import { Sheet } from '@/components/shared/Sheet'
 import { useGymProfile } from '@/features/public/api'
-import { normalizeIndianPhone, waHref, waShare } from '@/lib/contact'
+import { normalizeIndianPhone, openWhatsApp, waHref, waShare } from '@/lib/contact'
 import { formatDate, formatINR } from '@/lib/format'
 import { todayIst } from '../../owner/ist'
 import { useDues } from '../billing-api'
@@ -77,7 +77,7 @@ export default function MessagesPage() {
   return (
     <>
       <PageHead title="Messages" />
-      <SearchField value={q} onChange={setQ} label="Search messages" className="mb-4 lg:w-96" />
+      <div className={`${STICKY_PAGE} -mt-2 mb-2`}><SearchField value={q} onChange={setQ} label="Search messages" className="lg:w-96" /></div>
       {directory.isError && <p role="alert" className="mb-4 text-base">Couldn’t load members. <button onClick={() => directory.refetch()} className="min-h-11 underline">Try again</button></p>}
 
       {reminders.length > 0 && (
@@ -143,9 +143,9 @@ function Send({ template, people, everyone, owed, opened, onOpened }: { template
           </div>
         </div>
         {next && (
-          <a href={waHref(next.phone, text(next)) ?? undefined} target="_blank" rel="noreferrer" onClick={() => sent(next)} className={btn('primary', 'cta', 'w-full')}>
+          <button type="button" onClick={() => { openWhatsApp(waHref(next.phone, text(next))!); sent(next) }} className={btn('primary', 'cta', 'w-full')}>
             <WhatsappLogo weight="fill" aria-hidden="true" />{picked ? `Send to ${first(next)}` : `Send one by one, ${first(next)} first`}
-          </a>
+          </button>
         )}
         {/* wa.me without a number: WhatsApp itself asks who it goes to (a person, a group, a status). */}
         {!picked && (
@@ -162,7 +162,7 @@ function Send({ template, people, everyone, owed, opened, onOpened }: { template
       </div>
 
       <div className="flex flex-col gap-2">
-        <SearchField value={q} onChange={setQ} label="Search any member by name or phone" placeholder="Search any member" />
+        <div className={`${STICKY_SHEET} -my-2`}><SearchField value={q} onChange={setQ} label="Search any member by name or phone" placeholder="Search any member" /></div>
         <ul className="flex flex-col gap-2">
           <Row avatar={<Avatar><UsersThree size={24} weight="fill" aria-hidden="true" /></Avatar>} title="All" line={people.length === 1 ? '1 person' : `${people.length} people`} status={picked ? undefined : PICKED} onClick={() => pick(null)} />
           {paged.rows.map((m) => {

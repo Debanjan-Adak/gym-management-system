@@ -5,8 +5,12 @@ import { describe, expect, it } from 'vitest'
 const css = readFileSync('src/styles/tokens.css', 'utf8')
 const vars = (block: string) => Object.fromEntries([...block.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]))
 const split = css.indexOf("[data-theme='light']")
+const yoga = css.indexOf("[data-mode='yoga']")
+const yogaLight = css.indexOf("[data-theme='light'][data-mode='yoga']")
 const dark = vars(css.slice(0, split))
-const themes = { dark, light: { ...dark, ...vars(css.slice(split)) } }
+const light = { ...dark, ...vars(css.slice(split, yoga)) }
+const yogaDark = vars(css.slice(yoga, yogaLight))
+const themes = { dark, light, 'dark yoga': { ...dark, ...yogaDark }, 'light yoga': { ...light, ...yogaDark, ...vars(css.slice(yogaLight)) } }
 
 const hex = (t: Record<string, string>, name: string): string => {
   const v = t[name]
@@ -24,6 +28,7 @@ const PAIRS: [string, string][] = [
   ...['orange', 'lilac', 'pink', 'yellow', 'blue', 'brown'].map((c): [string, string] => [`--ref-${c}`, '--occ-fg']),
   ['--tile-paper', '--tile-paper-fg'], ['--tile-ink', '--text'], ['--tile-ink', '--text-muted'], ['--accent', '--accent-fg'],
   ['--tabs-bg', '--tabs-fg'],
+  ...['good', 'warn', 'bad', 'info', 'soon'].map((s): [string, string] => [`--status-${s}`, '--status-fg']),
 ]
 
 describe('kit contrast', () => {

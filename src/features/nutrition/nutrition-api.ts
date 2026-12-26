@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase/client'
+import { useAuth } from '@/features/auth/AuthProvider'
 import { useDebounced } from '@/lib/useDebounced'
 import type { Database } from '@/lib/supabase/database.types'
 
@@ -22,7 +23,7 @@ export const add = (a: Nutrients, b: Nutrients): Nutrients => ({
   kcal: a.kcal + b.kcal, protein_g: a.protein_g + b.protein_g, carbs_g: a.carbs_g + b.carbs_g, fat_g: a.fat_g + b.fat_g,
 })
 
-/** Active foods whose name or alias contains the text (case-insensitive), best matches first. */
+/** Active foods whose name has every typed word, in any order, or whose alias is the text (case-insensitive), best matches first. */
 export function useFoodSearch(text: string) {
   const typed = text.trim()
   const q = useDebounced(typed)
@@ -32,19 +33,35 @@ export function useFoodSearch(text: string) {
     staleTime: 5 * 60 * 1000,
     placeholderData: keepPreviousData, // old matches stay on screen while the next ones load
     queryFn: async ({ signal }) => {
-      const like = `%${q.replace(/[%_,()]/g, ' ')}%`
-      const { data, error } = await supabase.from('foods').select('*').eq('is_active', true).ilike('name', like).order('name').limit(8).abortSignal(signal)
+      let find = supabase.from('foods').select('*').eq('is_active', true)
+      for (const word of q.replace(/[%_,()]/g, ' ').split(/\s+/).filter(Boolean).slice(0, 5)) find = find.ilike('name', `%${word}%`)
+      // More than are shown, so a name that starts with the text is not cut off by the alphabet.
+      const { data, error } = await find.order('name').limit(100).abortSignal(signal)
       if (error) throw error
       // Aliases ("chapati" for roti) are matched here, on the small active list.
       const { data: byAlias } = await supabase.from('foods').select('*').eq('is_active', true).contains('aliases', [q.toLowerCase()]).limit(4).abortSignal(signal)
       const seen = new Set(data.map((f) => f.id))
       const all = [...data, ...(byAlias ?? []).filter((f) => !seen.has(f.id))]
       const starts = (f: Food) => (f.name.toLowerCase().startsWith(q.toLowerCase()) ? 0 : 1)
-      return all.sort((a, b) => starts(a) - starts(b)).slice(0, 8)
+      return all.sort((a, b) => starts(a) - starts(b)).slice(0, 20)
     },
   })
   // `stale`: what is showing does not yet answer what is typed.
   return { ...query, stale: typed !== q || query.isPlaceholderData }
+}
+
+/** The foods this member logged last, newest first, for one-tap adding. */
+export function useRecentFoods(on: boolean) {
+  const userId = useAuth().session?.user.id
+  return useQuery({
+    queryKey: ['nutrition', 'recent', userId],
+    enabled: on && !!userId,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('nutrition_entries').select('foods(*)').eq('member_user_id', userId!).order('created_at', { ascending: false }).limit(60)
+      if (error) throw error
+      return [...new Map(data.flatMap((r) => (r.foods?.is_active ? [[r.foods.id, r.foods] as const] : []))).values()].slice(0, 6)
+    },
+  })
 }
 
 export function useDayLog(day: string) {
@@ -70,7 +87,7 @@ export function useLogActions(day: string) {
       const { error } = await supabase.from('nutrition_entries').insert({ ...v, eaten_on: day })
       if (error) throw error
     },
-    onSuccess: refresh,
+    onSuccess: () => { void refresh() }, // saved is saved: the window does not wait for the numbers to load again
   })
   const dayKey = ['nutrition', 'day', day]
   const remove = useMutation({
@@ -83,9 +100,9 @@ export function useLogActions(day: string) {
       await qc.cancelQueries({ queryKey: dayKey })
       const before = qc.getQueryData<{ id: string }[]>(dayKey)
       qc.setQueryData<{ id: string }[]>(dayKey, (old) => old?.filter((r) => r.id !== id))
-      return { before }
+      return { before, key: dayKey } // the day shown may have changed by the time a failure comes back
     },
-    onError: (_e, _id, ctx) => { if (ctx?.before) qc.setQueryData(dayKey, ctx.before) },
+    onError: (_e, _id, ctx) => { if (ctx?.before) qc.setQueryData(ctx.key, ctx.before) },
     onSettled: refresh,
   })
   const addMany = useMutation({
@@ -93,7 +110,7 @@ export function useLogActions(day: string) {
       const { error } = await supabase.from('nutrition_entries').insert(v.map((x) => ({ ...x, eaten_on: day })))
       if (error) throw error
     },
-    onSuccess: refresh,
+    onSuccess: () => { void refresh() }, // saved is saved: the window does not wait for the numbers to load again
   })
   return { addEntry, addMany, remove }
 }
@@ -152,13 +169,20 @@ export type Target = { kcal: number; protein_g: number; carbs_g: number; fat_g: 
 export function computeTarget(v: { gender: string | null; age: number; heightCm: number; weightKg: number; activity: string | null; goals: string[] }): Target {
   const sex = v.gender === 'MALE' ? 5 : v.gender === 'FEMALE' ? -161 : -78
   const bmr = 10 * v.weightKg + 6.25 * v.heightCm - 5 * v.age + sex
-  const factor = v.activity === 'ACTIVE' ? 1.725 : v.activity === 'MODERATE' ? 1.55 : 1.2
+  // 1.3 puts the ICMR-NIN 2020 reference man (65 kg) and woman (55 kg) on its sedentary 2,110 and 1,660 kcal.
+  const factor = v.activity === 'ACTIVE' ? 1.725 : v.activity === 'MODERATE' ? 1.55 : 1.3
   const tdee = bmr * factor
+  const m2 = (v.heightCm / 100) ** 2
   const lose = v.goals.includes('FAT_LOSS')
   const gain = v.goals.includes('MUSCLE_GAIN') || v.goals.includes('WEIGHT_GAIN')
-  const goal = lose && !gain ? 'lose' : gain && !lose ? 'gain' : 'hold'
-  const kcal = Math.max(1200, Math.round(tdee + (goal === 'lose' ? -500 : goal === 'gain' ? 300 : 0)))
-  const protein_g = Math.round(v.weightKg * (goal === 'lose' ? 2 : 1.8))
+  let goal: Target['goal'] = lose && !gain ? 'lose' : gain && !lose ? 'gain' : 'hold'
+  if (goal === 'lose' && (v.weightKg / m2 < 18.5 || v.age < 18)) goal = 'hold' // no deficit for the underweight or under 18
+  // The floor never lifts a small person above what they burn.
+  const floor = Math.min(v.gender === 'MALE' ? 1500 : 1200, tdee)
+  const kcal = Math.round(goal === 'lose' ? Math.max(floor, tdee - 500) : tdee + (goal === 'gain' ? 300 : 0))
+  // Above BMI 25 only a quarter of the extra weight counts towards protein.
+  const refKg = Math.min(v.weightKg, 25 * m2 + 0.25 * (v.weightKg - 25 * m2))
+  const protein_g = Math.round(refKg * (goal === 'lose' ? 2 : 1.8))
   const fat_g = Math.round((kcal * 0.25) / 9)
   const carbs_g = Math.max(0, Math.round((kcal - protein_g * 4 - fat_g * 9) / 4))
   return { kcal, protein_g, carbs_g, fat_g, bmr: Math.round(bmr), tdee: Math.round(tdee), goal }

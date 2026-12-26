@@ -4,6 +4,9 @@
   .kit-tone-orange, .kit-tone-lilac, .kit-tone-pink, .kit-tone-yellow, .kit-tone-blue, .kit-tone-brown, .kit-tone-low, .kit-tone-mid, .kit-tone-high, .kit-tone-full {
     --kit-fg: var(--occ-fg); --kit-mark: var(--occ-fg); --kit-note: var(--occ-fg);
   }
+  .kit-tone-lilac, .kit-tone-pink, .kit-tone-yellow, .kit-tone-blue { --trend-down: var(--trend-down-tile); --trend-up: var(--trend-up-tile); }
+  .kit-tone-orange { --trend-down: var(--trend-down-deep); --trend-up: var(--trend-up-deep); }
+  .kit-tone-brown { --trend-down: var(--trend-down-brown); --trend-up: var(--trend-up-brown); }
   .kit-tone-orange { --kit-bg: var(--ref-orange); --kit-mark-fg: var(--ref-orange); }
   .kit-tone-lilac { --kit-bg: var(--ref-lilac); --kit-mark-fg: var(--ref-lilac); }
   .kit-tone-pink { --kit-bg: var(--ref-pink); --kit-mark-fg: var(--ref-pink); }
@@ -29,6 +32,16 @@
   .kit-block-hero { min-height: 18rem; }
   @media (min-width: 1024px) { :root { --block-h: 11rem; } .kit-block-hero { min-height: 13.5rem; } .kit-block-small { --fig-cap: 4rem; } }
   .kit-block-hero, .kit-block-wide { grid-column: 1 / -1; }
+
+  /* A <details> row that opens and closes smoothly. Browsers without ::details-content just open at once. */
+  .kit-drop { interpolate-size: allow-keywords; }
+  .kit-drop::details-content { block-size: 0; overflow: clip; opacity: 0; }
+  .kit-drop[open]::details-content { block-size: auto; opacity: 1; }
+  @media (prefers-reduced-motion: no-preference) {
+    .kit-drop::details-content { transition: block-size var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out); }
+    /* Only while closing: on opening the content must count as visible at once, or its first field cannot take the cursor. */
+    .kit-drop:not([open])::details-content { transition: block-size var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out), content-visibility var(--dur-fast) allow-discrete; }
+  }
 
   /* Filter pills: each is a solid tile colour with black text, so the row reads as separate choices. Orange means picked. */
   .kit-pill { --pill: var(--ref-lilac); background-color: var(--pill); color: var(--occ-fg); }
@@ -84,6 +97,10 @@
   .kit-dot-soft { background-color: color-mix(in srgb, var(--kit-mark, var(--accent)) 55%, transparent); }
   .kit-dot-empty { background-color: color-mix(in srgb, var(--kit-fg, var(--text)) 12%, transparent); }
 
+  .kit-slice { fill: var(--kit-bg); transition: opacity var(--dur-press) var(--ease-out); }
+  .kit-pie { animation: kit-pie var(--dur-sheet) var(--ease-out) backwards; }
+  @keyframes kit-pie { from { opacity: 0; scale: 0.9; } }
+  @media (prefers-reduced-motion: reduce) { .kit-pie { animation: none; } }
   .kit-seg-rest { fill: color-mix(in srgb, var(--kit-fg, var(--text)) 18%, transparent); }
   .kit-seg-0 { --seg: var(--kit-mark, var(--accent)); }
   .kit-seg-1 { --seg: color-mix(in srgb, var(--kit-mark, var(--accent)) 60%, transparent); }
@@ -160,6 +177,11 @@
       .kit-col:hover :is(.kit-dot, .kit-dot-soft) { scale: 1.15; }
     }
   }
+  /* Bars that rise once as they arrive. The hover selector keeps the wave from starting it again. */
+  @media (prefers-reduced-motion: no-preference) {
+    .kit-grow .kit-bar, .kit-block:hover .kit-grow .kit-bar { animation: kit-grow var(--dur-sheet) var(--ease-out) calc(min(var(--i, 0), 5) * 24ms) backwards; }
+  }
+  @keyframes kit-grow { from { transform: scaleY(0); } }
   @keyframes kit-wave { 40% { transform: scaleY(1.08); } }
   @keyframes kit-ripple { 35% { transform: scale(1.22); } }
   @keyframes kit-pop { from { opacity: 0; scale: 0.8; } }
@@ -179,3 +201,12 @@
 /* markr. Intelligence at work: its sparkle dims and lights up. */
 @keyframes markr-thinking { 0%, 60%, 100% { opacity: 1; } 30% { opacity: 0.25; } }
 .markr-thinking { animation: markr-thinking 1.2s ease-in-out infinite; }
+
+/* The Home top card in half a row (yoga): label, figure, a short line and the dots. No pill button: the whole slide opens. */
+.kit-narrow .kit-block-hero { min-height: 13.5rem; }
+.kit-narrow .kit-slide-button { display: none; }
+.kit-narrow .kit-words { font-size: 1.25rem; line-height: 1.5rem; }
+.kit-narrow .kit-fig > .dot-num { font-size: clamp(1.75rem, calc(100cqi / var(--fig-ems)), 3.5rem); }
+@media (max-width: 359px) { .kit-narrow .kit-block { padding-inline: var(--space-md); } }
+/* A quarter of a small PC is too narrow for the arrows beside the dots; tabbing still reaches every slide. */
+@media (max-width: 1279px) { .kit-narrow button[aria-label='Previous'], .kit-narrow button[aria-label='Next'] { display: none; } }

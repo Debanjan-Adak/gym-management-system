@@ -1,14 +1,15 @@
-import { Barbell, CalendarX, CheckCircle, ForkKnife, Heartbeat, Medal, Scales, SignIn, Target } from '@phosphor-icons/react'
+import { Barbell, CalendarX, CheckCircle, ForkKnife, Heartbeat, Medal, Scales, SignIn } from '@phosphor-icons/react'
 import { lazy, Suspense, useState } from 'react'
 import { Block } from '@/components/kit'
 import { formatDuration } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
 import { AddFoodSheet } from '../nutrition/AddFoodSheet'
 import { addDays } from '../owner/ist'
-import { useUserId } from './api'
-import { daysBetween, shortTime, timeRange, todayIST } from './dates'
-import { formatPr, useMyPrs } from './pr-api'
-import { formatGoal, goalOf } from './pr-goal'
+import { AddRecords } from './AddRecords'
+import { useUserId, useYoga } from './api'
+import { shortTime, timeRange, todayIST } from './dates'
+import { nextRecord } from './next-record'
+import { useMyPrs } from './pr-api'
 import { SlideButton } from './SlideButton'
 import { SlideWords } from './SlideWords'
 import { useCaloriesLeft, useNextClosure, useToday, useWeightGoal } from './useHomeSlides'
@@ -78,39 +79,37 @@ export function HealthSlide() {
 export function FoodSlide() {
   const { left, goal } = useCaloriesLeft()
   const [adding, setAdding] = useState(false)
+  const { yoga } = useYoga()
   if (left === null || !goal) return null
   return (
     <>
-      <Block tone="blue" size="hero" icon={ForkKnife} label="Calorie goal" onOpen={() => setAdding(true)} className="kit-stack"
+      <Block tone={yoga ? 'yellow' : 'blue'} size="hero" icon={ForkKnife} label="Calorie goal" onOpen={() => setAdding(true)} className="kit-stack"
         figure={left.toLocaleString('en-IN')} unit="left" note={`of ${goal.toLocaleString('en-IN')} kcal`} visual={<SlideButton>Add food</SlideButton>} />
       <AddFoodSheet open={adding} onClose={() => setAdding(false)} day={todayIST()} />
     </>
   )
 }
 
-/** The goal closest at hand: one the member set, otherwise the record to beat on the exercise logged last. */
+/** The goal closest at hand: one the member set, otherwise the record to beat on the exercise logged last. Its button logs a record. */
 export function RecordSlide() {
-  const groups = (useMyPrs().data ?? []).filter((g) => g.best)
-  const latest = (g: (typeof groups)[number]) => g.prs[0].achieved_on
-  groups.sort((a, b) => latest(b).localeCompare(latest(a)))
-  const g = groups[0]
-  for (const x of groups) {
-    const goal = goalOf(x.exercise.unit, x.prs)
-    if (goal && !goal.reached) return <Block tone="blue" size="hero" icon={Target} label="Your goal" to="/member/records" visual={<SlideWords line={`${x.exercise.name}, ${formatGoal(goal.measure, goal.left)} to go`} button="Add a record">{formatGoal(goal.measure, goal.goal)}</SlideWords>} />
-  }
-  if (!g?.best) return <Block tone="blue" size="hero" icon={Medal} label="Records" to="/member/records" visual={<SlideWords button="Add a record">Set your first record</SlideWords>} />
-  // A best from the last two days is news; after that it is the one to beat.
-  const fresh = g.prs.length > 1 && daysBetween(g.best.achieved_on, todayIST()) <= 2
-  const best = formatPr(g.exercise.unit, g.best)
-  return <Block tone="blue" size="hero" icon={Medal} label={fresh ? 'New record' : 'Beat your record'} to="/member/records" visual={<SlideWords line={g.exercise.name} button={fresh ? 'See records' : 'Add a record'}>{best}</SlideWords>} />
+  const [adding, setAdding] = useState(false)
+  const next = nextRecord(useMyPrs().data ?? [])
+  return (
+    <>
+      <Block tone="blue" size="hero" icon={next?.icon ?? Medal} label={next?.label ?? 'Records'} onOpen={() => setAdding(true)}
+        visual={<SlideWords line={next?.line} button="Add a record">{next?.words ?? 'Set your first record'}</SlideWords>} />
+      <AddRecords open={adding} onClose={() => setAdding(false)} />
+    </>
+  )
 }
 
 /** Kilos left to the goal weight. */
 export function WeightSlide() {
   const { goal, left, progress } = useWeightGoal()
+  const { yoga } = useYoga()
   if (!progress) return null
   return (
-    <Block tone="blue" size="hero" icon={Scales} label="Goal weight" to="/member/progress" className="kit-stack" figure={String(left)} unit="kg to go" note={`Goal ${goal} kg`}
+    <Block tone={yoga ? 'yellow' : 'blue'} size="hero" icon={Scales} label="Goal weight" to="/member/progress" className="kit-stack" figure={String(left)} unit="kg to go" note={`Goal ${goal} kg`}
       visual={<SlideButton>See progress</SlideButton>} />
   )
 }

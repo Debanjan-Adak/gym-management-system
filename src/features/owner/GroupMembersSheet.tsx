@@ -3,7 +3,7 @@ import { Check, X } from '@phosphor-icons/react'
 import { Row } from '@/components/kit'
 import { primaryBtn } from '@/components/shared/Field'
 import { Avatar, Pager, usePaged } from '@/components/shared/ListCard'
-import { SearchField } from '@/components/shared/SearchField'
+import { SearchField, STICKY_PAGE, STICKY_SHEET } from '@/components/shared/SearchField'
 import { Sheet } from '@/components/shared/Sheet'
 import { ListSkeleton } from '@/components/shared/Skeleton'
 import { btn } from '@/components/shared/styles'
@@ -67,6 +67,7 @@ export function GroupMembersSheet({ group, onClose, inline }: { group: { id: str
     <button type="button" onClick={() => show(true)} className={primaryBtn}>Add members</button>
   ) : undefined
 
+  const sticky = `${inline ? STICKY_PAGE : STICKY_SHEET} -my-2`
   const body = directory.isPending ? (
     <ListSkeleton rows={4} label="Loading members" />
   ) : directory.isError ? (
@@ -76,7 +77,7 @@ export function GroupMembersSheet({ group, onClose, inline }: { group: { id: str
     </div>
   ) : adding ? (
     <div className="flex flex-col gap-3">
-      <SearchField label="Search members to add" placeholder="Search name or phone" value={q} onChange={search} />
+      <div className={sticky}><SearchField label="Search members to add" placeholder="Search name or phone" value={q} onChange={search} /></div>
       {result && <p role="alert" className="text-base text-[var(--danger)]">{result.added} added. Couldn't add {result.failed}; still selected, try again.</p>}
       {shown.length === 0 ? (
         <p className="p-4 text-base text-muted-foreground">{others.length === 0 ? 'Everyone is already in this group' : `No one matches “${q.trim()}”`}</p>
@@ -113,7 +114,7 @@ export function GroupMembersSheet({ group, onClose, inline }: { group: { id: str
     </div>
   ) : (
     <div className="flex flex-col gap-3">
-      <SearchField label="Search this group" placeholder="Search name or phone" value={q} onChange={search} />
+      <div className={sticky}><SearchField label="Search this group" placeholder="Search name or phone" value={q} onChange={search} /></div>
       {drop.isError && <p role="alert" className="text-base text-[var(--danger)]">That didn't work. Try again.</p>}
       {shown.length === 0 ? (
         <p className="p-4 text-base text-muted-foreground">No one matches “{q.trim()}”</p>

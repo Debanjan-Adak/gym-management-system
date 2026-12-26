@@ -26,7 +26,7 @@ export default function EquipmentPage() {
                   <a href={photoCredit(e.image_path)!.page} target="_blank" rel="noreferrer" className="mt-3 block text-xs text-muted-foreground underline-offset-2 hover:underline">{photoCredit(e.image_path)!.text}</a>
                 )}
                 {e.status === 'MAINTENANCE' && (
-                  <p className="mt-3 inline-block rounded-full bg-[var(--status-maintenance)] px-3 py-1 text-xs font-medium text-[var(--status-maintenance-fg)]">Under maintenance</p>
+                  <p className="mt-3 inline-flex h-8 items-center rounded-full bg-[var(--status-maintenance)] px-3 text-base font-bold text-[var(--status-maintenance-fg)]">Under maintenance</p>
                 )}
               </li>
             ))}

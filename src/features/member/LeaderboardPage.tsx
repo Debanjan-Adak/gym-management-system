@@ -7,7 +7,8 @@ import { btn, segItem, segPill, segTrack } from '@/components/shared/styles'
 import { Podium } from '@/components/ui/leaderboard-podium'
 import { Score } from '@/components/ui/leaderboard-score'
 import { EASE_OUT, calm, gsap } from '@/lib/motion'
-import { BOARD_LIMIT, useLeaderboardBoard, type Board } from './api'
+import { useYogaBoard, type YogaBoard } from '../yoga/yoga-api'
+import { BOARD_LIMIT, useLeaderboardBoard, useYoga, type Board } from './api'
 import { nextAbove } from './leaderboard-gap'
 
 const TABS: { board: Board; label: string; empty: string }[] = [
@@ -15,6 +16,11 @@ const TABS: { board: Board; label: string; empty: string }[] = [
   // Monday 00:00 starts a new week, so this board is empty until the first visit.
   { board: 'WEEK', label: 'This week', empty: 'No visits yet this week' },
   { board: 'ALL', label: 'All time', empty: 'No visits yet' },
+]
+// Yoga mode: class days in a row, the longest run this month or ever.
+const YOGA_TABS: { board: YogaBoard; label: string; empty: string }[] = [
+  { board: 'MONTH', label: 'This month', empty: 'No classes yet this month' },
+  { board: 'ALL', label: 'All time', empty: 'No classes yet' },
 ]
 
 type Entry = NonNullable<ReturnType<typeof useLeaderboardBoard>['data']>[number]
@@ -35,10 +41,10 @@ function Movement({ row, plain }: { row: Entry; plain?: boolean }) {
 }
 
 /** Rank, the face, the name and the score. `data-row` lets a tab change move the card to its new place. */
-const EntryRow = ({ row }: { row: Entry }) => (
+const EntryRow = ({ row, yoga }: { row: Entry; yoga: boolean }) => (
   <Row
     title={row.is_me ? `${row.display_name} (you)` : row.display_name}
-    line={<Score value={row.value} />}
+    line={<Score value={row.value} tail={yoga ? ' in a row' : ''} />}
     avatar={
       <span data-row={row.display_name} data-me={row.is_me || undefined} className="flex shrink-0 items-center gap-2">
         <span role="img" aria-label={`Rank ${row.rank}`} className="w-7 text-center text-lg font-extrabold tabular-nums">{row.rank}</span>
@@ -53,7 +59,7 @@ const EntryRow = ({ row }: { row: Entry }) => (
 const MINE = '[&_li:has([data-me])]:![--kit-bg:var(--accent)] [&_li:has([data-me])]:![--kit-fg:var(--accent-fg)] [&_li:has([data-me])]:![--kit-note:var(--accent-fg)] [&_[data-me]_.avatar]:!bg-[var(--occ-fg)] [&_[data-me]_.avatar]:!text-accent'
 
 /** A copy of the member's card held above the tab bar while the real one is out of view. */
-function PinnedRow({ row, anchor, hero }: { row: Entry; anchor: RefObject<HTMLDivElement | null>; hero: RefObject<HTMLElement | null> }) {
+function PinnedRow({ row, yoga, anchor, hero }: { row: Entry; yoga: boolean; anchor: RefObject<HTMLDivElement | null>; hero: RefObject<HTMLElement | null> }) {
   const [away, setAway] = useState(false)
   // Not over the podium: it waits until the top card is mostly scrolled past.
   const [onTop, setOnTop] = useState(true)
@@ -75,17 +81,23 @@ function PinnedRow({ row, anchor, hero }: { row: Entry; anchor: RefObject<HTMLDi
   // Outside the page, so an animated parent cannot move it. The list already reads this row out.
   return createPortal(
     <ul aria-hidden="true" inert className={`pointer-events-none fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+6rem)] z-20 mx-auto max-w-md lg:bottom-4 ${MINE}`}>
-      <EntryRow row={row} />
+      <EntryRow row={row} yoga={yoga} />
     </ul>,
     document.body,
   )
 }
 
 export default function LeaderboardPage() {
-  const [board, setBoard] = useState<Board>('STREAK')
-  const query = useLeaderboardBoard(board)
-  const streak = useLeaderboardBoard('STREAK').data?.find((r) => r.is_me)?.value ?? 0
-  const tab = TABS.find((t) => t.board === board)!
+  const { yoga } = useYoga()
+  const tabs: { board: Board | YogaBoard; label: string; empty: string }[] = yoga ? YOGA_TABS : TABS
+  const [picked, setBoard] = useState<Board | YogaBoard | null>(null)
+  // A pick the other mode does not have falls back to its first tab.
+  const tab = tabs.find((t) => t.board === picked) ?? tabs[0]
+  const board = tab.board
+  const gymBoard = useLeaderboardBoard(yoga ? 'STREAK' : (board as Board), !yoga)
+  const yogaBoard = useYogaBoard(yoga ? (board as YogaBoard) : 'ALL', yoga)
+  const query = yoga ? yogaBoard : gymBoard
+  const streak = useLeaderboardBoard('STREAK', !yoga).data?.find((r) => r.is_me)?.value ?? 0
 
   const rows = query.data ?? []
   const me = rows.find((r) => r.is_me)
@@ -99,11 +111,11 @@ export default function LeaderboardPage() {
   // The board whose rows are on screen: the old one stays until the new one has arrived.
   const list = useRef<HTMLDivElement>(null)
   const hero = useRef<HTMLElement>(null)
-  const [shown, setShown] = useState<Board | null>(null)
+  const [shown, setShown] = useState<Board | YogaBoard | null>(null)
   if (!query.isPending && !query.isPlaceholderData && shown !== board) setShown(board)
   const tops = useRef(new Map<string, number>())
 
-  const pick = (next: Board) => {
+  const pick = (next: Board | YogaBoard) => {
     if (next === board) return
     tops.current = new Map([...(list.current?.querySelectorAll<HTMLElement>('[data-row]') ?? [])].map((el) => [el.dataset.row!, el.closest('li')!.getBoundingClientRect().top]))
     setBoard(next)
@@ -135,7 +147,7 @@ export default function LeaderboardPage() {
         title="Leaderboard"
         tabs={
           <div role="tablist" aria-label="Board" className={segTrack}>
-            {TABS.map((t) => (
+            {tabs.map((t) => (
               <button key={t.board} type="button" role="tab" aria-selected={t.board === board} onClick={() => pick(t.board)} className={`${segItem(t.board === board)} !text-base ${t.board === board ? segPill : ''}`}>{t.label}</button>
             ))}
           </div>
@@ -143,7 +155,8 @@ export default function LeaderboardPage() {
       />
       <div className="flex flex-col gap-2">
         <section ref={hero} aria-label={`${tab.label}, top three`} aria-busy={query.isPending || undefined} className={`kit-tone-orange kit-card kit-enter flex min-h-80 flex-col justify-between gap-4 overflow-hidden rounded-[var(--radius-lg)] px-2 pt-4 ${query.isPending ? 'skeleton tile-loading' : ''}`}>
-          {streak >= 2 && <p className="px-2 text-2xl font-black leading-8">Your streak: {streak} days</p>}
+          {!yoga && streak >= 2 && <p className="px-2 text-2xl font-black leading-8">Your streak: {streak} days</p>}
+          {yoga && me && me.value >= 2 && <p className="px-2 text-2xl font-black leading-8">{board === 'MONTH' ? 'Your best this month' : 'Your best'}: {me.value} days in a row</p>}
           {query.isError ? (
             <div role="alert" className="mt-auto px-2 pb-4">
               <p className="text-lg font-bold">Couldn’t load the leaderboard. Try again.</p>
@@ -163,13 +176,13 @@ export default function LeaderboardPage() {
           <div className={`grid gap-2 ${groups.length > 1 ? 'lg:grid-cols-2' : ''}`}>
             {groups.map((g, at) => (
               <RowGroup key={at} title={g[0].rank === g[g.length - 1].rank ? `Place ${g[0].rank}` : `Places ${g[0].rank} to ${g[g.length - 1].rank}`}>
-                {g.map((r) => <EntryRow key={r.display_name + (r.is_me ? '-me' : '')} row={r} />)}
+                {g.map((r) => <EntryRow key={r.display_name + (r.is_me ? '-me' : '')} row={r} yoga={yoga} />)}
               </RowGroup>
             ))}
           </div>
-          {outside && <RowGroup title="Your place"><EntryRow row={outside} /></RowGroup>}
+          {outside && <RowGroup title="Your place"><EntryRow row={outside} yoga={yoga} /></RowGroup>}
         </div>
-        {me && <PinnedRow row={me} anchor={list} hero={hero} />}
+        {me && <PinnedRow row={me} yoga={yoga} anchor={list} hero={hero} />}
       </div>
     </>
   )

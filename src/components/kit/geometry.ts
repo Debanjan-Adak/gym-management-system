@@ -102,3 +102,38 @@ export function ringArc(value: number | null | undefined, max = 100): { fraction
   const ratio = value / max
   return { fraction: clamp01(ratio), extra: clamp01(ratio - 1), percent: Math.round(ratio * 100) }
 }
+
+/** Whole percents that add up to 100 (largest remainder). All zero when there is nothing. */
+export function percents(values: number[]): number[] {
+  const sum = values.reduce((a, b) => a + b, 0)
+  if (sum <= 0) return values.map(() => 0)
+  const exact = values.map((v) => (v / sum) * 100)
+  const out = exact.map(Math.floor)
+  const left = 100 - out.reduce((a, b) => a + b, 0)
+  exact.map((e, i) => [e - out[i], i]).sort((a, b) => b[0] - a[0]).slice(0, left).forEach(([, i]) => out[i]++)
+  return out
+}
+
+/** The outline of each slice of a pie, clockwise from the top, in a 100 by 100 box. A single share is a full circle. */
+export function piePaths(values: number[], r = 50): string[] {
+  const sum = values.reduce((a, b) => a + b, 0)
+  const at = (turn: number) => `${+(50 + r * Math.sin(turn * 2 * Math.PI)).toFixed(2)} ${+(50 - r * Math.cos(turn * 2 * Math.PI)).toFixed(2)}`
+  let from = 0
+  return values.map((v) => {
+    const start = from
+    const part = v / sum
+    from += part
+    if (part === 1) return `M50 ${50 - r}A${r} ${r} 0 1 1 50 ${50 + r}A${r} ${r} 0 1 1 50 ${50 - r}Z`
+    return `M50 50L${at(start)}A${r} ${r} 0 ${part > 0.5 ? 1 : 0} 1 ${at(from)}Z`
+  })
+}
+
+/** At most three shares, biggest first: past three methods, the two biggest and "Other" with the rest added up. A method
+ *  already called "Other" goes into that sum, so the name is never there twice. */
+export function threeShares(shares: { label: string; value: number }[]): { label: string; value: number }[] {
+  const sorted = [...shares].sort((a, b) => b.value - a.value)
+  if (sorted.length <= 3) return sorted
+  const two = sorted.filter((s) => s.label !== 'Other').slice(0, 2)
+  const rest = sorted.filter((s) => !two.includes(s)).reduce((sum, s) => sum + s.value, 0)
+  return [...two, { label: 'Other', value: rest }].sort((a, b) => b.value - a.value)
+}

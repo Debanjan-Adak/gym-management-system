@@ -57,13 +57,15 @@ export function useMyPrs() {
 }
 export type ExerciseGroup = NonNullable<ReturnType<typeof useMyPrs>['data']>[number]
 
-/** Suggestions for what the member typed: the exercise-search function (AI when available, plain search otherwise). */
-export function useExerciseSearch() {
-  return useMutation({
-    mutationFn: async (query: string) => {
-      const { data, error } = await supabase.functions.invoke('exercise-search', { body: { query } })
-      if (error || !data?.success) throw new Error(data?.error ?? 'Search failed. Try again.')
-      return data as { source: 'ai' | 'search'; note?: string; items: Suggestion[] }
+/** Every exercise this member can pick: the shared list and their own. */
+export function useExercises() {
+  const userId = useUserId()
+  return useQuery({
+    queryKey: ['member', userId, 'exercises'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('exercises').select('id, name, muscle_group, unit, owner_user_id').order('name').limit(500)
+      if (error) throw error
+      return data as Exercise[]
     },
   })
 }
@@ -73,35 +75,27 @@ export type PrInput = { weight_kg: number | null; reps: number | null; duration_
 export function usePrActions() {
   const userId = useUserId()
   const qc = useQueryClient()
-  const done = () => qc.invalidateQueries({ queryKey: ['member', userId, 'prs'] })
+  const done = () => Promise.all([qc.invalidateQueries({ queryKey: ['member', userId, 'prs'] }), qc.invalidateQueries({ queryKey: ['member', userId, 'exercises'] })])
+  /** The exercise's id. A new name goes on the member's own list first. */
+  const idOf = async (exercise: Suggestion) => {
+    if (exercise.exercise_id) return exercise.exercise_id
+    const name = exercise.name.trim()
+    const { data, error } = await supabase.from('exercises').insert({ owner_user_id: userId, name, muscle_group: exercise.muscle_group, unit: exercise.unit }).select('id').single()
+    if (!error) return data.id
+    if (error.code !== '23505') throw error
+    const { data: hit, error: e2 } = await supabase.from('exercises').select('id').ilike('name', name).limit(1).single()
+    if (e2) throw e2
+    return hit.id
+  }
   return {
-    /** Adds the exercise to the member's own list when it is a new name, then logs the first PR if given. */
-    add: useMutation({
-      mutationFn: async ({ exercise, pr }: { exercise: Suggestion; pr: PrInput | null }) => {
-        let id = exercise.exercise_id
-        if (!id) {
-          const { data, error } = await supabase.from('exercises')
-            .insert({ owner_user_id: userId, name: exercise.name.trim(), muscle_group: exercise.muscle_group, unit: exercise.unit }).select('id').single()
-          if (error) {
-            if (error.code !== '23505') throw error
-            const { data: hit, error: e2 } = await supabase.from('exercises').select('id').ilike('name', exercise.name.trim()).limit(1).single()
-            if (e2) throw e2
-            id = hit.id
-          } else id = data.id
-        }
-        if (pr) {
-          const { error } = await supabase.from('exercise_prs').insert({ exercise_id: id!, member_user_id: userId, ...pr })
-          if (error) throw error
-        }
-      },
-      onSuccess: done,
-    }),
-    log: useMutation({
-      mutationFn: async ({ exerciseId, pr }: { exerciseId: string; pr: PrInput }) => {
-        const { error } = await supabase.from('exercise_prs').insert({ exercise_id: exerciseId, member_user_id: userId, ...pr })
+    /** Logs one or several records together: all of them are saved, or none. */
+    addMany: useMutation({
+      mutationFn: async (list: { exercise: Suggestion; pr: PrInput }[]) => {
+        const ids = await Promise.all(list.map((x) => idOf(x.exercise)))
+        const { error } = await supabase.from('exercise_prs').insert(list.map((x, i) => ({ exercise_id: ids[i], member_user_id: userId, ...x.pr })))
         if (error) throw error
       },
-      onSuccess: done,
+      onSuccess: () => { void done() },
     }),
     edit: useMutation({
       mutationFn: async ({ id, pr }: { id: string; pr: PrInput }) => {

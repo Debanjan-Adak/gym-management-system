@@ -50,11 +50,29 @@ export function Sheet({ open, onClose, title, children, footer, size = 'md', act
     // On a phone the keyboard covers the lower half: after a field takes focus, scroll it into the visible part of the sheet.
     const lift = (e: FocusEvent) => {
       const el = e.target as HTMLElement
-      if (el.closest('.sheet') && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 300)
+      if (el.closest('.sheet') && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && !el.matches('[type=search]')) setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 300)
     }
     document.addEventListener('focusin', lift)
     return () => { openSheets--; if (openSheets === 0) setBehindInert(false); stack.splice(stack.indexOf(self), 1); onlyTopActive(); document.removeEventListener('keydown', esc); document.removeEventListener('focusin', lift); back?.focus?.() }
   }, [open, panel])
+  // iPhones lay the keyboard over the page instead of shrinking it, which hides the lower half of a sheet: keep the sheet in the part still seen.
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!open || panel || !vv) return
+    const fit = () => {
+      const el = dialog.current
+      if (!el) return
+      const covered = innerHeight - vv.height - vv.offsetTop
+      const on = innerWidth < 1024 && vv.scale < 1.05 && innerHeight - vv.height > 120
+      el.style.bottom = on ? `${Math.max(0, covered)}px` : ''
+      el.style.maxHeight = on ? `${vv.height}px` : ''
+      if (page) el.style.top = on ? `${vv.offsetTop}px` : ''
+    }
+    fit()
+    vv.addEventListener('resize', fit)
+    vv.addEventListener('scroll', fit)
+    return () => { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit) }
+  }, [open, panel, page])
   // On a phone the top of the sheet can be dragged down to close it. `translate`, so it adds to the slide animation.
   const drag = useRef<{ y: number; t: number } | null>(null)
   const drop = (e: TouchEvent) => {

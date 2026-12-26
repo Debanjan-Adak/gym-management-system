@@ -5,6 +5,18 @@ export async function canvasPng(canvas: HTMLCanvasElement) {
   return blob
 }
 
+/** Saves the file to the device. */
+export function saveFile(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  URL.revokeObjectURL(url)
+}
+
 /** Opens the phone's share sheet with the file (and text) where the browser can share files; otherwise downloads
  *  the file. Returns what happened, so a caller can follow a download with a wa.me link. */
 export async function shareOrDownload(blob: Blob, name: string, opts: { title: string; text?: string }): Promise<'shared' | 'cancelled' | 'downloaded'> {
@@ -17,13 +29,6 @@ export async function shareOrDownload(blob: Blob, name: string, opts: { title: s
       if (e instanceof DOMException && e.name === 'AbortError') return 'cancelled' // the share sheet was closed
     }
   }
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = name
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  URL.revokeObjectURL(url)
+  saveFile(blob, name)
   return 'downloaded'
 }
