@@ -12,7 +12,6 @@ import { todayIst } from '../owner/ist'
 import { toast } from '@/lib/toast'
 import { AddRecords } from './AddRecords'
 import { shortDate } from './dates'
-import { nextRecord } from './next-record'
 import {
   formatPr, useMyPrs, usePrActions,
   type ExerciseGroup, type Pr, type PrInput, type Unit,
@@ -118,7 +117,6 @@ export default function PersonalRecordsPage() {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const closeEdit = () => { setEditing(null); setConfirmDelete(false) }
   const list = query.data ?? []
-  const next = nextRecord(list)
   const opened = list.find((g) => g.exercise.id === openId)
   // One card for each muscle group, so no list runs long.
   const groups = [...new Set(list.map((g) => g.exercise.muscle_group ?? 'Other'))]
@@ -134,10 +132,9 @@ export default function PersonalRecordsPage() {
       ) : query.isPending ? <Block size="hero" label="Records" icon={Medal} loading />
         : (
           <div className="flex flex-col gap-2">
-            <button type="button" aria-haspopup="dialog" onClick={() => setAdding(true)} className={btn('primary', 'cta', 'mb-2 lg:self-start')}><Plus size={20} weight="bold" aria-hidden="true" />Add a record</button>
             <RecordLines list={list} />
-            {next ? <ul className="[&_.kit-icon]:text-accent"><Row icon={next.icon} title={`${next.label}: ${next.words}`} line={next.line} onClick={() => open(next.g)} /></ul>
-              : <p className="text-base text-muted-foreground">No records yet</p>}
+            {list.length === 0 && <p className="text-base text-muted-foreground">No records yet</p>}
+            <button type="button" aria-haspopup="dialog" onClick={() => setAdding(true)} className={btn('primary', 'cta', 'my-2 first:mt-0 lg:self-start')}><Plus size={20} weight="bold" aria-hidden="true" />Add a record</button>
             <div className="grid grid-cols-1 items-start gap-2 lg:grid-cols-2">
               {groups.map((name) => {
                 const mine = list.filter((g) => (g.exercise.muscle_group ?? 'Other') === name)
