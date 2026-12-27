@@ -1,3 +1,4 @@
+import { PageHead } from '@/components/kit/PageHead'
 import { DateRangeInput } from '@/components/shared/DateInput'
 import { DownloadSimple } from '@phosphor-icons/react'
 import { useState } from 'react'
@@ -32,8 +33,8 @@ export default function ChatLogsExport() {
 
   return (
     <>
-      <h1 className="text-4xl font-black">Chat records</h1>
-      <p className="mb-4 mt-1 text-sm text-muted-foreground">
+      <PageHead title="Chat records" />
+      <p className="mb-4 text-sm text-muted-foreground">
         Chats between trainers and members are deleted every week. Messages from last week are kept one more week. Download them here.
       </p>
       <div className="flex max-w-md flex-col gap-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-6">

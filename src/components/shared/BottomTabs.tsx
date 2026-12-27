@@ -5,7 +5,7 @@ import { inPlace } from './SideNav'
 
 export type Tab = { to: string; label: string; Icon: Icon; also?: string[]; /** Things waiting there. Hidden at 0. */ count?: number }
 
-/** The phone/tablet tab bar: one floating dark pill, only as wide as its round icon buttons (no text); the selected one
+/** The phone/tablet tab bar: one floating pill of dark frosted glass, only as wide as its round icon buttons (no text); the selected one
  *  sits on a sliding accent circle. Pressing the tab you are already on
  *  stays there and goes back to the top. */
 export function BottomTabs({ tabs, label, className = 'max-w-3xl' }: { tabs: Tab[]; label: string; className?: string }) {
@@ -22,9 +22,9 @@ export function BottomTabs({ tabs, label, className = 'max-w-3xl' }: { tabs: Tab
       aria-label={label}
       className={`fixed inset-x-4 bottom-[max(env(safe-area-inset-bottom),1rem)] z-40 mx-auto lg:hidden ${className}`}
     >
-      <div style={{ gridTemplateColumns: `repeat(${tabs.length}, var(--tab))` }} className="[--tab:3.5rem] max-[350px]:[--tab:3rem] relative mx-auto grid w-fit gap-1 rounded-full border border-white/10 bg-[var(--tabs-bg)] p-2 shadow-[0_8px_24px_rgb(0_0_0/0.5)]">
+      <div style={{ gridTemplateColumns: `repeat(${tabs.length}, var(--tab))` }} className="[--tab:3.5rem] max-[350px]:[--tab:3rem] relative mx-auto grid w-fit gap-1 rounded-full tab-glass border border-white/10 p-2 shadow-[0_8px_24px_rgb(0_0_0/0.5)]">
         {/* The filled circle slides to the selected tab (transform only): one step is a button (56px, 48px on the narrowest phones) and the 4px gap. */}
-        <span aria-hidden="true" className="pointer-events-none absolute left-2 top-2 size-[var(--tab)] rounded-full bg-[var(--accent)] transition-transform duration-[var(--dur-move)] ease-[var(--ease-in-out)] motion-reduce:transition-none" style={{ transform: `translateX(calc(${active} * (var(--tab) + 0.25rem)))` }} />
+        <span aria-hidden="true" className="pointer-events-none absolute left-2 top-2 size-[var(--tab)] tab-glass-on rounded-full bg-[var(--accent)] transition-transform duration-[var(--dur-move)] ease-[var(--ease-in-out)] motion-reduce:transition-none" style={{ transform: `translateX(calc(${active} * (var(--tab) + 0.25rem)))` }} />
       {tabs.map(({ to, label: text, Icon, count }, i) => {
         // Only the tab the circle sits on is selected.
         const on = i === active

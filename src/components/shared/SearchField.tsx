@@ -1,8 +1,8 @@
 import { MagnifyingGlass } from '@phosphor-icons/react'
 
-/** A search box that stays at the top of the page while its list scrolls under it. It must sit straight in a container
+/** A search box that stays under the page's title while its list scrolls under it. It must sit straight in a container
  *  as tall as the list. */
-export const STICKY_PAGE = 'sticky top-0 z-20 -mx-4 bg-background px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] lg:mx-0 lg:px-0'
+export const STICKY_PAGE = 'sticky top-[var(--title-h,0px)] z-20 -mx-4 bg-background px-4 py-2 lg:mx-0 lg:px-0'
 /** The same inside a window: its body scrolls and has 16px of padding. */
 export const STICKY_SHEET = 'sticky -top-4 z-10 -mx-4 bg-background px-4 py-2'
 /** PC only: the whole line of search and filters stays. */

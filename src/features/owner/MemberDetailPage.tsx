@@ -103,7 +103,7 @@ export function MemberDetail({ id, desk = false }: { id: string | undefined; des
           {wide && plan}
           {wide && person && <div className="mb-4 @4xl:hidden"><MemberFacts member={person} /></div>}
         <div ref={sections} className="@container">
-      <div className="sticky top-0 z-10 -mx-4 mb-4 bg-background px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] lg:static lg:mx-0 lg:px-0">
+      <div className="sticky top-[var(--title-h,0px)] z-10 -mx-4 mb-4 bg-background px-4 py-2 lg:static lg:mx-0 lg:px-0">
         <UnderlineTabs label="Member sections" tabs={TABS.map((t) => (t.id === 'money' && refunds > 0 ? { ...t, count: refunds } : t))} value={tab} onChange={setTab} />
       </div>
 

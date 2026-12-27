@@ -3,7 +3,6 @@ import { Outlet } from 'react-router'
 import { Block, PageHead, Row, RowGroup, type Tone } from '@/components/kit'
 import { FilterPick, FilterRow } from '@/components/shared/FilterChips'
 import { Avatar, Pager, usePaged } from '@/components/shared/ListCard'
-import { FilterTabs } from '@/components/shared/FilterTabs'
 import { SearchField, STICKY_PAGE, STICKY_PC } from '@/components/shared/SearchField'
 import { btn, type Tone as TagTone } from '@/components/shared/styles'
 import { shortAgo } from '@/lib/short'
@@ -60,14 +59,10 @@ export default function OwnerComplaintsPage() {
             ))}
           </div>
 
-          {/* A phone picks with one bar in place of the tiles: what needs an answer, what is done, everything. */}
-          <div className="mb-4 lg:hidden">
-            <FilterTabs label="Show" value={show === 'closed' || show === 'all' ? show : 'open'} onChange={setShow} tabs={[{ id: 'open', label: `Open ${query.isPending ? '' : count('open')}`.trim() }, { id: 'closed', label: 'Closed' }, { id: 'all', label: 'All' }]} />
-          </div>
           <div className={`max-lg:contents ${STICKY_PC} lg:flex lg:gap-2 lg:pb-0`}>
             <div className={`${STICKY_PAGE} -mt-2 lg:contents`}><SearchField value={q} onChange={setQ} label="Search title or member" className="lg:w-80" /></div>
             <FilterRow>
-              <span className="hidden lg:contents"><FilterPick label="Status" usual="open" value={show} onChange={setShow} options={(Object.keys(SHOWS) as Show[]).map((value) => ({ value, label: SHOWS[value] }))} /></span>
+              <FilterPick label="Status" usual="open" value={show} onChange={setShow} options={(Object.keys(SHOWS) as Show[]).map((value) => ({ value, label: SHOWS[value] }))} />
               <FilterPick label="Category" usual="all" value={category} onChange={setCategory} options={[{ value: 'all', label: 'All categories' }, ...Object.entries(CATEGORY_LABEL).map(([value, label]) => ({ value, label }))]} />
             </FilterRow>
           </div>

@@ -89,7 +89,7 @@ export default function NotificationsPage() {
   const today = todayIST()
 
   return (
-    <div className="max-lg:[&>header>div:first-child]:pr-[var(--bell-room,3.5rem)]">
+    <div>
       <PageHead title="Notifications" actions={[
         ...(unread > 0 ? [{ label: 'Mark all read', Icon: Checks, onClick: () => markAll.mutate() }] : []),
         ...(total > 0 ? [{ label: 'Clear all', Icon: Trash, onClick: () => setAskClear(true) }] : []),

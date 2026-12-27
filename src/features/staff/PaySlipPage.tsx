@@ -1,3 +1,4 @@
+import { PageHead } from '@/components/kit/PageHead'
 import { useState } from 'react'
 import { CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { ListSkeleton } from '@/components/shared/Skeleton'
@@ -19,7 +20,7 @@ export default function PaySlipPage() {
 
   return (
     <div className="lg:max-w-3xl">
-      <h1 className="mb-4 text-4xl font-black">Pay slip</h1>
+      <PageHead title="Pay slip" />
       <div className="mb-4 flex"><MonthSwitch month={month} onChange={setMonth} /></div>
       {q.isPending ? <ListSkeleton rows={4} />
         : q.isError ? (

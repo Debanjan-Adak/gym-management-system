@@ -1,3 +1,4 @@
+import { PageHead } from '@/components/kit/PageHead'
 import { useNavigate } from 'react-router'
 import { Avatar, CompactRow, ListCard } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
@@ -25,7 +26,7 @@ function ChatList({ base, emptyTitle }: { base: string; emptyTitle: string }) {
   const query = useMyChats()
   return (
     <>
-      <h1 className="mb-1 text-4xl font-black">Chat</h1>
+      <PageHead title="Chat" />
       <p className="mb-4 text-sm text-muted-foreground">Messages are deleted every week.</p>
       <QueryList query={query} emptyTitle={emptyTitle}>
         {(rows) => (

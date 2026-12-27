@@ -67,7 +67,7 @@ export default function MorePage() {
   const tones = yoga ? TONES.filter((t) => t !== 'lilac') : TONES
   const shown = tiles.filter((i) => !hidden.includes(i.to))
   return (
-    <div className="max-lg:[&>header>div:first-child]:pr-[var(--bell-room,3.5rem)]">
+    <div>
       <PageHead title="More" />
       {canSwitch && (
         <div role="group" aria-label="Gym or yoga" className={`${segTrack} mb-4 lg:max-w-xs`}>

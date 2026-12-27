@@ -4,21 +4,20 @@ import { Link, Outlet, useLocation, useNavigationType } from 'react-router'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { gymLogoUrl, useGymProfile } from '@/features/public/api'
 import { useMyProfile, useNotifications } from '@/features/member/api'
-import { BackButton } from './BackButton'
+import { BackRow } from './BackButton'
 import { BottomTabs, type Tab } from './BottomTabs'
 import { GestureShell } from './GestureShell'
 import { Avatar } from './ListCard'
 import { MarkrBrand } from './MarkrBrand'
 import { NotificationBell } from './NotificationBell'
 import { SectionTabs, type Section } from './SectionTabs'
+import { ShellContext } from './shell-context'
 import { SideNav, type NavItem, type RailAction } from './SideNav'
 import { useArriveTogether } from './useArriveTogether'
+import { useWide } from '@/lib/useWide'
 
 // The frame every role lives in (member, trainer, front desk, owner): left rail on a PC, bottom tabs on a phone, the markr.
-// mark, a back button, the page, the notification bell (in the header for owner and reception on a PC). A role passes its tabs and links; the frame is written once.
-
-// --bell-room is what sits there: the bell, or the bell and the profile.
-const BELL = 'max-lg:[&>h1:first-child]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*:has(>h1)]:pr-[var(--bell-room,3.5rem)] max-lg:[&>*>*:has(>h1)]:pr-[var(--bell-room,3.5rem)]'
+// mark, the way back, the page, the notification bell (in the header for owner and reception on a PC). A role passes its tabs and links; the frame is written once.
 
 /** Lists whose items open in a window over them, at their own address. */
 const OVER_LIST = /^(\/[^/]+\/(?:plans|services|equipment|complaints|registrations))\/./
@@ -33,6 +32,16 @@ function useOpenAtTop() {
     if (last.current !== list && type !== 'POP') window.scrollTo({ top: 0, behavior: 'instant' })
     last.current = list
   }, [list, type])
+}
+
+/** Marks the page as scrolled, for the row at its top (index.css). On the element itself: a scroll must not redraw the page. */
+function useStuckTop() {
+  useEffect(() => {
+    const check = () => document.querySelector('[data-page]')?.toggleAttribute('data-stuck', window.scrollY > 8)
+    check()
+    window.addEventListener('scroll', check, { passive: true })
+    return () => window.removeEventListener('scroll', check)
+  }, [])
 }
 
 /** On a keyboard, / puts the cursor in the page's search box. */
@@ -73,6 +82,7 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
   railAction?: RailAction
 }) {
   useOpenAtTop()
+  useStuckTop()
   useSlashToSearch()
   const { signOut } = useAuth()
   const { data: gym } = useGymProfile()
@@ -85,10 +95,13 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
   // room for their own tabs and buttons); pages under them keep the whole title row.
   const { pathname } = useLocation()
   const pageRef = useArriveTogether(pathname)
+  const wide = useWide()
   const bell = (label === 'Owner' ? tabs.slice(0, 1) : tabs).some((t) => t.to === pathname)
   const corner = !!railAction && !bell
   // No picture on the page it would open.
   const picture = !!accountTo && accountTo !== pathname
+  // What sits in the top right corner on a phone; the title row (PageHead) keeps this much free.
+  const room = bell ? (picture ? '[--bell-room:7rem]' : '[--bell-room:3.5rem]') : corner ? '[--bell-room:3.5rem]' : '[--bell-room:0px]'
   const width = narrow ? 'max-w-md' : 'max-w-3xl'
   return (
     <GestureShell>
@@ -113,21 +126,31 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
             </div>
           )}
         </MarkrBrand>
-        <div ref={pageRef} data-page style={{ ...pageStyle, '--brand-room': `${(headerActions ? 14.5 : 7) + (logo ? 4 : 0)}rem` } as CSSProperties} className={`${pageClassName} relative mx-auto min-h-dvh ${width} px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] ${bell ? `${BELL} ${picture ? '[--bell-room:7rem]' : ''}` : corner ? BELL : '[--bell-room:0px]'} lg:max-w-none lg:px-8 lg:pb-16 lg:pt-4`}>
-          <BackButton tabs={tabs} />
-          {sections && <SectionTabs sections={sections} />}
-          <Outlet />
-          {bell && <NotificationBell to={notificationsTo} unread={unread} besideAccount={picture} />}
-          {bell && picture && (
-            <Link to={accountTo} aria-label="Your account" className="kit-press absolute right-4 top-[calc(max(1rem,env(safe-area-inset-top))-4px)] z-10 grid size-12 place-items-center rounded-full lg:hidden [&>.avatar]:size-12">
-              <Avatar name={name} />
-            </Link>
+        <div ref={pageRef} data-page style={{ ...pageStyle, '--brand-room': `${(headerActions ? 14.5 : 7) + (logo ? 4 : 0)}rem` } as CSSProperties} className={`${pageClassName} relative mx-auto min-h-dvh ${width} px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] ${room} lg:max-w-none lg:px-8 lg:pb-16 lg:pt-4`}>
+          {(bell || corner) && (
+            // The top right corner stays in view with the title row. No height of its own, so it takes no room in the page.
+            <div className="sticky top-[var(--title-top)] z-30 -mt-2 mb-2 flow-root h-0 lg:hidden">
+              <div data-corner className="absolute right-0 top-1 flex gap-2">
+                {bell && <NotificationBell to={notificationsTo} unread={unread} />}
+                {bell && picture && (
+                  <Link to={accountTo} aria-label="Your account" className="kit-press relative grid size-12 place-items-center rounded-full [&>.avatar]:size-12">
+                    <Avatar name={name} />
+                  </Link>
+                )}
+                {corner && (
+                  <button type="button" onClick={railAction.onClick} aria-label={railAction.name} className="kit-tone-ink kit-card kit-press relative grid size-12 place-items-center rounded-full">
+                    <railAction.Icon size={24} weight="fill" className="text-accent" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            </div>
           )}
-          {corner && (
-            <button type="button" onClick={railAction.onClick} aria-label={railAction.name} className="kit-tone-ink kit-card kit-press absolute right-4 top-[calc(max(1rem,env(safe-area-inset-top))-4px)] z-10 grid size-12 place-items-center rounded-full lg:hidden">
-              <railAction.Icon size={24} weight="fill" className="text-accent" aria-hidden="true" />
-            </button>
-          )}
+          <ShellContext value={{ tabs, sections }}>
+            <BackRow tabs={tabs} />
+            {/* On a phone the title comes first and PageHead draws these under it. */}
+            {sections && wide && <SectionTabs sections={sections} />}
+            <Outlet />
+          </ShellContext>
         </div>
       </div>
       {railAction && bell && (

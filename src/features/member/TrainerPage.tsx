@@ -11,7 +11,7 @@ export default function TrainerPage() {
   const { data, isPending, isError, refetch } = useMyTrainer()
   const name = data?.display_name ?? 'Your trainer'
   return (
-    <div className="max-lg:[&>header>div:first-child]:pr-[var(--bell-room,3.5rem)]">
+    <div>
       <PageHead title="My trainer" />
       {isPending ? (
         <Block tone="orange" size="wide" label="Your trainer" loading />

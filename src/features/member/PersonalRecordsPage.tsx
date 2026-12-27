@@ -139,7 +139,7 @@ export default function PersonalRecordsPage() {
   const groups = [...new Set(list.map((g) => g.exercise.muscle_group ?? 'Other'))]
   const open = (g: ExerciseGroup) => setOpenId(g.exercise.id)
   return (
-    <div className="max-lg:[&>header>div:first-child]:pr-[var(--bell-room,3.5rem)]">
+    <div>
       <PageHead title="Records" tabs={<WorkoutSections />} />
       {query.isError ? (
         <div role="alert" className="kit-tone-ink kit-card flex flex-col items-start gap-3 rounded-[var(--radius-lg)] p-4">

@@ -1,7 +1,12 @@
 import { Plus } from '@phosphor-icons/react'
-import type { ReactNode } from 'react'
+import { useContext, type ReactNode } from 'react'
 import { Link } from 'react-router'
+import { BackArrow, useBack } from '@/components/shared/BackButton'
+import { SectionTabs } from '@/components/shared/SectionTabs'
+import { ShellContext } from '@/components/shared/shell-context'
 import { btn } from '@/components/shared/styles'
+import { TitleBar } from '@/components/shared/TitleBar'
+import { useWide } from '@/lib/useWide'
 import { RoundButton, type RoundAction } from './RoundButton'
 
 export type PageHeadProps = {
@@ -28,8 +33,9 @@ function MainAction({ label, Icon, to, onClick }: RoundAction) {
 }
 
 /**
- * The top of a page: large title left, round buttons right on the same line. A long title wraps; the buttons stay put.
- * Make it the first element of the page: the layout then keeps room for the notification bell beside it.
+ * The top of a page: a back arrow (not on a main tab), the title, round buttons right on the same line. A long title wraps; the
+ * buttons stay put. On a phone the row stays at the top and the title shrinks as the page scrolls. Make it the first element
+ * of the page, in a container as tall as the page. The row keeps room for the notification bell.
  *
  * @example
  * <PageHead title="Members" actions={[{ label: 'Add member', Icon: Plus, onClick: openAdd }]} />
@@ -37,23 +43,35 @@ function MainAction({ label, Icon, to, onClick }: RoundAction) {
 export function PageHead({ title, actions = [], face, note, avatar, tabs, loading }: PageHeadProps) {
   // One long word ("Registrations") would break in the middle beside two round buttons.
   const long = title.split(' ').some((w) => w.length > 11)
+  const back = useBack()
+  const sections = useContext(ShellContext)?.sections
+  const wide = useWide()
+  // Beside a back arrow the title is a size smaller on a phone, and a control such as the month goes on its own line.
+  const size = back ? (title.length > 12 ? 'text-2xl lg:text-4xl' : 'text-3xl lg:text-4xl') : long ? 'text-3xl lg:text-4xl' : 'text-4xl'
+  const under = !!back && !wide
   return (
-    <header className="mb-4 flex flex-col gap-4">
-      <div className="flex items-start gap-3 max-lg:-mt-1">
+    <header className="max-lg:contents lg:mb-4 lg:flex lg:flex-col lg:gap-4">
+      <TitleBar>
+      <div className="title-row flex items-start gap-3 max-lg:pr-[var(--bell-room,0px)]">
+        {back && <span className={`-mr-2 flex shrink-0 ${back === 'phone' ? 'lg:hidden' : ''}`}><BackArrow on={back} /></span>}
         {face && <span className="flex min-h-12 shrink-0 items-center">{face}</span>}
-        <h1 className={`flex min-h-12 min-w-0 flex-1 flex-col justify-center break-words font-extrabold leading-none ${long ? 'text-3xl lg:text-4xl' : 'text-4xl'}`}>{title}{note && <span className="mt-1 text-base font-semibold leading-6 tracking-normal text-muted-foreground">{note}</span>}</h1>
-        {(actions.length > 0 || avatar) && (
+        <h1 className={`flex min-h-12 min-w-0 flex-1 flex-col justify-center break-words font-extrabold leading-none ${size}`}><span className="title-text">{title}</span>{note && <span className="title-note mt-1 text-base font-semibold leading-6 tracking-normal text-muted-foreground">{note}</span>}</h1>
+        {(actions.length > 0 || (avatar && !under)) && (
           <div className="flex min-h-12 shrink-0 items-center gap-2">
             {actions.map((a) => loading
               ? <span key={a.label} aria-hidden="true" className="skeleton size-12 rounded-full" />
               : a.Icon === Plus
                 ? <MainAction key={a.label} {...a} />
                 : <RoundButton key={a.label} {...a} className="kit-tone-ink kit-card" />)}
-            {avatar}
+            {!under && avatar}
           </div>
         )}
       </div>
-      {tabs && <div className="min-w-0">{tabs}</div>}
+      </TitleBar>
+      <p className="title-summary lg:hidden" />
+      {sections && !wide && <SectionTabs sections={sections} />}
+      {under && avatar && <div className="mb-4 flex">{avatar}</div>}
+      {tabs && <div className="min-w-0 max-lg:mb-4">{tabs}</div>}
     </header>
   )
 }

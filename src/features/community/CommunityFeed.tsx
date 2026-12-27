@@ -1,3 +1,4 @@
+import { PageHead } from '@/components/kit/PageHead'
 import { Photo } from '@/components/shared/Photo'
 import { Heart, PaperPlaneRight, Trash, UsersThree } from '@phosphor-icons/react'
 import { useState } from 'react'
@@ -27,7 +28,7 @@ function NewPost() {
   const [kind, setKind] = useState<PostType | null>(null)
   return (
     <>
-      <h1 className="mb-4 text-4xl font-black">Community</h1>
+      <PageHead title="Community" />
       <Sheet open={kind !== null} onClose={() => setKind(null)} title="New post" size="lg">
         {kind && <PostComposer kind={kind} onDone={() => setKind(null)} />}
       </Sheet>
@@ -262,7 +263,7 @@ export function TrainerCommunityPage() {
 export function MemberCommunityPage() {
   return (
     <>
-      <h1 className="mb-4 text-4xl font-black">Community</h1>
+      <PageHead title="Community" />
       <Feed staff={false} owner={false} />
     </>
   )

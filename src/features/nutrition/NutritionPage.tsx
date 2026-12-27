@@ -41,7 +41,8 @@ function rangeOf(view: View, day: string) {
 }
 const fmt = (d: string, o: Intl.DateTimeFormatOptions) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { ...o, timeZone: 'UTC' })
 
-/** Calories for each day of the week or month around the chosen day, with the average of the logged days. */
+/** Calories around the chosen day, with the average of the logged days: a bar for each day of the week, or for each seven days of
+ *  the month (31 bars are too thin to read or tap on a phone). */
 function Summary({ day, target }: { day: string; target: Target | null }) {
   const [view, setView] = useState<View>('week')
   const range = rangeOf(view, day)
@@ -55,14 +56,24 @@ function Summary({ day, target }: { day: string; target: Target | null }) {
   }, [log.data, range.from, range.to])
   const logged = days.filter((x) => x.n)
   const average = logged.length ? logged.reduce((t, x) => t + x.n!.kcal, 0) / logged.length : 0
-  const data = days.map((x) => ({ label: fmt(x.d, view === 'week' ? { weekday: 'short' } : { day: 'numeric' }), value: x.n ? Math.round(x.n.kcal) : null }))
+  const size = view === 'week' ? 1 : 7
+  const data = Array.from({ length: Math.ceil(days.length / size) }, (_, i) => {
+    const part = days.slice(i * size, (i + 1) * size)
+    const eaten = part.flatMap((x) => (x.n ? [x.n.kcal] : []))
+    const a = part[0].d
+    return {
+      label: view === 'week' ? fmt(a, { weekday: 'short' }) : fmt(a, i ? { day: 'numeric' } : { day: 'numeric', month: 'short' }),
+      value: eaten.length ? Math.round(eaten.reduce((t, k) => t + k, 0) / eaten.length) : null,
+    }
+  })
+  const at = Math.floor(days.findIndex((x) => x.d === day) / size)
   const note = logged.length === 0 ? 'Nothing logged' : target ? `Target ${kc(target.kcal)}` : `${logged.length} days logged`
 
   return (
-    <section aria-label="Calories each day" className="flex flex-col gap-2">
+    <section aria-label="Calories over time" className="flex flex-col gap-2">
       <FilterTabs label="Period" value={view} onChange={setView} tabs={[{ id: 'week', label: 'Week' }, { id: 'month', label: 'Month' }]} />
       <Block size="wide" icon={ForkKnife} label={view === 'week' ? 'Week average' : 'Month average'} figure={logged.length ? kc(average) : '–'} unit="kcal" note={note} loading={log.isPending}
-        visual={<PillBars caption="Calories each day" format={kc} data={data} highlight={days.findIndex((x) => x.d === day && x.n)} />} />
+        visual={<PillBars caption={view === 'week' ? 'Calories each day' : 'Average calories a day, for the seven days from each date'} format={kc} data={data} highlight={data[at]?.value == null ? -1 : at} />} />
     </section>
   )
 }
@@ -112,7 +123,7 @@ function WeekStrip({ day, today, onPick }: { day: string; today: string; onPick:
 /** One day: calories against target, the three macros, then the meals in one list (tap one for its foods, + to add).
  *  Remove a food with its button, or swipe it right. */
 function DayView({ day, isToday, target, loading, onAdd }: {
-  day: string; isToday: boolean; target: Target | null; loading: boolean; onAdd: (m: Meal) => void
+  day: string; isToday: boolean; target: Target | null; loading: boolean; onAdd: (m: Meal | null) => void
 }) {
   const log = useDayLog(day)
   const { remove } = useLogActions(day)
@@ -168,6 +179,7 @@ function DayView({ day, isToday, target, loading, onAdd }: {
             note={m.goal != null ? `of ${Math.round(m.goal)} g` : 'grams'} />
         ))}
       </div>
+      <button type="button" aria-haspopup="dialog" onClick={() => onAdd(null)} className={btn('primary', 'cta', 'mt-4 w-full')}><Plus size={20} weight="bold" aria-hidden="true" />Add food</button>
       {target && <p className="mt-2 text-base text-muted-foreground">Estimates, not medical advice.</p>}
       </div>
 
@@ -223,10 +235,9 @@ export default function NutritionPage() {
   const t = useMyTarget(userId)
   const target = t.data?.target ?? null
   return (
-    <div className="max-lg:[&>header>div:first-child]:pr-[var(--bell-room,3.5rem)]">
+    <div>
       <PageHead
         title="Nutrition"
-        actions={tab === 'food' ? [{ label: 'Add food', Icon: Plus, onClick: () => { setPreset(null); setAdding(true) } }] : []}
         tabs={<UnderlineTabs label="Nutrition" value={tab} tabs={[...TABS]} onChange={(id) => setParams(id === 'food' ? {} : { tab: id })} />}
       />
 

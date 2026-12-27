@@ -575,13 +575,51 @@ h1.text-4xl { font-size: clamp(1.75rem, 10vw, 2.25rem); }
   .fill-grid > :last-child:nth-child(4n + 3) { grid-column: span 2; }
 }
 
-/* The Back row (or the row of section tabs) already holds the corner button, so the title row below it keeps its full width. */
-[data-back] ~ *, [data-page] > nav ~ * { --bell-room: 0px; }
+/* The phone's tab bar is frosted glass: the page shows through, blurred, dark enough that the icons keep 4.5:1 over a white or
+   yellow tile. Solid where blur is missing or the person asked for less transparency. */
+.tab-glass { background: var(--tabs-bg); }
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  @media not (prefers-reduced-transparency: reduce) {
+    .tab-glass { --tabs-fg: #e8eaee; background: color-mix(in srgb, var(--tabs-bg) 72%, transparent); -webkit-backdrop-filter: blur(20px) saturate(1.2); backdrop-filter: blur(20px) saturate(1.2); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 8px 24px rgb(0 0 0 / 0.4); }
+    .tab-glass-on { background: color-mix(in srgb, var(--accent) 86%, transparent); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35); }
+  }
+}
+
+/* A phone's title row (TitleBar) stays at the top. --title-top is where it stops, --title-h where the next sticky row starts. */
+[data-page] { --title-top: max(-0.25rem, env(safe-area-inset-top) - 0.5rem); --title-h: calc(var(--title-top) + 3.5rem); }
+/* A page with a title row of its own needs no BackRow. */
+[data-page]:has(.title-row) > [data-back] { display: none; }
+@media (max-width: 1023.98px) {
+  .title-text { transform-origin: left center; transition: scale var(--dur-move) var(--ease-out), translate var(--dur-move) var(--ease-out); }
+  .title-note { transition: opacity var(--dur-move) var(--ease-out); }
+  [data-stuck] [data-title-bar] { background: var(--bg); }
+  /* The strip behind the phone's clock. */
+  [data-stuck] [data-title-bar]::before { content: ''; position: absolute; inset-inline: 0; bottom: 100%; height: var(--title-top); background: inherit; }
+  /* The arrow, the face, the buttons and the corner shrink with the title, each towards its own side. The buttons also close the gap
+     the corner leaves. */
+  :is(.title-row, .back-row) > :not(h1, p), [data-corner] { transform-origin: left center; transition: scale var(--dur-move) var(--ease-out), translate var(--dur-move) var(--ease-out); }
+  .title-row > h1 ~ *, [data-corner] { transform-origin: right center; }
+  [data-stuck] :is(.title-row, .back-row) > :not(h1, p), [data-stuck] [data-corner] { scale: 0.8; }
+  [data-stuck] .title-row > h1 ~ * { translate: calc(var(--bell-room, 0px) * 0.2) 0; }
+  /* The finger still gets 45px. */
+  [data-stuck] :is(.title-row, .back-row) :is(button, a) { position: relative; }
+  [data-stuck] :is(.title-row, .back-row, [data-corner]) :is(button, a)::after { content: ''; position: absolute; inset: -0.25rem; border-radius: inherit; }
+  [data-stuck] .title-note { opacity: 0; }
+  [data-stuck] h1:has(.title-note) .title-text { translate: 0 0.875rem; }
+  /* The summary goes under the row at full width, so it scrolls away and the row keeps one line. */
+  .page-summary h1::after { content: none; }
+  .title-summary::before { content: var(--page-summary, none); display: block; margin: -0.5rem 0 1rem; font-size: 0.875rem; line-height: 1.25rem; color: var(--text-muted); }
+  [data-stuck] .title-text { scale: 0.67; }
+  [data-stuck] .text-4xl > .title-text { scale: 0.56; }
+  [data-stuck] .text-2xl > .title-text { scale: 0.84; }
+}
+@media (min-width: 1024px) { [data-page] { --title-h: 0px; } }
+@media (prefers-reduced-motion: reduce) { .title-text, .title-note, :is(.title-row, .back-row) > *, [data-corner] { transition: none !important; } }
 
 /* PC: markr. (with the bell and picture for owner and reception) sits at the right end of the page's first row, so that row
    keeps room for it: the section tabs, else the title. A page that starts with neither starts below it. */
 @media (min-width: 1024px) {
-  [data-page] > nav, [data-page] > h1, [data-page] > * > h1, [data-page] > div:has(> h1), [data-page] > * > div:has(> h1), [data-page] header > div:first-child:has(> h1) { padding-right: var(--brand-room); }
-  [data-page] > nav ~ *, [data-page] > [data-back='detail'] ~ * { --brand-room: 0px; }
+  [data-page] > nav, [data-page] > h1, [data-page] > * > h1, [data-page] > div:has(> h1), [data-page] > * > div:has(> h1), [data-page] .title-row { padding-right: var(--brand-room); }
+  [data-page] > nav ~ *, [data-page]:not(:has(.title-row)) > [data-back='detail'] ~ * { --brand-room: 0px; }
   [data-page]:not(:has(> nav, h1, > [data-back='detail'])) { padding-top: 5rem; }
 }
