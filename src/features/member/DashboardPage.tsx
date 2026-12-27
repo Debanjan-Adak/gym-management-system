@@ -49,7 +49,7 @@ function WeekCard() {
           <p className="flex items-center gap-2 text-lg font-black leading-6">
             <Fire size={28} weight="fill" aria-hidden="true" className={`shrink-0 ${current > 0 ? 'text-[var(--visit)]' : 'text-muted-foreground'}`} />
             {title}
-            <ArrowUpRight size={24} weight="bold" className="kit-go ml-auto shrink-0" aria-hidden="true" />
+            <ArrowUpRight size={24} className="kit-go ml-auto shrink-0" aria-hidden="true" />
           </p>
           <WeekDots label={yoga ? 'Last three weekends' : undefined} days={week} loading={query.isPending} />
         </>
