@@ -140,11 +140,11 @@ export function GestureShell({ children }: { children: ReactNode }) {
       <div
         aria-hidden={!refreshing}
         role="status"
-        className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center"
+        className="pointer-events-none fixed inset-x-0 top-[env(safe-area-inset-top)] z-50 flex justify-center"
         style={{ transform: `translateY(${pull - 48}px)`, opacity: Math.min(pull / PULL_TRIGGER_PX, 1) }}
       >
-        <span className="mt-2 flex size-10 items-center justify-center rounded-full border bg-card">
-          <ArrowsClockwise size={20} className={refreshing ? 'animate-spin' : ''} style={refreshing ? undefined : { transform: `rotate(${pull * 3}deg)` }} aria-hidden="true" />
+        <span className="mt-2 flex size-10 items-center justify-center rounded-full bg-accent text-accent-foreground">
+          <ArrowsClockwise size={20} className={refreshing ? 'motion-safe:animate-spin motion-reduce:animate-pulse' : ''} style={refreshing ? undefined : { transform: `rotate(${pull * 3}deg)` }} aria-hidden="true" />
         </span>
         {refreshing && <span className="sr-only">Refreshing</span>}
       </div>
