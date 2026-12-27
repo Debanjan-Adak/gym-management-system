@@ -114,7 +114,7 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
         onSignOut={signOut}
       />
       <div className="relative lg:ml-[var(--rail-room)]">
-        <MarkrBrand gymLogo={logo} gymName={gym?.gym_name}>
+        <MarkrBrand>
           {headerActions && (
             // The same gap as a page's own round buttons, so the two rows line up.
             <div className="flex items-center gap-2">
@@ -126,7 +126,7 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
             </div>
           )}
         </MarkrBrand>
-        <div ref={pageRef} data-page style={{ ...pageStyle, '--brand-room': `${(headerActions ? 14.5 : 7) + (logo ? 4 : 0)}rem` } as CSSProperties} className={`${pageClassName} relative mx-auto min-h-dvh ${width} px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] ${room} lg:max-w-none lg:px-8 lg:pb-16 lg:pt-4`}>
+        <div ref={pageRef} data-page style={{ ...pageStyle, '--brand-room': `${headerActions ? 14.5 : 7}rem` } as CSSProperties} className={`${pageClassName} relative mx-auto min-h-dvh ${width} px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] ${room} lg:max-w-none lg:px-8 lg:pb-16 lg:pt-4`}>
           {(bell || corner) && (
             // The top right corner stays in view with the title row. No height of its own, so it takes no room in the page.
             <div className="sticky top-[var(--title-top)] z-30 -mt-2 mb-2 flow-root h-0 lg:hidden">
