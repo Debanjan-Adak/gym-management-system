@@ -10,6 +10,7 @@ import { GestureShell } from './GestureShell'
 import { Avatar } from './ListCard'
 import { MarkrBrand } from './MarkrBrand'
 import { NotificationBell } from './NotificationBell'
+import { ScrollMarker } from './ScrollMarker'
 import { SectionTabs, type Section } from './SectionTabs'
 import { ShellContext } from './shell-context'
 import { SideNav, type NavItem, type RailAction } from './SideNav'
@@ -160,6 +161,7 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
         </button>
       )}
       <BottomTabs tabs={tabs} label={label} className={narrow ? 'max-w-md' : undefined} />
+      <ScrollMarker />
       {children}
     </GestureShell>
   )

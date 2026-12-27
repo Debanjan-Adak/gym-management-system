@@ -156,7 +156,7 @@ export default function PersonalRecordsPage() {
             {groups.map((name, n) => {
               const mine = list.filter((g) => (g.exercise.muscle_group ?? 'Other') === name)
               return (
-                <section key={name} aria-label={name}>
+                <section key={name} data-mark={name} aria-label={name}>
                   <h2 className="flex min-h-12 items-center gap-2 text-lg font-extrabold leading-6">{name}<span className="kit-note font-bold tabular-nums">{mine.length}</span></h2>
                   <div className="grid grid-cols-2 gap-[var(--tile-gap)]">
                     {mine.map((g, i) => {

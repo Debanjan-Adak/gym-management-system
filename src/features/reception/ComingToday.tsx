@@ -29,6 +29,7 @@ export function ComingToday({ base, className = '' }: { base: '/reception' | '/o
         {shown.map((v) => (
           <Row
             key={v.id}
+            mark={v.expected_at ? shortTime(v.expected_at) : 'Yoga class'}
             title={v.name}
             line={v.expected_at ? shortTime(v.expected_at) : 'Yoga class'}
             avatar={<Avatar name={v.name} />}

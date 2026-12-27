@@ -175,7 +175,7 @@ export default function LeaderboardPage() {
         <div ref={list} className={`flex flex-col gap-2 ${MINE}`}>
           <div className={`grid gap-2 ${groups.length > 1 ? 'lg:grid-cols-2' : ''}`}>
             {groups.map((g, at) => (
-              <RowGroup key={at} title={g[0].rank === g[g.length - 1].rank ? `Place ${g[0].rank}` : `Places ${g[0].rank} to ${g[g.length - 1].rank}`}>
+              <RowGroup key={at} mark={`Place ${g[0].rank}`} title={g[0].rank === g[g.length - 1].rank ? `Place ${g[0].rank}` : `Places ${g[0].rank} to ${g[g.length - 1].rank}`}>
                 {g.map((r) => <EntryRow key={r.display_name + (r.is_me ? '-me' : '')} row={r} yoga={yoga} />)}
               </RowGroup>
             ))}

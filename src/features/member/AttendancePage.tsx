@@ -88,6 +88,7 @@ export default function AttendancePage() {
             <RowGroup
               key={monday}
               title={list.length === 0 ? 'Visits' : monday === thisWeek ? 'This week' : `Week of ${shortDate(`${monday}T00:00:00+05:30`)}`}
+              mark={shortDate(`${monday}T00:00:00+05:30`)}
               count={list.length || undefined}
               loading={loading}
               empty="No visits this month."

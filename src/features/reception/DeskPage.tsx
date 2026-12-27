@@ -73,6 +73,7 @@ function Visits({ desk, now, onPick }: { desk: Desk; now: number; onPick: (id: s
       {shown.map((v) => (
         <Row
           key={v.id}
+          mark={shortTime(v.check_in)}
           title={v.name}
           line={v.check_out ? `${shortTime(v.check_in)} to ${shortTime(v.check_out)}` : `${shortTime(v.check_in)}, ${lengthText(Math.max(0, Math.round((now - Date.parse(v.check_in)) / 60_000)))}`}
           avatar={<Avatar name={v.name} />}

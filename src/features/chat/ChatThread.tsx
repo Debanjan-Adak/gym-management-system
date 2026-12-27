@@ -83,7 +83,7 @@ function ChatThread() {
               return (
                 <div key={m.id} style={{ display: 'contents' }}>
                   {newDay && <p className="odl-day">{dayOf(m.created_at)}</p>}
-                  <div className={`odl-row ${mine ? 'is-out' : 'is-in'} ${joinPrev ? '' : 'is-gap'}`}>
+                  <div data-mark={dayOf(m.created_at)} className={`odl-row ${mine ? 'is-out' : 'is-in'} ${joinPrev ? '' : 'is-gap'}`}>
                     <div className="odl-stack">
                       <p className={`odl-msg ${pos} ${m.deleted_at ? 'is-removed' : ''}`}>
                         {!mine && <span className="odl-sr">{name}: </span>}

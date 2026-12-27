@@ -623,3 +623,14 @@ h1.text-4xl { font-size: clamp(1.75rem, 10vw, 2.25rem); }
   [data-page] > nav ~ *, [data-page]:not(:has(.title-row)) > [data-back='detail'] ~ * { --brand-room: 0px; }
   [data-page]:not(:has(> nav, h1, > [data-back='detail'])) { padding-top: 5rem; }
 }
+
+/* Where you are in a long list (ScrollMarker): a round handle at the right edge and the date beside it, only while scrolling. */
+.scroll-marker { position: fixed; top: 0; right: 0; display: flex; align-items: center; gap: 0.75rem; pointer-events: none; color: #e8eaee; }
+.scroll-marker > * { opacity: 0; translate: 1rem 0; background: #26272c; border: 1px solid rgb(255 255 255 / 0.16); box-shadow: 0 4px 16px rgb(0 0 0 / 0.35); transition: opacity var(--dur-press) var(--ease-out), translate var(--dur-press) var(--ease-out); }
+.scroll-marker[data-on] > *:not([data-none]) { opacity: 1; translate: 0 0; }
+.scroll-marker-label { padding: 0.5rem 1rem; border-radius: 999px; font-size: 1rem; line-height: 1.5rem; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Runs a little off the edge, with 46px left to hold. */
+.scroll-marker-handle { display: grid; place-content: center; justify-items: center; width: 3.5rem; height: 3.5rem; margin-right: -0.625rem; border-radius: 999px; touch-action: none; cursor: grab; user-select: none; }
+.scroll-marker[data-on] .scroll-marker-handle { pointer-events: auto; }
+.scroll-marker[data-held] .scroll-marker-handle { background: var(--accent); color: var(--accent-fg); cursor: grabbing; }
+@media (prefers-reduced-motion: reduce) { .scroll-marker > * { translate: none; } }

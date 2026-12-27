@@ -178,7 +178,7 @@ function Records({ open, onClose, only: asked }: { open: boolean; onClose: () =>
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-2">
+    <section data-mark={title} className="flex flex-col gap-2">
       <h3 className="text-lg font-extrabold leading-6">{title}</h3>
       {children}
     </section>
