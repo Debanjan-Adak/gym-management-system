@@ -1,6 +1,6 @@
 import { SlidePager } from '@/components/shared/SlidePager'
 import { FoodCard } from './FoodCard'
-import { ArrowClockwise, Barbell, Fire, UsersThree } from '@phosphor-icons/react'
+import { ArrowClockwise, ArrowUpRight, Barbell, Fire, UsersThree } from '@phosphor-icons/react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { Block, PageHead, Row, RowGroup, WeekDots } from '@/components/kit'
@@ -49,6 +49,7 @@ function WeekCard() {
           <p className="flex items-center gap-2 text-lg font-black leading-6">
             <Fire size={28} weight="fill" aria-hidden="true" className={`shrink-0 ${current > 0 ? 'text-[var(--visit)]' : 'text-muted-foreground'}`} />
             {title}
+            <ArrowUpRight size={24} weight="bold" className="kit-go ml-auto shrink-0" aria-hidden="true" />
           </p>
           <WeekDots label={yoga ? 'Last three weekends' : undefined} days={week} loading={query.isPending} />
         </>
