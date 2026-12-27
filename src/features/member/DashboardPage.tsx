@@ -50,7 +50,7 @@ function WeekCard() {
             <Fire size={28} weight="fill" aria-hidden="true" className={`shrink-0 ${current > 0 ? 'text-[var(--visit)]' : 'text-muted-foreground'}`} />
             {title}
             {/* The viewBox is cut to the drawing, so the arrow ends at the card's padding. */}
-            <ArrowUpRight size={10} viewBox="56 56 144 144" className="kit-go ml-auto shrink-0" aria-hidden="true" />
+            <ArrowUpRight size={14} viewBox="56 56 144 144" className="kit-go ml-auto mr-[3.4px] shrink-0" aria-hidden="true" />
           </p>
           <WeekDots label={yoga ? 'Last three weekends' : undefined} days={week} loading={query.isPending} />
         </>
