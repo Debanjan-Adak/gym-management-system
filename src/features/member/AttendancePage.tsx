@@ -59,7 +59,7 @@ export default function AttendancePage() {
                 <Fire size={String(current).length > 2 ? 96 : 128} weight={current > 0 ? 'fill' : 'regular'} className="shrink-0" aria-hidden="true" />
               </div>
               {/* The row's height is kept while there is nothing to say, so the card does not jump. */}
-              <div className="flex min-h-8 flex-wrap items-center gap-2">
+              <div className="flex min-h-8 flex-wrap content-center items-baseline gap-2">
                 <p className="text-xl font-black">{yoga ? 'class' : 'day'} streak</p>
                 {remark && <Trend direction={difference! > 0 ? 'up' : difference! < 0 ? 'down' : 'level'} value="last month" label={remark} />}
               </div>
