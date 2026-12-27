@@ -129,6 +129,9 @@
   /* z-index waits for the card to shrink back, or its neighbour would cut across it on the way down. */
   .kit-openable, .kit-press { transition: z-index 0s var(--dur-hover), transform var(--dur-press) var(--ease-out), scale var(--dur-hover) var(--ease-bounce), background-color var(--dur-press) var(--ease-out), filter var(--dur-press) var(--ease-out); }
   .kit-row:active { filter: brightness(1.3); }
+  /* The diagonal arrow: orange on ink cards, the card's own ink on coloured ones; level with the label icon. */
+  .kit-tone-ink .kit-go { color: var(--visit); }
+  .kit-block .kit-go { margin-top: 9px; }
   .kit-icon, .kit-go, .kit-chevron, .kit-slide-button svg { transition: scale var(--dur-hover) var(--ease-bounce), translate var(--dur-hover) var(--ease-bounce); }
   .kit-bar, .kit-dot, .kit-dot-soft, .kit-seg { transition: background-color var(--dur-press) var(--ease-out), opacity var(--dur-press) var(--ease-out), scale var(--dur-hover) var(--ease-bounce); }
   .kit-bar { transform-origin: bottom; }
