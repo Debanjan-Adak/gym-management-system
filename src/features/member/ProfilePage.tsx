@@ -1,5 +1,6 @@
 import { SignOut } from '@phosphor-icons/react'
 import { Block } from '@/components/kit/Block'
+import { PageHead } from '@/components/kit/PageHead'
 import { dangerBtn } from '@/components/shared/Field'
 import { btn } from '@/components/shared/styles'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -15,20 +16,28 @@ export default function ProfilePage() {
   const email = data?.email ?? session?.user.email ?? null
 
   if (isPending) return (
-    <div className="flex max-w-xl flex-col gap-2">
-      <Block tone="orange" size="hero" label="Profile" loading />
-      <Block tone="yellow" size="wide" label="Membership" loading />
-    </div>
+    <>
+      <PageHead title="Profile" />
+      <div className="flex max-w-xl flex-col gap-2">
+        <Block tone="orange" size="hero" label="Profile" loading />
+        <Block tone="yellow" size="wide" label="Membership" loading />
+      </div>
+    </>
   )
   if (isError) return (
-    <div role="alert" className="flex max-w-xl flex-col items-start gap-4 rounded-[var(--radius-lg)] border bg-card p-4">
-      <p className="text-base font-semibold">Couldn’t load your profile.</p>
-      <button type="button" onClick={() => refetch()} className={btn('secondary', 'lg')}>Try again</button>
-    </div>
+    <>
+      <PageHead title="Profile" />
+      <div role="alert" className="flex max-w-xl flex-col items-start gap-4 rounded-[var(--radius-lg)] border bg-card p-4">
+        <p className="text-base font-semibold">Couldn’t load your profile.</p>
+        <button type="button" onClick={() => refetch()} className={btn('secondary', 'lg')}>Try again</button>
+      </div>
+    </>
   )
 
   return (
-    <div>
+    // Below 360px "Profile" and three 48px buttons do not fit on one line: 44px buttons, closer. On scroll they
+    // keep that size: at 0.8 they would sit too close for a 44px tap area each.
+    <div className="max-[359.98px]:[&_.title-row]:gap-2 max-[359.98px]:[&_.title-row>div]:gap-1 max-[359.98px]:[&_.title-row>div>button]:size-11 max-[359.98px]:[&_.title-row>div>button]:!min-h-11 max-[359.98px]:[&_.title-row>div]:!scale-100">
       <MyDetailsForm
         name={data?.full_name ?? null}
         email={email}

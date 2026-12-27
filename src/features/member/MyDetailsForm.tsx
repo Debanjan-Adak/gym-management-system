@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Block } from '@/components/kit/Block'
 import { PageHead } from '@/components/kit/PageHead'
-import { RoundButton } from '@/components/kit/RoundButton'
+import { RoundButton, type RoundAction } from '@/components/kit/RoundButton'
 import { Row, RowGroup } from '@/components/kit/RowGroup'
 import { SplitBar } from '@/components/kit/SplitBar'
 import { Avatar } from '@/components/shared/ListCard'
@@ -133,38 +133,26 @@ function Strip({ yoga }: { yoga: boolean }) {
   )
 }
 
-/** The member card, with the buttons that save and share it on the title line. */
+/** The title row with the buttons that design, save and share the member card, then the card. A fragment, so the
+ *  title row stays at the top for the whole page. */
 function CardHead() {
   const card = useMemberCard()
   const file = useCardFile(card)
   const [designing, setDesigning] = useState(false)
-  const round = 'kit-tone-ink kit-card kit-press grid size-12 shrink-0 place-items-center rounded-full disabled:opacity-50'
+  const actions: RoundAction[] = [
+    { label: 'Design your card', Icon: PaintBrush, weight: 'fill', disabled: !card.ready, onClick: () => setDesigning(true) },
+    { label: 'Download card', Icon: DownloadSimple, busy: file.busy === 'download', disabled: !!file.busy || !card.ready, onClick: () => void file.download() },
+  ]
+  if (file.canShare) actions.push({ label: 'Share card', Icon: ShareNetwork, busy: file.busy === 'share', disabled: !!file.busy || !card.ready, onClick: () => void file.share() })
   return (
-    <div>
-      <PageHead
-        title="Profile"
-        avatar={
-          <>
-            <button type="button" aria-label="Design your card" title="Design your card" disabled={!card.ready} onClick={() => setDesigning(true)} className={round}>
-              <PaintBrush size={24} weight="fill" aria-hidden="true" />
-            </button>
-            <button type="button" aria-label="Download card" title="Download card" disabled={!!file.busy || !card.ready} onClick={() => void file.download()} className={round}>
-              {file.busy === 'download' ? <Spinner /> : <DownloadSimple size={24} weight="bold" aria-hidden="true" />}
-            </button>
-            {file.canShare && (
-              <button type="button" aria-label="Share card" title="Share card" disabled={!!file.busy || !card.ready} onClick={() => void file.share()} className={round}>
-                {file.busy === 'share' ? <Spinner /> : <ShareNetwork size={24} weight="bold" aria-hidden="true" />}
-              </button>
-            )}
-          </>
-        }
-      />
+    <>
+      <PageHead title="Profile" actions={actions} />
       {file.failed && <p role="alert" className="mb-2 text-base text-[var(--danger)]">Couldn’t save the card. Try again.</p>}
-      <div className="flex flex-col gap-4 lg:max-w-md">
+      <div className="mb-4 flex flex-col gap-4 lg:max-w-md">
         <HoloMemberCard card={card} />
       </div>
       <CardStudio card={card} open={designing} onClose={() => setDesigning(false)} />
-    </div>
+    </>
   )
 }
 
@@ -211,7 +199,7 @@ export function MyDetailsForm({ name, email, phone, health, account }: { name: s
   const openBirthday = () => { setDob(currentDob); save.reset(); setEditingDob(true) }
   const openCard = () => { setGender(mine.data?.gender ?? ''); setAddress(mine.data?.address ?? ''); saveCard.reset(); setEditingCard(true) }
 
-  if (!mine.data && !mine.isError) return <Block tone="orange" size="hero" label="Profile" loading />
+  if (!mine.data && !mine.isError) return <><PageHead title="Profile" /><Block tone="orange" size="hero" label="Profile" loading /></>
   const since = (subs.data ?? []).map((x) => x.start_date).filter((d) => d <= todayIST()).sort()[0]
   const fact = (label: string, value: string | null | undefined, onClick?: () => void) => {
     const inner = (
@@ -228,9 +216,9 @@ export function MyDetailsForm({ name, email, phone, health, account }: { name: s
   }
   return (
     <>
-      <div className="flex flex-col gap-4">
-        <CardHead />
+      <CardHead />
 
+      <div className="flex flex-col gap-4">
         <Strip yoga={yoga} />
 
         {!yoga && (
