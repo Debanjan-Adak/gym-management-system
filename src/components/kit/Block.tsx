@@ -27,7 +27,7 @@ export type BlockProps = {
   picker?: ReactNode
   /** A second small fact, top right, as a black pill. Not clickable. */
   badge?: ReactNode
-  /** A kit picture (PillBars, SplitBar, Ring, DotColumns, WeekDots). Under the figure; beside it on a wide or hero block 448px or wider. */
+  /** A kit picture (PillBars, SplitBar, DotColumns, WeekDots). Under the figure; beside it on a wide or hero block 448px or wider. */
   visual?: ReactNode
   /** Makes the whole card a link. The visual must then hold nothing clickable. */
   to?: string

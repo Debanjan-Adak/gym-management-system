@@ -2,9 +2,9 @@ import { NoValue } from '@/components/shared/NoValue'
 import { DownloadSimple, Plus } from '@phosphor-icons/react'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { useNavigate } from 'react-router'
 import { DataPagination } from '@/components/shared/DataTable'
-import { DateNav } from '@/components/shared/DateNav'
+import { DayStrip } from '@/components/shared/DayStrip'
 import { Dropdown } from '@/components/shared/Dropdown'
 import { FilterChips, FilterRow } from '@/components/shared/FilterChips'
 import { Avatar, RowTag } from '@/components/shared/ListCard'
@@ -17,7 +17,7 @@ import { Block, Row, RowGroup } from '@/components/kit'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { downloadCsv } from '@/lib/csv'
 import { shortTime } from '@/lib/short'
-import { addDays, todayIst } from '../ist'
+import { useDayParam } from '../use-day'
 import { CELL, HEAD_ROW, TABLE_CARD, Tick } from '../table-parts'
 import { scansByDay, useStaffScans, type StaffDay } from '../staff-api'
 import { useTeamDay } from './api'
@@ -75,21 +75,16 @@ export function AttendanceDay({ people, tiles = true, onAdd, onCorrect }: {
   onCorrect: (userId: string, day: StaffDay) => void
 }) {
   const navigate = useNavigate()
-  const [params, setParams] = useSearchParams()
-  const today = todayIst()
-  const raw = params.get('day')
-  const date = raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) && raw <= today ? raw : today
+  const { date, today, setDate } = useDayParam()
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [role, setRole] = useState<string | null>(null)
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(10)
-  const setDate = (d: string) => {
-    setPicked(new Set())
-    setPage(0)
-    setParams((p) => { p.set('day', d); return p }, { replace: true })
-  }
+  // Another day starts the ticks and the pages afresh, wherever it was picked.
+  const [was, setWas] = useState(date)
+  if (was !== date) { setWas(date); setPicked(new Set()); setPage(0) }
 
   const days = useTeamDay(date)
   const scans = useStaffScans(people.map((x) => x.user_id), `${date.slice(0, 7)}-01`)
@@ -118,6 +113,7 @@ export function AttendanceDay({ people, tiles = true, onAdd, onCorrect }: {
 
   return (
     <>
+      <div className="mb-4"><DayStrip day={date} today={today} onPick={setDate} /></div>
       {tiles && <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
         <Block tone="orange" label="Total staff" figure={String(people.length)} fit="000" onOpen={() => pickFilter('all')} />
         <Block tone="lilac" label="Present" figure={count('present')} fit="000" loading={loading} onOpen={() => pickFilter('present')} />
@@ -128,10 +124,6 @@ export function AttendanceDay({ people, tiles = true, onAdd, onCorrect }: {
       <div className={`max-lg:contents ${STICKY_PC} lg:mb-2 lg:flex lg:flex-wrap lg:items-center lg:gap-2`}>
         <div className={`${STICKY_PAGE} -mt-2 lg:contents ${people.length > 7 ? '' : 'max-lg:hidden'}`}>
           <SearchField value={q} onChange={(v) => { setQ(v); setPage(0) }} label="Search staff" className="min-w-0 lg:w-64" />
-        </div>
-        <div className="flex max-lg:mb-4 lg:contents">
-          <DateNav unit="day" label={dayName(date)} onPrev={() => setDate(addDays(date, -1))} onNext={() => setDate(addDays(date, 1))} canNext={date < today} className="!ml-0"
-            pick={{ value: date, max: today, onPick: setDate }} />
         </div>
         {/* On a phone the tiles above filter the list and the page's own + adds a trainer. */}
         <div className="ml-auto flex flex-wrap items-center gap-2 max-lg:hidden">

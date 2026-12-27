@@ -63,3 +63,6 @@ export function dragBack(el: HTMLElement) {
   el.addEventListener('pointercancel', up)
   return () => { el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); gsap.set(el, { clearProps: 'all' }) }
 }
+
+/** After a date is picked from a title row, the page goes back to its top, where the change shows. */
+export const toTop = () => window.scrollTo({ top: 0, behavior: calm() ? 'instant' : 'smooth' })

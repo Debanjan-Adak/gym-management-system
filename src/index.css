@@ -535,7 +535,7 @@ textarea { border-radius: var(--radius-md); }
    Body font at 0.6em (about 14px) instead. */
 .dot-num:is(.text-lg, .text-xl, .text-2xl, .text-3xl) .fig-unit { font-family: var(--font-body); font-weight: 600; font-size: 0.6em; opacity: 0.85; }
 /* Only big numbers are dotted. Below 30px the dots are too fine, so the number uses the body font. The wordmark is the one exception. */
-:is(.dot-num:not(.markr-word), .font-dot):is(.text-sm, .text-base, .text-lg, .text-xl, .text-2xl, .text-3xl, .text-4xl), .dot-num.num-plain, .kit-ring-hole > .dot-num { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; }
+:is(.dot-num:not(.markr-word), .font-dot):is(.text-sm, .text-base, .text-lg, .text-xl, .text-2xl, .text-3xl, .text-4xl), .dot-num.num-plain { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; }
 /* The same for a kit Block figure, which is sized by its column: data-len is its width in half ems, so 15px times that is the narrowest
    column that still fits dots. Here and not in kit.css because .dot-num is unlayered. */
 @container (max-width: 44px) { .kit-fig[data-len='3'] > .dot-num { font-family: var(--font-body); font-weight: 800; letter-spacing: 0; } }
@@ -612,6 +612,8 @@ h1.text-4xl { font-size: clamp(1.75rem, 10vw, 2.25rem); }
   [data-stuck] .title-text { scale: 0.67; }
   [data-stuck] .text-4xl > .title-text { scale: 0.56; }
   [data-stuck] .text-2xl > .title-text { scale: 0.84; }
+  /* Already small: it keeps its size as the page scrolls. */
+  @media (max-width: 359.98px) { [data-stuck] h1.title-tight > .title-text { scale: 1; } }
 }
 @media (min-width: 1024px) { [data-page] { --title-h: 0px; } }
 @media (prefers-reduced-motion: reduce) { .title-text, .title-note, :is(.title-row, .back-row) > *, [data-corner] { transition: none !important; } }
@@ -634,3 +636,9 @@ h1.text-4xl { font-size: clamp(1.75rem, 10vw, 2.25rem); }
 .scroll-marker[data-on] .scroll-marker-handle { pointer-events: auto; }
 .scroll-marker[data-held] .scroll-marker-handle { background: var(--accent); color: var(--accent-fg); cursor: grabbing; }
 @media (prefers-reduced-motion: reduce) { .scroll-marker > * { translate: none; } }
+
+/* Nutrition: the icon of the meal that just changed gives one small bounce. */
+@media (prefers-reduced-motion: no-preference) {
+  .meal-bump { animation: meal-bump 280ms var(--ease-bounce); }
+  @keyframes meal-bump { 50% { scale: 1.15; } }
+}

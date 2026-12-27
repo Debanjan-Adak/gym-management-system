@@ -34,6 +34,8 @@ import { Spinner } from '@/components/ui/spinner'
 import { btn, tagCls } from '@/components/shared/styles'
 import { TempPassword } from '../staff/TempPassword'
 import { AttendanceDay } from './staff/AttendanceDay'
+import { useDayParam } from './use-day'
+import { CalendarButton } from '@/components/shared/CalendarButton'
 import { hm } from './staff/day'
 import { openRegister } from '@/features/staff/windows'
 
@@ -199,6 +201,7 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
   type TeamView = 'staff' | 'today' | 'shifts' | 'log'
   const raw = params.get('view')
   const view: TeamView = raw === 'today' || raw === 'shifts' || raw === 'log' ? raw : 'staff'
+  const day = useDayParam()
   const setView = (v: TeamView) => setParams((p) => { const n = new URLSearchParams(p); if (v === 'staff') n.delete('view'); else n.set('view', v); return n }, { replace: true })
 
   const people = useMemo(() => {
@@ -255,7 +258,9 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
 
   return (
     <>
-      <PageHead title={role ? 'Receptionists' : 'Team'} actions={role || (wide && (view === 'staff' || view === 'log')) ? [] : [{ label: 'Add a trainer', Icon: Plus, onClick: addTrainer }]} />
+      <PageHead title={role ? 'Receptionists' : 'Team'}
+        calendar={view === 'log' && people.length > 0 ? <CalendarButton label="Pick another day" value={day.date} max={day.today} onPick={day.setDate} /> : undefined}
+        actions={role || (wide && (view === 'staff' || view === 'log')) ? [] : [{ label: 'Add a trainer', Icon: Plus, onClick: addTrainer }]} />
 
       <div className="mb-4 flex items-center gap-2 lg:flex-wrap">
         <div className="min-w-0 max-w-full max-lg:flex-1">

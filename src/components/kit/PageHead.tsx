@@ -13,6 +13,8 @@ export type PageHeadProps = {
   title: string
   /** The + is the page's main action, so it is orange, and on a PC it carries its name. Round buttons on the right, same line as the title (add, filter, search). Two at most on a phone, none on a main tab: the layout puts its bell and the person's picture there. */
   actions?: RoundAction[]
+  /** A CalendarButton, first of the round buttons, on a page where one date decides what it shows. */
+  calendar?: ReactNode
   /** A person's picture, left of their name, on a page about that person. */
   face?: ReactNode
   /** One short fact under the title, on a page about a person. */
@@ -40,7 +42,7 @@ function MainAction({ label, Icon, to, onClick }: RoundAction) {
  * @example
  * <PageHead title="Members" actions={[{ label: 'Add member', Icon: Plus, onClick: openAdd }]} />
  */
-export function PageHead({ title, actions = [], face, note, avatar, tabs, loading }: PageHeadProps) {
+export function PageHead({ title, actions = [], calendar, face, note, avatar, tabs, loading }: PageHeadProps) {
   // One long word ("Registrations") would break in the middle beside two round buttons.
   const long = title.split(' ').some((w) => w.length > 11)
   const back = useBack()
@@ -49,15 +51,18 @@ export function PageHead({ title, actions = [], face, note, avatar, tabs, loadin
   // Beside a back arrow the title is a size smaller on a phone, and a control such as the month goes on its own line.
   const size = back ? (title.length > 12 ? 'text-2xl lg:text-4xl' : 'text-3xl lg:text-4xl') : long ? 'text-3xl lg:text-4xl' : 'text-4xl'
   const under = !!back && !wide
+  // A long word beside the calendar and the corner button needs a smaller size on the narrowest phones, or it breaks in two.
+  const tight = !!calendar && title.length > 8
   return (
     <header className="max-lg:contents lg:mb-4 lg:flex lg:flex-col lg:gap-4">
       <TitleBar>
       <div className="title-row flex items-start gap-3 max-lg:pr-[var(--bell-room,0px)]">
         {back && <span className={`-mr-2 flex shrink-0 ${back === 'phone' ? 'lg:hidden' : ''}`}><BackArrow on={back} /></span>}
         {face && <span className="flex min-h-12 shrink-0 items-center">{face}</span>}
-        <h1 className={`flex min-h-12 min-w-0 flex-1 flex-col justify-center break-words font-extrabold leading-none ${size}`}><span className="title-text">{title}</span>{note && <span className="title-note mt-1 text-base font-semibold leading-6 tracking-normal text-muted-foreground">{note}</span>}</h1>
-        {(actions.length > 0 || (avatar && !under)) && (
+        <h1 className={`flex min-h-12 min-w-0 flex-1 flex-col justify-center break-words font-extrabold leading-none ${size} ${tight ? 'title-tight max-[359px]:text-xl' : ''}`}><span className="title-text">{title}</span>{note && <span className="title-note mt-1 text-base font-semibold leading-6 tracking-normal text-muted-foreground">{note}</span>}</h1>
+        {(actions.length > 0 || calendar || (avatar && !under)) && (
           <div className="flex min-h-12 shrink-0 items-center gap-2">
+            {calendar}
             {actions.map((a) => loading
               ? <span key={a.label} aria-hidden="true" className="skeleton size-12 rounded-full" />
               : a.Icon === Plus

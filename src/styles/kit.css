@@ -109,10 +109,6 @@
   .kit-seg { fill: var(--seg); background-color: var(--seg); }
   .kit-marker { fill: var(--kit-fg, var(--text)); }
 
-  .kit-ring-track { stroke: color-mix(in srgb, var(--kit-fg, var(--text)) 16%, transparent); }
-  .kit-ring-arc { stroke: var(--kit-mark, var(--accent)); }
-  .kit-ring-hole { container-type: inline-size; }
-  .kit-ring-hole > .dot-num { font-size: min(2.5rem, calc(60cqi / var(--fig-ems))); }
 
   .kit-day-done { background-color: var(--kit-mark, var(--accent)); color: var(--kit-mark-fg, var(--accent-fg)); }
   .kit-day-today { border: 3px solid currentColor; }

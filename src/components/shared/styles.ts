@@ -40,6 +40,9 @@ export function btn(variant: BtnLook = 'primary', s: BtnSize = 'md', extra = '')
   return `${base} ${size[s]} ${look[variant]}${extra ? ` ${extra}` : ''}`
 }
 
+/** A field trigger (DateInput, MonthInput) dressed as one of the title row's round buttons, its text hidden. */
+export const HEAD_ROUND = 'kit-round kit-press kit-tone-ink kit-card size-12 shrink-0 !justify-center !gap-0 rounded-full [&>span]:hidden'
+
 // ---- Tags: solid status pills, white text. Pill, 32px, 16px bold, sentence case. Never the accent. ----
 const tag = 'inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-base font-bold leading-5'
 export type Tone = 'neutral' | 'good' | 'warn' | 'bad' | 'info'

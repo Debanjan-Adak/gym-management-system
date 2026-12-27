@@ -95,14 +95,6 @@ export function segmentDots(widths: number[], count: number): number[] {
   return dots.flatMap((n, i) => Array<number>(n).fill(i === widths.length ? -1 : i))
 }
 
-/** A progress ring. `fraction` is the arc drawn (0 to 1); `extra` is the second lap once past the goal; `percent` is the
- *  true figure, never capped. */
-export function ringArc(value: number | null | undefined, max = 100): { fraction: number; extra: number; percent: number | null } {
-  if (!finite(value) || !finite(max) || max <= 0) return { fraction: 0, extra: 0, percent: null }
-  const ratio = value / max
-  return { fraction: clamp01(ratio), extra: clamp01(ratio - 1), percent: Math.round(ratio * 100) }
-}
-
 /** Whole percents that add up to 100 (largest remainder). All zero when there is nothing. */
 export function percents(values: number[]): number[] {
   const sum = values.reduce((a, b) => a + b, 0)

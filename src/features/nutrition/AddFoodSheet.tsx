@@ -1,5 +1,5 @@
 import { NoValue } from '@/components/shared/NoValue'
-import { Coffee, Cookie, ForkKnife, MagnifyingGlass, Minus, MoonStars, Plus, Sparkle, X } from '@phosphor-icons/react'
+import { MagnifyingGlass, Minus, Plus, Sparkle, X } from '@phosphor-icons/react'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { Digits } from '@/components/shared/Figure'
 import { useUnsaved, Window } from '@/components/shared/Window'
@@ -10,8 +10,8 @@ import {
   add, MEALS, nutrientsOf, useFoodFinder, useFoodSearch, useLogActions, useRecentFoods, unitsFor, ZERO,
   type Food, type Meal, type UnitId,
 } from './nutrition-api'
+import { MEAL_ICON } from './meal-icons'
 
-const MEAL_ICON: Record<Meal, typeof Coffee> = { BREAKFAST: Coffee, LUNCH: ForkKnife, DINNER: MoonStars, SNACK: Cookie }
 
 /** Breakfast before 11, lunch before 16, snack before 19, else dinner (India time). */
 function mealNow(): Meal {

@@ -153,8 +153,8 @@ export function calendarKeys(focus: string, setFocus: (d: string) => void, close
   }
 }
 
-function Trigger({ trigger, open, text, empty, onToggle, className, ...rest }: {
-  trigger: RefObject<HTMLButtonElement | null>; open: boolean; text: ReactNode; empty: boolean; onToggle: () => void; className: string
+function Trigger({ trigger, open, text, empty, onToggle, className, icon, ...rest }: {
+  trigger: RefObject<HTMLButtonElement | null>; open: boolean; text: ReactNode; empty: boolean; onToggle: () => void; className: string; icon?: ReactNode
   id?: string; disabled?: boolean; autoFocus?: boolean; 'aria-label'?: string; 'aria-invalid'?: boolean; 'aria-describedby'?: string
 }) {
   return (
@@ -169,7 +169,7 @@ function Trigger({ trigger, open, text, empty, onToggle, className, ...rest }: {
       {...rest}
     >
       <span className="min-w-0 flex-1 truncate">{text}</span>
-      <CalendarBlank size={18} aria-hidden="true" className="shrink-0 text-muted-foreground" />
+      {icon ?? <CalendarBlank size={18} aria-hidden="true" className="shrink-0 text-muted-foreground" />}
     </button>
   )
 }
@@ -191,11 +191,11 @@ type Props = {
   'aria-invalid'?: boolean
   'aria-describedby'?: string
   autoFocus?: boolean
-  /** Text to show on the button instead of the chosen date (for example the month). */
-  display?: string
+  /** Takes the place of the small calendar glyph, for a button that is only an icon. */
+  icon?: ReactNode
 }
 
-export function DateInput({ value, defaultValue, onChange, onBlur, name, id, min, max, disabled, className = '', ref, autoFocus, display, ...aria }: Props) {
+export function DateInput({ value, defaultValue, onChange, onBlur, name, id, min, max, disabled, className = '', ref, autoFocus, icon, ...aria }: Props) {
   const controlled = value !== undefined
   const [own, setOwn] = useState(defaultValue ?? '')
   const current = controlled ? value : own
@@ -226,8 +226,8 @@ export function DateInput({ value, defaultValue, onChange, onBlur, name, id, min
     <>
       <input ref={ref} type="hidden" name={name} value={current} readOnly />
       <Trigger
-        trigger={trigger} open={pop.open} onToggle={toggle} className={className} id={id} disabled={disabled} autoFocus={autoFocus}
-        text={display ?? (current ? label(current) : 'Choose a date')} empty={!current && !display}
+        trigger={trigger} open={pop.open} onToggle={toggle} className={className} icon={icon} id={id} disabled={disabled} autoFocus={autoFocus}
+        text={current ? label(current) : 'Choose a date'} empty={!current}
         aria-label={aria['aria-label'] ? `${aria['aria-label']}${current ? `, ${label(current)}` : ''}` : undefined}
         aria-invalid={aria['aria-invalid']} aria-describedby={aria['aria-describedby']}
       />

@@ -25,6 +25,8 @@ import { useComingToday } from '../reception/reception-api'
 import { useNow } from '@/lib/useNow'
 import { ComingToday } from '../reception/ComingToday'
 import { DateRangeInput } from '@/components/shared/DateInput'
+import { CalendarButton } from '@/components/shared/CalendarButton'
+import { useDayParam } from './use-day'
 import { btn, tagCls, type Tone } from '@/components/shared/styles'
 import { useWide } from './MemberPanel'
 import { roleName } from './StaffPage'
@@ -521,9 +523,11 @@ export default function OwnerAttendancePage() {
     list.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }
 
+  const day = useDayParam()
+
   return (
     <>
-      <PageHead title="Attendance" />
+      <PageHead title="Attendance" calendar={tab === 'team' ? <CalendarButton label="Pick another day" value={day.date} max={day.today} onPick={day.setDate} /> : undefined} />
       <Today onOpen={open} />
       <div ref={list} className="scroll-mt-4"><FilterTabs label="Attendance views" value={tab} onChange={setTab} tabs={TABS} /></div>
 
