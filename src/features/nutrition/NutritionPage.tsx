@@ -78,17 +78,20 @@ function Summary({ day, target }: { day: string; target: Target | null }) {
   )
 }
 
+/** How far back a day can be picked. */
+const firstDay = (today: string) => shift(today, -400)
+
 /** The chosen day in words. */
 const dayName = (d: string, today: string) =>
   d === today ? 'Today' : d === shift(today, -1) ? 'Yesterday' : fmt(d, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '')
 
-/** The chosen day in words with the calendar and week arrows, over seven day cards, Monday to Sunday.
+/** The chosen day in words with the week arrows, over seven day cards, Monday to Sunday.
  *  A dot marks a day with food logged. Days to come cannot be picked. */
 function WeekStrip({ day, today, onPick }: { day: string; today: string; onPick: (d: string) => void }) {
   const { from, to } = rangeOf('week', day)
   const log = useRangeLog(from, to)
   const logged = new Set((log.data ?? []).filter((r) => r.foods).map((r) => r.eaten_on))
-  const min = shift(today, -400)
+  const min = firstDay(today)
   // Another week keeps the weekday, never past today.
   const go = (d: string) => onPick(d > today ? today : d < min ? min : d)
   return (
@@ -97,8 +100,6 @@ function WeekStrip({ day, today, onPick }: { day: string; today: string; onPick:
         <h2 aria-live="polite" className="min-w-0 flex-1 truncate text-base font-extrabold">{dayName(day, today)}</h2>
         {day !== today && <button type="button" onClick={() => onPick(today)} className={btn('secondary', 'sm')}>Today</button>}
         <button type="button" aria-label="Previous week" disabled={from <= min} onClick={() => go(shift(day, -7))} className={btn('secondary', 'icon')}><CaretLeft weight="bold" aria-hidden="true" /></button>
-        <DateInput aria-label="Day" value={day} max={today} min={min} onChange={(e) => e.target.value && onPick(e.target.value)}
-          className="size-11 shrink-0 !justify-center !gap-0 rounded-full border [&>span]:hidden" />
         <button type="button" aria-label="Next week" disabled={to >= today} onClick={() => go(shift(day, 7))} className={btn('secondary', 'icon')}><CaretRight weight="bold" aria-hidden="true" /></button>
       </div>
       <div role="group" aria-label="Pick a day" className="grid grid-cols-7 gap-1">
@@ -122,8 +123,8 @@ function WeekStrip({ day, today, onPick }: { day: string; today: string; onPick:
 
 /** One day: calories against target, the three macros, then the meals in one list (tap one for its foods, + to add).
  *  Remove a food with its button, or swipe it right. */
-function DayView({ day, isToday, target, loading, onAdd }: {
-  day: string; isToday: boolean; target: Target | null; loading: boolean; onAdd: (m: Meal | null) => void
+function DayView({ day, today, target, loading, onAdd, onPick }: {
+  day: string; today: string; onPick: (d: string) => void; target: Target | null; loading: boolean; onAdd: (m: Meal | null) => void
 }) {
   const log = useDayLog(day)
   const { remove } = useLogActions(day)
@@ -166,7 +167,7 @@ function DayView({ day, isToday, target, loading, onAdd }: {
           tone="orange"
           size="hero"
           icon={ForkKnife}
-          label={isToday ? 'Calories today' : 'Calories'}
+          label={day === today ? 'Calories today' : 'Calories'}
           figure={kc(total.kcal)}
           unit="kcal"
           loading={busy}
@@ -179,7 +180,11 @@ function DayView({ day, isToday, target, loading, onAdd }: {
             note={m.goal != null ? `of ${Math.round(m.goal)} g` : 'grams'} />
         ))}
       </div>
-      <button type="button" aria-haspopup="dialog" onClick={() => onAdd(null)} className={btn('primary', 'cta', 'mt-4 w-full')}><Plus size={20} weight="bold" aria-hidden="true" />Add food</button>
+      <div className="mt-4 flex gap-2">
+        <button type="button" aria-haspopup="dialog" onClick={() => onAdd(null)} className={btn('primary', 'cta', 'min-w-0 flex-1')}><Plus size={20} weight="bold" aria-hidden="true" />Add food</button>
+        <DateInput aria-label="Pick another day" value={day} max={today} min={firstDay(today)} onChange={(e) => e.target.value && onPick(e.target.value)}
+          className="size-14 shrink-0 !justify-center !gap-0 rounded-full border lg:size-12 [&>span]:hidden" />
+      </div>
       {target && <p className="mt-2 text-base text-muted-foreground">Estimates, not medical advice.</p>}
       </div>
 
@@ -244,7 +249,7 @@ export default function NutritionPage() {
       {tab === 'food' && (
         <>
           <div className="mb-4"><WeekStrip day={day} today={today} onPick={setDay} /></div>
-          <DayView day={day} isToday={day === today} target={target} loading={t.isPending} onAdd={(m) => { setPreset(m); setAdding(true) }} />
+          <DayView day={day} today={today} onPick={setDay} target={target} loading={t.isPending} onAdd={(m) => { setPreset(m); setAdding(true) }} />
           <div className="mt-6"><Summary day={day} target={target} /></div>
         </>
       )}
