@@ -80,7 +80,7 @@ export function SideNav({
     >
       {/* The gym's logo and name, always shown. */}
       <div className="mb-6 flex h-12 items-center gap-3 px-3" aria-label={brand} role="img">
-        {logoUrl && <img src={logoUrl} alt="" className="size-10 shrink-0 object-contain" />}
+        {logoUrl && <img src={logoUrl} alt="" className="size-10 shrink-0 rounded-full object-cover" />}
         <span className="min-w-0 truncate font-heading text-xl font-black leading-none">{brand}</span>
       </div>
 
