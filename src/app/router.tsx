@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { createBrowserRouter, Navigate, Outlet, useLocation } from 'react-router'
+import { installBackStack } from '@/lib/backStack'
 import { followTrailOnBack } from '@/components/shared/navTrail'
 import { NotFoundPage, RouteError } from '@/components/shared/ErrorPages'
 import { Splash } from '@/components/shared/Splash'
@@ -19,6 +20,7 @@ const Root = () => {
 }
 
 // Each role area is lazy-loaded so a member never downloads owner code.
+installBackStack() // first: it hears popstate before the trail and the router
 followTrailOnBack()
 export const router = createBrowserRouter([
   {

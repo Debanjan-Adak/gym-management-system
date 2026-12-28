@@ -1,12 +1,14 @@
 /* The kit (src/components/kit). A tone sets four colours and everything inside reads them:
    --kit-bg / --kit-fg the card and its text, --kit-mark / --kit-mark-fg the picked-out bar or button. */
 @layer components {
-  .kit-tone-orange, .kit-tone-lilac, .kit-tone-pink, .kit-tone-yellow, .kit-tone-blue, .kit-tone-brown, .kit-tone-low, .kit-tone-mid, .kit-tone-high, .kit-tone-full {
-    --kit-fg: var(--occ-fg); --kit-mark: var(--occ-fg); --kit-note: var(--occ-fg);
+  .kit-tone-orange, .kit-tone-lilac, .kit-tone-pink, .kit-tone-yellow, .kit-tone-blue, .kit-tone-brown, .kit-tone-low, .kit-tone-mid, .kit-tone-high, .kit-tone-full, .kit-tone-money {
+    --kit-fg: var(--occ-fg); --kit-mark: var(--occ-fg); --kit-note: var(--occ-fg); --money-text: var(--occ-fg);
   }
-  .kit-tone-lilac, .kit-tone-pink, .kit-tone-yellow, .kit-tone-blue { --trend-down: var(--trend-down-tile); --trend-up: var(--trend-up-tile); }
+  .kit-tone-lilac, .kit-tone-pink, .kit-tone-yellow, .kit-tone-blue, .kit-tone-money { --trend-down: var(--trend-down-tile); --trend-up: var(--trend-up-tile); }
   .kit-tone-orange { --trend-down: var(--trend-down-deep); --trend-up: var(--trend-up-deep); }
   .kit-tone-brown { --trend-down: var(--trend-down-brown); --trend-up: var(--trend-up-brown); }
+  .kit-tone-money { --kit-bg: var(--money-bg); --kit-mark-fg: var(--money-bg); }
+  .kit-tone-accent { --money-text: var(--accent-fg); }
   .kit-tone-orange { --kit-bg: var(--ref-orange); --kit-mark-fg: var(--ref-orange); }
   .kit-tone-lilac { --kit-bg: var(--ref-lilac); --kit-mark-fg: var(--ref-lilac); }
   .kit-tone-pink { --kit-bg: var(--ref-pink); --kit-mark-fg: var(--ref-pink); }

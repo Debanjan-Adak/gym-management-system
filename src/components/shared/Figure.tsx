@@ -1,3 +1,4 @@
+import { isMoney } from '@/lib/format'
 import { NoValue } from './NoValue'
 import { Block } from './Skeleton'
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
@@ -94,7 +95,7 @@ export function Figure({ value, suffix, unit, unitBelow, fit, fitEm, loading, he
   return (
     <div ref={zone} data-fig className={`${top ? '' : 'mt-auto'} flex items-end pt-4 ${hero ? 'min-h-[5.5rem]' : 'h-[5.5rem] lg:h-[7rem]'}`}>
       {loading ? <Block className="h-12 w-24 rounded-[var(--radius-md)] lg:h-16 lg:w-32" /> : (
-      <p className={`dot-num whitespace-nowrap ${size < 30 ? 'num-plain' : ''}`} style={{ fontSize: `${size / 16}rem` }}>
+      <p className={`dot-num whitespace-nowrap ${isMoney(value) ? 'money' : ''} ${size < 30 ? 'num-plain' : ''}`} style={{ fontSize: `${size / 16}rem` }}>
         <DotText value={value} />
         {unit && <span className={`fig-unit ${unitBelow ? 'max-lg:mt-2 max-lg:ml-0 max-lg:block' : ''}`}>{unit}</span>}
         {suffix}

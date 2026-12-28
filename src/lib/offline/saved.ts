@@ -11,7 +11,7 @@ const BUILD = typeof __BUILD__ === 'string' ? __BUILD__ : 'dev'
 // are signed links), registration links and applicants, staff pay, readers and fingerprints, or anything signed.
 const MEMBER = ['subscriptions', 'payments', 'arrival-vote', 'notifications', 'profile', 'details', 'trainer', 'attendance', 'card', 'leaderboard', 'prs', 'exercises', 'workouts', 'appointments', 'complaints']
 const ALLOWED: Record<string, true | string[]> = {
-  auth: ['roles'],
+  auth: ['roles', 'temporary-password'],
   public: ['profile', 'plans', 'trainers', 'equipment', 'offers', 'trainer-results'],
   occupancy: true, 'gym-capacity': true, 'trainers-present': true, 'expected-arrivals': true, closures: true, 'exercise-catalogue': true,
   foods: ['all'],

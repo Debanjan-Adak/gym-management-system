@@ -1,6 +1,7 @@
 import { ArrowLeft, X } from '@phosphor-icons/react'
 import { useEffect, useRef, type ReactNode, type TouchEvent } from 'react'
 import { createPortal } from 'react-dom'
+import { useBackLayer } from '@/lib/backStack'
 import { usePresence } from '@/lib/usePresence'
 
 // Sheets (and nested ones) are portalled to <body>, outside #root. While any is open the page behind is inert, so Tab
@@ -30,6 +31,7 @@ export function Sheet({ open, onClose, title, children, footer, size = 'md', act
   // which would pull focus back to the close button.
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
+  useBackLayer(open, onBack ?? onClose)
   useEffect(() => {
     if (!open) return
     const back = document.activeElement as HTMLElement | null

@@ -1,6 +1,7 @@
 import { DotsThree } from '@phosphor-icons/react'
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useBackLayer } from '@/lib/backStack'
 import { buzz } from '@/lib/motion'
 import { stepIndex } from '@/lib/roving'
 import { usePresence } from '@/lib/usePresence'
@@ -41,6 +42,7 @@ export function RowMenu({ label, note, children }: { label: string; note?: strin
   }
   const toggle = () => { atPoint.current = false; if (pos) close(); else setPos(place()) }
   const atPoint = useRef(false)
+  useBackLayer(!!pos, close)
   useEffect(() => {
     const row = button.current?.closest<HTMLElement>('li, tr')
     if (!row) return

@@ -2,6 +2,7 @@ import { MutationCache, onlineManager, QueryClient } from '@tanstack/react-query
 import { isNetworkError } from './offline/network'
 import { KEEP_MS } from './offline/saved'
 import { toast } from './toast'
+import { troubleOf, UNAVAILABLE_TITLE } from './trouble'
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -12,11 +13,14 @@ export const queryClient = new QueryClient({
   },
   mutationCache: new MutationCache({
     onError: (error) => {
-      if (!isNetworkError(error)) return
+      const trouble = troubleOf(error, onlineManager.isOnline())
+      if (trouble === 'other') return
       // A request that timed out may still have arrived, so it is not called unsaved.
-      toast(/timed out|TimeoutError/i.test(`${error.name} ${error.message}`)
+      toast(/timed out|TimeoutError|HTTP_504/i.test(`${error.name} ${error.message} ${(error as { code?: string }).code}`)
         ? { tone: 'bad', title: 'No answer', body: 'Check whether it was saved before trying again.' }
-        : { tone: 'bad', title: 'Not saved', body: 'No internet connection. Try again when you are back online.' })
+        : trouble === 'unavailable'
+          ? { tone: 'bad', title: UNAVAILABLE_TITLE, body: 'Not saved. Your records are safe. Try again.' }
+          : { tone: 'bad', title: 'Not saved', body: 'No internet connection. Try again when you are back online.' })
     },
   }),
 })

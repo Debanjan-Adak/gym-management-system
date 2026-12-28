@@ -1,5 +1,6 @@
 import { NoValue } from '@/components/shared/NoValue'
 import type { CSSProperties } from 'react'
+import { isMoney } from '@/lib/format'
 import { useWide } from '@/lib/useWide'
 import { pillBars, shownLabels } from './geometry'
 import { usePick } from './usePick'
@@ -62,7 +63,7 @@ export function PillBars({ data, caption, format = String, highlight, size = 'md
                 )}
                 {lost(data[i].value) && <span className={`kit-bar kit-bar-down absolute inset-x-0 mx-auto h-6 max-w-12 rounded-full ${on ? 'kit-bar-on !bg-transparent' : ''}`} style={{ bottom: `${base}%` }} />}
                 {b.kind === 'zero' && !lost(data[i].value) && <span className={`kit-bar absolute inset-x-0 mx-auto h-1 max-w-12 rounded-full ${on ? 'kit-bar-on' : ''}`} style={{ bottom: `${base}%` } as CSSProperties} />}
-                {tags && !!data[i].value && <span className={`absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-sm tabular-nums leading-5 ${on ? 'font-bold' : ''}`} style={{ bottom: `max(8px, ${b.height}%)` }}>{text(data[i].value)}</span>}
+                {tags && !!data[i].value && <span className={`absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-sm tabular-nums leading-5 ${isMoney(text(data[i].value)) ? 'money' : ''} ${on ? 'font-bold' : ''}`} style={{ bottom: `max(8px, ${b.height}%)` }}>{text(data[i].value)}</span>}
                 {!tags && on && (wide || pick.over != null) && <span key={at} className={`kit-bubble absolute z-10 mb-1 whitespace-nowrap rounded-full px-2 text-sm font-bold leading-6 ${edge(i)}`} style={{ bottom: lost(data[i].value) ? `calc(${top}% + 1.5rem)` : `${top}%` }}>{text(data[i].value)}</span>}
               </div>
             )

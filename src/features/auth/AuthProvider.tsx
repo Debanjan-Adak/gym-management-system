@@ -3,6 +3,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { openSaved, wipeSaved } from '@/lib/offline/saved'
 import { keptSession, supabase } from '@/lib/supabase/client'
+import { passwordIsTemporary } from '@/lib/supabase/passwordRpc'
+import { clearLoginEnded, signedOut, signOutHere } from '@/lib/supabase/loginEnded'
 import { useToasts } from '@/lib/toast'
 import type { AppRole } from './roles'
 
@@ -14,6 +16,10 @@ type AuthState = {
   /** Signed in, but the roles could not be read (no connection). This is not the same as having no access. */
   offline: boolean
   retry: () => void
+  /** Why the roles could not be read. */
+  problem: unknown
+  /** The password is one staff made: the app waits until the person chooses their own. */
+  temporaryPassword: boolean
   signOut: () => Promise<void>
 }
 
@@ -45,8 +51,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })
     // Keep this callback synchronous: no Supabase calls inside it.
     const { data } = supabase.auth.onAuthStateChange((event, next) => {
+      if (event === 'SIGNED_IN') clearLoginEnded()
       take(next ?? (event === 'SIGNED_OUT' ? null : keptSession()))
       if (event === 'SIGNED_OUT') {
+        signedOut()
         void wipeSaved()
         queryClient.clear() // drop all user-scoped cache
         try { sessionStorage.clear() } catch { /* storage blocked */ } // Markr chat answer, nav trail, form drafts
@@ -81,26 +89,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
   })
 
+  // Asked beside the roles, and its last answer is kept, so it adds no wait. Anything but a clear yes lets the person in.
+  const temporary = useQuery({
+    queryKey: ['auth', 'temporary-password', userId],
+    enabled: restored,
+    queryFn: passwordIsTemporary,
+  })
+
   const { refetch } = rolesQuery
   const offline = !!userId && !rolesQuery.data && (rolesQuery.isError || rolesQuery.fetchStatus === 'paused')
   const value = useMemo<AuthState>(
     () => ({
-      loading: !initialised || (!!userId && (!restored || (rolesQuery.isPending && !offline))),
+      loading: !initialised || (!!userId && (!restored || ((rolesQuery.isPending || temporary.isPending) && !offline))),
       session,
       roles: rolesQuery.data ?? [],
       offline,
+      problem: rolesQuery.error,
+      temporaryPassword: temporary.data === true,
       retry: () => void refetch(),
       signOut: async () => {
         await wipeSaved()
-        const { error } = await supabase.auth.signOut()
-        // Without internet the server cannot be told: this device is logged out all the same.
-        if (error) await supabase.auth.signOut({ scope: 'local' })
+        await signOutHere()
         await wipeSaved()
         queryClient.clear()
         try { sessionStorage.clear() } catch { /* storage blocked */ }
       },
     }),
-    [initialised, restored, userId, rolesQuery.isPending, rolesQuery.data, offline, refetch, session, queryClient],
+    [initialised, restored, userId, rolesQuery.isPending, rolesQuery.data, rolesQuery.error, temporary.isPending, temporary.data, offline, refetch, session, queryClient],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

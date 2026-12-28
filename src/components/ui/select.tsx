@@ -1,11 +1,18 @@
 "use client"
 
 import * as React from "react"
+import { useBackLayer } from "@/lib/backStack"
 import { Select as SelectPrimitive } from "@base-ui/react/select"
 import { cn } from "cn"
 import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from "lucide-react"
 
-const Select = SelectPrimitive.Root
+function Select<Value>({ open: given, onOpenChange, ...props }: SelectPrimitive.Root.Props<Value>) {
+  // Held here so the phone's back can close it (lib/backStack.ts).
+  const [own, setOwn] = React.useState(props.defaultOpen ?? false)
+  const open = given ?? own
+  useBackLayer(open, () => { setOwn(false); onOpenChange?.(false, undefined as never) })
+  return <SelectPrimitive.Root {...props} open={open} onOpenChange={(next, details) => { setOwn(next); onOpenChange?.(next, details) }} />
+}
 
 function SelectGroup({ className, ...props }: SelectPrimitive.Group.Props) {
   return (

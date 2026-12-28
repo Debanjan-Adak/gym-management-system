@@ -7,6 +7,7 @@ import { FullScreenMessage } from '@/components/shared/FullScreenMessage'
 import { PageSkeleton } from '@/components/shared/Skeleton'
 import { Field, primaryBtn } from '@/components/shared/Field'
 import { otherPersonsLink, supabase } from '@/lib/supabase/client'
+import { leaving } from '@/lib/supabase/loginEnded'
 import { useAuth } from './AuthProvider'
 import { RESET_EMAILS_ON } from './password'
 import { shake } from '@/lib/motion'
@@ -49,6 +50,7 @@ export default function ResetPasswordPage() {
     setServerError(null)
     const { error } = await supabase.auth.updateUser({ password })
     if (error) { shake(form.current); return setServerError(error.message) } // surface the server policy message
+    leaving() // every device, on purpose: the password changed
     await supabase.auth.signOut()
     toast({ tone: 'done', title: 'Password saved', body: 'Log in with it.' })
     navigate('/login', { replace: true })

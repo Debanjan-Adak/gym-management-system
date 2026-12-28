@@ -46,6 +46,13 @@
   --tile-lime-fg: #0a0a0a;
   --tile-cyan: var(--ref-blue); /* money tiles (net revenue); ink text 13:1 */
 
+  /* Money is green, everywhere and for every role (owner, 28 Dec 2026). Money owed is --danger text, never these.
+     Tile = --money-bg with --money-fg (kit tone 'money', TONE.money, bg-money-tile). A figure on the page or a card =
+     --money-text (text-money, .money). A coloured tile sets --money-text to its own ink, so a figure on it stays readable. */
+  --money-bg: #8bd5a6;
+  --money-fg: #0a0a0a;
+  --money-text: #8bd5a6;
+
   /* Status */
   --success: #8bd5a6;
   --warning: #ffd9a8;
@@ -220,6 +227,7 @@
   --tile-paper: #0a0a0a;
   --tile-paper-fg: #ffffff;
   --success: #1f7a43;
+  --money-text: #1f7a43; /* 4.5:1 or more on the white page and on cards */
   --warning: #8a5a00;
   --danger: #c41c1c; /* 4.5:1 or more on cards */
   --info: #2748b8;
@@ -260,6 +268,7 @@
 }
 /* Words in the accent colour on the light page. Dark surfaces inside it keep the bright one. */
 [data-theme='light'] :is(.bg-black, .bg-tile-paper, .kit-tone-paper, .tab-glass) { --accent-text: var(--accent); --focus: var(--accent); }
+[data-theme='light'] :is(.bg-black, .bg-tile-paper, .kit-tone-paper, .tab-glass) { --money-text: var(--money-bg); }
 [data-theme='light'] .text-accent { color: var(--accent-text); }
 [data-theme='light'] .\!text-accent { color: var(--accent-text) !important; }
 [data-theme='light'] .bg-\[var\(--danger\)\] { color: #ffffff; }

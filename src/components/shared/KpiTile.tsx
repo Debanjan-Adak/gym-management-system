@@ -1,3 +1,4 @@
+import { isMoney } from '@/lib/format'
 import { DotText } from './Figure'
 import { TILE, TILE_LABEL, TILE_LOADING } from './StatTile'
 import { Trend } from './Trend'
@@ -19,7 +20,7 @@ export function Kpi({ label, value, loading, children, tone, onOpen, open, chars
   const body = (
     <>
       <p className={TILE_LABEL}>{label}</p>
-      <p className="dot-num !my-1 whitespace-nowrap leading-none" style={{ fontSize: `min(var(--kpi-cap), ${Math.max(8, Math.floor(88 / (Math.max(chars ?? value.length, 3) * 0.5)))}cqi)` }}><DotText value={value} /></p>
+      <p className={`dot-num !my-1 whitespace-nowrap leading-none ${isMoney(value) ? 'money' : ''}`} style={{ fontSize: `min(var(--kpi-cap), ${Math.max(8, Math.floor(88 / (Math.max(chars ?? value.length, 3) * 0.5)))}cqi)` }}><DotText value={value} /></p>
       {children}
     </>
   )

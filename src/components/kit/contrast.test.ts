@@ -10,7 +10,7 @@ const yogaLight = css.indexOf("[data-theme='light'][data-mode='yoga']")
 const dark = vars(css.slice(0, split))
 const light = { ...dark, ...vars(css.slice(split, yoga)) }
 const yogaDark = vars(css.slice(yoga, yogaLight))
-const themes = { dark, light, 'dark yoga': { ...dark, ...yogaDark }, 'light yoga': { ...light, ...yogaDark, ...vars(css.slice(yogaLight)) } }
+const themes = { dark, light, 'dark yoga': { ...dark, ...yogaDark }, 'light yoga': { ...light, ...yogaDark, ...vars(css.slice(yogaLight, css.indexOf('}', yogaLight))) } }
 
 const hex = (t: Record<string, string>, name: string): string => {
   const v = t[name]
@@ -28,6 +28,7 @@ const PAIRS: [string, string][] = [
   ...['orange', 'lilac', 'pink', 'yellow', 'blue', 'brown'].map((c): [string, string] => [`--ref-${c}`, '--occ-fg']),
   ['--tile-paper', '--tile-paper-fg'], ['--tile-ink', '--text'], ['--tile-ink', '--text-muted'], ['--accent', '--accent-fg'],
   ['--tabs-bg', '--tabs-fg'],
+  ['--money-bg', '--money-fg'], ['--bg', '--money-text'], ['--surface', '--money-text'], ['--surface-2', '--money-text'], ['--tile-ink', '--money-text'],
   ...['good', 'warn', 'bad', 'info', 'soon'].map((s): [string, string] => [`--status-${s}`, '--status-fg']),
 ]
 

@@ -1,3 +1,4 @@
+import { isMoney } from '@/lib/format'
 import { percents, piePaths, threeShares } from './geometry'
 import { usePick } from './usePick'
 
@@ -34,7 +35,7 @@ export function PieSplit({ label, slices, format }: { label: string; slices: { l
             <span className={`kit-tone-${TONES[i]} size-4 shrink-0 rounded-full bg-[var(--kit-bg)]`} />
             <span className="min-w-0 flex-1 break-words">{s.label}</span>
             <span className="font-bold tabular-nums">{share[i]}%</span>
-            <span className="w-28 text-right tabular-nums max-lg:hidden">{format(s.value)}</span>
+            <span className={`w-28 text-right tabular-nums max-lg:hidden ${isMoney(format(s.value)) ? 'money' : ''}`}>{format(s.value)}</span>
           </li>
         ))}
       </ul>

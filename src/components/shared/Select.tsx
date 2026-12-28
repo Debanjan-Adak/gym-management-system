@@ -4,6 +4,7 @@ import {
   type KeyboardEvent, type ReactNode, type Ref, type SelectHTMLAttributes,
 } from 'react'
 import { createPortal } from 'react-dom'
+import { useBackLayer } from '@/lib/backStack'
 import { usePresence } from '@/lib/usePresence'
 import { useMenuPosition } from './menuPosition'
 
@@ -72,6 +73,7 @@ export function Select({ children, value, defaultValue, onChange, className = ''
   }
 
   useMenuPosition(open, trigger, list)
+  useBackLayer(open, () => setOpen(false))
 
   const show = () => {
     setActive(Math.max(0, options.findIndex((o) => o.value === current)))

@@ -1,6 +1,7 @@
 import { Trend } from './Trend'
 import { CaretLeft, CaretRight, User } from '@phosphor-icons/react'
 import { Photo } from '@/components/shared/Photo'
+import { isMoney } from '@/lib/format'
 import { usePhotoUrl } from '@/features/staff/members-api'
 import { ContactIcons } from './ContactIcons'
 import { DotText } from './Figure'
@@ -108,7 +109,7 @@ const initials = (name: string) => {
 }
 
 /** A round person marker, the same on every row: their photo, else their initials on a colour of their own; or the icon passed in on the orange. */
-export function Avatar({ name, children, big, path }: { name?: string | null; children?: ReactNode; big?: boolean; path?: string | null }) {
+export function Avatar({ name, children, big, path, zoom }: { name?: string | null; children?: ReactNode; big?: boolean; path?: string | null; /** A tap opens the picture large. Not inside a row that opens something. */ zoom?: boolean }) {
   const url = usePhotoUrl(path)
   const photo = url.data
   // Someone with a photo waits on a quiet placeholder, not on initials that then swap for a face.
@@ -117,17 +118,17 @@ export function Avatar({ name, children, big, path }: { name?: string | null; ch
   const letters = seed ? initials(seed) : ''
   const fill = waiting ? 'var(--surface-2)' : `var(${seed ? toneFor(seed) : '--ref-orange'})`
   return (
-    <span aria-hidden="true" style={{ background: fill }} className={`avatar grid shrink-0 place-items-center rounded-full text-[var(--occ-fg)] ${big ? 'size-24 text-4xl lg:size-28' : 'size-11 text-base'} font-extrabold`}>
-      {children ?? (waiting ? photo && <Photo src={photo} alt="" width={big ? 112 : 44} height={big ? 112 : 44} loading={big ? undefined : 'lazy'} className="size-full rounded-full object-cover" /> : letters || <User size={big ? 56 : 24} weight="fill" />)}
+    <span aria-hidden={zoom && photo ? undefined : true} style={{ background: fill }} className={`avatar grid shrink-0 place-items-center rounded-full text-[var(--occ-fg)] ${big ? 'size-24 text-4xl lg:size-28' : 'size-11 text-base'} font-extrabold`}>
+      {children ?? (waiting ? photo && <Photo zoom={zoom} src={photo} alt="" width={big ? 112 : 44} height={big ? 112 : 44} loading={big ? undefined : 'lazy'} className="size-full rounded-full object-cover" /> : letters || <User size={big ? 56 : 24} weight="fill" />)}
     </span>
   )
 }
 
 /** The number a list row is about (money, a duration, a count), one style in every list: plain bold numerals, centred
  *  against the name and the line under it. `suffix` is a small word after it ("/mo"). The dot font stays on the big tiles. */
-export function Amount({ value, suffix }: { value: string; suffix?: string }) {
+export function Amount({ value, suffix, owed }: { value: string; suffix?: string; /** Money still owed: danger text instead of money green. */ owed?: boolean }) {
   return (
-    <span className="amount whitespace-nowrap text-lg font-extrabold tabular-nums lg:text-xl">
+    <span className={`amount whitespace-nowrap text-lg font-extrabold tabular-nums lg:text-xl ${owed ? 'text-destructive' : isMoney(value) ? 'money' : ''}`}>
       {value}
       {suffix && <span className="ml-1 text-sm font-semibold text-muted-foreground">{suffix}</span>}
     </span>
@@ -334,16 +335,16 @@ export function RowTag({ children, tone = 'neutral' }: { children: ReactNode; to
 /** Summary of a list as label/value pairs (big dot numbers): 2 columns on phones, one row on wide screens. Replaces run-on sentences. */
 // Report strips (Dues, Reports): the bright tile set, one colour per tile, ink on top.
 const DUSK_TONE = [
-  'bg-[var(--ref-orange)] text-[var(--occ-fg)]',
-  'bg-[var(--ref-lilac)] text-[var(--occ-fg)]',
-  'bg-[var(--ref-pink)] text-[var(--occ-fg)]',
-  'bg-[var(--ref-yellow)] text-[var(--occ-fg)]',
-  'bg-[var(--ref-blue)] text-[var(--occ-fg)]',
-  'bg-[var(--ref-brown)] text-[var(--occ-fg)]',
+  'bg-[var(--ref-orange)] text-[var(--occ-fg)] [--money-text:var(--occ-fg)]',
+  'bg-[var(--ref-lilac)] text-[var(--occ-fg)] [--money-text:var(--occ-fg)]',
+  'bg-[var(--ref-pink)] text-[var(--occ-fg)] [--money-text:var(--occ-fg)]',
+  'bg-[var(--ref-yellow)] text-[var(--occ-fg)] [--money-text:var(--occ-fg)]',
+  'bg-[var(--ref-blue)] text-[var(--occ-fg)] [--money-text:var(--occ-fg)]',
+  'bg-[var(--ref-brown)] text-[var(--occ-fg)] [--money-text:var(--occ-fg)]',
 ]
 const STRIP_TONE = DUSK_TONE
 
-export function StatStrip({ items: raw, loading = false, uniform = true, dusk = false }: { dusk?: boolean; items: { label: string; value: ReactNode; loading?: boolean; trend?: number | null }[]; loading?: boolean; uniform?: boolean }) {
+export function StatStrip({ items: raw, loading = false, uniform = true, dusk = false }: { dusk?: boolean; items: { label: string; value: ReactNode; loading?: boolean; trend?: number | null; /** Money still owed: danger text on a plain card. */ owed?: boolean }[]; loading?: boolean; uniform?: boolean }) {
   // Summaries round durations to whole hours ("2 hr 43 min" -> "3 hr"), so they fit at full size next to counts.
   const items = raw.map((it) => ({ ...it, value: roundHours(it.value) }))
   const narrow = items.flatMap((it, i) => (dotEm(it.value) > 3 ? [] : [i]))
@@ -366,7 +367,7 @@ export function StatStrip({ items: raw, loading = false, uniform = true, dusk = 
         // A wide value (an amount like "₹12,500") gets a double-width tile on phones, so it stays the size of the counts.
         // An odd narrow tile left over takes the whole row too, so no row has a hole.
         // Loading (the whole strip or one tile): the Overview's tile skeleton, the tile in its colour with one sweep, never a dash.
-        <div key={it.label} aria-busy={loading || it.loading || undefined} className={`${loading || it.loading ? TILE_LOADING : ''} strip-tile ${uniform ? '' : '@container'} flex h-32 min-w-0 flex-col rounded-[var(--radius-lg)] p-4 lg:h-40 lg:p-4 ${dotEm(it.value) > 3 || i === lastOddNarrow ? 'col-span-2 md:col-span-1' : ''} ${(dusk ? DUSK_TONE : STRIP_TONE)[i % 6]}`}>
+        <div key={it.label} aria-busy={loading || it.loading || undefined} className={`${loading || it.loading ? TILE_LOADING : ''} strip-tile ${uniform ? '' : '@container'} flex h-32 min-w-0 flex-col rounded-[var(--radius-lg)] p-4 lg:h-40 lg:p-4 ${dotEm(it.value) > 3 || i === lastOddNarrow ? 'col-span-2 md:col-span-1' : ''} ${it.owed ? 'bg-[var(--surface-2)]' : isMoney(it.value) ? 'bg-money-tile text-money-fg [--money-text:var(--money-fg)]' : (dusk ? DUSK_TONE : STRIP_TONE)[i % 6]}`}>
           <dt className={`${TILE_LABEL} justify-between gap-2`}>
             <span className="min-w-0 truncate">{it.label}</span>
             {it.trend != null && <Trend direction={it.trend > 0 ? 'up' : it.trend < 0 ? 'down' : 'level'} value={`${Math.abs(it.trend)}%`} label={`${it.trend > 0 ? 'Up' : it.trend < 0 ? 'Down' : 'Level'} ${Math.abs(it.trend)}% on the period before`} />}
@@ -376,7 +377,7 @@ export function StatStrip({ items: raw, loading = false, uniform = true, dusk = 
           {/* Each value fits its own tile under one shared cap, so counts match each other and a long amount
               ("₹12,500") shrinks alone instead of shrinking the whole strip. marginTop inline: .dot-num's own
               margins are unlayered CSS and would beat a utility class. */}
-          <dd className={`dot-num whitespace-nowrap ${uniform ? '[font-size:var(--fit-sm)] md:[font-size:var(--fit-lg)]' : ''}`} style={{ ...sizeOf(i), marginTop: 'auto' }}>
+          <dd className={`dot-num whitespace-nowrap ${it.owed ? 'text-destructive' : ''} ${uniform ? '[font-size:var(--fit-sm)] md:[font-size:var(--fit-lg)]' : ''}`} style={{ ...sizeOf(i), marginTop: 'auto' }}>
             {typeof it.value === 'string' ? <DotText value={it.value} /> : it.value}
           </dd>
         </div>

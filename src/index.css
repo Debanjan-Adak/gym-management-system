@@ -49,6 +49,9 @@
   --color-tile-lime: var(--tile-lime);
   --color-tile-lime-fg: var(--tile-lime-fg);
   --color-success: var(--success);
+  --color-money: var(--money-text);
+  --color-money-tile: var(--money-bg);
+  --color-money-fg: var(--money-fg);
   --color-warning: var(--warning);
 }
 
@@ -145,6 +148,7 @@
    accent. Both dip slightly when pressed. Colour changes stay under reduced motion; the dip goes.
    In the components layer, so a utility on the element (a colour tile's own border or fill) still wins. */
 @layer components {
+  .money { color: var(--money-text); }
 li:has(> .row-link), li:has(> div > div > .row-link), .row-link, .row-link .avatar {
   transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease), filter var(--dur) var(--ease), transform var(--dur) var(--ease);
 }

@@ -1,5 +1,6 @@
 import { NoValue } from '@/components/shared/NoValue'
 import type { CSSProperties } from 'react'
+import { isMoney } from '@/lib/format'
 import { segmentDots, splitBar } from './geometry'
 import { usePick } from './usePick'
 import type { Tone } from './types'
@@ -46,7 +47,7 @@ export function SplitBar({ segments, label, total, marker, legend = true, loadin
           {segments.map((s, i) => (
             <li key={i} {...pick.column(i, true)} className="flex items-center gap-2">
               <span className={`size-3 shrink-0 rounded-full ${fill(i)}`} />
-              {s.label} <span className="font-bold">{s.value == null ? <NoValue /> : (s.text ?? s.value)}</span>
+              {s.label} <span className={`font-bold ${isMoney(s.text) ? 'money' : ''}`}>{s.value == null ? <NoValue /> : (s.text ?? s.value)}</span>
             </li>
           ))}
         </ul>

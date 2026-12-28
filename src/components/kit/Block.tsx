@@ -2,6 +2,7 @@ import { ArrowUpRight, type Icon as IconType } from '@phosphor-icons/react'
 import type { CSSProperties, ReactNode } from 'react'
 import { Link } from 'react-router'
 import { DotText } from '@/components/shared/Figure'
+import { isMoney } from '@/lib/format'
 import { figureEms, MONEY_EMS, shortMoney } from './geometry'
 import { RoundButton, type RoundAction } from './RoundButton'
 import { TILE_ICON } from './tile-icons'
@@ -13,6 +14,8 @@ export type BlockProps = {
    *  blocks stacked with gap-2, 64px. wide: full width, 160px and up, 64px. small: 160px, 56px (176px, 64px on PC). A number too long for its card steps down 4px at a time. */
   size?: 'hero' | 'tall' | 'wide' | 'small'
   label: string
+  /** The figure is money still owed: danger text instead of money green. For an ink or paper card. */
+  owed?: boolean
   /** Top left, before the label. Left out, a known label brings its own (tile-icons.ts). A name-only tile shows it large at the bottom left instead. */
   icon?: IconType
   /** Already formatted: "12", "₹1,25,000", "1 hr 05 min", "–". */
@@ -48,7 +51,7 @@ export type BlockProps = {
  * <Block tone="orange" size="hero" label="Net this month" figure="₹1,25,000" note="₹20,000 to go" to="/owner/payments"
  *   visual={<SplitBar label="Goal" segments={[{ label: 'Collected', value: 125000 }]} total={145000} />} />
  */
-export function Block({ tone = 'ink', size = 'small', label, icon, figure, unit, note, action, picker, badge, visual, to, onOpen, loading, fit, className = '' }: BlockProps) {
+export function Block({ tone = 'ink', size = 'small', label, icon, figure, unit, note, action, picker, badge, visual, owed, to, onOpen, loading, fit, className = '' }: BlockProps) {
   const Icon = icon ?? TILE_ICON[label]
   const whole = loading ? (figure ?? '00') : figure
   const short = size === 'small' && whole !== undefined ? shortMoney(whole) : undefined
@@ -90,7 +93,7 @@ export function Block({ tone = 'ink', size = 'small', label, icon, figure, unit,
                 {shownFigure !== undefined && (
                   <div className="kit-fig" data-len={Math.min(18, Math.ceil(ems * 2))}>
                     {/* Dots are for figures; a word such as "Sun" uses the body font. */}
-                    <p className={`dot-num flex flex-wrap items-baseline break-words ${/\d|^–$/.test(shownFigure) ? '' : 'num-plain'}`} style={{ '--fig-ems': ems } as CSSProperties}>
+                    <p className={`dot-num flex flex-wrap items-baseline break-words ${owed ? 'text-destructive' : isMoney(shownFigure) ? 'money' : ''} ${/\d|^–$/.test(shownFigure) ? '' : 'num-plain'}`} style={{ '--fig-ems': ems } as CSSProperties}>
                       <span className="whitespace-nowrap"><DotText key={loading ? 'loading' : 'ready'} value={shownFigure} /></span>
                       {shownUnit && <span className="kit-unit">{shownUnit}</span>}
                     </p>

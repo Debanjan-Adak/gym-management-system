@@ -15,7 +15,7 @@ describe('tile palette', () => {
   it('every TONE is a palette colour, red/accent alert, or the old dark paper', () => {
     for (const [name, cls] of Object.entries(TONE)) {
       if (['red', 'accent', 'paper'].includes(name)) continue
-      expect(cls, name).toMatch(/--ref-|--occ-low-bg|--dusk-/)
+      expect(cls, name).toMatch(/--ref-|--occ-low-bg|--dusk-|bg-money-tile/)
     }
   })
 })

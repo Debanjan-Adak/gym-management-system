@@ -1,6 +1,7 @@
 import { CaretDown, Check } from '@phosphor-icons/react'
 import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useBackLayer } from '@/lib/backStack'
 import { usePresence } from '@/lib/usePresence'
 import { useMenuPosition } from './menuPosition'
 
@@ -27,6 +28,7 @@ export function Dropdown<T extends string>({
 
   // 176px: the list's least width (the old min-w-44), so short options under a tiny trigger do not make a sliver.
   useMenuPosition(open, trigger, list, align, 176)
+  useBackLayer(open, () => setOpen(false))
 
   const show = () => {
     setActive(Math.max(0, options.findIndex((o) => o.value === value)))

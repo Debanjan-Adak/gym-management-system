@@ -1,5 +1,7 @@
 import { isRouteErrorResponse, Link, useRouteError } from 'react-router'
+import { troubleOf } from '@/lib/trouble'
 import { primaryBtn } from './Field'
+import { Unavailable } from './Unavailable'
 
 function Screen({ code, title, children }: { code: string; title: string; children: React.ReactNode }) {
   return (
@@ -28,6 +30,9 @@ export function RouteError() {
   const error = useRouteError()
 
   if (isRouteErrorResponse(error) && error.status === 404) return <NotFoundPage />
+
+  // The server or the connection, not the app: say which, and that nothing is lost.
+  if (troubleOf(error) !== 'other') return <Unavailable page error={error} onRetry={() => window.location.reload()} />
 
   // Technical detail is for developers only; people never see it in a real build.
   const detail = import.meta.env.DEV && error instanceof Error ? error.message : null
