@@ -3,7 +3,7 @@ import { cardColour } from './cardColour'
 import { CARD_H, CARD_W, loadCardFonts, readTokens, text } from './drawCard'
 
 // The member's gym card, laid out like a bank card: one flat pastel, large arcs from the bottom right, ink text.
-// Gym, plan, name, member number, gender, validity, and the markr. mark top right. No photo, no contact details.
+// The gym's icon (its name only when there is no icon), plan, name, member number, gender, validity, and the markr. mark top right. No photo, no contact details.
 // The same picture is the member's own card and the welcome card staff send.
 
 export type WelcomeData = {
@@ -196,14 +196,23 @@ export function drawWelcomeCard(canvas: HTMLCanvasElement, d: WelcomeData, img: 
   }
   const right = W - P - markWidth - 28
 
-  // Top left: the gym, with the plan under it, one line each.
-  const logo = 100
+  // Top left: the gym's icon with the plan beside it.
+  const logo = 132
   if (img.gym) drawLogo(ctx, img.gym, P, P - 2, logo, ink, img.own)
   const gx = img.gym ? P + logo + 24 : P
-  ctx.font = heavy(SMALL)
-  write(clip(ctx, d.gym?.trim() || 'Gym', right - gx), gx, P + 40, heavy(SMALL))
-  ctx.font = plain(LABEL)
-  write(clip(ctx, d.plan?.trim() || 'No plan yet', right - gx), gx, P + 94, plain(LABEL), 'left', 0.8)
+  const plan = d.plan?.trim() || 'No plan yet'
+  if (img.gym) {
+    // Two lines beside the icon before anything is cut.
+    ctx.font = heavy(LABEL)
+    const all = wrap(ctx, plan, right - gx)
+    const lines = all.length > 2 ? [all[0], clip(ctx, all.slice(1).join(' '), right - gx)] : all
+    lines.forEach((l, i) => write(l, gx, P - 2 + logo / 2 + LABEL * 0.35 + (i - (lines.length - 1) / 2) * 52, heavy(LABEL)))
+  } else {
+    ctx.font = heavy(SMALL)
+    write(clip(ctx, d.gym?.trim() || 'Gym', right - gx), gx, P + 40, heavy(SMALL))
+    ctx.font = plain(LABEL)
+    write(clip(ctx, plan, right - gx), gx, P + 94, plain(LABEL), 'left', 0.8)
+  }
 
   // Middle: the name, the one big line. It steps down a size, then takes two lines, before anything is cut.
   const name = d.name?.trim() || 'Member'

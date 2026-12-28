@@ -9,14 +9,13 @@ import { canvasPng, saveFile, shareOrDownload } from '@/lib/share'
 import { usePresence } from '@/lib/usePresence'
 import { canShareImage } from '@/features/member/card/useMemberCard'
 import { START, clampView, cropRect, MAX_ZOOM, type View } from './crop'
-import { drawJourney, SIZES, WIDTH, type Design, type Frame, type Journey, type Size, type Which } from './draw'
+import { drawJourney, SIZES, WIDTH, type Frame, type Journey, type Size, type Which } from './draw'
 import { FIGURE_NAMES, type Figure, type FigureKey } from './figures'
 import { useJourney } from './useJourney'
 
 /** What the screen was opened to show: a streak that just grew, or a record just set. */
 export type Moment = { hero: 'streak' } | { record: Figure }
 
-const DESIGNS: [Design, string][] = [['pair', 'Side by side'], ['number', 'Big number'], ['under', 'List']]
 const FORMATS: [Size, string][] = [['story', 'Story'], ['post', 'Post']]
 const WHICH: [Which, string][] = [['before', 'Before'], ['now', 'Now']]
 const FILE = 'markr-journey.png'
@@ -44,11 +43,9 @@ function Dirty({ on }: { on: boolean }) { useUnsaved(on); return null }
 function Studio({ moment, open, onClose }: { moment?: Moment; open: boolean; onClose: () => void }) {
   const source = useJourney()
   const record = moment && 'record' in moment ? moment.record : null
-  const [design, setDesign] = useState<Design>(moment ? 'number' : 'pair')
   const [size, setSize] = useState<Size>('story')
-  // Body figures are off until the member turns them on.
-  const [off, setOff] = useState<FigureKey[]>(['weight'])
-  const [pick, setPick] = useState<FigureKey>(moment ? ('record' in moment ? 'lift' : moment.hero) : 'streak')
+  // Null until the member picks one: photos start with the time between them, anything else with the streak.
+  const [pick, setPick] = useState<FigureKey | null>(moment ? ('record' in moment ? 'lift' : moment.hero) : null)
   const [photos, setPhotos] = useState<Partial<Record<Which, Held>>>({})
   const [reading, setReading] = useState<Which | null>(null)
   const [problem, setProblem] = useState('')
@@ -60,21 +57,23 @@ function Studio({ moment, open, onClose }: { moment?: Moment; open: boolean; onC
   const [frames, setFrames] = useState<Frame[]>([])
 
   const all = useMemo(() => (record ? [...source.figures.filter((f) => f.key !== 'lift'), record] : source.figures), [source.figures, record])
-  const shown = useMemo(() => all.filter((f) => !off.includes(f.key)), [all, off])
-  const hero = shown.find((f) => f.key === pick)?.key ?? shown[0]?.key ?? null
+  const hasPhoto = !!(photos.before || photos.now)
+  // A body figure is never shown unless it is picked.
+  const usual = all.filter((f) => f.key !== 'weight')
+  const figure = all.find((f) => f.key === pick) ?? usual.find((f) => f.key === (hasPhoto ? 'since' : 'streak')) ?? usual[0] ?? null
 
   const picture = useMemo(() => {
     const journey: Journey = {
-      name: source.name, gym: source.gym, logo: source.logo, figures: shown, hero, record: !!record && hero === 'lift',
+      icon: source.icon, figure,
       photos: Object.fromEntries(Object.entries(photos).map(([k, p]) => [k, { img: p.img, width: p.img.width, height: p.img.height, view: p.view }])),
     }
-    return { journey, design, size }
-  }, [source.name, source.gym, source.logo, shown, hero, record, photos, design, size])
+    return { journey, size }
+  }, [source.icon, figure, photos, size])
 
   // The file is made before Share can be tapped: a phone only opens its share sheet straight from a tap.
   useEffect(() => {
     if (!el || !source.ready) return
-    setFrames(drawJourney(el, picture.journey, picture.design, picture.size))
+    setFrames(drawJourney(el, picture.journey, picture.size))
     let live = true
     const wait = setTimeout(() => {
       canvasPng(el).then((blob) => live && setShot({ of: picture, blob }), () => live && setProblem('Couldn’t make the picture. Try again.'))
@@ -119,9 +118,7 @@ function Studio({ moment, open, onClose }: { moment?: Moment; open: boolean; onC
   const down = (e: PointerEvent<HTMLCanvasElement>) => {
     const p = at(e)
     if (!fingers.current.size) {
-      dragging.current = [...frames].reverse().find((f) => (f.circle
-        ? Math.hypot(p.x - f.x - f.w / 2, p.y - f.y - f.h / 2) <= f.w / 2
-        : p.x >= f.x && p.x <= f.x + f.w && p.y >= f.y && p.y <= f.y + f.h)) ?? null
+      dragging.current = frames.find((f) => p.x >= f.x && p.x <= f.x + f.w) ?? null
     }
     if (!dragging.current) return
     fingers.current.set(e.pointerId, p)
@@ -160,8 +157,6 @@ function Studio({ moment, open, onClose }: { moment?: Moment; open: boolean; onC
   const share = () => {
     if (made) void shareOrDownload(made, FILE, { title: 'My journey', text: shareText(source.gym) }).catch(() => setProblem('Couldn’t share. Save the picture instead.'))
   }
-  const hasPhoto = !!(photos.before || photos.now)
-
   const footer = (
     <>
       <button type="button" disabled={!made} onClick={() => made && saveFile(made, FILE)} className={btn(canShare ? 'secondary' : 'primary', 'cta')}>
@@ -190,19 +185,18 @@ function Studio({ moment, open, onClose }: { moment?: Moment; open: boolean; onC
             {!source.ready && <p role="status" className="flex items-center gap-2 py-16 text-base"><Spinner />Drawing your picture…</p>}
             <div className={`relative min-w-0 ${source.ready ? '' : 'hidden'}`}>
               <canvas ref={setEl} width={WIDTH} height={SIZES[size].h} role="img"
-                aria-label={`Your picture: ${[source.gym, source.name, ...shown.map((f) => `${f.value} ${f.unit} ${f.label}`)].filter(Boolean).join(', ')}`}
+                aria-label={`Your picture: ${[source.gym, figure && `${figure.value} ${figure.unit} ${figure.label}`].filter(Boolean).join(', ')}`}
                 onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up}
                 className={`block h-auto max-h-[52dvh] w-auto max-w-full rounded-[var(--radius-md)] border lg:max-h-[62dvh] ${hasPhoto ? 'cursor-grab touch-none' : ''}`} />
               {/* Over the canvas and clear to the pointer: one stop per photo for the keyboard. */}
               {frames.map((f) => photos[f.which] && (
                 <button key={f.which} type="button" onKeyDown={(e) => nudge(f.which, e)} aria-label={`Move ${f.which} photo with the arrow keys`}
                   style={{ left: `${(f.x / WIDTH) * 100}%`, top: `${(f.y / SIZES[size].h) * 100}%`, width: `${(f.w / WIDTH) * 100}%`, height: `${(f.h / SIZES[size].h) * 100}%` }}
-                  className={`pointer-events-none absolute focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-[var(--focus)] ${f.circle ? 'rounded-full' : ''}`} />
+                  className="pointer-events-none absolute focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-[var(--focus)]" />
               ))}
             </div>
           </div>
           <div className="flex min-w-0 flex-col gap-6">
-            <Tabs label="Design" list={DESIGNS} value={design} onChange={setDesign} />
             <div className="flex flex-col gap-2">
               {WHICH.map(([which, words]) => {
                 const p = photos[which]
@@ -226,17 +220,10 @@ function Studio({ moment, open, onClose }: { moment?: Moment; open: boolean; onC
               <p className="text-base text-muted-foreground">Photos stay on your phone. Nothing is uploaded.</p>
               {problem && <p role="alert" className="text-base text-[var(--danger)]">{problem}</p>}
             </div>
-            {all.length > 0 && (
-              <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
-                {all.map((f) => (
-                  <button key={f.key} type="button" aria-pressed={!off.includes(f.key)} onClick={() => setOff((o) => (o.includes(f.key) ? o.filter((k) => k !== f.key) : [...o, f.key]))}
-                    className={btn('secondary', 'sm', 'aria-pressed:bg-foreground aria-pressed:text-background')}>{FIGURE_NAMES[f.key]}</button>
-                ))}
-              </div>
-            )}
-            {design === 'number' && shown.length > 1 && (
-              <SelectField label="Big number" value={hero ?? ''} onChange={(e) => setPick(e.target.value as FigureKey)}>
-                {shown.map((f) => <option key={f.key} value={f.key}>{FIGURE_NAMES[f.key]}</option>)}
+            {all.length > 1 && (
+              <SelectField label="Number to show" value={figure?.key ?? ''} onChange={(e) => setPick(e.target.value as FigureKey)}>
+                {!figure && <option value="">Choose</option>}
+                {all.map((f) => <option key={f.key} value={f.key}>{FIGURE_NAMES[f.key]}</option>)}
               </SelectField>
             )}
             <Tabs label="Size" list={FORMATS} value={size} onChange={setSize} />

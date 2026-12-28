@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { gymLogoUrl, useGymProfile } from '@/features/public/api'
+import { gymIconUrl, useGymProfile } from '@/features/public/api'
 import { useStreaks } from '@/features/member/ActivityCalendar'
-import { useMyProfile, useMyVisitTimes, useUserId, useYoga } from '@/features/member/api'
+import { useMyVisitTimes, useUserId, useYoga } from '@/features/member/api'
 import { visitDate } from '@/features/member/attendance-stats'
 import { loadWelcomeAssets } from '@/features/member/card/welcomeCard'
 import { todayIST } from '@/features/member/dates'
@@ -25,10 +25,9 @@ function useJoinedOn() {
   })
 }
 
-/** Everything the picture is made from: real figures, the gym's name and logo, and the fonts loaded. */
+/** Everything the picture is made from: real figures, the gym's icon, and the fonts loaded. */
 export function useJourney() {
   const userId = useUserId()
-  const profile = useMyProfile()
   const visits = useMyVisitTimes()
   const joined = useJoinedOn()
   const prs = useMyPrs()
@@ -37,17 +36,16 @@ export function useJourney() {
   const { yoga } = useYoga()
   const { current, pending } = useStreaks(new Set((visits.data ?? []).map((v) => visitDate(v.check_in))))
 
-  // Only a logo the gym uploaded: without one the picture is drawn with the name alone.
-  const url = gymLogoUrl(gym.data)
-  const [assets, setAssets] = useState<{ url: string | null; logo: HTMLImageElement | null } | null>(null)
+  const url = gymIconUrl(gym.data)
+  const [assets, setAssets] = useState<{ url: string | null; icon: HTMLImageElement | null } | null>(null)
   useEffect(() => {
     let live = true
     // Asked for with CORS, so a logo from another host cannot lock the canvas; one that will not load is left out.
-    void loadWelcomeAssets(url).then((a) => live && setAssets({ url, logo: a.gym }))
+    void loadWelcomeAssets(url).then((a) => live && setAssets({ url, icon: a.gym }))
     return () => { live = false }
   }, [url])
 
-  const queries = [profile, visits, joined, prs, body]
+  const queries = [visits, joined, prs, body]
   const ready = !pending && !gym.isPending && assets?.url === url && queries.every((q) => !q.isPending)
   const figures = ready
     ? journeyFigures({
@@ -65,9 +63,8 @@ export function useJourney() {
     ready,
     broken: queries.some((q) => q.isLoadingError),
     retry: () => queries.forEach((q) => void q.refetch()),
-    name: profile.data?.full_name?.trim() || 'Member',
     gym: gym.data?.gym_name?.trim() || '',
-    logo: assets?.logo ?? null,
+    icon: assets?.icon ?? null,
     figures: steady.figures,
   }
 }

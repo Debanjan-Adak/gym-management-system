@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { START } from './crop'
-import { drawJourney, type Design, type Journey, type Size } from './draw'
+import { drawJourney, grid, type Size } from './draw'
 import type { Figure, FigureKey } from './figures'
 
 // A stand-in canvas that records the words drawn. Its letters are wider than the real fonts' (Satoshi 900 runs near
@@ -28,50 +28,43 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 const figure = (key: FigureKey, value: string, unit: string, label: string): Figure => ({ key, value, unit, label })
-const LIFT = 'Romanian deadlift, 12 reps'
-const figures = [
-  figure('since', '12', 'weeks', 'since joining'), figure('streak', '14', '', 'day streak'), figure('visits', '48', '', 'gym visits'),
-  figure('lift', '102.5', 'kg', LIFT), figure('weight', '−12.5', 'kg', 'weight change'),
+const figures: [Figure, string][] = [
+  [figure('since', '12', 'weeks', 'since joining'), '12 weeks'],
+  [figure('streak', '14', '', 'day streak'), '14 day streak'],
+  [figure('visits', '1480', '', 'gym visits'), '1480 gym visits'],
+  [figure('lift', '102.5', 'kg', 'Romanian deadlift, 12 reps'), '102.5 kg romanian deadlift'],
+  [figure('lift', '1:05', 'min', 'Plank'), '1:05 min plank'],
+  [figure('lift', '100', 'kg', 'Single arm dumbbell overhead triceps extension on an incline bench, 8 reps'), '100 kg best lift'],
 ]
-// Every set of figures a member can leave on.
-const sets = Array.from({ length: 2 ** figures.length - 1 }, (_, i) => figures.filter((_, k) => (i + 1) & (1 << k)))
 const photo = { img: {} as CanvasImageSource, width: 900, height: 1200, view: START }
-const photos = [{}, { now: photo }, { before: photo, now: photo }]
-const names = [
-  { name: 'Diya Shah', gym: 'Transform 360 Xtrem' },
-  { name: 'Venkata Subrahmanya Lakshminarayanan Iyer-Chakraborty', gym: 'The Great Indian Strength and Conditioning Fitness Club' },
-]
+const cases = figures.flatMap(([f, words]) => (['story', 'post'] as Size[]).flatMap((size) => [{}, { now: photo }, { before: photo, now: photo }].map((photos) => ({ f, words, size, photos }))))
 
-const words = (s: string) => s.split(/\s+/)
-
-describe.each(['pair', 'number', 'under'] as Design[])('%s', (design) => {
-  it.each(['story', 'post'] as Size[])('writes every word of every label whole (%s)', (size) => {
-    const wrong: string[] = []
-    for (const who of names) for (const set of sets) for (const [n, held] of photos.entries()) {
-      const heroes = design === 'number' ? set.map((f) => f.key) : [null]
-      for (const hero of heroes) {
-        drawn = []
-        const journey: Journey = { ...who, logo: null, figures: set, hero, record: hero === 'lift', photos: held }
-        drawJourney(canvas(), journey, design, size)
-        const all = drawn.flatMap(words)
-        // The big-number design shows the hero alone; the others show every figure (four at most with no photo).
-        const shown = design === 'number' ? set.filter((f) => f.key === hero) : design === 'pair' && !n ? set.slice(0, 4) : set.filter((f) => f.key !== 'since')
-        const missing = shown.flatMap((f) => words(f.label)).filter((w) => !all.includes(w))
-        if (missing.length || drawn.some((s) => s.includes('…'))) {
-          wrong.push(`${who.name.slice(0, 5)} ${n} photos ${set.map((f) => f.key).join('+')} ${hero ?? ''}: ${missing.join(' ')} ${drawn.filter((s) => s.includes('…')).join(' | ')}`)
-        }
-      }
+describe('the shared picture', () => {
+  it('says one number, its name and markr., and nothing else', () => {
+    for (const { f, words, size, photos } of cases) {
+      drawn = []
+      drawJourney(canvas(), { icon: null, figure: f, photos }, size)
+      expect(drawn.filter((s) => s !== 'markr').join(' ').toLowerCase()).toBe(words)
+      expect(drawn.filter((s) => s === 'markr')).toHaveLength(1)
     }
-    expect(wrong.slice(0, 8)).toEqual([])
+  })
+  it('gives the photos the whole picture', () => {
+    expect(drawJourney(canvas(), { icon: null, figure: null, photos: { now: photo } }, 'post')).toEqual([{ which: 'now', x: 0, y: 0, w: 1080, h: 1350 }])
+    expect(drawJourney(canvas(), { icon: null, figure: null, photos: { before: photo, now: photo } }, 'post').map((f) => f.x)).toEqual([0, 540])
+  })
+  it('has something true to say with no figures yet', () => {
+    drawJourney(canvas(), { icon: null, figure: null, photos: {} }, 'story')
+    expect(drawn).toContain('Day one')
   })
 })
 
-describe('photo words', () => {
-  it.each(['pair', 'number', 'under'] as Design[])('says Before and Now only when there are both (%s)', (design) => {
-    for (const [n, held] of photos.entries()) {
-      drawn = []
-      drawJourney(canvas(), { ...names[0], logo: null, figures, hero: 'streak', record: false, photos: held }, design, 'story')
-      expect([drawn.includes('Before'), drawn.includes('Now')]).toEqual([n === 2, n === 2])
+describe('grid', () => {
+  it('fits every mark', () => {
+    for (const n of [1, 2, 15, 49, 366, 1500]) {
+      const { cols, cell } = grid(n, 952, 800)
+      expect(cell).toBeGreaterThan(0)
+      expect(cols * cell).toBeLessThanOrEqual(952.01)
+      expect(Math.ceil(n / cols) * cell).toBeLessThanOrEqual(800.01)
     }
   })
 })
