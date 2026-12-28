@@ -8,7 +8,7 @@ import { useMyTrainer } from './api'
 const initials = (name: string) => name.split(/\s+/).map((w) => [...w][0]).join('').slice(0, 2).toUpperCase()
 
 export default function TrainerPage() {
-  const { data, isPending, isError, refetch } = useMyTrainer()
+  const { data, isPending, isLoadingError: isError, refetch } = useMyTrainer()
   const name = data?.display_name ?? 'Your trainer'
   return (
     <div>

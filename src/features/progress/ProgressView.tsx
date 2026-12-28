@@ -101,7 +101,7 @@ export function ProgressView({ memberId, canAdd, self, head }: { memberId: strin
       </>
     )
   }
-  if (query.isError) {
+  if (query.isLoadingError) {
     return (
       <>
         {head && <PageHead title={head} />}

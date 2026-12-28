@@ -154,10 +154,10 @@ export default function LeaderboardPage() {
         }
       />
       <div className="flex flex-col gap-2">
-        <section ref={hero} aria-label={`${tab.label}, top three`} aria-busy={query.isPending || undefined} className={`kit-tone-orange kit-card kit-enter flex min-h-80 flex-col justify-between gap-4 overflow-hidden rounded-[var(--radius-lg)] px-2 pt-4 ${query.isPending ? 'skeleton tile-loading' : ''}`}>
+        <section ref={hero} aria-label={`${tab.label}, top three`} aria-busy={query.isPending || undefined} className={`kit-tone-orange kit-card flex min-h-80 flex-col justify-between gap-4 overflow-hidden rounded-[var(--radius-lg)] px-2 pt-4 ${query.isPending ? 'skeleton tile-loading' : ''}`}>
           {!yoga && streak >= 2 && <p className="px-2 text-2xl font-black leading-8">Your streak: {streak} days</p>}
           {yoga && me && me.value >= 2 && <p className="px-2 text-2xl font-black leading-8">{board === 'MONTH' ? 'Your best this month' : 'Your best'}: {me.value} days in a row</p>}
-          {query.isError ? (
+          {query.isLoadingError ? (
             <div role="alert" className="mt-auto px-2 pb-4">
               <p className="text-lg font-bold">Couldn’t load the leaderboard. Try again.</p>
               <button type="button" onClick={() => query.refetch()} className={btn('secondary', 'md', 'mt-4')}>Try again</button>

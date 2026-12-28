@@ -30,7 +30,7 @@ export function MovementReport() {
       ['Period starting', 'New members', 'Renewals', 'Memberships ended', 'Not renewed', 'Churn rate (%)', 'Revenue (INR)'],
       ...(query.data ?? []).map((m) => [m.bucket, m.new_members, m.renewals, m.ended, m.churned, m.churn_rate, revenueOf.get(m.bucket) ?? 0]),
     ])
-  if (query.isError) return <p role="alert" className="text-base">Couldn’t load members. <button onClick={() => query.refetch()} className="min-h-11 underline">Try again</button></p>
+  if (query.isLoadingError) return <p role="alert" className="text-base">Couldn’t load members. <button onClick={() => query.refetch()} className="min-h-11 underline">Try again</button></p>
   return (
     <div className="flex flex-col gap-[var(--tile-gap)]">
       <ReportControls><FilterTabs<Grain> label="Period" value={grain} onChange={setGrain} tabs={[{ id: 'week', label: 'Weekly' }, { id: 'month', label: 'Monthly' }]} /></ReportControls>

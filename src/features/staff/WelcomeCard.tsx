@@ -42,7 +42,7 @@ export function WelcomeCard({ memberId }: { memberId: string }) {
   }, [key, logo])
   const draw = useMemo(() => (assets ? (canvas: HTMLCanvasElement) => drawWelcomeCard(canvas, data, assets.img) : null), [data, assets])
 
-  const ready = assets?.key === key && !!member && !own.isPending && subs.isSuccess && !numbers.isPending
+  const ready = assets?.key === key && !!member && !own.isPending && !!subs.data && !numbers.isPending
   const send = async () => {
     if (!draw) return
     setState('busy')

@@ -97,7 +97,7 @@ export function AttendanceDay({ people, tiles = true, onAdd, onCorrect }: {
   const at = Math.min(page, Math.max(0, Math.ceil(rows.length / size) - 1))
   const chosen = rows.filter((r) => picked.has(r.user_id))
   const loading = days.isPending || scans.isPending
-  const failed = days.isError || scans.isError
+  const failed = days.isLoadingError || scans.isLoadingError
   const count = (f: Filter) => (failed ? '–' : String(all.filter((r) => PASS[f](r.j)).length))
 
   const pickFilter = (f: Filter) => { setFilter(f); setPage(0) }
@@ -146,7 +146,7 @@ export function AttendanceDay({ people, tiles = true, onAdd, onCorrect }: {
         </div>
       )}
 
-      <QueryList query={{ ...days, isPending: loading, isError: failed, data: loading || failed ? undefined : rows, refetch: () => { void scans.refetch(); return days.refetch() } } as unknown as UseQueryResult<Row[]>} emptyTitle="Nobody matches">
+      <QueryList query={{ ...days, isPending: loading, isLoadingError: failed, data: loading || failed ? undefined : rows, refetch: () => { void scans.refetch(); return days.refetch() } } as unknown as UseQueryResult<Row[]>} emptyTitle="Nobody matches">
         {() => (
           <>
             <div className="hidden lg:block">

@@ -9,7 +9,7 @@ import { PeriodDates, PeriodMenu } from './finance/PeriodPicker'
 /** What the gym spent in the chosen period: the total, what went on equipment, the rest, then every expense. */
 export default function ExpensesPage() {
   const period = usePeriod()
-  const { data, isPending, isError, refetch } = useFinanceSummary(period.range)
+  const { data, isPending, isLoadingError: isError, refetch } = useFinanceSummary(period.range)
   const v = (n: number | undefined) => (n === undefined ? '–' : formatINR(n))
   const total = v(data && data.equipment + data.other)
   return (

@@ -125,7 +125,7 @@ export function ReceptionPaymentsPage() {
       />
 
       {query.isPending ? <ListSkeleton rows={5} label="Loading payments" />
-        : query.isError ? <p role="alert" className="text-sm">Couldn’t load payments. <button onClick={() => query.refetch()} className="underline">Try again</button></p>
+        : query.isLoadingError ? <p role="alert" className="text-sm">Couldn’t load payments. <button onClick={() => query.refetch()} className="underline">Try again</button></p>
         : shown.length === 0 ? <p className="rounded-[var(--radius-lg)] border bg-card py-12 text-center text-sm text-muted-foreground">{rows.length === 0 ? 'No payments' : 'No match'}</p>
         : (
           <div className="lg:overflow-hidden lg:rounded-[var(--radius-lg)] lg:bg-[var(--surface)] lg:p-2">

@@ -73,7 +73,7 @@ export default function ClientDetailPage() {
       {view === 'overview' && (
         <div className="flex flex-col gap-4">
           {health.data && <HealthNotes row={health.data} />}
-          {health.isError && <p role="alert" className="text-base">Couldn’t load health notes. <button type="button" onClick={() => void health.refetch()} className="min-h-11 underline">Try again</button></p>}
+          {health.isLoadingError && <p role="alert" className="text-base">Couldn’t load health notes. <button type="button" onClick={() => void health.refetch()} className="min-h-11 underline">Try again</button></p>}
           <div className="grid grid-cols-2 gap-2">
             <Block tone="lilac" label="Last visit" figure={seen === null ? '–' : String(seen)} note={seen === null ? 'No visits' : seen === 0 ? 'Today' : seen === 1 ? 'day ago' : 'days ago'} />
             <Block
@@ -82,8 +82,8 @@ export default function ClientDetailPage() {
             />
           </div>
           <RowGroup title="Training" loading={appts.isPending || workouts.isPending} skeletonRows={2}>
-            <Row icon={CalendarBlank} title={next ? `${dayHeading(istDay(next.starts_at), today)}, ${shortTime(next.starts_at)}` : appts.isError ? 'Couldn’t load sessions' : 'No session booked'} line="Next session" {...(next || appts.isError ? { to: '/trainer/schedule' } : { onClick: () => setAdding('session') })} />
-            <Row icon={Barbell} title={last?.title ?? (workouts.isError ? 'Couldn’t load workouts' : 'No workout yet')} line="Last workout" status={last && workoutStatus(last)} {...(last || workouts.isError ? { to: '/trainer/workouts' } : { onClick: () => setAdding('workout') })} />
+            <Row icon={CalendarBlank} title={next ? `${dayHeading(istDay(next.starts_at), today)}, ${shortTime(next.starts_at)}` : appts.isLoadingError ? 'Couldn’t load sessions' : 'No session booked'} line="Next session" {...(next || appts.isLoadingError ? { to: '/trainer/schedule' } : { onClick: () => setAdding('session') })} />
+            <Row icon={Barbell} title={last?.title ?? (workouts.isLoadingError ? 'Couldn’t load workouts' : 'No workout yet')} line="Last workout" status={last && workoutStatus(last)} {...(last || workouts.isLoadingError ? { to: '/trainer/workouts' } : { onClick: () => setAdding('workout') })} />
           </RowGroup>
         </div>
       )}

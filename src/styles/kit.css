@@ -126,14 +126,12 @@
 
   /* Motion: press feedback, one entrance and the swiped pages. Nothing else moves. */
   .kit-press:not(:disabled):active, .kit-openable:has(> .kit-cover:active) { transform: scale(0.98); }
-  /* z-index waits for the card to shrink back, or its neighbour would cut across it on the way down. */
-  .kit-openable, .kit-press { transition: z-index 0s var(--dur-hover), transform var(--dur-press) var(--ease-out), scale var(--dur-hover) var(--ease-bounce), background-color var(--dur-press) var(--ease-out), filter var(--dur-press) var(--ease-out); }
+  .kit-openable, .kit-press { transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-press) var(--ease-out), filter var(--dur-press) var(--ease-out); }
   .kit-row:active { filter: brightness(1.3); }
   /* The diagonal arrow: orange on ink cards, the card's own ink on coloured ones; level with the label icon. */
   .kit-tone-ink .kit-go { color: var(--visit); }
   .kit-block .kit-go { margin-top: 8px; }
-  .kit-icon, .kit-go, .kit-chevron, .kit-slide-button svg { transition: scale var(--dur-hover) var(--ease-bounce), translate var(--dur-hover) var(--ease-bounce); }
-  .kit-bar, .kit-dot, .kit-dot-soft, .kit-seg { transition: background-color var(--dur-press) var(--ease-out), opacity var(--dur-press) var(--ease-out), scale var(--dur-hover) var(--ease-bounce); }
+  .kit-bar, .kit-dot, .kit-dot-soft, .kit-seg { transition: background-color var(--dur-press) var(--ease-out), opacity var(--dur-press) var(--ease-out); }
   .kit-bar { transform-origin: bottom; }
   .kit-bar-down { transform-origin: top; }
   .kit-dim { opacity: 0.35; }
@@ -145,7 +143,7 @@
   .kit-named:focus-visible { padding-inline: 1rem 0.75rem; }
   .kit-named:focus-visible .kit-name { grid-template-columns: 1fr; opacity: 1; margin-right: 0.5rem; }
 
-  /* Under a mouse pointer. Colour changes always; the rest only when motion is welcome. */
+  /* Under a mouse pointer: colour changes, and the + button shows its name. */
   @media (hover: hover) and (pointer: fine) {
     .kit-openable:hover { background-color: color-mix(in srgb, var(--kit-bg), var(--kit-fg) 8%); }
     li.kit-card:has(> .kit-row:hover) { background-color: color-mix(in srgb, var(--kit-bg), var(--kit-fg) 8%); }
@@ -156,40 +154,19 @@
     .kit-named:hover { padding-inline: 1rem 0.75rem; }
     .kit-named:hover .kit-name { grid-template-columns: 1fr; opacity: 1; margin-right: 0.5rem; }
     .kit-named.bg-accent:hover { background-color: var(--accent); filter: brightness(1.08); }
-    @media (prefers-reduced-motion: no-preference) {
-      .kit-openable:hover { scale: 1.02; z-index: 1; transition-delay: 0s; }
-      .kit-openable:is(.kit-block-hero, .kit-block-wide, .kit-block-tall):hover { scale: 1.01; }
-      /* A swiped page sits in a scrolling track, which would cut a growing card at its edge. */
-      .kit-page .kit-openable:hover { scale: none; }
-      :is(a.kit-press:not(.kit-round), .kit-quick):hover { scale: 1.03; z-index: 1; transition-delay: 0s; }
-      .kit-round:not(.kit-named):hover { scale: 1.08; }
-      .kit-block:hover .kit-icon, .kit-press:hover .kit-icon { scale: 1.14; }
-      .kit-openable:hover .kit-go { translate: 3px -3px; }
-      .kit-row:hover .kit-chevron, .kit-openable:has(> .kit-cover:hover) .kit-slide-button svg { translate: 4px 0; }
-      /* A wave runs along the chart once as the pointer arrives; --i is the place in the row. */
-      :is(.kit-block, .kit-chart):hover .kit-bar { animation: kit-wave 560ms var(--ease-bounce) calc(var(--i, 0) * 24ms); }
-      .kit-block:hover :is(.kit-dot, .kit-dot-soft), .kit-block:hover svg .kit-seg { animation: kit-ripple 480ms var(--ease-bounce) calc(var(--i, 0) * 18ms); }
-      svg .kit-seg { transform-box: fill-box; transform-origin: center; }
-      .kit-col:hover .kit-bar { scale: 1.08 1.03; }
-      .kit-col:hover :is(.kit-dot, .kit-dot-soft) { scale: 1.15; }
-    }
   }
-  /* Bars that rise once as they arrive. The hover selector keeps the wave from starting it again. */
+  /* Bars that rise once as they arrive. */
   @media (prefers-reduced-motion: no-preference) {
-    .kit-grow .kit-bar, .kit-block:hover .kit-grow .kit-bar { animation: kit-grow var(--dur-sheet) var(--ease-out) calc(min(var(--i, 0), 5) * 24ms) backwards; }
+    .kit-grow .kit-bar { animation: kit-grow var(--dur-sheet) var(--ease-out) calc(min(var(--i, 0), 5) * 24ms) backwards; }
   }
   @keyframes kit-grow { from { transform: scaleY(0); } }
-  @keyframes kit-wave { 40% { transform: scaleY(1.08); } }
-  @keyframes kit-ripple { 35% { transform: scale(1.22); } }
-  @keyframes kit-pop { from { opacity: 0; scale: 0.8; } }
-  .kit-bubble { animation: kit-pop var(--dur-hover) var(--ease-bounce); }
   @keyframes kit-enter { from { opacity: 0; transform: translateY(8px); } }
   .kit-enter { animation: kit-enter var(--dur-page) var(--ease-out) backwards; }
   /* An icon that takes another's place, such as copy turning into a tick. */
   @keyframes kit-swap { from { opacity: 0; transform: scale(0.5); } }
   .kit-swap { animation: kit-swap var(--dur-press) var(--ease-out); }
   @media (prefers-reduced-motion: reduce) {
-    .kit-enter, .kit-swap, .kit-bubble { animation: none; }
+    .kit-enter, .kit-swap { animation: none; }
     .kit-name, .kit-named { transition: none; }
     .kit-press:not(:disabled):active, .kit-openable:has(> .kit-cover:active) { transform: none; }
   }
@@ -207,3 +184,24 @@
 @media (max-width: 359px) { .kit-narrow .kit-block { padding-inline: var(--space-md); } }
 /* A quarter of a small PC is too narrow for the arrows beside the dots; tabbing still reaches every slide. */
 @media (max-width: 1279px) { .kit-narrow button[aria-label='Previous'], .kit-narrow button[aria-label='Next'] { display: none; } }
+
+/* Not the latest (the connection is down, lib/offline/stale.ts): every tile and card takes a browner, older shade. One
+   switch, [data-aged] on the page, and two washes: coloured tiles, and the dark (or, in light, grey) ones, which need less.
+   The wash is an inset shadow, so it lies over the fill and under the text, on any tile colour. Buttons and tags keep theirs. */
+@property --age-wash { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --age-wash-ink { syntax: '<color>'; inherits: true; initial-value: transparent; }
+[data-page] { transition: --age-wash var(--dur-page) var(--ease-out), --age-wash-ink var(--dur-page) var(--ease-out); }
+[data-page][data-aged] { --age-wash: rgb(150 96 40 / 0.4); --age-wash-ink: rgb(128 82 38 / 0.36); }
+[data-theme='light'] [data-page][data-aged] { --age-wash-ink: rgb(160 112 56 / 0.28); }
+[data-page] :is(.kit-card, .kit-block, .tile, .strip-tile, .kit-quick, .list-card li):not(.rounded-full, .bg-accent, .kit-tone-accent) { box-shadow: inset 0 0 0 100vmax var(--age-wash); }
+[data-page] :is(.kit-card.kit-tone-ink, .tile:not([class*='bg-[var']), .list-card li, .kit-quick[class*='tile-ink']):not(.rounded-full) { box-shadow: inset 0 0 0 100vmax var(--age-wash-ink); }
+/* Up and down stay readable on the browner fills. */
+[data-page][data-aged] :is(.kit-tone-orange, .kit-tone-lilac, .kit-tone-pink, .kit-tone-yellow, .kit-tone-blue, .kit-tone-brown) { --trend-down: #2e0000; --trend-up: #01200d; }
+:root:not([data-theme='light']) [data-page][data-aged] .kit-tone-ink { --trend-down: #ffa3a3; }
+.stale-line { margin: -0.5rem 0 0.5rem; }
+.stale-line:empty { position: absolute; margin: 0; }
+.stale-line:not(:empty) + .title-summary::before { margin-top: 0; }
+/* Small text and icons on the washed dark or grey cards need a step more contrast. */
+[data-page][data-aged] { --text-faint: var(--text-muted); }
+:root:not([data-theme='light']) [data-page][data-aged] .kit-tone-ink { --danger: #ff9a9a; }
+[data-theme='light'] [data-page][data-aged] .kit-tone-ink :is(.kit-go, .text-accent) { color: #7a3600; }

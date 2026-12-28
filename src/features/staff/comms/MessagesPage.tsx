@@ -78,7 +78,7 @@ export default function MessagesPage() {
     <>
       <PageHead title="Messages" />
       <div className={`${STICKY_PAGE} -mt-2 mb-2`}><SearchField value={q} onChange={setQ} label="Search messages" className="lg:w-96" /></div>
-      {directory.isError && <p role="alert" className="mb-4 text-base">Couldn’t load members. <button onClick={() => directory.refetch()} className="min-h-11 underline">Try again</button></p>}
+      {directory.isLoadingError && <p role="alert" className="mb-4 text-base">Couldn’t load members. <button onClick={() => directory.refetch()} className="min-h-11 underline">Try again</button></p>}
 
       {reminders.length > 0 && (
         <RowGroup title="Reminders" className={`mb-6 ${grid}`}>

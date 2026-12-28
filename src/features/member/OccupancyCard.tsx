@@ -34,7 +34,7 @@ const HOW_BUSY = { low: 'Quiet', mid: 'Steady', high: 'Filling up', full: 'Full'
 /** The live "how busy is it" card: the count over capacity and the level in words. Its colour is the level too: green, yellow, orange, red.
  *  Wide (its own page) adds a bar; small is the one on Home. */
 export function OccupancyCard({ size = 'wide', to }: CardProps) {
-  const { data, isPending, isError, refetch } = useOccupancy()
+  const { data, isPending, isLoadingError: isError, refetch } = useOccupancy()
   const { data: capacity } = useGymCapacity()
 
   if (isPending) return <Block tone="pink" size={size} icon={UsersThree} label="In the gym" loading />
@@ -62,7 +62,7 @@ export function OccupancyTile({ count, capacity, size = 'wide', to }: CardProps 
 
 /** How many trainers are in now. */
 export function TrainersHere() {
-  const { data, isPending, isError } = useTrainersPresent()
+  const { data, isPending, isLoadingError: isError } = useTrainersPresent()
   return <Block tone="blue" icon={PersonSimpleRun} label="Trainers" loading={isPending} figure={isError ? '–' : String(data ?? 0)} note="Here now" />
 }
 

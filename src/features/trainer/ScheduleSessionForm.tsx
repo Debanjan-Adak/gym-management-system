@@ -3,6 +3,7 @@ import { CalendarMonth, calendarKeys } from '@/components/shared/DateInput'
 import { primaryBtn } from '@/components/shared/Field'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { addDays, istParts, todayIst } from '@/features/owner/ist'
+import { actionError } from '@/features/staff/staff-api'
 import { toast } from '@/lib/toast'
 import { ClientPicker } from './ClientPicker'
 import { clashWith, stillNeeded } from './sessions'
@@ -103,7 +104,7 @@ export function ScheduleSessionForm({ memberId = '', edit, onClose }: { edit?: {
     )
   }
 
-  if (clients.isSuccess && list.length === 0) {
+  if (clients.data && list.length === 0) {
     return <p className="rounded-[var(--radius-lg)] border border-dashed p-6 text-sm text-muted-foreground">No clients yet</p>
   }
 
@@ -124,7 +125,7 @@ export function ScheduleSessionForm({ memberId = '', edit, onClose }: { edit?: {
       }}
     >
       {edit ? <p className="text-xl font-black">{client?.full_name ?? 'Client'}</p> : clients.isPending ? <p role="status" className="flex items-center gap-2 text-base"><Spinner />Loading clients…</p>
-        : clients.isError ? <p role="alert" className="text-base">Couldn’t load your clients. <button type="button" onClick={() => void clients.refetch()} className="min-h-11 underline">Try again</button></p>
+        : clients.isLoadingError ? <p role="alert" className="text-base">Couldn’t load your clients. <button type="button" onClick={() => void clients.refetch()} className="min-h-11 underline">Try again</button></p>
         : <ClientPicker clients={list} value={client?.member_user_id ?? ''} onPick={setWho} />}
       <div className="flex flex-col gap-2">
         <span id="len-l" className="text-base text-muted-foreground">Length</span>
@@ -163,7 +164,7 @@ export function ScheduleSessionForm({ memberId = '', edit, onClose }: { edit?: {
           {blocked && <p role="alert" className="text-base text-[var(--danger)]">{blocked}</p>}
         </>
       ) : <>
-      {schedule.isError && <p role="alert" className="text-sm text-[var(--danger)]">{schedule.error.message || 'Couldn’t book. Try again.'}</p>}
+      {schedule.isError && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(schedule.error, 'Couldn’t book. Try again.')}</p>}
       <button type="submit" disabled={!ready || schedule.isPending} className={primaryBtn}>
         {schedule.isPending ? <><Spinner />Booking…</> : days.size === 0 ? 'Book' : days.size === 1 ? 'Book 1 session' : `Book ${days.size} sessions`}
       </button>

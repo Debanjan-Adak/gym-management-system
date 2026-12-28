@@ -70,7 +70,7 @@ export function PlansPage() {
 }
 
 export function SettingsPage() {
-  const { data, isPending, isError } = useGymSettings()
+  const { data, isPending, isLoadingError: isError } = useGymSettings()
   return (
     <>
       <PageHead title="Gym settings" />

@@ -158,6 +158,12 @@ export const DECLARATION =
 const visible = (q: Question, v: FormValues) => !q.showIf || q.showIf(v)
 
 /** Empty form values for a set of questions (yes/no unanswered, joining date today). */
+/** The answers that may wait in this browser while a sign-up is filled in: the "about" ones. Health answers never do. */
+export function storable(values: FormValues): FormValues {
+  const plain = new Set(section('about').questions.map((q) => q.key))
+  return Object.fromEntries(Object.entries(values).filter(([k]) => plain.has(k.replace(/__yn$/, ''))))
+}
+
 export function emptyValues(questions: Question[]): FormValues {
   const v: FormValues = {}
   for (const q of questions) {

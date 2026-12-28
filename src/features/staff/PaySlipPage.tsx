@@ -23,7 +23,7 @@ export default function PaySlipPage() {
       <PageHead title="Pay slip" />
       <div className="mb-4 flex"><MonthSwitch month={month} onChange={setMonth} /></div>
       {q.isPending ? <ListSkeleton rows={4} />
-        : q.isError ? (
+        : q.isLoadingError ? (
           <div role="alert" className="rounded-[var(--radius-lg)] border p-4">
             <p className="font-semibold">Couldn't load your pay</p>
             <button onClick={() => q.refetch()} className={btn('secondary', 'sm', 'mt-3')}>Try again</button>

@@ -52,8 +52,9 @@ function doorHealth(d: Device, now: number): { level: LevelKey; word: string; li
 
 /** The database sends plain sentences for the cases staff can fix (id taken, already in the queue). */
 function serverMessage(error: unknown, fallback: string) {
-  const message = (error as { message?: string } | null)?.message
-  return message && !/permission|violates|syntax|function/i.test(message) ? message : fallback
+  const { code, message } = (error ?? {}) as { code?: string; message?: string }
+  // Only the codes our database functions raise with a sentence; a constraint of the database's own says "violates".
+  return ['22023', '23505', 'P0001', 'P0002'].includes(code ?? '') && message && !/violates/i.test(message) ? message : fallback
 }
 
 function Switch({ on, label, disabled, onChange }: { on: boolean; label: string; disabled?: boolean; onChange: (next: boolean) => void }) {
@@ -177,7 +178,7 @@ function Readers({ desk }: { desk: boolean }) {
   const [secret, setSecret] = useState(false)
   const [showRevoked, setShowRevoked] = useState(false)
   if (devices.isPending) return <RowGroup title="Readers" loading skeletonRows={2} />
-  if (devices.isError) return <p role="alert" className="text-base">Couldn't load the readers</p>
+  if (devices.isLoadingError) return <p role="alert" className="text-base">Couldn't load the readers</p>
   const live = devices.data.filter((d) => d.status !== 'REVOKED')
   const revoked = devices.data.filter((d) => d.status === 'REVOKED')
   const row = (d: Device) => {
@@ -232,7 +233,7 @@ function Waiting() {
   const nameOf = (id: string) => directory.data?.get(id)?.full_name ?? directory.data?.get(id)?.email ?? 'Member'
 
   if (queue.isPending) return <RowGroup title="Waiting to register" loading skeletonRows={2} />
-  if (queue.isError) return <p role="alert" className="text-base">Couldn't load the waiting list</p>
+  if (queue.isLoadingError) return <p role="alert" className="text-base">Couldn't load the waiting list</p>
   // People can be moved among those in the same state: waiting, or saved at the reader.
   const rows = queue.data
   const movable = (status: string) => status === 'QUEUED' || status === 'ENROLLED'
@@ -438,7 +439,7 @@ function Linked() {
   const paged = usePaged(shown)
   const wide = useWide()
   if (mappings.isPending) return <RowGroup title="Linked fingerprints" loading />
-  if (mappings.isError) return <p role="alert" className="text-base">Couldn't load the linked fingerprints</p>
+  if (mappings.isLoadingError) return <p role="alert" className="text-base">Couldn't load the linked fingerprints</p>
   const nameOf = (m: (typeof shown)[number]) => m.member_name ?? m.member_email ?? 'Member'
   const menu = (m: (typeof shown)[number]) => (
     <RowMenu label={`More for ${nameOf(m)}`}>
@@ -497,7 +498,7 @@ function Settings() {
   const set = useSetEnforcement()
   const [askOn, setAskOn] = useState(false)
   if (settings.isPending) return <ListSkeleton rows={2} />
-  if (settings.isError) return <p role="alert" className="text-base">Couldn't load the door rule</p>
+  if (settings.isLoadingError) return <p role="alert" className="text-base">Couldn't load the door rule</p>
   const { enforce_membership_expiry: on, linked_without_active_membership: without, linked_people: linked } = settings.data
   return (
     <section aria-labelledby="door-rules" className="flex flex-col lg:max-w-2xl">

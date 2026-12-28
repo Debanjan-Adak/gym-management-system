@@ -15,7 +15,7 @@ import { Declaration } from '@/features/health/HealthProfile'
 import { useGymProfile, usePlans } from '@/features/public/api'
 import { PlanKindIcon } from '@/components/shared/PlanKindIcon'
 import { formatINR } from '@/lib/format'
-import { emptyValues, signupQuestions, toPayload, validate, type FormValues, type Question, type SectionId } from '@/features/health/health-questions'
+import { emptyValues, signupQuestions, storable, toPayload, validate, type FormValues, type Question, type SectionId } from '@/features/health/health-questions'
 import { CheckCircle } from '@phosphor-icons/react'
 import { Spinner } from '@/components/ui/spinner'
 import { btn } from '@/components/shared/styles'
@@ -51,19 +51,21 @@ const STEPS: { id: 'contact' | 'about' | 'plan' | 'medical' | 'habits' | 'goals'
 ]
 const HEALTH_QUESTIONS = STEPS.flatMap((s) => s.questions)
 const PICKED = 'aria-checked:bg-accent aria-checked:text-accent-foreground'
+// The health answers do not outlive the page, so a reload starts again no further on than the first of them.
+const FIRST_HEALTH_STEP = STEPS.findIndex((s) => s.id === 'medical')
 
-/** Answers survive a reload or a closed tab for this link (this browser only). */
+/** The plain details survive a reload for this link (this tab only). Health answers are held in memory and never stored. */
 function useDraft(token: string) {
   const key = `register-health-${token}`
   const [values, setValues] = useState<FormValues>(() => {
     try {
       const saved = sessionStorage.getItem(key)
-      if (saved) return { ...emptyValues(HEALTH_QUESTIONS), ...JSON.parse(saved) }
+      if (saved) return { ...emptyValues(HEALTH_QUESTIONS), ...storable(JSON.parse(saved)) }
     } catch { /* storage blocked: start empty */ }
     return emptyValues(HEALTH_QUESTIONS)
   })
   useEffect(() => {
-    try { sessionStorage.setItem(key, JSON.stringify(values)) } catch { /* ignore */ }
+    try { sessionStorage.setItem(key, JSON.stringify(storable(values))) } catch { /* ignore */ }
   }, [key, values])
   const clear = () => { try { sessionStorage.removeItem(key) } catch { /* ignore */ } }
   return [values, setValues, clear] as const
@@ -98,7 +100,7 @@ export default function RegisterPage() {
   const { token = '' } = useParams()
   const picksKey = `register-picks-${token}`
   const [picks] = useState(() => saved<Picks>(picksKey))
-  const [step, setStep] = useState(Math.min(picks.step ?? 0, STEPS.length - 1))
+  const [step, setStep] = useState(Math.min(picks.step ?? 0, FIRST_HEALTH_STEP))
   const title = useRef<HTMLHeadingElement>(null)
   const [health, setHealth, clearDraft] = useDraft(token)
   const [healthErrors, setHealthErrors] = useState<Record<string, string>>({})
@@ -224,7 +226,7 @@ export default function RegisterPage() {
   }
 
   if (setup.isPending) return <PageSkeleton />
-  if (setup.isError) {
+  if (setup.isLoadingError) {
     return (
       <FullScreenMessage title="Link not valid">
         <p className="text-muted-foreground">This link has expired or was already used. Ask the front desk for a new one.</p>
@@ -321,7 +323,7 @@ export default function RegisterPage() {
               {wantKind && (
                 <div role="radiogroup" aria-label="Plan" aria-invalid={!!planErr} className="flex flex-col gap-2">
                   {plans.isPending ? <div role="status" aria-label="Loading plans" className="flex flex-col gap-2"><Block className="h-20 rounded-[var(--radius-lg)]" /><Block className="h-20 rounded-[var(--radius-lg)]" i={1} /></div>
-                    : plans.isError ? <p className="text-base">Couldn’t load the plans. <button type="button" onClick={() => plans.refetch()} className="min-h-11 underline">Try again</button></p>
+                    : plans.isLoadingError ? <p className="text-base">Couldn’t load the plans. <button type="button" onClick={() => plans.refetch()} className="min-h-11 underline">Try again</button></p>
                     : planChoices.length === 0 ? <p className="text-base text-muted-foreground">No {wantKind === 'GYM_YOGA' ? 'gym and yoga' : wantKind.toLowerCase()} plans yet. Ask at the front desk.</p>
                     : planChoices.map((p) => (
                       <button key={p.id} type="button" role="radio" aria-checked={planId === p.id} onClick={() => { setPlanId(p.id); setPlanErr(null) }}

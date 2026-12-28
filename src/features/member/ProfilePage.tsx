@@ -11,7 +11,7 @@ import { useMyProfile } from './api'
 import { MyDetailsForm } from './MyDetailsForm'
 
 export default function ProfilePage() {
-  const { data, isPending, isError, refetch } = useMyProfile()
+  const { data, isPending, isLoadingError: isError, refetch } = useMyProfile()
   const { session, signOut } = useAuth()
   const email = data?.email ?? session?.user.email ?? null
 

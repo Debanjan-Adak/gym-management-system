@@ -24,7 +24,7 @@ function Complaint({ id }: { id: string }) {
   const gym = useGymProfile().data?.gym_name ?? 'the gym'
 
   if (complaint.isPending) return <SkeletonCard className="h-40 rounded-[var(--radius-lg)]" />
-  if (complaint.isError) return <p role="alert" className="flex flex-wrap items-center gap-3 text-base">Couldn't load this complaint. <button type="button" onClick={() => complaint.refetch()} className={btn('secondary', 'md')}>Try again</button></p>
+  if (complaint.isLoadingError) return <p role="alert" className="flex flex-wrap items-center gap-3 text-base">Couldn't load this complaint. <button type="button" onClick={() => complaint.refetch()} className={btn('secondary', 'md')}>Try again</button></p>
   if (!complaint.data) return <p>This complaint isn't available.</p>
 
   const c = complaint.data

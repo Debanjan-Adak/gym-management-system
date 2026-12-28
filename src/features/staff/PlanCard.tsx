@@ -27,7 +27,7 @@ export function PlanCard({ memberId, canSell }: { memberId: string; canSell: boo
   const [sending, setSending] = useState(false)
 
   if (subs.isPending) return <div aria-busy="true" aria-label="Loading plan" className="skeleton h-56 rounded-[var(--radius-lg)]" />
-  if (subs.isError) return <p role="alert" className="kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4 text-base">Couldn&apos;t load the plan. <button type="button" onClick={() => subs.refetch()} className="min-h-11 underline">Try again</button></p>
+  if (subs.isLoadingError) return <p role="alert" className="kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4 text-base">Couldn&apos;t load the plan. <button type="button" onClick={() => subs.refetch()} className="min-h-11 underline">Try again</button></p>
 
   const of = (...status: string[]) => subs.data.find((s) => status.includes(s.status))
   const sub = of('ACTIVE', 'FROZEN') ?? of('PENDING_PAYMENT') ?? of('SCHEDULED') ?? of('EXPIRED')

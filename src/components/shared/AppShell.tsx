@@ -15,6 +15,7 @@ import { SectionTabs, type Section } from './SectionTabs'
 import { ShellContext } from './shell-context'
 import { SideNav, type NavItem, type RailAction } from './SideNav'
 import { useArriveTogether } from './useArriveTogether'
+import { useStaleSince } from '@/lib/offline/stale'
 import { useWide } from '@/lib/useWide'
 
 // The frame every role lives in (member, trainer, front desk, owner): left rail on a PC, bottom tabs on a phone, the markr.
@@ -85,6 +86,7 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
   useOpenAtTop()
   useStuckTop()
   useSlashToSearch()
+  const aged = useStaleSince() !== null
   const { signOut } = useAuth()
   const { data: gym } = useGymProfile()
   const unread = useNotifications().data?.filter((n) => !n.read_at).length ?? 0
@@ -127,7 +129,7 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
             </div>
           )}
         </MarkrBrand>
-        <div ref={pageRef} data-page style={{ ...pageStyle, '--brand-room': `${headerActions ? 14.5 : 11}rem` } as CSSProperties} className={`${pageClassName} relative mx-auto min-h-dvh ${width} px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] ${room} lg:max-w-none lg:px-8 lg:pb-16 lg:pt-4`}>
+        <div ref={pageRef} data-page data-aged={aged ? '' : undefined} style={{ ...pageStyle, '--brand-room': `${headerActions ? 14.5 : 11}rem` } as CSSProperties} className={`${pageClassName} relative mx-auto min-h-dvh ${width} px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] ${room} lg:max-w-none lg:px-8 lg:pb-16 lg:pt-4`}>
           {(bell || corner) && (
             // The top right corner stays in view with the title row. No height of its own, so it takes no room in the page.
             <div className="sticky top-[var(--title-top)] z-30 -mt-2 mb-2 flow-root h-0 lg:hidden">

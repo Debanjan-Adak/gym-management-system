@@ -49,7 +49,7 @@ export function useMemberCard() {
   }, [key, logo])
 
   const loading = profile.isPending || mine.isPending || subs.isPending || number.isPending
-  const broken = profile.isError || mine.isError || subs.isError
+  const broken = profile.isLoadingError || mine.isLoadingError || subs.isLoadingError
   const refetch = () => { void profile.refetch(); void mine.refetch(); void subs.refetch(); void number.refetch() }
   const draw = useMemo(() => (assets ? (canvas: HTMLCanvasElement) => drawWelcomeCard(canvas, data, assets.img) : null), [data, assets])
   // The same card in a colour not saved yet, for the card studio.

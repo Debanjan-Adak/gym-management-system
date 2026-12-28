@@ -85,7 +85,7 @@ export function MemberDetail({ id, desk = false }: { id: string | undefined; des
         <div className="mb-6">
           {!directory.isPending && <h1 className="mb-4 text-3xl font-black lg:text-4xl">Member</h1>}
           {directory.isPending ? <SkeletonCard className="h-40 rounded-[var(--radius-lg)]" label="Loading member" />
-            : directory.isError ? <p role="alert" className="text-base text-[var(--danger)]">Couldn’t load this member. Try again in a moment.</p>
+            : directory.isLoadingError ? <p role="alert" className="text-base text-[var(--danger)]">Couldn’t load this member. Try again in a moment.</p>
             : <p className="text-base text-muted-foreground">No member found.</p>}
         </div>
       )}

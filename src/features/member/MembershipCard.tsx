@@ -35,7 +35,7 @@ const dayMonthYear = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: '
  *  Yoga classes left sit in a pill at the top right.
  */
 export function MembershipCard({ to, tone = 'orange', icon = IdentificationCard, className = '', sub: given }: { to?: string; tone?: Tone; icon?: Icon; className?: string; sub?: Sub }) {
-  const { data, isPending, isError, refetch } = useMySubscriptions()
+  const { data, isPending, isLoadingError: isError, refetch } = useMySubscriptions()
   const size = 'hero'
 
   if (isPending) return <Block tone={tone} size={size} label="Plan" loading className={className} />

@@ -2,7 +2,7 @@
 // Colours come from tokens (src/styles/tokens.css); sizes keep the 44px touch target.
 // Docs: docs/md/UI.md, "Buttons, tags, tabs".
 
-// ui-btn: the hover bounce and press dip (index.css).
+// ui-btn: the owner's hover swell on a PC (styles/owner-hover.css).
 const base =
   'ui-btn inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full text-base font-[600] disabled:pointer-events-none disabled:opacity-50 aria-busy:pointer-events-none aria-busy:opacity-70 [&_svg]:size-5 [&_svg]:shrink-0'
 
@@ -64,8 +64,8 @@ export const countBadge = 'inline-flex h-6 min-w-6 shrink-0 items-center justify
 /** Pill track. Selected = solid accent (the bright orange of the Add member button), the rest transparent and muted. */
 export const segTrack = 'flex max-w-full flex-wrap rounded-full bg-secondary p-1'
 export const segItem = (on: boolean) =>
-  `flex h-11 min-w-0 flex-auto items-center justify-center gap-2 rounded-full px-4 text-base transition-colors duration-[var(--dur-move)] ${on ? 'font-bold text-accent-foreground' : 'font-medium text-muted-foreground hover:text-foreground'}`
+  `flex h-11 min-w-0 flex-auto items-center justify-center gap-2 rounded-full px-4 text-base transition-colors duration-[var(--dur-press)] ${on ? 'font-bold text-accent-foreground' : 'font-medium text-muted-foreground hover:text-foreground'}`
 export const segPill = 'rounded-full bg-accent'
 /** Text tabs: 2px underline. Selected = bold text with the accent underline. */
 export const underlineTab = (on: boolean) =>
-  `flex h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 text-base transition-colors ${on ? 'border-accent font-bold text-foreground' : 'border-transparent font-medium text-muted-foreground hover:border-[var(--border-strong)] hover:text-foreground'}`
+  `flex h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 text-base transition-colors active:transform-none ${on ? 'border-accent font-bold text-foreground' : 'border-transparent font-medium text-muted-foreground hover:border-[var(--border-strong)] hover:text-foreground'}`

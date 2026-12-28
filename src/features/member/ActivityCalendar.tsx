@@ -125,7 +125,7 @@ export function ActivityCalendar({ month, onMonth: setMonth }: { month: string; 
 
       {query.isPending ? (
         <SkeletonCard className="h-64 rounded-[var(--radius-lg)]" label="Loading attendance" />
-      ) : query.isError ? (
+      ) : query.isLoadingError ? (
         <div role="alert" className="p-2">
           <p className="text-base">Couldn’t load your visits. Try again.</p>
           <button onClick={() => query.refetch()} className={btn('secondary', 'sm', 'mt-3')}>Try again</button>

@@ -70,7 +70,7 @@ export default function EquipmentPage() {
     <>
       <PageHead title="Equipment" actions={[{ label: 'Add equipment', Icon: Plus, onClick: () => setParams({ add: '1' }, { replace: true }) }]} />
 
-      {query.isError ? (
+      {query.isLoadingError ? (
         <p role="alert" className="flex flex-wrap items-center gap-3 text-base">Couldn’t load equipment. <button type="button" onClick={() => query.refetch()} className={btn('secondary', 'md')}>Try again</button></p>
       ) : (
         <>

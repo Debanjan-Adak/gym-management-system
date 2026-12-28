@@ -25,11 +25,11 @@ const rowHover = 'hover:bg-foreground/10'
 
 function RailLink({ to, label: text, Icon, badge, count, on }: NavItem & { on: boolean }) {
   return (
-    <NavLink to={to} className={`group/item ${row} ${rowHover}`} aria-label={count ? `${text}, ${count} waiting` : text}>
+    <NavLink to={to} className={`rail-link ${row} ${rowHover}`} aria-label={count ? `${text}, ${count} waiting` : text}>
       {() => (
         <>
           <span className="relative shrink-0">
-            <Icon size={26} weight={on ? 'fill' : 'regular'} className={`${on ? 'text-accent-foreground ' : ''}transition-transform duration-[var(--dur-press)] group-hover/item:scale-105 motion-reduce:transition-none`} aria-hidden="true" />
+            <Icon size={26} weight={on ? 'fill' : 'regular'} className={`rail-icon ${on ? 'text-accent-foreground' : ''}`} aria-hidden="true" />
             {badge && <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-accent ring-2 ring-background" aria-hidden="true" />}
           </span>
           <span className={`${label} ${on ? 'font-bold text-accent-foreground' : ''}`}>{text}</span>
@@ -86,7 +86,7 @@ export function SideNav({
 
       <ul className="relative flex flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden">
         {/* One pill that slides to the selected page (48px row + 4px gap = 52px a step); hidden while More is the selected row. */}
-        <li aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-12 rounded-full bg-accent transition-[transform,opacity] duration-[var(--dur-move)] ease-[var(--ease-in-out)] motion-reduce:transition-none" style={{ transform: `translateY(${Math.max(active, 0) * 52}px)`, opacity: active < 0 ? 0 : 1 }} />
+        <li aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-12 rounded-full bg-accent transition-[transform,opacity] duration-[var(--dur-press)] ease-[var(--ease-in-out)] motion-reduce:transition-none" style={{ transform: `translateY(${Math.max(active, 0) * 52}px)`, opacity: active < 0 ? 0 : 1 }} />
         {items.map((i, n) => (
           <li key={i.to}>
             <RailLink {...i} on={n === active} />

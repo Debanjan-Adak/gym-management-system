@@ -116,7 +116,7 @@ function ArrivalSheet({ open, onClose, saved, voteId }: { open: boolean; onClose
 
 /** Today's plan. The whole card is the button: tap it to pick, change or cancel the time in a sheet. */
 export function ArrivalVoteCard() {
-  const { data: vote, isPending, isError, refetch } = useTodayVote()
+  const { data: vote, isPending, isLoadingError: isError, refetch } = useTodayVote()
   const [open, setOpen] = useState(false)
 
   // Not green, yellow, orange or red: those say how busy the gym is on the tile beside it.

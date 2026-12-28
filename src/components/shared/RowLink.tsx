@@ -5,7 +5,7 @@ import { Link } from 'react-router'
  *  The icon is filled and plain, never in a circle. */
 export function RowLink({ to, label, Icon, hint }: { to: string; label: string; Icon: Icon; hint?: string }) {
   return (
-    <Link to={to} className="flex min-h-14 items-center gap-3 rounded-[var(--radius-lg)] border bg-card px-4 font-semibold transition-colors duration-[var(--dur-fast)] hover:bg-foreground/5 active:bg-foreground/10">
+    <Link to={to} className="flex min-h-14 items-center gap-3 rounded-[var(--radius-lg)] border bg-card px-4 font-semibold transition-colors duration-[var(--dur-press)] hover:bg-foreground/5 active:bg-foreground/10">
       <Icon size={24} weight="fill" className="shrink-0" aria-hidden="true" />
       <span className="min-w-0 flex-1 py-2">
         {label}

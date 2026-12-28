@@ -58,7 +58,7 @@ function NextCard(props: CardProps) {
   const orange = state === 'ask' || lit
   const big = `!h-14 flex-1 !px-3 ${press}`
   return (
-    <section aria-label="Yoga class" className={`${card} ${orange ? 'kit-tone-orange' : 'kit-tone-ink'} kit-block-hero kit-enter flex min-w-0 flex-col gap-3 ${fade}`}>
+    <section aria-label="Yoga class" className={`${card} ${orange ? 'kit-tone-orange' : 'kit-tone-ink'} kit-block-hero flex min-w-0 flex-col gap-3 ${fade}`}>
       <p className="flex min-h-7 items-center gap-2 text-base font-medium leading-5">
         <FlowerLotus size={20} weight="fill" className="-ml-1 shrink-0" aria-hidden="true" />Yoga class
       </p>
@@ -94,7 +94,7 @@ function DayTile(props: CardProps) {
   const on = label.day === 'Today' ? when : `on ${weekday}`
   const big = `min-w-0 flex-1 !px-1 ${press}`
   return (
-    <section aria-label={`${weekday} class`} className={`kit-card kit-enter rounded-[var(--radius-lg)] p-3 min-[360px]:p-4 ${lit ? 'kit-tone-orange' : 'kit-tone-ink'} flex min-w-0 flex-col gap-2 ${fade}`}>
+    <section aria-label={`${weekday} class`} className={`kit-card rounded-[var(--radius-lg)] p-3 min-[360px]:p-4 ${lit ? 'kit-tone-orange' : 'kit-tone-ink'} flex min-w-0 flex-col gap-2 ${fade}`}>
       <div>
         <p role="status" className="text-lg font-black leading-6">
           {{ closed: `Closed ${on}`, there: `You were there ${on}`, PLANNED: `You’re coming ${on}`, CANCELLED: `Not coming ${on}`, ask: `Are you coming ${on}?` }[state]}
@@ -133,7 +133,7 @@ export function ClassDays({ beside }: { beside: (narrow: boolean) => ReactNode }
   const visits = useMyVisitTimes()
   const came = new Set((visits.data ?? []).map((v) => visitDate(v.check_in)))
   const loading = weekend.isPending || (dates.length > 0 && (votes.isPending || visits.isPending))
-  const failed = weekend.isError || votes.isError
+  const failed = weekend.isLoadingError || votes.isLoadingError
   // By date and closed days only: answering never swaps the cards.
   const picked = classCards(days, todayIST())
   const next = picked.main
@@ -145,7 +145,7 @@ export function ClassDays({ beside }: { beside: (narrow: boolean) => ReactNode }
       {failed ? (
         <div role="alert" className={`kit-tone-ink ${card}`}>
           <p className="text-base">Couldn’t load the classes.</p>
-          <button type="button" onClick={() => void (weekend.isError ? weekend.refetch() : votes.refetch())} className={btn('secondary', 'md', 'mt-4')}>Try again</button>
+          <button type="button" onClick={() => void (weekend.isLoadingError ? weekend.refetch() : votes.refetch())} className={btn('secondary', 'md', 'mt-4')}>Try again</button>
         </div>
       ) : loading ? <div aria-hidden="true" className="skeleton kit-block-hero rounded-[var(--radius-lg)]" />
         : !next ? <p className={`kit-tone-ink kit-note text-base ${card}`}>Classes show here with an active yoga plan.</p>

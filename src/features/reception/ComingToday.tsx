@@ -23,7 +23,7 @@ export function ComingToday({ base, className = '' }: { base: '/reception' | '/o
       <PersonSheet userId={person} base={`${base}/members`} onClose={() => setPerson(null)} />
       {/* The owner's tab sits under a tile that already gives the count. */}
       <ComingHours bare={base === '/owner'} yoga={coming.filter((v) => !v.expected_at).length} />
-      {q.isError ? <p role="alert" className="text-base">Couldn’t load who is coming. <button onClick={() => q.refetch()} className="min-h-11 underline">Try again</button></p> :
+      {q.isLoadingError ? <p role="alert" className="text-base">Couldn’t load who is coming. <button onClick={() => q.refetch()} className="min-h-11 underline">Try again</button></p> :
       // With nobody, the card above already says so.
       (q.isPending || coming.length > 0) && <RowGroup title="Who is coming" loading={q.isPending}>
         {shown.map((v) => (

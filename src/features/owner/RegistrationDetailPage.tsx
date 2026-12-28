@@ -44,7 +44,7 @@ function Registration({ id }: { id: string | undefined }) {
   useRealtimeInvalidate({ table: 'registration_requests', filter: id ? `id=eq.${id}` : undefined, queryKey: ['owner', 'registration', id], enabled: !!id })
 
   if (q.isPending) return <ListSkeleton rows={4} />
-  if (q.isError) {
+  if (q.isLoadingError) {
     return (
       <div role="alert" className={box}>
         <p className="font-semibold">Couldn't load this</p>

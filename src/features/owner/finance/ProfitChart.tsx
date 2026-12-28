@@ -103,7 +103,7 @@ export function ProfitChart({ months = 12, tile = false }: { months?: number; ti
   const card = 'kit-chart kit-tone-ink kit-card min-w-0 rounded-[var(--radius-lg)] p-4'
 
   if (query.isPending) return <div aria-busy="true" aria-label="Loading chart" className="skeleton h-72 rounded-[var(--radius-lg)]" />
-  if (query.isError) {
+  if (query.isLoadingError) {
     return (
       <p role="alert" className={`${card} text-base`}>
         Couldn’t load the chart. <button onClick={() => query.refetch()} className="min-h-11 underline">Try again</button>

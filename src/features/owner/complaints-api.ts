@@ -11,13 +11,18 @@ export function useComplaintAction(id: string) {
     queryKey: key(id),
     enabled: !!id,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('complaints')
-        .select('action_taken, action_taken_at, satisfaction_rating, satisfaction_note, rated_at')
-        .eq('id', id)
-        .maybeSingle()
+      const row = () => supabase.from('complaints').select('action_taken, action_taken_at, satisfaction_rating, rated_at').eq('id', id).maybeSingle()
+      // The rating note is for the writer and the desk only, so it comes from a function that checks who is asking.
+      const call = supabase.rpc.bind(supabase) as unknown as (fn: string, a: Record<string, unknown>) => Promise<{ data: string | null; error: { code?: string } | null }>
+      const [{ data, error }, note] = await Promise.all([row(), call('complaint_satisfaction_note', { p_complaint_id: id })])
       if (error) throw error
-      return data
+      if (!data) return data
+      if (!note.error) return { ...data, satisfaction_note: note.data }
+      if (note.error.code !== 'PGRST202') throw note.error
+      // PGRST202: the database does not have the function yet (migration 20261227120000 not applied).
+      const old = await supabase.from('complaints').select('satisfaction_note').eq('id', id).maybeSingle()
+      if (old.error) throw old.error
+      return { ...data, satisfaction_note: old.data?.satisfaction_note ?? null }
     },
   })
 }

@@ -33,7 +33,7 @@ export type RowGroupProps = {
 export function RowGroup({ title, count, action, children, empty = 'Nothing here yet.', loading, skeletonRows = 3, className = '', mark }: RowGroupProps) {
   const none = Children.toArray(children).length === 0
   return (
-    <section data-mark={mark} aria-label={title} aria-busy={loading || undefined} className={`kit-enter ${className}`}>
+    <section data-mark={mark} aria-label={title} aria-busy={loading || undefined} className={className}>
       <div className="flex min-h-12 items-center justify-between gap-3">
         <h2 className="min-w-0 break-words text-lg font-extrabold leading-6">
           {title}
@@ -57,7 +57,7 @@ export function RowGroup({ title, count, action, children, empty = 'Nothing here
       ) : none ? (
         <p className="kit-tone-ink kit-card kit-note mt-2 rounded-[var(--radius-md)] p-4 text-base">{empty}</p>
       ) : (
-        <ul className="stagger mt-2 flex flex-col gap-2">{children}</ul>
+        <ul className="mt-2 flex flex-col gap-2">{children}</ul>
       )}
     </section>
   )

@@ -211,7 +211,7 @@ export function HealthProfile({ memberId, self, canEditTests, brief }: { memberI
   const mode = { self, canEditTests }
 
   if (q.isPending) return <SkeletonCard className="h-64 rounded-[var(--radius-lg)]" />
-  if (q.isError) return <p role="alert" className="rounded-[var(--radius-lg)] border p-4">Couldn’t load the health profile</p>
+  if (q.isLoadingError) return <p role="alert" className="rounded-[var(--radius-lg)] border p-4">Couldn’t load the health profile</p>
 
   const row = q.data
   if (!row) {

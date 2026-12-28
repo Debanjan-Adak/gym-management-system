@@ -5,6 +5,7 @@
 @import './styles/tokens.css';
 @import './styles/odl.css';
 @import './styles/kit.css';
+@import './styles/owner-hover.css';
 @import './styles/holo.css';
 
 /* Map tokens to shadcn/Tailwind names so components follow the tokens. */
@@ -139,18 +140,6 @@
   }
 }
 
-/* The bounce under the pointer: buttons swell a little and their icon jumps. Mouse only, off under reduced motion.
-   `scale` and not `transform`, so it adds to the press dip and to anything already moved. */
-@layer components {
-  .ui-btn { transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease), filter var(--dur) var(--ease), transform var(--dur) var(--ease), scale var(--dur-hover) var(--ease-bounce); }
-  :is(button, a, [role='tab']) > svg { transition: scale var(--dur-hover) var(--ease-bounce), translate var(--dur-hover) var(--ease-bounce); }
-  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-    .ui-btn:hover { scale: 1.03; }
-    .ui-btn.w-full:hover { scale: 1.01; }
-    :is(button, a, [role='tab']):not(.kit-row):hover > svg { scale: 1.14; }
-  }
-}
-
 /* Hover feedback, one language everywhere: the thing you can open answers the pointer.
    Tiles: the thin border lights up (colour tiles brighten instead). List rows: a soft shade and the avatar ring turns
    accent. Both dip slightly when pressed. Colour changes stay under reduced motion; the dip goes.
@@ -159,12 +148,9 @@
 li:has(> .row-link), li:has(> div > div > .row-link), .row-link, .row-link .avatar {
   transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease), filter var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
-/* Tiles are big surfaces: their hover eases over longer (ease-out quint) so the change glides rather than flicks. */
 a.tile, button.tile {
-  transition: border-color var(--dur-page) var(--ease-out), background-color var(--dur-page) var(--ease-out), filter var(--dur-page) var(--ease-out), transform var(--dur-page) var(--ease-out);
+  transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease), filter var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
-/* A tile with a photo (equipment): the photo drifts in a touch under the pointer. */
-a.tile > img { transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1); }
 /* The shade sits on the row's <li>: rows use content-visibility, which would clip a shade that overhangs the link. */
 /* A row with its one button beside it (CompactRow `action`) is matched by the second selector. */
 :is(li:has(> .row-link), li:has(> div > div > .row-link)) { margin-inline: calc(-1 * var(--row-bleed, 0.5rem)); padding-inline: var(--row-bleed, 0.5rem); border-radius: var(--radius-md); }
@@ -175,7 +161,6 @@ a.tile > img { transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1); }
 .list-card li:has(> .row-link:active), .list-card li:has(> div > div > .row-link:active) { filter: brightness(1.3); }
 @media (hover: hover) {
   a.tile:hover, button.tile:hover { border-color: var(--text-muted); }
-  a.tile:hover > img { transform: scale(1.05); }
   li:has(> .row-link:hover), li:has(> div > div > .row-link:hover) { background-color: color-mix(in srgb, var(--text) 6%, transparent); }
   .row-link:hover .avatar { border-color: var(--accent); }
 }
@@ -185,11 +170,6 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
 /* Menu options ease their shade as the pointer or arrow keys move, and dip when tapped. */
 .menu-opt { transition: background-color var(--dur-press) var(--ease), transform var(--dur-press) var(--ease); }
 .menu-opt:active { filter: brightness(1.2); }
-/* Bottom tabs: the icon dips under the thumb and the newly chosen one settles in with a small pop. */
-.tab-link svg { transition: transform var(--dur) var(--ease), color var(--dur) var(--ease); }
-.tab-link:active svg { transform: scale(0.86); }
-.tab-link[aria-current='page'] svg { animation: tab-pop var(--dur-sheet) var(--ease-out); }
-@keyframes tab-pop { 0% { transform: scale(0.86); } 100% { transform: scale(1); } }
 /* A loading tile is one placeholder the size and shape of the whole tile (with the sweep from .skeleton), not a
    tile with a grey number in it. It keeps its own fill (a yellow tile loads yellow); its content keeps the size but is
    not drawn. */
@@ -199,39 +179,8 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
 [data-waiting] :is(.kit-block, .tile, :is(section, li, div, a).kit-card:not(.rounded-full)) { pointer-events: none; background-color: var(--surface-2) !important; border-color: transparent !important; }
 [data-waiting] :is(.kit-block, .tile, :is(section, li, div, a).kit-card:not(.rounded-full)) > * { visibility: hidden; }
 [data-arrived] :is(.kit-block, .tile, :is(section, li, div, a).kit-card:not(.rounded-full)) > * { animation: row-fade var(--dur-fast) var(--ease-out); }
-/* Tile grids (lib/hover-grid.ts): the hovered tile's column widens and the others give way. Smooth, no bounce. */
-/* Ease-out quint over 600ms: starts gently and settles slowly, so the reflow glides instead of snapping. */
-.tile-grid { transition: grid-template-columns 600ms cubic-bezier(0.22, 1, 0.36, 1); }
-/* Tiles with nothing more to show do not push the others: they grow a little in place under the pointer, just enough
-   to say "you are on this one". The chart (data-still) stays put. */
-/* Scaled on the compositor (backface hidden) so the text does not shimmer while it grows. */
-.tile-grid > :is(.tile, .tile-hero, :has(> .tile)), .strip-tile { transition: transform var(--dur-page) var(--ease-out), filter var(--dur-page) var(--ease-out), background-color var(--dur-page) var(--ease-out), border-color var(--dur-page) var(--ease-out); backface-visibility: hidden; }
-/* Only real tiles match (.tile, .tile-hero, or a wrapper around one): a pop-up sheet drawn inside a grid (the member's
-   "Coming today?" picker) must never be scaled or repositioned, or it flickers in and out of the page. Grid items take
-   z-index without a position change. */
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .tile-grid > :is(.tile, .tile-hero, :has(> .tile)):not(:has(.tile-more, .tile-panel)):not([data-still]):hover, .strip-tile:hover { transform: scale(1.02); z-index: 1; }
-  .tile-grid > :is(.tile, .tile-hero, :has(> .tile)):not(:has(.tile-more, .tile-panel)):not([data-still]):hover:active, .strip-tile:hover:active { transform: scale(1.005); }
-}
-/* Extra detail in a widened tile: hidden at rest (and on phones, which never widen), fades in once there is room. */
-.tile-more { display: inline-grid; overflow: hidden; grid-template-columns: 0fr; opacity: 0; vertical-align: middle; transition: grid-template-columns 600ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms var(--ease); }
-.tile-more > * { min-width: 0; overflow: hidden; }
-/* At rest its one column is 0fr, so it takes no room and never crowds the label. It opens (to 1fr) as the column widens. */
-[data-grown] .tile-more { grid-template-columns: 1fr; opacity: 1; transition: grid-template-columns 600ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms var(--ease) 180ms; }
-/* A small visual in a widened tile (mini chart, breakdown bar). Out of the layout (absolute, in the room the widening
-   makes), so it never moves the figure; it slides in a few pixels and fades. */
-.tile-panel { position: absolute; pointer-events: none; opacity: 0; transform: translateX(8px); transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
-[data-grown] .tile-panel { opacity: 1; transform: none; transition: opacity 260ms var(--ease) 160ms, transform 360ms cubic-bezier(0.16, 1, 0.3, 1) 160ms; }
-@media (prefers-reduced-motion: reduce) { .tile-panel { transform: none; } }
-/* A widened tile's visual sits at the bottom right, beside the figure: the figure gives up that room (it re-fits its
-   size to the narrower zone), so the two never overlap. */
-.tile-grid > [data-grown]:has(.tile-panel) [data-fig] { margin-right: 8.75rem; }
-/* The figure gives up and takes back that room, and re-fits its size after a reflow, by gliding, not jumping. */
-.tile-grid [data-fig] { transition: margin-right 600ms cubic-bezier(0.22, 1, 0.36, 1); }
-.tile-grid [data-fig] > .dot-num { transition: font-size 400ms cubic-bezier(0.22, 1, 0.36, 1); }
-@media (prefers-reduced-motion: reduce) { .tile-grid [data-fig], .tile-grid [data-fig] > .dot-num { transition: none; } }
-/* Phones and touch screens never widen tiles, so the extra line and visuals never show there. */
-@media not ((hover: hover) and (pointer: fine)) { .tile-more, .tile-panel { display: none; } }
+/* The small number tiles (StatStrip) ease their colour. */
+.strip-tile { transition: filter var(--dur) var(--ease), background-color var(--dur) var(--ease), border-color var(--dur) var(--ease); }
 /* Tile charts (TileCharts.tsx) draw in once: the line traces, its fill and dot fade in, bars grow up. */
 .chart-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: chart-draw 450ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
 .chart-fade { opacity: 0; animation: chart-fade 200ms var(--ease) 250ms forwards; }
@@ -247,17 +196,14 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
   .chart-fade { opacity: 1; animation: none; }
   .chart-grow { transform: none; animation: none; }
 }
-/* Bento money charts (finance/BentoCharts): rings draw in, dots ripple from the pointer.
+/* Bento money charts (finance/BentoCharts): rings draw in.
    Transform and opacity only, so nothing re-lays out. Still under reduced motion. */
 @keyframes ring-draw { from { stroke-dasharray: 0 100; } }
 @keyframes bar-rise { from { transform: translateY(100%); } }
-@keyframes dot-ripple { 0%, 100% { transform: none; } 35% { transform: scale(1.3); } }
-.dot-ripple { will-change: transform; }
 @media (prefers-reduced-motion: no-preference) {
   .ring-draw { animation: ring-draw 1100ms cubic-bezier(0.16, 1, 0.3, 1) both; }
   .bar-fill { transform-origin: bottom; }
   .bar-rise { animation: bar-rise 800ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
-  .dot-ripple { animation: dot-ripple 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 }
 /* Payments table rows shade under the pointer and when pressed. */
 .pay-row { transition: background-color var(--dur) var(--ease); }
@@ -269,15 +215,6 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
 @keyframes row-fade { from { opacity: 0; } to { opacity: 1; } }
 .row-in { animation: row-in var(--dur-sheet) var(--ease-out) backwards; animation-delay: calc(min(var(--row, 0), 5) * 50ms); }
 @media (prefers-reduced-motion: reduce) { .row-in { animation-name: row-fade; animation-delay: 0ms; } }
-/* A list's rows follow one another in, 50ms apart for the first six. They wait for the page's cards to arrive (useArriveTogether) and start then. */
-.stagger > li { animation: row-in var(--dur-sheet) var(--ease-out) 250ms backwards; }
-.stagger > li:nth-child(1) { animation-delay: 0ms; }
-.stagger > li:nth-child(2) { animation-delay: 50ms; }
-.stagger > li:nth-child(3) { animation-delay: 100ms; }
-.stagger > li:nth-child(4) { animation-delay: 150ms; }
-.stagger > li:nth-child(5) { animation-delay: 200ms; }
-[data-waiting] .stagger > li { animation: none; }
-@media (prefers-reduced-motion: reduce) { .stagger > li { animation-name: row-fade; animation-delay: 0ms !important; } }
 /* A row that opens its menu on press and hold (RowMenu): no text selection or link preview under the finger, and it gives a little while held. */
 @media (pointer: coarse) {
   [data-hold] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
@@ -289,10 +226,6 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
 @keyframes heart-pop { 0% { transform: scale(0.6); } 60% { transform: scale(1.15); } 100% { transform: none; } }
 .heart-pop { animation: heart-pop var(--dur-sheet) var(--ease-out); }
 @media (prefers-reduced-motion: reduce) { .heart-pop { animation: none; } }
-/* The streak flame: a slow breath, 1 to 1.04 and back, from the bottom so it stays on its line. */
-@keyframes flame-flicker { 0%, 100% { transform: none; } 50% { transform: scale(1.04, 1.07); } }
-.flame-flicker { transform-origin: 50% 100%; animation: flame-flicker 2400ms ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .flame-flicker { animation: none; } }
 /* Leaderboard: each podium block grows up from its base (third, second, first), then its name and crown fade up;
    the crown pops last; your own row glows once. All of it is plain fades under reduced motion. */
 @keyframes lb-rise { from { transform: scaleY(0); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -309,10 +242,8 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
 }
 @keyframes page-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-  a.tile:active, button.tile:active, a.tile:hover > img { transform: none; }
+  a.tile:active, button.tile:active { transform: none; }
   .page-in { animation-name: page-fade; }
-  .tab-link:active svg { transform: none; }
-  .tab-link[aria-current='page'] svg { animation: none; }
   @keyframes page-fade { from { opacity: 0; } to { opacity: 1; } }
 }
 }
@@ -377,7 +308,7 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
 /* Full strength for most of the way: the ease would otherwise fade them before they are seen. */
 @keyframes streak-spark { from { opacity: 1; transform: none; } 50% { opacity: 1; } to { opacity: 0; transform: translate(var(--x), var(--y)); } }
 /* Log in: dips under the finger and springs back; while it sends, the pill closes into a circle around the spinner. */
-.login-btn { background-color: transparent; transition: transform var(--dur-hover) var(--ease-bounce), filter var(--dur-press) var(--ease-out), scale var(--dur-hover) var(--ease-bounce); }
+.login-btn { background-color: transparent; transition: transform var(--dur-hover) var(--ease-bounce), filter var(--dur-press) var(--ease-out); }
 .login-btn:not(:disabled):hover { background-color: transparent; }
 .login-btn:not(:disabled):active { transform: scale(0.97); filter: brightness(0.9); transition-duration: 0s; }
 .login-label { transition: opacity var(--dur-press) var(--ease-out); }

@@ -56,7 +56,7 @@ function DayView({ day, today, target, loading, onAdd, onPick }: {
     <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start">
       <div className="flex min-w-0 flex-col gap-6">
         <DayStrip day={day} today={today} onPick={onPick} min={firstDay(today)} />
-        {log.isError ? (
+        {log.isLoadingError ? (
           <section aria-label="Calories" className="flex flex-col items-start gap-2">
             <p role="alert" className="text-base">Couldn’t load. Try again.</p>
             <button type="button" onClick={() => log.refetch()} className={btn('secondary', 'lg')}>Try again</button>
@@ -68,7 +68,7 @@ function DayView({ day, today, target, loading, onAdd, onPick }: {
       </div>
 
       <div className="flex min-w-0 flex-col gap-6">
-        {!log.isError && (
+        {!log.isLoadingError && (
           <section aria-label="Meals" className="flex flex-col gap-2">
             <h2 className="text-lg font-extrabold leading-6">Meals</h2>
             <div className="grid grid-cols-2 gap-2">

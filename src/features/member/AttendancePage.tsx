@@ -45,7 +45,7 @@ export default function AttendancePage() {
   return (
     <>
       <PageHead title="Attendance" />
-      {query.isError ? (
+      {query.isLoadingError ? (
         <div role="alert" className="kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4">
           <p className="text-lg font-bold">Couldn’t load your visits. Try again.</p>
           <button onClick={() => query.refetch()} className={btn('secondary', 'md', 'mt-4')}>Try again</button>
@@ -53,7 +53,7 @@ export default function AttendancePage() {
       ) : (
         <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-2">
-            <section aria-label={yoga ? 'Class streak' : 'Day streak'} aria-busy={loading || undefined} className={`kit-tone-orange kit-card kit-enter flex min-h-72 flex-1 flex-col justify-between gap-4 rounded-[var(--radius-lg)] p-4 ${loading ? 'skeleton tile-loading' : ''}`}>
+            <section aria-label={yoga ? 'Class streak' : 'Day streak'} aria-busy={loading || undefined} className={`kit-tone-orange kit-card flex min-h-72 flex-1 flex-col justify-between gap-4 rounded-[var(--radius-lg)] p-4 ${loading ? 'skeleton tile-loading' : ''}`}>
               <div className="flex items-center justify-between gap-2">
                 <p className={`dot-num ${String(current).length > 2 ? 'text-[6rem]' : 'text-[8rem]'}`}>{current}</p>
                 <Fire size={String(current).length > 2 ? 96 : 128} weight={current > 0 ? 'fill' : 'regular'} className="shrink-0" aria-hidden="true" />

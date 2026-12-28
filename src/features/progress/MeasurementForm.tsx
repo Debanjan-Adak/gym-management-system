@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { primaryBtn } from '@/components/shared/Field'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { mondayOf, todayIst } from '@/features/owner/ist'
+import { actionError } from '@/features/staff/staff-api'
 import { PARAMS, TAPE, useLogMeasurement, type Measurement, type MeasurementInput, type ParamKey } from './progress-api'
 import { Spinner } from '@/components/ui/spinner'
 
@@ -72,7 +73,7 @@ export function MeasurementForm({ memberId, self, rows, onDone }: { memberId: st
           )
         })}
       </div>
-      {log.isError && <p role="alert" className="text-base text-[var(--danger)]">{log.error.message || 'Couldn’t save. Try again.'}</p>}
+      {log.isError && <p role="alert" className="text-base text-[var(--danger)]">{actionError(log.error, 'Couldn’t save. Try again.')}</p>}
       {saved && !log.isError && <p className="text-base text-[var(--success)]">Saved</p>}
       <button type="submit" disabled={!ready || log.isPending} className={primaryBtn}>{log.isPending ? <><Spinner />Saving…</> : 'Save measurements'}</button>
     </form>

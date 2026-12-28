@@ -150,7 +150,7 @@ export function ExpensesList({ range, label }: { range: Range; label: string }) 
           onSubmit={(v) => add.mutate(v, { onSuccess: () => setAdding(false), onError: failed })}
         />
       </Sheet>
-      {query.isError ? (
+      {query.isLoadingError ? (
         <p role="alert" className="text-base">Couldn’t load expenses. <button onClick={() => query.refetch()} className="min-h-11 underline">Try again</button></p>
       ) : (
         <RowGroup title="Expenses" count={rows.length} loading={query.isPending} empty={`No expenses for ${label}`}

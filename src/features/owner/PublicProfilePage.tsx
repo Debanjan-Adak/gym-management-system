@@ -167,7 +167,7 @@ export default function PublicProfilePage() {
   const profile = usePublicProfileEdit()
 
   if (profile.isPending) return <FormSkeleton fields={4} />
-  if (profile.isError || !profile.data) return <p role="alert">Couldn’t load the public profile</p>
+  if (profile.isLoadingError || !profile.data) return <p role="alert">Couldn’t load the public profile</p>
 
   const d = profile.data
   const initial: Values = {

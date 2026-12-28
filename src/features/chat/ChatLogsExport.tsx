@@ -4,6 +4,7 @@ import { DownloadSimple } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { primaryBtn } from '@/components/shared/Field'
 import { addDays, mondayOf, todayIst } from '@/features/owner/ist'
+import { actionError } from '@/features/staff/staff-api'
 import { downloadCsv } from '@/lib/csv'
 import { supabase } from '@/lib/supabase/client'
 import { formatDateTime } from '@/lib/format'
@@ -22,7 +23,7 @@ export default function ChatLogsExport() {
     setResult(null)
     const { data, error } = await supabase.rpc('owner_export_chat_logs', { p_from: from, p_to: to })
     setBusy(false)
-    if (error) return setResult({ ok: false, text: error.message })
+    if (error) return setResult({ ok: false, text: actionError(error, "Couldn't download. Try again.") })
     if (data.length === 0) return setResult({ ok: true, text: 'No messages in these dates.' })
     downloadCsv(`chat-records-${from}-to-${to}.csv`, [
       ['Sent at', 'Chat', 'From', 'Role', 'To', 'Type', 'Message'],

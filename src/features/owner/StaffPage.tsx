@@ -14,6 +14,7 @@ import { formatINR } from '@/lib/format'
 import { isoWeekday, useClosedWeekdays } from '@/features/public/api'
 import { useDirectory, useStaff, useTrainerStats } from './api'
 import { todayIst } from './ist'
+import { actionError } from '@/features/staff/staff-api'
 import { useEnqueueMember } from './devices-api'
 import { MonthInput } from '@/components/shared/DateInput'
 import { DateNav } from '@/components/shared/DateNav'
@@ -126,7 +127,7 @@ function ShiftRoster({ people, names }: { people: { user_id: string }[]; names: 
   const by = new Map((shifts.data ?? []).map((s) => [`${s.user_id}|${s.weekday}`, s]))
   const today = isoWeekday(todayIst())
   const wide = useWide()
-  if (shifts.isError) return <p role="alert" className="mb-4 text-base">Couldn’t load the shifts. <button type="button" onClick={() => void shifts.refetch()} className="min-h-11 underline">Try again</button></p>
+  if (shifts.isLoadingError) return <p role="alert" className="mb-4 text-base">Couldn’t load the shifts. <button type="button" onClick={() => void shifts.refetch()} className="min-h-11 underline">Try again</button></p>
   if (shifts.isLoading) return <SkeletonCard className="mb-4 h-72 rounded-[var(--radius-lg)]" />
   // A phone has no room for seven words a person: which shift it is, then the week as seven round letters.
   if (!wide) return (
@@ -227,7 +228,7 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
   const toPay = sum((p) => Number(p.net_pay))
   const noPay = people.filter((x) => !pay.get(x.user_id)?.has_settings).length
   const [correcting, setCorrecting] = useState<{ userId: string; day: StaffDay } | null>(null)
-  const money = (n: number) => (payroll.isPending || payroll.isError ? '–' : formatINR(n))
+  const money = (n: number) => (payroll.isPending || payroll.isLoadingError ? '–' : formatINR(n))
   const figures = [money(toPay), money(sum((p) => Number(p.monthly_salary))), money(sum((p) => Number(p.total_cut))), ...(role ? [] : [trainerStats.data ? formatINR(brought) : '–'])]
   const fit = figures.reduce((a, b) => (b.length > a.length ? b : a))
   const addTrainer = () => openRegister('TRAINER')
@@ -473,7 +474,7 @@ function DaysTab({ userId, month, onMonth }: { userId: string; month: string; /*
   )
   const byDate = new Map(scansByDay(scans.data ?? []).map((g) => [g.date, g.scans]))
   // No pay rules yet: nothing is judged, but the ins and outs are still worth seeing.
-  if (days.isSuccess && days.data.length === 0) return <>{nav}<ScansList userIds={[userId]} month={month} /></>
+  if (days.data?.length === 0) return <>{nav}<ScansList userIds={[userId]} month={month} /></>
 
   return (
     <>
@@ -1063,7 +1064,7 @@ export function StaffDetailPage() {
           {enqueue.isPending ? <><Spinner />Adding…</> : 'Add fingerprint'}
         </button>
       )}
-      {enqueue.isError && <p role="alert" className="w-full text-base text-[var(--danger)]">Couldn’t add: {enqueue.error.message}</p>}
+      {enqueue.isError && <p role="alert" className="w-full text-base text-[var(--danger)]">{actionError(enqueue.error, enqueue.error.message === 'Already in the queue' ? enqueue.error.message : 'Couldn’t add. Try again.')}</p>}
     </section>
   )
   const passwordSheet = (

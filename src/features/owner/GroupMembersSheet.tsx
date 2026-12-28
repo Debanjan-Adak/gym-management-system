@@ -70,7 +70,7 @@ export function GroupMembersSheet({ group, onClose, inline }: { group: { id: str
   const sticky = `${inline ? STICKY_PAGE : STICKY_SHEET} -my-2`
   const body = directory.isPending ? (
     <ListSkeleton rows={4} label="Loading members" />
-  ) : directory.isError ? (
+  ) : directory.isLoadingError ? (
     <div role="alert" className="kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4">
       <p className="font-semibold">Couldn't load this</p>
       <button type="button" onClick={() => directory.refetch()} className={btn('secondary', 'md', 'mt-3')}>Try again</button>
@@ -153,7 +153,7 @@ export function GroupMembersSheet({ group, onClose, inline }: { group: { id: str
         {/* The buttons sit on the title line. */}
         <div className="flex min-h-12 items-center gap-2">
           <h2 className="mr-auto min-w-0 truncate text-lg font-extrabold">{title}</h2>
-          {directory.isSuccess && footer}
+          {!!directory.data && footer}
         </div>
         {body}
       </section>
@@ -161,7 +161,7 @@ export function GroupMembersSheet({ group, onClose, inline }: { group: { id: str
   }
 
   return (
-    <Sheet open={!!group} onClose={close} title={title} footer={directory.isSuccess ? footer : undefined}>
+    <Sheet open={!!group} onClose={close} title={title} footer={directory.data ? footer : undefined}>
       {body}
     </Sheet>
   )

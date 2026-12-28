@@ -9,7 +9,7 @@ import { comingHours } from './coming-hours'
  *  `bare` leaves out the figure and note where a tile above already says them; with nobody to draw, the note stays.
  *  `yoga` is how many are coming with no time; only staff can read that. */
 export function ComingHours({ bare, yoga }: { bare?: boolean; yoga?: number }) {
-  const { data, isPending, isError, refetch } = useExpectedArrivals()
+  const { data, isPending, isLoadingError: isError, refetch } = useExpectedArrivals()
   const { hours, total, busiest, tags, note } = comingHours(data ?? [], useNow(), yoga)
   return (
     // The figure stays over the bars at every width, so a long day gets the whole card.

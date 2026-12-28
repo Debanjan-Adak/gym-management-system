@@ -3,6 +3,7 @@ import { useContext, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { BackArrow, useBack } from '@/components/shared/BackButton'
 import { SectionTabs } from '@/components/shared/SectionTabs'
+import { StaleLine } from '@/components/shared/StaleLine'
 import { ShellContext } from '@/components/shared/shell-context'
 import { btn } from '@/components/shared/styles'
 import { TitleBar } from '@/components/shared/TitleBar'
@@ -93,6 +94,7 @@ export function PageHead({ title, actions = [], calendar, face, note, avatar, ta
         )}
       </div>
       </TitleBar>
+      <StaleLine />
       <p className="title-summary lg:hidden" />
       {sections && !wide && <SectionTabs sections={sections} />}
       {under && avatar && <div className="mb-4 flex">{avatar}</div>}

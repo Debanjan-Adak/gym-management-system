@@ -67,7 +67,7 @@ function AddToGroup({ members, onClose, onDone }: { members: DirectoryRow[]; onC
   return (
     <Sheet open onClose={onClose} title={`Add ${all} to a group`}>
       <div className="flex flex-col gap-6">
-        {groups.isError && <p role="alert" className="text-base">Couldn’t load the groups. <button type="button" onClick={() => groups.refetch()} className="min-h-11 underline">Try again</button></p>}
+        {groups.isLoadingError && <p role="alert" className="text-base">Couldn’t load the groups. <button type="button" onClick={() => groups.refetch()} className="min-h-11 underline">Try again</button></p>}
         {!!groups.data?.length && (
           <ul aria-label="Groups" className="grid gap-2">
             {groups.data.map((g) => {

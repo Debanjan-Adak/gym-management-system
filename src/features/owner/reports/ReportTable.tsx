@@ -110,9 +110,9 @@ export function ReportTable<T>({ title, columns, rows, filename, empty = 'Nothin
 }
 
 /** Loading / error wrapper for a report section. */
-export function Loading({ q, children }: { q: { isPending: boolean; isError: boolean; refetch: () => unknown }; children: () => ReactNode }) {
+export function Loading({ q, children }: { q: { isPending: boolean; isLoadingError: boolean; refetch: () => unknown }; children: () => ReactNode }) {
   if (q.isPending) return <div aria-busy="true" aria-label="Loading" className="skeleton h-40 rounded-[var(--radius-lg)]" />
-  if (q.isError) {
+  if (q.isLoadingError) {
     return (
       <div role="alert" className="rounded-[var(--radius-lg)] border p-4">
         <p className="font-semibold">Couldn’t load this</p>

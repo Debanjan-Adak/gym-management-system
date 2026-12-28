@@ -136,7 +136,7 @@ export function MembershipPanel({ memberId }: { memberId: string; owner?: boolea
     <div className="flex flex-col gap-3">
       {subs.isPending ? (
         <RowGroup title="Memberships" loading skeletonRows={2} />
-      ) : subs.isError ? (
+      ) : subs.isLoadingError ? (
         <p role="alert" className="flex flex-wrap items-center gap-3 text-base">Couldn&apos;t load memberships. <button type="button" onClick={() => subs.refetch()} className={btnCls('secondary', 'md')}>Try again</button></p>
       ) : (
         <RowGroup

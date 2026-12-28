@@ -49,7 +49,7 @@ export default function OwnerComplaintsPage() {
       <PageHead title="Complaints" />
       <Outlet />
 
-      {query.isError ? (
+      {query.isLoadingError ? (
         <p role="alert" className="flex flex-wrap items-center gap-3 text-base">Couldn’t load complaints. <button type="button" onClick={() => query.refetch()} className={btn('secondary', 'md')}>Try again</button></p>
       ) : (
         <>

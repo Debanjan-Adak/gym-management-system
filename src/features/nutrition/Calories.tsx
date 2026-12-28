@@ -99,7 +99,7 @@ function Average({ view, day, today, week }: { view: 'week' | 'month'; day: stri
     }
   })
   const at = Math.floor(days.findIndex((x) => x.d === day) / size)
-  const note = log.isError ? 'Couldn’t load' : 'Nothing logged'
+  const note = log.isLoadingError ? 'Couldn’t load' : 'Nothing logged'
   // Any week or month but the current one is named, with its year when that differs.
   const year = (d: string) => (d.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric' as const)
   const label = view === 'month'
