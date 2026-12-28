@@ -284,7 +284,7 @@ function compareDesign(p: Pen, d: Journey, size: Size): Frame[] {
 function streakDesign(p: Pen, d: Journey, size: Size) {
   const a = area(size)
   const f = d.streak
-  const weekH = size === 'story' ? 384 : 336
+  const weekH = 384
   const top = { ...a, h: a.h - weekH - 24 }
   if (f) {
     tile(p, top, f, p.c.hero, true, sizeFor(p, f, shapeOf(p, top, f, true), 640))
