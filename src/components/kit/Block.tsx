@@ -60,7 +60,7 @@ export function Block({ tone = 'ink', size = 'small', label, icon, figure, unit,
   const bigIcon = Icon && shownFigure === undefined && !visual
   const open = !loading && (to || onOpen)
   const name = [label, figure, unit].filter(Boolean).join(' ')
-  const cls = `kit-block kit-tone-${tone} kit-block-${size} kit-enter relative flex min-w-0 flex-col gap-3 rounded-[var(--radius-lg)] p-4 ${open ? 'kit-openable' : ''} ${loading ? 'skeleton tile-loading' : ''} ${className}`
+  const cls = `kit-block kit-tone-${tone} kit-block-${size} relative flex min-w-0 flex-col gap-3 rounded-[var(--radius-lg)] p-4 ${open ? 'kit-openable' : ''} ${loading ? 'skeleton tile-loading' : ''} ${className}`
   return (
     <div className={cls} {...(loading && { role: 'status', 'aria-busy': true, 'aria-label': `Loading ${label}` })}>
       {open && (to
@@ -75,7 +75,7 @@ export function Block({ tone = 'ink', size = 'small', label, icon, figure, unit,
         {action && !loading && <RoundButton {...action} className="z-10" />}
         {picker && <div className="relative z-10 -mt-2 rounded-full bg-black/10 px-3">{picker}</div>}
         {badge && !loading && <span className="-mr-1 -mt-1 inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-[var(--occ-fg)] px-4 text-base font-bold tabular-nums text-white">{badge}</span>}
-        {open && !action && !picker && !badge && <ArrowUpRight size={12} viewBox="56 56 144 144" className="kit-go shrink-0 max-lg:hidden" aria-hidden="true" />}
+        {open && !action && !picker && !badge && <ArrowUpRight size={12} weight="bold" viewBox="52 52 152 152" className="kit-go shrink-0 max-lg:hidden" aria-hidden="true" />}
       </div>
       {bigIcon ? (
         <div className="mt-auto">

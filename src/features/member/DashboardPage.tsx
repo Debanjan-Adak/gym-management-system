@@ -44,10 +44,10 @@ function WeekCard() {
   const loading = query.isPending || pending
   const unit = `${yoga ? 'class' : 'day'} streak`
   const title = loading ? name : current > 0 ? `${current} ${unit}` : 'No streak yet'
-  const { playing, count } = useStreakMoment(useUserId(), { ready: !loading && !query.isError, visitedToday, streak: current })
+  const { playing, count } = useStreakMoment(useUserId(), { ready: !loading && !query.isLoadingError, visitedToday, streak: current })
   return (
-    <section aria-label={name} className="kit-tone-ink kit-card kit-enter relative flex grow flex-col justify-center gap-4 rounded-[var(--radius-lg)] p-4">
-      {query.isError ? (
+    <section aria-label={name} className="kit-tone-ink kit-card relative flex grow flex-col justify-center gap-4 rounded-[var(--radius-lg)] p-4">
+      {query.isLoadingError ? (
         <div role="alert">
           <p className="text-base font-bold">Couldn’t load your visits. Try again.</p>
           <button type="button" onClick={() => query.refetch()} className={btn('secondary', 'md', 'mt-4')}>Try again</button>
@@ -65,7 +65,7 @@ function WeekCard() {
               <span><Digits text={String(count)} /> {unit}</span>
             ) : title}
             {/* The viewBox is cut to the drawing, so the arrow ends at the card's padding. */}
-            <ArrowUpRight size={14} viewBox="56 56 144 144" className="kit-go ml-auto mr-[3.4px] shrink-0" aria-hidden="true" />
+            <ArrowUpRight size={14} weight="bold" viewBox="52 52 152 152" className="kit-go ml-auto mr-[3.4px] shrink-0" aria-hidden="true" />
           </p>
           <WeekDots label={yoga ? 'Last three weekends' : undefined} days={week} loading={loading} arrive={playing} />
         </>
@@ -77,7 +77,7 @@ function WeekCard() {
 /** The workouts your trainer sent, one page each, swiped sideways: the ones waiting for you first, then the newest. */
 function WorkoutsBlock() {
   const userId = useUserId()
-  const { data, isPending, isError, refetch } = useQuery({
+  const { data, isPending, isLoadingError: isError, refetch } = useQuery({
     queryKey: ['member', userId, 'workouts', 'home'],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -132,7 +132,7 @@ function WorkoutsBlock() {
 /** The newest post. Left out when the top card is already showing it. */
 function CommunityRow() {
   const feed = useFeed()
-  if (feed.isError) return null // a failed load should not push an error onto Home
+  if (feed.isLoadingError) return null // a failed load should not push an error onto Home
   const post = feed.data?.[0]
   return (
     <RowGroup title="Community" empty="No posts yet." loading={feed.isPending} skeletonRows={1} className="col-span-2 lg:col-span-4">
