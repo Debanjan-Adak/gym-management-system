@@ -4,7 +4,7 @@ import { useState } from 'react'
 import type { DayState } from '@/components/kit'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { formatDuration } from '@/lib/format'
-import { isoWeekday, useClosedWeekdays } from '@/features/public/api'
+import { isoWeekday, useClosedWeekdays, useGymProfile } from '@/features/public/api'
 import { useClosures } from '@/features/owner/closures-api'
 import { useMySubscriptions, useMyVisitTimes, useYoga } from './api'
 import { timeRange, todayIST } from './dates'
@@ -67,8 +67,14 @@ const monthTitle = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateStri
 /** The streak and the best one, counting only days the member was due in. */
 export function useStreaks(days: Set<string>) {
   const today = todayIST()
-  const closed = useClosedDay(addDays(today, -400), today)
-  return streaks(new Set([...days].filter((d) => !closed(d))), today, closed)
+  const from = addDays(today, -400)
+  const closed = useClosedDay(from, today)
+  // What decides the closed days (the same queries as useClosedDay): until they are in, the count can still move.
+  const gym = useGymProfile()
+  const holidays = useClosures(from, today)
+  const subs = useMySubscriptions()
+  const counted = new Set([...days].filter((d) => !closed(d)))
+  return { ...streaks(counted, today, closed), visitedToday: counted.has(today), pending: gym.isPending || holidays.isPending || subs.isPending }
 }
 
 /** The days for the day circles: this week's Monday to Friday, or in yoga mode the last three weekends. */
@@ -79,7 +85,8 @@ export function useWeekDays(days: Set<string>) {
   const shown = yoga ? classDaysShown(today) : week.slice(0, 5)
   const closed = useClosedDay(shown[0], week[6])
   const said = (d: string, options: Intl.DateTimeFormatOptions) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { ...options, timeZone: 'UTC' })
-  return shown.map((d): { day: string; state: DayState; short?: string } => ({
+  return shown.map((d): { day: string; state: DayState; short?: string; today?: boolean } => ({
+    today: d === today,
     // A weekend's letter says nothing, so yoga shows the date.
     day: yoga ? `${said(d, { weekday: 'long' })} ${said(d, { day: 'numeric' })} ${said(d, { month: 'long' })}` : said(d, { weekday: 'long' }),
     short: yoga ? said(d, { day: 'numeric' }) : undefined,

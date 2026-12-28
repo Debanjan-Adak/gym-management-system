@@ -364,6 +364,31 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
 /* A tick that draws itself: something was saved. */
 .tick-draw { stroke-dasharray: 1; animation: tick-draw var(--dur-sheet) var(--ease-in-out) 80ms backwards; }
 @keyframes tick-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+/* The streak moment on Home (once a day): today's circle fills, its check draws, the number rolls, the flame pops.
+   --streak-pop is when the roll lands: two --dur-fast steps and the 340ms of .digit-in. */
+.streak-fill { position: absolute; inset: -3px; border-radius: 9999px; background: var(--kit-mark, var(--accent)); animation: streak-fill var(--dur-fast) var(--ease-out) backwards; }
+@keyframes streak-fill { from { opacity: 0; transform: scale(0.4); } }
+.streak-check { animation: streak-check var(--dur-fast) var(--ease-in-out) var(--dur-fast) backwards; }
+@keyframes streak-check { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+.streak-flame, .streak-spark { --streak-pop: calc(var(--dur-fast) * 2 + 340ms); }
+.streak-flame { transform-origin: 50% 100%; animation: streak-pop var(--dur-sheet) var(--ease-out) var(--streak-pop); }
+@keyframes streak-pop { 45% { transform: scale(1.22); } }
+.streak-spark { position: absolute; left: calc(50% - 2.5px); top: calc(50% - 2.5px); width: 5px; height: 5px; border-radius: 9999px; background: var(--visit); opacity: 0; animation: streak-spark var(--dur-page) var(--ease-out) var(--streak-pop); }
+/* Full strength for most of the way: the ease would otherwise fade them before they are seen. */
+@keyframes streak-spark { from { opacity: 1; transform: none; } 50% { opacity: 1; } to { opacity: 0; transform: translate(var(--x), var(--y)); } }
+/* Log in: dips under the finger and springs back; while it sends, the pill closes into a circle around the spinner. */
+.login-btn { background-color: transparent; transition: transform var(--dur-hover) var(--ease-bounce), filter var(--dur-press) var(--ease-out), scale var(--dur-hover) var(--ease-bounce); }
+.login-btn:not(:disabled):hover { background-color: transparent; }
+.login-btn:not(:disabled):active { transform: scale(0.97); filter: brightness(0.9); transition-duration: 0s; }
+.login-label { transition: opacity var(--dur-press) var(--ease-out); }
+.login-btn[data-busy] .login-label { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .login-fill { clip-path: inset(0 0 round 9999px); transition: clip-path var(--dur-sheet) var(--ease-out); }
+  .login-btn[data-busy] .login-fill { clip-path: inset(0 calc(50% - 1.75rem) round 9999px); }
+  @media (min-width: 1024px) { .login-btn[data-busy] .login-fill { clip-path: inset(0 calc(50% - 1.5rem) round 9999px); } }
+  .login-wait { animation: row-fade var(--dur-press) var(--ease-out) var(--dur-press) backwards; }
+}
+@media (prefers-reduced-motion: reduce) { .login-btn:not(:disabled):active { transform: none; } .login-label { transition: none; } }
 /* An error line arrives under its field; the field itself has already shaken. */
 .error-in, .odl-field .odl-error { animation: error-in var(--dur-fast) var(--ease-out); }
 @keyframes error-in { from { opacity: 0; transform: translateY(-4px); } }

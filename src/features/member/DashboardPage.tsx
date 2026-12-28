@@ -2,8 +2,10 @@ import { SlidePager } from '@/components/shared/SlidePager'
 import { FoodCard } from './FoodCard'
 import { ArrowClockwise, ArrowUpRight, Barbell, Fire, UsersThree } from '@phosphor-icons/react'
 import { useQuery } from '@tanstack/react-query'
+import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { Block, PageHead, Row, RowGroup, WeekDots } from '@/components/kit'
+import { Digits } from '@/components/shared/Figure'
 import { Avatar } from '@/components/shared/ListCard'
 import { btn } from '@/components/shared/styles'
 import { formatAgo } from '@/lib/format'
@@ -18,6 +20,7 @@ import { visitDate } from './attendance-stats'
 import { HomeCarousel } from './HomeCarousel'
 import { OccupancyCard } from './OccupancyCard'
 import { setsText } from './sets'
+import { throwsSparks, useStreakMoment } from './streak-moment'
 import { UpcomingSessions } from './UpcomingSessions'
 import { useHomeSlides } from './useHomeSlides'
 
@@ -27,15 +30,21 @@ function greetingName(data: ReturnType<typeof useMyProfile>['data']) {
   return name ? [...name][0].toUpperCase() + [...name].slice(1).join('') : ''
 }
 
+/** Where the sparks fly to, from the middle of the flame. */
+const SPARKS = [[-22, -3], [-15, -18], [1, -24], [17, -17], [21, -1]]
+
 /** This week's visits (in yoga mode, the last three weekends) and the streak. The whole card opens Attendance. */
 function WeekCard() {
   const query = useMyVisitTimes()
   const days = new Set((query.data ?? []).map((v) => visitDate(v.check_in)))
-  const { current } = useStreaks(days)
+  const { current, visitedToday, pending } = useStreaks(days)
   const week = useWeekDays(days)
   const { yoga } = useYoga()
   const name = yoga ? 'Class streak' : 'This week'
-  const title = query.isPending ? name : current > 0 ? `${current} ${yoga ? 'class' : 'day'} streak` : 'No streak yet'
+  const loading = query.isPending || pending
+  const unit = `${yoga ? 'class' : 'day'} streak`
+  const title = loading ? name : current > 0 ? `${current} ${unit}` : 'No streak yet'
+  const { playing, count } = useStreakMoment(useUserId(), { ready: !loading && !query.isError, visitedToday, streak: current })
   return (
     <section aria-label={name} className="kit-tone-ink kit-card kit-enter relative flex grow flex-col justify-center gap-4 rounded-[var(--radius-lg)] p-4">
       {query.isError ? (
@@ -47,12 +56,18 @@ function WeekCard() {
         <>
           <Link to="/member/attendance" aria-label={`Attendance, ${title}`} className="kit-cover" />
           <p className="flex items-center gap-2 text-lg font-black leading-6">
-            <Fire size={28} weight="fill" aria-hidden="true" className={`shrink-0 ${current > 0 ? 'text-[var(--visit)]' : 'text-muted-foreground'}`} />
-            {title}
+            <span className="pointer-events-none relative shrink-0">
+              <Fire size={28} weight="fill" aria-hidden="true" className={`block ${!loading && count > 0 ? 'text-[var(--visit)]' : 'text-muted-foreground'} ${playing ? 'streak-flame' : ''}`} />
+              {playing && throwsSparks(current) && SPARKS.map(([x, y]) => <span key={x} aria-hidden="true" className="streak-spark" style={{ '--x': `${x}px`, '--y': `${y}px` } as CSSProperties} />)}
+            </span>
+            {playing ? (
+              // One span, so the row's gap stays where it is. "day streak" moves once at most: with the roll, when 9 becomes 10.
+              <span><Digits text={String(count)} /> {unit}</span>
+            ) : title}
             {/* The viewBox is cut to the drawing, so the arrow ends at the card's padding. */}
             <ArrowUpRight size={14} viewBox="56 56 144 144" className="kit-go ml-auto mr-[3.4px] shrink-0" aria-hidden="true" />
           </p>
-          <WeekDots label={yoga ? 'Last three weekends' : undefined} days={week} loading={query.isPending} />
+          <WeekDots label={yoga ? 'Last three weekends' : undefined} days={week} loading={loading} arrive={playing} />
         </>
       )}
     </section>
