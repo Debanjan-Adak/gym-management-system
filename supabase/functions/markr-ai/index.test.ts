@@ -12,6 +12,7 @@ function query(table: string) {
     if (fail && table === 'staff_dues') return { data: null, error: { message: 'boom' } }
     if (table === 'attendance_sessions') return { data: came, error: null }
     if (table === 'staff_member_directory') return { data: ['Asha', 'Ravi'].map((full_name, i) => ({ user_id: 'ab'[i], full_name, sub_status: 'ACTIVE' })), error: null }
+    if (table === 'member_arrivals') return { data: [{ weekday: 1, hour: 7, came: 5, went: 2 }, { weekday: 1, hour: 18, came: 3, went: 0 }, { weekday: 2, hour: 18, came: 4, went: 0 }], error: null }
     if (table === 'user_roles') return { data: { role: 'OWNER' }, error: null }
     if (table === 'staff_dues') return { data: Array.from({ length: many }, (_, i) => ({ member_name: 'A', member_phone: String(i), invoice_number: `INV-${i}`, due_on: '2026-12-01', balance: 1500, days_overdue: 2 })), error: null }
     return { data: [], error: null, count: 0 }
@@ -75,10 +76,15 @@ describe('markr-ai handler', () => {
     expect((await ask({ question: 'open complaints' })).text).toBe('No complaints are open.')
   })
   it('does not pass off recent days as yesterday or last month', async () => {
-    for (const question of ['busy hours yesterday', 'busy hours last month']) {
+    for (const question of ['how are the trainers doing yesterday', 'trainer performance last month']) {
       expect((await ask({ question })).text).toBe('I can only count that up to today. Ask for today, or for the last 7 or 30 days.')
-      expect(records()).not.toContain('owner_utilization')
+      expect(records()).not.toContain('owner_trainer_stats')
     }
+  })
+  it('adds the weekdays of an hour together and names the one most arrive at', async () => {
+    const r = await ask({ question: 'busy hours yesterday' })
+    expect(r.text).toBe('Most members arrive at 6 pm: 7 yesterday.')
+    expect(r.head.tables[0].rows).toEqual([['6 pm', 7, 0], ['7 am', 5, 2]])
   })
   it('counts only the members who came', async () => {
     came = [{ member_user_id: 'a', check_in: '2026-12-27T03:00:00Z', check_out: '2026-12-27T04:00:00Z' }, { member_user_id: 'a', check_in: '2026-12-27T12:00:00Z', check_out: '2026-12-27T12:30:00Z' }, { member_user_id: 'staff', check_in: '2026-12-27T03:00:00Z', check_out: null }]

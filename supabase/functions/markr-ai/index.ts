@@ -60,8 +60,8 @@ function periodOf(text: string, chip: string): Period {
 
 // ---- Tables ------------------------------------------------------------------------------------------------------
 
-// These are counted back from today by the database, so a stretch that ended earlier cannot be answered from them.
-const COUNTED_BACK = new Set(["hours", "trainers"]);
+// Counted back from today by the database, so a stretch that ended earlier cannot be answered from it.
+const COUNTED_BACK = new Set(["trainers"]);
 
 type Ctx = { db: SupabaseClient; p: Period; dir: () => Promise<Member[]> };
 type Member = { user_id: string; full_name: string | null; phone: string | null; email: string | null; date_of_birth: string | null; sub_status: string | null; sub_plan: string | null; sub_end: string | null; deleted_at: string | null };
@@ -158,12 +158,14 @@ const RUN: Record<string, (c: Ctx) => Promise<Table>> = {
     return table("inactive", `Active members with no visit, ${p.label} (${list.length})`, ["Name", "Phone", "Plan ends"],
       list.map((m) => [m.full_name ?? "–", m.phone ?? "–", day(m.sub_end)]));
   },
+  // Arrivals, the same count as the graph on Overview and Attendance.
   hours: async ({ db, p }) => {
-    const list = await rpc<{ hour: number; avg_people: number; peak_people: number }>(db, "owner_utilization", { p_days: p.days });
+    const list = await rpc<{ hour: number; came: number; went: number }>(db, "member_arrivals", { p_from: p.from, p_to: p.to });
     const h = (n: number) => `${n % 12 || 12} ${n < 12 ? "am" : "pm"}`;
-    return table("hours", `People in the gym by hour, ${p.label}`, ["Hour", "Average", "Peak"],
-      list.filter((x) => Number(x.avg_people) > 0 || x.peak_people > 0).sort((a, b) => Number(b.avg_people) - Number(a.avg_people))
-        .map((x) => [h(x.hour), Math.round(Number(x.avg_people) * 10) / 10, x.peak_people]));
+    const by = new Map<number, { came: number; went: number }>();
+    for (const x of list) { const t = by.get(x.hour) ?? { came: 0, went: 0 }; by.set(x.hour, { came: t.came + x.came, went: t.went + x.went }); }
+    return table("hours", `Members arriving and leaving by hour, ${p.label}`, ["Hour", "Came", "Went"],
+      [...by].sort((a, b) => b[1].came - a[1].came || a[0] - b[0]).map(([hour, n]) => [h(hour), n.came, n.went]));
   },
   trainers: async ({ db, p }) => {
     const list = await rpc<{ display_name: string; active_clients: number; clients_lapsed: number; client_visits: number; membership_revenue: number; pt_fee_monthly: number; owner_cut: number }>(db, "owner_trainer_stats", { p_days: p.days });

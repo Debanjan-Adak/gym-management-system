@@ -71,7 +71,7 @@ export function sentence(topic: string, t: Table, label: string): string {
     }
     case "visits": return `${count(n, "member")} visited ${during(label)}, ${count(added(t, "Visits"), "visit")} in all.`;
     case "inactive": return `${count(n, "active member")} ${has(n)} not visited ${during(label)}.`;
-    case "hours": return `The busiest hour ${during(label)} is ${t.rows[0][0]}, with ${t.rows[0][1]} people on average.`;
+    case "hours": return `Most members arrive at ${t.rows[0][0]}: ${t.rows[0][1]} ${during(label)}.`;
     case "trainers": return `${count(n, "trainer")} with ${count(added(t, "Active clients"), "active client")} in all.`;
     case "staff": return `${rupees(t.sum)} to pay across ${count(n, "staff member")} this month.`;
     case "complaints": return `${count(n, "complaint is", "complaints are")} open.`;

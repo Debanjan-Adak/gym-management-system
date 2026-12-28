@@ -29,7 +29,7 @@ export const TOPICS: Topic[] = [
     "who came today|kitne log aaye|how many people came today|visits by member|most regular members|who visits the most|how many visits this month|attendance this week|most active members|footfall|aaj kaun aaya"),
   t("inactive", "/owner/messages", "attendance records and active plans",
     "who stopped coming|who has not come|members not visiting|inactive members|absent members|who has not visited in 30 days|who is not coming|kaun nahi aa raha"),
-  t("hours", "/owner/attendance", "attendance records by hour",
+  t("hours", "/owner/attendance", "arrivals by hour",
     "busy hours|when is the gym busiest|peak time|when is it most crowded|quiet hours|rush hour|sabse zyada bheed kab hoti hai"),
   t("trainers", "/owner/trainers", "trainer clients and fees",
     "how are trainers doing|trainer performance|trainer clients|trainer revenue|personal training earnings|pt fees|my cut from trainers"),
