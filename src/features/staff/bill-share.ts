@@ -3,10 +3,11 @@ import { formatINR } from '@/lib/format'
 import { makePdf, type PdfBlock } from '@/lib/pdf'
 import { billLogoUrl } from '@/features/public/api'
 import { queryClient } from '@/lib/query-client'
-import { saveFile, shareOrDownload } from '@/lib/share'
+import { saveFile } from '@/lib/share'
 import { supabase } from '@/lib/supabase/client'
 import { toast } from '@/lib/toast'
 import { KIND_LABEL, type BillWithLines } from './billing-api'
+import { fill, gymName, savedBody, signed } from './comms/templates'
 import type { DirectoryRow } from './members-api'
 
 // The gym and member details are the ones saved on the bill when it was made (billing_snapshot), as on the print page.
@@ -49,54 +50,61 @@ export async function billPdf(b: BillWithLines) {
     ...(b.notes ? [{ kind: 'text' as const, text: `Note: ${b.notes}` }] : []),
     ...(s.invoice_footer ? [{ kind: 'text' as const, text: s.invoice_footer, muted: true }] : []),
   ]
-  return makePdf(s.business_name || gym.name || 'Bill', null, blocks, { logoUrl: gym.logo })
+  return makePdf(gymName(s.business_name, gym.name), null, blocks, { logoUrl: gym.logo })
 }
 
 /** Saves the bill's PDF to the device. */
 export async function downloadBill(b: BillWithLines) {
-  saveFile(await billPdf(b), `${b.invoice_number}.pdf`)
+  try {
+    saveFile(await billPdf(b), `${b.invoice_number}.pdf`)
+  } catch {
+    toast({ tone: 'bad', title: 'Couldn’t make the PDF', body: 'Try again, or print the bill.' })
+  }
 }
 
-/** Sends the bill by e-mail or any app: the phone's share sheet with the PDF (pick Gmail); on a PC the PDF downloads and a
- *  mail draft to the member opens, so the file can be attached. No e-mail leaves our server. */
-export async function shareBill(b: BillWithLines, email?: string | null) {
-  const s = (b.billing_snapshot ?? {}) as Snapshot
-  const subject = `Bill ${b.invoice_number} from ${s.business_name || 'the gym'}`
-  const body = `Hi ${s.member_name?.trim().split(/\s+/)[0] ?? ''}, your bill ${b.invoice_number} for ${money(b.total)} is attached.`
-  const done = await shareOrDownload(await billPdf(b), `${b.invoice_number}.pdf`, { title: subject, text: body })
-  if (done === 'downloaded' && email) window.open(`mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`, '_self')
-  return done
-}
-
-/** The bill written out as a message: what was bought, the total, and what is left to pay. */
-export function billText(b: BillWithLines, name?: string | null) {
-  const s = (b.billing_snapshot ?? {}) as Snapshot
+/** The bill written out as a message: the gym's own opening line, what was bought, the total, and what is left to pay. */
+export function billText(b: BillWithLines, name?: string | null, profileName?: string | null) {
+  const snap = (b.billing_snapshot ?? {}) as Snapshot
   const left = Number(b.total) - Number(b.amount_paid)
+  const lines = [...b.invoice_lines].sort((x, y) => x.position - y.position)
+  const gym = gymName(snap.business_name, profileName)
+  const open = fill(savedBody('bill'), {
+    name: name?.trim().split(/\s+/)[0], gym, amount: money(b.total), plan: lines[0]?.description,
+    end_date: lines[0]?.period_end ? day(lines[0].period_end) : undefined,
+  }).text
   return [
-    `Hi ${name?.trim().split(/\s+/)[0] || 'there'}, here is your bill ${b.invoice_number} from ${s.business_name || 'the gym'}.`,
+    signed(open, gym),
     '',
-    ...[...b.invoice_lines].sort((x, y) => x.position - y.position).map((l) => `${l.description}${l.period_start && l.period_end ? `, ${day(l.period_start)} to ${day(l.period_end)}` : ''}: ${money(l.amount)}`),
+    `Bill ${b.invoice_number}`,
+    ...lines.map((l) => `${l.description}${l.period_start && l.period_end ? `, ${day(l.period_start)} to ${day(l.period_end)}` : ''}: ${money(l.amount)}`),
     '',
     `Total: ${money(b.total)}`,
     ...(b.status === 'DUE' ? [`Paid: ${money(b.amount_paid)}`, `Left to pay: ${money(left)} by ${day(b.due_on)}`] : b.status === 'PAID' ? ['Paid in full. Thank you.'] : []),
   ].join('\n')
 }
 
-/** Opens the member's own WhatsApp chat with the bill written out. Always their number, never a list to pick from. A link cannot
- *  carry a file, so on a PC the PDF is saved as well, ready to attach; "Send another way" shares the PDF from a phone.
- *  The chat opens before anything is waited for, or the browser would block it. */
-export async function sendBill(b: BillWithLines) {
+/** Sends a bill's ready PDF. Call it straight from a tap: phones only open the share sheet for a fresh one, so nothing is
+ *  waited for before navigator.share. Without file sharing the PDF downloads and the member's own chat opens with the text.
+ *  Never rejects. */
+export async function sendPdf(pdf: Blob, b: BillWithLines, profileName?: string | null) {
   const s = (b.billing_snapshot ?? {}) as Snapshot
   const member = queryClient.getQueryData<DirectoryRow[]>(['staff', 'directory', false])?.find((m) => m.user_id === b.member_user_id)
   const name = member?.full_name || s.member_name
-  const wa = waHref(member?.phone, billText(b, name)) ?? waHref(s.member_phone, billText(b, name))
-  if (!wa) {
-    toast({ tone: 'info', title: 'No phone number saved', body: `Add a number to ${name || 'this member'}'s details to send on WhatsApp.` })
+  const text = billText(b, name, profileName)
+  const file = new File([pdf], `${b.invoice_number}.pdf`, { type: 'application/pdf' })
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: `${gymName(s.business_name, profileName)} bill ${b.invoice_number}`, text })
+    } catch (e) {
+      if ((e as { name?: string } | null)?.name === 'AbortError') return // the share sheet was closed
+      saveFile(pdf, file.name)
+      toast({ tone: 'bad', title: 'Couldn’t share the PDF', body: 'It is saved on this device. Attach it in WhatsApp.' })
+    }
     return
   }
-  openWhatsApp(wa)
-  if (window.matchMedia('(pointer: fine)').matches) {
-    await downloadBill(b)
-    toast({ tone: 'done', title: 'PDF saved', body: 'Attach it in the chat that opened.' })
-  }
+  const wa = waHref(member?.phone, text) ?? waHref(s.member_phone, text)
+  if (wa) openWhatsApp(wa)
+  saveFile(pdf, file.name)
+  toast(wa ? { tone: 'done', title: 'PDF saved', body: 'Attach it in the chat that opened.' }
+    : { tone: 'info', title: 'PDF saved', body: `No phone number saved for ${name || 'this member'}.` })
 }

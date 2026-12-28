@@ -98,7 +98,7 @@ function SubRow({ sub, resumesOn }: { sub: Sub; resumesOn?: string }) {
           ].map(([k, v]) => (
             <div key={k} className="contents">
               <dt className="text-muted-foreground">{k}</dt>
-              <dd className="min-w-0 text-right font-semibold [overflow-wrap:anywhere]">{v}</dd>
+              <dd className={`min-w-0 text-right font-semibold [overflow-wrap:anywhere] ${k === 'Price' ? 'money' : ''}`}>{v}</dd>
             </div>
           ))}
         </dl>

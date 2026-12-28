@@ -81,8 +81,8 @@ export function OverviewReport() {
   return (
     <div className="flex flex-col gap-[var(--tile-gap)]">
       <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-        <Block tone="orange" icon={Money} label="Collected" figure={collected} fit={fit} loading={money.isPending} note={cur ? since(cur.collected, prev?.collected, { plain: shortINR }) : undefined} />
-        <Block tone="lilac" label="Profit" figure={net} fit={fit} loading={money.isPending} note={cur ? since(cur.net, prev?.net, { plain: shortINR }) : undefined} />
+        <Block tone="money" icon={Money} label="Collected" figure={collected} fit={fit} loading={money.isPending} note={cur ? since(cur.collected, prev?.collected, { plain: shortINR }) : undefined} />
+        <Block tone={cur && cur.net < 0 ? undefined : 'money'} owed={!!cur && cur.net < 0} label={cur && cur.net < 0 ? 'Loss' : 'Profit'} figure={net} fit={fit} loading={money.isPending} note={cur ? since(cur.net, prev?.net, { plain: shortINR }) : undefined} />
         <Block tone="pink" label="New plans" figure={joined} fit={fit} loading={admissions.isPending} note={aCur ? since(aCur.first_memberships, aPrev?.first_memberships) : undefined} />
         <Block tone="yellow" label="Stayed" figure={stayed} fit={fit} loading={retention.isPending} note={rCur?.retention_rate != null ? since(rCur.retention_rate, rPrev?.retention_rate, { unit: 'pp' }) : undefined} />
       </div>

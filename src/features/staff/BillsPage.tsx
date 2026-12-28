@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { TableSkeleton } from '@/components/shared/Skeleton'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
-import { CaretDown, CaretUp, CaretUpDown, CurrencyInr, Plus, WhatsappLogo } from '@phosphor-icons/react'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
+import { CaretDown, CaretUp, CaretUpDown, CurrencyInr, Plus } from '@phosphor-icons/react'
 import {
   createColumnHelper, flexRender, getCoreRowModel, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, useReactTable,
   type SortingState,
@@ -16,10 +16,9 @@ import { QueryList } from '@/components/shared/QueryState'
 import { Sheet } from '@/components/shared/Sheet'
 import { dateWords } from '@/lib/date-words'
 import { formatINR } from '@/lib/format'
-import { normalizeIndianPhone } from '@/lib/contact'
 import { shortDate } from '@/lib/short'
-import { toast } from '@/lib/toast'
-import { downloadBill, sendBill, shareBill } from './bill-share'
+import { downloadBill } from './bill-share'
+import { BillReady, SendBillButton } from './BillSend'
 import { BillPreview } from './BillPreview'
 import { useAllInvoices, type BillWithLines } from './billing-api'
 import { BillForm, type BillMode } from './InvoicesPanel'
@@ -44,7 +43,7 @@ const pillText = (b: BillWithLines) => (b.status === 'DUE' && Number(b.amount_pa
 
 const col = createColumnHelper<Row>()
 
-/** Open, WhatsApp, Download and Send for one bill, behind the row's "..." button. WhatsApp and Send open the phone's share sheet where there is one. */
+/** Open and Download for one bill, behind the row's "..." button. Sending is in the opened bill, where the PDF is made ready. */
 function BillActions({ b, onOpen }: { b: Row; onOpen: () => void }) {
   return (
     <span className="flex justify-end" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
@@ -52,9 +51,7 @@ function BillActions({ b, onOpen }: { b: Row; onOpen: () => void }) {
         {(close) => (
           <>
             <MenuItem onClick={() => { close(); onOpen() }}>Open bill</MenuItem>
-            <MenuItem onClick={() => { close(); if (normalizeIndianPhone(b.phone)) void sendBill(b); else toast({ tone: 'info', title: 'No phone number saved', body: `Add a number to ${b.name}'s details to send on WhatsApp.` }) }}>Send on WhatsApp</MenuItem>
             <MenuItem onClick={() => { close(); void downloadBill(b) }}>Download PDF</MenuItem>
-            <MenuItem onClick={() => { close(); void shareBill(b, b.email) }}>Send by e-mail or another app</MenuItem>
           </>
         )}
       </RowMenu>
@@ -72,21 +69,20 @@ function SortHead({ label, sorted, onClick, right }: { label: string; sorted: fa
   )
 }
 
-/** One bill in its own window: the bill itself, then one thing to do. While money is due that is taking it, and WhatsApp is the
- *  second button; once paid, WhatsApp is the only one. Everything rarer sits behind the "..." at the top. Picking an action that
+/** One bill in its own window: the bill itself, then one thing to do. While money is due that is taking it, and sending the PDF
+ *  is the second button; once paid, sending is the only one. Everything rarer sits behind the "..." at the top. Picking an action that
  *  needs an answer (payment, void, edit, reopen) shows its form in place of the bill, so the window never holds two jobs. */
 function BillWindow({ b, owner, base, onClose }: { b: Row; owner: boolean; base: string; onClose: () => void }) {
   const navigate = useNavigate()
   const [mode, setMode] = useState<BillMode | null>(null)
+  const [paid, setPaid] = useState(false)
   const due = b.status === 'DUE'
-  const hasPhone = !!normalizeIndianPhone(b.phone)
-  const actions = !mode && (
+  const actions = !mode && !paid && (
     <RowMenu label={`More for bill ${b.invoice_number}`}>
       {(close) => (
         <>
           <MenuItem onClick={() => { close(); void downloadBill(b) }}>Download PDF</MenuItem>
           <MenuItem onClick={() => { close(); void navigate(`${base}/invoices/${b.id}/print`) }}>Print</MenuItem>
-          <MenuItem onClick={() => { close(); void shareBill(b, b.email) }}>Send another way</MenuItem>
           {owner && due && <MenuItem onClick={() => { close(); setMode('edit') }}>Change pay-by date</MenuItem>}
           {owner && due && Number(b.amount_paid) === 0 && <MenuItem danger onClick={() => { close(); setMode('void') }}>Void bill</MenuItem>}
           {owner && b.status === 'VOID' && <MenuItem onClick={() => { close(); setMode('reopen') }}>Reopen bill</MenuItem>}
@@ -94,31 +90,29 @@ function BillWindow({ b, owner, base, onClose }: { b: Row; owner: boolean; base:
       )}
     </RowMenu>
   )
-  const footer = !mode && (
+  const footer = !mode && !paid && (
     <div className="flex w-full flex-col gap-2 sm:flex-row-reverse">
       {due && <button type="button" onClick={() => setMode('pay')} className={btn('primary', 'cta', 'sm:flex-1')}><CurrencyInr weight="bold" aria-hidden="true" />Record payment</button>}
-      {b.status !== 'VOID' && (hasPhone
-        ? <button type="button" onClick={() => void sendBill(b)} className={btn(due ? 'secondary' : 'primary', 'cta', 'sm:flex-1')}><WhatsappLogo weight="fill" aria-hidden="true" />Send on WhatsApp</button>
-        : <Link to={`${base}/members/${b.member_user_id}`} className={btn(due ? 'secondary' : 'primary', 'cta', 'sm:flex-1')}><WhatsappLogo weight="fill" aria-hidden="true" />Add their number</Link>)}
+      {b.status !== 'VOID' && <SendBillButton bill={b} look={due ? 'secondary' : 'primary'} className="sm:flex-1" />}
     </div>
   )
   return (
-    <Sheet open onClose={onClose} title={mode ? MODE_TITLE[mode] : `Bill ${b.invoice_number}`} actions={actions || undefined} footer={footer || undefined}>
-      <div className="flex flex-col gap-4">
+    <Sheet open onClose={onClose} title={paid ? 'Payment saved' : mode ? MODE_TITLE[mode] : `Bill ${b.invoice_number}`} actions={actions || undefined} footer={footer || undefined}>
+      {paid ? <BillReady billId={b.id} /> : <div className="flex flex-col gap-4">
         <div className="flex items-end justify-between gap-4">
           <div className="min-w-0">
             <p className="truncate text-base text-muted-foreground">{b.name}</p>
-            <p className="text-3xl font-black tabular-nums">{formatINR(due ? left(b) : Number(b.total))}</p>
+            <p className={`text-3xl font-black tabular-nums ${due ? 'text-destructive' : 'money'}`}>{formatINR(due ? left(b) : Number(b.total))}</p>
           </div>
           <BillStateTag status={b.status} label={pillText(b)} />
         </div>
-        {mode ? <BillForm bill={b} mode={mode} onClose={() => setMode(null)} /> : (
+        {mode ? <BillForm bill={b} mode={mode} onClose={() => setMode(null)} onPaid={() => { setMode(null); setPaid(true) }} /> : (
           <>
             <BillPreview bill={b} />
             {b.status === 'VOID' && b.void_reason && <p className="text-base text-muted-foreground">Voided: {b.void_reason}</p>}
           </>
         )}
-      </div>
+      </div>}
     </Sheet>
   )
 }
@@ -218,7 +212,7 @@ export default function BillsPage() {
       case 'planEnd': return b.planEnd ? <span className="block"><span className="tabular-nums">{shortDate(b.planEnd)}</span><span className="block truncate text-sm text-muted-foreground">{b.plan}</span></span> : <span className="text-muted-foreground">No plan</span>
       case 'issued_on': return <span className="block"><span className="whitespace-nowrap font-mono text-sm">{b.invoice_number}</span><span className="block text-sm text-muted-foreground tabular-nums">{shortDate(b.issued_on)}</span></span>
       case 'status': return <BillStateTag status={b.status} label={stateText(b)} />
-      case 'total': return <span className="block text-right"><Amount value={formatINR(Number(b.total))} /></span>
+      case 'total': return <span className="money block text-right"><Amount value={formatINR(Number(b.total))} /></span>
       default: return <BillActions b={b} onOpen={() => openBill(b.id)} />
     }
   }
@@ -241,10 +235,10 @@ export default function BillsPage() {
       {outstanding > 0 || bills.isPending ? (
         <div className={wide ? 'mb-4 grid' : 'mb-4 grid grid-cols-2 gap-[var(--tile-gap)]'}>
           {!wide && <>
-            <Block tone="orange" label="To collect" figure={money} fit={money} loading={bills.isPending} note={`${due.length} unpaid`} onOpen={() => pickStatus('DUE')} />
-            <Block tone="lilac" icon={CurrencyInr} label="Part paid" figure={bills.data ? formatINR(partly) : '–'} fit={money} loading={bills.isPending} note="Already in" onOpen={() => pickStatus('DUE')} />
+            <Block owed label="To collect" figure={money} fit={money} loading={bills.isPending} note={`${due.length} unpaid`} onOpen={() => pickStatus('DUE')} />
+            <Block tone="money" icon={CurrencyInr} label="Part paid" figure={bills.data ? formatINR(partly) : '–'} fit={money} loading={bills.isPending} note="Already in" onOpen={() => pickStatus('DUE')} />
           </>}
-          {wide && <Block tone="orange" size="wide" label="To collect" figure={money} loading={bills.isPending} note={`${due.length} unpaid ${due.length === 1 ? 'bill' : 'bills'}`}
+          {wide && <Block owed size="wide" label="To collect" figure={money} loading={bills.isPending} note={`${due.length} unpaid ${due.length === 1 ? 'bill' : 'bills'}`}
             onOpen={() => pickStatus('DUE')} visual={partly > 0 ? (
               <SplitBar label="Unpaid bills" total={outstanding + partly} segments={[{ label: 'Paid so far', value: partly, text: formatINR(partly) }]} />
             ) : undefined} />}
@@ -304,7 +298,7 @@ export default function BillsPage() {
                     key={b.id}
                     avatar={<Avatar name={b.name} />}
                     title={b.name}
-                    line={`${formatINR(Number(b.total))} · ${shortDate(b.issued_on)}`}
+                    line={<><span className={b.status === 'DUE' ? 'text-destructive' : 'money'}>{formatINR(b.status === 'DUE' ? left(b) : Number(b.total))}</span> · {shortDate(b.issued_on)}</>}
                     status={{ label: pillText(b), tone: b.status === 'PAID' ? 'good' : b.status === 'DUE' ? 'warn' : 'neutral' }}
                     onClick={() => openBill(b.id)}
                   />

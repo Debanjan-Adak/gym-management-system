@@ -11,9 +11,10 @@ import { shortDate } from '@/lib/short'
 import { METHODS, hasRecentSamePayment, useMemberInvoices, useRecordInvoicePayment, useReopenInvoice, useUpdateInvoiceDetails, useVoidInvoice, type BillWithLines } from './billing-api'
 import { DateInput } from '@/components/shared/DateInput'
 import { openNewBill } from './windows'
-import { sendBill, shareBill } from './bill-share'
+import { BillReady, SendBillButton } from './BillSend'
 import { BillPreview } from './BillPreview'
-import { actionError, type PaymentMethod } from './staff-api'
+import type { PaymentMethod } from './staff-api'
+import { billError } from './renewal'
 import { buttonRow, Field } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
 import { btn as btnCls } from '@/components/shared/styles'
@@ -24,7 +25,7 @@ const STATUS: Record<string, string> = { DUE: 'Due', PAID: 'Paid', VOID: 'Void' 
 
 /** The open form for one bill (record a payment, or void it). Opened from the row's menu. */
 export type BillMode = 'pay' | 'void' | 'edit' | 'reopen'
-export function BillForm({ bill, mode, onClose }: { bill: BillWithLines; mode: BillMode; onClose: () => void }) {
+export function BillForm({ bill, mode, onClose, onPaid }: { bill: BillWithLines; mode: BillMode; onClose: () => void; /** A payment was saved: shows the result step instead of closing. */ onPaid?: (billId: string) => void }) {
   const pay = useRecordInvoicePayment()
   const voidIt = useVoidInvoice()
   const reopen = useReopenInvoice()
@@ -53,11 +54,14 @@ export function BillForm({ bill, mode, onClose }: { bill: BillWithLines; mode: B
             onSubmit={(e) => {
               e.preventDefault()
               if (!valid || checkingRef.current) return
-              const save = () => pay.mutate({ invoiceId: bill.id, amount: amt, method, reference: reference.trim(), key }, { onSuccess: () => { setKey(crypto.randomUUID()); onClose() } })
+              // Not mutate's own onSuccess: the refreshed bill can remount this form first, and that drops it. A failure shows below.
+              const save = () => void pay.mutateAsync({ invoiceId: bill.id, amount: amt, method, reference: reference.trim(), key })
+                .then(() => { setKey(crypto.randomUUID()); if (onPaid) onPaid(bill.id); else onClose() }, () => {})
               if (dupWarn) return save() // staff saw the warning and confirmed
               checkingRef.current = true
               setChecking(true)
               hasRecentSamePayment(bill.id, amt, method)
+                .catch(() => false)
                 .then((dup) => (dup ? setDupWarn(true) : save()))
                 .finally(() => { checkingRef.current = false; setChecking(false) })
             }}
@@ -124,7 +128,7 @@ export function BillForm({ bill, mode, onClose }: { bill: BillWithLines; mode: B
             </div>
           </form>
         )}
-        {err && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(err, "That didn't work. Try again.")}</p>}
+        {err && <p role="alert" className="text-sm text-[var(--danger)]">{billError(err, "That didn't work. Try again.")}</p>}
       </div>
     </OpensHere>
   )
@@ -134,7 +138,8 @@ const MODE_TITLE: Record<BillMode, string> = { pay: 'Record payment', void: 'Voi
 
 function BillRow({ b, owner, printBase }: { b: BillWithLines; owner: boolean; printBase: string }) {
   const navigate = useNavigate()
-  const [mode, setMode] = useState<BillMode | 'view' | null>(null)
+  const [mode, setMode] = useState<BillMode | 'view' | 'send' | null>(null)
+  const [paidId, setPaidId] = useState<string | null>(null)
   const status = { label: STATUS[b.status] ?? b.status, tone: b.status === 'PAID' ? 'good' as const : b.status === 'DUE' ? 'warn' as const : 'neutral' as const }
   const canVoid = owner && b.status === 'DUE' && Number(b.amount_paid) === 0
   const print = () => navigate(`${printBase}/${b.id}/print`)
@@ -142,7 +147,7 @@ function BillRow({ b, owner, printBase }: { b: BillWithLines; owner: boolean; pr
     <>
       <Row
         title={b.invoice_number}
-        line={`${formatINR(Number(b.total))} \u00b7 ${b.status === 'DUE' ? dateOf(b.due_on) : dateOf(b.issued_on)}`}
+        line={<><span className={b.status === 'DUE' ? 'text-destructive' : 'money'}>{formatINR(b.status === 'DUE' ? Number(b.total) - Number(b.amount_paid) : Number(b.total))}</span> · {b.status === 'DUE' ? dateOf(b.due_on) : dateOf(b.issued_on)}</>}
         status={status}
         onClick={() => setMode('view')}
         menu={
@@ -150,7 +155,7 @@ function BillRow({ b, owner, printBase }: { b: BillWithLines; owner: boolean; pr
             {(close) => (
               <>
                 {b.status === 'DUE' && <MenuItem onClick={() => { close(); setMode('pay') }}>Record payment</MenuItem>}
-                <MenuItem onClick={() => { close(); void sendBill(b) }}>Send on WhatsApp</MenuItem>
+                {b.status !== 'VOID' && <MenuItem onClick={() => { close(); setMode('send') }}>Send bill</MenuItem>}
                 <MenuItem onClick={() => { close(); print() }}>Print</MenuItem>
                 {canVoid && <MenuItem danger onClick={() => { close(); setMode('void') }}>Void</MenuItem>}
               </>
@@ -164,16 +169,21 @@ function BillRow({ b, owner, printBase }: { b: BillWithLines; owner: boolean; pr
           {b.status === 'VOID' && b.void_reason && <p className="text-muted-foreground">Voided: {b.void_reason}</p>}
           {b.status === 'DUE' && <button type="button" onClick={() => setMode('pay')} className={btnCls('primary', 'lg')}>Record payment</button>}
           <div className={buttonRow}>
-            <button type="button" onClick={() => void sendBill(b)} className={btnCls('secondary', 'lg')}>Send on WhatsApp</button>
-            <button type="button" onClick={() => void shareBill(b)} className={btnCls('secondary', 'lg')}>Send another way</button>
+            {b.status !== 'VOID' && <SendBillButton bill={b} look={b.status === 'DUE' ? 'secondary' : 'primary'} />}
             <button type="button" onClick={print} className={btnCls('secondary', 'lg')}>Print</button>
           </div>
           {canVoid && <button type="button" onClick={() => setMode('void')} className={btnCls('danger', 'lg')}>Void bill</button>}
         </div>
       </Sheet>
-      {mode && mode !== 'view' && (
+      {mode === 'send' && (
+        <Sheet open onClose={() => setMode(null)} title="Send bill"><BillReady billId={b.id} /></Sheet>
+      )}
+      {paidId && (
+        <Sheet open onClose={() => setPaidId(null)} title="Payment saved"><BillReady billId={paidId} /></Sheet>
+      )}
+      {mode && mode !== 'view' && mode !== 'send' && (
         <Sheet open onClose={() => setMode(null)} title={MODE_TITLE[mode]}>
-          <BillForm key={`${b.status}-${b.amount_paid}-${mode}`} bill={b} mode={mode} onClose={() => setMode(null)} />
+          <BillForm key={`${b.status}-${b.amount_paid}-${mode}`} bill={b} mode={mode} onClose={() => setMode(null)} onPaid={(id) => { setMode(null); setPaidId(id) }} />
         </Sheet>
       )}
     </>
@@ -192,8 +202,10 @@ export function InvoicesPanel({ memberId, owner = false, printBase }: { memberId
       ) : bills.isLoadingError ? (
         <p role="alert" className="flex flex-wrap items-center gap-3 text-base">Couldn&apos;t load bills. <button type="button" onClick={() => bills.refetch()} className={btnCls('secondary', 'md')}>Try again</button></p>
       ) : (
+        <>
+        {owed > 0 && <p className="text-base font-bold text-destructive">{formatINR(owed)} due</p>}
         <RowGroup
-          title={owed > 0 ? `Bills · ${formatINR(owed)} due` : 'Bills'}
+          title="Bills"
           action={{ label: 'New bill', Icon: Plus, onClick: () => openNewBill(memberId) }}
           empty="No bills yet"
         >
@@ -201,6 +213,7 @@ export function InvoicesPanel({ memberId, owner = false, printBase }: { memberId
             <BillRow key={b.id} b={b} owner={owner} printBase={printBase} />
           ))}
         </RowGroup>
+        </>
       )}
     </div>
   )

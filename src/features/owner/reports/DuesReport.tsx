@@ -1,6 +1,6 @@
 import { plainContact } from '@/features/reception/contactPlain'
 import { ContactIcons } from '@/components/shared/ContactIcons'
-import { useGymProfile } from '@/features/public/api'
+import { useGymName } from '@/features/staff/comms/useGymName'
 import { dueText, planText } from '@/features/staff/comms/wa-text'
 import { Clock, HourglassMedium, Money, WhatsappLogo } from '@phosphor-icons/react'
 import { btn } from '@/components/shared/styles'
@@ -51,7 +51,7 @@ const dueColumns: Column<Due>[] = [
   { key: 'late', label: 'Late', csv: (r) => r.days_overdue, show: lateText, brief: 'line' },
   { key: 'total', label: 'Total', csv: (r) => Number(r.total), show: (r) => formatINR(Number(r.total)), num: true, detail: true },
   { key: 'paid', label: 'Paid', csv: (r) => Number(r.amount_paid), show: (r) => formatINR(Number(r.amount_paid)), num: true, detail: true },
-  { key: 'left', label: 'Left to pay', csv: (r) => Number(r.balance), show: (r) => formatINR(Number(r.balance)), num: true, brief: 'end' },
+  { key: 'left', label: 'Left to pay', csv: (r) => Number(r.balance), show: (r) => formatINR(Number(r.balance)), num: true, brief: 'end', owed: true },
 ]
 
 const renewalColumns: Column<Renewal>[] = [
@@ -67,7 +67,7 @@ const renewalColumns: Column<Renewal>[] = [
 function DuesReport() {
   const [tab, setTab] = useState<Tab>('PLAN')
   const area = useLocation().pathname.startsWith('/reception') ? '/reception' : '/owner'
-  const gym = useGymProfile().data?.gym_name ?? 'the gym'
+  const gym = useGymName()
   const owes = (r: Due) => dueText(r.member_name, Number(r.balance), r.invoice_number, dateOf(r.due_on), gym)
   const ends = (r: Renewal) => planText(r.member_name, r.plan_name, r.days_left, gym)
   const dues = useDues(tab === 'RENEWALS' ? null : (tab as DueKind))
@@ -80,7 +80,7 @@ function DuesReport() {
   return (
     <section className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
-        <Block tone="orange" icon={Money} label="To collect" loading={all.isPending} figure={all.data ? formatINR(owed) : '–'} className="kit-span max-lg:col-span-2"
+        <Block owed icon={Money} label="To collect" loading={all.isPending} figure={all.data ? formatINR(owed) : '–'} className="kit-span max-lg:col-span-2"
           note={all.isLoadingError ? 'Couldn’t load' : people ? `From ${people} ${people === 1 ? 'member' : 'members'}` : 'Nobody owes'} />
         <Block tone="pink" icon={Clock} label="Late" loading={all.isPending} figure={late == null ? '–' : String(late)} note="Past the date" />
         <Block tone="yellow" icon={HourglassMedium} label="Renewals" loading={renewals.isPending} figure={renewals.data ? String(renewals.data.length) : '–'} note="Within 15 days" onOpen={() => setTab('RENEWALS')} />

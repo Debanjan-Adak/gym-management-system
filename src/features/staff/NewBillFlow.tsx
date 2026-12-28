@@ -1,3 +1,4 @@
+import { CurrencyInr } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Row, RowGroup } from '@/components/kit'
@@ -9,10 +10,13 @@ import { PreviewLayout } from '@/components/shared/PreviewLayout'
 import { shortDate } from '@/lib/short'
 import { useWide } from '@/lib/useWide'
 import { FormSkeleton } from '@/components/shared/Skeleton'
-import { toast } from '@/lib/toast'
 import { daysLeftText } from '../owner/ist'
-import { sendBill } from './bill-share'
-import { fetchBill } from './billing-api'
+import { BillReady } from './BillSend'
+import { useMemberInvoices, type BillWithLines } from './billing-api'
+import { BillForm } from './InvoicesPanel'
+import { blockWords, renewalBlock, type Block } from './renewal'
+import { useMemberSubscriptions } from './staff-api'
+import { formatINR } from '@/lib/format'
 import { classLabel, useMemberDirectory, type DirectoryRow } from './members-api'
 import { BillPreview } from './BillPreview'
 import { InvoiceForm, type BillDraft } from './InvoiceForm'
@@ -39,8 +43,21 @@ const toHit = (m: DirectoryRow): Hit => ({ user_id: m.user_id, full_name: m.full
 const STATUS_TONE: Record<string, 'good' | 'warn' | 'bad' | 'neutral'> = { ACTIVE: 'good', FROZEN: 'warn', EXPIRED: 'bad' }
 const STATUS_LABEL: Record<string, string> = { ACTIVE: 'Active', FROZEN: 'Frozen', EXPIRED: 'Expired', CANCELLED: 'Cancelled' }
 
+/** A renewal that has to wait: what is in the way, the way to clear it, and a bill for something that is not a plan. */
+function Blocked({ block, bill, onPaid, onOther }: { block: Block; bill?: BillWithLines; onPaid: (id: string) => void; onOther: () => void }) {
+  const [paying, setPaying] = useState(false)
+  if (paying && bill) return <BillForm bill={bill} mode="pay" onClose={() => setPaying(false)} onPaid={onPaid} />
+  return (
+    <div className="flex flex-col gap-4">
+      <p role="status" className="text-lg font-bold">{blockWords(block)}</p>
+      {block.why === 'bill' && <button type="button" disabled={!bill} onClick={() => setPaying(true)} className={btn('primary', 'cta', 'w-full')}><CurrencyInr weight="bold" aria-hidden="true" />Collect {formatINR(block.amount)}</button>}
+      <button type="button" onClick={onOther} className={btn('secondary', 'lg', 'w-full')}>Bill something else</button>
+    </div>
+  )
+}
+
 /** Bill a member, in a window over any page: search, see where their plan stands, say whether this is a new member or a
- *  renewal, make the bill and send it. Shared by owner and front desk. */
+ *  renewal, make the bill, then send it. A second renewal is refused here. Shared by owner and front desk. */
 export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onClose: () => void; memberId?: string }) {
   const [q, setQ] = useState('')
   // Opened from a member's own page: that member is already chosen.
@@ -50,6 +67,18 @@ export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onCl
   const [renewing, setRenewing] = useState(own ? !!own.sub_plan : true)
   const [draft, setDraft] = useState<BillDraft | null>(null)
   const wide = useWide()
+  const [saved, setSaved] = useState<string | null>(null)
+  // Decided once per member, when their plans and bills are first read: saving this bill must not turn the form into the block.
+  const subs = useMemberSubscriptions(picked?.user_id)
+  const bills = useMemberInvoices(picked?.user_id)
+  const [gate, setGate] = useState<{ id: string; block: Block | null } | null>(null)
+  const [other, setOther] = useState(false)
+  if (picked && gate?.id !== picked.user_id && !subs.isFetching && !bills.isFetching && !subs.isPending && !bills.isPending) {
+    // A failed read lets the form through: the database still refuses.
+    setGate({ id: picked.user_id, block: renewalBlock(subs.data ?? [], bills.data ?? []) })
+    setOther(false)
+  }
+  const block = gate && gate.id === picked?.user_id ? gate.block : undefined
   // Worked out from whether they ever had a plan; a phone keeps the choice under More options.
   const billKind = <FilterTabs label="Who is this bill for" value={renewing ? 'renew' : 'new'} onChange={(v) => setRenewing(v === 'renew')} tabs={[{ id: 'new', label: 'New member' }, { id: 'renew', label: 'Renewal' }]} />
 
@@ -65,6 +94,8 @@ export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onCl
 
   // Never the list of members while the one asked for is still loading.
   if (memberId && !picked && directory.isPending) return <FormSkeleton fields={4} title={false} />
+
+  if (saved) return <BillReady billId={saved} />
 
   return (
     <div>
@@ -108,19 +139,20 @@ export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onCl
 
           {wide && <div className="self-start">{billKind}</div>}
 
-          <InvoiceForm
-            key={picked.user_id}
+          {block === undefined ? <FormSkeleton fields={3} title={false} /> : block && !other ? (
+            <Blocked block={block} bill={block.why === 'bill' ? bills.data?.find((b) => b.id === block.billId) : undefined} onPaid={setSaved} onOther={() => setOther(true)} />
+          ) : <InvoiceForm
+            key={`${picked.user_id}-${other}`}
+            noPlan={other}
             memberId={picked.user_id}
             owner={owner}
             renewing={renewing}
             lastPlan={picked.sub_plan}
             billKind={wide ? undefined : billKind}
-            onDone={onClose}
-            onSaveAndSend={async (id) => {
-              try { await sendBill(await fetchBill(id)) } catch { toast({ tone: 'bad', title: 'The bill is saved but was not sent', body: 'Open it in Bills to send it.' }) }
-            }}
+            onClose={onClose}
+            onSaved={setSaved}
             onDraft={setDraft}
-          />
+          />}
         </PreviewLayout>
       )}
     </div>

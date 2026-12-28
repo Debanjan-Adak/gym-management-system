@@ -91,8 +91,8 @@ function PayRow({ p, canVerify }: { p: Pay; canVerify: boolean }) {
   return (
     <>
       <Row
-        title={formatINR(Number(p.amount))}
-        line={`${shortDate(when)} · ${method}`}
+        title={shortDate(when)}
+        line={<><span className="money">{formatINR(Number(p.amount))}</span> · {method}</>}
         status={status}
         onClick={() => setMode('view')}
         menu={canRefund ? (
@@ -107,12 +107,13 @@ function PayRow({ p, canVerify }: { p: Pay; canVerify: boolean }) {
           <VerifyRow refundId={r.id} amount={Number(r.amount)} />
         </li>
       ))}
-      <Sheet open={mode === 'view'} onClose={() => setMode(null)} title={formatINR(Number(p.amount))}>
+      <Sheet open={mode === 'view'} onClose={() => setMode(null)} title="Payment">
         <div className="flex flex-col gap-4 text-base">
+          <p className="money text-4xl font-black tabular-nums">{formatINR(Number(p.amount))}</p>
           <p>{method} · {shortDate(when)}</p>
           {p.provider_reference && <p className="text-muted-foreground [overflow-wrap:anywhere]">Reference {p.provider_reference}</p>}
           {p.refunds.map((r) => (
-            <p key={r.id} className="text-muted-foreground"><span className="font-semibold tabular-nums text-foreground">{formatINR(Number(r.amount))}</span> · {REFUND[r.status] ?? r.status}{r.reason ? ` · ${r.reason}` : ''}</p>
+            <p key={r.id} className="text-muted-foreground"><span className="money font-semibold tabular-nums">{formatINR(Number(r.amount))}</span> · {REFUND[r.status] ?? r.status}{r.reason ? ` · ${r.reason}` : ''}</p>
           ))}
           {canRefund && <button type="button" onClick={() => setMode('refund')} className={btn('secondary', 'lg')}>Request refund</button>}
         </div>

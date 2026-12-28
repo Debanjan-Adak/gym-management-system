@@ -5,7 +5,8 @@ import {
   billTotals, KIND_LABEL, lineMath, METHODS, useBillingSettings, useCreateInvoice, useMemberPtFees, useServicePlans,
   type DraftLine, type LineKind,
 } from './billing-api'
-import { actionError, useActivePlans, type PaymentMethod } from './staff-api'
+import { useActivePlans, type PaymentMethod } from './staff-api'
+import { billError } from './renewal'
 import { todayIst } from '@/features/owner/ist'
 import { Field, SelectField } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
@@ -36,16 +37,18 @@ export type BillDraft = {
 /** Make a bill for a member: membership, PT, services (and, for the owner, any other item), each with its own ₹ or % discount.
  *  The tax preview follows the billing settings. A payment can be recorded now, in full or in part, or later.
  *  A phone shows the item and whether it is paid; discount, date, note and the kind of bill open on tap. */
-export function InvoiceForm({ memberId, owner, onDone, renewing, lastPlan, billKind, onSaveAndSend, onDraft }: {
-  memberId: string; owner: boolean; onDone: () => void
+export function InvoiceForm({ memberId, owner, onClose, onSaved, noPlan, renewing, lastPlan, billKind, onDraft }: {
+  memberId: string; owner: boolean; onClose: () => void
+  /** Called with the new bill's id. */
+  onSaved: (billId: string) => void
+  /** A renewal is blocked: anything but a membership can still be billed. */
+  noPlan?: boolean
   /** Set from the New bill page: true = a previous member renewing, false = a new member. Added to the bill's note. */
   renewing?: boolean
   /** Name of the plan they had: picked for them when they renew. */
   lastPlan?: string
   /** Shown under More options on a phone. */
   billKind?: ReactNode
-  /** Given: the form also offers "Save and send", which calls this with the new bill's id. */
-  onSaveAndSend?: (billId: string) => void | Promise<void>
   /** Called with the lines and totals as they change. */
   onDraft?: (d: BillDraft) => void
 }) {
@@ -57,7 +60,10 @@ export function InvoiceForm({ memberId, owner, onDone, renewing, lastPlan, billK
   // A half-made bill survives a reload or a discarded background tab (this tab only); cleared once it is saved.
   const draftKey = `invoice-draft-${memberId}`
   const [saved] = useState(() => { try { return JSON.parse(sessionStorage.getItem(draftKey) ?? 'null') as Partial<SavedDraft> | null } catch { return null } })
-  const [rows, setRows] = useState<Row[]>(saved?.rows?.length ? saved.rows : [newRow('MEMBERSHIP')])
+  const [rows, setRows] = useState<Row[]>(() => {
+    const kept = (saved?.rows ?? []).filter((r) => !noPlan || r.kind !== 'MEMBERSHIP')
+    return kept.length ? kept : [newRow(noPlan ? 'SERVICE' : 'MEMBERSHIP')]
+  })
   const [dueOn, setDueOn] = useState(saved?.dueOn ?? todayIst())
   const [notes, setNotes] = useState(saved?.notes ?? '')
   const [payNow, setPayNow] = useState(saved?.payNow ?? '')
@@ -80,7 +86,6 @@ export function InvoiceForm({ memberId, owner, onDone, renewing, lastPlan, billK
     if (last) setRows((rs) => (rs.length === 1 && rs[0].kind === 'MEMBERSHIP' && !rs[0].pick ? [{ ...rs[0], pick: last.id }] : rs))
   }, [renewing, lastPlan, plans.data])
   const [key, setKey] = useState(() => crypto.randomUUID()) // one key per bill, so a double tap cannot bill twice
-  const [send, setSend] = useState(false)
 
   const set = (id: string, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch } : r)))
 
@@ -136,7 +141,7 @@ export function InvoiceForm({ memberId, owner, onDone, renewing, lastPlan, billK
     return { kind: r.kind, ...ref, quantity: p.qty, ...discount }
   }
 
-  const kinds: LineKind[] = owner ? ['MEMBERSHIP', 'PERSONAL_TRAINING', 'SERVICE', 'CUSTOM'] : ['MEMBERSHIP', 'PERSONAL_TRAINING', 'SERVICE']
+  const kinds = (['MEMBERSHIP', 'PERSONAL_TRAINING', 'SERVICE', 'CUSTOM'] as LineKind[]).filter((k) => (owner || k !== 'CUSTOM') && (!noPlan || k !== 'MEMBERSHIP'))
   const ptOptions = [
     ...(services.data ?? []).filter((s) => s.kind === 'PERSONAL_TRAINING').map((s) => ({ value: `svc:${s.id}`, label: `${s.name} · ${formatINR(Number(s.price))}` })),
     ...(ptFees.data ?? []).map((t) => ({ value: `tc:${t.id}`, label: `Monthly fee with ${t.trainer} · ${formatINR(t.fee)}` })),
@@ -175,7 +180,7 @@ export function InvoiceForm({ memberId, owner, onDone, renewing, lastPlan, billK
             notes: [renewing === undefined ? '' : renewing ? 'Renewal' : 'New membership', notes.trim()].filter(Boolean).join(' · '),
             payment: pay > 0 ? { amount: pay, method, reference: reference.trim() } : null,
           },
-          { onSuccess: (id) => { try { sessionStorage.removeItem(draftKey) } catch { /* ignore */ } setKey(crypto.randomUUID()); if (send) void onSaveAndSend?.(id); onDone() } },
+          { onSuccess: (id) => { try { sessionStorage.removeItem(draftKey) } catch { /* ignore */ } setKey(crypto.randomUUID()); onSaved(id) } },
         )
       }}
     >
@@ -243,7 +248,7 @@ export function InvoiceForm({ memberId, owner, onDone, renewing, lastPlan, billK
                 </SelectField>
               </div>}
               {!p.valid && <p role="alert" className="text-sm text-[var(--danger)]">The discount cannot be more than the price.</p>}
-              {p.ready && (wide || p.discount > 0 || rows.length > 1) && <p className="text-right text-sm text-muted-foreground">{p.discount > 0 && <>{formatINR(p.gross)} − {formatINR(p.discount)} = </>}<span className="font-semibold text-foreground">{formatINR(p.amount)}</span></p>}
+              {p.ready && (wide || p.discount > 0 || rows.length > 1) && <p className="text-right text-sm text-muted-foreground">{p.discount > 0 && <>{formatINR(p.gross)} − {formatINR(p.discount)} = </>}<span className="money font-semibold">{formatINR(p.amount)}</span></p>}
             </fieldset>
           )
         })}
@@ -253,7 +258,7 @@ export function InvoiceForm({ memberId, owner, onDone, renewing, lastPlan, billK
       {wide && dateAndNote}
 
       <dl className={`grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 rounded-[var(--radius-lg)] bg-secondary p-4 text-sm ${onDraft && (wide || (totals.discount === 0 && tax === 0)) ? 'hidden' : ''}`}>
-        <dt className="text-muted-foreground">Price</dt><dd className="text-right">{formatINR(totals.subtotal)}</dd>
+        <dt className="text-muted-foreground">Price</dt><dd className="money text-right">{formatINR(totals.subtotal)}</dd>
         {totals.discount > 0 && (<><dt className="text-muted-foreground">Discount</dt><dd className="text-right">− {formatINR(totals.discount)}</dd></>)}
         {tax > 0 && (
           <>
@@ -261,7 +266,7 @@ export function InvoiceForm({ memberId, owner, onDone, renewing, lastPlan, billK
             <dd className="text-right">{inclusive ? '' : '+ '}{formatINR(totals.tax)}</dd>
           </>
         )}
-        <dt className="font-semibold">Total</dt><dd className="text-right font-dot text-2xl leading-none">{formatINR(totals.total)}</dd>
+        <dt className="font-semibold">Total</dt><dd className="money text-right font-dot text-2xl leading-none">{formatINR(totals.total)}</dd>
       </dl>
 
       {wide && (<section aria-label="Payment" className="flex flex-col gap-3">
@@ -305,29 +310,21 @@ export function InvoiceForm({ memberId, owner, onDone, renewing, lastPlan, billK
         </details>
       )}
 
-      {create.isError && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(create.error, "Couldn't save the bill. Try again.")}</p>}
+      {create.isError && <p role="alert" className="text-sm text-[var(--danger)]">{billError(create.error, "Couldn't save the bill. Try again.")}</p>}
       {wide ? (
       <div className="flex flex-wrap items-center gap-3 [&>button]:max-lg:flex-1">
-        <button type="submit" onClick={() => setSend(false)} disabled={!allReady || !payValid || create.isPending} className={btnCls('primary', 'lg', 'lg:w-fit')}>
-          {create.isPending && !send ? <><Spinner />{create.isPaused ? 'Waiting for connection…' : 'Saving…'}</> : 'Save bill'}
+        <button type="submit" disabled={!allReady || !payValid || create.isPending} className={btnCls('primary', 'lg', 'lg:w-fit')}>
+          {create.isPending ? <><Spinner />{create.isPaused ? 'Waiting for connection…' : 'Saving…'}</> : 'Save bill'}
         </button>
-        {onSaveAndSend && (
-          <button type="submit" onClick={() => setSend(true)} disabled={!allReady || !payValid || create.isPending} className={btnCls('secondary', 'lg', 'lg:w-fit')}>
-            {create.isPending && send ? <><Spinner />{create.isPaused ? 'Waiting for connection…' : 'Saving…'}</> : 'Save and send'}
-          </button>
-        )}
-        <button type="button" onClick={onDone} className={btnCls('quiet', 'lg', 'lg:w-fit')}>Close</button>
+        <button type="button" onClick={onClose} className={btnCls('quiet', 'lg', 'lg:w-fit')}>Close</button>
         {todo && <p role="status" className="text-base font-bold text-[var(--warning)]">{todo}</p>}
       </div>
       ) : (
-        // Always in view: what it comes to, and the two ways to finish.
+        // Always in view: what it comes to, and the way to finish.
         <div className="sticky bottom-[calc(-1*max(1.5rem,env(safe-area-inset-bottom)))] z-10 -mx-4 -mb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-3 border-t bg-background px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
           {todo && <p role="status" className="text-base font-bold text-[var(--warning)]">{todo}</p>}
-          <p className="flex items-baseline justify-between text-base font-bold">Total<span className="text-2xl font-black tabular-nums">{formatINR(totals.total)}</span></p>
-          <div className="flex gap-2">
-            <button type="submit" onClick={() => setSend(false)} disabled={!allReady || !payValid || create.isPending} className={btnCls('secondary', 'lg', 'flex-1')}>{create.isPending && !send ? <><Spinner />Saving…</> : 'Save'}</button>
-            {onSaveAndSend && <button type="submit" onClick={() => setSend(true)} disabled={!allReady || !payValid || create.isPending} className={btnCls('primary', 'lg', 'flex-1')}>{create.isPending && send ? <><Spinner />Saving…</> : 'Save and send'}</button>}
-          </div>
+          <p className="flex items-baseline justify-between text-base font-bold">Total<span className="money text-2xl font-black tabular-nums">{formatINR(totals.total)}</span></p>
+          <button type="submit" disabled={!allReady || !payValid || create.isPending} className={btnCls('primary', 'lg', 'w-full')}>{create.isPending ? <><Spinner />Saving…</> : 'Save bill'}</button>
         </div>
       )}
     </form>
