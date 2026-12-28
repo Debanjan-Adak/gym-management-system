@@ -246,9 +246,9 @@ export function DeskPage() {
       <PersonSheet userId={person} base="/reception/members" onClose={() => setPerson(null)} />
       <PageHead title="Desk" />
       {desk.isLoadingError && <p role="alert" className="mb-4 text-base">Couldn’t load the desk. <button onClick={() => desk.refetch()} className="min-h-11 underline">Try again</button></p>}
-      <div className="mb-4 flex flex-col gap-4 lg:flex-row lg:items-start">
+      <div className="@container mb-4 flex flex-col gap-4 lg:flex-row lg:items-start">
         <Search />
-        <div className="grid shrink-0 grid-cols-2 gap-2">
+        <div className="grid shrink-0 grid-cols-2 gap-2 @max-[14em]:grid-cols-1">
           <button type="button" onClick={() => openNewBill()} className={btn('secondary', 'cta', 'min-w-0 lg:h-14')}><CurrencyInr weight="bold" aria-hidden="true" />Take payment</button>
           <button type="button" onClick={() => openRegister('MEMBER')} className={btn('primary', 'cta', 'min-w-0 lg:h-14')}><UserPlus weight="fill" aria-hidden="true" />Add member</button>
         </div>

@@ -104,10 +104,19 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
   // No picture on the page it would open.
   const picture = !!accountTo && accountTo !== pathname
   // What sits in the top right corner on a phone; the title row (PageHead) keeps this much free.
-  const room = bell ? (picture ? '[--bell-room:7rem]' : '[--bell-room:3.5rem]') : corner ? '[--bell-room:3.5rem]' : '[--bell-room:0px]'
+  // Capped in px: at large text the round buttons stay their size, so the title keeps its room.
+  const room = bell ? (picture ? '[--bell-room:min(7rem,112px)]' : '[--bell-room:min(3.5rem,56px)]') : corner ? '[--bell-room:min(3.5rem,56px)]' : '[--bell-room:0px]'
   const width = narrow ? 'max-w-md' : 'max-w-3xl'
   return (
     <GestureShell>
+      {/* The first Tab on a page: past the menu, to the content. Seen only while it has focus. */}
+      <a
+        href="#main"
+        onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus() }}
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[90] focus:inline-flex focus:min-h-12 focus:items-center focus:rounded-full focus:bg-accent focus:px-4 focus:font-bold focus:text-accent-foreground"
+      >
+        Skip to content
+      </a>
       <SideNav
         brand={gym?.gym_name ?? 'Gym'}
         logoUrl={logo}
@@ -129,7 +138,7 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
             </div>
           )}
         </MarkrBrand>
-        <div ref={pageRef} data-page data-aged={aged ? '' : undefined} style={{ ...pageStyle, '--brand-room': `${headerActions ? 14.5 : 11}rem` } as CSSProperties} className={`${pageClassName} relative mx-auto min-h-dvh ${width} px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] ${room} lg:max-w-none lg:px-8 lg:pb-16 lg:pt-4`}>
+        <main ref={pageRef} id="main" tabIndex={-1} data-page data-aged={aged ? '' : undefined} style={{ ...pageStyle, '--brand-room': `${headerActions ? 14.5 : 11}rem` } as CSSProperties} className={`${pageClassName} relative outline-none mx-auto min-h-dvh ${width} px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] ${room} lg:max-w-none lg:px-8 lg:pb-16 lg:pt-4`}>
           {(bell || corner) && (
             // The top right corner stays in view with the title row. No height of its own, so it takes no room in the page.
             <div className="sticky top-[var(--title-top)] z-30 -mt-2 mb-2 flow-root h-0 lg:hidden">
@@ -154,11 +163,11 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
             {sections && wide && <SectionTabs sections={sections} />}
             <Outlet />
           </ShellContext>
-        </div>
+        </main>
       </div>
       {railAction && bell && (
         // Just above the tab bar (72px tall, 16px from the bottom), in the thumb's corner.
-        <button type="button" onClick={railAction.onClick} aria-label={railAction.name} className="kit-press fixed bottom-[calc(max(env(safe-area-inset-bottom),1rem)+5rem)] right-4 z-30 grid size-14 place-items-center rounded-full bg-accent text-accent-foreground shadow-[0_8px_24px_rgb(0_0_0/0.5)] lg:hidden">
+        <button type="button" data-fab onClick={railAction.onClick} aria-label={railAction.name} className="kit-press fixed bottom-[calc(max(env(safe-area-inset-bottom),min(1rem,16px))+min(5rem,80px))] right-[min(1rem,16px)] z-30 grid size-[min(3.5rem,56px)] place-items-center rounded-full bg-accent text-accent-foreground shadow-[0_8px_24px_rgb(0_0_0/0.5)] lg:hidden">
           <railAction.Icon size={28} weight="fill" aria-hidden="true" />
         </button>
       )}

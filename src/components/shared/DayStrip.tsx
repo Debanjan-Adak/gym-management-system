@@ -15,7 +15,7 @@ export function DayStrip({ day, today, onPick, min }: { day: string; today: stri
         {stripDays(day, today, min).map((d) => {
           const on = d === day
           return (
-            <button key={d} type="button" aria-pressed={on} aria-current={d === today ? 'date' : undefined}
+            <button key={d} type="button" data-day aria-pressed={on} aria-current={d === today ? 'date' : undefined}
               aria-label={fmt(d, { weekday: 'long', day: 'numeric', month: 'long' })} onClick={() => onPick(d)}
               className="flex min-w-0 flex-col items-center gap-1 rounded-full text-base leading-5">
               <span aria-hidden="true" className="text-muted-foreground">{fmt(d, { weekday: 'narrow' })}</span>

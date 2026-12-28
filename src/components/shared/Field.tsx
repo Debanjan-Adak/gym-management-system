@@ -69,14 +69,15 @@ export const dangerBtn = btn('danger', 'cta', 'max-lg:w-full')
 export const textAction = 'inline-flex min-h-11 items-center rounded-full px-3 text-sm font-bold text-accent hover:bg-accent/10'
 
 export function TextAreaField({ label, error, id, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; error?: string }) {
-  const fieldId = id ?? rest.name
+  const auto = useId()
+  const fieldId = id ?? rest.name ?? auto
   return (
     <div className="odl-field">
       <label htmlFor={fieldId} className="odl-lab">
         <span className="odl-name">{label}</span>
-        <textarea id={fieldId} rows={4} dir="auto" aria-invalid={!!error} className="odl-input" {...rest} />
+        <textarea id={fieldId} rows={4} dir="auto" aria-invalid={!!error} aria-describedby={error ? `${fieldId}-err` : undefined} className="odl-input" {...rest} />
       </label>
-      <FieldError error={error} />
+      <FieldError id={`${fieldId}-err`} error={error} />
     </div>
   )
 }
@@ -88,9 +89,9 @@ export function SelectField({ label, error, id, children, ...rest }: SelectHTMLA
     <div className="odl-field">
       <div className="odl-lab">
         <label htmlFor={fieldId} className="odl-name">{label}</label>
-        <Select id={fieldId} aria-invalid={!!error} className="odl-input w-full" {...rest}>{children}</Select>
+        <Select id={fieldId} aria-invalid={!!error} aria-describedby={error ? `${fieldId}-err` : undefined} className="odl-input w-full" {...rest}>{children}</Select>
       </div>
-      <FieldError error={error} />
+      <FieldError id={`${fieldId}-err`} error={error} />
     </div>
   )
 }

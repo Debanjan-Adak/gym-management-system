@@ -154,6 +154,7 @@ export function ActivityCalendar({ month, onMonth: setMonth }: { month: string; 
                   {joinR && <span aria-hidden="true" className="absolute right-0 top-1/2 h-9 w-1/2 -translate-y-1/2" style={{ background: 'color-mix(in srgb, var(--ref-orange) 35%, transparent)' }} />}
                   <button
                     type="button"
+                    data-day
                     aria-pressed={d === picked}
                     disabled={future}
                     aria-label={`${longDay(d)}: ${seen ? plural(byDay.get(d)!.length, 'visit') : shut ? 'day off' : 'no visit'}`}

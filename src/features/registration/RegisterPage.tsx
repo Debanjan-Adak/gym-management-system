@@ -19,6 +19,7 @@ import { emptyValues, signupQuestions, storable, toPayload, validate, type FormV
 import { CheckCircle } from '@phosphor-icons/react'
 import { Spinner } from '@/components/ui/spinner'
 import { btn } from '@/components/shared/styles'
+import { pickByKey, tabStop } from '@/lib/roving'
 
 type Reply<T> = { success: boolean; error?: string; data?: T }
 type Invite = { registration_type: 'MEMBER' | 'TRAINER'; intended_name: string; intended_email: string | null; intended_phone: string | null }
@@ -187,8 +188,8 @@ export default function RegisterPage() {
 
   const onSubmit = (v: Values) => {
     if (trainer) {
-      if (!/^\d{1,2}$/.test(v.experience_years.trim())) return setError('experience_years', { message: 'Enter your years of experience (0 to 99)' })
-      if (list(v.specializations).length === 0) return setError('specializations', { message: 'Write at least one, e.g. Strength, Weight loss' })
+      if (!/^\d{1,2}$/.test(v.experience_years.trim())) return setError('experience_years', { message: 'Enter your years of experience (0 to 99)' }, { shouldFocus: true })
+      if (list(v.specializations).length === 0) return setError('specializations', { message: 'Write at least one, e.g. Strength, Weight loss' }, { shouldFocus: true })
     }
     submit.mutate(v)
   }
@@ -214,7 +215,13 @@ export default function RegisterPage() {
     setHealthErrors(e)
     if (Object.keys(e).length) ok = false
     if (step === STEPS.length - 1) { setConsentErr(!consent); if (!consent) ok = false }
-    if (!ok) requestAnimationFrame(() => document.querySelector('[aria-invalid="true"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }))
+    if (!ok) requestAnimationFrame(() => {
+      const bad = document.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid]')
+      // A group is marked as a whole; focus goes to its one tab stop.
+      const control = bad?.matches('input, textarea, button') ? bad : bad?.querySelector<HTMLElement>('[tabindex="0"]') ?? bad?.querySelector<HTMLElement>('input, button')
+      control?.focus({ preventScroll: true })
+      bad?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    })
     return ok
   }
   // The new step starts at its top, and a screen reader hears its name.
@@ -299,12 +306,12 @@ export default function RegisterPage() {
               {birth('Date of birth')}
               <fieldset>
                 <legend className="mb-2 text-base font-bold">Gender</legend>
-                <div role="radiogroup" aria-label="Gender" aria-invalid={genderErr} className="grid grid-cols-3 gap-2">
+                <div role="radiogroup" aria-label="Gender" aria-invalid={genderErr} aria-describedby={genderErr ? 'gender-err' : undefined} onKeyDown={pickByKey} className="grid grid-cols-3 gap-2">
                   {([['MALE', 'Male'], ['FEMALE', 'Female'], ['OTHER', 'Other']] as const).map(([v, l]) => (
-                    <button key={v} type="button" role="radio" aria-checked={gender === v} onClick={() => { setGender(v); setGenderErr(false) }} className={btn('secondary', 'lg', `px-2 ${PICKED}`)}>{l}</button>
+                    <button key={v} type="button" role="radio" aria-checked={gender === v} tabIndex={v === (gender || 'MALE') ? 0 : -1} onClick={() => { setGender(v); setGenderErr(false) }} className={btn('secondary', 'lg', `px-2 ${PICKED}`)}>{l}</button>
                   ))}
                 </div>
-                {genderErr && <p role="alert" className="mt-2 text-base text-[var(--danger)]">Pick one</p>}
+                {genderErr && <p id="gender-err" role="alert" className="mt-2 text-base text-[var(--danger)]">Pick one</p>}
               </fieldset>
               <TextAreaField label="Address" rows={3} maxLength={300} autoComplete="street-address" error={err.address?.message} {...register('address')} />
             </>
@@ -321,12 +328,12 @@ export default function RegisterPage() {
                 ))}
               </div>
               {wantKind && (
-                <div role="radiogroup" aria-label="Plan" aria-invalid={!!planErr} className="flex flex-col gap-2">
+                <div role="radiogroup" aria-label="Plan" aria-invalid={!!planErr} aria-describedby={planErr ? 'plan-err' : undefined} onKeyDown={pickByKey} className="flex flex-col gap-2">
                   {plans.isPending ? <div role="status" aria-label="Loading plans" className="flex flex-col gap-2"><Block className="h-20 rounded-[var(--radius-lg)]" /><Block className="h-20 rounded-[var(--radius-lg)]" i={1} /></div>
                     : plans.isLoadingError ? <p className="text-base">Couldn’t load the plans. <button type="button" onClick={() => plans.refetch()} className="min-h-11 underline">Try again</button></p>
                     : planChoices.length === 0 ? <p className="text-base text-muted-foreground">No {wantKind === 'GYM_YOGA' ? 'gym and yoga' : wantKind.toLowerCase()} plans yet. Ask at the front desk.</p>
                     : planChoices.map((p) => (
-                      <button key={p.id} type="button" role="radio" aria-checked={planId === p.id} onClick={() => { setPlanId(p.id); setPlanErr(null) }}
+                      <button key={p.id} type="button" role="radio" aria-checked={planId === p.id} tabIndex={p.id === tabStop(planChoices.map((c) => c.id), planId) ? 0 : -1} onClick={() => { setPlanId(p.id); setPlanErr(null) }}
                         className={`flex min-h-20 items-center justify-between gap-4 rounded-[var(--radius-lg)] bg-secondary p-4 text-left ${PICKED}`}>
                         <span className="min-w-0">
                           <span className="block text-lg font-extrabold">{p.name}</span>
@@ -337,7 +344,7 @@ export default function RegisterPage() {
                     ))}
                 </div>
               )}
-              {planErr && <p role="alert" className="text-base text-[var(--danger)]">{planErr}</p>}
+              {planErr && <p id="plan-err" role="alert" className="text-base text-[var(--danger)]">{planErr}</p>}
               <p className="text-base text-muted-foreground">You pay at the front desk.</p>
             </fieldset>
           )}

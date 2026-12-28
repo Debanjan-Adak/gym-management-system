@@ -173,10 +173,10 @@ export function Declaration({ checked, onChange, error }: { checked: boolean; on
   return (
     <div className="flex flex-col gap-2">
       <label className="flex gap-3 rounded-[var(--radius-lg)] border p-4 text-base leading-6">
-        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} aria-invalid={error} className="mt-1 size-6 shrink-0 accent-[var(--accent)]" />
+        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} aria-invalid={error} aria-describedby={error ? 'declaration-err' : undefined} className="mt-1 size-6 shrink-0 accent-[var(--accent)]" />
         <span>{DECLARATION}</span>
       </label>
-      {error && <p role="alert" className="text-sm text-[var(--danger)]">Tick the declaration to continue</p>}
+      {error && <p id="declaration-err" role="alert" className="text-sm text-[var(--danger)]">Tick the declaration to continue</p>}
     </div>
   )
 }

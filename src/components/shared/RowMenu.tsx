@@ -1,7 +1,8 @@
 import { DotsThree } from '@phosphor-icons/react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { buzz } from '@/lib/motion'
+import { stepIndex } from '@/lib/roving'
 import { usePresence } from '@/lib/usePresence'
 
 const HOLD_MS = 450
@@ -14,7 +15,19 @@ export function RowMenu({ label, note, children }: { label: string; note?: strin
   const [pos, setPos] = useState<{ top?: number; bottom?: number; right: number } | null>(null)
   const button = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLDivElement>(null)
-  const close = () => setPos(null)
+  // Focus that was in the menu goes back to its button, not to the top of the page.
+  const close = () => {
+    if (menu.current?.contains(document.activeElement)) button.current?.focus({ preventScroll: true })
+    setPos(null)
+  }
+  const keys = (e: ReactKeyboardEvent) => {
+    if (e.key === 'Tab') { e.preventDefault(); close(); return }
+    const items = [...menu.current!.querySelectorAll<HTMLElement>('[role=menuitem]:not([disabled])')]
+    const to = stepIndex(e.key, items.indexOf(document.activeElement as HTMLElement), items.length, ['ArrowUp', 'ArrowDown', 'Home', 'End'])
+    if (to === null) return
+    e.preventDefault()
+    items[to].focus()
+  }
   // The menu stays drawn where it was while it fades out.
   const shown = useRef(pos)
   if (pos) shown.current = pos
@@ -98,7 +111,7 @@ export function RowMenu({ label, note, children }: { label: string; note?: strin
         <DotsThree size={24} weight="bold" aria-hidden="true" />
       </button>
       {mounted && shown.current && createPortal(
-        <div ref={menu} role="menu" aria-label={label} data-closing={closing || undefined} inert={closing} style={{ ...shown.current, transformOrigin: shown.current.bottom !== undefined ? 'bottom right' : 'top right' }} className="menu-in fixed z-[80] min-w-56 rounded-[var(--radius-lg)] border border-[var(--border-strong)] bg-card p-1 shadow-[0_8px_24px_rgb(0_0_0/0.5)]">
+        <div ref={menu} role="menu" onKeyDown={keys} aria-label={label} data-closing={closing || undefined} inert={closing} style={{ ...shown.current, transformOrigin: shown.current.bottom !== undefined ? 'bottom right' : 'top right' }} className="menu-in fixed z-[80] min-w-56 rounded-[var(--radius-lg)] border border-[var(--border-strong)] bg-card p-1 shadow-[0_8px_24px_rgb(0_0_0/0.5)]">
           {note && <p className="px-3 py-2 text-xs text-muted-foreground">{note}</p>}
           {children(close)}
         </div>,

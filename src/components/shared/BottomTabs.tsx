@@ -95,11 +95,13 @@ export function BottomTabs({ tabs, label, className = 'max-w-3xl' }: { tabs: Tab
     <ScrollEdge />
     <nav
       aria-label={label}
-      className={`fixed inset-x-4 bottom-[max(env(safe-area-inset-bottom),1rem)] z-40 mx-auto lg:hidden ${className}`}
+      data-tabs
+      className={`fixed inset-x-[min(1rem,16px)] bottom-[max(env(safe-area-inset-bottom),min(1rem,16px))] z-40 mx-auto lg:hidden ${className}`}
     >
-      <div style={{ gridTemplateColumns: `repeat(${tabs.length}, var(--tab))` }} className="[--tab:3.5rem] max-[350px]:[--tab:3rem] relative mx-auto grid w-fit gap-1 rounded-full tab-glass p-2">
-        {/* The filled circle slides to the selected tab (transform only): one step is a button (56px, 48px on the narrowest phones) and the 4px gap. */}
-        <span aria-hidden="true" className="pointer-events-none absolute left-2 top-2 size-[var(--tab)] rounded-full bg-[var(--accent)] transition-transform duration-[var(--dur-press)] ease-[var(--ease-in-out)] motion-reduce:transition-none" style={{ transform: `translateX(calc(${active} * (var(--tab) + 0.25rem)))` }} />
+      <div style={{ gridTemplateColumns: `repeat(${tabs.length}, var(--tab))` }} className="[--tab:min(3.5rem,56px)] max-[350px]:[--tab:min(3rem,48px)] [--gap:min(0.25rem,4px)] [--pad:min(0.5rem,8px)] relative mx-auto grid w-fit gap-[var(--gap)] rounded-full tab-glass p-[var(--pad)]">
+        {/* The filled circle slides to the selected tab (transform only): one step is a button (56px, 48px on the narrowest phones) and the 4px gap. All in px at most, so
+        large text does not push the last tabs off the screen. */}
+        <span aria-hidden="true" className="pointer-events-none absolute left-[var(--pad)] top-[var(--pad)] size-[var(--tab)] rounded-full bg-[var(--accent)] transition-transform duration-[var(--dur-press)] ease-[var(--ease-in-out)] motion-reduce:transition-none" style={{ transform: `translateX(calc(${active} * (var(--tab) + var(--gap))))` }} />
       {tabs.map(({ to, label: text, Icon, count }, i) => {
         // Only the tab the circle sits on is selected.
         const on = i === active
@@ -118,7 +120,7 @@ export function BottomTabs({ tabs, label, className = 'max-w-3xl' }: { tabs: Tab
             {() => (
               <span className={`relative grid size-[var(--tab)] place-items-center rounded-full transition-colors duration-[var(--dur-press)] motion-reduce:transition-none ${on ? 'text-accent-foreground' : 'text-[var(--tabs-fg)]'}`}>
                 <Icon size={28} weight={on ? 'fill' : 'regular'} aria-hidden="true" />
-                {!!count && <span key={count} aria-hidden="true" className={`kit-bubble absolute right-0 top-0 grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs font-bold tabular-nums ${on ? 'bg-black text-white' : 'bg-accent text-accent-foreground'}`}>{count > 9 ? '9+' : count}</span>}
+                {!!count && <span key={count} aria-hidden="true" className={`kit-bubble absolute right-0 top-0 grid h-[min(1.25rem,20px)] min-w-[min(1.25rem,20px)] place-items-center rounded-full px-1 text-[length:min(0.875rem,14px)] leading-[min(1.25rem,20px)] font-bold tabular-nums ${on ? 'bg-black text-white' : 'bg-accent text-accent-foreground'}`}>{count > 9 ? '9+' : count}</span>}
               </span>
             )}
           </NavLink>

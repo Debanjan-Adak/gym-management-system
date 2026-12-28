@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Select } from '@/components/shared/Select'
+import { pickByKey, tabStop } from '@/lib/roving'
 import { segItem, segPill, segTrack } from './styles'
 
 // Adaptive filter: up to 3 options (4 if all are one short word) stay a segmented pill control (it shrinks to fit, never scrolls). More than 3 become one
@@ -27,11 +28,13 @@ export function FilterTabs<T extends string>({
     ro.observe(el)
     return () => ro.disconnect()
   }, [value, tabs.length])
+  const stop = tabStop(tabs.map((t) => t.id), value)
   const pills = (
     <div
       ref={list}
       role="tablist"
       aria-label={label}
+      onKeyDown={pickByKey}
       className={`${many ? 'hidden lg:flex' : 'flex'} relative isolate ${segTrack} ${many ? 'w-fit' : 'w-full sm:w-fit'}`}
     >
       {pill && (
@@ -49,6 +52,7 @@ export function FilterTabs<T extends string>({
             type="button"
             role="tab"
             aria-selected={on}
+            tabIndex={t.id === stop ? 0 : -1}
             onClick={() => onChange(t.id)}
             className={`${segItem(on)} ${tabs.length > 3 ? 'max-sm:px-2' : ''} sm:flex-none ${on && !pill ? 'bg-accent' : ''}`}
           >

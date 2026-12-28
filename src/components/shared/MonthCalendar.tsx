@@ -41,6 +41,7 @@ export function MonthCalendar({ month, today, chosen, onPick, look, canPick }: {
             <button
               key={date}
               type="button"
+              data-day
               disabled={!canPick(date)}
               aria-pressed={date === chosen}
               aria-current={date === today ? 'date' : undefined}

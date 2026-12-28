@@ -62,7 +62,7 @@ export default function ClientDetailPage() {
       <PageHead title={client.full_name ?? client.email ?? 'Client'} face={<Avatar name={client.full_name ?? client.email} path={client.avatar_path} />} note={GENDER_LABEL[client.gender ?? '']} />
       {adding === 'session' && <OpensHere title="Schedule a session" onClose={close}><ScheduleSessionForm memberId={client.member_user_id} onClose={close} /></OpensHere>}
       {adding === 'workout' && <WorkoutForm memberId={client.member_user_id} onClose={close} />}
-      <div role="group" aria-label="Quick actions" className="kit-tone-ink kit-card mb-4 grid grid-cols-5 rounded-[var(--radius-lg)] p-2 lg:max-w-xl">
+      <div role="group" aria-label="Quick actions" className="kit-tone-ink kit-card mb-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,3.25rem),1fr))] rounded-[var(--radius-lg)] p-2 lg:max-w-xl">
         <QuickAction label="Chat" Icon={ChatCircle} colour="var(--accent)" busy={chat.isPending} onClick={openChat} />
         <QuickAction label="Call" Icon={Phone} href={num ? `tel:${num}` : undefined} onClick={noPhone} />
         <QuickAction label="WhatsApp" Icon={WhatsappLogo} colour="#25D366" href={waHref(client.phone, hello(client.full_name, gym)) ?? undefined} onClick={noPhone} />
