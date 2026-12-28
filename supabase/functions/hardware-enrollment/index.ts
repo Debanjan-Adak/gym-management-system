@@ -18,8 +18,8 @@
 //        -> 200 { ok:true, status: "ENROLLED" | "LINKED", linked: boolean, reason: string | null }
 //           The person's login is created here from their own registration form (if it does not exist yet), the finger
 //           is linked and they leave the queue: LINKED, they can tap in now. LINKED is sent only after the link row is
-//           read back. Otherwise ENROLLED with a reason: "email_in_use" (that email's login belongs to another
-//           registration), "account_failed" (creating the login failed), "not_linked", "not_ready".
+//           read back. Otherwise ENROLLED with a reason: "email_in_use" (that email already has a login),
+//           "account_failed" (creating the login failed), "not_linked", "not_ready".
 //           404 not_reserved (that id was not handed out to this reader), 409 enrolled_on_other_device.
 //        Sending the same id again is safe.
 //
@@ -30,7 +30,7 @@
 //   401 bad credentials, 403 device disabled, 400 invalid body.
 // No fingerprint data is ever sent: only the number the reader bound to the finger.
 
-import { createClient } from 'jsr:@supabase/supabase-js@2'
+import { createClient } from 'jsr:@supabase/supabase-js@2.119.0'
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
@@ -51,11 +51,10 @@ const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE
   auth: { persistSession: false },
 })
 
-/** Create the login for an approved registration (same steps as registration-provision): reuse an existing login for
- *  the email, give the member/trainer role, send the set-password email (a failed email does not fail the account).
+/** Create the login for an approved registration (same steps as registration-provision): keep the login this request
+ *  already saved or make a new one, give the member/trainer role, send the set-password email (a failed email does not fail the account).
  *  Marking the request COMPLETED fires the database trigger that links the finger and deletes the queue row.
- *  Returns null on success, or why it failed. An email whose login already belongs to another registration fails
- *  with 'email_in_use' (each login can belong to one registration only). */
+ *  Returns null on success, or why it failed. An email that already has a login fails with 'email_in_use'. */
 async function provision(requestId: string): Promise<string | null> {
   try {
     const { data: rr, error: readError } = await admin.from('registration_requests')
@@ -71,18 +70,10 @@ async function provision(requestId: string): Promise<string | null> {
     if (!uid) {
       const { data: found, error: findError } = await admin.rpc('service_auth_user_by_email', { p_email: rr.email })
       if (findError) throw findError
-      uid = (found as string | null) ?? null
-      if (uid) {
-        const { data: other, error: otherError } = await admin.from('registration_requests').select('id')
-          .eq('auth_user_id', uid).neq('id', requestId).limit(1)
-        if (otherError) throw otherError
-        // A staff login is never reused for a sign-up, whoever typed its email.
-        const { data: staff, error: staffError } = await admin.from('user_roles').select('role').eq('user_id', uid).in('role', ['OWNER', 'RECEPTIONIST', 'TRAINER']).limit(1)
-        if (staffError) throw staffError
-        if (other.length || staff.length) {
-          await admin.from('registration_requests').update({ provisioning_status: 'FAILED' }).eq('id', requestId).eq('provisioning_status', 'IN_PROGRESS')
-          return 'email_in_use'
-        }
+      // A login that already exists is never handed to a sign-up: the form is public, and anyone can type any email.
+      if (found) {
+        await admin.from('registration_requests').update({ provisioning_status: 'FAILED' }).eq('id', requestId).eq('provisioning_status', 'IN_PROGRESS')
+        return 'email_in_use'
       }
     }
     if (!uid) {

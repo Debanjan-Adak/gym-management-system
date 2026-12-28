@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeClient, loadFunction, post } from './edge'
 
 const edge = vi.hoisted(() => ({ client: {} as object }))
-vi.mock('jsr:@supabase/supabase-js@2', () => ({ createClient: () => edge.client }))
+vi.mock('jsr:@supabase/supabase-js@2.119.0', () => ({ createClient: () => edge.client }))
 
 const device = { 'x-device-id': 'reader-1', 'x-device-secret': 'secret' }
 let sent: Record<string, unknown>[]

@@ -28,7 +28,7 @@
 //            409 sequence already used by another tap, 422 timestamp out of range, 500 server error.
 // A REJECTED tap (unknown fingerprint, tapped twice within 10 s, ...) is logged and answers 200: do not retry it.
 
-import { createClient } from 'jsr:@supabase/supabase-js@2'
+import { createClient } from 'jsr:@supabase/supabase-js@2.119.0'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const ISO_WITH_ZONE = /[zZ]$|[+-]\d{2}:?\d{2}$/

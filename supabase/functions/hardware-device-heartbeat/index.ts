@@ -3,7 +3,7 @@
 //   POST /functions/v1/hardware-device-heartbeat   x-device-id / x-device-secret
 //   200 {ok:true, multi, changes:[{id,name,status}], removed:[ids]} | 401 bad credentials | 403 device disabled | 500 server error
 
-import { createClient } from 'jsr:@supabase/supabase-js@2'
+import { createClient } from 'jsr:@supabase/supabase-js@2.119.0'
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })

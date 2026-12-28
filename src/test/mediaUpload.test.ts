@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { fakeClient, loadFunction, post } from './edge'
 
 const edge = vi.hoisted(() => ({ client: {} as object }))
-vi.mock('https://esm.sh/@supabase/supabase-js@2', () => ({ createClient: () => edge.client }))
+vi.mock('https://esm.sh/@supabase/supabase-js@2.119.0', () => ({ createClient: () => edge.client }))
 vi.mock('https://esm.sh/aws4fetch@1.0.20', () => ({
   AwsClient: class {
     async sign(r: Request) { return { url: r.url } }

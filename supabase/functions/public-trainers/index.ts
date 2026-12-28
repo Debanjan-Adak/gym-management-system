@@ -1,0 +1,54 @@
+
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "GET, OPTIONS",
+};
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+
+  if (req.method !== "GET") {
+    return Response.json(
+      { success: false, error: "Method not allowed" },
+      { status: 405, headers: corsHeaders },
+    );
+  }
+
+  try {
+    const supabase = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_ANON_KEY")!,
+    );
+
+    const { data, error } = await supabase
+      .from("trainer_directory")
+      .select("*")
+      .order("display_name", { ascending: true });
+
+    if (error) {
+      console.error("public-trainers:", error.message);
+      return Response.json(
+        { success: false, error: "Unable to retrieve trainers" },
+        { status: 500, headers: corsHeaders },
+      );
+    }
+
+    return Response.json(
+      { success: true, count: data.length, data },
+      { headers: corsHeaders },
+    );
+  } catch (error) {
+    console.error("public-trainers unexpected error:", error);
+
+    return Response.json(
+      { success: false, error: "Internal server error" },
+      { status: 500, headers: corsHeaders },
+    );
+  }
+});
