@@ -304,7 +304,8 @@ export function useRecentlyEnded(days = 7) {
 }
 
 // ---- Money math (a preview only; the database computes the real numbers the same way) ----
-const r2 = (n: number) => Math.round(n * 100) / 100
+// 80.865 is stored as 80.86499…; 12 digits bring back the exact half, so it rounds up as in the database.
+const r2 = (n: number) => Math.round(Number((n * 100).toPrecision(12))) / 100
 
 export function lineMath(unitPrice: number, quantity: number, kind?: 'FIXED' | 'PERCENT', value = 0) {
   const gross = r2(unitPrice * quantity)
