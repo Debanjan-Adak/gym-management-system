@@ -18,7 +18,8 @@ const playedOn = (userId: string, today: string) => { try { return localStorage.
 /** The number roll lands (ms) after the roll starts: the .digit-in animation in index.css. */
 const ROLL_MS = 340
 
-/** `playing`: the card is in the sequence. `count`: the number to show, one less until the roll. */
+/** `playing`: the card is in the sequence. `count`: the number to show, one less until the roll. `moment`: the streak
+ *  grew today and was seen on this visit, so it can be shared. */
 export function useStreakMoment(userId: string, { ready, visitedToday, streak }: { ready: boolean; visitedToday: boolean; streak: number }) {
   const today = todayIST()
   const [moment, setMoment] = useState<{ day: string; streak: number; step: 'start' | 'roll' | 'done' } | null>(null)
@@ -37,5 +38,5 @@ export function useStreakMoment(userId: string, { ready, visitedToday, streak }:
     return () => timers.forEach(clearTimeout)
   }, [day, userId])
   const playing = !!moment && moment.step !== 'done' && moment.streak === streak
-  return { playing, count: playing && moment.step === 'start' ? streak - 1 : streak }
+  return { playing, count: playing && moment.step === 'start' ? streak - 1 : streak, moment: moment?.step === 'done' && moment.streak === streak }
 }

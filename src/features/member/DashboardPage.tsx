@@ -1,8 +1,8 @@
 import { SlidePager } from '@/components/shared/SlidePager'
 import { FoodCard } from './FoodCard'
-import { ArrowClockwise, ArrowUpRight, Barbell, Fire, UsersThree } from '@phosphor-icons/react'
+import { ArrowClockwise, ArrowUpRight, Barbell, Fire, ShareNetwork, UsersThree } from '@phosphor-icons/react'
 import { useQuery } from '@tanstack/react-query'
-import type { CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { Block, PageHead, Row, RowGroup, WeekDots } from '@/components/kit'
 import { Digits } from '@/components/shared/Figure'
@@ -21,6 +21,7 @@ import { HomeCarousel } from './HomeCarousel'
 import { OccupancyCard } from './OccupancyCard'
 import { setsText } from './sets'
 import { throwsSparks, useStreakMoment } from './streak-moment'
+import { JourneySheet } from '../journey/JourneySheet'
 import { UpcomingSessions } from './UpcomingSessions'
 import { useHomeSlides } from './useHomeSlides'
 
@@ -44,7 +45,8 @@ function WeekCard() {
   const loading = query.isPending || pending
   const unit = `${yoga ? 'class' : 'day'} streak`
   const title = loading ? name : current > 0 ? `${current} ${unit}` : 'No streak yet'
-  const { playing, count } = useStreakMoment(useUserId(), { ready: !loading && !query.isLoadingError, visitedToday, streak: current })
+  const [sharing, setSharing] = useState(false)
+  const { playing, count, moment } = useStreakMoment(useUserId(), { ready: !loading && !query.isLoadingError, visitedToday, streak: current })
   return (
     <section aria-label={name} className="kit-tone-ink kit-card relative flex grow flex-col justify-center gap-4 rounded-[var(--radius-lg)] p-4">
       {query.isLoadingError ? (
@@ -68,6 +70,13 @@ function WeekCard() {
             <ArrowUpRight size={14} weight="bold" viewBox="52 52 152 152" className="kit-go ml-auto mr-[3.4px] shrink-0" aria-hidden="true" />
           </p>
           <WeekDots label={yoga ? 'Last three weekends' : undefined} days={week} loading={loading} arrive={playing} />
+          {/* Above the link that covers the card. */}
+          {moment && (
+            <button type="button" onClick={() => setSharing(true)} className={btn('secondary', 'md', 'relative z-10 self-start')}>
+              <ShareNetwork weight="fill" aria-hidden="true" />Share
+            </button>
+          )}
+          <JourneySheet open={sharing} onClose={() => setSharing(false)} moment={{ hero: 'streak' }} />
         </>
       )}
     </section>

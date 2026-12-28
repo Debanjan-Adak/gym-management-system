@@ -1,11 +1,13 @@
 import { useRef, useState } from 'react'
-import { CheckCircle, Plus } from '@phosphor-icons/react'
+import { CheckCircle, Plus, ShareNetwork } from '@phosphor-icons/react'
 import { Block } from '@/components/kit/Block'
 import { PageHead } from '@/components/kit/PageHead'
+import type { RoundAction } from '@/components/kit/RoundButton'
 import { RowGroup } from '@/components/kit/RowGroup'
 import { Sheet } from '@/components/shared/Sheet'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useHealthProfile } from '@/features/health/health-api'
+import { JourneySheet } from '@/features/journey/JourneySheet'
 import { MeasureLine } from './MeasureLine'
 import { MeasurementForm } from './MeasurementForm'
 import { signed } from './goal'
@@ -23,7 +25,7 @@ function series(rows: Measurement[]) {
 /** A member's progress: the picked measurement as a line over time (weight first, with what is left to the goal), every
  *  measurement as a row that picks it (the rows never move), then its readings. The add button sits under the graph. `head` draws
  *  the page title. */
-function Body({ memberId, canAdd, self, rows, goal, head }: { memberId: string; canAdd: boolean; self: boolean; rows: Measurement[]; goal: number | null; head?: string }) {
+function Body({ memberId, canAdd, self, rows, goal, head, actions }: { memberId: string; canAdd: boolean; self: boolean; rows: Measurement[]; goal: number | null; head?: string; actions?: RoundAction[] }) {
   const [pick, setPick] = useState<ParamKey>('weight_kg')
   const [adding, setAdding] = useState(false)
   const have = series(rows).filter((s) => s.points.length > 0)
@@ -35,7 +37,7 @@ function Body({ memberId, canAdd, self, rows, goal, head }: { memberId: string; 
 
   return (
     <>
-      {head && <PageHead title={head} />}
+      {head && <PageHead title={head} actions={actions} />}
       <div className="@container flex flex-col gap-2">
         {s ? (
           // Beside each other where there is room: the picked measurement and its readings, then the list.
@@ -89,7 +91,7 @@ function Body({ memberId, canAdd, self, rows, goal, head }: { memberId: string; 
   )
 }
 
-export function ProgressView({ memberId, canAdd, self, head }: { memberId: string; canAdd: boolean; self: boolean; head?: string }) {
+export function ProgressView({ memberId, canAdd, self, head, actions }: { memberId: string; canAdd: boolean; self: boolean; head?: string; /** Buttons beside the title. */ actions?: RoundAction[] }) {
   const query = useMeasurements(memberId)
   // The goal weight lives on the health profile. Without it (none, or not readable) the block is a plain one.
   const health = useHealthProfile(memberId)
@@ -112,14 +114,16 @@ export function ProgressView({ memberId, canAdd, self, head }: { memberId: strin
       </>
     )
   }
-  return <Body memberId={memberId} canAdd={canAdd} self={self} head={head} rows={query.data} goal={health.data?.target_weight_kg ? Number(health.data.target_weight_kg) : null} />
+  return <Body memberId={memberId} canAdd={canAdd} self={self} head={head} actions={actions} rows={query.data} goal={health.data?.target_weight_kg ? Number(health.data.target_weight_kg) : null} />
 }
 
 export default function MemberProgressPage() {
   const uid = useAuth().session?.user.id
+  const [sharing, setSharing] = useState(false)
   return (
     <div>
-      {uid && <ProgressView memberId={uid} canAdd self head="Progress" />}
+      {uid && <ProgressView memberId={uid} canAdd self head="Progress" actions={[{ label: 'Share your journey', Icon: ShareNetwork, onClick: () => setSharing(true) }]} />}
+      <JourneySheet open={sharing} onClose={() => setSharing(false)} />
     </div>
   )
 }

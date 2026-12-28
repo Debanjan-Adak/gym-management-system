@@ -5,6 +5,7 @@ import { dangerBtn } from '@/components/shared/Field'
 import { btn } from '@/components/shared/styles'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { AccountSettings } from '@/features/auth/AccountSettings'
+import { FeedbackButton } from '@/features/feedback/FeedbackButton'
 import { HealthProfile } from '@/features/health/HealthProfile'
 import { ShareToggle } from '@/features/progress/ShareToggle'
 import { useMyProfile } from './api'
@@ -50,6 +51,8 @@ export default function ProfilePage() {
           </div>
         }
       />
+      {/* The PC rail has no More, where feedback lives on a phone. */}
+      <div className="mt-4 hidden lg:block"><FeedbackButton /></div>
       <button onClick={signOut} className={`mt-4 w-full lg:w-auto ${dangerBtn}`}>
         <SignOut size={20} aria-hidden="true" />
         Log out
