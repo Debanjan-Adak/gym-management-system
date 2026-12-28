@@ -2,6 +2,7 @@ import type { UseQueryResult } from '@tanstack/react-query'
 import { Tray } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
 import { ListSkeleton } from './Skeleton'
+import { Unavailable } from './Unavailable'
 
 type Props<T> = {
   query: UseQueryResult<T[]>
@@ -16,14 +17,7 @@ type Props<T> = {
 // One place for the loading / error / empty states every list screen needs.
 export function QueryList<T>({ query, emptyTitle, emptyHint, skeleton, children }: Props<T>) {
   if (query.isPending) return <>{skeleton ?? <ListSkeleton rows={4} />}</>
-  if (query.isLoadingError) {
-    return (
-      <div role="alert" className="rounded-[var(--radius-lg)] border p-4">
-        <p className="font-semibold">Couldn't load this</p>
-        <button onClick={() => query.refetch()} className="mt-3 inline-flex h-11 items-center rounded-full border px-4 text-sm">Try again</button>
-      </div>
-    )
-  }
+  if (query.isLoadingError) return <Unavailable error={query.error} onRetry={() => void query.refetch()} />
   if (query.data.length === 0 && emptyTitle) {
     return (
       <div className="rounded-[var(--radius-lg)] border border-dashed p-6">

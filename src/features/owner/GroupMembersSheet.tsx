@@ -8,9 +8,9 @@ import { Sheet } from '@/components/shared/Sheet'
 import { ListSkeleton } from '@/components/shared/Skeleton'
 import { btn } from '@/components/shared/styles'
 import { Spinner } from '@/components/ui/spinner'
-import { useGroupActions, useMemberDirectory } from '../staff/members-api'
+import { useFingerprintIds, useGroupActions, useMemberDirectory } from '../staff/members-api'
+import { searchMembers } from '../staff/member-search'
 
-const digits = (s: string) => s.replace(/\D/g, '')
 
 /** Who is in one group: a searchable list of its members, each row opening the member's page, with a Remove button.
  *  "Add members" turns the same place into a search over everyone else, to tick several and add them together.
@@ -26,8 +26,8 @@ export function GroupMembersSheet({ group, onClose, inline }: { group: { id: str
   const everyone = directory.data ?? []
   const members = group ? everyone.filter((m) => m.group_ids.includes(group.id)) : []
   const others = group ? everyone.filter((m) => !m.group_ids.includes(group.id)) : []
-  const term = q.trim().toLowerCase()
-  const shown = (adding ? others : members).filter((m) => !term || m.full_name.toLowerCase().includes(term) || (digits(term) !== '' && digits(m.phone ?? '').includes(digits(term))))
+  const fingerIds = useFingerprintIds().data
+  const shown = searchMembers(q, adding ? others : members, (m) => ({ name: m.full_name ?? m.email, phone: m.phone, ids: fingerIds?.get(m.user_id) }))
   const paged = usePaged(shown)
   const chosen = picked.filter((id) => others.some((m) => m.user_id === id))
   const title = !group ? 'Group' : adding ? `Add to ${group.name}` : `${group.name} (${members.length})`
@@ -77,7 +77,7 @@ export function GroupMembersSheet({ group, onClose, inline }: { group: { id: str
     </div>
   ) : adding ? (
     <div className="flex flex-col gap-3">
-      <div className={sticky}><SearchField label="Search members to add" placeholder="Search name or phone" value={q} onChange={search} /></div>
+      <div className={sticky}><SearchField label="Search members to add" placeholder="Name or ID" value={q} onChange={search} /></div>
       {result && <p role="alert" className="text-base text-[var(--danger)]">{result.added} added. Couldn't add {result.failed}; still selected, try again.</p>}
       {shown.length === 0 ? (
         <p className="p-4 text-base text-muted-foreground">{others.length === 0 ? 'Everyone is already in this group' : `No one matches “${q.trim()}”`}</p>
@@ -114,7 +114,7 @@ export function GroupMembersSheet({ group, onClose, inline }: { group: { id: str
     </div>
   ) : (
     <div className="flex flex-col gap-3">
-      <div className={sticky}><SearchField label="Search this group" placeholder="Search name or phone" value={q} onChange={search} /></div>
+      <div className={sticky}><SearchField label="Search this group" placeholder="Name or ID" value={q} onChange={search} /></div>
       {drop.isError && <p role="alert" className="text-base text-[var(--danger)]">That didn't work. Try again.</p>}
       {shown.length === 0 ? (
         <p className="p-4 text-base text-muted-foreground">No one matches “{q.trim()}”</p>

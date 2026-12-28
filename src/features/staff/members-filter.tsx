@@ -1,14 +1,18 @@
-import { useQuery } from '@tanstack/react-query'
+import { SlidersHorizontal } from '@phosphor-icons/react'
 import { useDeferredValue, useMemo, useState, type ReactNode } from 'react'
-import { FilterChips, FilterPick } from '@/components/shared/FilterChips'
-import { dateWords } from '@/lib/date-words'
+import { useQuery } from '@tanstack/react-query'
+import { SelectField } from '@/components/shared/Field'
+import { Choice } from '@/components/shared/FormParts'
+import { Sheet } from '@/components/shared/Sheet'
+import { btn, countBadge } from '@/components/shared/styles'
 import { supabase } from '@/lib/supabase/client'
 import { fetchAll } from '@/lib/supabase/fetchAll'
 import { useDirectory } from '../owner/api'
 import { useTrainerClients } from '../owner/people-api'
-import { classLabel, idLabel, useFingerprintIds, useGroups, useMemberDirectory, type DirectoryRow } from './members-api'
+import { useFingerprintIds, useGroups, useMemberDirectory, type DirectoryRow } from './members-api'
+import { searchMembers } from './member-search'
 
-type Kind = 'GYM' | 'YOGA'
+type Kind = 'all' | 'GYM' | 'YOGA'
 
 /** Gym, yoga or both, for each plan a member has had: the directory gives a plan's name but not its kind. */
 function usePlanKinds() {
@@ -21,8 +25,8 @@ function usePlanKinds() {
   })
 }
 
-/** The members list for the owner and the front desk, with one search box that matches anything about a member and the
- *  filters as pills: gym or yoga, plan, group, trainer. Each page adds its own status and sort. */
+/** The members list for the owner and the front desk: one search (name or ID) and the filters behind one button.
+ *  Each page adds its own status. */
 export function useMemberList() {
   const directory = useMemberDirectory()
   const groups = useGroups()
@@ -31,57 +35,78 @@ export function useMemberList() {
   const people = useDirectory()
   const fingerIds = useFingerprintIds()
   const [q, setQ] = useState('')
-  const [kind, setKind] = useState<Kind | null>(null)
+  const [kind, setKind] = useState<Kind>('all')
   const [plan, setPlan] = useState('all')
   const [group, setGroup] = useState('all')
   const [trainer, setTrainer] = useState('all')
-  const words = useDeferredValue(q).toLowerCase().split(/\s+/).filter(Boolean)
+  const query = useDeferredValue(q)
 
-  const members = useMemo(() => {
-    const groupName = new Map((groups.data ?? []).map((g) => [g.id, g.name]))
-    const trainersOf = new Map<string, string[]>()
-    for (const c of clients.data ?? []) trainersOf.set(c.member_user_id, [...(trainersOf.get(c.member_user_id) ?? []), c.trainer_user_id])
-    return (directory.data ?? []).map((row) => {
-      const trainers = trainersOf.get(row.user_id) ?? []
-      const planKind = row.sub_plan ? kinds.data?.get(`${row.user_id}|${row.sub_plan}`) ?? '' : ''
-      return {
-        row, trainers, planKind,
-        text: [
-          row.full_name, row.email, row.phone, idLabel(fingerIds.data?.get(row.user_id)), row.sub_plan, dateWords(row.sub_end), classLabel(row),
-          planKind.includes('YOGA') && 'yoga', ...row.group_ids.map((g) => groupName.get(g)), ...trainers.map((t) => people.data?.get(t)?.full_name),
-        ].filter(Boolean).join(' ').toLowerCase(),
-      }
-    })
-  }, [directory.data, groups.data, kinds.data, clients.data, people.data, fingerIds.data])
+  const trainersOf = useMemo(() => {
+    const by = new Map<string, string[]>()
+    for (const c of clients.data ?? []) by.set(c.member_user_id, [...(by.get(c.member_user_id) ?? []), c.trainer_user_id])
+    return by
+  }, [clients.data])
 
-  const rows: DirectoryRow[] = members.filter((m) =>
+  /** Search matches only, an exact ID first. Pages sort, then put their rows through this again. */
+  const ranked = (rows: DirectoryRow[]) => searchMembers(query, rows, (m) => ({ name: m.full_name ?? m.email, phone: m.phone, ids: fingerIds.data?.get(m.user_id) }))
+  const all = directory.data ?? []
+  const rows = ranked(all.filter((m) =>
     // A gym + yoga plan counts as both.
-    (!kind || m.planKind.split('_').includes(kind)) && (plan === 'all' || m.row.sub_plan === plan) &&
-    (group === 'all' || m.row.group_ids.includes(group)) && (trainer === 'all' || m.trainers.includes(trainer)) &&
-    words.every((w) => m.text.includes(w))).map((m) => m.row)
+    (kind === 'all' || (kinds.data?.get(`${m.user_id}|${m.sub_plan}`) ?? '').split('_').includes(kind)) &&
+    (plan === 'all' || m.sub_plan === plan) && (group === 'all' || m.group_ids.includes(group)) &&
+    (trainer === 'all' || !!trainersOf.get(m.user_id)?.includes(trainer))))
 
-  const plans = [...new Set(members.flatMap((m) => m.row.sub_plan ?? []))].sort()
-  const trainerIds = [...new Set(members.flatMap((m) => m.trainers))]
-  const byPlan = plans.length > 1 && <FilterPick label="Plan" usual="all" value={plan} onChange={setPlan} options={[{ value: 'all', label: 'All plans' }, ...plans.map((p) => ({ value: p, label: p }))]} />
-  const byGroup = !!groups.data?.length && <FilterPick label="Group" usual="all" value={group} onChange={setGroup} options={[{ value: 'all', label: 'All groups' }, ...groups.data.map((g) => ({ value: g.id, label: g.name }))]} />
-  const filters: ReactNode = (
+  const plans = [...new Set(all.flatMap((m) => m.sub_plan ?? []))].sort()
+  const trainerIds = [...new Set([...trainersOf.values()].flat())]
+  /** The fields of the filter window. */
+  const fields: ReactNode = (
     <>
-      {kinds.data && <FilterChips<Kind> value={kind} onChange={setKind} options={[{ value: 'GYM', label: 'Gym' }, { value: 'YOGA', label: 'Yoga' }]} />}
-      {byPlan}
-      {byGroup}
-      {trainerIds.length > 0 && <FilterPick label="Trainer" usual="all" value={trainer} onChange={setTrainer} options={[{ value: 'all', label: 'All trainers' }, ...trainerIds.map((t) => ({ value: t, label: people.data?.get(t)?.full_name ?? 'Trainer' }))]} />}
+      <Choice<Kind> label="Gym or yoga" value={kind} onChange={setKind} options={[{ value: 'all', label: 'Both' }, { value: 'GYM', label: 'Gym' }, { value: 'YOGA', label: 'Yoga' }]} />
+      {plans.length > 0 && <SelectField label="Plan" value={plan} onChange={(e) => setPlan(e.target.value)}>
+        <option value="all">All plans</option>{plans.map((p) => <option key={p} value={p}>{p}</option>)}
+      </SelectField>}
+      {!!groups.data?.length && <SelectField label="Group" value={group} onChange={(e) => setGroup(e.target.value)}>
+        <option value="all">All groups</option>{groups.data.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+      </SelectField>}
+      {trainerIds.length > 0 && <SelectField label="Trainer" value={trainer} onChange={(e) => setTrainer(e.target.value)}>
+        <option value="all">All trainers</option>{trainerIds.map((t) => <option key={t} value={t}>{people.data?.get(t)?.full_name ?? 'Trainer'}</option>)}
+      </SelectField>}
     </>
   )
+  const count = [kind, plan, group, trainer].filter((v) => v !== 'all').length
   return {
-    directory, fingerIds, rows, q, setQ, filters,
-    /** A phone shows only the two that are used most. */
-    phoneFilters: <>{byPlan}{byGroup}</>,
-    filtered: !!kind || plan !== 'all' || group !== 'all' || trainer !== 'all' || q !== '',
-    clear: () => { setQ(''); setKind(null); setPlan('all'); setGroup('all'); setTrainer('all') },
+    directory, fingerIds, rows, ranked, q, setQ, fields, count,
+    filtered: count > 0 || q !== '',
+    clearFilters: () => { setKind('all'); setPlan('all'); setGroup('all'); setTrainer('all') },
+    clear: () => { setQ(''); setKind('all'); setPlan('all'); setGroup('all'); setTrainer('all') },
   }
 }
 
-/** Shown after the pills only while something is filtered. */
-export function ClearFilters({ onClick }: { onClick: () => void }) {
-  return <button type="button" onClick={onClick} className="h-11 rounded-full px-4 text-base font-bold text-muted-foreground hover:text-foreground">Clear</button>
+/** The one Filters button: how many are on, and a window with every filter and Clear. `extra` are a page's own fields. */
+export function MemberFilters({ list, extra, extraCount = 0, onClearExtra, shown }: {
+  list: ReturnType<typeof useMemberList>; extra?: ReactNode; extraCount?: number; onClearExtra?: () => void
+  /** How many members the filters leave. */
+  shown: number
+}) {
+  const [open, setOpen] = useState(false)
+  const count = list.count + extraCount
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" className="kit-pill flex h-11 items-center justify-center gap-2 rounded-full px-4 text-base font-bold">
+        <SlidersHorizontal size={20} weight="fill" aria-hidden="true" />Filters
+        {count > 0 && <span className={countBadge}>{count}<span className="sr-only"> on</span></span>}
+      </button>
+      <Sheet open={open} onClose={() => setOpen(false)} title="Filters" footer={
+        <div className="flex w-full gap-2">
+          <button type="button" disabled={!count} onClick={() => { list.clearFilters(); onClearExtra?.() }} className={btn('secondary', 'lg')}>Clear</button>
+          <button type="button" onClick={() => setOpen(false)} className={btn('primary', 'lg', 'flex-1')}>Show {shown}</button>
+        </div>
+      }>
+        <div className="flex flex-col gap-4">
+          {list.fields}
+          {extra}
+        </div>
+      </Sheet>
+    </>
+  )
 }

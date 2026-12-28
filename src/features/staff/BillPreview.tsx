@@ -4,6 +4,7 @@ import { MarkrWord } from '@/components/shared/MarkrBrand'
 import { shortDate } from '@/lib/short'
 import { todayIst } from '@/features/owner/ist'
 import { METHODS, useBillingSettings, type BillWithLines } from './billing-api'
+import { gymName } from './comms/templates'
 import type { BillDraft } from './InvoiceForm'
 
 type Snap = Partial<Record<'business_name' | 'billing_address' | 'gstin' | 'invoice_header' | 'invoice_footer' | 'member_name' | 'member_phone', string | null>>
@@ -44,7 +45,7 @@ export function BillPreview({ draft, memberName, memberPhone, renewing, bill, pa
       <header className="flex items-start gap-3">
         <img src={billLogoUrl(profile)} alt="" className="size-16 shrink-0 object-contain" />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-base font-bold leading-tight">{settings?.business_name || profile?.gym_name || 'Your gym'}</p>
+          <p className="truncate text-base font-bold leading-tight">{gymName(settings?.business_name, profile?.gym_name)}</p>
           {settings?.billing_address && <p className="line-clamp-2 text-xs text-neutral-500">{settings.billing_address}</p>}
           {settings?.gstin && <p className="text-xs text-neutral-500">GSTIN {settings.gstin}</p>}
         </div>
@@ -87,7 +88,7 @@ export function BillPreview({ draft, memberName, memberPhone, renewing, bill, pa
                 {l.discount > 0 && <span className="block text-xs text-neutral-500">{formatINR(l.unit * l.qty)} less {formatINR(l.discount)}</span>}
               </td>
               <td className="py-2 text-right tabular-nums">{l.qty}</td>
-              <td className="py-2 text-right font-medium tabular-nums">{formatINR(l.amount)}</td>
+              <td className="py-2 text-right font-medium tabular-nums text-emerald-700">{formatINR(l.amount)}</td>
             </tr>
           ))}
         </tbody>
@@ -97,9 +98,9 @@ export function BillPreview({ draft, memberName, memberPhone, renewing, bill, pa
         <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 border-t border-neutral-300 pt-3 text-sm">
           {d.discount > 0 && (<><dt className="text-neutral-500">Discount</dt><dd className="text-right tabular-nums">− {formatINR(d.discount)}</dd></>)}
           {d.taxPercent > 0 && (<><dt className="text-neutral-500">{d.taxLabel} {d.taxPercent}%{d.inclusive ? ' (included)' : ''}</dt><dd className="text-right tabular-nums">{formatINR(d.tax)}</dd></>)}
-          <dt className="text-base font-bold">Total</dt><dd className="text-right text-base font-bold tabular-nums">{formatINR(d.total)}</dd>
-          {d.paidNow > 0 && (<><dt className="text-neutral-500">{bill ? 'Paid' : 'Paid now'}</dt><dd className="text-right tabular-nums">{formatINR(d.paidNow)}</dd></>)}
-          {left > 0 && (<><dt className="font-semibold">Left to pay{d.dueOn ? ` by ${shortDate(d.dueOn)}` : ''}</dt><dd className="text-right font-semibold tabular-nums">{formatINR(left)}</dd></>)}
+          <dt className="text-base font-bold">Total</dt><dd className="text-right text-base font-bold tabular-nums text-emerald-700">{formatINR(d.total)}</dd>
+          {d.paidNow > 0 && (<><dt className="text-neutral-500">{bill ? 'Paid' : 'Paid now'}</dt><dd className="text-right tabular-nums text-emerald-700">{formatINR(d.paidNow)}</dd></>)}
+          {left > 0 && (<><dt className="font-semibold">Left to pay{d.dueOn ? ` by ${shortDate(d.dueOn)}` : ''}</dt><dd className="text-right font-semibold tabular-nums text-red-700">{formatINR(left)}</dd></>)}
         </dl>
       )}
 
@@ -110,7 +111,7 @@ export function BillPreview({ draft, memberName, memberPhone, renewing, bill, pa
             {payments.map((p) => (
               <li key={p.id} className="flex justify-between gap-4 text-neutral-600">
                 <span className="min-w-0 [overflow-wrap:anywhere]">{[p.paid_at && shortDate(p.paid_at), METHODS.find((m) => m.value === p.payment_method)?.label ?? p.payment_method, p.provider_reference].filter(Boolean).join(', ')}</span>
-                <span className="shrink-0 tabular-nums">{formatINR(Number(p.amount))}</span>
+                <span className="shrink-0 tabular-nums text-emerald-700">{formatINR(Number(p.amount))}</span>
               </li>
             ))}
           </ul>

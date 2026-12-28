@@ -1,10 +1,10 @@
+import { Unavailable } from '@/components/shared/Unavailable'
 import { complaintText } from '@/features/staff/comms/wa-text'
 import { useGymProfile } from '@/features/public/api'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useParams } from 'react-router'
 import { ContactIcons } from '@/components/shared/ContactIcons'
 import { useCloseToList, Window } from '@/components/shared/Window'
-import { btn } from '@/components/shared/styles'
 import { useUserId } from '../member/api'
 import { useComplaint } from '../member/complaints/api'
 import { ComplaintHero, ComplaintThread } from '../member/complaints/ui'
@@ -24,7 +24,7 @@ function Complaint({ id }: { id: string }) {
   const gym = useGymProfile().data?.gym_name ?? 'the gym'
 
   if (complaint.isPending) return <SkeletonCard className="h-40 rounded-[var(--radius-lg)]" />
-  if (complaint.isLoadingError) return <p role="alert" className="flex flex-wrap items-center gap-3 text-base">Couldn't load this complaint. <button type="button" onClick={() => complaint.refetch()} className={btn('secondary', 'md')}>Try again</button></p>
+  if (complaint.isLoadingError) return <Unavailable error={complaint.error} onRetry={() => void complaint.refetch()} />
   if (!complaint.data) return <p>This complaint isn't available.</p>
 
   const c = complaint.data

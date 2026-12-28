@@ -136,7 +136,7 @@ function PostItem({ post, staff, owner, comments }: { post: FeedPost; staff: boo
         )}
       </div>
       <div className="px-4 pb-3 sm:px-6">
-        <h2 className="text-balance text-lg font-extrabold leading-snug">{post.title}</h2>
+        <h2 className="text-balance break-words text-lg font-extrabold leading-snug">{post.title}</h2>
         {post.body && (
           <>
             <p className={`mt-1 whitespace-pre-wrap text-base leading-relaxed text-[var(--text-muted)] ${long && !more ? 'line-clamp-6' : ''}`}>{post.body}</p>
@@ -151,7 +151,7 @@ function PostItem({ post, staff, owner, comments }: { post: FeedPost; staff: boo
       {post.imageUrl && (
         <div className="relative aspect-[16/10] overflow-hidden bg-secondary">
           <img src={post.imageUrl} alt="" aria-hidden="true" loading="lazy" decoding="async" className="absolute inset-0 size-full scale-110 object-cover opacity-50 blur-2xl" />
-          <Photo src={post.imageUrl} alt="" loading="lazy" className="relative size-full object-contain" />
+          <Photo zoom src={post.imageUrl} alt="" loading="lazy" className="relative size-full object-contain" />
         </div>
       )}
       <div className="px-4 pb-3 sm:px-6">

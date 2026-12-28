@@ -5,7 +5,7 @@ import { Trend } from '@/components/shared/Trend'
 import { CsvButton } from '@/components/shared/ListToolbar'
 import { downloadCsv } from '@/lib/csv'
 import { FilterTabs } from '@/components/shared/FilterTabs'
-import { formatDate, formatINR } from '@/lib/format'
+import { formatDate, formatINR, isMoney } from '@/lib/format'
 import { useDirectory } from '../api'
 import { useAdmissions, useCollectionByMethod, useDailySnapshot, useFinanceMonthly, usePaymentsInRange, useRetention } from '../finance-api'
 import { addDays, todayIst } from '../ist'
@@ -42,7 +42,7 @@ export function DailyReport() {
           ) : (
             <>
               <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
-                <Block tone="orange" icon={Money} label="Collected" figure={formatINR(r.collected)} fit={dayFit(r)} note={`${r.payments} ${r.payments === 1 ? 'payment' : 'payments'}`} />
+                <Block tone="money" icon={Money} label="Collected" figure={formatINR(r.collected)} fit={dayFit(r)} note={`${r.payments} ${r.payments === 1 ? 'payment' : 'payments'}`} />
                 {([
                   ['Visits', String(r.visits)],
                   ['Members', String(r.members_visited)],
@@ -50,7 +50,7 @@ export function DailyReport() {
                   ['Expenses', formatINR(r.expenses)],
                   ['Refunds', formatINR(r.refunds)],
                 ] as const).map(([label, value]) => (
-                  <Block key={label} label={label} figure={value} fit={dayFit(r)} />
+                  <Block key={label} tone={isMoney(value) ? 'money' : 'ink'} label={label} figure={value} fit={dayFit(r)} />
                 ))}
               </div>
               <CsvButton onClick={() => downloadCsv(`daily-${r.day}.csv`, [
@@ -138,7 +138,7 @@ function Averages({ rows }: { rows: Parameters<typeof stats>[0] }) {
   const fit = items.reduce((a, b) => (b.value.length > a.length ? b.value : a), '')
   return (
     <div className="flex flex-wrap gap-[var(--tile-gap)] [&>*]:flex-1 [&>*]:basis-36">
-      {items.map((i) => <Block key={i.label} label={i.label} figure={i.value} fit={fit} note={i.note} />)}
+      {items.map((i) => <Block key={i.label} tone={isMoney(i.value) ? 'money' : 'ink'} label={i.label} figure={i.value} fit={fit} note={i.note} />)}
     </div>
   )
 }

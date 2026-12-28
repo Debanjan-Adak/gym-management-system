@@ -1,5 +1,6 @@
 import { NoValue } from '@/components/shared/NoValue'
 import type { CSSProperties } from 'react'
+import { isMoney } from '@/lib/format'
 import { useWide } from '@/lib/useWide'
 import { pillBars, shownLabels } from './geometry'
 import { usePick } from './usePick'
@@ -18,6 +19,8 @@ export type PillBarsProps = {
   /** Writes every value over its bar at all times (none for zero), with no picking. Says where each label goes:
    *  0 not written, 1 under the bar, 2 one line lower. */
   tags?: number[]
+  /** Makes each bar a button that fills a list elsewhere on the page. `highlight` then says which one is picked. */
+  onPick?: (index: number) => void
   loading?: boolean
 }
 
@@ -29,7 +32,7 @@ export type PillBarsProps = {
  * @example
  * <PillBars caption="Net by month" format={inr} data={months.map((m) => ({ label: m.short, value: m.net }))} />
  */
-export function PillBars({ data, caption, format = String, highlight, size = 'md', tags, loading }: PillBarsProps) {
+export function PillBars({ data, caption, format = String, highlight, size = 'md', tags, onPick, loading }: PillBarsProps) {
   const pick = usePick()
   const wide = useWide()
   const height = size === 'lg' ? 'h-32 lg:h-44' : 'h-24 lg:h-32'
@@ -46,13 +49,15 @@ export function PillBars({ data, caption, format = String, highlight, size = 'md
   const edge = (i: number) => (data.length > 2 && i === 0 ? 'left-0' : data.length > 2 && i === data.length - 1 ? 'right-0' : 'left-1/2 -translate-x-1/2')
   return (
     <figure aria-label={caption} className="relative m-0 min-w-0" {...pick.chart}>
-      <div aria-hidden="true" className={`flex flex-col gap-2 ${room}`}>
+      <div aria-hidden={!onPick || undefined} className={`flex flex-col gap-2 ${room}`}>
         <div className={`flex items-stretch gap-1 ${height}`}>
           {bars.map((b, i) => {
             const on = i === at && b.kind !== 'none'
             const top = b.kind === 'up' ? b.bottom + b.height : base
             return (
               <div key={i} {...(!tags && pick.column(i))} className="kit-col relative min-w-0 flex-1" style={{ '--i': i } as CSSProperties}>
+                {onPick && <button type="button" aria-label={`${data[i].label}: ${text(data[i].value)}`} onClick={(e) => { e.stopPropagation(); onPick(i) }}
+                  className="absolute inset-x-0 -bottom-7 top-0 z-20 rounded-[var(--radius-sm)] focus-visible:outline-2 focus-visible:outline-current" />}
                 {b.kind === 'none' && <span className="absolute inset-x-0 text-center text-sm leading-none" style={{ bottom: `${base}%` }}><NoValue /></span>}
                 {b.kind === 'up' && (
                   <span
@@ -62,13 +67,13 @@ export function PillBars({ data, caption, format = String, highlight, size = 'md
                 )}
                 {lost(data[i].value) && <span className={`kit-bar kit-bar-down absolute inset-x-0 mx-auto h-6 max-w-12 rounded-full ${on ? 'kit-bar-on !bg-transparent' : ''}`} style={{ bottom: `${base}%` }} />}
                 {b.kind === 'zero' && !lost(data[i].value) && <span className={`kit-bar absolute inset-x-0 mx-auto h-1 max-w-12 rounded-full ${on ? 'kit-bar-on' : ''}`} style={{ bottom: `${base}%` } as CSSProperties} />}
-                {tags && !!data[i].value && <span className={`absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-sm tabular-nums leading-5 ${on ? 'font-bold' : ''}`} style={{ bottom: `max(8px, ${b.height}%)` }}>{text(data[i].value)}</span>}
+                {tags && !!data[i].value && <span className={`absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-sm tabular-nums leading-5 ${isMoney(text(data[i].value)) ? 'money' : ''} ${on ? 'font-bold' : ''}`} style={{ bottom: `max(8px, ${b.height}%)` }}>{text(data[i].value)}</span>}
                 {!tags && on && (wide || pick.over != null) && <span key={at} className={`kit-bubble absolute z-10 mb-1 whitespace-nowrap rounded-full px-2 text-sm font-bold leading-6 ${edge(i)}`} style={{ bottom: lost(data[i].value) ? `calc(${top}% + 1.5rem)` : `${top}%` }}>{text(data[i].value)}</span>}
               </div>
             )
           })}
         </div>
-        <div className={`flex gap-1 ${tags?.includes(2) ? 'h-10' : 'h-5'}`}>
+        <div aria-hidden="true" className={`flex gap-1 ${tags?.includes(2) ? 'h-10' : 'h-5'}`}>
           {data.map((d, i) => (
             <span key={i} className="relative min-w-0 flex-1">
               {shown[i] > 0 && <span className={`absolute whitespace-nowrap text-sm leading-5 ${shown[i] === 2 ? 'top-5' : ''} ${i === at ? 'font-bold' : ''} ${under(i)}`}>{d.label}</span>}
@@ -76,7 +81,7 @@ export function PillBars({ data, caption, format = String, highlight, size = 'md
           ))}
         </div>
       </div>
-      <ul className="sr-only">{data.map((d, i) => <li key={i}>{d.label}: {text(d.value)}</li>)}</ul>
+      {!onPick && <ul className="sr-only">{data.map((d, i) => <li key={i}>{d.label}: {text(d.value)}</li>)}</ul>}
     </figure>
   )
 }

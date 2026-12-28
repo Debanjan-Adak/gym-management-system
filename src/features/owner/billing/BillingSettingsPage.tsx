@@ -1,3 +1,4 @@
+import { Unavailable } from '@/components/shared/Unavailable'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
@@ -91,7 +92,7 @@ export function BillSettingsBody() {
   return settings.isPending ? (
     <FormSkeleton fields={5} preview={false} title={false} />
   ) : settings.isLoadingError || !settings.data ? (
-    <p role="alert">Couldn’t load bill settings. <button onClick={() => settings.refetch()} className="underline">Try again</button></p>
+    <Unavailable error={settings.error} onRetry={() => void settings.refetch()} />
   ) : (
     <SettingsForm
       key={settings.data.updated_at}

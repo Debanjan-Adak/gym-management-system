@@ -29,7 +29,7 @@ export function PersonSheet({ userId, base, onClose }: { userId: string | null; 
       ) : (
         <div className="flex flex-col gap-6">
           <div className="flex items-center gap-4">
-            <Avatar name={p.full_name} path={p.avatar_path} big />
+            <Avatar name={p.full_name} path={p.avatar_path} big zoom />
             <div className="min-w-0 flex-1">
               <p className="break-words text-xl font-extrabold leading-tight">{p.full_name}</p>
               <p className="mt-2"><RowTag tone={p.member_class === 'ACTIVE' ? 'good' : 'warn'}>{classLabel(p)}</RowTag></p>

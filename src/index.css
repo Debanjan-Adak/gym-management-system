@@ -5,7 +5,7 @@
 @import './styles/tokens.css';
 @import './styles/odl.css';
 @import './styles/kit.css';
-@import './styles/owner-hover.css';
+@import './styles/hover.css';
 @import './styles/holo.css';
 
 /* Map tokens to shadcn/Tailwind names so components follow the tokens. */
@@ -49,6 +49,9 @@
   --color-tile-lime: var(--tile-lime);
   --color-tile-lime-fg: var(--tile-lime-fg);
   --color-success: var(--success);
+  --color-money: var(--money-text);
+  --color-money-tile: var(--money-bg);
+  --color-money-fg: var(--money-fg);
   --color-warning: var(--warning);
 }
 
@@ -98,7 +101,7 @@
     color: var(--text-muted);
   }
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
   button, [role='button'] {
@@ -145,6 +148,7 @@
    accent. Both dip slightly when pressed. Colour changes stay under reduced motion; the dip goes.
    In the components layer, so a utility on the element (a colour tile's own border or fill) still wins. */
 @layer components {
+  .money { color: var(--money-text); }
 li:has(> .row-link), li:has(> div > div > .row-link), .row-link, .row-link .avatar {
   transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease), filter var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
@@ -445,9 +449,9 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
 .sheet[data-closing] { animation: sheet-down var(--dur-sheet-out) var(--ease-out) forwards; pointer-events: none; }
 .sheet-scrim[data-closing] { animation: sheet-fade-out var(--dur-sheet-out) var(--ease-out) forwards; pointer-events: none; }
 /* A full page over another on a phone: in from the right, back out the same way. */
-@keyframes page-in { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes sheet-page-in { from { transform: translateX(100%); } to { transform: none; } }
 @keyframes page-out { to { transform: translateX(100%); } }
-.sheet.sheet-page { animation-name: page-in; }
+.sheet.sheet-page { animation-name: sheet-page-in; }
 .sheet.sheet-page[data-closing] { animation-name: page-out; }
 @media (min-width: 1024px) {
   .sheet.sheet-page { animation-name: sheet-fade; }
@@ -534,7 +538,7 @@ h1.text-4xl { font-size: clamp(1.75rem, 10vw, 2.25rem); }
 /* The phone's tab bar is near-black glass: the blur of charles-liquid-glass's frost veil (4.11% of the pill's height, --side) and
    nothing around it, no rim, outline or shadow (the owner). Solid where blur is missing or the person asked for less transparency. */
 .tab-glass {
-  --side: calc(var(--tab) + 1rem);
+  --side: calc(var(--tab) + min(1rem, 16px));
   background: var(--tabs-bg);
 }
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
@@ -548,8 +552,8 @@ h1.text-4xl { font-size: clamp(1.75rem, 10vw, 2.25rem); }
    is behind also bends over it, and blurs less so the bend can be seen. It reaches 3rem past the edge at full strength: ending on
    the edge left the last pixel rows sharp at fractional screen scales. Where blur is missing or the person asked for less
    transparency, the trace of colour alone. */
-.scroll-edge { --edge: calc(max(env(safe-area-inset-bottom), 1rem) + 2.25rem); height: calc(var(--edge) + 3rem); bottom: -3rem; }
-@media (max-width: 350px) { .scroll-edge { --edge: calc(max(env(safe-area-inset-bottom), 1rem) + 2rem); } }
+.scroll-edge { --edge: calc(max(env(safe-area-inset-bottom), min(1rem, 16px)) + min(2.25rem, 36px)); height: calc(var(--edge) + 3rem); bottom: -3rem; }
+@media (max-width: 350px) { .scroll-edge { --edge: calc(max(env(safe-area-inset-bottom), min(1rem, 16px)) + min(2rem, 32px)); } }
 .scroll-edge { --edge-blur: 4px; }
 .scroll-bends { --edge-blur: 2.5px; }
 .scroll-edge > * { position: absolute; inset: 0; }
@@ -561,6 +565,43 @@ h1.text-4xl { font-size: clamp(1.75rem, 10vw, 2.25rem); }
     .scroll-edge > i:nth-of-type(2) { -webkit-backdrop-filter: blur(calc(var(--edge-blur) * 0.5)); backdrop-filter: blur(calc(var(--edge-blur) * 0.5)); -webkit-mask-image: linear-gradient(transparent calc(var(--edge) * 0.2), rgb(0 0 0 / 0.3) calc(var(--edge) * 0.4), #000 calc(var(--edge) * 0.6)); mask-image: linear-gradient(transparent calc(var(--edge) * 0.2), rgb(0 0 0 / 0.3) calc(var(--edge) * 0.4), #000 calc(var(--edge) * 0.6)); }
     .scroll-edge > i:nth-of-type(3) { -webkit-backdrop-filter: blur(calc(var(--edge-blur) * 1)); backdrop-filter: blur(calc(var(--edge-blur) * 1)); -webkit-mask-image: linear-gradient(transparent calc(var(--edge) * 0.4), rgb(0 0 0 / 0.3) calc(var(--edge) * 0.625), #000 calc(var(--edge) * 0.85)); mask-image: linear-gradient(transparent calc(var(--edge) * 0.4), rgb(0 0 0 / 0.3) calc(var(--edge) * 0.625), #000 calc(var(--edge) * 0.85)); }
   }
+}
+
+/* On a phone, focus (and scrollIntoView) stops clear of the sticky title above and the tab bar and Ask button below. */
+@media (max-width: 1023.98px) {
+  html { --focus-top: calc(env(safe-area-inset-top) + 4.5rem); }
+  html:has([data-title-bar]) { scroll-padding-top: var(--focus-top); }
+  html:has([data-tabs]) { scroll-padding-bottom: calc(max(env(safe-area-inset-bottom), 16px) + 80px); }
+  html:has([data-fab]) { scroll-padding-bottom: calc(max(env(safe-area-inset-bottom), 16px) + 144px); }
+  /* What is in the top row itself is already in place. */
+  html:has([data-title-bar]) :is([data-title-bar], [data-corner]) * { scroll-margin-top: calc(-1 * var(--focus-top)); }
+
+  /* Large text (the row is under 14 of its own letters wide): the round buttons of the corner keep their size, the title
+     goes under them at full width and its row wraps, so no word breaks letter by letter. */
+  [data-title-bar] { container-type: inline-size; }
+  @container (max-width: 14em) {
+    .title-row { flex-wrap: wrap; padding-top: min(var(--bell-room, 0px), 56px); padding-right: 0; }
+    .title-row > h1 { flex: 1 0 auto; max-width: 100%; font-size: min(3rem, 12vw); }
+  }
+}
+[data-corner] > *, [data-corner] .avatar { width: min(3rem, 48px); height: min(3rem, 48px); }
+[data-corner] .kit-bubble { min-width: min(1.25rem, 20px); font-size: min(0.875rem, 14px); line-height: min(1.25rem, 20px); }
+
+/* Forced colours drop fills and shadows: the picked tab, pill and day, and the chart bars, are drawn in system colours. */
+@media (forced-colors: active) {
+  :is([role='tab'][aria-selected='true'], [role='radio'][aria-checked='true'], button[aria-pressed='true']:not([data-day]), [data-day][aria-pressed='true'] > span:last-child) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  :is(.kit-bar, .kit-dot, .kit-dot-soft, .chart-grow, .bar-rise, .bar-fill, span.kit-seg) { forced-color-adjust: none; background: CanvasText; }
+  :is(.kit-bar-on, .kit-dot-empty) { forced-color-adjust: none; }
+  .kit-bar-on { background: Highlight; }
+  .kit-bar-down { background: Canvas; border-color: CanvasText; }
+  .kit-dot-empty { background: Canvas; }
+  svg .kit-seg { fill: CanvasText; }
+  svg .kit-seg-0 { fill: Highlight; }
+  svg .kit-seg-rest { fill: GrayText; }
 }
 
 /* A phone's title row (TitleBar) stays at the top. --title-top is where it stops, --title-h where the next sticky row starts. */
@@ -610,7 +651,7 @@ h1.text-4xl { font-size: clamp(1.75rem, 10vw, 2.25rem); }
 .scroll-marker[data-on] > *:not([data-none]) { opacity: 1; translate: 0 0; }
 .scroll-marker-label { padding: 0.5rem 1rem; border-radius: 999px; font-size: 1rem; line-height: 1.5rem; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* Runs a little off the edge, with 46px left to hold. */
-.scroll-marker-handle { display: grid; place-content: center; justify-items: center; width: 3.5rem; height: 3.5rem; margin-right: -0.625rem; border-radius: 999px; touch-action: none; cursor: grab; user-select: none; }
+.scroll-marker-handle { display: grid; place-content: center; justify-items: center; width: min(3.5rem, 56px); height: min(3.5rem, 56px); margin-right: max(-0.625rem, -10px); border-radius: 999px; touch-action: none; cursor: grab; user-select: none; }
 .scroll-marker[data-on] .scroll-marker-handle { pointer-events: auto; }
 .scroll-marker[data-held] .scroll-marker-handle { background: var(--accent); color: var(--accent-fg); cursor: grabbing; }
 @media (prefers-reduced-motion: reduce) { .scroll-marker > * { translate: none; } }

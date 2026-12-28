@@ -1,9 +1,8 @@
-import { ArrowRight, Cake, ChartLineUp, ChatCircleText, ClipboardText, Fingerprint, IdentificationCard, Money, UserPlus, Wallet, WhatsappLogo } from '@phosphor-icons/react'
+import { Cake, ChartLineUp, ChatCircleText, ClipboardText, Fingerprint, IdentificationCard, Money, UserPlus, Wallet, WhatsappLogo } from '@phosphor-icons/react'
 import { MarkrTile } from './MarkrAnalysis'
 import { useEffect, useState } from 'react'
 import { useIsFetching } from '@tanstack/react-query'
-import { Link } from 'react-router'
-import { Block, PageHead, PillBars, Row, RowGroup } from '@/components/kit'
+import { Block, PageHead, PillBars, Row } from '@/components/kit'
 import { Trend } from '@/components/shared/Trend'
 import { Avatar } from '@/components/shared/ListCard'
 import { Dropdown } from '@/components/shared/Dropdown'
@@ -14,19 +13,18 @@ import { Block as Skel } from '@/components/shared/Skeleton'
 import { useGymProfile } from '@/features/public/api'
 import { formatINR } from '@/lib/format'
 import { useDues } from '../staff/billing-api'
-import { useWaiting } from '../staff/useWaiting'
-import { ContactIcons } from '@/components/shared/ContactIcons'
+import { atRegistrations, useWaiting } from '../staff/useWaiting'
 import { waHref } from '@/lib/contact'
 import { useWide } from '@/lib/useWide'
-import { plainContact } from '../reception/contactPlain'
-import { birthdayText, planText } from '../staff/comms/wa-text'
+import { birthdayText } from '../staff/comms/wa-text'
 import { SlidePager } from '@/components/shared/SlidePager'
 import { SlideButton } from '../member/SlideButton'
 import { calm } from '@/lib/motion'
-import { useAllComplaints, useDirectory, useMovement, useOverview, useRevenueSeries, type Grain } from './api'
-import { useBirthdaysToday, useMemberClasses, useMemberCounts, useToday } from './dashboard-api'
-import { BusyHoursTile } from './UtilizationChart'
-import { openRegister } from '@/features/staff/windows'
+import { useAllComplaints, useMovement, useOverview, useRevenueSeries, type Grain } from './api'
+import { useBirthdaysToday, useToday } from './dashboard-api'
+import { ArrivalsTile } from './ArrivalsTile'
+import { AddPersonSheet } from './AddPerson'
+import { PlansEnding } from './PlansEnding'
 
 const dash = '–'
 
@@ -42,7 +40,6 @@ const PERIODS = [
   { value: 'month', label: 'Monthly' },
   { value: 'year', label: 'Yearly' },
 ] as const
-const NOW: Record<Grain, string> = { day: 'Today', week: 'This week', month: 'This month', year: 'This year' }
 const BEFORE: Record<Grain, string> = { day: 'yesterday', week: 'last week', month: 'last month', year: 'last year' }
 
 /** The money slab: revenue after repair costs for the current day / week / month / year, with the last six as bars. */
@@ -56,8 +53,8 @@ function RevenueHero() {
   const value = isPending || isError || !row ? dash : formatINR(netOf(row))
   return (
     <Block
-      tone="blue" size="tall" icon={ChartLineUp} label="Net revenue" to="/owner/payments" loading={isPending} figure={value} className="max-lg:!min-h-0"
-      note={isError ? 'Couldn’t load' : change === null ? NOW[grain] : <Trend direction={change > 0 ? 'up' : change < 0 ? 'down' : 'level'} value={`${Math.abs(change)}%`}
+      tone="money" size="tall" icon={ChartLineUp} label="Net revenue" to="/owner/payments" loading={isPending} figure={value} className="max-lg:!min-h-0"
+      note={isError ? 'Couldn’t load' : change === null ? undefined : <Trend direction={change > 0 ? 'up' : change < 0 ? 'down' : 'level'} value={`${Math.abs(change)}%`}
         label={change === 0 ? `Level with ${BEFORE[grain]}` : `${change > 0 ? 'Up' : 'Down'} ${Math.abs(change)}% on ${BEFORE[grain]}`} />}
       picker={<Dropdown label="Revenue period" value={grain} options={[...PERIODS]} onChange={setGrain} align="right" />}
       visual={data && data.length > 1 && <PillBars caption="Net revenue by period" format={formatINR} data={data.map((r) => ({ label: LABEL[grain](new Date(`${String(r.bucket).slice(0, 10)}T00:00:00Z`)), value: netOf(r) }))} />}
@@ -101,23 +98,21 @@ function SmallFigures() {
   const o = overview.data
   const collected = t ? formatINR(t.collected) : dash
   const owed = dues.data ? formatINR(dues.data.reduce((sum, d) => sum + Number(d.balance), 0)) : dash
-  const owing = new Set(dues.data?.map((d) => d.member_user_id)).size
   const inside = o?.occupancy == null ? dash : String(o.occupancy)
   const active = o?.activeSubs == null ? dash : String(o.activeSubs)
   const fit = [collected, owed].reduce((a, b) => (b.length > a.length ? b : a))
   return (
     <>
-      <Block tone="orange" icon={Money} label="Collected" to="/owner/payments" loading={today.isPending} figure={collected} fit={fit} note={today.isLoadingError ? 'Couldn’t load' : 'Today'} />
-      <Block tone="yellow" label="To collect" to="/owner/dues" loading={dues.isPending} figure={owed} fit={fit}
-        note={dues.isLoadingError ? 'Couldn’t load' : owing === 0 ? 'Nobody owes' : `${owing} ${owing === 1 ? 'member' : 'members'}`} />
+      <Block tone="money" icon={Money} label="Collected today" to="/owner/payments" loading={today.isPending} figure={collected} fit={fit} note={today.isLoadingError ? 'Couldn’t load' : undefined} />
+      <Block tone="yellow" label="To collect" to="/owner/dues" loading={dues.isPending} figure={owed} fit={fit} note={dues.isLoadingError ? 'Couldn’t load' : undefined} />
       <Block tone="lilac" icon={Fingerprint} label="Inside now" to="/owner/attendance" loading={overview.isPending} figure={inside} unit={o?.capacity ? `/ ${o.capacity}` : undefined}
-        note={t ? `${t.visits} ${t.visits === 1 ? 'visit' : 'visits'} today` : undefined} />
-      <Block tone="pink" icon={IdentificationCard} label="Members" to="/owner/members" loading={overview.isPending} figure={active} note="With a plan" />
+        />
+      <Block tone="pink" icon={IdentificationCard} label="Members" to="/owner/members" loading={overview.isPending} figure={active} />
     </>
   )
 }
 
-/** Busy hours and who joined this month. A PC adds the open complaints and today's birthdays; on a phone those are pages of
+/** Arrivals by hour and who joined this month. A PC adds the open complaints and today's birthdays; on a phone those are pages of
  *  the top card. With no complaint open, the new members take the whole place on a PC with their months. */
 function SlowerFigures() {
   const { data, isPending, isLoadingError: isError } = useMovement('month', 6)
@@ -127,14 +122,14 @@ function SlowerFigures() {
   const big = wide && !open
   return (
     <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-      <div className="grid lg:col-span-2 lg:row-span-2"><BusyHoursTile /></div>
+      <ArrivalsTile className="col-span-2 lg:row-span-2" />
       <Block
-        tone="brown" size={big ? 'wide' : undefined} icon={UserPlus} label="Joined" to="/owner/reports?report=movement" loading={isPending} className={big ? 'col-span-2' : ''}
+        tone="brown" size={big || !wide ? 'wide' : undefined} icon={UserPlus} label="Joined this month" to="/owner/reports?report=movement" loading={isPending} className={big ? 'col-span-2' : 'max-lg:col-span-2'}
         figure={now ? String(now.new_members) : dash}
-        note={isError ? 'Couldn’t load' : now?.churned ? `${now.churned} did not renew` : 'This month'}
+        note={isError ? 'Couldn’t load' : now?.churned ? `${now.churned} did not renew` : undefined}
         visual={big && data && data.length > 1 && <PillBars caption="New members by month" data={data.map((m) => ({ label: LABEL.month(new Date(`${m.bucket}T00:00:00Z`)), value: m.new_members }))} />}
       />
-      {wide && open > 0 && <Block tone="yellow" icon={ChatCircleText} label="Complaints" to="/owner/complaints" figure={String(open)} note="To answer" />}
+      {wide && open > 0 && <Block tone="yellow" icon={ChatCircleText} label="Complaints to answer" to="/owner/complaints" figure={String(open)} />}
       {wide && <BirthdayTile />}
     </div>
   )
@@ -184,43 +179,17 @@ function BirthdaySheet({ open, onClose }: { open: boolean; onClose: () => void }
 /** The jobs the owner opens most. What waits for a yes shows as a count on its own button. */
 function QuickTools() {
   const waiting = useWaiting()
+  const [adding, setAdding] = useState(false)
   return (
+    <>
+    {adding && <AddPersonSheet onClose={() => setAdding(false)} />}
     <QuickTiles label="Quick tools">
-      {/* Add member and Registrations sound alike, so they sit at opposite ends. */}
-      <QuickTile onClick={() => openRegister('MEMBER')} label="Add member" icon={UserPlus} tone={TONE.refOrange} />
+      <QuickTile onClick={() => setAdding(true)} label="Add person" icon={UserPlus} tone={TONE.refOrange} />
       <QuickTile to="/owner/attendance" label="Attendance" icon={Fingerprint} tone={TONE.refLilac} />
       <QuickTile to="/owner/payments" label="Payments" icon={Wallet} count={waiting?.payments} tone={TONE.refPink} />
-      <QuickTile to="/owner/registrations" label="Registrations" icon={ClipboardText} count={waiting?.registrations} tone={TONE.refYellow} />
+      <QuickTile to="/owner/registrations" label="Registrations" icon={ClipboardText} count={atRegistrations(waiting)} tone={TONE.refYellow} />
     </QuickTiles>
-  )
-}
-
-const shortDay = (d: string) => new Date(`${d}T12:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
-
-/** Plans ending soon. Shows only when there is one. */
-function People() {
-  const classes = useMemberClasses()
-  const counts = useMemberCounts().data
-  const phones = useDirectory()
-  const gym = useGymProfile().data?.gym_name ?? 'the gym'
-  const [all, setAll] = useState(false)
-  const risky = (classes.data ?? []).filter((m) => m.member_class === 'ACTIVE' && m.days_left >= 0 && m.days_left <= 7).sort((a, b) => a.days_left - b.days_left)
-  const later = counts?.ends_8_15 ?? 0
-  if (!classes.isLoadingError && risky.length === 0 && later === 0) return null
-  const link = 'kit-row flex min-h-12 w-full items-center justify-between gap-2 text-left text-base font-bold'
-  return (
-        <div id="at-risk" className="grid min-w-0 grid-cols-1 scroll-mt-4">
-          <RowGroup title="Plans ending" count={risky.length} empty={classes.isLoadingError ? 'Couldn’t load' : 'None this week'}
-            action={{ label: 'View all members ending soon', Icon: ArrowRight, to: '/owner/members?show=ends-0-3' }}>
-            {(all ? risky : risky.slice(0, 5)).map((m) => (
-              <Row key={m.user_id} to={`/owner/members/${m.user_id}`} avatar={<Avatar name={m.full_name} />} title={m.full_name || 'Member'}
-                line={`${m.plan_name} · ends ${shortDay(m.end_date)}`} status={{ label: m.days_left === 0 ? 'Today' : `${m.days_left + 1} days`, tone: m.days_left <= 3 ? 'bad' : 'warn' }}
-                menu={<span className={plainContact}><ContactIcons phone={phones.data?.get(m.user_id)?.phone} name={m.full_name} text={planText(m.full_name, m.plan_name, m.days_left, gym)} only="whatsapp" /></span>} />
-            ))}
-            {risky.length > 5 && <li><button type="button" onClick={() => setAll((v) => !v)} className={link}>{all ? 'Show fewer' : `Show all ${risky.length}`}</button></li>}
-            {later > 0 && <li><Link to="/owner/members?show=ends-8-15" className={link}>{later} more within 15 days<ArrowRight size={20} weight="bold" aria-hidden="true" /></Link></li>}
-          </RowGroup>
-        </div>
+    </>
   )
 }
 
@@ -256,7 +225,7 @@ export default function OwnerDashboardPage() {
     <>
       {!ready && <><PageHead title="Overview" /><DashboardSkeleton /></>}
       <div className={ready ? '' : 'hidden'} aria-hidden={!ready}>
-        {/* No button here: Add member is the first quick tool below. */}
+        {/* No button here: Add person is the first quick tool below. */}
         <PageHead title="Overview" />
 
         {overview.isLoadingError && (
@@ -273,7 +242,7 @@ export default function OwnerDashboardPage() {
           </div>
           <div className="order-first"><QuickTools /></div>
           <SlowerFigures />
-          <People />
+          <PlansEnding />
           <MarkrTile />
         </div>
       </div>

@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { PageHead, Row, RowGroup } from '@/components/kit'
 import { Avatar } from '@/components/shared/ListCard'
 import { btn, segItem, segPill, segTrack } from '@/components/shared/styles'
+import { pickByKey } from '@/lib/roving'
 import { Podium } from '@/components/ui/leaderboard-podium'
 import { Score } from '@/components/ui/leaderboard-score'
 import { EASE_OUT, calm, gsap } from '@/lib/motion'
@@ -146,9 +147,9 @@ export default function LeaderboardPage() {
       <PageHead
         title="Leaderboard"
         tabs={
-          <div role="tablist" aria-label="Board" className={segTrack}>
+          <div role="tablist" aria-label="Board" onKeyDown={pickByKey} className={segTrack}>
             {tabs.map((t) => (
-              <button key={t.board} type="button" role="tab" aria-selected={t.board === board} onClick={() => pick(t.board)} className={`${segItem(t.board === board)} !text-base ${t.board === board ? segPill : ''}`}>{t.label}</button>
+              <button key={t.board} type="button" role="tab" aria-selected={t.board === board} tabIndex={t.board === board ? 0 : -1} onClick={() => pick(t.board)} className={`${segItem(t.board === board)} !text-base ${t.board === board ? segPill : ''}`}>{t.label}</button>
             ))}
           </div>
         }

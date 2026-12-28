@@ -17,6 +17,7 @@ import { useNow } from '@/lib/useNow'
 import { useWide } from '@/lib/useWide'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { AccountSettings } from '@/features/auth/AccountSettings'
+import { FeedbackButton } from '@/features/feedback/FeedbackButton'
 import { MenuGroup } from '@/features/reception/MenuGroup'
 import { useCapped } from '@/features/reception/useCapped'
 import { shortAgo, shortDate } from '@/lib/short'
@@ -304,6 +305,7 @@ export function TrainerMore() {
       </div>
       <div className="mt-6">
         <AccountSettings across />
+        <FeedbackButton className="mt-4" />
         <div className="mt-8 lg:mt-6 lg:flex lg:flex-row-reverse lg:items-center lg:justify-end lg:gap-4">
         <p className="break-words text-base text-muted-foreground">{session?.user.email}</p>
         <button onClick={signOut} className={`${dangerBtn} mt-2 inline-flex items-center justify-center gap-2 lg:mt-0`}>

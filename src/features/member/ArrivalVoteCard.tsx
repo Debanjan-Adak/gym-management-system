@@ -89,7 +89,6 @@ function ArrivalSheet({ open, onClose, saved, voteId }: { open: boolean; onClose
         <p className="py-8 text-base text-muted-foreground">No times left today.</p>
       ) : (
         <div className="flex flex-col gap-4">
-          <p className="text-base text-muted-foreground">Only the count is shown.</p>
           <WheelPicker
             label="Arrival time"
             columns={columnsFrom(first, Math.floor(time / 60))}

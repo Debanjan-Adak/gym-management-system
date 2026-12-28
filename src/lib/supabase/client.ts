@@ -1,4 +1,5 @@
 import { createClient, type Session } from '@supabase/supabase-js'
+import { tagServerFault } from '../trouble'
 import type { Database } from './database.types'
 import { linkVerdict } from './linkSession'
 
@@ -42,7 +43,8 @@ const withTimeout: typeof fetch = (input, init) => {
   if ((!as || as === `Bearer ${key}`) && !String(input).includes('/auth/v1/') && keptSession()) return Promise.reject(new TypeError('Failed to fetch'))
   const timeout = AbortSignal.timeout(45_000)
   const signal = init?.signal ? AbortSignal.any([init.signal, timeout]) : timeout
-  return fetch(input, { ...init, signal })
+  const answer = fetch(input, { ...init, signal })
+  return String(input).includes('/rest/v1/') ? answer.then(tagServerFault) : answer
 }
 
 export const supabase = createClient<Database>(url, key, {

@@ -7,6 +7,8 @@ import { HoloCard } from '@/features/member/card/HoloCard'
 import { canvasPng, saveFile, shareOrDownload } from '@/lib/share'
 import { cardSub, drawWelcomeCard, loadWelcomeAssets, welcomeText, type WelcomeData, type WelcomeImages } from '@/features/member/card/welcomeCard'
 import { openWhatsApp, waHref } from '@/lib/contact'
+import { bodyOf, fill, signed, useTemplates } from './comms/templates'
+import { useGymName } from './comms/useGymName'
 import { GENDER_LABEL } from './GenderAddressFields'
 import { useFingerprintIds, useGenderAddress, useMemberDirectory } from './members-api'
 import { useMemberSubscriptions } from './staff-api'
@@ -22,17 +24,19 @@ export function WelcomeCard({ memberId }: { memberId: string }) {
   const gender = GENDER_LABEL[own.data?.gender ?? ''] ?? null
   const colour = own.data?.card_colour
   const { data: gym } = useGymProfile()
+  const templates = useTemplates().data // the gym's own welcome words
   const numbers = useFingerprintIds() // owner and front desk; anyone else gets none, and the card leaves it out
   const [assets, setAssets] = useState<{ key: string; img: WelcomeImages } | null>(null)
   const [state, setState] = useState<'idle' | 'busy' | 'downloaded' | 'error'>('idle')
   const logo = gymIconUrl(gym)
+  const gymCalled = useGymName()
 
   const sub = cardSub(subs.data)
   const number = numbers.data?.get(memberId)?.[0] ?? null
   const data: WelcomeData = useMemo(() => ({
     id: memberId, colour, name: member?.full_name ?? null, gender, memberNo: number, plan: sub?.plan_name_snapshot ?? null,
-    end: sub?.end_date ?? null, status: sub?.status ?? null, gym: gym?.gym_name ?? null,
-  }), [memberId, colour, member, gender, number, sub, gym])
+    end: sub?.end_date ?? null, status: sub?.status ?? null, gym: gymCalled,
+  }), [memberId, colour, member, gender, number, sub, gymCalled])
 
   const key = logo ?? ''
   useEffect(() => {
@@ -49,7 +53,8 @@ export function WelcomeCard({ memberId }: { memberId: string }) {
     try {
       const picture = document.createElement('canvas')
       draw(picture)
-      const text = welcomeText(data)
+      const edited = bodyOf('welcome', templates)
+      const text = edited ? signed(fill(edited, { name: data.name?.trim().split(/\s+/)[0], plan: data.plan, gym: data.gym }).text, gymCalled) : welcomeText(data)
       const name = `${(data.name ?? 'member').replace(/[^\w]+/g, '-').toLowerCase()}-card.png`
       const blob = await canvasPng(picture)
       const wa = waHref(member?.phone, text)

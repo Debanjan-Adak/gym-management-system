@@ -3,6 +3,8 @@ const inr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR',
 const dateFmt = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' })
 
 export const formatINR = (amount: number) => inr.format(amount)
+/** An amount of money as written on screen: those are drawn green (.money), unless the money is owed. */
+export const isMoney = (text: unknown) => typeof text === 'string' && text.includes('₹')
 export const formatDate = (iso: string) => dateFmt.format(new Date(iso))
 export const formatDays = (days: number) => (days === 1 ? '1 day' : `${days} days`)
 

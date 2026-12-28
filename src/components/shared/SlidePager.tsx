@@ -8,7 +8,8 @@ const EVERY_MS = 6000
 /** Swipeable pages with round dots, on native scroll snap. Each page fills the width and carries its own dots, so they move with it.
  *  `dots`: at the bottom right of each page, at its top right, or on a line of their own under what the page shows. A PC also gets previous and next buttons.
  *  `still`: for the inside of one card. The dots stay in place on a line under the pages, and only the pages slide.
- *  With `auto` it moves on its own until the member touches, focuses or swipes it. */
+ *  With `auto` it moves on its own until someone points at, touches, focuses, clicks or swipes it; then it stays still.
+ *  It never moves on its own when the device asks for less motion. */
 export function SlidePager({ label, pages, auto = false, dots = 'inside' }: { label: string; pages: { key: string; node: ReactNode }[]; auto?: boolean; dots?: 'inside' | 'top' | 'below' | 'still' }) {
   const track = useRef<HTMLDivElement>(null)
   useRubberBand(track)
@@ -22,7 +23,7 @@ export function SlidePager({ label, pages, auto = false, dots = 'inside' }: { la
   }
 
   useEffect(() => {
-    if (!auto || stopped) return
+    if (!auto || stopped || calm()) return
     const timer = window.setInterval(() => {
       if (!document.hidden) go((at + 1) % pages.length)
     }, EVERY_MS)
@@ -46,7 +47,7 @@ export function SlidePager({ label, pages, auto = false, dots = 'inside' }: { la
     </>
   )
   return (
-    <section aria-label={label} className="h-full min-w-0" onPointerDown={stop} onTouchStart={stop} onFocusCapture={stop} onWheel={stop} onKeyDown={stop}>
+    <section aria-label={label} className="h-full min-w-0" onPointerEnter={stop} onPointerDown={stop} onClickCapture={stop} onTouchStart={stop} onFocusCapture={stop} onWheel={stop} onKeyDown={stop}>
       <div
         ref={track}
         data-no-swipe

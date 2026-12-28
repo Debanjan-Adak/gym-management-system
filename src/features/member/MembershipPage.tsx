@@ -28,7 +28,9 @@ export default function MembershipPage() {
       <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[28rem_minmax(0,1fr)] lg:items-start lg:gap-4">
         <div className="min-w-0"><SlidePager label="Plans" dots="below" pages={pages} /></div>
         <div className="flex min-w-0 flex-col gap-2">
+        {/* Money is green; an amount still owed is red. */}
         <RowGroup
+          className="[&_li_.flex-1>span:first-child]:text-money [&_li:has([data-owed])_.flex-1>span:first-child]:text-[var(--danger)]"
           title="Payments"
           count={paged.total || undefined}
           loading={payments.isPending}
@@ -40,7 +42,7 @@ export default function MembershipPage() {
               key={p.id}
               icon={Money}
               title={formatINR(p.amount)}
-              line={`${METHOD[p.payment_method] ?? p.payment_method.replace(/_/g, ' ').toLowerCase()} · ${shortDate(p.paid_at ?? p.created_at)}`}
+              line={<span data-owed={p.status === 'PENDING' || undefined}>{`${METHOD[p.payment_method] ?? p.payment_method.replace(/_/g, ' ').toLowerCase()} · ${shortDate(p.paid_at ?? p.created_at)}`}</span>}
               status={STATUS[p.status as keyof typeof STATUS] ?? { label: p.status, tone: 'neutral' }}
             />
           ))}

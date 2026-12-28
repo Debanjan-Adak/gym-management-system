@@ -10,7 +10,7 @@ import { btn } from '@/components/shared/styles'
 import { Row, RowGroup } from '@/components/kit'
 import { Spinner } from '@/components/ui/spinner'
 import { useCreateInvitation, useInvitations } from '@/features/owner/api'
-import { useGymProfile } from '@/features/public/api'
+import { useGymName } from './comms/useGymName'
 import { appUrl } from '@/lib/app-url'
 import { waShare } from '@/lib/contact'
 import { shortDate, shortTime } from '@/lib/short'
@@ -26,7 +26,7 @@ const STATUS: Record<string, string> = { ACTIVE: 'Waiting', REDEEMED: 'Used', RE
 export function InviteWindow({ kind: given, onClose }: { kind?: Kind; onClose: () => void }) {
   const create = useCreateInvitation()
   const [kind, setKind] = useState<Kind>(given ?? 'MEMBER')
-  const gym = useGymProfile().data?.gym_name ?? 'the gym'
+  const gym = useGymName()
   const [minutes, setMinutes] = useState(1440)
   const [phone, setPhone] = useState('')
   const [copied, setCopied] = useState(false)

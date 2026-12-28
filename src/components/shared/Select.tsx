@@ -1,9 +1,10 @@
 import { CaretDown, Check } from '@phosphor-icons/react'
 import {
-  Children, isValidElement, useCallback, useEffect, useRef, useState,
+  Children, isValidElement, useCallback, useEffect, useId, useRef, useState,
   type KeyboardEvent, type ReactNode, type Ref, type SelectHTMLAttributes,
 } from 'react'
 import { createPortal } from 'react-dom'
+import { useBackLayer } from '@/lib/backStack'
 import { usePresence } from '@/lib/usePresence'
 import { useMenuPosition } from './menuPosition'
 
@@ -34,6 +35,7 @@ export function Select({ children, value, defaultValue, onChange, className = ''
   const hidden = useRef<HTMLSelectElement | null>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const list = useRef<HTMLUListElement>(null)
+  const listId = useId()
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
   const { mounted, closing } = usePresence(open, '--dur-menu-out')
@@ -71,6 +73,7 @@ export function Select({ children, value, defaultValue, onChange, className = ''
   }
 
   useMenuPosition(open, trigger, list)
+  useBackLayer(open, () => setOpen(false))
 
   const show = () => {
     setActive(Math.max(0, options.findIndex((o) => o.value === current)))
@@ -101,12 +104,13 @@ export function Select({ children, value, defaultValue, onChange, className = ''
   }, [open, active])
 
   const onKey = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') { setOpen(false); return }
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    if (e.key === 'Escape' || e.key === 'Tab') { setOpen(false); return }
+    const move: Record<string, number> = { ArrowDown: active + 1, ArrowUp: active - 1, ...(open && { Home: 0, End: options.length - 1 }) }
+    if (e.key in move) {
       e.preventDefault()
       if (!open) { show(); return }
-      setActive((a) => Math.min(options.length - 1, Math.max(0, a + (e.key === 'ArrowDown' ? 1 : -1))))
-    } else if (e.key === 'Enter' && open) {
+      setActive(Math.min(options.length - 1, Math.max(0, move[e.key])))
+    } else if ((e.key === 'Enter' || e.key === ' ') && open) {
       e.preventDefault()
       if (options[active]) commit(options[active].value)
     }
@@ -128,11 +132,15 @@ export function Select({ children, value, defaultValue, onChange, className = ''
         role="combobox"
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        aria-activedescendant={open ? `${listId}-${active}` : undefined}
         aria-invalid={rest['aria-invalid']}
+        aria-describedby={rest['aria-describedby']}
         aria-label={rest['aria-label']}
         disabled={disabled}
         onClick={() => (open ? setOpen(false) : show())}
         onKeyDown={onKey}
+        onBlur={() => setOpen(false)}
         className={`flex items-center justify-between gap-2 rounded-full border border-[var(--border-strong)] bg-background text-left transition-[border-color,background-color] duration-[var(--dur-fast)] ease-[var(--ease-in-out)] hover:bg-foreground/5 focus:border-foreground disabled:opacity-50 ${className} ${placeholder ? 'text-[var(--text-faint)]' : ''}`}
       >
         <span className="min-w-0 flex-1 truncate">{chosen?.label ?? ''}</span>
@@ -142,7 +150,10 @@ export function Select({ children, value, defaultValue, onChange, className = ''
         createPortal(
           <ul
             ref={list}
+            id={listId}
             role="listbox"
+            // A press in the list must not take focus off the button, or the menu would close before the pick.
+            onMouseDown={(e) => e.preventDefault()}
             aria-label={rest['aria-label']}
             data-closing={closing || undefined}
             inert={closing}
@@ -153,6 +164,7 @@ export function Select({ children, value, defaultValue, onChange, className = ''
               return (
                 <li
                   key={o.value + i}
+                  id={`${listId}-${i}`}
                   role="option"
                   aria-selected={on}
                   data-active={i === active}

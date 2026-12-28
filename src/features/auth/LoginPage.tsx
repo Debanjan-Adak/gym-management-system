@@ -6,7 +6,11 @@ import { Link } from 'react-router'
 import { z } from 'zod'
 import { Field, primaryBtn } from '@/components/shared/Field'
 import { MarkrWord } from '@/components/shared/MarkrBrand'
+import { Unavailable } from '@/components/shared/Unavailable'
 import { supabase } from '@/lib/supabase/client'
+import { LOGIN_ENDED, loginEnded } from '@/lib/supabase/loginEnded'
+import { oldPasswordHint, rememberTyped, wrongPasswordText } from '@/lib/supabase/passwordRpc'
+import { troubleOf } from '@/lib/trouble'
 import { RESET_EMAILS_ON } from './password'
 import { TickMark } from '@/components/shared/TickMark'
 import { Spinner } from '@/components/ui/spinner'
@@ -19,7 +23,9 @@ const schema = z.object({
 type Values = z.infer<typeof schema>
 
 export default function LoginPage() {
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState<string | null>(null)
+  // The server did not answer: not a wrong password.
+  const [trouble, setTrouble] = useState<unknown>(null)
   const [show, setShow] = useState(false)
   const [entered, setEntered] = useState(false)
   // Set only once the form is valid: react-hook-form's isSubmitting is already true while it checks the fields.
@@ -28,19 +34,28 @@ export default function LoginPage() {
   const { register, handleSubmit, formState, setFocus } = useForm<Values>({ resolver: zodResolver(schema) })
 
   const onSubmit = async (v: Values) => {
-    setFailed(false)
+    typing()
     setSending(true)
+    rememberTyped(v.password)
     const { error } = await supabase.auth.signInWithPassword(v)
     // On success the auth listener updates state and the route redirects by role; the button says so until then.
     if (!error) return setEntered(true)
+    if (troubleOf(error) !== 'other') {
+      setSending(false)
+      return setTrouble(error)
+    }
+    const by = await oldPasswordHint(v.email, v.password)
     setSending(false)
-    setFailed(true)
+    setFailed(wrongPasswordText(by))
     // The button opens back into its pill, then the fields shake.
     setTimeout(() => shake(fields.current), cssMs('--dur-sheet'))
     setFocus('password', { shouldSelect: true })
   }
 
-  const typing = () => setFailed(false)
+  function typing() {
+    setFailed(null)
+    setTrouble(null)
+  }
   const busy = entered || (sending && formState.isSubmitting)
   const said = entered ? 'Welcome' : busy ? 'Logging in…' : 'Log in'
 
@@ -57,8 +72,9 @@ export default function LoginPage() {
 
       <div className="flex flex-col gap-6">
         <form onSubmit={handleSubmit(onSubmit, () => shake(fields.current))} className="flex flex-col gap-6" noValidate>
+            {loginEnded() && !failed && <p role="status" className="text-base font-semibold">{LOGIN_ENDED}</p>}
             <div ref={fields} className="flex flex-col gap-6">
-            <Field label="Email" type="email" autoComplete="email" inputMode="email" aria-invalid={failed || !!formState.errors.email} error={formState.errors.email?.message} {...register('email', { onChange: typing })} />
+            <Field label="Email" type="email" autoComplete="email" inputMode="email" aria-invalid={!!failed || !!formState.errors.email} error={formState.errors.email?.message} {...register('email', { onChange: typing })} />
             <div className="odl-field">
               <label htmlFor="login-password" className="odl-lab">
                 <span className="odl-name">Password</span>
@@ -67,7 +83,7 @@ export default function LoginPage() {
                     id="login-password"
                     type={show ? 'text' : 'password'}
                     autoComplete="current-password"
-                    aria-invalid={failed || !!formState.errors.password}
+                    aria-invalid={!!failed || !!formState.errors.password}
                     aria-describedby={formState.errors.password ? 'login-password-err' : undefined}
                     className="odl-input w-full !pr-14"
                     {...register('password', { onChange: typing })}
@@ -91,7 +107,8 @@ export default function LoginPage() {
               )}
             </div>
             </div>
-            {failed && <p role="alert" className="error-in text-base text-[var(--danger)]">Email or password is incorrect.</p>}
+            {failed && <p role="alert" className="error-in text-base text-[var(--danger)]">{failed}</p>}
+            {!!trouble && <Unavailable error={trouble} onRetry={() => void handleSubmit(onSubmit)()} />}
             {/* The orange is its own layer, closed into a circle by clip-path: the button keeps its size, so nothing moves and the focus ring stays whole. */}
             <button type="submit" disabled={formState.isSubmitting || entered} aria-label={said} data-busy={busy || undefined} className={`${primaryBtn} login-btn relative lg:w-full motion-safe:disabled:opacity-100`}>
               <span aria-hidden="true" className="login-fill absolute inset-0 rounded-full bg-accent" />

@@ -21,12 +21,14 @@ type Key = 'name' | 'plan' | 'ends' | 'seen' | 'visits' | 'time' | 'status'
 type Stat = { visits: number; total_minutes: number; last_visit: string | null }
 
 /** Members as a table on wide screens: a column per fact, a sort button on every header, tags for status. Narrower screens keep the rows. */
-export function MembersTable({ onOpen, selection, rows, stats, inside, fingerIds, daysLeft, remind, ago, hidden, empty = 'No members here' }: {
+export function MembersTable({ onOpen, selection, rows, stats, inside, fingerIds, daysLeft, remind, ago, hidden, empty = 'No members here', csv = true }: {
   /** Show a member over the table. Plain clicks on the name link are taken by the page (useMemberPanel). */
   onOpen: (id: string) => void
   selection: ReturnType<typeof useSelection>
   hidden?: Set<string>
   empty?: string
+  /** The list can be downloaded: the owner only. */
+  csv?: boolean
   rows: DirectoryRow[]
   stats: Map<string, Stat>
   inside: Set<string>
@@ -75,7 +77,7 @@ export function MembersTable({ onOpen, selection, rows, stats, inside, fingerIds
   return (
     <div>
       <SelectionBar members={chosen} onClear={selection.clear}>
-        <button type="button" onClick={download} className={btn('secondary', 'md')}><DownloadSimple weight="bold" aria-hidden="true" />Download CSV</button>
+        {csv && <button type="button" onClick={download} className={btn('secondary', 'md')}><DownloadSimple weight="bold" aria-hidden="true" />Download CSV</button>}
       </SelectionBar>
       <div className={TABLE_CARD}>
         <Table className="border-spacing-y-0">
@@ -105,7 +107,7 @@ export function MembersTable({ onOpen, selection, rows, stats, inside, fingerIds
                     <TableCell className={CELL}>
                       <Link to={m.user_id} className="flex items-center gap-3">
                         <Avatar name={name} path={m.avatar_path} />
-                        <span className="min-w-0"><span className="block truncate font-bold">{name}</span><span className="block truncate text-sm text-muted-foreground">{m.email ?? id}</span></span>
+                        <span className="min-w-0"><span className="block truncate font-bold">{name}</span><span className="block truncate text-sm text-muted-foreground">{id ?? m.email}</span></span>
                       </Link>
                     </TableCell>
                   )}

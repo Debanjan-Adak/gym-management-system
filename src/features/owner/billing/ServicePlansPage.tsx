@@ -1,3 +1,4 @@
+import { Unavailable } from '@/components/shared/Unavailable'
 import { useState } from 'react'
 import { Barbell, Handshake, Plus } from '@phosphor-icons/react'
 import { PageHead, Row, RowGroup } from '@/components/kit'
@@ -17,7 +18,7 @@ export default function ServicePlansPage() {
       <Window open={adding} title="New PT plan or service" size="lg" onClose={() => setAdding(false)}><NewServicePlanForm onClose={() => setAdding(false)} /></Window>
       <Outlet />
       {query.isLoadingError ? (
-        <p role="alert" className="text-base">Couldn’t load plans. <button onClick={() => query.refetch()} className="min-h-11 underline">Try again</button></p>
+        <Unavailable error={query.error} onRetry={() => void query.refetch()} />
       ) : (
         <RowGroup title="Plans" count={query.data?.length} loading={query.isPending} empty="No PT plans yet">
           {query.data?.map((p) => (

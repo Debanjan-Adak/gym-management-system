@@ -1,5 +1,5 @@
 import { waShare } from '@/lib/contact'
-import { useGymProfile } from '@/features/public/api'
+import { useGymName } from '../staff/comms/useGymName'
 import { hello, paidText } from '../staff/comms/wa-text'
 import { Plus } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
@@ -69,7 +69,7 @@ export function ReceptionPaymentsPage() {
     })
   }, [rows, status, method, needle, sort])
   const paged = usePaged(shown)
-  const gym = useGymProfile().data?.gym_name ?? 'the gym'
+  const gym = useGymName()
   const collected = summary.data ? formatINR(total) : '–'
   const refunds = summary.data ? formatINR(refunded) : '–'
   // The tiles share one number size, fitted to the longer amount.
@@ -95,9 +95,9 @@ export function ReceptionPaymentsPage() {
           className="mb-4 h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base hover:bg-foreground/5 sm:w-72" />
       )}
       <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-3">
-        <Block tone="orange" label="Collected" figure={collected} fit={fit} loading={summary.isPending} className="kit-span max-lg:col-span-2" />
+        <Block tone="money" label="Collected" figure={collected} fit={fit} loading={summary.isPending} className="kit-span max-lg:col-span-2" />
         <Block tone="lilac" label="Pending" figure={query.data ? String(count('PENDING')) : '–'} fit={fit} loading={query.isPending} onOpen={() => setStatus('PENDING')} />
-        <Block tone="pink" label="Refunded" figure={refunds} fit={fit} loading={summary.isPending} />
+        <Block tone="money" label="Refunded" figure={refunds} fit={fit} loading={summary.isPending} />
       </div>
 
       <DataToolbar
@@ -139,7 +139,7 @@ export function ReceptionPaymentsPage() {
                     <TableCell><Link to={`/reception/members/${p.member_user_id}`} className="flex items-center gap-3 font-semibold"><Avatar name={p.name} />{p.name}</Link></TableCell>
                     <TableCell className="text-muted-foreground">{shortDate(when(p))} · {shortAgo(when(p))}</TableCell>
                     <TableCell>{METHOD[p.payment_method] ?? p.payment_method}</TableCell>
-                    <TableCell className="text-right font-bold tabular-nums">{formatINR(Number(p.amount))}</TableCell>
+                    <TableCell className="money text-right font-bold tabular-nums">{formatINR(Number(p.amount))}</TableCell>
                     <TableCell><RowTag tone={tone(p.status)}>{STATUS[p.status] ?? p.status}</RowTag></TableCell>
                     <TableCell className="w-16 text-right">
                       <RowMenu label={`Actions for ${p.name}'s payment`}>
@@ -163,7 +163,7 @@ export function ReceptionPaymentsPage() {
                   to={`/reception/members/${p.member_user_id}`}
                   avatar={<Avatar name={p.name} />}
                   title={p.name}
-                  line={`${formatINR(Number(p.amount))} · ${shortDate(when(p))}`}
+                  line={<><span className="money">{formatINR(Number(p.amount))}</span> · {shortDate(when(p))}</>}
                   status={{ label: STATUS[p.status] ?? p.status, tone: tone(p.status) }}
                 />
               ))}

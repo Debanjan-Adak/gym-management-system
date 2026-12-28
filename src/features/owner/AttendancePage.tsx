@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router'
 import { CaretRight, Clock, Fingerprint, PersonSimpleRun, SignIn, SignOut, UsersThree } from '@phosphor-icons/react'
 import { Block, PageHead, Row, RowGroup } from '@/components/kit'
 import { Avatar, Pager, usePaged } from '@/components/shared/ListCard'
+import { Dropdown } from '@/components/shared/Dropdown'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { DataPagination } from '@/components/shared/DataTable'
 import { FilterChips, FilterPick, FilterRow } from '@/components/shared/FilterChips'
@@ -14,11 +15,11 @@ import { QueryList } from '@/components/shared/QueryState'
 import { TableSkeleton } from '@/components/shared/Skeleton'
 import { downloadCsv } from '@/lib/csv'
 import { formatDateTime, formatDuration } from '@/lib/format'
-import { useOccupancy, useTrainersPresent } from '../member/api'
+import { useOccupancy } from '../member/api'
 import { PersonSheet } from '@/components/shared/PersonSheet'
 import { useDevices, useDirectory, useStaff } from './api'
 import { useEventLogRange, useSessionsRange } from './attendance-api'
-import { addDays, mondayOf, todayIst } from './ist'
+import { istParts, todayIst } from './ist'
 import { useExpectedArrivals } from '../member/api'
 import { comingHours, stillComing } from '../member/coming-hours'
 import { useComingToday } from '../reception/reception-api'
@@ -26,12 +27,13 @@ import { useNow } from '@/lib/useNow'
 import { ComingToday } from '../reception/ComingToday'
 import { DateRangeInput } from '@/components/shared/DateInput'
 import { CalendarButton } from '@/components/shared/CalendarButton'
-import { useDayParam } from './use-day'
 import { btn, tagCls, type Tone } from '@/components/shared/styles'
 import { useWide } from './MemberPanel'
 import { roleName } from './StaffPage'
 import { TeamAttendance } from './staff/TeamAttendance'
-import { BusyHoursTile } from './UtilizationChart'
+import { hourSpan } from './arrivals'
+import { ArrivalsPicker } from './ArrivalsTile'
+import { RANGES, useFilters, type Filters } from './attendance-period'
 import { CELL, HEAD_ROW, TABLE_CARD } from './table-parts'
 
 /** Row times are short: "8:15 pm" and "20 Nov" (IST); the full stamp is in the CSV. */
@@ -60,52 +62,9 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'log', label: 'Taps' },
 ]
 
-type RangeKind = 'today' | 'yesterday' | 'week' | 'month' | '30d' | 'custom'
-const RANGES: { id: RangeKind; label: string }[] = [
-  { id: 'today', label: 'Today' },
-  { id: 'yesterday', label: 'Yesterday' },
-  { id: 'week', label: 'This week' },
-  { id: 'month', label: 'This month' },
-  { id: '30d', label: 'Last 30 days' },
-  { id: 'custom', label: 'Custom' },
-]
 const PAGE = 500
+const MOST = 5000
 const field = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base text-foreground'
-const isDate = (s: string | null): s is string => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s)
-
-/** Every filter lives in the address, so a refresh or shared link shows the same list. */
-function useFilters() {
-  const [params, setParams] = useSearchParams()
-  const today = todayIst()
-  const get = (k: string, allowed: readonly string[], fallback: string) => {
-    const v = params.get(k)
-    return v && allowed.includes(v) ? v : fallback
-  }
-  const kind = get('range', RANGES.map((r) => r.id), 'week') as RangeKind
-  let from = today
-  let to = today
-  if (kind === 'yesterday') from = to = addDays(today, -1)
-  else if (kind === 'week') { from = mondayOf(today); to = addDays(from, 6) }
-  else if (kind === 'month') { from = `${today.slice(0, 7)}-01`; const d = new Date(`${from}T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() + 1, 0); to = d.toISOString().slice(0, 10) }
-  else if (kind === '30d') from = addDays(today, -29)
-  else if (kind === 'custom') {
-    from = isDate(params.get('from')) ? params.get('from')! : addDays(today, -29)
-    to = isDate(params.get('to')) ? params.get('to')! : today
-    if (to < from) to = from
-  }
-  const set = (patch: Record<string, string | null>) =>
-    setParams((p) => {
-      const n = new URLSearchParams(p)
-      for (const [k, v] of Object.entries(patch)) {
-        if (v === null || v === '') n.delete(k)
-        else n.set(k, v)
-      }
-      return n
-    }, { replace: true })
-  const clear = (keys: string[]) => set(Object.fromEntries(keys.map((k) => [k, null])))
-  return { params, get, set, clear, kind, from, to }
-}
-type Filters = ReturnType<typeof useFilters>
 
 type Opts = readonly (readonly [string, string])[]
 const choices = (opts: Opts) => opts.map(([value, label]) => ({ value, label }))
@@ -118,13 +77,13 @@ function Pick({ f, k, label, opts, def, pills }: { f: Filters; k: string; label:
     : <FilterPick label={label} value={v} usual={def} options={choices(opts)} onChange={change} />
 }
 
-const rangeTitle = (noun: string, kind: RangeKind) => (kind === 'custom' ? noun : `${noun} ${RANGES.find((r) => r.id === kind)!.label.toLowerCase()}`)
+const rangeTitle = (noun: string, f: Filters) => `${noun}${f.kind === 'custom' ? '' : ` ${RANGES.find((r) => r.value === f.kind)!.label.toLowerCase()}`}${f.hour === null ? '' : `, ${hourSpan(f.hour)}`}`
 
 /** Over the list: title and count left, search and the export right, and under them every filter in view. */
 function Toolbar({ f, title, count, searchLabel, extra, secondary, onExport, exportDisabled }: {
   f: Filters; title: string; count?: number; searchLabel: string; extra: string[]; secondary: React.ReactNode; onExport: () => void; exportDisabled: boolean
 }) {
-  const active = extra.filter((k) => f.params.get(k)).length + (f.kind === 'week' ? 0 : 1)
+  const active = extra.filter((k) => f.params.get(k)).length
   const urlQ = f.params.get('q') ?? ''
   const [text, setText] = useState(urlQ)
   // Wait for a pause in typing before filtering.
@@ -143,11 +102,8 @@ function Toolbar({ f, title, count, searchLabel, extra, secondary, onExport, exp
         {!exportDisabled && <span className="lg:order-last lg:ml-auto"><CsvIconAction onClick={onExport} /></span>}
       </div>
       <FilterRow>
-        <FilterPick label="Date" value={f.kind} usual="week" options={RANGES.map((r) => ({ value: r.id, label: r.label }))}
-          onChange={(id) => f.set({ range: id === 'week' ? null : id, from: id === 'custom' ? f.from : null, to: id === 'custom' ? f.to : null })} />
         {secondary}
-        {active > 0 && <button type="button" onClick={() => f.clear([...extra, 'range', 'from', 'to'])} className="h-11 rounded-full px-4 text-base font-bold text-muted-foreground">Clear</button>}
-        {f.kind === 'custom' && <DateRangeInput className={`${field} w-full`} from={f.from} to={f.to} onChange={(r) => f.set(r)} />}
+        {active > 0 && <button type="button" onClick={() => f.clear(extra)} className="h-11 rounded-full px-4 text-base font-bold text-muted-foreground">Clear</button>}
       </FilterRow>
       </div>
     </>
@@ -163,14 +119,15 @@ function LoadMore({ shown, limit, max, onMore, busy }: { shown: number; limit: n
 const WHO = [['all', 'Everyone'], ['member', 'Members'], ['trainer', 'Trainers'], ['desk', 'Receptionists']] as const
 const STATUS = [['all', 'Any status'], ['inside', 'Inside now'], ['finished', 'Finished'], ['auto', 'Auto-closed']] as const
 const SORT = [['newest', 'Newest'], ['oldest', 'Oldest'], ['longest', 'Longest visit'], ['shortest', 'Shortest visit'], ['name', 'Name A–Z']] as const
-const EXTRA = ['who', 'status', 'sort']
+const EXTRA = ['who', 'status', 'sort', 'hour']
 
 function Sessions() {
   const f = useFilters()
   const [limit, setLimit] = useState(PAGE)
   const [person, setPerson] = useState<string | null>(null)
   const wide = useWide()
-  const query = useSessionsRange(f.from, f.to, limit)
+  // One hour of a long period needs every visit, or the list would fall short of its bar.
+  const query = useSessionsRange(f.from, f.to, f.hour === null ? limit : MOST)
   const directory = useDirectory()
   const staff = useStaff()
   /** Staff only: anyone not in here is a member. */
@@ -185,10 +142,11 @@ function Sessions() {
   const q = (f.params.get('q') ?? '').toLowerCase()
   const nameOf = (id: string) => { const p = directory.data?.get(id); return p?.full_name ?? p?.email ?? 'Member' }
 
-  const pass = (s: { member_user_id: string; check_out: string | null; status: string }) => {
+  const pass = (s: { member_user_id: string; check_in: string; check_out: string | null; status: string }) => {
       if (who === 'trainer' && !roles.get(s.member_user_id)?.includes('Trainer')) return false
       if (who === 'desk' && !roles.get(s.member_user_id)?.includes('Receptionist')) return false
       if (who === 'member' && roles.has(s.member_user_id)) return false
+      if (f.hour !== null && Math.floor(istParts(s.check_in).minutes / 60) !== f.hour) return false
       if (status === 'inside' && s.check_out) return false
       if (status === 'finished' && !(s.check_out && s.status !== 'MANUALLY_CLOSED')) return false
       if (status === 'auto' && s.status !== 'MANUALLY_CLOSED') return false
@@ -211,7 +169,7 @@ function Sessions() {
     }
     return list.sort(by[sort])
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query.data, directory.data, roles, who, status, sort, q])
+  }, [query.data, directory.data, roles, who, status, sort, q, f.hour])
 
   const exportCsv = () =>
     downloadCsv(`visits-${f.from}-to-${f.to}.csv`, [
@@ -227,16 +185,16 @@ function Sessions() {
   return (
     <>
       <Toolbar
-        f={f} title={rangeTitle('Visits', f.kind)} count={query.data ? rows.length : undefined} searchLabel="Search by name" extra={EXTRA} onExport={exportCsv} exportDisabled={rows.length === 0}
+        f={f} title={rangeTitle('Visits', f)} count={query.data ? rows.length : undefined} searchLabel="Search by name" extra={EXTRA} onExport={exportCsv} exportDisabled={rows.length === 0}
         secondary={<><Pick f={f} k="who" label="Who" opts={WHO} def="all" /><Pick f={f} k="status" label="Status" opts={STATUS} def="all" pills={wide} /><Pick f={f} k="sort" label="Sort" opts={SORT} def="newest" /></>}
       />
       <PersonSheet userId={person} base="/owner/members" onClose={() => setPerson(null)} />
-      <QueryList skeleton={wide ? <TableSkeleton toolbar={false} cols={4} /> : <RowGroup title={rangeTitle('Visits', f.kind)} loading skeletonRows={5} />} query={{ ...query, data: query.data ? rows : undefined } as typeof query} emptyTitle="No visits match" emptyHint="Try a wider date range.">
+      <QueryList skeleton={wide ? <TableSkeleton toolbar={false} cols={4} /> : <RowGroup title={rangeTitle('Visits', f)} loading skeletonRows={5} />} query={{ ...query, data: query.data ? rows : undefined } as typeof query} emptyTitle="No visits match" emptyHint="Try a wider date range.">
         {(list) => wide
           ? <VisitsTable list={list} nameOf={nameOf} roleOf={(id) => roles.get(id)} onPerson={setPerson} />
           : <VisitRows list={list} nameOf={nameOf} roleOf={(id) => roles.get(id)} onPerson={setPerson} />}
       </QueryList>
-      <LoadMore shown={query.data?.length ?? 0} limit={limit} max={5000} busy={query.isFetching} onMore={() => setLimit((l) => l + PAGE)} />
+      <LoadMore shown={query.data?.length ?? 0} limit={f.hour === null ? limit : MOST} max={MOST} busy={query.isFetching} onMore={() => setLimit((l) => l + PAGE)} />
     </>
   )
 }
@@ -398,11 +356,11 @@ function EventLog() {
   return (
     <>
       <Toolbar
-        f={f} title={rangeTitle('Taps', f.kind)} count={query.data ? rows.length : undefined} searchLabel="Search name or fingerprint ID" extra={LEXTRA} onExport={exportCsv} exportDisabled={rows.length === 0}
+        f={f} title={rangeTitle('Taps', f)} count={query.data ? rows.length : undefined} searchLabel="Search name or fingerprint ID" extra={LEXTRA} onExport={exportCsv} exportDisabled={rows.length === 0}
         secondary={<>{deviceOpts.length > 2 && <Pick f={f} k="device" label="Device" opts={deviceOpts} def="all" />}{wide && <Pick f={f} k="sort" label="Sort" opts={LSORT} def="newest" />}<Pick f={f} k="result" label="Result" opts={RESULT} def="all" pills={wide} /><Pick f={f} k="type" label="Type" opts={TYPE} def="all" pills={wide} /></>}
       />
-      <QueryList skeleton={wide ? <TableSkeleton toolbar={false} cols={4} /> : <RowGroup title={rangeTitle('Taps', f.kind)} loading skeletonRows={5} />} query={{ ...query, data: query.data ? rows : undefined } as typeof query} emptyTitle="No fingerprint events match" emptyHint="Try a wider date range.">
-        {(list) => wide ? <TapsTable list={list} /> : <TapRows title={rangeTitle('Taps', f.kind)} list={list} />}
+      <QueryList skeleton={wide ? <TableSkeleton toolbar={false} cols={4} /> : <RowGroup title={rangeTitle('Taps', f)} loading skeletonRows={5} />} query={{ ...query, data: query.data ? rows : undefined } as typeof query} emptyTitle="No fingerprint events match" emptyHint="Try a wider date range.">
+        {(list) => wide ? <TapsTable list={list} /> : <TapRows title={rangeTitle('Taps', f)} list={list} />}
       </QueryList>
       <LoadMore shown={query.data?.length ?? 0} limit={limit} max={1000} busy={query.isFetching} onMore={() => setLimit((l) => Math.min(1000, l + PAGE))} />
     </>
@@ -467,27 +425,25 @@ function TapsTable({ list }: { list: Tap[] }) {
   )
 }
 
-/** Today in four tiles, on a PC back to back with the busy hours. Each tile opens its own list below. */
-function Today({ onOpen }: { onOpen: (tab: Tab, status?: string) => void }) {
+/** Today in four tiles, on a PC back to back with the arrivals of the chosen period. Each tile, and each bar, opens its own list below. */
+function Today({ f, onOpen, onHour }: { f: Filters; onOpen: (tab: Tab, status?: string) => void; onHour: (hour: number | null) => void }) {
   const wide = useWide()
   const occupancy = useOccupancy()
-  const trainers = useTrainersPresent()
   const today = todayIst()
   const sessions = useSessionsRange(today, today, PAGE)
   const staff = useStaff()
   const team = new Set((staff.data ?? []).filter((r) => r.role !== 'OWNER' && r.status === 'ACTIVE').map((r) => r.user_id))
   const came = new Set((sessions.data ?? []).filter((s) => team.has(s.member_user_id)).map((s) => s.member_user_id)).size
-  const n = trainers.data
   return (
     <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
       <Block tone="orange" icon={UsersThree} label="Inside now" loading={occupancy.isPending} figure={String(occupancy.data?.current_occupancy ?? '–')}
-        note={n == null ? undefined : `${n} ${n === 1 ? 'trainer' : 'trainers'} here`} onOpen={() => onOpen('sessions', 'inside')} />
+        onOpen={() => onOpen('sessions', 'inside')} />
       <Block tone="lilac" icon={Fingerprint} label="Visits today" loading={sessions.isPending} figure={sessions.data ? String(sessions.data.length) : '–'}
-        note={sessions.isLoadingError ? 'Couldn’t load' : sessions.data?.length ? `Last at ${shortTime(sessions.data[0].check_in)}` : 'Nobody yet'} onOpen={() => onOpen('sessions')} />
-      {wide && <BusyHoursTile page className="col-span-2 row-span-2" />}
+        note={sessions.isLoadingError ? 'Couldn’t load' : undefined} onOpen={() => onOpen('sessions')} />
+      {wide && <ArrivalsPicker from={f.from} to={f.to} hour={f.hour} onHour={onHour} className="col-span-2 row-span-2" />}
       <ComingTile onOpen={() => onOpen('expected')} />
       <Block tone="pink" icon={PersonSimpleRun} label="Team in" loading={sessions.isPending || staff.isPending} figure={sessions.data && staff.data ? String(came) : '–'} unit={`/ ${team.size}`}
-        note={sessions.isLoadingError || staff.isLoadingError ? 'Couldn’t load' : 'Came in today'} onOpen={() => onOpen('team')} />
+        note={sessions.isLoadingError || staff.isLoadingError ? 'Couldn’t load' : undefined} onOpen={() => onOpen('team')} />
     </div>
   )
 }
@@ -514,25 +470,34 @@ function ComingTile({ onOpen }: { onOpen: () => void }) {
 export default function OwnerAttendancePage() {
   const [params, setParams] = useSearchParams()
   const tab = (TABS.some((t) => t.id === params.get('tab')) ? params.get('tab') : 'sessions') as Tab
-  // Each tab keeps its own filters, so switching tabs starts clean.
-  const setTab = (t: Tab) => setParams(t === 'sessions' ? {} : { tab: t }, { replace: true })
+  const f = useFilters()
+  // Switching tabs clears the filters and keeps the period.
+  const period = Object.fromEntries(['range', 'from', 'to'].flatMap((k) => (params.get(k) ? [[k, params.get(k)!]] : [])))
+  const setTab = (t: Tab) => setParams({ ...(t !== 'sessions' && { tab: t }), ...period }, { replace: true })
   const list = useRef<HTMLDivElement>(null)
   // A tile fills the list under it and brings it into view; on a phone it would otherwise change out of sight.
   const open = (t: Tab, status?: string) => {
-    setParams({ ...(t !== 'sessions' && { tab: t }), ...(t === 'sessions' && { range: 'today' }), ...(status && { status }) }, { replace: true })
+    setParams({ ...(t !== 'sessions' && { tab: t }), range: 'today', ...(status && { status }) }, { replace: true })
     list.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }
 
-  const day = useDayParam()
+  // A bar shows who arrived then in the list right under it: members only, as the bar counts them.
+  const pickHour = (hour: number | null) => setParams({ ...period, ...(hour !== null && { who: 'member', hour: String(hour) }) }, { replace: true })
 
   return (
     <>
-      <PageHead title="Attendance" calendar={tab === 'team' ? <CalendarButton label="Pick another day" value={day.date} max={day.today} onPick={day.setDate} /> : undefined} />
-      <Today onOpen={open} />
+      <PageHead title="Attendance" avatar={
+        <div className="flex items-center gap-2">
+          <div className="kit-tone-ink kit-card flex h-12 items-center rounded-full px-3"><Dropdown label="Period" align="right" value={f.kind} options={RANGES} onChange={f.setKind} /></div>
+          <CalendarButton label="Pick a day" value={f.to > todayIst() ? todayIst() : f.to} max={todayIst()} onPick={(d) => f.setDates(d, d)} />
+        </div>
+      } />
+      {f.kind === 'custom' && <div className="mb-4 lg:w-80"><DateRangeInput label="Dates" className={field} from={f.from} to={f.to} onChange={(r) => f.setDates(r.from ?? f.from, r.to ?? f.to)} /></div>}
+      <Today f={f} onOpen={open} onHour={pickHour} />
       <div ref={list} className="scroll-mt-4"><FilterTabs label="Attendance views" value={tab} onChange={setTab} tabs={TABS} /></div>
 
       <div className="mt-4">
-        {tab === 'team' && <TeamAttendance />}
+        {tab === 'team' && <TeamAttendance from={f.from} to={f.to} />}
         {tab === 'expected' && <ComingToday base="/owner" />}
         {tab === 'sessions' && <Sessions />}
         {tab === 'log' && <EventLog />}

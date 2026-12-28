@@ -21,6 +21,9 @@
   /* Accent (signal) */
   --accent: #ff7a1a; /* the bright orange: every button, selected pill and tab underline. Ink text on it is 8.9:1, same in both themes. */
   --accent-fg: #0a0a0a;
+  /* Accent as words and as the focus ring. The same as --accent here; the light page needs a deeper one. */
+  --accent-text: var(--accent);
+  --focus: var(--accent);
 
   /* Light "paper" tile and warm tile: used sparingly for bento contrast */
   /* THE tile palette: every tile colour in the app comes from these six (the --tile-* and --dusk-* names below are aliases). Matched by eye to matched by eye to design/references/ui-references/1b790938524f0b8ec571875a881ec0cb.jpg; order: orange, lilac, pink, yellow, blue, brown. Ink text on all (>= 9:1). */
@@ -42,6 +45,13 @@
   --tile-lime: var(--ref-yellow); /* the reference's lime, softened; text on it is --tile-lime-fg (14:1) */
   --tile-lime-fg: #0a0a0a;
   --tile-cyan: var(--ref-blue); /* money tiles (net revenue); ink text 13:1 */
+
+  /* Money is green, everywhere and for every role (owner, 28 Dec 2026). Money owed is --danger text, never these.
+     Tile = --money-bg with --money-fg (kit tone 'money', TONE.money, bg-money-tile). A figure on the page or a card =
+     --money-text (text-money, .money). A coloured tile sets --money-text to its own ink, so a figure on it stays readable. */
+  --money-bg: #8bd5a6;
+  --money-fg: #0a0a0a;
+  --money-text: #8bd5a6;
 
   /* Status */
   --success: #8bd5a6;
@@ -204,6 +214,8 @@
   --text-faint: #595d65;
   --accent: #ff7a1a;
   --accent-fg: #0a0a0a;
+  --accent-text: #b04500; /* 4.5:1 or more on the white page and on cards; button fills stay --accent */
+  --focus: #c2410c; /* 3:1 or more */
   --dusk-coral: var(--ref-orange);
   --dusk-lilac: var(--ref-lilac);
   --dusk-mauve: var(--ref-pink);
@@ -215,8 +227,9 @@
   --tile-paper: #0a0a0a;
   --tile-paper-fg: #ffffff;
   --success: #1f7a43;
+  --money-text: #1f7a43; /* 4.5:1 or more on the white page and on cards */
   --warning: #8a5a00;
-  --danger: #dc2626;
+  --danger: #c41c1c; /* 4.5:1 or more on cards */
   --info: #2748b8;
   --trend-down: var(--trend-down-tile);
   --trend-up: var(--trend-up-tile);
@@ -250,6 +263,12 @@
   --nav-active: #6d4bd8; /* 5.8:1 on the light page, 3:1 on the dark tab bar */
   --markr: #6d4bd8;
   --visit: #7c5ae6;
+  --accent-text: #6d4bd8; /* lavender as words on the light page needs 4.5:1 */
+  --focus: #6d4bd8;
 }
-/* Lavender as words on the light page needs 4.5:1. */
-[data-theme='light'][data-mode='yoga'] .text-accent { color: #6d4bd8; }
+/* Words in the accent colour on the light page. Dark surfaces inside it keep the bright one. */
+[data-theme='light'] :is(.bg-black, .bg-tile-paper, .kit-tone-paper, .tab-glass) { --accent-text: var(--accent); --focus: var(--accent); }
+[data-theme='light'] :is(.bg-black, .bg-tile-paper, .kit-tone-paper, .tab-glass) { --money-text: var(--money-bg); }
+[data-theme='light'] .text-accent { color: var(--accent-text); }
+[data-theme='light'] .\!text-accent { color: var(--accent-text) !important; }
+[data-theme='light'] .bg-\[var\(--danger\)\] { color: #ffffff; }

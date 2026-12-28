@@ -1,5 +1,6 @@
 import { Field, TextAreaField } from '@/components/shared/Field'
 import type { FormValues, Question } from './health-questions'
+import { pickByKey, tabStop } from '@/lib/roving'
 import { btn } from '@/components/shared/styles'
 
 // Renders a list of health questions. Choices are chips, not dropdowns: one tap, all options visible, easy on a phone.
@@ -29,11 +30,12 @@ function Err({ id, text }: { id: string; text?: string }) {
 }
 
 /** One-of chips with radio semantics. */
-function Radio({ labelId, options, value, onPick, invalid }: { labelId: string; options: { value: string; label: string }[]; value: string; onPick: (v: string) => void; invalid?: boolean }) {
+function Radio({ labelId, options, value, onPick, invalid, errId }: { labelId: string; options: { value: string; label: string }[]; value: string; onPick: (v: string) => void; invalid?: boolean; errId: string }) {
+  const stop = tabStop(options.map((o) => o.value), value)
   return (
-    <div role="radiogroup" aria-labelledby={labelId} aria-invalid={invalid} className="flex flex-wrap gap-2">
+    <div role="radiogroup" aria-labelledby={labelId} aria-describedby={invalid ? errId : undefined} aria-invalid={invalid} onKeyDown={pickByKey} className="flex flex-wrap gap-2">
       {options.map((o) => (
-        <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onPick(o.value)} className={chip}>
+        <button key={o.value} type="button" role="radio" aria-checked={value === o.value} tabIndex={o.value === stop ? 0 : -1} onClick={() => onPick(o.value)} className={chip}>
           {o.label}
         </button>
       ))}
@@ -102,6 +104,7 @@ export function HealthFields({ questions, values, errors, onChange, idPrefix = '
                   options={q.kind === 'yesno' ? YES_NO : q.options}
                   value={str}
                   invalid={!!err}
+                  errId={errId}
                   // Optional choices can be cleared by tapping the picked one again.
                   onPick={(v) => onChange(q.key, !q.required && v === str ? '' : v)}
                 />
@@ -113,7 +116,7 @@ export function HealthFields({ questions, values, errors, onChange, idPrefix = '
             return (
               <div key={q.key} className={YES_NO_ROW}>
                 <Label id={`${id}-l`} q={q} />
-                <Radio labelId={`${id}-l`} options={YES_NO} value={yn} invalid={!!err && !yn} onPick={(v) => onChange(`${q.key}__yn`, v)} />
+                <Radio labelId={`${id}-l`} options={YES_NO} value={yn} invalid={!!err && !yn} errId={errId} onPick={(v) => onChange(`${q.key}__yn`, v)} />
                 {yn === 'yes' && (
                   <input
                     id={id}
@@ -139,7 +142,7 @@ export function HealthFields({ questions, values, errors, onChange, idPrefix = '
             }
             const all = q.none ? [{ value: 'NONE', label: q.none }, ...q.options] : q.options
             return (
-              <div key={q.key} role="group" aria-labelledby={`${id}-l`} className="flex flex-col gap-2">
+              <div key={q.key} role="group" aria-labelledby={`${id}-l`} aria-describedby={err ? errId : undefined} data-invalid={err ? '' : undefined} className="flex flex-col gap-2">
                 <Label id={`${id}-l`} q={q} />
                 <div className="flex flex-wrap gap-2">
                   {all.map((o) => (

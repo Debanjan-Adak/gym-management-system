@@ -4,7 +4,6 @@ import type { UseQueryResult } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { DataPagination } from '@/components/shared/DataTable'
-import { DayStrip } from '@/components/shared/DayStrip'
 import { Dropdown } from '@/components/shared/Dropdown'
 import { FilterChips, FilterRow } from '@/components/shared/FilterChips'
 import { Avatar, RowTag } from '@/components/shared/ListCard'
@@ -17,13 +16,13 @@ import { Block, Row, RowGroup } from '@/components/kit'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { downloadCsv } from '@/lib/csv'
 import { shortTime } from '@/lib/short'
-import { useDayParam } from '../use-day'
+import { todayIst } from '../ist'
 import { CELL, HEAD_ROW, TABLE_CARD, Tick } from '../table-parts'
 import { scansByDay, useStaffScans, type StaffDay } from '../staff-api'
 import { useTeamDay } from './api'
 import { hm, judgeDay, type Judged } from './day'
 
-type Person = { user_id: string; name: string; email: string | null; phone: string | null; roles: string }
+export type Person = { user_id: string; name: string; email: string | null; phone: string | null; roles: string }
 type Row = Person & { day: StaffDay | undefined; j: Judged }
 
 const FILTERS = [
@@ -66,16 +65,17 @@ function InOut({ j }: { j: Judged }) {
 }
 
 /** One day of the whole team: four counts, then a table on PC and rows on phones. */
-export function AttendanceDay({ people, tiles = true, onAdd, onCorrect }: {
+export function AttendanceDay({ people, date, tiles = true, onAdd, onCorrect }: {
   people: Person[]
+  date: string
   /** Off where the page already has tiles of its own: the counts then sit on the filter pills. */
   tiles?: boolean
-  /** Only trainers can be added in the app; leave out where adding makes no sense. */
+  /** Leave out where adding makes no sense. */
   onAdd?: () => void
   onCorrect: (userId: string, day: StaffDay) => void
 }) {
   const navigate = useNavigate()
-  const { date, today, setDate } = useDayParam()
+  const today = todayIst()
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [role, setRole] = useState<string | null>(null)
@@ -113,7 +113,6 @@ export function AttendanceDay({ people, tiles = true, onAdd, onCorrect }: {
 
   return (
     <>
-      <div className="mb-4"><DayStrip day={date} today={today} onPick={setDate} /></div>
       {tiles && <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
         <Block tone="orange" label="Total staff" figure={String(people.length)} fit="000" onOpen={() => pickFilter('all')} />
         <Block tone="lilac" label="Present" figure={count('present')} fit="000" loading={loading} onOpen={() => pickFilter('present')} />
@@ -128,7 +127,7 @@ export function AttendanceDay({ people, tiles = true, onAdd, onCorrect }: {
         {/* On a phone the tiles above filter the list and the page's own + adds a trainer. */}
         <div className="ml-auto flex flex-wrap items-center gap-2 max-lg:hidden">
           {tiles && <Dropdown label="Filter" value={filter} options={[...FILTERS]} onChange={pickFilter} />}
-          {onAdd && <button type="button" onClick={onAdd} className={btn('primary', 'lg')}><Plus weight="bold" aria-hidden="true" />Add trainer</button>}
+          {onAdd && <button type="button" onClick={onAdd} className={btn('primary', 'lg')}><Plus weight="bold" aria-hidden="true" />Add person</button>}
         </div>
       </div>
       {!tiles && (
@@ -194,7 +193,7 @@ export function AttendanceDay({ people, tiles = true, onAdd, onCorrect }: {
               </div>
               <DataPagination page={at} pageSize={size} total={rows.length} onPage={setPage} onPageSize={(n) => { setSize(n); setPage(0) }} />
             </div>
-            <RowGroup title={filter === 'all' ? 'Attendance' : FILTERS.find((x) => x.value === filter)!.label} count={rows.length} className="lg:hidden">
+            <RowGroup title={filter === 'all' ? (date === today ? 'Attendance' : dayName(date)) : FILTERS.find((x) => x.value === filter)!.label} count={rows.length} className="lg:hidden">
               {rows.map((r) => (
                 <Row
                   key={r.user_id}

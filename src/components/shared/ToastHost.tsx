@@ -64,7 +64,7 @@ function ToastItem({ toast }: { toast: Toast }) {
       style={{ translate: by ? `${by.x}px ${by.y}px` : undefined }}
     >
       <div
-        role={toast.tone === 'bad' ? 'alert' : 'status'}
+        role={toast.tone === 'bad' ? 'alert' : undefined}
         data-closing={leaving || undefined}
         className="toast-in flex items-center gap-3 rounded-[var(--radius-lg)] p-3 pl-4 text-[var(--occ-fg)]"
         style={{ backgroundColor: FILL[toast.tone] }}
@@ -91,7 +91,8 @@ function ToastItem({ toast }: { toast: Toast }) {
 export function ToastHost() {
   const toasts = useToasts((s) => s.toasts)
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-0 z-[70] flex flex-col items-center gap-2 px-4 pt-[max(env(safe-area-inset-top),0.75rem)]">
+    // Always there, so a screen reader is already listening when a message arrives.
+    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-0 z-[70] flex flex-col items-center gap-2 px-4 pt-[max(env(safe-area-inset-top),0.75rem)]">
       {toasts.map((t) => (
         <ToastItem key={t.id} toast={t} />
       ))}

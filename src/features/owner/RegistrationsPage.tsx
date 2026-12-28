@@ -1,6 +1,6 @@
 import { NoValue } from '@/components/shared/NoValue'
 import { useState } from 'react'
-import { Link, useLocation, Outlet } from 'react-router'
+import { Link, useLocation, useSearchParams, Outlet } from 'react-router'
 import { Barbell, Fingerprint, UserPlus, WhatsappLogo, X } from '@phosphor-icons/react'
 import { PageHead, Row, RowGroup } from '@/components/kit'
 import { Avatar, Pager, usePaged } from '@/components/shared/ListCard'
@@ -21,6 +21,7 @@ import { waHref } from '@/lib/contact'
 import { useRealtimeInvalidate } from '@/lib/supabase/realtime'
 import { shortDate } from '@/lib/short'
 import { useCreateAccount, useDecideRegistration, useLinkFingerprintNow, useRegistrations } from './api'
+import { FingerQueue } from './FingerQueue'
 import { useWide } from './MemberPanel'
 import { ACCOUNT, FINGER, registrationState, useFingers, type Finger } from './registration-parts'
 import { CELL, HEAD_ROW, TABLE_CARD } from './table-parts'
@@ -169,7 +170,8 @@ function Requests({ title, rows, fingerFor, empty }: { title: string; rows: Reg[
   )
 }
 
-type Tab = 'review' | 'done' | 'links'
+const TABS = [{ id: 'review', label: 'Review' }, { id: 'fingers', label: 'Fingers' }, { id: 'done', label: 'Done' }, { id: 'links', label: 'Links' }] as const
+type Tab = (typeof TABS)[number]['id']
 
 /** Getting people in: make a link, they fill in the form on their own phone, then approve what comes back here. */
 export default function RegistrationsPage() {
@@ -177,7 +179,10 @@ export default function RegistrationsPage() {
   const fingerFor = useFingers()
   // Trainer applications are the owner's to decide; the front desk sees member registrations only.
   const isOwner = useLocation().pathname.startsWith('/owner')
-  const [tab, setTab] = useState<Tab>('review')
+  // In the address, so the desk's Fingerprints tile and a refresh open the same list.
+  const [params, setParams] = useSearchParams()
+  const tab: Tab = TABS.find((t) => t.id === params.get('tab'))?.id ?? 'review'
+  const setTab = (t: Tab) => setParams(t === 'review' ? {} : { tab: t }, { replace: true })
   const [q, setQ] = useState('')
   useRealtimeInvalidate({ table: 'registration_requests', queryKey: ['owner', 'invitations'] })
 
@@ -195,13 +200,13 @@ export default function RegistrationsPage() {
         <QuickTile onClick={() => openRegister('MEMBER')} label="New member" icon={UserPlus} tone={TONE.refOrange} />
         {isOwner
           ? <QuickTile onClick={() => openRegister('TRAINER')} label="New trainer" icon={Barbell} tone={TONE.refLilac} />
-          : <QuickTile to="/reception/fingerprints" label="Fingerprint" icon={Fingerprint} tone={TONE.refLilac} />}
+          : <QuickTile to="/reception/fingerprints" label="Readers" icon={Fingerprint} tone={TONE.refLilac} />}
       </div>
       <div className={`max-lg:contents ${STICKY_PC} lg:mb-2 lg:flex lg:items-center lg:gap-2`}>
-        {tab !== 'links' && <div className={`${STICKY_PAGE} -mt-2 lg:contents`}><SearchField value={q} onChange={setQ} label="Search name, phone or email" className="min-w-0 lg:w-80" /></div>}
-        <div className="max-lg:mb-4 lg:contents"><FilterTabs<Tab> label="Show" value={tab} onChange={setTab} tabs={[{ id: 'review', label: 'To review', count: query.data ? waiting.length : undefined }, { id: 'done', label: 'Done' }, { id: 'links', label: 'Links' }]} /></div>
+        {tab !== 'links' && <div className={`${STICKY_PAGE} -mt-2 lg:contents`}><SearchField value={q} onChange={setQ} label={tab === 'fingers' ? 'Search name or ID' : 'Search name, phone or email'} className="min-w-0 lg:w-80" /></div>}
+        <div className="max-lg:mb-4 lg:contents"><FilterTabs<Tab> label="Show" value={tab} onChange={setTab} tabs={[...TABS]} /></div>
       </div>
-      {tab === 'links' ? <InviteList /> : (
+      {tab === 'links' ? <InviteList /> : tab === 'fingers' ? <FingerQueue search={q} /> : (
         <QueryList query={query} emptyTitle="No registrations yet">
           {() => tab === 'review'
             ? <Requests key="review" title="To review" rows={waiting} fingerFor={fingerFor} empty={needle ? 'No one matches that search' : 'Nothing waiting'} />

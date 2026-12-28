@@ -1,4 +1,4 @@
-import { ChatCircle, DownloadSimple, Heartbeat, PaintBrush, PencilSimple, Plus, ShareNetwork, UserGear } from '@phosphor-icons/react'
+import { ChatCircle, DownloadSimple, Heartbeat, ImageSquare, PaintBrush, PencilSimple, Plus, ShareNetwork, UserGear } from '@phosphor-icons/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -9,11 +9,12 @@ import { Row, RowGroup } from '@/components/kit/RowGroup'
 import { SplitBar } from '@/components/kit/SplitBar'
 import { Avatar } from '@/components/shared/ListCard'
 import { Sheet } from '@/components/shared/Sheet'
-import { Field, primaryBtn, buttonRow } from '@/components/shared/Field'
+import { Field, TextAreaField, primaryBtn, buttonRow } from '@/components/shared/Field'
 import { formatDate } from '@/lib/format'
 import { supabase } from '@/lib/supabase/client'
 import { todayIst } from '../owner/ist'
-import { GENDER_LABEL, GenderAddressFields } from '../staff/GenderAddressFields'
+import { GENDER_LABEL } from '../staff/GenderAddressFields'
+import { JourneySheet } from '../journey/JourneySheet'
 import { actionError } from '../staff/staff-api'
 import { useStreaks } from './ActivityCalendar'
 import { useLeaderboardBoard, useMySubscriptions, useMyTrainer, useMyVisitTimes, useUserId, useYoga } from './api'
@@ -180,15 +181,16 @@ export function MyDetailsForm({ name, email, phone, health, account }: { name: s
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['member', userId, 'details'] }),
   })
+  // Gender is set at registration and only the owner corrects it: the one on file is sent back with the address.
   const saveCard = useMutation({
-    mutationFn: async (v: { gender: string; address: string }) => {
-      const { error } = await supabase.rpc('set_my_gender_address', { p_gender: v.gender, p_address: v.address })
+    mutationFn: async (address: string) => {
+      const { error } = await supabase.rpc('set_my_gender_address', { p_gender: (mine.data?.gender ?? null) as string, p_address: address })
       if (error) throw error
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['member', userId, 'details'] }),
   })
   const [editingCard, setEditingCard] = useState(false)
-  const [gender, setGender] = useState('')
+  const [sharing, setSharing] = useState(false)
   const [address, setAddress] = useState('')
   const [editingDob, setEditingDob] = useState(false)
   const [dob, setDob] = useState('')
@@ -197,7 +199,7 @@ export function MyDetailsForm({ name, email, phone, health, account }: { name: s
 
   const subs = useMySubscriptions()
   const openBirthday = () => { setDob(currentDob); save.reset(); setEditingDob(true) }
-  const openCard = () => { setGender(mine.data?.gender ?? ''); setAddress(mine.data?.address ?? ''); saveCard.reset(); setEditingCard(true) }
+  const openCard = () => { setAddress(mine.data?.address ?? ''); saveCard.reset(); setEditingCard(true) }
 
   if (!mine.data && !mine.isLoadingError) return <><PageHead title="Profile" /><Block tone="orange" size="hero" label="Profile" loading /></>
   const since = (subs.data ?? []).map((x) => x.start_date).filter((d) => d <= todayIST()).sort()[0]
@@ -220,6 +222,10 @@ export function MyDetailsForm({ name, email, phone, health, account }: { name: s
 
       <div className="flex flex-col gap-4">
         <Strip yoga={yoga} />
+        <button type="button" onClick={() => setSharing(true)} className={btn('secondary', 'lg', 'w-full lg:w-auto lg:self-start')}>
+          <ImageSquare weight="fill" aria-hidden="true" />Share your journey
+        </button>
+        <JourneySheet open={sharing} onClose={() => setSharing(false)} />
 
         {!yoga && (
           <div className="grid gap-4 lg:grid-cols-2">
@@ -244,7 +250,13 @@ export function MyDetailsForm({ name, email, phone, health, account }: { name: s
             {phone && fact('Phone', phone)}
             {email && fact('Email', email)}
             {fact('Birthday', currentDob ? formatDate(`${currentDob}T00:00:00+05:30`) : null, openBirthday)}
-            {fact('Gender', mine.data?.gender ? GENDER_LABEL[mine.data.gender] : null, openCard)}
+            <li className="flex min-h-11 w-full items-center gap-4">
+              <span className="kit-note shrink-0 text-base lg:w-24">Gender</span>
+              <span className="min-w-0 flex-1 text-right text-base lg:text-left">
+                <span className="block font-semibold">{GENDER_LABEL[mine.data?.gender ?? ''] ?? 'Not set'}</span>
+                <span className="kit-note block">Ask the owner to correct it</span>
+              </span>
+            </li>
             {fact('Address', mine.data?.address, openCard)}
           </ul>
         </section>
@@ -258,15 +270,15 @@ export function MyDetailsForm({ name, email, phone, health, account }: { name: s
       <Sheet open={open === 'health'} onClose={() => setOpen(null)} title="Health" size="lg">{health}</Sheet>
       <Sheet open={open === 'account'} onClose={() => setOpen(null)} title="Account">{account}</Sheet>
 
-      <Sheet open={editingCard} onClose={() => setEditingCard(false)} title="Gender and address">
+      <Sheet open={editingCard} onClose={() => setEditingCard(false)} title="Address">
         <form
           className="flex flex-col gap-3"
           onSubmit={(e) => {
             e.preventDefault()
-            saveCard.mutate({ gender, address }, { onSuccess: () => setEditingCard(false) })
+            saveCard.mutate(address, { onSuccess: () => setEditingCard(false) })
           }}
         >
-          <GenderAddressFields gender={gender} address={address} onGender={setGender} onAddress={setAddress} />
+          <TextAreaField label="Address" name="my-address" rows={3} maxLength={300} value={address} onChange={(e) => setAddress(e.target.value)} autoFocus />
           <div className={buttonRow}>
             <button type="submit" disabled={saveCard.isPending} className={primaryBtn}>{saveCard.isPending ? <><Spinner />Saving…</> : 'Save details'}</button>
             <button type="button" onClick={() => setEditingCard(false)} className={btn('secondary', 'lg')}>Cancel</button>

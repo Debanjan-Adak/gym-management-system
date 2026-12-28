@@ -1,4 +1,4 @@
-import { CaretDown, Medal } from '@phosphor-icons/react'
+import { CaretDown, Medal, ShareNetwork } from '@phosphor-icons/react'
 import gsap from 'gsap'
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
@@ -14,6 +14,8 @@ import { todayIst } from '../owner/ist'
 import { formatPr, UNIT_LABEL, useExercises, useMyPrs, usePrActions, type PrInput, type Suggestion, type Unit } from './pr-api'
 import { EMPTY, readDraft, RecordFields, type Draft } from './record-fields'
 import { newsOf, type News } from './record-news'
+import { JourneySheet } from '../journey/JourneySheet'
+import { recordFigure } from '../journey/figures'
 import { searchExercises } from './record-search'
 
 type Item = Suggestion & { key: string }
@@ -243,11 +245,19 @@ export function Cheer({ news }: { news: News[] }) {
 }
 
 function CheerRow({ name, best, line }: News) {
+  const [sharing, setSharing] = useState(false)
+  const record = recordFigure(name, best)
   return (
     <li data-line className="kit-tone-ink kit-card rounded-[var(--radius-md)] p-4">
       <p className="break-words text-base font-bold">{name}</p>
       <p className="mt-2 text-3xl font-black leading-8">{best}</p>
       <p className="kit-note mt-2 text-base">{line}</p>
+      {record && (
+        <>
+          <button type="button" onClick={() => setSharing(true)} className={btn('secondary', 'md', 'mt-4')}><ShareNetwork weight="fill" aria-hidden="true" />Share</button>
+          <JourneySheet open={sharing} onClose={() => setSharing(false)} moment={{ record }} />
+        </>
+      )}
     </li>
   )
 }

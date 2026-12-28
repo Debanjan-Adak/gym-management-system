@@ -11,7 +11,7 @@ const BUILD = typeof __BUILD__ === 'string' ? __BUILD__ : 'dev'
 // are signed links), registration links and applicants, staff pay, readers and fingerprints, or anything signed.
 const MEMBER = ['subscriptions', 'payments', 'arrival-vote', 'notifications', 'profile', 'details', 'trainer', 'attendance', 'card', 'leaderboard', 'prs', 'exercises', 'workouts', 'appointments', 'complaints']
 const ALLOWED: Record<string, true | string[]> = {
-  auth: ['roles'],
+  auth: ['roles', 'temporary-password'],
   public: ['profile', 'plans', 'trainers', 'equipment', 'offers', 'trainer-results'],
   occupancy: true, 'gym-capacity': true, 'trainers-present': true, 'expected-arrivals': true, closures: true, 'exercise-catalogue': true,
   foods: ['all'],
@@ -20,7 +20,7 @@ const ALLOWED: Record<string, true | string[]> = {
   billing: ['settings', 'service-plans', 'service-plan', 'member-invoices', 'all-invoices', 'invoice', 'dues', 'renewals'],
   trainer: ['inside', 'clients', 'workouts', 'appointments', 'closures'],
   staff: ['desk', 'financial-summary', 'recent-payments', 'payments-between', 'coming-today', 'refused-today', 'directory', 'last-visit', 'plans', 'trainers', 'member-trainers', 'subscriptions', 'freezes', 'payments', 'pt-fees', 'groups', 'plan-kinds', 'waiting'],
-  owner: ['overview', 'directory', 'complaints', 'members', 'staff', 'registrations', 'equipment', 'equipment-detail', 'plans', 'plan', 'settings', 'public-profile', 'sessions', 'sessions-range', 'utilization', 'visit-stats', 'revenue-series', 'movement', 'trainer-stats', 'today', 'member-counts', 'member-classes', 'birthdays', 'member-sessions', 'member-recent', 'trainer-clients', 'finance-summary', 'finance-monthly', 'expense-list', 'payments-range', 'collection-by-method', 'daily-snapshot', 'attendance-daily', 'retention', 'admissions', 'memberships-range'],
+  owner: ['overview', 'directory', 'complaints', 'members', 'staff', 'registrations', 'equipment', 'equipment-detail', 'plans', 'plan', 'settings', 'public-profile', 'sessions', 'sessions-range', 'arrivals', 'visit-stats', 'revenue-series', 'movement', 'trainer-stats', 'today', 'member-counts', 'member-classes', 'birthdays', 'member-sessions', 'member-recent', 'trainer-clients', 'finance-summary', 'finance-monthly', 'expense-list', 'payments-range', 'collection-by-method', 'daily-snapshot', 'attendance-daily', 'retention', 'admissions', 'memberships-range'],
 }
 
 export function mayBeSaved(key: QueryKey) {

@@ -110,6 +110,19 @@ const SECTIONS: Section[] = [
     ),
   },
   {
+    title: 'Outside services',
+    body: (
+      <>
+        <p>The app runs on services the gym does not own or control: Supabase, Cloudflare, Vercel and WhatsApp.</p>
+        <List items={[
+          'When one of them has a fault or is down, the app or a part of it can be unavailable.',
+          'Their prices and terms can change, and that can change what the app offers.',
+        ]} />
+        <p className="mt-3">This does not take away any right you have under the law, or any duty the gym has to look after your data.</p>
+      </>
+    ),
+  },
+  {
     title: 'AI features',
     body: (
       <>

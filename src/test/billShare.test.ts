@@ -1,8 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/supabase/client', () => ({ supabase: {} }))
+vi.mock('@/lib/share', () => ({ saveFile: vi.fn() }))
+vi.mock('@/lib/toast', () => ({ toast: vi.fn() }))
 import { queryClient } from '@/lib/query-client'
-import { billText, sendBill } from '@/features/staff/bill-share'
+import { saveFile } from '@/lib/share'
+import { toast } from '@/lib/toast'
+import { billText, sendPdf } from '@/features/staff/bill-share'
 import type { BillWithLines } from '@/features/staff/billing-api'
 
 const bill = {
@@ -10,30 +14,59 @@ const bill = {
   invoice_lines: [{ position: 1, description: 'Monthly', amount: 1500, period_start: null, period_end: null }],
   billing_snapshot: { business_name: 'Test Gym', member_name: 'Diya Shah', member_phone: '+919876543299' },
 } as unknown as BillWithLines
+const bare = { ...bill, billing_snapshot: {} } as BillWithLines
+const pdf = new Blob(['%PDF'], { type: 'application/pdf' })
 
-describe('sendBill', () => {
+describe('sending a ready bill PDF', () => {
   const open = vi.fn(() => ({ opener: {} }))
-  beforeEach(() => { open.mockClear(); vi.stubGlobal('window', { open, matchMedia: () => ({ matches: false }), location: { href: '' }, setTimeout, clearTimeout }) })
+  const share = vi.fn(async () => {})
+  const phone = (nav: object) => vi.stubGlobal('navigator', nav)
+  beforeEach(() => { vi.clearAllMocks(); vi.stubGlobal('window', { open, location: { href: '' } }) })
   afterEach(() => { queryClient.clear(); vi.unstubAllGlobals() })
   const url = () => decodeURIComponent((open.mock.calls[0] as unknown as [string])[0])
 
-  it('opens the chat of the member the bill belongs to, on the number saved now', () => {
-    queryClient.setQueryData(['staff', 'directory', false], [
-      { user_id: 'm1', full_name: 'Aarav Mehta', phone: '+919876543210' }, { user_id: 'm2', full_name: 'Diya Shah', phone: '+919876543211' },
-    ])
-    void sendBill(bill)
-    expect(open).toHaveBeenCalledTimes(1) // at once, before anything is waited for
-    expect(url()).toContain('wa.me/919876543211?text=Hi Diya')
-  })
-  it('uses the number on the bill when the list of members is not loaded', () => {
-    void sendBill(bill)
-    expect(url()).toContain('wa.me/919876543299')
-  })
-  it('never opens a chat without a number', () => {
-    void sendBill({ ...bill, billing_snapshot: {} } as BillWithLines)
+  it('hands the file to the share sheet inside the tap, before anything is waited for', () => {
+    phone({ canShare: () => true, share })
+    void sendPdf(pdf, bare, 'Transform 360 Xtrem')
+    expect(share).toHaveBeenCalledTimes(1)
+    const [{ files, title }] = share.mock.calls[0] as unknown as [{ files: File[]; title: string }]
+    expect(files[0].name).toBe('INV-1.pdf')
+    expect(title).toBe('Transform 360 Xtrem bill INV-1')
     expect(open).not.toHaveBeenCalled()
   })
-  it('writes out what is left to pay', () => {
+  it('treats a closed share sheet as nothing happening', async () => {
+    phone({ canShare: () => true, share: async () => { throw new DOMException('no', 'AbortError') } })
+    await sendPdf(pdf, bill)
+    expect(saveFile).not.toHaveBeenCalled()
+    expect(toast).not.toHaveBeenCalled()
+  })
+  it('saves the file and says so when sharing fails', async () => {
+    phone({ canShare: () => true, share: async () => { throw new Error('denied') } })
+    await sendPdf(pdf, bill)
+    expect(saveFile).toHaveBeenCalled()
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ tone: 'bad' }))
+  })
+  it('without file sharing saves it and opens the member’s own chat, on the number saved now', async () => {
+    phone({})
+    queryClient.setQueryData(['staff', 'directory', false], [{ user_id: 'm2', full_name: 'Diya Shah', phone: '+919876543211' }])
+    await sendPdf(pdf, bill)
+    expect(saveFile).toHaveBeenCalledWith(pdf, 'INV-1.pdf')
+    expect(url()).toContain('wa.me/919876543211?text=Hi Diya')
+  })
+  it('never opens a chat without a number', async () => {
+    phone({})
+    await sendPdf(pdf, bare)
+    expect(open).not.toHaveBeenCalled()
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ tone: 'info' }))
+  })
+  it('names the gym: the bill’s business name, then the public profile’s, then “the gym”', () => {
+    expect(billText(bill, 'Diya', 'Profile Gym')).toContain('from Test Gym.')
+    expect(billText(bare, 'Diya', 'Transform 360 Xtrem')).toContain('from Transform 360 Xtrem.')
+    expect(billText(bare, 'Diya')).toContain('from the gym.')
+  })
+  it('writes out what is left to pay, under the gym’s own opening line', () => {
     expect(billText(bill, 'Diya Shah')).toMatch(/Left to pay: .*1,000 by 30 Dec 2026/)
+    queryClient.setQueryData(['staff', 'templates'], [{ id: '1', name: 'Bill', body: '{name}, your {plan} bill', kind: 'BILL', key: 'bill' }])
+    expect(billText(bill, 'Diya Shah')).toMatch(/^Diya, your Monthly bill\n– Test Gym\n\nBill INV-1\n/)
   })
 })

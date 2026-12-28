@@ -109,18 +109,19 @@ function NoteRow({ n, picked, onHold, onToggle, onRead }: { n: Note; picked: Set
           <CheckCircle size={28} weight="fill" className={`${fade} text-accent ${on ? '' : 'scale-75 opacity-0'}`} />
         </span>
       ) : <Kind size={28} weight="fill" aria-hidden="true" className={`shrink-0 ${unread ? 'text-accent' : 'text-muted-foreground'}`} />}
-      {/* Phone: title and time, the line under them. PC: all on one line, the time at the end. */}
-      <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 lg:flex">
-        <p className={`line-clamp-2 min-w-0 text-base leading-snug max-[359px]:line-clamp-3 lg:line-clamp-1 lg:max-w-[60%] lg:shrink-0 ${unread ? 'font-bold' : 'font-medium text-muted-foreground'}`}>
+      {/* Phone: title and time, the line under them; with large text the time drops under the title. PC: the app's row, the time at the end of both lines. */}
+      <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+        <p className={`line-clamp-4 min-w-0 flex-1 basis-28 text-base leading-snug lg:col-start-1 lg:line-clamp-1 lg:leading-6 ${unread ? 'font-bold' : 'font-medium text-muted-foreground'}`}>
           {unread && <span className="sr-only">Unread: </span>}{n.title}
         </p>
-        <span className="text-base text-[var(--text-muted)] tabular-nums lg:order-last lg:ml-auto lg:shrink-0">{agoShort(n.created_at)}</span>
-        {line && <p ref={setLineEl} className="col-span-2 min-w-0 truncate text-base leading-6 text-muted-foreground lg:flex-1">{line}</p>}
+        <span className="text-base text-[var(--text-muted)] tabular-nums lg:col-start-2 lg:row-span-2 lg:row-start-1">{agoShort(n.created_at)}</span>
+        {line && <p ref={setLineEl} className="min-w-0 basis-full truncate text-base leading-6 text-muted-foreground lg:col-start-1">{line}</p>}
       </div>
     </div>
   )
   return (
-    <ListRow swipe={{ label: 'Delete', side: 'right', danger: true, instant: true, off: selecting, onAction: () => remove.mutate(n.id) }}>
+    // On a PC the same surface, corner and side room as every other list row (kit Row).
+    <ListRow className="lg:!rounded-[var(--radius-md)] lg:!bg-[var(--tile-ink)] lg:!px-4" swipe={{ label: 'Delete', side: 'right', danger: true, instant: true, off: selecting, onAction: () => remove.mutate(n.id) }}>
       {/* Reaches over the row's padding, so the whole row can be held and ticked. */}
       <div
         {...hold}
@@ -128,11 +129,21 @@ function NoteRow({ n, picked, onHold, onToggle, onRead }: { n: Note; picked: Set
           role: 'checkbox', 'aria-checked': on, tabIndex: 0, onClick: () => onToggle(n.id),
           onKeyDown: (e: React.KeyboardEvent) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); onToggle(n.id) } },
         })}
-        className={`-mx-3 -my-3 flex min-h-16 select-none flex-col justify-center rounded-[1.25rem] px-3 py-2 [-webkit-touch-callout:none] lg:min-h-12 lg:py-0 ${selecting ? 'cursor-pointer' : ''} ${on ? 'bg-accent/15' : ''}`}
+        className={`-mx-3 -my-3 flex min-h-16 select-none items-center gap-2 rounded-[1.25rem] px-3 py-2 [-webkit-touch-callout:none] lg:-mx-4 lg:min-h-[4.5rem] lg:rounded-[var(--radius-md)] lg:py-3 lg:pl-4 ${selecting ? '' : 'lg:pr-2'} ${selecting ? 'cursor-pointer' : ''} ${on ? 'bg-accent/15' : ''}`}
       >
-        {tappable && !selecting ? (
-          <button type="button" onClick={open} className="block w-full rounded-md text-left">{body}</button>
-        ) : body}
+        <div className="min-w-0 flex-1">
+          {tappable && !selecting ? (
+            // Stretched over the whole row, as every other list row is clickable to its edges.
+            <button type="button" onClick={open} className="block w-full rounded-md text-left after:absolute after:inset-0">{body}</button>
+          ) : body}
+        </div>
+        {/* A PC cannot swipe with a mouse easily: the same delete, in view. Its press must not start a hold or a pull. */}
+        {!selecting && (
+          <button type="button" aria-label={`Delete: ${n.title}`} title="Delete" onPointerDown={(e) => e.stopPropagation()} onClick={() => remove.mutate(n.id)}
+            className="relative z-10 hidden size-12 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-[var(--danger)] lg:grid">
+            <Trash size={20} weight="fill" aria-hidden="true" />
+          </button>
+        )}
       </div>
     </ListRow>
   )
@@ -215,7 +226,7 @@ export default function NotificationsPage() {
             : { label: 'Select all', Icon: SelectionAll, onClick: () => setPicked(new Set(rows.map((n) => n.id))) },
           ...(count > 0 ? [{ label: 'Delete selected', words: 'Delete', danger: true, Icon: Trash, onClick: () => setAskDelete(true) }] : []),
         ] : [
-          ...(wide && markRead ? [markRead] : []),
+          ...(wide && markRead ? [{ ...markRead, words: markRead.label }] : []),
           ...(total > 0 ? [{ label: 'Clear all', words: 'Clear all', Icon: Trash, onClick: () => setAskClear(true) }] : []),
         ]}
       />

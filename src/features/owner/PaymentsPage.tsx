@@ -1,5 +1,5 @@
 import { waShare } from '@/lib/contact'
-import { useGymProfile } from '@/features/public/api'
+import { useGymName } from '../staff/comms/useGymName'
 import { hello, paidText } from '../staff/comms/wa-text'
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
@@ -24,6 +24,7 @@ import { usePeriod } from './finance/period'
 import { PeriodDates, PeriodMenu } from './finance/PeriodPicker'
 import { ProfitChart, TargetForm } from './finance/ProfitChart'
 import { istParts, todayIst } from './ist'
+import { useWide } from '@/lib/useWide'
 import { btn } from '@/components/shared/styles'
 
 const STATUS: Record<string, string> = { SUCCESS: 'Paid', PENDING: 'Pending', FAILED: 'Failed' }
@@ -48,10 +49,10 @@ function Accounts({ range, search }: { range: Range; search: string }) {
       {isError && <p role="alert" className="mb-2 text-base">Couldn’t load totals. <button onClick={() => refetch()} className="min-h-11 underline">Try again</button></p>}
       {monthly.isLoadingError && <p role="alert" className="mb-2 text-base">Couldn’t load the goal. <button onClick={() => monthly.refetch()} className="min-h-11 underline">Try again</button></p>}
       <div className="grid grid-cols-2 gap-[var(--tile-gap)]">
-        <Block tone="orange" icon={ChartLineUp} label={data && data.net < 0 ? 'Loss' : 'Profit'} figure={net} fit={fit} loading={isPending} note="After expenses" />
+        <Block tone={data && data.net < 0 ? undefined : 'lilac'} owed={!!data && data.net < 0} icon={ChartLineUp} label={data && data.net < 0 ? 'Loss' : 'Profit'} figure={net} fit={fit} loading={isPending} note="After expenses" />
         <Block tone="yellow" icon={Target} label="Goal" loading={monthly.isPending} figure={target ? `${Math.round(((cur?.collected ?? 0) / target) * 100)}%` : '–'}
           note={target ? `of ${goal.figure}${goal.unit ?? ''}` : 'Set a goal'} onOpen={monthly.data ? () => setEditing(true) : undefined} />
-        <Block tone="lilac" icon={Money} label="Revenue" figure={revenue} fit={fit} loading={isPending} note={data ? `${data.payments} ${data.payments === 1 ? 'payment' : 'payments'}` : undefined} />
+        <Block tone="money" icon={Money} label="Revenue" figure={revenue} fit={fit} loading={isPending} note={data ? `${data.payments} ${data.payments === 1 ? 'payment' : 'payments'}` : undefined} />
         <Block tone="pink" icon={Receipt} label="Expenses" figure={expenses} fit={fit} loading={isPending} note="See all" to={`/owner/expenses${search}`} />
       </div>
       <Sheet open={editing} onClose={() => setEditing(false)} title="Monthly goal">
@@ -79,7 +80,7 @@ function Payments({ range, label }: { range: Range; label: string }) {
   const [method, setMethod] = useState('all')
   const [q, setQ] = useState('')
   const [open, setOpen] = useState<PayRow | null>(null)
-  const gym = useGymProfile().data?.gym_name ?? 'the gym'
+  const gym = useGymName()
   const text = open && (open.status === 'SUCCESS' ? paidText : (n: string | null | undefined) => hello(n, gym))(directory.data?.get(open.member_user_id)?.full_name, open.amount, shortDate(open.paid_at ?? open.created_at), gym)
   const phone = open ? dialable(directory.data?.get(open.member_user_id)?.phone) : null
   const rows = query.data ?? []
@@ -90,6 +91,7 @@ function Payments({ range, label }: { range: Range; label: string }) {
     (status === 'all' || p.status === status) && (method === 'all' || p.payment_method === method) &&
     (!needle || `${name(p.member_user_id)} ${p.provider_reference ?? ''}`.toLowerCase().includes(needle)))
   const paged = usePaged(shown)
+  const wide = useWide()
   const csv = () => downloadCsv(`payments-${range.from}-to-${range.to}.csv`, [
     ['Date', 'Member', 'Amount (INR)', 'Method', 'Status', 'Reference'],
     ...shown.map((p) => [istParts(p.paid_at ?? p.created_at).date, name(p.member_user_id), p.amount, p.payment_method, p.status, p.provider_reference]),
@@ -114,7 +116,7 @@ function Payments({ range, label }: { range: Range; label: string }) {
           { value: 'FAILED', label: 'Failed', count: count('FAILED') },
         ] }}
         filters={<FilterPick label="Method" usual="all" value={method} onChange={setMethod} options={[{ value: 'all', label: 'All methods' }, ...methods.map((m) => ({ value: m, label: METHOD[m] ?? m }))]} />}
-        action={shown.length > 0 ? <div className="max-lg:hidden"><CsvIconAction onClick={csv} /></div> : undefined}
+        action={wide && shown.length > 0 ? <CsvIconAction onClick={csv} /> : undefined}
       />
 
       {/* PC: a table. */}
@@ -138,7 +140,7 @@ function Payments({ range, label }: { range: Range; label: string }) {
                   <TableCell><span className="flex items-center gap-3"><Avatar name={name(p.member_user_id)} /><b className="font-semibold">{name(p.member_user_id)}</b></span></TableCell>
                   <TableCell className="text-muted-foreground">{shortDate(p.paid_at ?? p.created_at)} · {shortAgo(p.paid_at ?? p.created_at)}</TableCell>
                   <TableCell>{METHOD[p.payment_method] ?? p.payment_method}</TableCell>
-                  <TableCell className="text-right font-semibold tabular-nums">{formatINR(p.amount)}</TableCell>
+                  <TableCell className="money text-right font-semibold tabular-nums">{formatINR(p.amount)}</TableCell>
                   <TableCell><StatusDot s={p.status} /></TableCell>
                   <TableCell className="w-16 text-right" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
                     <RowMenu label={`Actions for ${name(p.member_user_id)}'s payment`}>
@@ -163,16 +165,17 @@ function Payments({ range, label }: { range: Range; label: string }) {
         <RowGroup title="Transactions" count={shown.length} empty={none}>
           {paged.rows.map((p) => (
             <Row key={p.id} onClick={() => setOpen(p)} avatar={<Avatar name={name(p.member_user_id)} />} title={name(p.member_user_id)}
-              line={`${formatINR(p.amount)} · ${shortDate(p.paid_at ?? p.created_at)}`}
+              line={<><span className="money">{formatINR(p.amount)}</span> · {shortDate(p.paid_at ?? p.created_at)}</>}
               status={{ label: STATUS[p.status] ?? p.status, tone: p.status === 'SUCCESS' ? 'good' : p.status === 'PENDING' ? 'warn' : 'bad' }} />
           ))}
         </RowGroup>
         {pager}
       </div>
 
-      <Sheet open={!!open} onClose={() => setOpen(null)} title={open ? formatINR(open.amount) : 'Payment'}>
+      <Sheet open={!!open} onClose={() => setOpen(null)} title="Payment">
         {open && (
           <dl className="grid gap-4">
+            <div><dt className="sr-only">Amount</dt><dd className="money text-4xl font-black tabular-nums">{formatINR(open.amount)}</dd></div>
             <div className="flex items-center gap-3"><Avatar name={name(open.member_user_id)} /><div><dt className="sr-only">Member</dt><dd className="font-bold">{name(open.member_user_id)}</dd><dd className="text-sm text-muted-foreground">{shortDate(open.paid_at ?? open.created_at)} · {shortAgo(open.paid_at ?? open.created_at)}</dd></div></div>
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-[var(--radius-md)] bg-secondary p-3"><dt className="text-[0.8125rem] text-muted-foreground">Method</dt><dd className="mt-1 font-semibold">{METHOD[open.payment_method] ?? open.payment_method}</dd></div>

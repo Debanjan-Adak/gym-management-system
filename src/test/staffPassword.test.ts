@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fakeClient, loadFunction, post, type Query } from './edge'
+import { fakeClient, loadFunction, post } from './edge'
 
 const edge = vi.hoisted(() => ({ client: {} as object }))
 vi.mock('https://esm.sh/@supabase/supabase-js@2.119.0', () => ({ createClient: () => edge.client }))
@@ -10,11 +10,11 @@ const THEM = '00000000-0000-0000-0000-000000000002'
 /** `mine` are the caller's active roles, `theirs` the target's. */
 async function reset(mine: string[], theirs: string[], target = THEM, auditError?: { message: string }) {
   const changed: string[] = []
-  const log: Query[] = []
+  const log: { name: string; args: unknown }[] = []
   edge.client = fakeClient({
     userId: ME,
+    rpc: (name, args) => { log.push({ name, args }); return { error: auditError } },
     answer: (q) => {
-      if (q.table === 'audit_logs') { log.push(q); return { error: auditError } }
       const id = q.calls.find((c) => c[0] === 'eq' && c[1] === 'user_id')?.[2]
       return { data: (id === ME ? mine : theirs).map((role) => ({ role })) }
     },
@@ -49,8 +49,8 @@ describe('who may set a temporary password', () => {
   })
   it('logs the caller from the login, not from the request, and never the password', async () => {
     const r = await reset(['OWNER'], ['MEMBER'])
-    const row = r.log[0].calls[0][1]
-    expect(row).toMatchObject({ actor_user_id: ME, entity_id: THEM })
+    const row = r.log[0]
+    expect(row).toEqual({ name: 'note_staff_password_reset', args: { p_target: THEM, p_actor: ME, p_role: 'OWNER' } })
     expect(JSON.stringify(row)).not.toContain(r.body.password)
     expect(r.body.password).toMatch(/^[A-Za-z2-9]{4}-[A-Za-z2-9]{4}-[A-Za-z2-9]{4}$/)
   })

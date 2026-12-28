@@ -2,12 +2,14 @@ import { btn, segItem, segPill, segTrack } from '@/components/shared/styles'
 import { useMode } from '@/lib/mode'
 import { waHref } from '@/lib/contact'
 import { useGymProfile } from '@/features/public/api'
-import { AppleLogo, Barbell, BowlFood, Bell, ChartLineUp, ChatCircle, ChatCircleText, DownloadSimple, Gauge, Hourglass, Medal, Ranking, PersonSimpleRun, ShieldCheck, SignOut, UserCircle, UsersThree, WhatsappLogo } from '@phosphor-icons/react'
+import { AppleLogo, Barbell, BowlFood, Bell, ChartLineUp, ChatCircle, ChatCircleText, ChatTeardropText, DownloadSimple, Gauge, Hourglass, Medal, Ranking, PersonSimpleRun, ShieldCheck, SignOut, UserCircle, UsersThree, WhatsappLogo } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 import { PageHead } from '@/components/kit/PageHead'
 import { dangerBtn } from '@/components/shared/Field'
 import { Row, RowGroup } from '@/components/kit/RowGroup'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { FeedbackSheet } from '@/features/feedback/FeedbackSheet'
+import { useFeedback } from '@/features/feedback/useFeedback'
 import { RowTag } from '@/components/shared/ListCard'
 import { downloadCsv } from '@/lib/csv'
 import { formatTime } from '@/lib/format'
@@ -44,6 +46,7 @@ const SOON = [
 
 export default function MorePage() {
   const { signOut } = useAuth()
+  const feedback = useFeedback()
   const visits = useMyVisitTimes()
   const downloadVisits = async () => {
     const list = visits.data ?? (await visits.refetch()).data
@@ -90,6 +93,7 @@ export default function MorePage() {
       </ul>
       <RowGroup title="Account" className="mt-4 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-0">
         {rows.filter((i) => !hidden.includes(i.to)).map((i) => <Row key={i.to} title={i.label} icon={i.Icon} to={i.to} />)}
+        <Row title="Send feedback" icon={ChatTeardropText} onClick={feedback.show} />
         <Row title="Download my visits" icon={DownloadSimple} onClick={() => void downloadVisits()} menu={<></>} />
       </RowGroup>
       {gym && (
@@ -105,6 +109,7 @@ export default function MorePage() {
         {SOON.filter((x) => !(yoga && x.training)).map((x) => <Row key={x.title} title={x.title} icon={x.Icon} menu={<RowTag tone="warn"><span className="inline-flex items-center gap-1"><Hourglass size={12} weight="bold" aria-hidden="true" />Coming soon</span></RowTag>} />)}
       </RowGroup>
       </div>
+      <FeedbackSheet {...feedback.sheet} />
     </div>
   )
 }

@@ -1,8 +1,7 @@
-/* Hover effects, for the owner's screens on a PC only. OwnerLayout marks <html data-owner-hover> while it is mounted
-   (so windows drawn outside the page are covered too). Everyone else gets colour changes and the press, nothing more. */
+/* Hover effects on a PC, the same for everyone. */
 @media (hover: hover) and (pointer: fine) and (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
   @layer components {
-    :root[data-owner-hover] {
+    :root {
       /* The dropdown's arrow and the side menu's icon. */
       .group:hover .caret-nudge { translate: 0 2px; }
       .rail-icon { transition: transform var(--dur-press) cubic-bezier(0.4, 0, 0.2, 1), scale var(--dur-press) cubic-bezier(0.4, 0, 0.2, 1); }

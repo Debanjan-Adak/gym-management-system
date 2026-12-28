@@ -15,7 +15,7 @@ import { useAssignClient, useEndClient, useSetClientFee, useSetTrainerMargin, us
 import { buttonRow, Field, SelectField } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
 import { btn as btnCls } from '@/components/shared/styles'
-import { openRegister } from '@/features/staff/windows'
+import { AddPersonSheet } from './AddPerson'
 
 type Trainer = NonNullable<ReturnType<typeof useTrainerStats>['data']>[number]
 
@@ -131,7 +131,7 @@ function Clients({ trainerId }: { trainerId: string }) {
               to={`/owner/members/${l.member_user_id}`}
               avatar={<Avatar name={name(l.member_user_id)} />}
               title={name(l.member_user_id)}
-              line={<>{formatINR(Number(l.monthly_fee))} a month<span className="max-lg:hidden"> · since {shortDate(l.started_on)}</span></>}
+              line={<><span className="money">{formatINR(Number(l.monthly_fee))}</span> a month<span className="max-lg:hidden"> · since {shortDate(l.started_on)}</span></>}
               menu={
                 <RowMenu label={`Actions for ${name(l.member_user_id)}`}>
                   {(close) => (
@@ -169,16 +169,16 @@ export function TrainerClientsPanel({ t, part = 'all' }: { t: Trainer; part?: 'a
     <div className="grid grid-cols-2 gap-2">
       <Block tone="ink" label="Clients" figure={String(t.active_clients)} fit={fit} />
       <Block tone="ink" label="Client visits" figure={String(t.client_visits)} fit={fit} />
-      <Block tone="ink" label="Gym’s share" figure={share} fit={fit} />
-      <Block tone="ink" label="Trainer share" figure={theirs} fit={fit} />
+      <Block tone="money" label="Gym’s share" figure={share} fit={fit} />
+      <Block tone="money" label="Trainer share" figure={theirs} fit={fit} />
     </div>
   )
   // On a phone: the money, the clients, and the rest of the figures and the share behind one row.
   if (part === 'phone') return (
     <>
       <div className="grid grid-cols-2 gap-2">
-        <Block tone="orange" label="Gym’s share" figure={share} fit={fit} />
-        <Block tone="lilac" label="Trainer share" figure={theirs} fit={fit} />
+        <Block tone="money" label="Gym’s share" figure={share} fit={fit} />
+        <Block tone="money" label="Trainer share" figure={theirs} fit={fit} />
       </div>
       <Clients trainerId={t.trainer_user_id} />
       <details className="group kit-tone-ink kit-card rounded-[var(--radius-lg)]">
@@ -187,7 +187,7 @@ export function TrainerClientsPanel({ t, part = 'all' }: { t: Trainer; part?: 'a
         </summary>
         <dl className="flex flex-col gap-2 px-4">
           {[{ k: 'Client visits', v: t.client_visits }, ...more].map(({ k, v }) => (
-            <div key={k} className="flex items-center justify-between gap-3 text-base"><dt>{k}</dt><dd className="font-bold tabular-nums">{v}</dd></div>
+            <div key={k} className="flex items-center justify-between gap-3 text-base"><dt>{k}</dt><dd className={`font-bold tabular-nums ${String(v).includes('₹') ? 'money' : ''}`}>{v}</dd></div>
           ))}
         </dl>
         <div className="px-4 pb-4"><MarginForm key={t.margin_percent} trainer={t} /></div>
@@ -202,7 +202,7 @@ export function TrainerClientsPanel({ t, part = 'all' }: { t: Trainer; part?: 'a
           <li key={k} className="flex items-center gap-3 py-2">
             <Icon size={28} weight="fill" className="shrink-0" aria-hidden="true" />
             <span className="min-w-0 flex-1 font-semibold">{k}</span>
-            <span className="font-bold tabular-nums">{v}</span>
+            <span className={`font-bold tabular-nums ${String(v).includes('₹') ? 'money' : ''}`}>{v}</span>
           </li>
         ))}
       </ul>
@@ -227,10 +227,12 @@ export default function TrainersPage() {
   const [period, setPeriod] = useState<(typeof PERIODS)[number]['value']>('30')
   const query = useTrainerStats(Number(period))
   const [q, setQ] = useState('')
+  const [adding, setAdding] = useState(false)
   return (
     <>
-      <PageHead title="Trainers" actions={[{ label: 'Add a trainer', Icon: Plus, onClick: () => openRegister('TRAINER') }]} />
-      <QueryList query={query} emptyTitle="No trainers yet" emptyHint="Tap + to invite one.">
+      <PageHead title="Trainers" actions={[{ label: 'Add person', Icon: Plus, onClick: () => setAdding(true) }]} />
+      {adding && <AddPersonSheet onClose={() => setAdding(false)} />}
+      <QueryList query={query} emptyTitle="No trainers yet" emptyHint="Tap + to add one.">
         {(rows) => {
           const total = (f: (t: Trainer) => number) => rows.reduce((n, t) => n + f(t), 0)
           const share = formatINR(total((t) => Number(t.owner_cut)))
@@ -241,8 +243,8 @@ export default function TrainersPage() {
             <>
               <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-3">
                 <Block tone="orange" className="col-span-2 lg:col-span-1" label="Clients" figure={String(total((t) => t.active_clients))} fit={fit} />
-                <Block tone="lilac" label="Your share" figure={share} fit={fit} />
-                <Block tone="pink" label="Trainer share" figure={theirs} fit={fit} />
+                <Block tone="money" label="Your share" figure={share} fit={fit} />
+                <Block tone="money" label="Trainer share" figure={theirs} fit={fit} />
               </div>
               <div className={`${STICKY_PAGE} -mt-2 mb-2 flex flex-wrap items-center gap-2`}>
                 <SearchField value={q} onChange={setQ} label="Search trainers" className="min-w-0 flex-1 lg:max-w-80" />
@@ -256,7 +258,7 @@ export default function TrainersPage() {
                     to={`/owner/team/${t.trainer_user_id}?tab=clients`}
                     avatar={<Avatar name={t.display_name} />}
                     title={t.display_name}
-                    line={<>{formatINR(Number(t.owner_cut))} yours · {t.active_clients} {t.active_clients === 1 ? 'client' : 'clients'}<span className="max-lg:hidden"> · {t.client_visits} visits</span></>}
+                    line={<><span className="money">{formatINR(Number(t.owner_cut))}</span> yours · {t.active_clients} {t.active_clients === 1 ? 'client' : 'clients'}<span className="max-lg:hidden"> · {t.client_visits} visits</span></>}
                   />
                 ))}
               </RowGroup>

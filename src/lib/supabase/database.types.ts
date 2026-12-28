@@ -693,6 +693,7 @@ export type Database = {
           incurred_on: string
           kind: string
           note: string | null
+          payment_method: Database["public"]["Enums"]["payment_method"] | null
         }
         ComputedFields: never
         Insert: {
@@ -704,6 +705,7 @@ export type Database = {
           incurred_on?: string
           kind: string
           note?: string | null
+          payment_method?: Database["public"]["Enums"]["payment_method"] | null
         }
         Update: {
           amount?: number
@@ -714,6 +716,7 @@ export type Database = {
           incurred_on?: string
           kind?: string
           note?: string | null
+          payment_method?: Database["public"]["Enums"]["payment_method"] | null
         }
         Relationships: [
           {
@@ -870,6 +873,7 @@ export type Database = {
           id: string
           incurred_on: string
           note: string | null
+          payment_method: Database["public"]["Enums"]["payment_method"] | null
           updated_at: string
         }
         ComputedFields: never
@@ -881,6 +885,7 @@ export type Database = {
           id?: string
           incurred_on?: string
           note?: string | null
+          payment_method?: Database["public"]["Enums"]["payment_method"] | null
           updated_at?: string
         }
         Update: {
@@ -891,7 +896,54 @@ export type Database = {
           id?: string
           incurred_on?: string
           note?: string | null
+          payment_method?: Database["public"]["Enums"]["payment_method"] | null
           updated_at?: string
+        }
+        Relationships: []
+      }
+      feedback: {
+        Row: {
+          app_version: string | null
+          created_at: string
+          details: string
+          gym_name: string | null
+          gym_ref: string
+          id: string
+          page: string | null
+          place: string
+          r2_key: string | null
+          role: string | null
+          screenshot_key: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          app_version?: string | null
+          created_at?: string
+          details: string
+          gym_name?: string | null
+          gym_ref: string
+          id?: string
+          page?: string | null
+          place: string
+          r2_key?: string | null
+          role?: string | null
+          screenshot_key?: string | null
+          user_id: string
+        }
+        Update: {
+          app_version?: string | null
+          created_at?: string
+          details?: string
+          gym_name?: string | null
+          gym_ref?: string
+          id?: string
+          page?: string | null
+          place?: string
+          r2_key?: string | null
+          role?: string | null
+          screenshot_key?: string | null
+          user_id?: string
         }
         Relationships: []
       }
@@ -1825,9 +1877,11 @@ export type Database = {
           created_at: string
           created_by: string | null
           id: string
+          key: string | null
           kind: string
           name: string
           updated_at: string
+          updated_by: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1835,18 +1889,22 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          key?: string | null
           kind?: string
           name: string
           updated_at?: string
+          updated_by?: string | null
         }
         Update: {
           body?: string
           created_at?: string
           created_by?: string | null
           id?: string
+          key?: string | null
           kind?: string
           name?: string
           updated_at?: string
+          updated_by?: string | null
         }
         Relationships: []
       }
@@ -2377,6 +2435,7 @@ export type Database = {
           id: string
           invitation_id: string
           phone: string | null
+          photo_path: string | null
           provisioning_status: Database["public"]["Enums"]["provisioning_status"]
           registration_type: Database["public"]["Enums"]["registration_type"]
           rejection_reason: string | null
@@ -2396,6 +2455,7 @@ export type Database = {
           id?: string
           invitation_id: string
           phone?: string | null
+          photo_path?: string | null
           provisioning_status?: Database["public"]["Enums"]["provisioning_status"]
           registration_type: Database["public"]["Enums"]["registration_type"]
           rejection_reason?: string | null
@@ -2414,6 +2474,7 @@ export type Database = {
           id?: string
           invitation_id?: string
           phone?: string | null
+          photo_path?: string | null
           provisioning_status?: Database["public"]["Enums"]["provisioning_status"]
           registration_type?: Database["public"]["Enums"]["registration_type"]
           rejection_reason?: string | null
@@ -2585,6 +2646,54 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: true
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_salary_payments: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string | null
+          expense_id: string
+          id: string
+          month: string
+          note: string | null
+          paid_on: string
+          payment_method: Database["public"]["Enums"]["payment_method"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          created_by?: string | null
+          expense_id: string
+          id?: string
+          month: string
+          note?: string | null
+          paid_on: string
+          payment_method: Database["public"]["Enums"]["payment_method"]
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          expense_id?: string
+          id?: string
+          month?: string
+          note?: string | null
+          paid_on?: string
+          payment_method?: Database["public"]["Enums"]["payment_method"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_salary_payments_expense_id_fkey"
+            columns: ["expense_id"]
+            isOneToOne: false
+            referencedRelation: "expenses"
             referencedColumns: ["id"]
           },
         ]
@@ -3461,6 +3570,7 @@ export type Database = {
           p_equipment_id: string
           p_incurred_on?: string
           p_kind: string
+          p_method?: Database["public"]["Enums"]["payment_method"]
           p_note?: string
         }
         Returns: string
@@ -3470,7 +3580,20 @@ export type Database = {
           p_amount: number
           p_category: string
           p_incurred_on?: string
+          p_method?: Database["public"]["Enums"]["payment_method"]
           p_note?: string
+        }
+        Returns: string
+      }
+      add_feedback: {
+        Args: {
+          p_app_version: string
+          p_details: string
+          p_gym_ref: string
+          p_page: string
+          p_place: string
+          p_role: string
+          p_user: string
         }
         Returns: string
       }
@@ -3532,6 +3655,10 @@ export type Database = {
       close_stale_sessions: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      complaint_satisfaction_note: {
+        Args: { p_complaint_id: string }
+        Returns: string
       }
       complete_workout: { Args: { p_session: string }; Returns: undefined }
       confirm_fingerprint_enrollment: {
@@ -3731,6 +3858,15 @@ export type Database = {
         Args: { p_conversation_id: string }
         Returns: undefined
       }
+      member_arrivals: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          came: number
+          hour: number
+          weekday: number
+          went: number
+        }[]
+      }
       member_leaderboard: {
         Args: { p_board: string; p_limit?: number }
         Returns: {
@@ -3748,6 +3884,18 @@ export type Database = {
           is_me: boolean
           rank: number
           streak_days: number
+        }[]
+      }
+      member_timings: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          avatar_path: string
+          full_name: string
+          member_user_id: string
+          usual_in: number
+          usual_out: number
+          usual_stay: number
+          visits: number
         }[]
       }
       moderate_post: {
@@ -3780,6 +3928,10 @@ export type Database = {
           plan_name: string
           subscription_status: Database["public"]["Enums"]["subscription_status"]
         }[]
+      }
+      my_password_is_temporary: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
       }
       my_pay_slip: {
         Args: { p_month: string }
@@ -3853,7 +4005,29 @@ export type Database = {
         Args: { p_credential_hash: string; p_device_identifier: string }
         Returns: Json
       }
+      note_staff_password_reset: {
+        Args: { p_actor: string; p_role: string; p_target: string }
+        Returns: undefined
+      }
+      old_password_hint: {
+        Args: { p_email: string; p_password: string }
+        Returns: string
+      }
       open_trainer_chat: { Args: { p_other: string }; Returns: string }
+      owner_activity_log: {
+        Args: { p_actor?: string; p_before?: string; p_limit?: number }
+        Returns: {
+          action: string
+          actor_id: string
+          actor_name: string
+          actor_role: string
+          created_at: string
+          entity_type: string
+          id: string
+          metadata: Json
+          target_name: string
+        }[]
+      }
       owner_admissions: {
         Args: { p_grain: string; p_periods?: number }
         Returns: {
@@ -3894,6 +4068,7 @@ export type Database = {
           id: string
           incurred_on: string
           note: string
+          payment_method: Database["public"]["Enums"]["payment_method"]
           source: string
         }[]
       }
@@ -3950,6 +4125,17 @@ export type Database = {
           renewals: number
         }[]
       }
+      owner_pay_salary: {
+        Args: {
+          p_amount: number
+          p_method: Database["public"]["Enums"]["payment_method"]
+          p_month: string
+          p_note?: string
+          p_paid_on: string
+          p_user: string
+        }
+        Returns: string
+      }
       owner_retention: {
         Args: { p_months?: number }
         Returns: {
@@ -3968,6 +4154,10 @@ export type Database = {
           repair_cost: number
           revenue: number
         }[]
+      }
+      owner_set_member_gender: {
+        Args: { p_gender: string; p_user: string }
+        Returns: undefined
       }
       owner_set_staff_photo: {
         Args: { p_avatar_path: string; p_user: string }
@@ -4043,6 +4233,7 @@ export type Database = {
           trainer_user_id: string
         }[]
       }
+      owner_undo_salary_payment: { Args: { p_id: string }; Returns: undefined }
       owner_utilization: {
         Args: { p_days?: number }
         Returns: {
@@ -4263,6 +4454,16 @@ export type Database = {
           refunded: number
         }[]
       }
+      staff_hour_visitors: {
+        Args: { p_days?: number; p_hour: number }
+        Returns: {
+          avatar_path: string
+          full_name: string
+          last_check_in: string
+          member_user_id: string
+          visits: number
+        }[]
+      }
       staff_member_classes: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4356,6 +4557,10 @@ export type Database = {
         Args: { p_address: string; p_gender: string; p_member: string }
         Returns: undefined
       }
+      staff_set_member_photo: {
+        Args: { p_member: string; p_path: string }
+        Returns: undefined
+      }
       staff_trainers: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4439,6 +4644,7 @@ export type Database = {
           p_cost_id: string
           p_incurred_on: string
           p_kind: string
+          p_method?: Database["public"]["Enums"]["payment_method"]
           p_note: string
         }
         Returns: undefined
@@ -4449,6 +4655,7 @@ export type Database = {
           p_category: string
           p_expense_id: string
           p_incurred_on: string
+          p_method?: Database["public"]["Enums"]["payment_method"]
           p_note: string
         }
         Returns: undefined

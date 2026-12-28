@@ -1,6 +1,7 @@
 import { CaretDown, Check } from '@phosphor-icons/react'
-import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useBackLayer } from '@/lib/backStack'
 import { usePresence } from '@/lib/usePresence'
 import { useMenuPosition } from './menuPosition'
 
@@ -19,6 +20,7 @@ export function Dropdown<T extends string>({
   const box = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const list = useRef<HTMLUListElement>(null)
+  const listId = useId()
   // The list is drawn at page level (portal, fixed position) so a tile's own layer (hover scale, z-index) can never
   // put a neighbouring tile on top of it.
   const { mounted, closing } = usePresence(open, '--dur-menu-out')
@@ -26,6 +28,7 @@ export function Dropdown<T extends string>({
 
   // 176px: the list's least width (the old min-w-44), so short options under a tiny trigger do not make a sliver.
   useMenuPosition(open, trigger, list, align, 176)
+  useBackLayer(open, () => setOpen(false))
 
   const show = () => {
     setActive(Math.max(0, options.findIndex((o) => o.value === value)))
@@ -59,6 +62,7 @@ export function Dropdown<T extends string>({
   }, [open, active])
 
   const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Tab') { setOpen(false); return }
     const last = options.length - 1
     const move: Record<string, number> = { ArrowDown: active + 1, ArrowUp: active - 1, Home: 0, End: last }
     if (e.key in move) {
@@ -79,9 +83,12 @@ export function Dropdown<T extends string>({
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        aria-activedescendant={open ? `${listId}-${active}` : undefined}
         aria-label={`${label}: ${current?.label ?? ''}`}
         onClick={() => (open ? setOpen(false) : show())}
         onKeyDown={onKey}
+        onBlur={() => setOpen(false)}
         // Text-only trigger: no shaded box under the pointer (it reads as a stain on a colour tile); the label dims and the caret dips.
         className={`group relative inline-flex items-center gap-2 rounded-full text-base font-extrabold hover:bg-transparent hover:opacity-80 hover:filter-none ${compact ? "h-6 min-h-0 leading-none before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-['']" : 'h-11 px-1'}`}
       >
@@ -89,13 +96,14 @@ export function Dropdown<T extends string>({
         <CaretDown size={16} weight="bold" aria-hidden="true" className={`transition-transform duration-[var(--dur-fast)] ease-[var(--ease-in-out)] ${open ? 'rotate-180' : 'caret-nudge'}`} />
       </button>
       {mounted && createPortal(
-        <ul ref={list} role="listbox" aria-label={label} data-closing={closing || undefined} inert={closing} className="menu-in fixed z-[80] overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-black p-2 shadow-[0_12px_32px_rgb(0_0_0/0.5)]">
+        <ul ref={list} id={listId} onMouseDown={(e) => e.preventDefault()} role="listbox" aria-label={label} data-closing={closing || undefined} inert={closing} className="menu-in fixed z-[80] overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-black p-2 shadow-[0_12px_32px_rgb(0_0_0/0.5)]">
           {options.map((o, i) => {
             const on = o.value === value
             return (
               <Fragment key={o.value}>
               {o.group && o.group !== options[i - 1]?.group && <li role="presentation" className="px-4 pb-1 pt-3 text-sm font-semibold text-white/70 first:pt-1">{o.group}</li>}
               <li
+                id={`${listId}-${i}`}
                 role="option"
                 aria-selected={on}
                 onClick={() => pick(o.value)}

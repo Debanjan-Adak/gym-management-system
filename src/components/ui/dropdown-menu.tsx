@@ -1,10 +1,15 @@
 import * as React from "react"
+import { useBackLayer } from "@/lib/backStack"
 import { Menu as MenuPrimitive } from "@base-ui/react/menu"
 import { cn } from "cn"
 import { ChevronRightIcon, CheckIcon } from "lucide-react"
 
-function DropdownMenu({ ...props }: MenuPrimitive.Root.Props) {
-  return <MenuPrimitive.Root data-slot="dropdown-menu" {...props} />
+function DropdownMenu({ open: given, onOpenChange, ...props }: MenuPrimitive.Root.Props) {
+  // Held here so the phone's back can close it (lib/backStack.ts).
+  const [own, setOwn] = React.useState(props.defaultOpen ?? false)
+  const open = given ?? own
+  useBackLayer(open, () => { setOwn(false); onOpenChange?.(false, undefined as never) })
+  return <MenuPrimitive.Root data-slot="dropdown-menu" {...props} open={open} onOpenChange={(next, details) => { setOwn(next); onOpenChange?.(next, details) }} />
 }
 
 function DropdownMenuPortal({ ...props }: MenuPrimitive.Portal.Props) {

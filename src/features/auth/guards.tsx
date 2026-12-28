@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router'
 import { useAuth } from './AuthProvider'
 import { NoConnection } from './NoConnection'
+import { OwnPasswordStep } from './OwnPasswordStep'
 import { pickHome, type AppRole } from './roles'
 import { Splash } from '@/components/shared/Splash'
 
 // UX only. RLS and Edge Function checks are the security boundary.
 export function RequireRole({ role }: { role: AppRole }) {
-  const { loading, session, roles, offline } = useAuth()
+  const { loading, session, roles, offline, temporaryPassword } = useAuth()
   const location = useLocation()
 
   if (loading) return <Splash />
@@ -15,6 +16,7 @@ export function RequireRole({ role }: { role: AppRole }) {
   if (offline) return <NoConnection />
   if (roles.length === 0) return <Navigate to="/no-access" replace />
   if (!roles.includes(role)) return <Navigate to={pickHome(roles)!} replace />
+  if (temporaryPassword) return <OwnPasswordStep />
   return <Outlet />
 }
 

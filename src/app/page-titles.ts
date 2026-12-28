@@ -51,6 +51,7 @@ export const pageTitles: Record<string, string> = {
   '/trainer/pay': 'Pay slip',
 
   '/reception/desk': 'Desk',
+  '/reception/photos': 'Take photos',
   '/reception/members': 'Members',
   '/reception/members/:id': 'Member',
   '/reception/pay': 'Pay slip',
@@ -108,6 +109,7 @@ export const pageTitles: Record<string, string> = {
   '/owner/services/:id': 'Edit plan or service',
   '/owner/invoices/:id/print': 'Bill',
   '/owner/dues': 'Dues',
+  '/owner/change-log': 'Change log',
   '/owner/bills': 'Bills',
 }
 

@@ -1,7 +1,7 @@
 import { useGymProfile } from '@/features/public/api'
 import { hello } from '../staff/comms/wa-text'
 import { SearchField, STICKY_PAGE } from '@/components/shared/SearchField'
-import { FilePdf, Fingerprint, Clock, Check, Phone, Plus, WhatsappLogo, Wallet } from '@phosphor-icons/react'
+import { FilePdf, Fingerprint, Clock, Check, Phone, Plus, WhatsappLogo } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { CheckField, Field, primaryBtn } from '@/components/shared/Field'
@@ -9,6 +9,7 @@ import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Avatar, RowTag, rowActionBtn } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { Sheet } from '@/components/shared/Sheet'
+import { Unavailable } from '@/components/shared/Unavailable'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { formatINR } from '@/lib/format'
 import { isoWeekday, useClosedWeekdays } from '@/features/public/api'
@@ -18,7 +19,7 @@ import { actionError } from '@/features/staff/staff-api'
 import { useEnqueueMember } from './devices-api'
 import { MonthInput } from '@/components/shared/DateInput'
 import { DateNav } from '@/components/shared/DateNav'
-import { Block, PageHead, Row, RowGroup, SplitBar } from '@/components/kit'
+import { Block, PageHead, Row, RowGroup } from '@/components/kit'
 import { useSwipeStep } from '@/lib/useSwipeStep'
 import { StaffPhotoSheet } from './StaffPhoto'
 import { MonthCalendar } from '@/components/shared/MonthCalendar'
@@ -34,11 +35,14 @@ import {
 import { Spinner } from '@/components/ui/spinner'
 import { btn, tagCls } from '@/components/shared/styles'
 import { TempPassword } from '../staff/TempPassword'
+import { useGymName } from '../staff/comms/useGymName'
+import { AddPersonSheet } from './AddPerson'
+import { SalaryPayment } from './SalaryPayment'
+import { exactINR, splitCuts, type CutRow } from './salary'
 import { AttendanceDay } from './staff/AttendanceDay'
 import { useDayParam } from './use-day'
 import { CalendarButton } from '@/components/shared/CalendarButton'
 import { hm } from './staff/day'
-import { openRegister } from '@/features/staff/windows'
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 export const roleName = (r: string) => r.charAt(0) + r.slice(1).toLowerCase()
@@ -226,12 +230,12 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
 
   const names = new Map(people.map((x) => { const d = directory.data?.get(x.user_id); return [x.user_id, d?.full_name ?? d?.email ?? 'Staff'] as const }))
   const toPay = sum((p) => Number(p.net_pay))
-  const noPay = people.filter((x) => !pay.get(x.user_id)?.has_settings).length
   const [correcting, setCorrecting] = useState<{ userId: string; day: StaffDay } | null>(null)
   const money = (n: number) => (payroll.isPending || payroll.isLoadingError ? '–' : formatINR(n))
   const figures = [money(toPay), money(sum((p) => Number(p.monthly_salary))), money(sum((p) => Number(p.total_cut))), ...(role ? [] : [trainerStats.data ? formatINR(brought) : '–'])]
   const fit = figures.reduce((a, b) => (b.length > a.length ? b : a))
-  const addTrainer = () => openRegister('TRAINER')
+  const [adding, setAdding] = useState(false)
+  const addPerson = () => setAdding(true)
 
   const team: TeamRow[] = found.map((s) => {
     const p = directory.data?.get(s.user_id)
@@ -261,7 +265,8 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
     <>
       <PageHead title={role ? 'Receptionists' : 'Team'}
         calendar={view === 'log' && people.length > 0 ? <CalendarButton label="Pick another day" value={day.date} max={day.today} onPick={day.setDate} /> : undefined}
-        actions={role || (wide && (view === 'staff' || view === 'log')) ? [] : [{ label: 'Add a trainer', Icon: Plus, onClick: addTrainer }]} />
+        actions={wide && (view === 'staff' || view === 'log') ? [] : [{ label: 'Add person', Icon: Plus, onClick: addPerson }]} />
+      {adding && <AddPersonSheet onClose={() => setAdding(false)} />}
 
       <div className="mb-4 flex items-center gap-2 lg:flex-wrap">
         <div className="min-w-0 max-w-full max-lg:flex-1">
@@ -277,16 +282,13 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
       </div>
 
       {/* A phone gets the one figure the month comes down to; each person's cut is on their row and page. */}
-      {view === 'staff' && !wide && (
-        <Block tone="orange" size="wide" className="mb-4" label="To pay" figure={money(toPay)} loading={payroll.isPending}
-          note={[sum((p) => Number(p.total_cut)) > 0 && `${money(sum((p) => Number(p.total_cut)))} cut`, noPay > 0 && `${noPay} to set up`].filter(Boolean).join(', ') || 'No cuts'} />
-      )}
+      {view === 'staff' && !wide && <Block tone="money" size="wide" className="mb-4" label="To pay" figure={money(toPay)} loading={payroll.isPending} />}
       {view === 'staff' && wide && (
         <div className={`mb-4 grid grid-cols-2 gap-2 ${role ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
-          <Block tone="orange" className={role ? 'col-span-2 lg:col-span-1' : ''} label="To pay" figure={money(toPay)} fit={fit} loading={payroll.isPending} note={noPay === 0 && people.length > 0 ? 'Payroll ready' : `${noPay} to set up`} />
-          <Block tone="lilac" label="Salaries" figure={money(sum((p) => Number(p.monthly_salary)))} fit={fit} loading={payroll.isPending} note="This month" />
-          <Block tone="pink" label="Late cuts" figure={money(sum((p) => Number(p.total_cut)))} fit={fit} loading={payroll.isPending} note="This month" />
-          {!role && <Block tone="yellow" label="Trainers" figure={figures[3]} fit={fit} loading={trainerStats.isPending} note="Last 30 days" />}
+          <Block tone="money" className={role ? 'col-span-2 lg:col-span-1' : ''} label="To pay" figure={money(toPay)} fit={fit} loading={payroll.isPending} />
+          <Block tone="lilac" label="Salaries" figure={money(sum((p) => Number(p.monthly_salary)))} fit={fit} loading={payroll.isPending} />
+          <Block tone="ink" label="Cuts" figure={money(sum((p) => Number(p.total_cut)))} fit={fit} owed loading={payroll.isPending} />
+          {!role && <Block tone="yellow" label="Trainers, 30 days" figure={figures[3]} fit={fit} loading={trainerStats.isPending} />}
         </div>
       )}
 
@@ -295,7 +297,8 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
       {view === 'log' && (people.length > 0 ? (
         <AttendanceDay
           people={people.map((x) => ({ user_id: x.user_id, name: names.get(x.user_id) ?? 'Staff', email: directory.data?.get(x.user_id)?.email ?? null, phone: directory.data?.get(x.user_id)?.phone ?? null, roles: x.roles.map(roleName).join(', ') }))}
-          onAdd={role ? undefined : addTrainer}
+          date={day.date}
+          onAdd={addPerson}
           onCorrect={(userId, day) => setCorrecting({ userId, day })}
         />
       ) : <p className="text-base text-muted-foreground">Nobody to show yet</p>)}
@@ -306,7 +309,7 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
           {/* A handful of people is read, not searched. */}
           <div className={`${STICKY_PAGE} -mt-2 mb-2 flex items-center justify-between gap-2 ${people.length > 7 ? '' : 'max-lg:hidden'}`}>
             <SearchField value={q} onChange={setQ} label={role ? 'Search receptionists' : 'Search the team'} className="min-w-0 max-lg:flex-1 lg:w-80" />
-            {wide && !role && <button type="button" aria-label="Add a trainer" onClick={addTrainer} className={btn('primary', 'lg')}><Plus weight="bold" aria-hidden="true" />Add a trainer</button>}
+            {wide && <button type="button" onClick={addPerson} className={btn('primary', 'lg')}><Plus weight="bold" aria-hidden="true" />Add person</button>}
           </div>
           <QueryList query={staff} emptyTitle={role ? 'No receptionists' : 'No staff accounts'}>
             {() => <TeamList title={role ? 'Receptionists' : 'Staff'} rows={team} wide={wide} month={month} />}
@@ -832,13 +835,22 @@ const slipDay = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateStrin
 /** The month's pay as a short subtraction anyone can check: monthly salary, each cut with its cause (days × day
  *  pay), and the amount to pay. Day counts sit under it, and the PDF carries the same lines plus every day.
  *  Used on the owner's staff page and on the trainer's or receptionist's own pay slip. */
-export function PaySlipCard({ slip, days, month, name, phone, merged = false }: { slip: Slip; days: StaffDay[]; month: string; name: string; /** Their number, on the owner's page: adds a button that opens their own WhatsApp chat. */ phone?: string | null; merged?: boolean }) {
+export function PaySlipCard({ slip, days, month, name, phone, cutRows }: { slip: Slip; days: StaffDay[]; month: string; name: string; /** Their number, on the owner's page: adds a button that opens their own WhatsApp chat. */ phone?: string | null; /** The owner's page: every cut with its date and reason, under the person's own heading. */ cutRows?: CutRow[] }) {
+  const merged = !!cutRows
+  const gym = useGymName()
   const [pdf, setPdf] = useState<'idle' | 'busy' | 'error'>('idle')
-  const money = (n: number) => formatINR(Number(n))
+  const money = (n: number) => exactINR(Number(n))
   const lines: { label: string; note?: string; value: string; cut?: boolean }[] = [
     { label: 'Monthly salary', value: money(slip.monthly_salary) },
-    ...(Number(slip.absent_cut) > 0 ? [{ label: 'Absent', note: `${slip.absent_days} ${slip.absent_days === 1 ? 'day' : 'days'} × ${money(slip.day_pay)}`, value: money(slip.absent_cut), cut: true }] : []),
-    ...(Number(slip.bad_day_cut) > 0 ? [{ label: 'Late, left early or short', note: `${slip.bad_days} ${slip.bad_days === 1 ? 'day' : 'days'}`, value: money(slip.bad_day_cut), cut: true }] : []),
+    ...(cutRows ? cutRows.map((c) => ({
+      label: c.date ? slipDay(c.date) : c.reason,
+      note: c.date ? c.reason : undefined,
+      value: c.amount === null ? c.without! : money(Math.abs(c.amount)),
+      cut: c.amount !== null && c.amount > 0,
+    })) : [
+      ...(Number(slip.absent_cut) > 0 ? [{ label: 'Absent', note: `${slip.absent_days} ${slip.absent_days === 1 ? 'day' : 'days'} × ${money(slip.day_pay)}`, value: money(slip.absent_cut), cut: true }] : []),
+      ...(Number(slip.bad_day_cut) > 0 ? [{ label: 'Late, left early or short', note: `${slip.bad_days} ${slip.bad_days === 1 ? 'day' : 'days'}`, value: money(slip.bad_day_cut), cut: true }] : []),
+    ]),
   ]
   const counts = [
     { label: 'Present', value: `${slip.days_present}/${slip.working_days}` },
@@ -848,11 +860,13 @@ export function PaySlipCard({ slip, days, month, name, phone, merged = false }: 
     { label: 'Absent', value: slip.absent_days },
     { label: 'Paid leave', value: slip.excused_days },
   ]
+  const cuts = Number(slip.total_cut)
   const chat = phone ? waHref(phone, [
-    `Hi ${name.split(' ')[0]}, here is your pay slip for ${monthLabel(month)}.`,
+    `Hi ${name.split(' ')[0]}, here is your pay slip from ${gym} for ${monthLabel(month)}.`,
     lines.map((l) => `${l.label}${l.note ? ` (${l.note})` : ''}: ${l.cut ? '- ' : ''}${l.value}`).join('\n'),
+    cuts > 0 && `Total cut: ${money(cuts)}`,
     `To pay: ${money(slip.net_pay)}`,
-  ].join('\n\n')) : null
+  ].filter(Boolean).join('\n\n')) : null
   // On the person's page Present, Late and Absent have their own tiles, and a line of zero says nothing.
   const counted = counts.filter((c) => !merged || (!('Present Late Absent'.split(' ').includes(c.label)) && c.value !== 0))
   const shown = days.filter((d) => d.state !== 'OFF')
@@ -882,7 +896,6 @@ export function PaySlipCard({ slip, days, month, name, phone, merged = false }: 
   }
 
   // An invoice: head (who, which month, PDF), a ruled table of salary and cuts, the total row, then attendance.
-  const cuts = Number(slip.total_cut)
   return (
     <section aria-labelledby="slip-title" className={merged ? 'kit-tone-ink bg-[var(--tile-ink)]' : 'kit-tone-ink kit-card mb-4 overflow-hidden rounded-[var(--radius-lg)]'}>
       <header className="flex items-center justify-between gap-3 border-b p-4 lg:px-6">
@@ -910,15 +923,21 @@ export function PaySlipCard({ slip, days, month, name, phone, merged = false }: 
         </thead>
         <tbody>
           {lines.map((l) => (
-            <tr key={l.label} className="border-t">
+            <tr key={`${l.label}-${l.note ?? ''}`} className="border-t">
               <th scope="row" className="px-4 py-3 text-left font-medium lg:px-6">
                 {l.label}
                 {l.note && <span className="block text-xs font-normal text-muted-foreground">{l.note}</span>}
               </th>
-              <td className={`whitespace-nowrap px-4 py-3 text-right tabular-nums lg:px-6 ${l.cut ? 'text-[var(--danger)]' : ''}`}>{l.cut ? `− ${l.value}` : l.value}</td>
+              <td className={`whitespace-nowrap px-4 py-3 text-right tabular-nums lg:px-6 ${l.cut ? 'text-[var(--danger)]' : l.value.includes('₹') ? 'money' : ''}`}>{l.cut ? `− ${l.value}` : l.value}</td>
             </tr>
           ))}
-          {cuts === 0 && (
+          {merged && cuts > 0 && (
+            <tr className="border-t-2 border-[var(--border-strong)]">
+              <th scope="row" className="px-4 py-3 text-left font-bold lg:px-6">Total cut</th>
+              <td className="whitespace-nowrap px-4 py-3 text-right font-bold tabular-nums text-[var(--danger)] lg:px-6">− {money(cuts)}</td>
+            </tr>
+          )}
+          {lines.length === 1 && (
             <tr className="border-t text-muted-foreground">
               <th scope="row" className="px-4 py-3 text-left font-normal lg:px-6">Cuts</th>
               <td className="px-4 py-3 text-right lg:px-6">None</td>
@@ -928,7 +947,7 @@ export function PaySlipCard({ slip, days, month, name, phone, merged = false }: 
         {!merged && <tfoot>
           <tr className="border-t-2 border-[var(--border-strong)] bg-secondary/60">
             <th scope="row" className="px-4 py-4 text-left text-base font-extrabold lg:px-6">To pay</th>
-            <td className="whitespace-nowrap px-4 py-4 text-right text-2xl font-extrabold tabular-nums lg:px-6">{money(slip.net_pay)}</td>
+            <td className="whitespace-nowrap px-4 py-4 text-right text-2xl font-extrabold tabular-nums money lg:px-6">{money(slip.net_pay)}</td>
           </tr>
         </tfoot>}
       </table>
@@ -967,7 +986,6 @@ export function StaffDetailPage() {
   const fp = useHasFingerprint(id)
   const days = useStaffDays(id, month)
   const enqueue = useEnqueueMember()
-  const [password, setPassword] = useState(false)
   const [photo, setPhoto] = useState(false)
   const person = directory.data?.get(id)
   const name = person?.full_name ?? person?.email ?? 'Staff'
@@ -975,6 +993,8 @@ export function StaffDetailPage() {
   const row = payroll.data?.find((p) => p.user_id === id)
   const slip = row?.has_settings ? row : null
   const t = trainerStats.data?.find((x) => x.trainer_user_id === id)
+  const settings = usePaySettings(id)
+  const cutRows = slip && days.data && settings.data ? splitCuts(slip, days.data, settings.data) : null
   // Trainers get a Clients tab (their figures, cut and clients); everyone has days, shift and pay settings.
   const wide = useWide()
   const tabs: { id: Tab; label: string }[] = wide ? [
@@ -993,7 +1013,7 @@ export function StaffDetailPage() {
   const profile = (
     <section aria-label="Profile" className="kit-tone-ink kit-card flex flex-col gap-4 rounded-[var(--radius-lg)] p-4">
       <div className="flex items-center gap-3">
-        <Avatar big={wide} name={name} path={person?.avatar_path} />
+        <Avatar zoom big={wide} name={name} path={person?.avatar_path} />
         <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
           <h1 className="max-w-full break-words text-xl font-black leading-7 lg:text-2xl lg:leading-8">{name}</h1>
           <p className="flex flex-wrap items-center gap-2">
@@ -1009,7 +1029,6 @@ export function StaffDetailPage() {
             {(close) => (
               <>
                 <MenuItem onClick={() => { close(); setPhoto(true) }}>{person?.avatar_path ? 'Change photo' : 'Add photo'}</MenuItem>
-                <MenuItem onClick={() => { close(); setPassword(true) }}>Set a temporary password</MenuItem>
               </>
             )}
           </RowMenu>
@@ -1017,42 +1036,25 @@ export function StaffDetailPage() {
         {/* On a phone the month sits with what it changes: here for Pay, on the calendar itself for Days. */}
         {(wide || tab === 'slip') && <div className="ml-auto"><MonthPill month={month} onChange={setMonth} /></div>}
       </div>
+      {!roles.includes('OWNER') && <TempPassword userId={id} name={person?.full_name} />}
       {wide && person?.full_name && person.email && <p className="kit-note text-base [overflow-wrap:anywhere]">{person.email}</p>}
     </section>
   )
-  // One block: what to pay on top, the slip that makes it up underneath.
-  const pay = (
-    <div className="overflow-hidden rounded-[var(--radius-lg)]">
-      <Block
-        tone="orange"
-        className="!rounded-none"
-        size={wide ? 'hero' : 'wide'}
-        icon={Wallet}
-        label="To pay"
-        loading={payroll.isPending}
-        figure={slip ? formatINR(Number(slip.net_pay)) : '\u2013'}
-        note={slip ? undefined : 'Pay not set up'}
-        visual={slip && Number(slip.monthly_salary) > 0 && (wide || Number(slip.total_cut) > 0) ? (
-          <SplitBar label="Salary kept and cut" total={Number(slip.monthly_salary)} segments={[
-            { label: 'Kept', value: Number(slip.net_pay), text: formatINR(Number(slip.net_pay)) },
-            { label: 'Cut', value: Number(slip.total_cut), text: formatINR(Number(slip.total_cut)), tone: 'paper' },
-          ]} />
-        ) : undefined}
-      />
-      {payroll.isPending ? <SkeletonCard className="h-64 rounded-[var(--radius-lg)]" />
-        : slip ? <PaySlipCard merged slip={slip} days={days.data ?? []} month={month} name={name} phone={person?.phone} />
-        : (
-          <section className="kit-tone-ink p-4">
-            <button type="button" onClick={() => setTab('pay')} className={btn('primary', 'lg', 'w-full')}>Set up pay</button>
-          </section>
-        )}
+  // What is left to pay on top, the slip that makes it up underneath.
+  const failed = payroll.isLoadingError ? payroll : days.isLoadingError ? days : settings.isLoadingError ? settings : null
+  const pay = failed ? <Unavailable error={failed.error} onRetry={() => void failed.refetch()} /> : (
+    <div className="flex flex-col gap-2">
+      <SalaryPayment key={month} userId={id} month={month} net={slip ? Number(slip.net_pay) : null} loading={payroll.isPending} />
+      {payroll.isPending || (slip && !cutRows) ? <SkeletonCard className="h-64 rounded-[var(--radius-lg)]" />
+        : slip ? <div className="overflow-hidden rounded-[var(--radius-lg)]"><PaySlipCard cutRows={cutRows!} slip={slip} days={days.data ?? []} month={month} name={name} phone={person?.phone} /></div>
+        : <button type="button" onClick={() => setTab('pay')} className={btn('primary', 'lg', 'w-full')}>Set up pay</button>}
     </div>
   )
   const counts = (
     <div className="grid grid-cols-3 gap-2">
-      <Block tone="ink" label="Present" loading={payroll.isPending} fit="000" figure={slip ? String(slip.days_present) : '\u2013'} note={slip ? `of ${slip.working_days}` : undefined} />
-      <Block tone="ink" label="Late" loading={payroll.isPending} fit="000" figure={slip ? String(slip.late_days) : '\u2013'} note={slip ? 'days' : undefined} />
-      <Block tone="ink" label="Absent" loading={payroll.isPending} fit="000" figure={slip ? String(slip.absent_days) : '\u2013'} note={slip ? 'days' : undefined} />
+      <Block tone="ink" label="Present" loading={payroll.isPending} fit="000" figure={slip ? String(slip.days_present) : '\u2013'} unit={slip ? `/ ${slip.working_days}` : undefined} />
+      <Block tone="ink" label="Late" loading={payroll.isPending} fit="000" figure={slip ? String(slip.late_days) : '\u2013'} />
+      <Block tone="ink" label="Absent" loading={payroll.isPending} fit="000" figure={slip ? String(slip.absent_days) : '\u2013'} />
     </div>
   )
   const fingerprint = fp.data && !fp.data.linked && (
@@ -1067,23 +1069,13 @@ export function StaffDetailPage() {
       {enqueue.isError && <p role="alert" className="w-full text-base text-[var(--danger)]">{actionError(enqueue.error, enqueue.error.message === 'Already in the queue' ? enqueue.error.message : 'Couldn’t add. Try again.')}</p>}
     </section>
   )
-  const passwordSheet = (
-    <>
-    <StaffPhotoSheet open={photo} onClose={() => setPhoto(false)} userId={id} name={name} path={person?.avatar_path} />
-    <Sheet open={password} onClose={() => setPassword(false)} title="Temporary password">
-      <div className="flex flex-col gap-4">
-        <p className="text-base">{name}’s old password will stop working.</p>
-        <TempPassword userId={id} name={person?.full_name} />
-      </div>
-    </Sheet>
-    </>
-  )
+  const photoSheet = <StaffPhotoSheet open={photo} onClose={() => setPhoto(false)} userId={id} name={name} path={person?.avatar_path} />
 
   // A phone shows who it is, the tabs, and only what the chosen tab is about.
   if (!wide) return (
     <div className="flex min-w-0 flex-col gap-4">
       {profile}
-      {passwordSheet}
+      {photoSheet}
       <FilterTabs label="Staff sections" tabs={tabs} value={tab === 'pay' ? 'slip' : tab} onChange={setTab} />
       {tab === 'slip' && <>{pay}{slip && <button type="button" onClick={() => setTab('pay')} className={btn('secondary', 'lg', 'w-full')}>Change salary and cuts</button>}</>}
       {tab === 'pay' && <><PayTab userId={id} /><button type="button" onClick={() => setTab('slip')} className={btn('secondary', 'lg', 'w-full')}>Back to the pay slip</button></>}
@@ -1098,7 +1090,7 @@ export function StaffDetailPage() {
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start">
       <div className="flex min-w-0 flex-col gap-2 lg:col-start-2 lg:row-start-1">
         {profile}
-        {passwordSheet}
+        {photoSheet}
         {pay}
       </div>
       <div className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1">

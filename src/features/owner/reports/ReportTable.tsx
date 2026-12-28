@@ -7,10 +7,13 @@ import { Pager, usePaged } from '@/components/shared/ListCard'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { downloadCsv } from '@/lib/csv'
 import { btn } from '@/components/shared/styles'
+import { isMoney } from '@/lib/format'
 
 export type Column<T> = { key: string; label: string; csv: (r: T) => string | number | null | undefined; show?: (r: T) => ReactNode; num?: boolean
   /** On a phone's one-line row: `line` goes under the name, `end` is the figure on the right. Without any, the second column is the line and the last number the figure. */
   brief?: 'line' | 'end'
+  /** Money still owed: danger text. Any other rupee figure is green. */
+  owed?: boolean
   /** Only in the opened row and the CSV, on every screen. */
   detail?: boolean }
 
@@ -33,7 +36,10 @@ export function ReportTable<T>({ title, columns, rows, filename, empty = 'Nothin
   const paged = usePaged(rows)
   const shown = paged.rows
   const [open, setOpen] = useState<T | null>(null)
-  const cell = (c: Column<T>, r: T) => (c.show ? c.show(r) : c.csv(r)) ?? ''
+  const cell = (c: Column<T>, r: T) => {
+    const v = (c.show ? c.show(r) : c.csv(r)) ?? ''
+    return typeof v === 'string' && isMoney(v) ? <span className={c.owed ? 'text-destructive' : 'money'}>{v}</span> : v
+  }
   const rest = columns.slice(1)
   const picked = rest.some((c) => c.brief)
   const end = picked ? rest.find((c) => c.brief === 'end') : [...rest].reverse().find((c) => c.num)
@@ -93,7 +99,7 @@ export function ReportTable<T>({ title, columns, rows, filename, empty = 'Nothin
           <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
         </>
       )}
-      <Sheet open={open !== null} onClose={() => setOpen(null)} title={open ? String(columns[0].show ? columns[0].csv(open) && cell(columns[0], open) : columns[0].csv(open) ?? '') : ''} footer={open && actions ? actions(open) : undefined}>
+      <Sheet open={open !== null} onClose={() => setOpen(null)} title={open ? String(columns[0].csv(open) ?? '') : ''} footer={open && actions ? actions(open) : undefined}>
         {open && (
           <dl className="flex flex-col divide-y divide-[var(--border-strong)] text-base">
             {rest.map((c) => (

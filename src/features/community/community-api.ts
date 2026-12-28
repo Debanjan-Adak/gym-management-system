@@ -2,10 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef } from 'react'
 import { useUserId } from '@/features/member/api'
 import { resizeImage } from '@/lib/image'
-import { isMediaKey, mediaUrl, uploadImage } from '@/lib/media'
+import { deleteImage, isMediaKey, mediaUrl, uploadImage } from '@/lib/media'
 import { supabase } from '@/lib/supabase/client'
 import { useRealtimeInvalidate } from '@/lib/supabase/realtime'
 import type { Database } from '@/lib/supabase/database.types'
+import { sendPost, type PostDeps } from './post-send'
 
 export type PostType = Database['public']['Enums']['gym_post_type']
 export type Audience = Database['public']['Enums']['post_audience']
@@ -101,7 +102,7 @@ export function useMyPosts() {
   })
 }
 
-export type NewPost = { postType: PostType; audience: Audience; title: string; body: string; expiresAt: string | null; image: File | null }
+export type NewPost = { postType: PostType; audience: Audience; title: string; body: string; expiresAt: string | null; image: File | null; /** The post is already up: only its photo is missing. */ postId?: string }
 
 export function useCreatePost() {
   const userId = useUserId()
@@ -110,32 +111,33 @@ export function useCreatePost() {
   const inFlight = useRef<Promise<string> | null>(null)
   return useMutation({
     mutationFn: (p: NewPost) => {
-      inFlight.current ??= createPost(p).finally(() => { inFlight.current = null })
+      inFlight.current ??= sendPost(postDeps(p), p.image, p.postId).finally(() => { inFlight.current = null })
       return inFlight.current
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['community', userId] }),
   })
 }
 
-async function createPost(p: NewPost) {
-  const { data: id, error } = await supabase.rpc('create_post', {
-    p_post_type: p.postType,
-    p_audience: p.audience,
-    p_title: p.title,
-    p_body: p.body || undefined,
-    p_expires_at: p.expiresAt ?? undefined,
-  })
-  if (error) throw error
-  if (p.image) {
-    const blob = await resizeImage(p.image, 1600)
-    const path = await uploadImage('post', blob, id).catch(() => {
-      throw new Error('The post is live, but the photo did not upload.')
+const postDeps = (p: NewPost): PostDeps => ({
+  prepare: (file) => resizeImage(file, 1600),
+  create: async () => {
+    const { data, error } = await supabase.rpc('create_post', {
+      p_post_type: p.postType,
+      p_audience: p.audience,
+      p_title: p.title,
+      p_body: p.body || undefined,
+      p_expires_at: p.expiresAt ?? undefined,
     })
-    const { error: setError } = await supabase.rpc('set_post_media', { p_post_id: id, p_path: path })
-    if (setError) throw new Error('The post is live, but the photo did not attach.')
-  }
-  return id
-}
+    if (error) throw error
+    return data
+  },
+  upload: (blob, id) => uploadImage('post', blob, id),
+  attach: async (id, path) => {
+    const { error } = await supabase.rpc('set_post_media', { p_post_id: id, p_path: path })
+    if (error) throw error
+  },
+  remove: deleteImage,
+})
 
 export function useModeratePost() {
   const userId = useUserId()

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase/client'
+import type { Database } from '@/lib/supabase/database.types'
 import { fetchAll } from '@/lib/supabase/fetchAll'
 import { addDays, istStart } from './ist'
 
@@ -168,7 +169,7 @@ export function useMembershipsInRange({ from, to }: Range, enabled = true) {
 
 // ---- Writes (owner-only database functions; each one is logged) ----
 
-export type ExpenseInput = { category: string; amount: number; date: string; note: string }
+export type ExpenseInput = { category: string; amount: number; date: string; note: string; method?: Database['public']['Enums']['payment_method'] }
 
 function useRefreshFinance() {
   const queryClient = useQueryClient()
@@ -179,7 +180,7 @@ export function useAddExpense() {
   const refresh = useRefreshFinance()
   return useMutation({
     mutationFn: async (v: ExpenseInput) => {
-      const { error } = await supabase.rpc('add_expense', { p_category: v.category, p_amount: v.amount, p_incurred_on: v.date, p_note: v.note })
+      const { error } = await supabase.rpc('add_expense', { p_category: v.category, p_amount: v.amount, p_incurred_on: v.date, p_note: v.note, p_method: v.method })
       if (error) throw error
     },
     onSuccess: refresh,
@@ -190,7 +191,7 @@ export function useUpdateExpense() {
   const refresh = useRefreshFinance()
   return useMutation({
     mutationFn: async ({ id, ...v }: ExpenseInput & { id: string }) => {
-      const { error } = await supabase.rpc('update_expense', { p_expense_id: id, p_category: v.category, p_amount: v.amount, p_incurred_on: v.date, p_note: v.note })
+      const { error } = await supabase.rpc('update_expense', { p_expense_id: id, p_category: v.category, p_amount: v.amount, p_incurred_on: v.date, p_note: v.note, p_method: v.method })
       if (error) throw error
     },
     onSuccess: refresh,
