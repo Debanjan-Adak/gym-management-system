@@ -49,6 +49,16 @@ function closeGap() {
   shift(0, true)
 }
 
+/** While a refresh runs, a scroll carries the circle up into the middle of the stuck title row, over the distance the gap
+ *  closes. Without a title row it ends as high as that row's middle would be. */
+function liftCircle(circle: HTMLElement) {
+  const box = circle.parentElement!
+  const bar = [...document.querySelectorAll<HTMLElement>('[data-title-bar]')].find((e) => e.offsetHeight)
+  const to = bar ? parseFloat(getComputedStyle(bar).top) + bar.offsetHeight / 2 : box.offsetTop + 24
+  const from = box.offsetTop + PULL_TRIGGER_PX - 48 + circle.offsetTop + circle.offsetHeight / 2
+  circle.style.translate = `0 ${Math.min(window.scrollY / PULL_TRIGGER_PX, 1) * (to - from)}px`
+}
+
 /** True if the touch started where horizontal movement or typing has its own meaning. */
 function isGestureSafe(target: EventTarget | null): boolean {
   let el = target instanceof Element ? target : null
@@ -81,6 +91,7 @@ export function GestureShell({ children }: { children: ReactNode }) {
   const start = useRef<{ x: number; y: number; t: number; atTop: boolean; atEnd: boolean; safe: boolean; vertical: boolean; moved?: boolean } | null>(null)
   const pullRef = useRef(0)
   const busy = useRef(false)
+  const circle = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
     /** Lets go without refreshing. A refresh already running is left as it is. */
@@ -129,11 +140,15 @@ export function GestureShell({ children }: { children: ReactNode }) {
         setRefreshing(true)
         setPull(PULL_TRIGGER_PX)
         openGap(pullRef.current)
+        const lift = () => { if (circle.current) liftCircle(circle.current) }
+        window.addEventListener('scroll', lift, { passive: true })
         pullRef.current = 0
         const minVisible = new Promise((r) => setTimeout(r, 500))
         await Promise.allSettled([queryClient.invalidateQueries(), minVisible])
         setRefreshing(false)
+        window.removeEventListener('scroll', lift)
         setPull(0)
+        if (circle.current) circle.current.style.translate = ''
         closeGap()
         busy.current = false
         return
@@ -181,7 +196,7 @@ export function GestureShell({ children }: { children: ReactNode }) {
         className="pointer-events-none fixed inset-x-0 top-[env(safe-area-inset-top)] z-50 flex justify-center"
         style={{ transform: `translateY(${pull - 48}px)`, opacity: Math.min(pull / PULL_TRIGGER_PX, 1) }}
       >
-        <span className="mt-2 flex size-10 items-center justify-center rounded-full bg-accent text-accent-foreground">
+        <span ref={circle} className="mt-2 flex size-10 items-center justify-center rounded-full bg-accent text-accent-foreground">
           <ArrowsClockwise size={20} className={refreshing ? 'motion-safe:animate-spin motion-reduce:animate-pulse' : ''} style={refreshing ? undefined : { transform: `rotate(${pull * 3}deg)` }} aria-hidden="true" />
         </span>
         {refreshing && <span className="sr-only">Refreshing</span>}
