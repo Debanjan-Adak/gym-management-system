@@ -18,7 +18,7 @@ const setBehindInert = (on: boolean) => {
  *  Escape, the scrim and the close button close it; focus goes to the close button and back to where it came from.
  *  size="page" fills the phone and comes in from the side, with a back arrow, for a task of several steps; a window on PC.
  *  size="panel" is a tall panel on the right (PC), below the other sheets so they, and row menus, open over it. */
-export function Sheet({ open, onClose, title, children, footer, size = 'md', actions, onBack }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; size?: 'md' | 'lg' | 'xl' | 'panel' | 'page'; actions?: ReactNode; /** Shows a back arrow before the title: a step inside this window, back to its first view. */ onBack?: () => void }) {
+export function Sheet({ open, onClose, title, children, footer, size = 'md', actions, onBack, wrapTitle }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; size?: 'md' | 'lg' | 'xl' | 'panel' | 'page'; actions?: ReactNode; /** Shows a back arrow before the title: a step inside this window, back to its first view. */ onBack?: () => void; /** The title is a question to be read in full: it wraps instead of being cut. */ wrapTitle?: boolean }) {
   const close = useRef<HTMLButtonElement>(null)
   const backButton = useRef<HTMLButtonElement>(null)
   const dialog = useRef<HTMLDivElement>(null)
@@ -115,7 +115,7 @@ export function Sheet({ open, onClose, title, children, footer, size = 'md', act
         <div {...grip} className={`relative flex items-center gap-3 border-b px-4 py-3 ${panel || page ? '' : 'max-lg:touch-none max-lg:pt-4'}`}>
           {!panel && !page && <span aria-hidden="true" className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-foreground/30 lg:hidden" />}
           {(onBack || page) && <button ref={backButton} type="button" onClick={onBack ?? onClose} aria-label="Back" className={`-ml-2 grid ${onBack ? '' : 'lg:hidden'} size-12 shrink-0 place-items-center rounded-full`}><ArrowLeft size={20} weight="bold" aria-hidden="true" /></button>}
-          <h2 className="min-w-0 flex-1 truncate text-xl font-black">{title}</h2>
+          <h2 className={`min-w-0 flex-1 text-xl font-black ${wrapTitle ? '' : 'truncate'}`}>{title}</h2>
           {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
           <button ref={close} type="button" onClick={onClose} aria-label="Close" className={`grid size-12 shrink-0 place-items-center rounded-full ${page && !onBack ? 'max-lg:hidden' : ''}`}>
             <X size={20} weight="bold" aria-hidden="true" />

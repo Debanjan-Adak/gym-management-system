@@ -1,4 +1,4 @@
-import { Plus } from '@phosphor-icons/react'
+import { Plus, X } from '@phosphor-icons/react'
 import { useContext, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { BackArrow, useBack } from '@/components/shared/BackButton'
@@ -9,10 +9,23 @@ import { TitleBar } from '@/components/shared/TitleBar'
 import { useWide } from '@/lib/useWide'
 import { RoundButton, type RoundAction } from './RoundButton'
 
+/** A round button, or with `words` a pill that shows them; `danger` is the solid red one, its icon beside the words (the icon alone
+ *  on the narrowest phones). */
+type HeadAction = RoundAction & { words?: string; danger?: boolean }
+
+function WordAction({ label, words, danger, Icon, onClick }: HeadAction) {
+  return (
+    <button type="button" onClick={onClick} aria-label={label} className={`ui-btn kit-press inline-flex h-12 min-w-12 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full text-base font-bold ${danger ? 'bg-[var(--status-bad)] px-3 min-[400px]:px-4 text-[var(--status-fg)] max-[359px]:size-11 max-[359px]:min-w-11 max-[359px]:px-0' : 'kit-tone-ink kit-card px-3 lg:px-6'}`}>
+      {danger && <Icon size={20} weight="bold" aria-hidden="true" />}
+      <span className={danger ? 'max-[359px]:sr-only' : ''}>{words}</span>
+    </button>
+  )
+}
+
 export type PageHeadProps = {
   title: string
   /** The + is the page's main action, so it is orange, and on a PC it carries its name. Round buttons on the right, same line as the title (add, filter, search). Two at most on a phone, none on a main tab: the layout puts its bell and the person's picture there. */
-  actions?: RoundAction[]
+  actions?: HeadAction[]
   /** A CalendarButton, first of the round buttons, on a page where one date decides what it shows. */
   calendar?: ReactNode
   /** A person's picture, left of their name, on a page about that person. */
@@ -25,6 +38,8 @@ export type PageHeadProps = {
   tabs?: ReactNode
   /** While loading, the actions are held as blank circles. The title is real. */
   loading?: boolean
+  /** A mode on the page (rows being picked): an X takes the back arrow's place and the corner buttons make way. */
+  cancel?: { label: string; onClick: () => void }
 }
 
 /** The page's main action: orange, its name in full on a PC, a round + on a phone. */
@@ -42,22 +57,25 @@ function MainAction({ label, Icon, to, onClick }: RoundAction) {
  * @example
  * <PageHead title="Members" actions={[{ label: 'Add member', Icon: Plus, onClick: openAdd }]} />
  */
-export function PageHead({ title, actions = [], calendar, face, note, avatar, tabs, loading }: PageHeadProps) {
+export function PageHead({ title, actions = [], calendar, face, note, avatar, tabs, loading, cancel }: PageHeadProps) {
   // One long word ("Registrations") would break in the middle beside two round buttons.
   const long = title.split(' ').some((w) => w.length > 11)
   const back = useBack()
   const sections = useContext(ShellContext)?.sections
   const wide = useWide()
   // Beside a back arrow the title is a size smaller on a phone, and a control such as the month goes on its own line.
-  const size = back ? (title.length > 12 ? 'text-2xl lg:text-4xl' : 'text-3xl lg:text-4xl') : long ? 'text-3xl lg:text-4xl' : 'text-4xl'
+  // Buttons with words, or a mode, take more of the row: a smaller title on narrow phones, and there the corner makes way too.
+  const worded = actions.some((a) => a.words)
+  const size = cancel || worded ? 'text-2xl lg:text-4xl max-[399px]:text-xl' : back ? (title.length > 12 ? 'text-2xl lg:text-4xl' : 'text-3xl lg:text-4xl') : long ? 'text-3xl lg:text-4xl' : 'text-4xl'
   const under = !!back && !wide
   // A long word beside the calendar and the corner button needs a smaller size on the narrowest phones, or it breaks in two.
   const tight = !!calendar && title.length > 8
   return (
     <header className="max-lg:contents lg:mb-4 lg:flex lg:flex-col lg:gap-4">
       <TitleBar>
-      <div className="title-row flex items-start gap-3 max-lg:pr-[var(--bell-room,0px)]">
-        {back && <span className={`-mr-2 flex shrink-0 ${back === 'phone' ? 'lg:hidden' : ''}`}><BackArrow on={back} /></span>}
+      <div data-selecting={cancel ? '' : undefined} data-worded={worded ? '' : undefined} className={`title-row flex items-start gap-3 ${cancel ? 'max-[399px]:gap-2' : worded ? 'min-[400px]:max-lg:pr-[var(--bell-room,0px)]' : 'max-lg:pr-[var(--bell-room,0px)]'}`}>
+        {cancel && <span className="-mr-2 flex shrink-0"><button type="button" onClick={cancel.onClick} aria-label={cancel.label} title={cancel.label} className="-ml-3 grid size-12 shrink-0 place-items-center rounded-full hover:bg-foreground/10 max-[359px]:size-11"><X size={24} weight="bold" aria-hidden="true" /></button></span>}
+        {!cancel && back && <span className={`-mr-2 flex shrink-0 ${back === 'phone' ? 'lg:hidden' : ''}`}><BackArrow on={back} /></span>}
         {face && <span className="flex min-h-12 shrink-0 items-center">{face}</span>}
         <h1 className={`flex min-h-12 min-w-0 flex-1 flex-col justify-center break-words font-extrabold leading-none ${size} ${tight ? 'title-tight max-[359px]:text-xl' : ''}`}><span className="title-text">{title}</span>{note && <span className="title-note mt-1 text-base font-semibold leading-6 tracking-normal text-muted-foreground">{note}</span>}</h1>
         {(actions.length > 0 || calendar || (avatar && !under)) && (
@@ -65,9 +83,11 @@ export function PageHead({ title, actions = [], calendar, face, note, avatar, ta
             {calendar}
             {actions.map((a) => loading
               ? <span key={a.label} aria-hidden="true" className="skeleton size-12 rounded-full" />
-              : a.Icon === Plus
+              : a.words
+                ? <WordAction key={a.label} {...a} />
+                : a.Icon === Plus
                 ? <MainAction key={a.label} {...a} />
-                : <RoundButton key={a.label} {...a} className="kit-tone-ink kit-card" />)}
+                : <RoundButton key={a.label} {...a} className={`kit-tone-ink kit-card ${cancel ? 'max-[359px]:size-11' : ''}`} />)}
             {!under && avatar}
           </div>
         )}

@@ -17,6 +17,7 @@ export function ConfirmSheet({ open, title, body, confirmLabel, danger, pending,
       open={open}
       onClose={onClose}
       title={title}
+      wrapTitle
       footer={
         <>
           <button ref={cancel} type="button" onClick={onClose} className={btn('secondary', 'lg')}>Cancel</button>

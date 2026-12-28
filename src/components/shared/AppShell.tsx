@@ -131,7 +131,7 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
           {(bell || corner) && (
             // The top right corner stays in view with the title row. No height of its own, so it takes no room in the page.
             <div className="sticky top-[var(--title-top)] z-30 -mt-2 mb-2 flow-root h-0 lg:hidden">
-              <div data-corner className="absolute right-0 top-1 flex gap-2">
+              <div data-corner className="absolute right-0 top-1 flex gap-2 [[data-page]:has([data-selecting])_&]:hidden max-[399px]:[[data-page]:has([data-worded])_&]:hidden">
                 {bell && <NotificationBell to={notificationsTo} unread={unread} />}
                 {bell && picture && (
                   <Link to={accountTo} aria-label="Your account" className="kit-press relative grid size-12 place-items-center rounded-full [&>.avatar]:size-12">
