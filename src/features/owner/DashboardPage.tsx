@@ -13,7 +13,7 @@ import { Block as Skel } from '@/components/shared/Skeleton'
 import { useGymProfile } from '@/features/public/api'
 import { formatINR } from '@/lib/format'
 import { useDues } from '../staff/billing-api'
-import { useWaiting } from '../staff/useWaiting'
+import { atRegistrations, useWaiting } from '../staff/useWaiting'
 import { waHref } from '@/lib/contact'
 import { useWide } from '@/lib/useWide'
 import { birthdayText } from '../staff/comms/wa-text'
@@ -187,7 +187,7 @@ function QuickTools() {
       <QuickTile onClick={() => setAdding(true)} label="Add person" icon={UserPlus} tone={TONE.refOrange} />
       <QuickTile to="/owner/attendance" label="Attendance" icon={Fingerprint} tone={TONE.refLilac} />
       <QuickTile to="/owner/payments" label="Payments" icon={Wallet} count={waiting?.payments} tone={TONE.refPink} />
-      <QuickTile to="/owner/registrations" label="Registrations" icon={ClipboardText} count={waiting?.registrations} tone={TONE.refYellow} />
+      <QuickTile to="/owner/registrations" label="Registrations" icon={ClipboardText} count={atRegistrations(waiting)} tone={TONE.refYellow} />
     </QuickTiles>
     </>
   )

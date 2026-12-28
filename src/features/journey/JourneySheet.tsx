@@ -39,7 +39,7 @@ function Thumb({ journey, size }: { journey: Journey; size: Size }) {
     const wait = setTimeout(() => ref.current && drawJourney(ref.current, journey, size, 0.2), 80)
     return () => clearTimeout(wait)
   }, [journey, size])
-  return <canvas ref={ref} aria-hidden="true" width={WIDTH / 5} height={SIZES[size].h / 5} className="block h-auto w-full rounded-[var(--radius-sm)]" />
+  return <canvas ref={ref} aria-hidden="true" width={WIDTH / 5} height={SIZES[size].h / 5} className="mx-auto block h-24 w-auto max-w-full rounded-[var(--radius-sm)] border" />
 }
 
 function PhotoInput({ which, busy, onPick }: { which: Which; busy: boolean; onPick: (which: Which, e: ChangeEvent<HTMLInputElement>) => void }) {
@@ -215,7 +215,7 @@ function Studio({ moment, open, onClose }: { moment?: Moment; open: boolean; onC
             <div className={`relative ${source.ready ? '' : 'hidden'}`}>
               <canvas ref={setEl} width={WIDTH} height={SIZES[size].h} role="img" aria-label={`Your picture: ${label || 'day one'}`}
                 onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up}
-                className={`block h-auto max-h-[45dvh] w-auto max-w-full rounded-[var(--radius-md)] border lg:max-h-[64dvh] ${draggable ? 'cursor-grab touch-none' : ''}`} />
+                className={`block h-auto ${draggable && !moved ? 'max-h-[40dvh]' : 'max-h-[45dvh]'} w-auto max-w-full rounded-[var(--radius-md)] border lg:max-h-[64dvh] ${draggable ? 'cursor-grab touch-none' : ''}`} />
               {/* Over the canvas: an empty frame adds its photo; a filled one is clear to the pointer and takes the arrow keys. */}
               {frames.map((f) => {
                 const at = { left: `${(f.x / WIDTH) * 100}%`, top: `${(f.y / SIZES[size].h) * 100}%`, width: `${(f.w / WIDTH) * 100}%`, height: `${(f.h / SIZES[size].h) * 100}%` }

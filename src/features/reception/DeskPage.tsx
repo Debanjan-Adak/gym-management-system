@@ -29,7 +29,7 @@ import { useDesk, useFinancialSummary, useRefusedToday } from './reception-api'
 import { followUps, type FollowUp } from './follow-up'
 import { useCapped } from './useCapped'
 import { openNewBill, openRegister } from '@/features/staff/windows'
-import { useWaiting } from '@/features/staff/useWaiting'
+import { atRegistrations, useWaiting } from '@/features/staff/useWaiting'
 
 type Desk = NonNullable<ReturnType<typeof useDesk>['data']>
 const NEAR: Record<number, string> = { [-1]: 'yesterday', 0: 'today', 1: 'tomorrow' }
@@ -239,7 +239,7 @@ function QuickTools() {
       <QuickTile to="/reception/photos" label="Take photos" icon={Camera} count={photos} tone={TONE.refBlue} />
       <QuickTile to="/reception/registrations?tab=fingers" label="Fingerprints" icon={Fingerprint} count={waiting?.fingerprints} tone={TONE.refLilac} />
       <QuickTile to="/reception/payments" label="Payments" icon={Wallet} count={waiting?.payments} tone={TONE.refPink} />
-      <QuickTile to="/reception/registrations" label="Registrations" icon={ClipboardText} count={waiting?.registrations} tone={TONE.refYellow} />
+      <QuickTile to="/reception/registrations" label="Registrations" icon={ClipboardText} count={atRegistrations(waiting)} tone={TONE.refYellow} />
     </QuickTiles>
   )
 }
@@ -253,7 +253,7 @@ function PhoneTiles({ desk, loading, now, onPick }: { desk: Desk | undefined; lo
     <div className="mb-4 flex flex-col gap-[var(--tile-gap)]">
       <QuickTile to="/reception/photos" label="Take photos" icon={Camera} count={photos} tone={TONE.refBlue} />
       <div className="grid grid-cols-2 gap-[var(--tile-gap)]">
-        <QuickTile to="/reception/registrations" label="Registrations" icon={ClipboardText} count={waiting?.registrations} tone={TONE.refYellow} />
+        <QuickTile to="/reception/registrations" label="Registrations" icon={ClipboardText} count={atRegistrations(waiting)} tone={TONE.refYellow} />
         <QuickTile to="/reception/registrations?tab=fingers" label="Fingerprints" icon={Fingerprint} count={waiting?.fingerprints} tone={TONE.refLilac} />
       </div>
       <Block tone="pink" icon={UsersThree} label="In the gym now" figure={desk?.occupancy != null ? String(desk.occupancy) : '–'} loading={loading} onOpen={desk ? () => setWho(true) : undefined} />

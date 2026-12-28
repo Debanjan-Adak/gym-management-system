@@ -50,7 +50,7 @@ export function statBoxes(n: number, b: Box): Box[] {
 /** The parts of the photo designs: where the photos go and where the stat row goes. */
 export function photoBoxes(design: 'photo' | 'compare', size: Size, stats: number) {
   const a = area(size)
-  const tall = stats ? (size === 'story' ? 360 : 320) : 0
+  const tall = stats ? 360 : 0
   const tiles = stats ? row({ ...a, y: a.y + a.h - tall, h: tall }, stats) : []
   const above = { ...a, h: a.h - (stats ? tall + GAP : 0) }
   return { tiles, frames: design === 'compare' ? row(above, 2) : [above] }

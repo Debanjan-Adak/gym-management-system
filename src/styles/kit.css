@@ -229,4 +229,4 @@
 .sheet-body:has(form .sheet-row:last-child, form .sheet-row ~ [role='alert']:last-child, > div > .sheet-row:last-child) { padding-bottom: 0; scroll-padding-bottom: 6rem; }
 .sheet-body .sheet-row ~ [role='alert']:last-child { padding-bottom: var(--space-md); }
 /* A narrow phone stacks the two buttons, so the bar is taller there. */
-@media (max-width: 399px) { .sheet-body:has(form .sheet-row:last-child) { scroll-padding-bottom: 10rem; } }
+@media (max-width: 399px) { .sheet-body:has(form .sheet-row:last-child, form .sheet-row ~ [role='alert']:last-child, > div > .sheet-row:last-child) { scroll-padding-bottom: 10rem; } }

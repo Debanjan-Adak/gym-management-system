@@ -5,7 +5,7 @@
 @import './styles/tokens.css';
 @import './styles/odl.css';
 @import './styles/kit.css';
-@import './styles/owner-hover.css';
+@import './styles/hover.css';
 @import './styles/holo.css';
 
 /* Map tokens to shadcn/Tailwind names so components follow the tokens. */

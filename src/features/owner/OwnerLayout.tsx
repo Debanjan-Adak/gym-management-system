@@ -1,12 +1,11 @@
 import { DownloadSimple, CalendarX, ChatTeardropText, ClockCounterClockwise, ChartBar, ChatCircleText, ChatText, ClockCountdown, CurrencyInr, DotsThreeCircle, Fingerprint, Gear, House, Lock, Megaphone, PersonSimpleRun, QrCode, Ranking, Receipt, Sparkle, Storefront, Ticket, UsersThree, Wallet, Wrench } from '@phosphor-icons/react'
-import { useLayoutEffect } from 'react'
 import { AppShell } from '@/components/shared/AppShell'
 import { type Tab } from '@/components/shared/BottomTabs'
 import { type NavItem } from '@/components/shared/SideNav'
 import { type Section } from '@/components/shared/SectionTabs'
 import { MarkrChat, openMarkr } from './MarkrChat'
 import { GuideOverlay } from '@/features/member/guide/GuideOverlay'
-import { useWaiting } from '@/features/staff/useWaiting'
+import { atRegistrations, useWaiting } from '@/features/staff/useWaiting'
 import { StaffWindows } from '@/features/staff/StaffWindows'
 
 // Phones: four tabs; everything else is under More, in the same groups the PC rail menu uses.
@@ -77,17 +76,12 @@ const TABS = tabs.map((t, i) => i < tabs.length - 1 ? { ...t, also: t.to === '/o
 
 export default function OwnerLayout() {
   const waiting = useWaiting()
-  // The owner's PC screens keep their hover effects (styles/owner-hover.css); the mark goes when the layout does.
-  useLayoutEffect(() => {
-    document.documentElement.dataset.ownerHover = ''
-    return () => { delete document.documentElement.dataset.ownerHover }
-  }, [])
   // What waits for the owner, by place; on a phone More carries the sum of the places inside it.
   const counts: Record<string, number | undefined> = {
     '/owner/payments': waiting?.payments,
-    '/owner/registrations': waiting?.registrations,
+    '/owner/registrations': atRegistrations(waiting),
     '/owner/complaints': waiting?.complaints,
-    '/owner/more': (waiting?.registrations ?? 0) + (waiting?.complaints ?? 0),
+    '/owner/more': (atRegistrations(waiting) ?? 0) + (waiting?.complaints ?? 0),
   }
   const counted = <T extends { to: string }>(list: T[]) => list.map((i) => ({ ...i, count: counts[i.to] }))
   return (

@@ -2,7 +2,7 @@
 // Colours come from tokens (src/styles/tokens.css); sizes keep the 44px touch target.
 // Docs: docs/md/UI.md, "Buttons, tags, tabs".
 
-// ui-btn: the owner's hover swell on a PC (styles/owner-hover.css).
+// ui-btn: the hover swell on a PC (styles/hover.css).
 const base =
   'ui-btn inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full text-base font-[600] disabled:pointer-events-none disabled:opacity-50 aria-busy:pointer-events-none aria-busy:opacity-70 [&_svg]:size-5 [&_svg]:shrink-0'
 

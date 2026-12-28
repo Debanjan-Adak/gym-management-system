@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { TableSkeleton } from '@/components/shared/Skeleton'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
-import { CaretDown, CaretUp, CaretUpDown, CurrencyInr, Plus } from '@phosphor-icons/react'
+import { CurrencyInr, Plus } from '@phosphor-icons/react'
 import {
   createColumnHelper, flexRender, getCoreRowModel, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, useReactTable,
   type SortingState,
@@ -9,6 +9,7 @@ import {
 import { Block, PageHead, Row, RowGroup, SplitBar } from '@/components/kit'
 import { Amount, Avatar } from '@/components/shared/ListCard'
 import { DataPagination, DataToolbar } from '@/components/shared/DataTable'
+import { SortHead } from '@/components/shared/SortHead'
 import { BillStateTag } from '@/components/shared/StatusTag'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
@@ -56,16 +57,6 @@ function BillActions({ b, onOpen }: { b: Row; onOpen: () => void }) {
         )}
       </RowMenu>
     </span>
-  )
-}
-
-function SortHead({ label, sorted, onClick, right }: { label: string; sorted: false | 'asc' | 'desc'; onClick: (e: unknown) => void; right?: boolean }) {
-  const Icon = sorted === 'asc' ? CaretUp : sorted === 'desc' ? CaretDown : CaretUpDown
-  return (
-    <button type="button" onClick={onClick} className={`-mx-1 inline-flex items-center gap-1 rounded-md px-1 font-bold hover:text-muted-foreground ${right ? 'flex-row-reverse' : ''}`}>
-      {label}
-      <Icon size={14} aria-hidden="true" className={sorted ? '' : 'opacity-50'} />
-    </button>
   )
 }
 

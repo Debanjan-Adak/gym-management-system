@@ -5,7 +5,7 @@ import { PageHead } from '@/components/kit/PageHead'
 import { dangerBtn } from '@/components/shared/Field'
 import { countBadge } from '@/components/shared/styles'
 import { MenuGroup } from '@/features/reception/MenuGroup'
-import { useWaiting } from '@/features/staff/useWaiting'
+import { atRegistrations, useWaiting } from '@/features/staff/useWaiting'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { FeedbackSheet } from '@/features/feedback/FeedbackSheet'
 import { useFeedback } from '@/features/feedback/useFeedback'
@@ -54,7 +54,7 @@ export default function OwnerMorePage() {
     feedback.show()
     setParams({}, { replace: true })
   }, [asked, feedback, setParams])
-  const counts: Record<string, number | undefined> = { '/owner/registrations': waiting?.registrations, '/owner/complaints': waiting?.complaints }
+  const counts: Record<string, number | undefined> = { '/owner/registrations': atRegistrations(waiting), '/owner/complaints': waiting?.complaints }
   return (
     <>
       <PageHead title="More" />

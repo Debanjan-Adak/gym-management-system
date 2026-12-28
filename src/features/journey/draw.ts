@@ -93,7 +93,7 @@ function figureWidth(p: Pen, f: Figure, px: number, below = false) {
 }
 function sizeFor(p: Pen, f: Figure, s: Shape, cap: number) {
   // A dot figure stands about 0.72 of its size above the baseline.
-  let px = Math.min(cap, Math.floor((s.figH - (s.below ? 48 : 0)) / 0.72))
+  let px = Math.min(cap, Math.floor((s.figH - (s.below && f.unit ? 48 : 0)) / 0.72))
   while (px > 40 && figureWidth(p, f, px, s.below) > s.figW) px -= 4
   return px
 }
@@ -117,12 +117,12 @@ function shapeOf(p: Pen, b: Box, f: Figure, hero: boolean): Shape {
   }
   const wide = b.w - 80 >= 340
   // A very tall hero leads with a large icon over its name.
-  const tall = hero && b.h >= 640
+  const tall = hero && b.h >= 800
   // A wide tile, or one too short to stack, has its name beside the icon.
   const side = !tall && (b.w - 112 >= 560 || (wide && b.h < 400))
   const big = hero && b.h >= 400
   const pad = tall || big ? 56 : wide ? 40 : 28
-  const icon = tall ? Math.min(320, Math.round(b.h * 0.28)) : big ? 88 : wide ? 64 : 56
+  const icon = tall ? Math.min(360, Math.round(b.h * 0.32)) : big ? 88 : wide ? 64 : 56
   const label = tall ? 88 : big ? 64 : wide ? 44 : 40
   const figW = b.w - 2 * pad
   const rows = wrap(p, namesOf(f), side ? figW - icon - 16 : figW, 2, label, 30)

@@ -22,3 +22,6 @@ export function useWaiting() {
     },
   }).data
 }
+
+/** What the Registrations page has waiting: sign-ups to review and fingers to save. */
+export const atRegistrations = (w: ReturnType<typeof useWaiting>) => w && (w.registrations ?? 0) + (w.fingerprints ?? 0)

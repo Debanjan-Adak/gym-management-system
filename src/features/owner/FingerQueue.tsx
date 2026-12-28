@@ -17,9 +17,10 @@ import { savedNeed, serverMessage, splitQueue } from './finger-queue'
 const LIST = 'kit-tone-ink kit-card divide-y divide-foreground/10 rounded-[var(--radius-md)]'
 const LINE = 'relative flex min-h-12 items-center gap-2 pr-1'
 
-function Who({ name, id }: { name: string; id: number | null }) {
+/** `stack` puts the ID under the name on a phone, where a button takes the room beside it. */
+function Who({ name, id, stack }: { name: string; id: number | null; stack?: boolean }) {
   return (
-    <p className="flex min-w-0 flex-1 items-baseline gap-2 text-base">
+    <p className={`flex min-w-0 flex-1 gap-x-2 text-base ${stack ? 'max-sm:flex-col max-sm:py-1 max-sm:leading-5 sm:items-baseline' : 'items-baseline'}`}>
       <span className="truncate font-bold">{name}</span>
       <span className="kit-note shrink-0 tabular-nums">{id ? `ID ${id}` : 'New'}</span>
     </p>
@@ -216,11 +217,11 @@ function SavedRow({ q, onDrop }: { q: NonNullable<ReturnType<typeof useEnrollmen
   const request = fingers.data?.find((f) => f.state === 'ENROLLED' && f.fingerprint_id === q.fingerprint_id)?.registration_request_id
   return (
     <li className={`${LINE} flex-wrap pl-4`}>
-      <Who name={q.display_name} id={q.fingerprint_id} />
+      <Who stack name={q.display_name} id={q.fingerprint_id} />
       {need.action && request ? (
-        <button type="button" disabled={create.isPending} onClick={() => create.mutate(request)} className="group flex min-h-11 shrink-0 items-center disabled:opacity-60">
+        <button type="button" disabled={create.isPending} aria-label={`${need.action} for ${q.display_name}`} onClick={() => create.mutate(request)} className="group flex min-h-11 shrink-0 items-center disabled:opacity-60">
           {/* The pill is shorter than the row, so a long list doesn't turn into one block of colour. */}
-          <span className="flex h-8 items-center gap-2 rounded-full bg-foreground/10 px-3 text-base font-bold transition-colors group-hover:bg-foreground/20">{create.isPending ? <><Spinner />Making…</> : need.action}</span>
+          <span className="flex h-8 items-center gap-2 rounded-full bg-foreground/10 px-3 text-base font-bold transition-colors group-hover:bg-foreground/20">{create.isPending ? <><Spinner />Making…</> : <><Plus size={16} weight="bold" aria-hidden="true" />Account</>}</span>
         </button>
       ) : <span className={tagCls('warn')}>{need.word}</span>}
       <RowMenu label={`More for ${q.display_name}`}>
