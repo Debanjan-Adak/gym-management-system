@@ -6,7 +6,6 @@ import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { Block, PageHead, Row, RowGroup, WeekDots } from '@/components/kit'
 import { Digits } from '@/components/shared/Figure'
-import { Avatar } from '@/components/shared/ListCard'
 import { btn } from '@/components/shared/styles'
 import { formatAgo } from '@/lib/format'
 import { supabase } from '@/lib/supabase/client'
@@ -14,6 +13,7 @@ import { useFeed } from '../community/community-api'
 import { useStreaks, useWeekDays } from './ActivityCalendar'
 import { useMyProfile, useMyVisitTimes, useUserId, useYoga } from './api'
 import { ClassDays } from '../yoga/ClassDays'
+import { RankCard } from './RankCard'
 import { RecordCard } from './RecordCard'
 import { ArrivalVoteCard } from './ArrivalVoteCard'
 import { visitDate } from './attendance-stats'
@@ -149,10 +149,7 @@ export default function DashboardPage() {
   const highlights = useHomeSlides()
   return (
     <>
-      <PageHead
-        title={name ? `Hi ${name}` : 'Hi'}
-        avatar={<Link to="/member/profile" aria-label="Your profile" className="hidden size-12 place-items-center rounded-full lg:grid"><Avatar name={profile?.full_name} /></Link>}
-      />
+      <PageHead title={name ? `Hi ${name}` : 'Hi'} />
       <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
         {yoga ? (
           // The next class, then the other day beside the top card. On a PC these are the left half; the streak, food
@@ -166,6 +163,7 @@ export default function DashboardPage() {
               <FoodCard />
               <OccupancyCard size="small" to="/member/occupancy" />
             </div>
+            <RankCard className="col-span-2 lg:col-span-4" />
           </>
         ) : (
           <>
@@ -177,10 +175,11 @@ export default function DashboardPage() {
               <ArrivalVoteCard />
               <OccupancyCard size="small" to="/member/occupancy" />
             </div>
-            <div className="col-span-2 grid min-w-0 gap-[var(--tile-gap)] lg:col-span-4 lg:grid-cols-2 xl:grid-cols-3">
-              <div className="grid lg:col-span-2 xl:col-span-1"><RecordCard /></div>
+            <div className="col-span-2 grid min-w-0 gap-[var(--tile-gap)] lg:col-span-4 lg:grid-cols-2">
+              <RecordCard />
               <FoodCard />
               <WeekCard />
+              <RankCard className="lg:!col-auto" />
             </div>
             <UpcomingSessions />
           </>

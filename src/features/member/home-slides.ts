@@ -2,7 +2,7 @@ import { addDays } from '../owner/ist'
 
 // Which slides the Home top card shows, in what order, and whether it moves by itself. Pure, so it can be tested.
 
-export type Slide = 'today' | 'closed' | 'membership' | 'health' | 'food' | 'record' | 'weight' | 'leaderboard' | 'post'
+export type Slide = 'today' | 'closed' | 'membership' | 'health' | 'food' | 'record' | 'weight' | 'post'
 
 /** The owner's limit. The order below is by how much a card matters now, so what matters least gives way. */
 const MOST = 4
@@ -23,8 +23,6 @@ export function homeSlides(v: {
   hasRecord: boolean
   /** A goal weight that is not reached. */
   hasWeightGoal: boolean
-  /** Everyone but yoga-only members, ranked or not yet. */
-  hasBoard: boolean
   hasPost: boolean
   /** That post is from the last two days. */
   newPost: boolean
@@ -42,7 +40,6 @@ export function homeSlides(v: {
     ['post', v.hasPost && v.newPost],
     ['membership', v.hasMembership && !v.urgent],
     [goal, v.hasFoodGoal || v.hasRecord || v.hasWeightGoal],
-    ['leaderboard', v.hasBoard],
     ['post', v.hasPost && !v.newPost],
   ]
   const slides = order.filter(([, show]) => show).map(([slide]) => slide).slice(0, MOST)

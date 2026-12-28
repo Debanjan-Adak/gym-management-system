@@ -16,7 +16,7 @@ import { useCaloriesLeft, useNextClosure, useToday, useWeightGoal } from './useH
 
 // The Home cards that come and go with what is happening. Each says one thing and has one button.
 // One colour for each kind, so two cards in a row never match: today green, closed yellow, plan orange, health pink, goals blue,
-// leaderboard lilac, community brown.
+// community brown.
 
 const FirstFillSheet = lazy(async () => ({ default: (await import('../health/HealthProfile')).FirstFillSheet }))
 

@@ -665,7 +665,7 @@ h1.text-4xl { font-size: clamp(1.75rem, 10vw, 2.25rem); }
 @media (min-width: 1024px) { [data-page] { --title-h: 0px; } }
 @media (prefers-reduced-motion: reduce) { .title-text, .title-note, :is(.title-row, .back-row) > *, [data-corner] { transition: none !important; } }
 
-/* PC: markr. (with the bell and picture for owner and reception) sits at the right end of the page's first row, so that row
+/* PC: markr. with the person's picture (and the bell for owner and reception) sits at the right end of the page's first row, so that row
    keeps room for it: the section tabs, else the title. A page that starts with neither starts below it. */
 @media (min-width: 1024px) {
   [data-page] > nav, [data-page] > h1, [data-page] > * > h1, [data-page] > div:has(> h1), [data-page] > * > div:has(> h1), [data-page] .title-row { padding-right: var(--brand-room); }

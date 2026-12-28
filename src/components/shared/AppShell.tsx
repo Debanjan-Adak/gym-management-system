@@ -90,7 +90,7 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
   const unread = useNotifications().data?.filter((n) => !n.read_at).length ?? 0
   const logo = gymIconUrl(gym)
   const name = useMyProfile().data?.full_name
-  // Owner and reception on a PC: the bell and the profile sit beside markr. at the top right, not in the rail.
+  // On a PC the person's picture ends the top row, right of markr.; owner and reception have the bell there too, not in the rail.
   const headerActions = label === 'Owner' || label === 'Reception'
   // On a phone the bell and the person's picture sit on every main tab (the owner: Overview only, whose other tabs need the
   // room for their own tabs and buttons); pages under them keep the whole title row.
@@ -116,18 +116,18 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
       />
       <div className="relative lg:ml-[var(--rail-room)]">
         <MarkrBrand>
-          {headerActions && (
+          {(headerActions || accountTo) && (
             // The same gap as a page's own round buttons, so the two rows line up.
             <div className="flex items-center gap-2">
-              <NotificationBell to={notificationsTo} unread={unread} inHeader />
-              {/* The last tab is this role's More (account) page. */}
-              <Link to={tabs[tabs.length - 1].to} aria-label="Your account" className="hidden size-12 place-items-center rounded-full lg:grid [&>.avatar]:size-12">
+              {headerActions && <NotificationBell to={notificationsTo} unread={unread} inHeader />}
+              {/* Owner and reception: the last tab is their More (account) page. */}
+              <Link to={headerActions || !accountTo ? tabs[tabs.length - 1].to : accountTo} aria-label="Your account" className="hidden size-12 place-items-center rounded-full lg:grid [&>.avatar]:size-12">
                 <Avatar name={name} />
               </Link>
             </div>
           )}
         </MarkrBrand>
-        <div ref={pageRef} data-page style={{ ...pageStyle, '--brand-room': `${headerActions ? 14.5 : 7}rem` } as CSSProperties} className={`${pageClassName} relative mx-auto min-h-dvh ${width} px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] ${room} lg:max-w-none lg:px-8 lg:pb-16 lg:pt-4`}>
+        <div ref={pageRef} data-page style={{ ...pageStyle, '--brand-room': `${headerActions ? 14.5 : 11}rem` } as CSSProperties} className={`${pageClassName} relative mx-auto min-h-dvh ${width} px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] ${room} lg:max-w-none lg:px-8 lg:pb-16 lg:pt-4`}>
           {(bell || corner) && (
             // The top right corner stays in view with the title row. No height of its own, so it takes no room in the page.
             <div className="sticky top-[var(--title-top)] z-30 -mt-2 mb-2 flow-root h-0 lg:hidden">
