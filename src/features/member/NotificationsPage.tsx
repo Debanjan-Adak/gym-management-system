@@ -6,11 +6,14 @@ import type { RoundAction } from '@/components/kit/RoundButton'
 import { ListRow, Pager, usePaged } from '@/components/shared/ListCard'
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
+import { Sheet } from '@/components/shared/Sheet'
 import { useClearNotifications, useDeleteNotification, useDeleteNotifications, useMarkAllRead, useMarkRead, useNotifications } from './api'
 import { agoShort, todayIST } from './dates'
+import { noteLine, sameText } from './note-line'
 import { btn } from '@/components/shared/styles'
 import { buzz } from '@/lib/motion'
 import { useBackCloses } from '@/lib/useBackCloses'
+import { formatDateTime } from '@/lib/format'
 import { useWide } from '@/lib/useWide'
 
 type Note = NonNullable<ReturnType<typeof useNotifications>['data']>[number]
@@ -64,10 +67,10 @@ function useHold(onHold: () => void) {
   }
 }
 
-/** One notification, all of it on show: an icon for its kind, title, time, the whole message. Unread: orange icon, bold.
- *  Tapping it marks it read and, when it points at a page in the app, opens that page. Holding it starts picking rows;
+/** One notification: an icon for its kind, title, time and one short line. Unread: orange icon, bold. Tapping it marks it read,
+ *  then opens the page it points at, or else the whole message when the row shows less. Holding it starts picking rows;
  *  while picking, a tap ticks or unticks it and nothing else happens. */
-function NoteRow({ n, picked, onHold, onToggle }: { n: Note; picked: Set<string> | null; onHold: (id: string) => void; onToggle: (id: string) => void }) {
+function NoteRow({ n, picked, onHold, onToggle, onRead }: { n: Note; picked: Set<string> | null; onHold: (id: string) => void; onToggle: (id: string) => void; onRead: (n: Note) => void }) {
   const selecting = picked !== null
   const on = !!picked?.has(n.id)
   const hold = useHold(() => onHold(n.id))
@@ -78,15 +81,27 @@ function NoteRow({ n, picked, onHold, onToggle }: { n: Note; picked: Set<string>
   // A notification may carry an in-app page to open (for example the owner's chat records page).
   const data = n.data as { link?: unknown } | null
   const link = typeof data?.link === 'string' && /^\/[a-z]/.test(data.link) ? data.link : null
-  const tappable = unread || !!link
+  const line = noteLine(n.notification_type, n.title, n.body)
+  // The screen's width decides whether the line is cut, so it is measured.
+  const [lineEl, setLineEl] = useState<HTMLParagraphElement | null>(null)
+  const [cut, setCut] = useState(false)
+  useEffect(() => {
+    if (!lineEl) return
+    const watch = new ResizeObserver(() => setCut(lineEl.scrollWidth > lineEl.clientWidth))
+    watch.observe(lineEl)
+    return () => watch.disconnect()
+  }, [lineEl, line])
+  const more = !!n.body && line !== null && (cut || !sameText(line, n.body))
+  const tappable = unread || !!link || more
   const open = () => {
     if (unread) markRead.mutate(n.id)
     if (link) navigate(link)
+    else if (more) onRead(n)
   }
   const Kind = iconFor(n.notification_type)
   const fade = 'col-start-1 row-start-1 transition-[opacity,scale] duration-[140ms] starting:scale-75 starting:opacity-0 motion-reduce:transition-none'
   const body = (
-    <div className="flex gap-3">
+    <div className="flex items-center gap-3">
       {selecting ? (
         // The tick takes the icon's place and size, so nothing moves.
         <span aria-hidden="true" className="grid size-7 shrink-0">
@@ -94,19 +109,18 @@ function NoteRow({ n, picked, onHold, onToggle }: { n: Note; picked: Set<string>
           <CheckCircle size={28} weight="fill" className={`${fade} text-accent ${on ? '' : 'scale-75 opacity-0'}`} />
         </span>
       ) : <Kind size={28} weight="fill" aria-hidden="true" className={`shrink-0 ${unread ? 'text-accent' : 'text-muted-foreground'}`} />}
-      <div className="min-w-0 flex-1">
-        <div className="flex items-baseline gap-3">
-          <p className={`min-w-0 flex-1 text-base leading-snug ${unread ? 'font-bold' : 'font-medium text-muted-foreground'}`}>
-            {unread && <span className="sr-only">Unread: </span>}{n.title}
-          </p>
-          <span className="shrink-0 text-base text-[var(--text-muted)] tabular-nums">{agoShort(n.created_at)}</span>
-        </div>
-        {n.body && <p className={`mt-1 whitespace-pre-wrap text-base leading-6 ${unread ? 'text-foreground' : 'text-muted-foreground'}`}>{n.body}</p>}
+      {/* Phone: title and time, the line under them. PC: all on one line, the time at the end. */}
+      <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 lg:flex">
+        <p className={`line-clamp-2 min-w-0 text-base leading-snug max-[359px]:line-clamp-3 lg:line-clamp-1 lg:max-w-[60%] lg:shrink-0 ${unread ? 'font-bold' : 'font-medium text-muted-foreground'}`}>
+          {unread && <span className="sr-only">Unread: </span>}{n.title}
+        </p>
+        <span className="text-base text-[var(--text-muted)] tabular-nums lg:order-last lg:ml-auto lg:shrink-0">{agoShort(n.created_at)}</span>
+        {line && <p ref={setLineEl} className="col-span-2 min-w-0 truncate text-base leading-6 text-muted-foreground lg:flex-1">{line}</p>}
       </div>
     </div>
   )
   return (
-    <ListRow className="!py-4" swipe={{ label: 'Delete', side: 'right', danger: true, instant: true, off: selecting, onAction: () => remove.mutate(n.id) }}>
+    <ListRow swipe={{ label: 'Delete', side: 'right', danger: true, instant: true, off: selecting, onAction: () => remove.mutate(n.id) }}>
       {/* Reaches over the row's padding, so the whole row can be held and ticked. */}
       <div
         {...hold}
@@ -114,7 +128,7 @@ function NoteRow({ n, picked, onHold, onToggle }: { n: Note; picked: Set<string>
           role: 'checkbox', 'aria-checked': on, tabIndex: 0, onClick: () => onToggle(n.id),
           onKeyDown: (e: React.KeyboardEvent) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); onToggle(n.id) } },
         })}
-        className={`-mx-3 -my-4 select-none rounded-[1.25rem] px-3 py-4 [-webkit-touch-callout:none] ${selecting ? 'cursor-pointer' : ''} ${on ? 'bg-accent/15' : ''}`}
+        className={`-mx-3 -my-3 flex min-h-16 select-none flex-col justify-center rounded-[1.25rem] px-3 py-2 [-webkit-touch-callout:none] lg:min-h-12 lg:py-0 ${selecting ? 'cursor-pointer' : ''} ${on ? 'bg-accent/15' : ''}`}
       >
         {tappable && !selecting ? (
           <button type="button" onClick={open} className="block w-full rounded-md text-left">{body}</button>
@@ -132,7 +146,7 @@ function Notes({ title, rows, action, ...pick }: { title: string; rows: Note[]; 
   if (rows.length === 0) return null
   return (
     <div>
-      <RowGroup title={title} count={rows.length} action={action}>
+      <RowGroup title={title} action={action}>
         {paged.rows.map((n) => <NoteRow key={n.id} n={n} {...pick} />)}
       </RowGroup>
       <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
@@ -147,6 +161,8 @@ export default function NotificationsPage() {
   const [askClear, setAskClear] = useState(false)
   const removeMany = useDeleteNotifications()
   const wide = useWide()
+  // The notification whose whole message is on show. It stays set while its window slides out.
+  const [reading, setReading] = useState<{ note: Note; open: boolean } | null>(null)
   // The ticked rows while picking; null when not picking.
   const [picked, setPicked] = useState<Set<string> | null>(null)
   const [askDelete, setAskDelete] = useState(false)
@@ -179,7 +195,7 @@ export default function NotificationsPage() {
     document.addEventListener('keydown', esc)
     return () => document.removeEventListener('keydown', esc)
   }, [selecting])
-  const pick = { picked, onHold: (id: string) => setPicked((p) => new Set(p).add(id)), onToggle: toggle }
+  const pick = { picked, onHold: (id: string) => setPicked((p) => new Set(p).add(id)), onToggle: toggle, onRead: (note: Note) => setReading({ note, open: true }) }
   const total = rows.length
   const unread = rows.filter((n) => !n.read_at).length
   const today = todayIST()
@@ -193,10 +209,6 @@ export default function NotificationsPage() {
       <PageHead
         title={selecting ? `${count} selected` : 'Notifications'}
         cancel={selecting ? { label: 'Cancel selection', onClick: stopPicking } : undefined}
-        // On a PC there is room for a button that starts picking without a hold.
-        calendar={wide && !selecting && total > 0 ? (
-          <button type="button" className={btn('secondary', 'lg')} onClick={() => { setPicked(new Set()); requestAnimationFrame(() => list.current?.querySelector<HTMLElement>('[role=checkbox]')?.focus()) }}>Select</button>
-        ) : undefined}
         actions={selecting ? [
           count === total
             ? { label: 'Clear selection', Icon: Selection, onClick: () => setPicked(new Set()) }
@@ -207,6 +219,14 @@ export default function NotificationsPage() {
           ...(total > 0 ? [{ label: 'Clear all', words: 'Clear all', Icon: Trash, onClick: () => setAskClear(true) }] : []),
         ]}
       />
+      {/* For the keyboard, which cannot hold or swipe a row: out of sight until it has focus. */}
+      {!selecting && total > 0 && (
+        <div className="sr-only focus-within:not-sr-only">
+          <div className="flex justify-end pb-2">
+            <button type="button" className={btn('secondary', 'lg')} onClick={() => { setPicked(new Set()); requestAnimationFrame(() => list.current?.querySelector<HTMLElement>('[role=checkbox]')?.focus()) }}>Select</button>
+          </div>
+        </div>
+      )}
       <p role="status" className="sr-only">{selecting ? `${count} selected` : ''}</p>
       <ConfirmSheet
         open={askDelete && count > 0}
@@ -229,20 +249,27 @@ export default function NotificationsPage() {
       />
       {clear.isError && <p role="alert" className="mb-4 text-base text-[var(--danger)]">Couldn’t clear. Try again.</p>}
       {query.isPending ? <RowGroup title="Today" loading skeletonRows={4} />
-        : query.isError ? (
+        : query.isLoadingError ? (
           <div role="alert" className="kit-tone-ink kit-card flex flex-col items-start gap-3 rounded-[var(--radius-lg)] p-4">
             <p className="text-base font-semibold">Couldn’t load. Try again.</p>
             <button type="button" onClick={() => query.refetch()} className={btn('secondary', 'lg')}>Try again</button>
           </div>
         ) : total === 0 ? <RowGroup title="Today" empty="No notifications yet" />
           : (
-            // PC: today beside earlier, across the page; one group alone takes the whole width.
             // Picking: a sideways swipe over the list must not go back a page.
-            <div ref={list} data-no-swipe={selecting || undefined} className="flex flex-col gap-2 lg:flex-row lg:gap-4 lg:[&>*]:min-w-0 lg:[&>*]:flex-1">
+            <div ref={list} data-no-swipe={selecting || undefined} className="flex flex-col gap-2">
               <Notes title="Today" rows={rows.filter(isToday)} action={headAction} {...pick} />
               <Notes title="Earlier" rows={rows.filter((n) => !isToday(n))} action={rows.some(isToday) ? undefined : headAction} {...pick} />
             </div>
           )}
+      <Sheet open={!!reading?.open} onClose={() => setReading((r) => r && { ...r, open: false })} title={reading?.note.title ?? ''} wrapTitle>
+        {reading && (
+          <>
+            <p className="text-base text-muted-foreground">{formatDateTime(reading.note.created_at)}</p>
+            <p className="mt-2 whitespace-pre-wrap break-words text-base leading-6">{reading.note.body}</p>
+          </>
+        )}
+      </Sheet>
     </div>
   )
 }
