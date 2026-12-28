@@ -58,8 +58,6 @@ export function Figure({ value, suffix, unit, unitBelow, fit, fitEm, loading, he
     const el = zone.current
     if (!el) return
     const measure = () => {
-      // Inside a tile grid that is mid-reflow (lib/hover-grid.ts): keep the size; re-fit once it settles.
-      if (el.closest('[data-reflowing]')) return
       if (/[a-z]/.test(value)) {
         // A duration ("1 hr 05 min"): digits at 0.62em each, unit words (dot font at 0.4em) at 0.25em a letter plus their gaps.
         const digits = value.replace(/[^\d]/g, '').length
@@ -89,13 +87,9 @@ export function Figure({ value, suffix, unit, unitBelow, fit, fitEm, loading, he
       setSize(Math.max(24, Math.min(cap, Math.floor(room))))
     }
     measure()
-    const grid = el.closest('.tile-grid')
-    // While the grid's columns tween the figure holds its size: re-fitting every frame re-renders and re-lays out the
-    // tile 60 times a second (the hover lag). It re-fits once when the grid settles (tilegrid:settled below).
-    const ro = new ResizeObserver(() => { if (!grid?.hasAttribute('data-reflowing')) measure() })
+    const ro = new ResizeObserver(measure)
     ro.observe(el)
-    grid?.addEventListener('tilegrid:settled', measure)
-    return () => { ro.disconnect(); grid?.removeEventListener('tilegrid:settled', measure) }
+    return () => ro.disconnect()
   }, [value, suffix, unit, unitBelow, fit, fitEm, hero, reserve])
   return (
     <div ref={zone} data-fig className={`${top ? '' : 'mt-auto'} flex items-end pt-4 ${hero ? 'min-h-[5.5rem]' : 'h-[5.5rem] lg:h-[7rem]'}`}>

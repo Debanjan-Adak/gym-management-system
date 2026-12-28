@@ -74,7 +74,7 @@ function Records({ open, onClose, only: asked }: { open: boolean; onClose: () =>
     const good = list.flatMap(({ i, pr }) => newsOf(i.name, i.unit, pr, mine.data?.find((g) => g.exercise.id === i.exercise_id)) ?? [])
     addMany.mutate(list.map(({ i, pr }) => ({ exercise: i, pr })), {
       onSuccess: () => {
-        if (good.length && mine.isSuccess) return setNews(good)
+        if (good.length && mine.data) return setNews(good)
         toast({ tone: 'done', title: list.length === 1 ? 'Record saved' : `${list.length} records saved` })
         onClose()
       },
@@ -142,16 +142,16 @@ function Records({ open, onClose, only: asked }: { open: boolean; onClose: () =>
           <div className={`${STICKY_SHEET} -my-2`}><SearchField value={query} onChange={(q) => { setQuery(q); document.getElementById('records')?.scrollIntoView({ block: 'start' }) }} label="Search exercises" /></div>
           <div className="flex flex-col gap-6">
             {exercises.isPending && <p role="status" className="flex items-center gap-2 text-base text-muted-foreground"><Spinner />Loading exercises…</p>}
-            {exercises.isError && <div role="alert" className="flex flex-col items-start gap-2"><p className="text-base">Couldn’t load the exercises.</p><button type="button" onClick={() => exercises.refetch()} className={btn('secondary', 'lg')}>Try again</button></div>}
+            {exercises.isLoadingError && <div role="alert" className="flex flex-col items-start gap-2"><p className="text-base">Couldn’t load the exercises.</p><button type="button" onClick={() => exercises.refetch()} className={btn('secondary', 'lg')}>Try again</button></div>}
             {!searching && last.length > 0 && <Section title="Your last ones">{last.map((e) => row(e, 'last'))}</Section>}
             {groups.map((g) => <Section key={g.title} title={g.title}>{g.list.map((e) => row(e))}</Section>)}
-            {searching && exercises.isSuccess && shown.length === 0 && (
+            {searching && exercises.data && shown.length === 0 && (
               <div role="status" className="flex flex-col items-start gap-2">
                 <p className="text-base">Not in the list</p>
                 <button type="button" onClick={addTyped} className={btn('secondary', 'lg', 'max-w-full break-all')}>Add “{query.trim()}”</button>
               </div>
             )}
-            {exercises.isSuccess && (!searching || others.length > 0) && (
+            {exercises.data && (!searching || others.length > 0) && (
               <Section title="Your own">
                 {others.map((e) => row(e))}
                 {!searching && <Drop id={`rec-${OWN}`} title="New exercise" typed={ownOn ? typedOf(ownItem) : undefined}>
@@ -178,7 +178,7 @@ function Records({ open, onClose, only: asked }: { open: boolean; onClose: () =>
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-2">
+    <section data-mark={title} className="flex flex-col gap-2">
       <h3 className="text-lg font-extrabold leading-6">{title}</h3>
       {children}
     </section>

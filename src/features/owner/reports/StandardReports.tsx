@@ -13,25 +13,27 @@ import { PeriodDates, PeriodMenu } from '../finance/PeriodPicker'
 import { rangeLabel, usePeriod } from '../finance/period'
 import { ProfitChart, stats } from '../finance/ProfitChart'
 import { Loading, ReportTable, type Column } from './ReportTable'
-import { DateInput } from '@/components/shared/DateInput'
+import { dayName } from '@/components/shared/day-strip'
+import { btn } from '@/components/shared/styles'
+import { useDayParam } from '../use-day'
 import { ReportControls } from './ReportControls'
 
 const monthShort = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', timeZone: 'UTC' })
 const monthLong = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' })
 const METHOD: Record<string, string> = { CASH: 'Cash', UPI: 'UPI', CARD: 'Card', BANK_TRANSFER: 'Bank transfer', ONLINE_GATEWAY: 'Online', OTHER: 'Other' }
-const dateInput = 'kit-tone-ink kit-card h-12 rounded-full px-4 text-base'
 
 const dayFit = (r: { collected: number; expenses: number; refunds: number }) => [formatINR(r.collected), formatINR(r.expenses), formatINR(r.refunds), '000'].reduce((x, y) => (y.length > x.length ? y : x))
 
 /** One day: visits, money in, refunds, new memberships and expenses. Counts only. */
 export function DailyReport() {
-  const [date, setDate] = useState(todayIst())
+  const { date, today, setDate } = useDayParam()
   const q = useDailySnapshot(date)
   const r = q.data
   return (
     <>
       <ReportControls>
-        <DateInput aria-label="Day" className={`${dateInput} w-full sm:w-56`} value={date} max={todayIst()} onChange={(e) => e.target.value && setDate(e.target.value)} />
+        <h2 aria-live="polite" className="flex min-h-11 items-center text-lg font-extrabold">{dayName(date, today)}</h2>
+        {date !== today && <button type="button" onClick={() => setDate(today)} className={btn('secondary', 'sm')}>Today</button>}
       </ReportControls>
       <Loading q={q}>
         {() =>

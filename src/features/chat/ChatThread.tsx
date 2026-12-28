@@ -64,7 +64,7 @@ function ChatThread() {
 
         {messages.isPending ? (
           <div className="odl-log"><ListSkeleton rows={4} /></div>
-        ) : messages.isError ? (
+        ) : messages.isLoadingError ? (
           <div className="odl-log" role="alert">
             <p className="font-semibold">Couldn't load this chat</p>
             <button onClick={() => messages.refetch()} className="mt-3 self-start border px-4 text-sm">Try again</button>
@@ -83,7 +83,7 @@ function ChatThread() {
               return (
                 <div key={m.id} style={{ display: 'contents' }}>
                   {newDay && <p className="odl-day">{dayOf(m.created_at)}</p>}
-                  <div className={`odl-row ${mine ? 'is-out' : 'is-in'} ${joinPrev ? '' : 'is-gap'}`}>
+                  <div data-mark={dayOf(m.created_at)} className={`odl-row ${mine ? 'is-out' : 'is-in'} ${joinPrev ? '' : 'is-gap'}`}>
                     <div className="odl-stack">
                       <p className={`odl-msg ${pos} ${m.deleted_at ? 'is-removed' : ''}`}>
                         {!mine && <span className="odl-sr">{name}: </span>}

@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { FullScreenMessage } from '@/components/shared/FullScreenMessage'
 import { PageSkeleton } from '@/components/shared/Skeleton'
 import { Field, primaryBtn } from '@/components/shared/Field'
-import { supabase } from '@/lib/supabase/client'
+import { otherPersonsLink, supabase } from '@/lib/supabase/client'
 import { useAuth } from './AuthProvider'
 import { RESET_EMAILS_ON } from './password'
 import { shake } from '@/lib/motion'
@@ -20,13 +20,22 @@ const schema = z
 type Values = z.infer<typeof schema>
 
 export default function ResetPasswordPage() {
-  const { loading, session } = useAuth()
+  const { loading, session, signOut } = useAuth()
   const navigate = useNavigate()
   const form = useRef<HTMLFormElement>(null)
   const [serverError, setServerError] = useState<string | null>(null)
   const { register, handleSubmit, formState } = useForm<Values>({ resolver: zodResolver(schema) })
 
   if (loading) return <PageSkeleton />
+  if (otherPersonsLink) {
+    return (
+      <FullScreenMessage title="You’re logged in">
+        <p className="text-muted-foreground">This link is for another account. Log out to use it.</p>
+        {/* The link is still in the address, so loading the page again uses it. */}
+        <button type="button" onClick={() => void signOut().then(() => window.location.reload())} className={primaryBtn}>Log out and continue</button>
+      </FullScreenMessage>
+    )
+  }
   if (!session) {
     return (
       <FullScreenMessage title="Link expired">

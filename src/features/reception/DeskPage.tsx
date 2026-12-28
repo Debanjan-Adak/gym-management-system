@@ -73,6 +73,7 @@ function Visits({ desk, now, onPick }: { desk: Desk; now: number; onPick: (id: s
       {shown.map((v) => (
         <Row
           key={v.id}
+          mark={shortTime(v.check_in)}
           title={v.name}
           line={v.check_out ? `${shortTime(v.check_in)} to ${shortTime(v.check_out)}` : `${shortTime(v.check_in)}, ${lengthText(Math.max(0, Math.round((now - Date.parse(v.check_in)) / 60_000)))}`}
           avatar={<Avatar name={v.name} />}
@@ -116,7 +117,7 @@ function ToDo({ today, gym, inside }: { today: string; gym: string; inside: Set<
   // Leaves out anyone who has renewed already.
   const ending = useRenewalsDue(7)
   const ended = useRecentlyEnded(7)
-  const failed = [ending, ended].filter((q) => q.isError)
+  const failed = [ending, ended].filter((q) => q.isLoadingError)
   const { plans, money } = followUps([...(ended.data ?? []), ...(ending.data ?? [])], dues.data ?? [])
   // The day nearest today first, so someone gone a week does not push down a plan that ends today.
   const near = (p: FollowUp) => Math.abs(daysTo(p.plan!.endsOn, today))
@@ -139,7 +140,7 @@ function ToDo({ today, gym, inside }: { today: string; gym: string; inside: Set<
         {more}
       </RowGroup>
       <RowGroup title="Money due" count={dues.data && money.length} loading={dues.isPending} empty="Nobody owes money">
-        {dues.isError && <Retry onClick={() => dues.refetch()} />}
+        {dues.isLoadingError && <Retry onClick={() => dues.refetch()} />}
         {money.slice(0, 5).map((p) => {
           const { amount, dueOn, billId } = p.owes!
           const due = daysTo(dueOn, today)
@@ -161,7 +162,7 @@ const urgent = 'font-bold text-[var(--danger)]'
 function Refused() {
   const door = useRefusedToday()
   const { shown, more } = useCapped(door.data ?? [], 3)
-  if (door.isError) return <p role="alert" className="mb-4 text-base">Couldn’t load who was refused at the door. <button type="button" onClick={() => door.refetch()} className="min-h-11 underline">Try again</button></p>
+  if (door.isLoadingError) return <p role="alert" className="mb-4 text-base">Couldn’t load who was refused at the door. <button type="button" onClick={() => door.refetch()} className="min-h-11 underline">Try again</button></p>
   if (!door.data?.length) return null
   return (
     <section aria-label="Refused at the door" className="mb-4">
@@ -191,7 +192,7 @@ function Refused() {
 function Birthdays({ gym }: { gym: string }) {
   const born = useBirthdaysToday()
   const { shown, more } = useCapped(born.data ?? [], 4)
-  if (!born.isError && !born.data?.length) return null
+  if (!born.isLoadingError && !born.data?.length) return null
   return (
     <RowGroup title="Birthdays today" count={born.data?.length} empty="Couldn’t load">
       {shown.map((b) => (
@@ -244,7 +245,7 @@ export function DeskPage() {
     <>
       <PersonSheet userId={person} base="/reception/members" onClose={() => setPerson(null)} />
       <PageHead title="Desk" />
-      {desk.isError && <p role="alert" className="mb-4 text-base">Couldn’t load the desk. <button onClick={() => desk.refetch()} className="min-h-11 underline">Try again</button></p>}
+      {desk.isLoadingError && <p role="alert" className="mb-4 text-base">Couldn’t load the desk. <button onClick={() => desk.refetch()} className="min-h-11 underline">Try again</button></p>}
       <div className="mb-4 flex flex-col gap-4 lg:flex-row lg:items-start">
         <Search />
         <div className="grid shrink-0 grid-cols-2 gap-2">

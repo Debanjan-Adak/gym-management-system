@@ -1,8 +1,10 @@
+import { PageHead } from '@/components/kit/PageHead'
 import { DateRangeInput } from '@/components/shared/DateInput'
 import { DownloadSimple } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { primaryBtn } from '@/components/shared/Field'
 import { addDays, mondayOf, todayIst } from '@/features/owner/ist'
+import { actionError } from '@/features/staff/staff-api'
 import { downloadCsv } from '@/lib/csv'
 import { supabase } from '@/lib/supabase/client'
 import { formatDateTime } from '@/lib/format'
@@ -21,7 +23,7 @@ export default function ChatLogsExport() {
     setResult(null)
     const { data, error } = await supabase.rpc('owner_export_chat_logs', { p_from: from, p_to: to })
     setBusy(false)
-    if (error) return setResult({ ok: false, text: error.message })
+    if (error) return setResult({ ok: false, text: actionError(error, "Couldn't download. Try again.") })
     if (data.length === 0) return setResult({ ok: true, text: 'No messages in these dates.' })
     downloadCsv(`chat-records-${from}-to-${to}.csv`, [
       ['Sent at', 'Chat', 'From', 'Role', 'To', 'Type', 'Message'],
@@ -32,8 +34,8 @@ export default function ChatLogsExport() {
 
   return (
     <>
-      <h1 className="text-4xl font-black">Chat records</h1>
-      <p className="mb-4 mt-1 text-sm text-muted-foreground">
+      <PageHead title="Chat records" />
+      <p className="mb-4 text-sm text-muted-foreground">
         Chats between trainers and members are deleted every week. Messages from last week are kept one more week. Download them here.
       </p>
       <div className="flex max-w-md flex-col gap-4 rounded-[var(--radius-lg)] border bg-card p-4 lg:p-6">

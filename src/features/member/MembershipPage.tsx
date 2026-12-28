@@ -32,8 +32,8 @@ export default function MembershipPage() {
           title="Payments"
           count={paged.total || undefined}
           loading={payments.isPending}
-          empty={payments.isError ? 'Couldn’t load your payments. Try again.' : 'No payments yet.'}
-          action={payments.isError ? { label: 'Try again', Icon: ArrowClockwise, onClick: () => void payments.refetch() } : undefined}
+          empty={payments.isLoadingError ? 'Couldn’t load your payments. Try again.' : 'No payments yet.'}
+          action={payments.isLoadingError ? { label: 'Try again', Icon: ArrowClockwise, onClick: () => void payments.refetch() } : undefined}
         >
           {paged.rows.map((p) => (
             <Row

@@ -29,7 +29,7 @@ export function useUpcomingSessions() {
 }
 
 export function UpcomingSessions() {
-  const { data, isPending, isError } = useUpcomingSessions()
+  const { data, isPending, isLoadingError: isError } = useUpcomingSessions()
   const notices = useNotifications().data ?? []
   if (isError) return null // a failed load should not push an error onto Home
   return (

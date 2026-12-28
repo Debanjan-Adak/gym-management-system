@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dotCounts, figureEms, pillBars, ringArc, segmentDots, shownLabels, splitBar } from './geometry'
+import { dotCounts, figureEms, pillBars, segmentDots, shownLabels, splitBar } from './geometry'
 
 describe('figureEms', () => {
   it('is wider for longer values and for a unit', () => {
@@ -76,15 +76,3 @@ describe('segmentDots', () => {
   })
 })
 
-describe('ringArc', () => {
-  it('caps the arc but not the percent', () => {
-    expect(ringArc(130)).toMatchObject({ fraction: 1, percent: 130 })
-    expect(ringArc(130).extra).toBeCloseTo(0.3)
-    expect(ringArc(250).extra).toBe(1)
-  })
-  it('says nothing for a missing value or no goal', () => {
-    expect(ringArc(null).percent).toBeNull()
-    expect(ringArc(5, 0).percent).toBeNull()
-    expect(ringArc(-5)).toMatchObject({ fraction: 0, percent: -5 })
-  })
-})

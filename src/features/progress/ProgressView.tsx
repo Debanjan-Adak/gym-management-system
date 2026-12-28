@@ -3,7 +3,6 @@ import { CheckCircle, Plus } from '@phosphor-icons/react'
 import { Block } from '@/components/kit/Block'
 import { PageHead } from '@/components/kit/PageHead'
 import { RowGroup } from '@/components/kit/RowGroup'
-import { AddButton } from '@/components/shared/AddButton'
 import { Sheet } from '@/components/shared/Sheet'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useHealthProfile } from '@/features/health/health-api'
@@ -13,7 +12,6 @@ import { signed } from './goal'
 import { PARAMS, shortDay, useMeasurements, type Measurement, type ParamKey } from './progress-api'
 import { btn } from '@/components/shared/styles'
 import { calm } from '@/lib/motion'
-import { useWide } from '@/lib/useWide'
 
 function series(rows: Measurement[]) {
   return PARAMS.map((p) => ({
@@ -23,12 +21,11 @@ function series(rows: Measurement[]) {
 }
 
 /** A member's progress: the picked measurement as a line over time (weight first, with what is left to the goal), every
- *  measurement as a row that picks it (the rows never move), then its readings. `head` draws the page title with the add button on its line;
- *  without it (inside a client's page) the button sits above the blocks. */
+ *  measurement as a row that picks it (the rows never move), then its readings. The add button sits under the graph. `head` draws
+ *  the page title. */
 function Body({ memberId, canAdd, self, rows, goal, head }: { memberId: string; canAdd: boolean; self: boolean; rows: Measurement[]; goal: number | null; head?: string }) {
   const [pick, setPick] = useState<ParamKey>('weight_kg')
   const [adding, setAdding] = useState(false)
-  const wide = useWide()
   const have = series(rows).filter((s) => s.points.length > 0)
   const s = have.find((h) => h.key === pick) ?? have[0]
   const open = () => setAdding(true)
@@ -38,17 +35,16 @@ function Body({ memberId, canAdd, self, rows, goal, head }: { memberId: string; 
 
   return (
     <>
-      {head && <PageHead title={head} actions={canAdd && wide ? [{ label: 'Add measurements', Icon: Plus, onClick: open }] : []} />}
-      {head && canAdd && !wide && s && <AddButton label="Add measurements" onClick={open} />}
+      {head && <PageHead title={head} />}
       <div className="@container flex flex-col gap-2">
-        {!head && canAdd && s && (
-          <button type="button" onClick={open} className={btn('primary', 'md', 'w-fit')}><Plus weight="bold" aria-hidden="true" />Add</button>
-        )}
         {s ? (
           // Beside each other where there is room: the picked measurement and its readings, then the list.
           <div className={`flex flex-col gap-2 [&>*]:min-w-0 ${have.length > 1 ? '@3xl:grid @3xl:grid-cols-2 @3xl:grid-rows-[auto_1fr] @3xl:items-start @3xl:gap-x-4' : ''}`}>
             {/* The height is reserved, so a measurement with no line or a longer note never moves the list. */}
-            <div ref={graph} className={`scroll-mt-4 @3xl:col-start-1 @3xl:row-start-1 ${have.length > 1 ? 'min-h-[24.5rem]' : ''}`}><MeasureLine label={s.label} unit={s.unit} points={s.points} goal={s.key === 'weight_kg' ? goal : null} /></div>
+            <div className="flex flex-col gap-2 @3xl:col-start-1 @3xl:row-start-1">
+            <div ref={graph} className={`scroll-mt-[calc(var(--title-h,0px)+1rem)] ${have.length > 1 ? 'min-h-[24.5rem]' : ''}`}><MeasureLine label={s.label} unit={s.unit} points={s.points} goal={s.key === 'weight_kg' ? goal : null} /></div>
+            {canAdd && <button type="button" aria-haspopup="dialog" onClick={open} className={btn('primary', 'cta', 'w-full')}><Plus size={20} weight="bold" aria-hidden="true" />Add measurements</button>}
+            </div>
             {have.length > 1 && (
               <RowGroup title="Measurements" className="@3xl:col-start-2 @3xl:row-span-2 @3xl:row-start-1">
                 {have.map((h) => {
@@ -105,7 +101,7 @@ export function ProgressView({ memberId, canAdd, self, head }: { memberId: strin
       </>
     )
   }
-  if (query.isError) {
+  if (query.isLoadingError) {
     return (
       <>
         {head && <PageHead title={head} />}
@@ -122,7 +118,7 @@ export function ProgressView({ memberId, canAdd, self, head }: { memberId: strin
 export default function MemberProgressPage() {
   const uid = useAuth().session?.user.id
   return (
-    <div className="max-lg:[&>header>div:first-child]:pr-[var(--bell-room,3.5rem)]">
+    <div>
       {uid && <ProgressView memberId={uid} canAdd self head="Progress" />}
     </div>
   )

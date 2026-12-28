@@ -35,7 +35,7 @@ function WeeklyClosed() {
     else next.add(w)
     save.mutate({ closed_weekdays: [...next].sort() }, { onSuccess: () => toast({ tone: 'done', title: 'Weekly closed days saved' }) })
   }
-  const summary = profile.isError ? 'Not available' : profile.isPending ? <Block className="mt-1 h-4 w-32 rounded-md" /> : WEEK.filter((_, i) => current.has(i + 1)).join(', ') || 'None'
+  const summary = profile.isLoadingError ? 'Not available' : profile.isPending ? <Block className="mt-1 h-4 w-32 rounded-md" /> : WEEK.filter((_, i) => current.has(i + 1)).join(', ') || 'None'
   return (
     <details className="kit-tone-ink kit-card group mt-6 rounded-[var(--radius-lg)]">
       <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-[var(--radius-lg)] p-4 [&::-webkit-details-marker]:hidden">
@@ -194,7 +194,7 @@ export default function ClosuresPage() {
             <li className="inline-flex items-center gap-2"><span aria-hidden="true" className="size-4 rounded-full bg-[var(--status-bad)]" />Closed</li>
             <li className="inline-flex items-center gap-2"><span aria-hidden="true" className="size-4 rounded-full border-2 border-dashed border-foreground/40" />Closed every week</li>
           </ul>
-          {closures.isError && <p role="alert" className="mt-3 px-2 text-base">Couldn&apos;t load closed days. <button onClick={() => closures.refetch()} className={btn('secondary', 'md')}>Try again</button></p>}
+          {closures.isLoadingError && <p role="alert" className="mt-3 px-2 text-base">Couldn&apos;t load closed days. <button onClick={() => closures.refetch()} className={btn('secondary', 'md')}>Try again</button></p>}
         </section>
 
         <RowGroup title={`Closed in ${month}`} count={closed.size} loading={closures.isPending} empty="No closed days">

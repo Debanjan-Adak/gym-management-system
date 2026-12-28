@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
-import { gymLogoUrl, useGymProfile } from '@/features/public/api'
+import { gymIconUrl, useGymProfile } from '@/features/public/api'
 import { supabase } from '@/lib/supabase/client'
 import { useMyMemberCard, useMyProfile, useMySubscriptions, useUserId } from '../api'
 import { GENDER_LABEL } from '@/features/staff/GenderAddressFields'
@@ -32,7 +32,7 @@ export function useMemberCard() {
   const number = useMyMemberCard() // the member's own fingerprint number (my_member_card)
   const { data: gym } = useGymProfile()
   const [assets, setAssets] = useState<{ key: string; img: WelcomeImages } | null>(null)
-  const logo = gymLogoUrl(gym)
+  const logo = gymIconUrl(gym)
 
   const sub = cardSub(subs.data)
   const no = number.data?.member_no
@@ -49,7 +49,7 @@ export function useMemberCard() {
   }, [key, logo])
 
   const loading = profile.isPending || mine.isPending || subs.isPending || number.isPending
-  const broken = profile.isError || mine.isError || subs.isError
+  const broken = profile.isLoadingError || mine.isLoadingError || subs.isLoadingError
   const refetch = () => { void profile.refetch(); void mine.refetch(); void subs.refetch(); void number.refetch() }
   const draw = useMemo(() => (assets ? (canvas: HTMLCanvasElement) => drawWelcomeCard(canvas, data, assets.img) : null), [data, assets])
   // The same card in a colour not saved yet, for the card studio.

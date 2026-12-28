@@ -68,7 +68,7 @@ export function ComplaintThread({ id, nameOf }: { id: string; nameOf: (userId: s
       <h2 id="msgs" className="px-1 pb-3 pt-1 text-lg font-extrabold leading-none">Messages</h2>
       {comments.isPending ? (
         <div className="skeleton h-16 rounded-[1.25rem]" role="status" aria-busy="true" aria-label="Loading messages" />
-      ) : comments.isError ? (
+      ) : comments.isLoadingError ? (
         <p role="alert" className="py-4 text-center text-sm">Couldn't load messages</p>
       ) : comments.data.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted-foreground">No messages yet</p>

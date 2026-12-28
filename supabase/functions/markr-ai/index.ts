@@ -12,7 +12,7 @@
 // Every question is logged in ai_generation_logs; a daily limit keeps use inside the free allowance.
 // Secrets: CF_ACCOUNT_ID, CF_AI_TOKEN (Edge Function secrets only).
 
-import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
 
 const MODEL = "@cf/ibm-granite/granite-4.0-h-micro";
 const DAILY_LIMIT = 60;

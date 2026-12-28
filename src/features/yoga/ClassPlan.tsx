@@ -35,9 +35,9 @@ export function ClassPlan() {
   const [editing, setEditing] = useState<Day | null>(null)
   const close = () => setEditing(null)
   return (
-    <section aria-label="Yoga classes" aria-busy={weekend.isPending || undefined} className="kit-tone-ink kit-card kit-enter flex flex-col gap-4 rounded-[var(--radius-lg)] p-4">
+    <section aria-label="Yoga classes" aria-busy={weekend.isPending || undefined} className="kit-tone-ink kit-card flex flex-col gap-4 rounded-[var(--radius-lg)] p-4">
       <h2 className="text-lg font-black leading-6">Yoga classes</h2>
-      {weekend.isError ? (
+      {weekend.isLoadingError ? (
         <div role="alert">
           <p className="text-base">Couldn’t load the classes.</p>
           <button type="button" onClick={() => void weekend.refetch()} className={btn('secondary', 'md', 'mt-4')}>Try again</button>

@@ -16,7 +16,7 @@ export default function ServicePlansPage() {
       <PageHead title="Services" actions={[{ label: 'New PT plan or service', Icon: Plus, onClick: () => setAdding(true) }]} />
       <Window open={adding} title="New PT plan or service" size="lg" onClose={() => setAdding(false)}><NewServicePlanForm onClose={() => setAdding(false)} /></Window>
       <Outlet />
-      {query.isError ? (
+      {query.isLoadingError ? (
         <p role="alert" className="text-base">Couldn’t load plans. <button onClick={() => query.refetch()} className="min-h-11 underline">Try again</button></p>
       ) : (
         <RowGroup title="Plans" count={query.data?.length} loading={query.isPending} empty="No PT plans yet">

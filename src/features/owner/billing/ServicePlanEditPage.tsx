@@ -80,7 +80,7 @@ export default function ServicePlanEditPage() {
   return (
     <Window open onClose={close} title="Edit plan or service" size="lg">
       {plan.isPending ? <FormSkeleton fields={4} title={false} />
-        : plan.isError ? <p role="alert" className="text-base">Couldn’t load this item. <button type="button" onClick={() => plan.refetch()} className="min-h-11 underline">Try again</button></p>
+        : plan.isLoadingError ? <p role="alert" className="text-base">Couldn’t load this item. <button type="button" onClick={() => plan.refetch()} className="min-h-11 underline">Try again</button></p>
         : !d ? <p className="text-base">This item isn’t available.</p>
         : (
           <ServiceForm key={d.id} id={id} onDone={close} initial={{

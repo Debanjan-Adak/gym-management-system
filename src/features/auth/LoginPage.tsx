@@ -10,7 +10,7 @@ import { supabase } from '@/lib/supabase/client'
 import { RESET_EMAILS_ON } from './password'
 import { TickMark } from '@/components/shared/TickMark'
 import { Spinner } from '@/components/ui/spinner'
-import { shake } from '@/lib/motion'
+import { cssMs, shake } from '@/lib/motion'
 
 const schema = z.object({
   email: z.email('Enter a valid email'),
@@ -22,20 +22,27 @@ export default function LoginPage() {
   const [failed, setFailed] = useState(false)
   const [show, setShow] = useState(false)
   const [entered, setEntered] = useState(false)
+  // Set only once the form is valid: react-hook-form's isSubmitting is already true while it checks the fields.
+  const [sending, setSending] = useState(false)
   const fields = useRef<HTMLDivElement>(null)
   const { register, handleSubmit, formState, setFocus } = useForm<Values>({ resolver: zodResolver(schema) })
 
   const onSubmit = async (v: Values) => {
     setFailed(false)
+    setSending(true)
     const { error } = await supabase.auth.signInWithPassword(v)
     // On success the auth listener updates state and the route redirects by role; the button says so until then.
     if (!error) return setEntered(true)
+    setSending(false)
     setFailed(true)
-    shake(fields.current)
+    // The button opens back into its pill, then the fields shake.
+    setTimeout(() => shake(fields.current), cssMs('--dur-sheet'))
     setFocus('password', { shouldSelect: true })
   }
 
   const typing = () => setFailed(false)
+  const busy = entered || (sending && formState.isSubmitting)
+  const said = entered ? 'Welcome' : busy ? 'Logging in…' : 'Log in'
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))]">
@@ -85,9 +92,18 @@ export default function LoginPage() {
             </div>
             </div>
             {failed && <p role="alert" className="error-in text-base text-[var(--danger)]">Email or password is incorrect.</p>}
-            <button type="submit" disabled={formState.isSubmitting || entered} className={`${primaryBtn} lg:w-full`}>
-              {entered ? <><TickMark className="size-6" />Welcome</> : formState.isSubmitting ? <><Spinner />Logging in…</> : 'Log in'}
+            {/* The orange is its own layer, closed into a circle by clip-path: the button keeps its size, so nothing moves and the focus ring stays whole. */}
+            <button type="submit" disabled={formState.isSubmitting || entered} aria-label={said} data-busy={busy || undefined} className={`${primaryBtn} login-btn relative lg:w-full motion-safe:disabled:opacity-100`}>
+              <span aria-hidden="true" className="login-fill absolute inset-0 rounded-full bg-accent" />
+              <span aria-hidden="true" className="login-label relative">Log in</span>
+              {busy && (
+                <span aria-hidden="true" className="login-wait absolute inset-0 flex items-center justify-center gap-2">
+                  {entered ? <TickMark className="size-6" /> : <Spinner />}
+                  <span className="motion-safe:hidden">{said}</span>
+                </span>
+              )}
             </button>
+            <span role="status" className="sr-only">{busy ? said : ''}</span>
           </form>
         {RESET_EMAILS_ON && <Link to="/forgot-password" className="inline-flex min-h-12 items-center justify-center text-sm text-muted-foreground underline">Forgot password?</Link>}
         <Link to="/privacy" className="inline-flex min-h-12 items-center justify-center text-base text-muted-foreground underline">Privacy policy</Link>

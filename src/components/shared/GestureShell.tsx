@@ -1,7 +1,7 @@
 import { ArrowsClockwise } from '@phosphor-icons/react'
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 import { buzz } from '@/lib/motion'
 import { backTarget } from './navTrail'
 
@@ -14,6 +14,50 @@ const PULL_TRIGGER_PX = 64
 const PULL_MAX_PX = 110
 /** How far the page gives for a pull of `d` px: easy at first, then harder. */
 const stretch = (d: number) => (PULL_MAX_PX * d) / (d + 100)
+
+const page = () => document.querySelector<HTMLElement>('[data-page]')
+
+/** Moves the page under the finger, or springs it back. The bars around it stay put. */
+function shift(y: number, spring = false) {
+  const el = page()
+  if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  el.style.transition = spring ? 'translate var(--dur-sheet) var(--ease-out)' : 'none'
+  el.style.translate = y ? `0 ${y}px` : ''
+}
+
+/** While a refresh runs the circle's room is real space above the page, not a `translate`: a scroll closes it under the finger
+ *  and the sticky title row still reaches its own place. Swapped in where the finger left the page, then it springs to rest. */
+function openGap(from: number) {
+  const el = page()
+  if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  shift(from - PULL_TRIGGER_PX)
+  el.style.marginTop = `${PULL_TRIGGER_PX}px`
+  void el.offsetHeight
+  shift(0, true)
+}
+
+/** Takes that room away without moving what is on screen: what had scrolled past comes off the scroll, the rest springs closed. */
+function closeGap() {
+  const el = page()
+  if (!el?.style.marginTop) return
+  const y = window.scrollY
+  el.style.marginTop = ''
+  window.scrollTo({ top: Math.max(0, y - PULL_TRIGGER_PX), behavior: 'instant' })
+  if (y >= PULL_TRIGGER_PX) return
+  shift(PULL_TRIGGER_PX - y)
+  void el.offsetHeight
+  shift(0, true)
+}
+
+/** While a refresh runs, a scroll carries the circle up into the middle of the stuck title row, over the distance the gap
+ *  closes. Without a title row it ends as high as that row's middle would be. */
+function liftCircle(circle: HTMLElement) {
+  const box = circle.parentElement!
+  const bar = [...document.querySelectorAll<HTMLElement>('[data-title-bar]')].find((e) => e.offsetHeight)
+  const to = bar ? parseFloat(getComputedStyle(bar).top) + bar.offsetHeight / 2 : box.offsetTop + 24
+  const from = box.offsetTop + PULL_TRIGGER_PX - 48 + circle.offsetTop + circle.offsetHeight / 2
+  circle.style.translate = `0 ${Math.min(window.scrollY / PULL_TRIGGER_PX, 1) * (to - from)}px`
+}
 
 /** True if the touch started where horizontal movement or typing has its own meaning. */
 function isGestureSafe(target: EventTarget | null): boolean {
@@ -47,15 +91,15 @@ export function GestureShell({ children }: { children: ReactNode }) {
   const start = useRef<{ x: number; y: number; t: number; atTop: boolean; atEnd: boolean; safe: boolean; vertical: boolean; moved?: boolean } | null>(null)
   const pullRef = useRef(0)
   const busy = useRef(false)
+  const circle = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
-    /** Moves the page under the finger, or springs it back. The bars around it stay put. */
-    const shift = (y: number, spring = false) => {
-      const el = document.querySelector<HTMLElement>('[data-page]')
-      if (!el || still) return
-      el.style.transition = spring ? 'translate var(--dur-sheet) var(--ease-out)' : 'none'
-      el.style.translate = y ? `0 ${y}px` : ''
+    /** Lets go without refreshing. A refresh already running is left as it is. */
+    const release = () => {
+      pullRef.current = 0
+      if (busy.current) return
+      setPull(0)
+      shift(0, true)
     }
     const onStart = (e: TouchEvent) => {
       // With a window open the page behind takes no gesture, wherever the finger lands.
@@ -95,19 +139,21 @@ export function GestureShell({ children }: { children: ReactNode }) {
         busy.current = true
         setRefreshing(true)
         setPull(PULL_TRIGGER_PX)
-        shift(PULL_TRIGGER_PX, true)
+        openGap(pullRef.current)
+        const lift = () => { if (circle.current) liftCircle(circle.current) }
+        window.addEventListener('scroll', lift, { passive: true })
         pullRef.current = 0
         const minVisible = new Promise((r) => setTimeout(r, 500))
         await Promise.allSettled([queryClient.invalidateQueries(), minVisible])
         setRefreshing(false)
+        window.removeEventListener('scroll', lift)
         setPull(0)
-        shift(0, true)
+        if (circle.current) circle.current.style.translate = ''
+        closeGap()
         busy.current = false
         return
       }
-      pullRef.current = 0
-      setPull(0)
-      shift(0, true)
+      release()
 
       // Swipe back
       const horizontal = Math.abs(dx) >= SWIPE_MIN_PX && Math.abs(dx) > Math.abs(dy) * 1.5 && Date.now() - s.t <= SWIPE_MAX_MS
@@ -122,9 +168,7 @@ export function GestureShell({ children }: { children: ReactNode }) {
     document.addEventListener('touchend', onEnd)
     const onCancel = () => {
       start.current = null
-      pullRef.current = 0
-      setPull(0)
-      shift(0, true)
+      release()
     }
     document.addEventListener('touchcancel', onCancel)
     return () => {
@@ -135,16 +179,25 @@ export function GestureShell({ children }: { children: ReactNode }) {
     }
   }, [navigate, queryClient])
 
+  // Another page during a refresh takes neither the circle nor its room with it; the refresh carries on.
+  const { pathname } = useLocation()
+  useLayoutEffect(() => {
+    if (!busy.current) return
+    const el = page()
+    if (el) el.style.marginTop = ''
+    setPull(0)
+  }, [pathname])
+
   return (
     <>
       <div
         aria-hidden={!refreshing}
         role="status"
-        className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center"
+        className="pointer-events-none fixed inset-x-0 top-[env(safe-area-inset-top)] z-50 flex justify-center"
         style={{ transform: `translateY(${pull - 48}px)`, opacity: Math.min(pull / PULL_TRIGGER_PX, 1) }}
       >
-        <span className="mt-2 flex size-10 items-center justify-center rounded-full border bg-card">
-          <ArrowsClockwise size={20} className={refreshing ? 'animate-spin' : ''} style={refreshing ? undefined : { transform: `rotate(${pull * 3}deg)` }} aria-hidden="true" />
+        <span ref={circle} className="mt-2 flex size-10 items-center justify-center rounded-full bg-accent text-accent-foreground">
+          <ArrowsClockwise size={20} className={refreshing ? 'motion-safe:animate-spin motion-reduce:animate-pulse' : ''} style={refreshing ? undefined : { transform: `rotate(${pull * 3}deg)` }} aria-hidden="true" />
         </span>
         {refreshing && <span className="sr-only">Refreshing</span>}
       </div>

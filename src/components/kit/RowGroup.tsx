@@ -17,6 +17,8 @@ export type RowGroupProps = {
   /** Placeholder rows while loading. */
   skeletonRows?: number
   className?: string
+  /** What the scroll marker says while this group is beside it, for a list that can run long. */
+  mark?: string
 }
 
 /**
@@ -28,10 +30,10 @@ export type RowGroupProps = {
  *   {bills.map((b) => <Row key={b.id} title={b.name} line={b.date} status={{ label: 'Paid', tone: 'good' }} to={`/owner/payments/${b.id}`} />)}
  * </RowGroup>
  */
-export function RowGroup({ title, count, action, children, empty = 'Nothing here yet.', loading, skeletonRows = 3, className = '' }: RowGroupProps) {
+export function RowGroup({ title, count, action, children, empty = 'Nothing here yet.', loading, skeletonRows = 3, className = '', mark }: RowGroupProps) {
   const none = Children.toArray(children).length === 0
   return (
-    <section aria-label={title} aria-busy={loading || undefined} className={`kit-enter ${className}`}>
+    <section data-mark={mark} aria-label={title} aria-busy={loading || undefined} className={className}>
       <div className="flex min-h-12 items-center justify-between gap-3">
         <h2 className="min-w-0 break-words text-lg font-extrabold leading-6">
           {title}
@@ -55,7 +57,7 @@ export function RowGroup({ title, count, action, children, empty = 'Nothing here
       ) : none ? (
         <p className="kit-tone-ink kit-card kit-note mt-2 rounded-[var(--radius-md)] p-4 text-base">{empty}</p>
       ) : (
-        <ul className="stagger mt-2 flex flex-col gap-2">{children}</ul>
+        <ul className="mt-2 flex flex-col gap-2">{children}</ul>
       )}
     </section>
   )
@@ -76,6 +78,8 @@ export type RowProps = {
   onClick?: () => void
   /** A <RowMenu> at the very end; it sits outside the link. */
   menu?: ReactNode
+  /** What the scroll marker says beside this row (its date or time), for a list that can run long. */
+  mark?: string
 }
 
 /**
@@ -85,7 +89,7 @@ export type RowProps = {
  * @example
  * <Row title="Asha Rao" line="Monthly, ends 4 Jan" avatar={<Avatar name="Asha Rao" />} status={{ label: 'Due', tone: 'warn' }} to="/owner/members/1" />
  */
-export function Row({ title, wrap, line, avatar, icon: Icon, status, to, onClick, menu }: RowProps) {
+export function Row({ title, wrap, line, avatar, icon: Icon, status, to, onClick, menu, mark }: RowProps) {
   const body = (
     <>
       {avatar ?? (Icon && <Icon size={28} weight="fill" className="kit-icon shrink-0" aria-hidden="true" />)}
@@ -99,7 +103,7 @@ export function Row({ title, wrap, line, avatar, icon: Icon, status, to, onClick
   )
   const cls = `flex min-h-[4.5rem] min-w-0 flex-1 items-center gap-3 rounded-[inherit] py-3 pl-4 text-left ${menu ? 'pr-1' : 'pr-4'}`
   return (
-    <li className={`kit-tone-ink kit-card flex items-center rounded-[var(--radius-md)] ${menu ? 'pr-2' : ''}`}>
+    <li data-mark={mark} className={`kit-tone-ink kit-card flex items-center rounded-[var(--radius-md)] ${menu ? 'pr-2' : ''}`}>
       {to ? <Link to={to} onClick={onClick} className={`kit-row ${cls}`}>{body}</Link>
         : onClick ? <button type="button" onClick={onClick} className={`kit-row ${cls}`}>{body}</button>
           : <div className={cls}>{body}</div>}

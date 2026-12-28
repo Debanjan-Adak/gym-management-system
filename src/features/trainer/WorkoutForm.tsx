@@ -61,7 +61,7 @@ function Picker({ rows, catalogue, own, onToggle }: { rows: ExerciseRow[]; catal
         <button type="button" onClick={() => { if (!picked(text)) onToggle(text.trim()); setText('') }} className={`${chip} w-fit bg-foreground/10`}><Plus size={20} weight="bold" className="shrink-0" aria-hidden="true" /><span className="min-w-0 break-words">Add {text.trim()}</span></button>
       )}
       {catalogue.isPending && <p role="status" className="flex items-center gap-2 text-base"><Spinner />Loading exercises…</p>}
-      {catalogue.isError && <p role="alert" className="text-base">Couldn’t load the list. Type a name to add it, or <button type="button" onClick={() => void catalogue.refetch()} className="min-h-11 underline">try again</button>.</p>}
+      {catalogue.isLoadingError && <p role="alert" className="text-base">Couldn’t load the list. Type a name to add it, or <button type="button" onClick={() => void catalogue.refetch()} className="min-h-11 underline">try again</button>.</p>}
       {groups.map((g) => (
         <section key={g} aria-label={g}>
           <h3 className="mb-2 text-base font-extrabold">{g}</h3>
@@ -245,7 +245,7 @@ export function WorkoutForm({ from, copy, memberId: forMember, onClose }: { from
             <section aria-label="Send to" className="flex flex-col gap-2">
               <h3 className="text-base font-extrabold">Send to</h3>
               {clients.isPending ? <p role="status" className="flex items-center gap-2 text-base"><Spinner />Loading clients…</p>
-                : clients.isError ? <p role="alert" className="text-base">Couldn’t load your clients. <button type="button" onClick={() => void clients.refetch()} className="min-h-11 underline">Try again</button></p>
+                : clients.isLoadingError ? <p role="alert" className="text-base">Couldn’t load your clients. <button type="button" onClick={() => void clients.refetch()} className="min-h-11 underline">Try again</button></p>
                 : fixed && !to.length ? <p className="text-base">This draft was for someone who is no longer your client, so it cannot be sent. Start a new workout for someone else.</p>
                 : list.length === 0 ? <p className="text-base">You have no clients yet. Save it as a draft for now.</p>
                 : list.length === 1 && only ? <p className="text-xl font-black">{nameOf(only)}</p>

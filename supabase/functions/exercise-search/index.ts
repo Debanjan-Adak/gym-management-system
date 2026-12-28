@@ -7,7 +7,7 @@
 // member's own session (row rules apply). Without the AI secrets it falls back to a plain ILIKE search and says so.
 // Secrets: CF_ACCOUNT_ID, CF_AI_TOKEN (Edge Function secrets only).
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
 
 const DAILY_LIMIT = 100;
 const MODEL = "@cf/ibm-granite/granite-4.0-h-micro";

@@ -15,6 +15,9 @@ export function gymLogoUrl(profile: { logo_path: string | null; updated_at: stri
   return `${data.publicUrl}?v=${encodeURIComponent(profile.updated_at)}`
 }
 
+/** The gym's icon in the side menu and on member cards: the logo it uploaded, else its built-in round one. */
+export const gymIconUrl = (profile: Parameters<typeof gymLogoUrl>[0]) => (profile ? gymLogoUrl(profile) ?? '/icons/transform-circle.png' : null)
+
 /** The logo at the top left of a bill: the one the gym uploaded, else its own icon on black, which shows on white paper. */
 export const billLogoUrl = (profile: Parameters<typeof gymLogoUrl>[0]) => gymLogoUrl(profile) ?? '/icons/transform-bill.png'
 

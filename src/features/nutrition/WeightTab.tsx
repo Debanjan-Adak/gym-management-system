@@ -16,7 +16,7 @@ export function WeightTab({ userId }: { userId: string }) {
   const [adding, setAdding] = useState(false)
 
   if (measurements.isPending || health.isPending) return <Block tone="orange" size="hero" label="Body weight" loading />
-  if (measurements.isError || health.isError) {
+  if (measurements.isLoadingError || health.isLoadingError) {
     return (
       <div role="alert" className="flex flex-col items-start gap-2">
         <p className="text-base">Couldn’t load your weight.</p>

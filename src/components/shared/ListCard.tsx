@@ -138,7 +138,7 @@ export function Amount({ value, suffix }: { value: string; suffix?: string }) {
 /** A swipeable row slides straight under the finger and uncovers a flat strip with the action's name. Past 40% of the width
  *  (or a quick flick) it slides the rest of the way out and the action runs; let go earlier and it slides back. A delete that
  *  happens at once (instant) then closes the gap; any other action slides the row back in. */
-export type RowSwipe = { label: string; onAction: () => void; danger?: boolean; /** The action removes the row at once: after it slides out, the row closes. */ instant?: boolean; /** Which way to pull. Default left; 'right' for a positive action such as Done. */ side?: 'left' | 'right' }
+export type RowSwipe = { label: string; onAction: () => void; danger?: boolean; /** The action removes the row at once: after it slides out, the row closes. */ instant?: boolean; /** Which way to pull. Default left; 'right' for a positive action such as Done. */ side?: 'left' | 'right'; /** No pulling for now (rows being picked); the row keeps its place and shape. */ off?: boolean }
 
 export function ListRow({ children, className = '', swipe }: { children: ReactNode; className?: string; swipe?: RowSwipe }) {
   const root = useRef<HTMLLIElement>(null)
@@ -178,6 +178,9 @@ export function ListRow({ children, className = '', swipe }: { children: ReactNo
       tl.to(face.current, { x: 0, duration: DUR.move, ease: EASE_OUT, delay: 0.15, onComplete: () => place(0) })
     }
   }
+  // A pull that had begun when swiping was switched off is dropped.
+  const off = !!swipe?.off
+  useLayoutEffect(() => { if (off && start.current) { start.current = null; home() } }, [off])
   /** Finger lifted, or the browser took the touch over: decide from where the card is now. A cancel never snaps the card back mid-pull. */
   const release = () => {
     const s = start.current
@@ -202,7 +205,7 @@ export function ListRow({ children, className = '', swipe }: { children: ReactNo
         style={{ touchAction: 'pan-y', willChange: 'transform', userSelect: 'none', WebkitUserDrag: 'none' } as React.CSSProperties}
         className={`relative rounded-[1.25rem] bg-[var(--surface-2)] px-3 py-3 ${className}`}
         onDragStart={(e) => e.preventDefault()}
-        onPointerDown={(e) => { if (e.pointerType === 'mouse' && e.button !== 0) return; gsap.killTweensOf(face.current); start.current = { x: e.clientX - Number(gsap.getProperty(face.current, 'x')), t: performance.now(), moved: false } }}
+        onPointerDown={(e) => { if (off || (e.pointerType === 'mouse' && e.button !== 0)) return; gsap.killTweensOf(face.current); start.current = { x: e.clientX - Number(gsap.getProperty(face.current, 'x')), t: performance.now(), moved: false } }}
         onPointerMove={(e) => {
           const s = start.current
           if (!s) return

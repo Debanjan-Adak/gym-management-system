@@ -45,7 +45,7 @@ export function useCaloriesLeft() {
   const log = useDayLog(todayIST())
   const goal = target.data?.target?.kcal
   const eaten = (log.data ?? []).reduce((s, r) => (r.foods ? add(s, nutrientsOf(r.foods, Number(r.grams))) : s), ZERO).kcal
-  return { goal, left: goal && log.isSuccess ? Math.round(goal - eaten) : null, loading: target.isPending || log.isPending }
+  return { goal, left: goal && log.data ? Math.round(goal - eaten) : null, loading: target.isPending || log.isPending }
 }
 
 /** The way to the goal weight; null without a goal or a weighing. */
@@ -60,7 +60,7 @@ export function useWeightGoal() {
     progress: goal == null || !weights.length ? null : goalProgress(weights[0], weights[weights.length - 1], Number(goal)),
     left: goal == null || !weights.length ? 0 : Math.abs(Math.round((weights[weights.length - 1] - Number(goal)) * 10) / 10),
     loading: health.isPending || readings.isPending,
-    unfilled: health.isSuccess && !health.data,
+    unfilled: health.data === null,
   }
 }
 
@@ -83,13 +83,12 @@ export function useHomeSlides() {
       today: yoga && today.state === 'session' ? null : today.state,
       closed: closure ? (closure.now ? 'today' : 'soon') : null,
       // A failed load still gets the slide: the card says so and offers a retry.
-      hasMembership: subs.isError || !!pickCurrent(subs.data ?? []),
+      hasMembership: subs.isLoadingError || !!pickCurrent(subs.data ?? []),
       urgent,
       needsHealth: weight.unfilled,
       hasFoodGoal: calories.left !== null && calories.left > 0,
-      hasRecord: !yoga && records.isSuccess,
+      hasRecord: !yoga && !!records.data,
       hasWeightGoal: !!weight.progress && !weight.progress.reached,
-      hasBoard: true,
       hasPost: !!feed.data?.length,
       newPost: Date.now() - Date.parse(feed.data?.[0]?.published_at ?? '1970-01-01') < 2 * 86_400_000,
       reducedMotion,

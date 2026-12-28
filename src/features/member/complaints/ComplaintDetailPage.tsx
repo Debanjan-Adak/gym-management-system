@@ -11,7 +11,7 @@ export default function ComplaintDetailPage() {
   const complaint = useComplaint(id)
 
   if (complaint.isPending) return <SkeletonCard className="h-40 rounded-[var(--radius-lg)]" />
-  if (complaint.isError) return <p role="alert">Couldn't load this complaint</p>
+  if (complaint.isLoadingError) return <p role="alert">Couldn't load this complaint</p>
   if (!complaint.data) return <p>This complaint isn't available.</p>
 
   const c = complaint.data

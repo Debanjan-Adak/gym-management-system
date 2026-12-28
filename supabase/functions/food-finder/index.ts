@@ -7,7 +7,7 @@
 // `foods` table, looked up with the member's own session (row rules apply), never from the model.
 // Signed-in users only. Secrets: CF_ACCOUNT_ID, CF_AI_TOKEN (Edge Function secrets only).
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
 
 const DAILY_LIMIT = 40;
 const MODEL = "@cf/ibm-granite/granite-4.0-h-micro";

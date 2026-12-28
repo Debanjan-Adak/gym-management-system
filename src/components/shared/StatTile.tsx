@@ -56,11 +56,9 @@ export function TileFoot({ children }: { children?: ReactNode }) {
 }
 
 export function StatTile({
-  label, value, note, to, aside, fit, onOpen, open, loading, extra, chart, chartOnPhone, className = '',
+  label, value, note, to, aside, fit, onOpen, open, loading, chart, chartOnPhone, className = '',
 }: {
   loading?: boolean; label: string; value: string; note?: ReactNode; to?: string; aside?: ReactNode; fit?: string; onOpen?: () => void; open?: boolean; className?: string
-  /** A small visual shown only while the tile is widened under the pointer (a .tile-panel, see lib/hover-grid.ts). */
-  extra?: ReactNode
   /** A small chart beside the figure, always on (TileCharts). 96px wide; on phones only when `chartOnPhone`. */
   chart?: ReactNode
   chartOnPhone?: boolean
@@ -79,11 +77,10 @@ export function StatTile({
         </div>
       ) : <Figure value={value} fit={fit} loading={loading} />}
       <TileFoot>{note != null && note !== '' && <p className={TILE_NOTE}>{note}</p>}</TileFoot>
-      {extra}
     </>
   )
   if (loading) return <div role="status" aria-busy="true" aria-label={`Loading ${label}`} className={`${TILE} ${TILE_LOADING} ${className}`}>{body}</div>
-  const cls = `${TILE} ${extra ? 'relative' : ''} ${to ? 'hover:bg-foreground/5' : ''} ${className}`
+  const cls = `${TILE} ${to ? 'hover:bg-foreground/5' : ''} ${className}`
   if (onOpen) {
     return <button type="button" onClick={onOpen} aria-pressed={open} className={`${cls} text-left hover:bg-foreground/5 ${open ? 'border-foreground' : ''}`}>{body}</button>
   }

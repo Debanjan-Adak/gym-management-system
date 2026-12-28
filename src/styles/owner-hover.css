@@ -1,0 +1,46 @@
+/* Hover effects, for the owner's screens on a PC only. OwnerLayout marks <html data-owner-hover> while it is mounted
+   (so windows drawn outside the page are covered too). Everyone else gets colour changes and the press, nothing more. */
+@media (hover: hover) and (pointer: fine) and (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  @layer components {
+    :root[data-owner-hover] {
+      /* The dropdown's arrow and the side menu's icon. */
+      .group:hover .caret-nudge { translate: 0 2px; }
+      .rail-icon { transition: transform var(--dur-press) cubic-bezier(0.4, 0, 0.2, 1), scale var(--dur-press) cubic-bezier(0.4, 0, 0.2, 1); }
+      .rail-link:hover .rail-icon { scale: 1.05; }
+
+      /* Cards, quick and round buttons grow; their icon and arrow move. z-index waits for the card to shrink back. */
+      .kit-openable, .kit-press { transition: z-index 0s var(--dur-hover), transform var(--dur-press) var(--ease-out), scale var(--dur-hover) var(--ease-bounce), background-color var(--dur-press) var(--ease-out), filter var(--dur-press) var(--ease-out); }
+      .kit-icon, .kit-go, .kit-chevron, .kit-slide-button svg { transition: scale var(--dur-hover) var(--ease-bounce), translate var(--dur-hover) var(--ease-bounce); }
+      .kit-openable:hover { scale: 1.02; z-index: 1; transition-delay: 0s; }
+      .kit-openable:is(.kit-block-hero, .kit-block-wide, .kit-block-tall):hover { scale: 1.01; }
+      /* A swiped page sits in a scrolling track, which would cut a growing card at its edge. */
+      .kit-page .kit-openable:hover { scale: none; }
+      :is(a.kit-press:not(.kit-round), .kit-quick):hover { scale: 1.03; z-index: 1; transition-delay: 0s; }
+      .kit-round:not(.kit-named):hover { scale: 1.08; }
+      .kit-block:hover .kit-icon, .kit-press:hover .kit-icon { scale: 1.14; }
+      .kit-openable:hover .kit-go { translate: 3px -3px; }
+      .kit-row:hover .kit-chevron, .kit-openable:has(> .kit-cover:hover) .kit-slide-button svg { translate: 4px 0; }
+
+      /* Charts: a wave runs along once as the pointer arrives (--i is the place in the row), and the value bubble pops. */
+      .kit-bar, .kit-dot, .kit-dot-soft, .kit-seg { transition: background-color var(--dur-press) var(--ease-out), opacity var(--dur-press) var(--ease-out), scale var(--dur-hover) var(--ease-bounce); }
+      :is(.kit-block, .kit-chart):hover .kit-bar { animation: kit-wave 560ms var(--ease-bounce) calc(var(--i, 0) * 24ms); }
+      .kit-block:hover :is(.kit-dot, .kit-dot-soft), .kit-block:hover svg .kit-seg { animation: kit-ripple 480ms var(--ease-bounce) calc(var(--i, 0) * 18ms); }
+      svg .kit-seg { transform-box: fill-box; transform-origin: center; }
+      .kit-col:hover .kit-bar { scale: 1.08 1.03; }
+      .kit-col:hover :is(.kit-dot, .kit-dot-soft) { scale: 1.15; }
+      /* Keeps the wave from starting the bars' first rise again. */
+      .kit-block:hover .kit-grow .kit-bar { animation: kit-grow var(--dur-sheet) var(--ease-out) calc(min(var(--i, 0), 5) * 24ms) backwards; }
+      .kit-bubble { animation: kit-pop var(--dur-hover) var(--ease-bounce); }
+
+      /* Buttons swell a little and their icon jumps. `scale`, so it adds to the press dip. Last, as these won over the card rules. */
+      .ui-btn { transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease), filter var(--dur) var(--ease), transform var(--dur) var(--ease), scale var(--dur-hover) var(--ease-bounce); }
+      :is(button, a, [role='tab']) > svg { transition: scale var(--dur-hover) var(--ease-bounce), translate var(--dur-hover) var(--ease-bounce); }
+      .ui-btn:hover { scale: 1.03; }
+      .ui-btn.w-full:hover { scale: 1.01; }
+      :is(button, a, [role='tab']):not(.kit-row):hover > svg { scale: 1.14; }
+    }
+  }
+}
+@keyframes kit-wave { 40% { transform: scaleY(1.08); } }
+@keyframes kit-ripple { 35% { transform: scale(1.22); } }
+@keyframes kit-pop { from { opacity: 0; scale: 0.8; } }

@@ -11,15 +11,14 @@ export function nextAbove(rows: BoardRow[]): { by: number; name: string } | null
   return me && next ? { by: next.value - me.value, name: next.display_name.split(' ')[0] } : null
 }
 
-/** The Home slide's words: who to catch, then the place held now and how far it moved. */
-export function challenge(rows: BoardRow[], yoga = false): { headline: string; place: string | null } {
+/** The Home tile: the place held now, and who to catch. */
+export function challenge(rows: BoardRow[], yoga = false): { headline: string; rank: number | null } {
   const me = rows.find((r) => r.is_me)
   const go = yoga ? 'Come to class' : 'Visit today'
-  if (!me) return { headline: rows.length > 0 ? `${go}\nto join them` : `${go}\nand go first`, place: null }
+  if (!me) return { headline: rows.length > 0 ? `${go}\nto join them` : `${go}\nand go first`, rank: null }
   const next = nextAbove(rows)
-  const moved = me.previous_rank == null ? 0 : me.previous_rank - me.rank
   return {
     headline: next ? `${days(next.by)} behind ${next.name}` : 'You are in first place',
-    place: `Your place: ${me.rank}${moved ? `, ${moved > 0 ? 'up' : 'down'} ${Math.abs(moved)}` : ''}`,
+    rank: me.rank,
   }
 }

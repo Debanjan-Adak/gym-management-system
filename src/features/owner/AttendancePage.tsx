@@ -25,6 +25,8 @@ import { useComingToday } from '../reception/reception-api'
 import { useNow } from '@/lib/useNow'
 import { ComingToday } from '../reception/ComingToday'
 import { DateRangeInput } from '@/components/shared/DateInput'
+import { CalendarButton } from '@/components/shared/CalendarButton'
+import { useDayParam } from './use-day'
 import { btn, tagCls, type Tone } from '@/components/shared/styles'
 import { useWide } from './MemberPanel'
 import { roleName } from './StaffPage'
@@ -481,18 +483,18 @@ function Today({ onOpen }: { onOpen: (tab: Tab, status?: string) => void }) {
       <Block tone="orange" icon={UsersThree} label="Inside now" loading={occupancy.isPending} figure={String(occupancy.data?.current_occupancy ?? '–')}
         note={n == null ? undefined : `${n} ${n === 1 ? 'trainer' : 'trainers'} here`} onOpen={() => onOpen('sessions', 'inside')} />
       <Block tone="lilac" icon={Fingerprint} label="Visits today" loading={sessions.isPending} figure={sessions.data ? String(sessions.data.length) : '–'}
-        note={sessions.isError ? 'Couldn’t load' : sessions.data?.length ? `Last at ${shortTime(sessions.data[0].check_in)}` : 'Nobody yet'} onOpen={() => onOpen('sessions')} />
+        note={sessions.isLoadingError ? 'Couldn’t load' : sessions.data?.length ? `Last at ${shortTime(sessions.data[0].check_in)}` : 'Nobody yet'} onOpen={() => onOpen('sessions')} />
       {wide && <BusyHoursTile page className="col-span-2 row-span-2" />}
       <ComingTile onOpen={() => onOpen('expected')} />
       <Block tone="pink" icon={PersonSimpleRun} label="Team in" loading={sessions.isPending || staff.isPending} figure={sessions.data && staff.data ? String(came) : '–'} unit={`/ ${team.size}`}
-        note={sessions.isError || staff.isError ? 'Couldn’t load' : 'Came in today'} onOpen={() => onOpen('team')} />
+        note={sessions.isLoadingError || staff.isLoadingError ? 'Couldn’t load' : 'Came in today'} onOpen={() => onOpen('team')} />
     </div>
   )
 }
 
 /** How many are still to come today and the hour most of them picked. Opens the list of names. */
 function ComingTile({ onOpen }: { onOpen: () => void }) {
-  const { data, isPending, isError } = useExpectedArrivals()
+  const { data, isPending, isLoadingError: isError } = useExpectedArrivals()
   const now = useNow()
   const yoga = (useComingToday().data ?? []).filter((v) => !v.expected_at && stillComing(v.expected_at, now)).length
   const { total, note } = comingHours(data ?? [], now, yoga)
@@ -521,9 +523,11 @@ export default function OwnerAttendancePage() {
     list.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }
 
+  const day = useDayParam()
+
   return (
     <>
-      <PageHead title="Attendance" />
+      <PageHead title="Attendance" calendar={tab === 'team' ? <CalendarButton label="Pick another day" value={day.date} max={day.today} onPick={day.setDate} /> : undefined} />
       <Today onOpen={open} />
       <div ref={list} className="scroll-mt-4"><FilterTabs label="Attendance views" value={tab} onChange={setTab} tabs={TABS} /></div>
 

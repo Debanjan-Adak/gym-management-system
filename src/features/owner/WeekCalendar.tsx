@@ -78,7 +78,7 @@ export function EntryCalendar({ memberId, mode = 'chart' }: { memberId: string |
   return (
     <section aria-label="Visits by month" className="kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4">
       <DateNav unit="month" label={fmt(month, { month: 'long', year: 'numeric' })} onPrev={() => go(addMonths(month, -1))} onNext={() => go(next)} canNext={canNext} pick={{ value: month, max: today, onPick: (d) => go(monthStart(d)) }} className="mb-4 justify-between" />
-      {q.isError ? (
+      {q.isLoadingError ? (
         <p role="alert" className="text-base">Couldn’t load visits. <button type="button" onClick={() => q.refetch()} className="min-h-11 underline">Try again</button></p>
       ) : mode === 'chart' ? (
         <div {...swipe} aria-busy={q.isPending}>

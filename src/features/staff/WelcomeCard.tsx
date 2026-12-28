@@ -2,7 +2,7 @@ import { IdentificationCard, WhatsappLogo } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
 import { primaryBtn } from '@/components/shared/Field'
 import { Sheet } from '@/components/shared/Sheet'
-import { gymLogoUrl, useGymProfile } from '@/features/public/api'
+import { gymIconUrl, useGymProfile } from '@/features/public/api'
 import { HoloCard } from '@/features/member/card/HoloCard'
 import { canvasPng, saveFile, shareOrDownload } from '@/lib/share'
 import { cardSub, drawWelcomeCard, loadWelcomeAssets, welcomeText, type WelcomeData, type WelcomeImages } from '@/features/member/card/welcomeCard'
@@ -25,7 +25,7 @@ export function WelcomeCard({ memberId }: { memberId: string }) {
   const numbers = useFingerprintIds() // owner and front desk; anyone else gets none, and the card leaves it out
   const [assets, setAssets] = useState<{ key: string; img: WelcomeImages } | null>(null)
   const [state, setState] = useState<'idle' | 'busy' | 'downloaded' | 'error'>('idle')
-  const logo = gymLogoUrl(gym)
+  const logo = gymIconUrl(gym)
 
   const sub = cardSub(subs.data)
   const number = numbers.data?.get(memberId)?.[0] ?? null
@@ -42,7 +42,7 @@ export function WelcomeCard({ memberId }: { memberId: string }) {
   }, [key, logo])
   const draw = useMemo(() => (assets ? (canvas: HTMLCanvasElement) => drawWelcomeCard(canvas, data, assets.img) : null), [data, assets])
 
-  const ready = assets?.key === key && !!member && !own.isPending && subs.isSuccess && !numbers.isPending
+  const ready = assets?.key === key && !!member && !own.isPending && !!subs.data && !numbers.isPending
   const send = async () => {
     if (!draw) return
     setState('busy')

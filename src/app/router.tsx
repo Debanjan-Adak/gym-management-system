@@ -2,7 +2,6 @@ import { useEffect } from 'react'
 import { createBrowserRouter, Navigate, Outlet, useLocation } from 'react-router'
 import { followTrailOnBack } from '@/components/shared/navTrail'
 import { NotFoundPage, RouteError } from '@/components/shared/ErrorPages'
-import { OfflineBanner } from '@/components/shared/OfflineBanner'
 import { Splash } from '@/components/shared/Splash'
 import { ToastHost } from '@/components/shared/ToastHost'
 import { PublicHome, RedirectIfSignedIn, RequireRole } from '@/features/auth/guards'
@@ -13,7 +12,6 @@ const Root = () => {
   useEffect(() => { document.title = titleFor(pathname) }, [pathname])
   return (
     <>
-      <OfflineBanner />
       <ToastHost />
       <Outlet />
     </>

@@ -87,7 +87,7 @@ export function OverviewReport() {
         <Block tone="yellow" label="Stayed" figure={stayed} fit={fit} loading={retention.isPending} note={rCur?.retention_rate != null ? since(rCur.retention_rate, rPrev?.retention_rate, { unit: 'pp' }) : undefined} />
       </div>
 
-      {methods.isError ? (
+      {methods.isLoadingError ? (
         <p role="alert" className="text-base">Couldn’t load methods. <button onClick={() => methods.refetch()} className="min-h-11 underline">Try again</button></p>
       ) : (
         <Block size="wide" icon={Wallet} label="By method" loading={methods.isPending}
@@ -95,7 +95,7 @@ export function OverviewReport() {
           visual={total ? <PieSplit label="Collected by method" format={formatINR} slices={slices.map((x) => ({ label: METHOD[x.payment_method] ?? x.payment_method, value: x.collected }))} /> : undefined} />
       )}
 
-      {payments.isError ? (
+      {payments.isLoadingError ? (
         <p role="alert" className="text-base">Couldn’t load payments. <button onClick={() => payments.refetch()} className="min-h-11 underline">Try again</button></p>
       ) : (
         <div className="grid grid-cols-2 gap-[var(--tile-gap)]">

@@ -13,7 +13,7 @@
 // The caller is taken from the verified JWT and roles are checked here (the service role bypasses RLS).
 // Keys are built here, never taken from the client. R2 keys live only in Edge Function secrets.
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
 import { AwsClient } from "https://esm.sh/aws4fetch@1.0.20";
 
 const cors = {

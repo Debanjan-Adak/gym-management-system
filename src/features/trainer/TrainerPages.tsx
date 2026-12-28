@@ -44,7 +44,7 @@ type Client = NonNullable<ReturnType<typeof useMyClients>['data']>[number]
 function ClientGroup({ title, rows, insideIds }: { title: string; rows: Client[]; insideIds: Set<string> }) {
   const { shown, more } = useCapped(rows)
   return (
-    <RowGroup title={title} count={rows.length}>
+    <RowGroup title={title} mark={title} count={rows.length}>
       {shown.map((c) => (
         <Row
           key={c.link_id}
@@ -103,6 +103,7 @@ function WorkoutGroup({ title, rows, names, empty, onOpen }: { title: string; ro
       {shown.map((w) => (
         <Row
           key={w.id}
+          mark={shortDate(w.session_date)}
           icon={Barbell}
           title={w.title ?? 'Workout'}
           line={`${who(w, names)} • ${shortDate(w.session_date)}`}
@@ -219,7 +220,7 @@ export function TrainerSchedule() {
     const soon = a.id === nextId ? countdown(a, now) : null
     const started = a.status === 'SCHEDULED' && Date.parse(a.starts_at) <= now
     return (
-      <li key={a.id}>
+      <li key={a.id} data-mark={dayHeading(istDay(a.starts_at), today)}>
         <SessionCard tone={CARD_TONES[order.indexOf(a.id) % CARD_TONES.length]} name={name} when={when} from={a.starts_at} to={a.ends_at} answer={a.status !== 'SCHEDULED' ? null : started ? (
           <div role="group" aria-label={`How did it go with ${name}?`} className="mt-2 grid grid-cols-2 gap-2">
             <button type="button" onClick={() => mark(a, 'COMPLETED')} className={btn('primary', 'lg', '!bg-[var(--occ-fg)] !text-white')}><Check size={20} weight="bold" aria-hidden="true" />Done</button>

@@ -55,6 +55,8 @@ function linkPreviews(): Plugin {
 }
 
 export default defineConfig({
+  // Marks what each build saves on the device, so the next one drops it (src/lib/offline/saved.ts).
+  define: { __BUILD__: JSON.stringify(Date.now().toString(36)) },
   resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
   // Packages only some lazy pages use are bundled at startup, so the dev server never re-bundles them mid-session
   // (that left Invitations failing with "504 Outdated Optimize Dep" for qrcode.react).

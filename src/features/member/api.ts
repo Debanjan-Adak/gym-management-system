@@ -205,6 +205,34 @@ export function useDeleteNotification() {
   })
 }
 
+/** Deletes the picked notifications. They leave the list at once; a failed delete brings them back and says so. */
+export function useDeleteNotifications() {
+  const userId = useUserId()
+  const queryClient = useQueryClient()
+  const key = ['member', userId, 'notifications']
+  return useMutation({
+    mutationFn: async (ids: string[]) => {
+      // The ids travel in the URL, so they go a hundred at a time.
+      for (let i = 0; i < ids.length; i += 100) {
+        const { error } = await supabase.from('notifications').delete().in('id', ids.slice(i, i + 100)).eq('user_id', userId)
+        if (error) throw error
+      }
+    },
+    onMutate: async (ids) => {
+      await queryClient.cancelQueries({ queryKey: key })
+      const before = queryClient.getQueryData<{ id: string }[]>(key)
+      const gone = new Set(ids)
+      queryClient.setQueryData<{ id: string }[]>(key, (old) => old?.filter((n) => !gone.has(n.id)))
+      return { before }
+    },
+    onError: (_e, _ids, ctx) => {
+      if (ctx?.before) queryClient.setQueryData(key, ctx.before)
+      toast({ tone: 'bad', title: "Couldn't delete", body: 'Try again in a moment.' })
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+  })
+}
+
 /** Deletes every notification of the signed-in person. The list empties at once; a failed delete brings it back. */
 export function useClearNotifications() {
   const userId = useUserId()

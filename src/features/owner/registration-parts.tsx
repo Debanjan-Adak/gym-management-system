@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { PlanKindIcon } from '@/components/shared/PlanKindIcon'
 import { formatINR } from '@/lib/format'
+import { actionError } from '@/features/staff/staff-api'
 import { useAllPlans, useDecideRegistration, useRecordSignupPayment, useRegistrationFingerprints, useReservations } from './api'
 import { buttonRow } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
@@ -67,7 +68,7 @@ export function ApproveMember({ r, onCancel }: { r: { id: string; chosen_plan: s
       <div role="radiogroup" aria-label="Paid by" className="flex flex-wrap gap-2">
         {METHODS.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={method === v} onClick={() => setMethod(v)} className={chip}>{l}</button>)}
       </div>
-      {(pay.isError || decide.isError) && <p role="alert" className="text-sm text-[var(--danger)]">{(pay.error ?? decide.error)?.message ?? 'Couldn’t approve. Try again.'}</p>}
+      {(pay.isError || decide.isError) && <p role="alert" className="text-sm text-[var(--danger)]">{pay.isError ? actionError(pay.error, 'Couldn’t save the payment. Try again.') : decide.error?.message}</p>}
       {/* A pair shares the row; alone (on the approval page) the button fits its label. */}
       <div className={onCancel ? buttonRow : 'flex'}>
         <button type="button" disabled={!planId || !method || busy} onClick={approve} className={btnCls('primary', 'lg', 'lg:w-fit')}>{busy ? <><Spinner />Approving…</> : 'Approve and record payment'}</button>

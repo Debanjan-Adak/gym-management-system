@@ -48,7 +48,7 @@ const BEFORE: Record<Grain, string> = { day: 'yesterday', week: 'last week', mon
 /** The money slab: revenue after repair costs for the current day / week / month / year, with the last six as bars. */
 function RevenueHero() {
   const [grain, setGrain] = useState<Grain>('month')
-  const { data, isPending, isError } = useRevenueSeries(grain, 6)
+  const { data, isPending, isLoadingError: isError } = useRevenueSeries(grain, 6)
   const row = data?.[data.length - 1]
   const prev = data && data.length > 1 ? data[data.length - 2] : undefined
   const netOf = (r: { revenue: number | string; repair_cost: number | string }) => Number(r.revenue) - Number(r.repair_cost)
@@ -107,9 +107,9 @@ function SmallFigures() {
   const fit = [collected, owed].reduce((a, b) => (b.length > a.length ? b : a))
   return (
     <>
-      <Block tone="orange" icon={Money} label="Collected" to="/owner/payments" loading={today.isPending} figure={collected} fit={fit} note={today.isError ? 'Couldn’t load' : 'Today'} />
+      <Block tone="orange" icon={Money} label="Collected" to="/owner/payments" loading={today.isPending} figure={collected} fit={fit} note={today.isLoadingError ? 'Couldn’t load' : 'Today'} />
       <Block tone="yellow" label="To collect" to="/owner/dues" loading={dues.isPending} figure={owed} fit={fit}
-        note={dues.isError ? 'Couldn’t load' : owing === 0 ? 'Nobody owes' : `${owing} ${owing === 1 ? 'member' : 'members'}`} />
+        note={dues.isLoadingError ? 'Couldn’t load' : owing === 0 ? 'Nobody owes' : `${owing} ${owing === 1 ? 'member' : 'members'}`} />
       <Block tone="lilac" icon={Fingerprint} label="Inside now" to="/owner/attendance" loading={overview.isPending} figure={inside} unit={o?.capacity ? `/ ${o.capacity}` : undefined}
         note={t ? `${t.visits} ${t.visits === 1 ? 'visit' : 'visits'} today` : undefined} />
       <Block tone="pink" icon={IdentificationCard} label="Members" to="/owner/members" loading={overview.isPending} figure={active} note="With a plan" />
@@ -120,7 +120,7 @@ function SmallFigures() {
 /** Busy hours and who joined this month. A PC adds the open complaints and today's birthdays; on a phone those are pages of
  *  the top card. With no complaint open, the new members take the whole place on a PC with their months. */
 function SlowerFigures() {
-  const { data, isPending, isError } = useMovement('month', 6)
+  const { data, isPending, isLoadingError: isError } = useMovement('month', 6)
   const open = useWaiting()?.complaints ?? 0
   const now = data?.[data.length - 1]
   const wide = useWide()
@@ -150,7 +150,7 @@ function BirthdayTile() {
     <>
       <Block tone="pink" size="wide" icon={Cake} label="Birthdays today" className="!col-span-2" loading={birthdays.isPending}
         figure={birthdays.data ? String(born.length) : dash}
-        note={birthdays.isError ? 'Couldn’t load' : born.length === 0 ? 'Nobody today' : born.length === 1 ? first : `${first} +${born.length - 1}`}
+        note={birthdays.isLoadingError ? 'Couldn’t load' : born.length === 0 ? 'Nobody today' : born.length === 1 ? first : `${first} +${born.length - 1}`}
         onOpen={born.length ? () => setOpen(true) : undefined} />
       <BirthdaySheet open={open} onClose={() => setOpen(false)} />
     </>
@@ -206,11 +206,11 @@ function People() {
   const [all, setAll] = useState(false)
   const risky = (classes.data ?? []).filter((m) => m.member_class === 'ACTIVE' && m.days_left >= 0 && m.days_left <= 7).sort((a, b) => a.days_left - b.days_left)
   const later = counts?.ends_8_15 ?? 0
-  if (!classes.isError && risky.length === 0 && later === 0) return null
+  if (!classes.isLoadingError && risky.length === 0 && later === 0) return null
   const link = 'kit-row flex min-h-12 w-full items-center justify-between gap-2 text-left text-base font-bold'
   return (
         <div id="at-risk" className="grid min-w-0 grid-cols-1 scroll-mt-4">
-          <RowGroup title="Plans ending" count={risky.length} empty={classes.isError ? 'Couldn’t load' : 'None this week'}
+          <RowGroup title="Plans ending" count={risky.length} empty={classes.isLoadingError ? 'Couldn’t load' : 'None this week'}
             action={{ label: 'View all members ending soon', Icon: ArrowRight, to: '/owner/members?show=ends-0-3' }}>
             {(all ? risky : risky.slice(0, 5)).map((m) => (
               <Row key={m.user_id} to={`/owner/members/${m.user_id}`} avatar={<Avatar name={m.full_name} />} title={m.full_name || 'Member'}
@@ -259,7 +259,7 @@ export default function OwnerDashboardPage() {
         {/* No button here: Add member is the first quick tool below. */}
         <PageHead title="Overview" />
 
-        {overview.isError && (
+        {overview.isLoadingError && (
           <div role="alert" className="kit-tone-ink kit-card mb-2 rounded-[var(--radius-lg)] p-4 text-base">
             Couldn’t load the overview. <button onClick={() => overview.refetch()} className="min-h-11 underline">Try again</button>
           </div>

@@ -90,7 +90,7 @@ export function BillSettingsBody() {
   const settings = useBillingSettings()
   return settings.isPending ? (
     <FormSkeleton fields={5} preview={false} title={false} />
-  ) : settings.isError || !settings.data ? (
+  ) : settings.isLoadingError || !settings.data ? (
     <p role="alert">Couldn’t load bill settings. <button onClick={() => settings.refetch()} className="underline">Try again</button></p>
   ) : (
     <SettingsForm

@@ -1,13 +1,85 @@
 import type { Icon } from '@phosphor-icons/react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NavLink, useLocation } from 'react-router'
 import { inPlace } from './SideNav'
 
 export type Tab = { to: string; label: string; Icon: Icon; also?: string[]; /** Things waiting there. Hidden at 0. */ count?: number }
 
-/** The phone/tablet tab bar: one floating dark pill, only as wide as its round icon buttons (no text); the selected one
+// Only Chromium draws an SVG filter in backdrop-filter. Safari and Firefox accept the syntax and draw nothing, so @supports cannot
+// tell; userAgentData exists in Chromium alone. Elsewhere the strip blurs only.
+const bends = 'userAgentData' in navigator
+
+/** How far the strip reaches past the screen's edge: the 3rem in .scroll-edge. */
+const OVERHANG = 48
+
+/** The bending map, at the screen's own pixel size so it has no steps: red moves a pixel sideways, green up or down, 128 not at all
+ *  (32px from 0 to 255). Rows crowd together towards the screen's edge, like a page curving away over a rounded rim, and near the
+ *  sides it also curves outwards. It starts with no slope at all, and the pull up is kept small (7px) so a round face stays round. */
+function lensMap(width: number, height: number) {
+  const k = window.devicePixelRatio
+  const c = document.createElement('canvas')
+  c.width = Math.ceil(width * k)
+  c.height = Math.ceil(height * k)
+  const g = c.getContext('2d')
+  if (!g) return ''
+  const img = g.createImageData(c.width, c.height)
+  const edge = height - OVERHANG
+  const ease = (u: number) => u * u * (3 - 2 * u)
+  for (let y = 0; y < c.height; y++) {
+    const t = Math.min(1, (y + 0.5) / k / edge)
+    const dy = -7 * (t < 0.7 ? ease(t / 0.7) : 1 - ease((t - 0.7) / 0.3))
+    const green = Math.round(128 + (dy / 32) * 255)
+    for (let x = 0; x < c.width; x++) {
+      const px = (x + 0.5) / k
+      const near = Math.max(0, 1 - Math.min(px, width - px) / 40)
+      const dx = 8 * t * t * near ** 1.5 * (px < width / 2 ? 1 : -1)
+      img.data.set([Math.round(128 + (dx / 32) * 255), green, 128, 255], (y * c.width + x) * 4)
+    }
+  }
+  g.putImageData(img, 0, 0)
+  return c.toDataURL()
+}
+
+/** The glass along the bottom of the screen, from the middle of the tab bar down (.scroll-edge in index.css). */
+function ScrollEdge() {
+  const ref = useRef<HTMLDivElement>(null)
+  const [lens, setLens] = useState<{ width: number; height: number; map: string }>()
+  // A filter in backdrop-filter is measured in px, so the map is redrawn when the strip changes size (turning the phone, a safe area).
+  useEffect(() => {
+    const el = ref.current
+    if (!bends || !el) return
+    const watch = new ResizeObserver(() => {
+      const box = el.getBoundingClientRect()
+      const width = Math.ceil(box.width)
+      const height = Math.ceil(box.height)
+      // Hidden on a PC: nothing to draw.
+      setLens(width && height > OVERHANG ? { width, height, map: lensMap(width, height) } : undefined)
+    })
+    watch.observe(el)
+    return () => watch.disconnect()
+  }, [])
+
+  return (
+    <div ref={ref} aria-hidden="true" className={`scroll-edge ${lens ? 'scroll-bends' : ''} pointer-events-none fixed inset-x-0 z-[15] lg:hidden`}>
+      {lens && (
+        <>
+          <svg width="0" height="0" className="absolute">
+            <filter id="edge-lens" x="0" y="0" width={lens.width} height={lens.height} filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
+              <feImage href={lens.map} x="0" y="0" width={lens.width} height={lens.height} preserveAspectRatio="none" result="map" />
+              <feDisplacementMap in="SourceGraphic" in2="map" scale="32" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+          </svg>
+          <b className="scroll-lens" />
+        </>
+      )}
+      <i /><i /><i />
+    </div>
+  )
+}
+
+/** The phone/tablet tab bar: one floating pill of near-black smoked glass, only as wide as its round icon buttons (no text); the selected one
  *  sits on a sliding accent circle. Pressing the tab you are already on
- *  stays there and goes back to the top. */
+ *  stays there and goes back to the top. Under its lower half the page bends and blurs (ScrollEdge). */
 export function BottomTabs({ tabs, label, className = 'max-w-3xl' }: { tabs: Tab[]; label: string; className?: string }) {
   const { pathname } = useLocation()
   const more = tabs[tabs.length - 1]
@@ -18,13 +90,16 @@ export function BottomTabs({ tabs, label, className = 'max-w-3xl' }: { tabs: Tab
   const active = own >= 0 ? own : held
 
   return (
+    <>
+    {/* Under the bar (z-40) and the Ask button (z-30), above what scrolls in the page. */}
+    <ScrollEdge />
     <nav
       aria-label={label}
       className={`fixed inset-x-4 bottom-[max(env(safe-area-inset-bottom),1rem)] z-40 mx-auto lg:hidden ${className}`}
     >
-      <div style={{ gridTemplateColumns: `repeat(${tabs.length}, var(--tab))` }} className="[--tab:3.5rem] max-[350px]:[--tab:3rem] relative mx-auto grid w-fit gap-1 rounded-full border border-white/10 bg-[var(--tabs-bg)] p-2 shadow-[0_8px_24px_rgb(0_0_0/0.5)]">
+      <div style={{ gridTemplateColumns: `repeat(${tabs.length}, var(--tab))` }} className="[--tab:3.5rem] max-[350px]:[--tab:3rem] relative mx-auto grid w-fit gap-1 rounded-full tab-glass p-2">
         {/* The filled circle slides to the selected tab (transform only): one step is a button (56px, 48px on the narrowest phones) and the 4px gap. */}
-        <span aria-hidden="true" className="pointer-events-none absolute left-2 top-2 size-[var(--tab)] rounded-full bg-[var(--accent)] transition-transform duration-[var(--dur-move)] ease-[var(--ease-in-out)] motion-reduce:transition-none" style={{ transform: `translateX(calc(${active} * (var(--tab) + 0.25rem)))` }} />
+        <span aria-hidden="true" className="pointer-events-none absolute left-2 top-2 size-[var(--tab)] rounded-full bg-[var(--accent)] transition-transform duration-[var(--dur-press)] ease-[var(--ease-in-out)] motion-reduce:transition-none" style={{ transform: `translateX(calc(${active} * (var(--tab) + 0.25rem)))` }} />
       {tabs.map(({ to, label: text, Icon, count }, i) => {
         // Only the tab the circle sits on is selected.
         const on = i === active
@@ -38,10 +113,10 @@ export function BottomTabs({ tabs, label, className = 'max-w-3xl' }: { tabs: Tab
               window.scrollTo({ top: 0, behavior: 'smooth' })
             }}
             aria-label={count ? `${text}, ${count} waiting` : text}
-            className="tab-link relative grid h-[var(--tab)] min-w-0 place-items-center"
+            className="relative grid h-[var(--tab)] min-w-0 place-items-center"
           >
             {() => (
-              <span className={`relative grid size-[var(--tab)] place-items-center rounded-full transition-colors duration-[var(--dur-sheet)] motion-reduce:transition-none ${on ? 'text-accent-foreground' : 'text-[var(--tabs-fg)]'}`}>
+              <span className={`relative grid size-[var(--tab)] place-items-center rounded-full transition-colors duration-[var(--dur-press)] motion-reduce:transition-none ${on ? 'text-accent-foreground' : 'text-[var(--tabs-fg)]'}`}>
                 <Icon size={28} weight={on ? 'fill' : 'regular'} aria-hidden="true" />
                 {!!count && <span key={count} aria-hidden="true" className={`kit-bubble absolute right-0 top-0 grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs font-bold tabular-nums ${on ? 'bg-black text-white' : 'bg-accent text-accent-foreground'}`}>{count > 9 ? '9+' : count}</span>}
               </span>
@@ -51,5 +126,6 @@ export function BottomTabs({ tabs, label, className = 'max-w-3xl' }: { tabs: Tab
       })}
       </div>
     </nav>
+    </>
   )
 }

@@ -140,7 +140,7 @@ export default function PlanEditPage() {
 
   let body
   if (id && plan.isPending) body = <FormSkeleton fields={5} title={false} />
-  else if (id && plan.isError) body = <p role="alert">Couldn't load this plan</p>
+  else if (id && plan.isLoadingError) body = <p role="alert">Couldn't load this plan</p>
   else if (id && !plan.data) body = <p>This plan isn't available.</p>
   else {
     const initial: Values = plan.data

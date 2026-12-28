@@ -30,7 +30,7 @@ const STATUS: Record<string, string> = { SUCCESS: 'Paid', PENDING: 'Pending', FA
 
 /** Profit, what came in, what went out and how far the month's goal is: four tiles of one size. */
 function Accounts({ range, search }: { range: Range; search: string }) {
-  const { data, isError, isPending, refetch } = useFinanceSummary(range)
+  const { data, isLoadingError: isError, isPending, refetch } = useFinanceSummary(range)
   const monthly = useFinanceMonthly(12)
   const [editing, setEditing] = useState(false)
   const thisMonth = `${todayIst().slice(0, 7)}-01`
@@ -46,7 +46,7 @@ function Accounts({ range, search }: { range: Range; search: string }) {
   return (
     <div className="min-w-0">
       {isError && <p role="alert" className="mb-2 text-base">Couldn’t load totals. <button onClick={() => refetch()} className="min-h-11 underline">Try again</button></p>}
-      {monthly.isError && <p role="alert" className="mb-2 text-base">Couldn’t load the goal. <button onClick={() => monthly.refetch()} className="min-h-11 underline">Try again</button></p>}
+      {monthly.isLoadingError && <p role="alert" className="mb-2 text-base">Couldn’t load the goal. <button onClick={() => monthly.refetch()} className="min-h-11 underline">Try again</button></p>}
       <div className="grid grid-cols-2 gap-[var(--tile-gap)]">
         <Block tone="orange" icon={ChartLineUp} label={data && data.net < 0 ? 'Loss' : 'Profit'} figure={net} fit={fit} loading={isPending} note="After expenses" />
         <Block tone="yellow" icon={Target} label="Goal" loading={monthly.isPending} figure={target ? `${Math.round(((cur?.collected ?? 0) / target) * 100)}%` : '–'}
@@ -96,7 +96,7 @@ function Payments({ range, label }: { range: Range; label: string }) {
   ])
 
   if (query.isPending) return <ListSkeleton rows={5} label="Loading payments" />
-  if (query.isError) return <p role="alert" className="text-base">Couldn’t load payments. <button onClick={() => query.refetch()} className="min-h-11 underline">Try again</button></p>
+  if (query.isLoadingError) return <p role="alert" className="text-base">Couldn’t load payments. <button onClick={() => query.refetch()} className="min-h-11 underline">Try again</button></p>
 
   const none = rows.length === 0 ? `No payments for ${label}` : 'No matching payments'
   const pager = <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />

@@ -6,9 +6,7 @@ import App from './App.tsx'
 import './index.css'
 import { queryClient } from './lib/query-client'
 import { toast } from './lib/toast'
-import { installHoverGrid } from './lib/hover-grid'
 
-installHoverGrid()
 // A new deploy waits until the person taps Refresh, so a half-filled form is never wiped.
 const updateSW = registerSW({
   onNeedRefresh() {

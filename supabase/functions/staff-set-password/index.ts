@@ -1,9 +1,9 @@
 // Sets a one-time temporary password for a person who cannot log in, while backend email is off (GitHub issue #7).
 // Owner: any member, trainer or receptionist (never another owner, never themselves).
-// Receptionist (runs accounts day to day): members and trainers.
+// Receptionist (runs accounts day to day): members only.
 // The actor comes from the verified JWT, never from the body. Every reset is written to audit_logs.
 // The password is returned once, to be read out to the person, and is never stored or logged.
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -87,14 +87,11 @@ Deno.serve(async (req) => {
     const theirRoles = new Set((theirs ?? []).map((r) => String(r.role)));
     if (!theirRoles.size) return json({ success: false, error: "No such person" }, 404);
     if (theirRoles.has("OWNER")) return json({ success: false, error: "An owner's password can't be reset here" }, 403);
-    // The front desk handles accounts: members and trainers. Another receptionist's password is the owner's call.
-    const deskMayReset = [...theirRoles].every((r) => r === "MEMBER" || r === "TRAINER");
-    if (!isOwner && !deskMayReset) return json({ success: false, error: "Only the owner can reset a front-desk password" }, 403);
+    // The front desk handles member accounts. A trainer's or receptionist's password is the owner's call.
+    const deskMayReset = [...theirRoles].every((r) => r === "MEMBER");
+    if (!isOwner && !deskMayReset) return json({ success: false, error: "Only the owner can reset a staff password" }, 403);
 
-    const password = tempPassword();
-    const { error: updateError } = await admin.auth.admin.updateUserById(target, { password });
-    if (updateError) throw updateError;
-
+    // Logged before the change: a reset that cannot be recorded does not happen.
     const { error: auditError } = await admin.from("audit_logs").insert({
       actor_user_id: user.id,
       action: "PASSWORD_TEMP_SET",
@@ -102,7 +99,14 @@ Deno.serve(async (req) => {
       entity_id: target,
       metadata: { by_role: isOwner ? "OWNER" : "RECEPTIONIST" },
     });
-    if (auditError) console.error("audit_logs insert failed", auditError.message);
+    if (auditError) {
+      console.error("audit_logs insert failed", auditError.message);
+      return json({ success: false, error: "The reset could not be recorded, so the password was not changed. Try again." }, 500);
+    }
+
+    const password = tempPassword();
+    const { error: updateError } = await admin.auth.admin.updateUserById(target, { password });
+    if (updateError) throw updateError;
 
     return json({ success: true, password });
   } catch (e) {

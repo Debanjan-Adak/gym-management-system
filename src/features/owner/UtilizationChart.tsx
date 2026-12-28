@@ -18,7 +18,7 @@ type Days = (typeof PERIODS)[number]['value']
 export function BusyHoursTile({ className = '', page = false }: { className?: string; /** On the Attendance page: blue, and it opens nothing. */ page?: boolean }) {
   const wide = useWide()
   const [days, setDays] = useState<Days>('30')
-  const { data, isPending, isError } = useUtilization(Number(days))
+  const { data, isPending, isLoadingError: isError } = useUtilization(Number(days))
 
   const active = (data ?? []).filter((d) => d.avg_people > 0)
   // From one hour before the first visit to one hour after the last, never narrower than 6 am to 6 pm.

@@ -16,7 +16,7 @@ type Props<T> = {
 // One place for the loading / error / empty states every list screen needs.
 export function QueryList<T>({ query, emptyTitle, emptyHint, skeleton, children }: Props<T>) {
   if (query.isPending) return <>{skeleton ?? <ListSkeleton rows={4} />}</>
-  if (query.isError) {
+  if (query.isLoadingError) {
     return (
       <div role="alert" className="rounded-[var(--radius-lg)] border p-4">
         <p className="font-semibold">Couldn't load this</p>

@@ -114,7 +114,7 @@ export function TrainerPanel({ memberId }: { memberId: string }) {
       <RowGroup
         title="Trainer"
         action={{ label: 'Assign a trainer', Icon: Plus, onClick: () => setAssigning(true) }}
-        empty={links.isError ? "Couldn’t load the trainer." : "No trainer assigned"}
+        empty={links.isLoadingError ? "Couldn’t load the trainer." : "No trainer assigned"}
         loading={links.isPending}
         skeletonRows={1}
       >

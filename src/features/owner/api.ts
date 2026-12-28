@@ -500,7 +500,7 @@ function useRegistrationAction<V>(run: (v: V) => Promise<Reply>) {
   return useMutation({
     mutationFn: async (v: V) => {
       const r = await run(v)
-      if (!r.success) throw new Error(r.error ?? 'failed')
+      if (!r.success) throw new Error(r.error ?? 'Couldn’t save. Try again.') // r.error is a sentence our function wrote
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['owner'] }),
   })

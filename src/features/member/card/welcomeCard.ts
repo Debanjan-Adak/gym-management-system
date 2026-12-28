@@ -50,7 +50,7 @@ export async function loadWelcomeAssets(gymLogo?: string | null): Promise<Welcom
   return { gym: logo, own: true }
 }
 
-/** The gym's logo on the pastel card. A logo with a solid background keeps its picture, inside a white rounded square.
+/** The gym's logo on the pastel card. A logo with a solid background fills a circle.
  *  A transparent logo keeps its own colours when they show on a pastel; a pale one is redrawn in ink. */
 function drawLogo(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, size: number, ink: string, adapt: boolean) {
   if (!adapt) { ctx.drawImage(img, x, y, size, size); return }
@@ -66,12 +66,11 @@ function drawLogo(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: numbe
   const corner = p.getImageData(Math.ceil((size - w) / 2) + 1, Math.ceil((size - h) / 2) + 1, 1, 1).data[3]
   if (corner > 200) {
     ctx.save()
-    ctx.fillStyle = '#ffffff'
     ctx.beginPath()
-    ctx.roundRect(x, y, size, size, size / 4)
-    ctx.fill()
+    ctx.arc(x + size / 2, y + size / 2, size / 2, 0, Math.PI * 2)
     ctx.clip()
-    ctx.drawImage(probe, x, y)
+    const side = Math.min(img.width, img.height)
+    ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, x, y, size, size)
     ctx.restore()
     return
   }

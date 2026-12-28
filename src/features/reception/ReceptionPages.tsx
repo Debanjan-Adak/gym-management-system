@@ -6,7 +6,6 @@ import { useWide } from '@/lib/useWide'
 import { AccountSettings } from '@/features/auth/AccountSettings'
 import MemberDetailPage from '../owner/MemberDetailPage'
 import { MenuGroup } from './MenuGroup'
-import { TrainerPasswords } from './TrainerPasswords'
 
 export { DeskPage } from './DeskPage'
 export { ReceptionMembersPage } from './MembersPage'
@@ -42,7 +41,6 @@ export function ReceptionMorePage() {
             ]} />
           </div>
         )}
-        <TrainerPasswords />
         <div>
           <AccountSettings />
           <div className="mt-8">

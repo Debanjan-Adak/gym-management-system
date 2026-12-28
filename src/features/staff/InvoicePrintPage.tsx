@@ -29,7 +29,7 @@ export default function InvoicePrintPage() {
   const [sending, setSending] = useState(false)
 
   if (bill.isPending) return <SkeletonCard className="h-96 rounded-[var(--radius-lg)]" />
-  if (bill.isError) return <p role="alert" className="text-base">Couldn&apos;t load this bill. <button type="button" onClick={() => bill.refetch()} className="min-h-11 underline">Try again</button></p>
+  if (bill.isLoadingError) return <p role="alert" className="text-base">Couldn&apos;t load this bill. <button type="button" onClick={() => bill.refetch()} className="min-h-11 underline">Try again</button></p>
   if (!bill.data) return <p className="text-base">This bill isn&apos;t available.</p>
 
   const b = bill.data

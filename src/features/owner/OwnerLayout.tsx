@@ -1,4 +1,5 @@
 import { DownloadSimple, CalendarX, ChartBar, ChatCircleText, ChatText, ClockCountdown, CurrencyInr, DotsThreeCircle, Fingerprint, Gear, House, Lock, Megaphone, PersonSimpleRun, QrCode, Ranking, Receipt, Sparkle, Storefront, Ticket, UsersThree, Wallet, Wrench } from '@phosphor-icons/react'
+import { useLayoutEffect } from 'react'
 import { useLocation } from 'react-router'
 import { AppShell } from '@/components/shared/AppShell'
 import { type Tab } from '@/components/shared/BottomTabs'
@@ -78,6 +79,11 @@ const TABS = tabs.map((t, i) => i < tabs.length - 1 ? { ...t, also: alsoOf(t.to)
 export default function OwnerLayout() {
   const { pathname } = useLocation()
   const waiting = useWaiting()
+  // The owner's PC screens keep their hover effects (styles/owner-hover.css); the mark goes when the layout does.
+  useLayoutEffect(() => {
+    document.documentElement.dataset.ownerHover = ''
+    return () => { delete document.documentElement.dataset.ownerHover }
+  }, [])
   // What waits for the owner, by place; on a phone More carries the sum of the places inside it.
   const counts: Record<string, number | undefined> = {
     '/owner/payments': waiting?.payments,

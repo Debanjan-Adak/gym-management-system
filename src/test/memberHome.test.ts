@@ -4,16 +4,16 @@ import { monthStats, weekOf } from '@/features/member/attendance-stats'
 
 const all = {
   today: null, closed: null, hasMembership: true, urgent: false, needsHealth: false, hasFoodGoal: false, hasRecord: false, hasWeightGoal: false,
-  hasBoard: true, hasPost: true, newPost: false, reducedMotion: false,
+  hasPost: true, newPost: false, reducedMotion: false,
 }
 
 describe('homeSlides', () => {
-  it('shows membership, leaderboard and the newest post and moves by itself', () => {
-    expect(homeSlides(all)).toEqual({ slides: ['membership', 'leaderboard', 'post'], auto: true })
+  it('shows membership and the newest post and moves by itself', () => {
+    expect(homeSlides(all)).toEqual({ slides: ['membership', 'post'], auto: true })
   })
   it('skips slides with no data', () => {
-    expect(homeSlides({ ...all, hasMembership: false, hasBoard: false, hasPost: false })).toEqual({ slides: [], auto: false })
-    expect(homeSlides({ ...all, hasBoard: false, hasPost: false })).toEqual({ slides: ['membership'], auto: false })
+    expect(homeSlides({ ...all, hasMembership: false, hasPost: false })).toEqual({ slides: [], auto: false })
+    expect(homeSlides({ ...all, hasPost: false })).toEqual({ slides: ['membership'], auto: false })
   })
   it('keeps an expiring or expired membership first and still', () => {
     const r = homeSlides({ ...all, urgent: true, today: 'done', closed: 'soon' })
@@ -21,8 +21,8 @@ describe('homeSlides', () => {
     expect(r.auto).toBe(false)
   })
   it('puts being in the gym, then a closed gym, before everything and stays there', () => {
-    expect(homeSlides({ ...all, today: 'in', urgent: true })).toMatchObject({ slides: ['today', 'membership', 'leaderboard', 'post'], auto: false })
-    expect(homeSlides({ ...all, closed: 'today', today: 'session' })).toMatchObject({ slides: ['closed', 'today', 'membership', 'leaderboard'], auto: false })
+    expect(homeSlides({ ...all, today: 'in', urgent: true })).toMatchObject({ slides: ['today', 'membership', 'post'], auto: false })
+    expect(homeSlides({ ...all, closed: 'today', today: 'session' })).toMatchObject({ slides: ['closed', 'today', 'membership', 'post'], auto: false })
   })
   it('never shows more than four, the ones that matter now', () => {
     const r = homeSlides({ ...all, today: 'done', closed: 'soon', needsHealth: true, hasFoodGoal: true, hasRecord: true, hasWeightGoal: true })
@@ -30,12 +30,12 @@ describe('homeSlides', () => {
   })
   it('shows one goal at a time: calories, then the record, then the weight', () => {
     const goals = { ...all, hasFoodGoal: true, hasRecord: true, hasWeightGoal: true }
-    expect(homeSlides(goals).slides).toEqual(['membership', 'food', 'leaderboard', 'post'])
+    expect(homeSlides(goals).slides).toEqual(['membership', 'food', 'post'])
     expect(homeSlides({ ...goals, hasFoodGoal: false }).slides[1]).toBe('record')
     expect(homeSlides({ ...goals, hasFoodGoal: false, hasRecord: false }).slides[1]).toBe('weight')
   })
   it('moves a new post up', () => {
-    expect(homeSlides({ ...all, newPost: true }).slides).toEqual(['post', 'membership', 'leaderboard'])
+    expect(homeSlides({ ...all, newPost: true }).slides).toEqual(['post', 'membership'])
   })
   it('never moves under reduced motion', () => {
     expect(homeSlides({ ...all, reducedMotion: true }).auto).toBe(false)

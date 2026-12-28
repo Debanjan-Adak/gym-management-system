@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { PageHead } from '@/components/kit'
+import { CalendarButton } from '@/components/shared/CalendarButton'
+import { useDayParam } from '../use-day'
 import { Dropdown, type Option } from '@/components/shared/Dropdown'
 import { ControlsSlot } from './ReportControls'
 import { CustomReport } from './CustomReport'
@@ -23,9 +25,10 @@ export default function ReportsPage() {
   const report: Report = raw && OPTIONS.some((t) => t.value === raw) ? raw : 'overview'
   // Changing report clears the other report's range and filters.
   const [slot, setSlot] = useState<HTMLDivElement | null>(null)
+  const day = useDayParam()
   return (
     <>
-      <PageHead title="Reports" avatar={
+      <PageHead title="Reports" calendar={report === 'daily' ? <CalendarButton label="Pick another day" value={day.date} max={day.today} onPick={day.setDate} /> : undefined} avatar={
         <div className="kit-press flex h-12 items-center rounded-full bg-accent px-3 text-accent-foreground">
           <Dropdown label="Report" align="right" value={report} options={OPTIONS} onChange={(r) => setParams({ report: r }, { replace: true })} />
         </div>

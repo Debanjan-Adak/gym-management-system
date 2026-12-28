@@ -52,7 +52,7 @@ export function EquipmentWindow({ id, start, onClose }: { id: string; /** Opens 
     <Window open onClose={onClose} onBack={view.is === 'details' ? undefined : back} title={title} size="lg"
       actions={e && view.is === 'details' ? <button type="button" onClick={() => setView({ is: 'edit' })} className={btn('secondary', 'md')}><PencilSimple size={20} weight="fill" aria-hidden="true" />Edit</button> : undefined}>
       {query.isPending ? <FormSkeleton fields={4} title={false} />
-        : query.isError || !e ? <p role="alert" className="flex flex-wrap items-center gap-3 text-base">Couldn’t load this equipment. <button type="button" onClick={() => query.refetch()} className={btn('secondary', 'md')}>Try again</button></p>
+        : query.isLoadingError || !e ? <p role="alert" className="flex flex-wrap items-center gap-3 text-base">Couldn’t load this equipment. <button type="button" onClick={() => query.refetch()} className={btn('secondary', 'md')}>Try again</button></p>
         : view.is === 'edit' ? (
           <EquipmentForm id={e.id} imagePath={e.image_path ?? null} onDone={done}
             initial={{ name: e.name, category: e.category ?? '', brand: e.brand ?? '', model: e.model ?? '', public_description: e.public_description ?? '', status: e.status, is_public: e.is_public }} />

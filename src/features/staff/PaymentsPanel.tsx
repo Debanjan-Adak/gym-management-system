@@ -64,7 +64,7 @@ export function PaymentsPanel({ memberId, canVerify }: { memberId: string; canVe
   const q = useMemberPayments(memberId)
   const paged = usePaged(q.data ?? [], 5)
   if (q.isPending) return <RowGroup title="Payments" loading />
-  if (q.isError) return <p role="alert" className="flex flex-wrap items-center gap-3 text-base">Couldn&apos;t load payments. <button type="button" onClick={() => q.refetch()} className={btn('secondary', 'md')}>Try again</button></p>
+  if (q.isLoadingError) return <p role="alert" className="flex flex-wrap items-center gap-3 text-base">Couldn&apos;t load payments. <button type="button" onClick={() => q.refetch()} className={btn('secondary', 'md')}>Try again</button></p>
 
   return (
     <div>

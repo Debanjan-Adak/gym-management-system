@@ -54,7 +54,7 @@ export function TrainerCards({ onBook }: { onBook: () => void }) {
 
   const session = () => {
     // A failed load says so; it must never read as an empty day.
-    if (appts.isError) return <Block tone="low" size="hero" icon={Clock} label="Sessions" to="/trainer/schedule" visual={<SlideWords button="Open schedule">Couldn’t load sessions</SlideWords>} />
+    if (appts.isLoadingError) return <Block tone="low" size="hero" icon={Clock} label="Sessions" to="/trainer/schedule" visual={<SlideWords button="Open schedule">Couldn’t load sessions</SlideWords>} />
     if (!next) return <Block tone="low" size="hero" icon={Clock} label="Sessions" onOpen={onBook} visual={<SlideWords button="Book a session">Nothing booked</SlideWords>} />
     const name = who(next.member_user_id)
     if (on) return <Block tone="low" size="hero" icon={Clock} label="On now" to={`/trainer/clients/${next.member_user_id}`} visual={<SlideWords line={`Until ${shortTime(next.ends_at)}`} button="Open client">{name}</SlideWords>} />

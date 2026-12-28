@@ -189,7 +189,7 @@ export function InvoicesPanel({ memberId, owner = false, printBase }: { memberId
     <div className="flex flex-col gap-3">
       {bills.isPending ? (
         <RowGroup title="Bills" loading skeletonRows={2} />
-      ) : bills.isError ? (
+      ) : bills.isLoadingError ? (
         <p role="alert" className="flex flex-wrap items-center gap-3 text-base">Couldn&apos;t load bills. <button type="button" onClick={() => bills.refetch()} className={btnCls('secondary', 'md')}>Try again</button></p>
       ) : (
         <RowGroup

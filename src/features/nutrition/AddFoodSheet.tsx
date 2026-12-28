@@ -1,5 +1,5 @@
 import { NoValue } from '@/components/shared/NoValue'
-import { Coffee, Cookie, ForkKnife, MagnifyingGlass, Minus, MoonStars, Plus, Sparkle, X } from '@phosphor-icons/react'
+import { MagnifyingGlass, Minus, Plus, Sparkle, X } from '@phosphor-icons/react'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { Digits } from '@/components/shared/Figure'
 import { useUnsaved, Window } from '@/components/shared/Window'
@@ -10,8 +10,8 @@ import {
   add, MEALS, nutrientsOf, useFoodFinder, useFoodSearch, useLogActions, useRecentFoods, unitsFor, ZERO,
   type Food, type Meal, type UnitId,
 } from './nutrition-api'
+import { MEAL_ICON } from './meal-icons'
 
-const MEAL_ICON: Record<Meal, typeof Coffee> = { BREAKFAST: Coffee, LUNCH: ForkKnife, DINNER: MoonStars, SNACK: Cookie }
 
 /** Breakfast before 11, lunch before 16, snack before 19, else dinner (India time). */
 function mealNow(): Meal {
@@ -181,7 +181,7 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
         {showList && (
           <ul id={listId} role="listbox" aria-label="Foods" className="flex flex-col gap-2">
             {list.length === 0 ? (
-              <li className="px-4 py-3 text-base text-muted-foreground">{results.isError ? 'Couldn’t search. Try again.' : results.isPending || results.stale ? <><Spinner />Searching…</> : 'Not in the food list'}</li>
+              <li className="px-4 py-3 text-base text-muted-foreground">{results.isLoadingError ? 'Couldn’t search. Try again.' : results.isPending || results.stale ? <><Spinner />Searching…</> : 'Not in the food list'}</li>
             ) : list.map((f, i) => (
               <li
                 key={f.id}

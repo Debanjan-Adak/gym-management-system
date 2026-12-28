@@ -26,7 +26,7 @@ export function RecordLines({ list }: { list: ExerciseGroup[] }) {
   const lines = list.flatMap((g) => lineOf(g) ?? []).sort((a, b) => b.points.at(-1)!.date.localeCompare(a.points.at(-1)!.date)).slice(0, MOST)
   if (lines.length === 0) return null
   return (
-    <div className="kit-enter">
+    <div>
       <SlidePager label="Records over time" dots="below" pages={lines.map(({ id, ...line }, i) => ({
         key: id,
         // On a colour everything is ink: the line and the quiet words take the card's text colour.

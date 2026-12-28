@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Block } from '@/components/kit/Block'
 import { PageHead } from '@/components/kit/PageHead'
-import { RoundButton } from '@/components/kit/RoundButton'
+import { RoundButton, type RoundAction } from '@/components/kit/RoundButton'
 import { Row, RowGroup } from '@/components/kit/RowGroup'
 import { SplitBar } from '@/components/kit/SplitBar'
 import { Avatar } from '@/components/shared/ListCard'
@@ -69,7 +69,7 @@ function BodyGroup({ userId }: { userId: string }) {
   const kcal = target.data?.target?.kcal
   return (
     <RowGroup title="Body" loading={readings.isPending || target.isPending || goal.isPending} skeletonRows={2}>
-      {readings.isError ? <li className="kit-tone-ink kit-card rounded-[var(--radius-md)] p-4 text-base" role="alert">Couldn’t load. Try again.</li> : now == null ? <AddRow title="Add your weight" to="/member/progress" /> : (
+      {readings.isLoadingError ? <li className="kit-tone-ink kit-card rounded-[var(--radius-md)] p-4 text-base" role="alert">Couldn’t load. Try again.</li> : now == null ? <AddRow title="Add your weight" to="/member/progress" /> : (
         <li className="kit-tone-ink kit-card rounded-[var(--radius-md)]">
           <Link to="/member/progress" className="kit-row flex min-h-[4.5rem] flex-col justify-center gap-2 rounded-[inherit] px-4 py-3">
             <span className="flex items-center justify-between gap-4">
@@ -97,7 +97,7 @@ function LiftsGroup() {
   const top = topThree(prs.data ?? [])
   return (
     <RowGroup title="Best lifts" loading={prs.isPending} skeletonRows={3}>
-      {prs.isError ? <li className="kit-tone-ink kit-card rounded-[var(--radius-md)] p-4 text-base" role="alert">Couldn’t load. Try again.</li> : top.length === 0 ? <AddRow title="Add your first record" to="/member/records" /> : (
+      {prs.isLoadingError ? <li className="kit-tone-ink kit-card rounded-[var(--radius-md)] p-4 text-base" role="alert">Couldn’t load. Try again.</li> : top.length === 0 ? <AddRow title="Add your first record" to="/member/records" /> : (
         <>
           {top.map((g) => g.best!.weight_kg
             ? <FigureRow key={g.exercise.id} label={g.exercise.name} value={String(g.best!.weight_kg)} unit="kg" to="/member/records" />
@@ -118,7 +118,7 @@ function Strip({ yoga }: { yoga: boolean }) {
   const month = todayIST().slice(0, 7)
   const count = (visits.data ?? []).filter((v) => visitDate(v.check_in).startsWith(month)).length
   const monthName = new Date().toLocaleDateString('en-IN', { month: 'short', timeZone: 'Asia/Kolkata' })
-  const shown = (n: number) => (visits.isError ? '–' : String(n))
+  const shown = (n: number) => (visits.isLoadingError ? '–' : String(n))
   const fit = [count, current, rank ?? 0].map(String).reduce((a, b) => (b.length > a.length ? b : a))
   const tiles = [
     { label: 'Visits', tone: 'lilac' as const, figure: shown(count), note: `In ${monthName}`, to: '/member/attendance' },
@@ -133,38 +133,26 @@ function Strip({ yoga }: { yoga: boolean }) {
   )
 }
 
-/** The member card, with the buttons that save and share it on the title line. */
+/** The title row with the buttons that design, save and share the member card, then the card. A fragment, so the
+ *  title row stays at the top for the whole page. */
 function CardHead() {
   const card = useMemberCard()
   const file = useCardFile(card)
   const [designing, setDesigning] = useState(false)
-  const round = 'kit-tone-ink kit-card kit-press grid size-12 shrink-0 place-items-center rounded-full disabled:opacity-50'
+  const actions: RoundAction[] = [
+    { label: 'Design your card', Icon: PaintBrush, weight: 'fill', disabled: !card.ready, onClick: () => setDesigning(true) },
+    { label: 'Download card', Icon: DownloadSimple, busy: file.busy === 'download', disabled: !!file.busy || !card.ready, onClick: () => void file.download() },
+  ]
+  if (file.canShare) actions.push({ label: 'Share card', Icon: ShareNetwork, busy: file.busy === 'share', disabled: !!file.busy || !card.ready, onClick: () => void file.share() })
   return (
-    <div>
-      <PageHead
-        title="Profile"
-        avatar={
-          <>
-            <button type="button" aria-label="Design your card" title="Design your card" disabled={!card.ready} onClick={() => setDesigning(true)} className={round}>
-              <PaintBrush size={24} weight="fill" aria-hidden="true" />
-            </button>
-            <button type="button" aria-label="Download card" title="Download card" disabled={!!file.busy || !card.ready} onClick={() => void file.download()} className={round}>
-              {file.busy === 'download' ? <Spinner /> : <DownloadSimple size={24} weight="bold" aria-hidden="true" />}
-            </button>
-            {file.canShare && (
-              <button type="button" aria-label="Share card" title="Share card" disabled={!!file.busy || !card.ready} onClick={() => void file.share()} className={round}>
-                {file.busy === 'share' ? <Spinner /> : <ShareNetwork size={24} weight="bold" aria-hidden="true" />}
-              </button>
-            )}
-          </>
-        }
-      />
+    <>
+      <PageHead title="Profile" actions={actions} />
       {file.failed && <p role="alert" className="mb-2 text-base text-[var(--danger)]">Couldn’t save the card. Try again.</p>}
-      <div className="flex flex-col gap-4 lg:max-w-md">
+      <div className="mb-4 flex flex-col gap-4 lg:max-w-md">
         <HoloMemberCard card={card} />
       </div>
       <CardStudio card={card} open={designing} onClose={() => setDesigning(false)} />
-    </div>
+    </>
   )
 }
 
@@ -211,7 +199,7 @@ export function MyDetailsForm({ name, email, phone, health, account }: { name: s
   const openBirthday = () => { setDob(currentDob); save.reset(); setEditingDob(true) }
   const openCard = () => { setGender(mine.data?.gender ?? ''); setAddress(mine.data?.address ?? ''); saveCard.reset(); setEditingCard(true) }
 
-  if (!mine.data && !mine.isError) return <Block tone="orange" size="hero" label="Profile" loading />
+  if (!mine.data && !mine.isLoadingError) return <><PageHead title="Profile" /><Block tone="orange" size="hero" label="Profile" loading /></>
   const since = (subs.data ?? []).map((x) => x.start_date).filter((d) => d <= todayIST()).sort()[0]
   const fact = (label: string, value: string | null | undefined, onClick?: () => void) => {
     const inner = (
@@ -228,9 +216,9 @@ export function MyDetailsForm({ name, email, phone, health, account }: { name: s
   }
   return (
     <>
-      <div className="flex flex-col gap-4">
-        <CardHead />
+      <CardHead />
 
+      <div className="flex flex-col gap-4">
         <Strip yoga={yoga} />
 
         {!yoga && (
@@ -249,7 +237,7 @@ export function MyDetailsForm({ name, email, phone, health, account }: { name: s
 
         <section aria-label="Details" className="kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4">
           <h2 className="text-base font-bold">Details</h2>
-          {mine.isError && <p role="alert" className="py-2 text-base">Couldn’t load. Try again.</p>}
+          {mine.isLoadingError && <p role="alert" className="py-2 text-base">Couldn’t load. Try again.</p>}
           <ul className="mt-2 grid gap-1 lg:grid-cols-2 lg:gap-x-8">
             {name && fact('Name', name)}
             {since && fact('Member since', new Date(`${since}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' }))}

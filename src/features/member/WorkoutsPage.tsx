@@ -170,9 +170,9 @@ export function WorkoutsCard() {
   return (
     <StatTile
       label="Workouts done"
-      value={query.isError ? '–' : String(done)}
+      value={query.isLoadingError ? '–' : String(done)}
       loading={query.isPending}
-      note={query.isError ? 'Couldn’t load' : 'This week'}
+      note={query.isLoadingError ? 'Couldn’t load' : 'This week'}
       to="/member/workouts"
       className={`tile-hero h-full ${TONE.refLilac}`}
     />
@@ -182,7 +182,7 @@ export function WorkoutsCard() {
 /** Every workout sent to you; tap one for its exercises. */
 function AllWorkouts({ query }: { query: ReturnType<typeof useMyWorkouts> }) {
   const paged = usePaged(query.data ?? [], 5)
-  if (query.isError) {
+  if (query.isLoadingError) {
     return (
       <div role="alert" className="kit-tone-ink kit-card flex flex-col items-start gap-3 rounded-[var(--radius-lg)] p-4">
         <p className="text-base font-semibold">Couldn’t load. Try again.</p>
@@ -218,17 +218,17 @@ export default function WorkoutsPage() {
   const recorded = records.data?.filter((g) => g.best).length
   const week = useWeekDays(days)
   return (
-    <div className="max-lg:[&>header>div:first-child]:pr-[var(--bell-room,3.5rem)]">
+    <div>
       <PageHead title="Workouts" tabs={<WorkoutSections />} />
       <div className="flex flex-col gap-2 lg:grid lg:grid-cols-2 lg:items-start">
         <div className="flex flex-col gap-2">
           {pending.length > 0 ? <WorkoutDeck list={pending} answer={(id) => <Respond id={id} onFill />} /> : (
             <Block tone="orange" size="hero" label="Next workout" icon={Barbell} loading={query.isPending}
-              note={query.isError ? 'Couldn’t load' : 'Nothing to do'} />
+              note={query.isLoadingError ? 'Couldn’t load' : 'Nothing to do'} />
           )}
           <div className="grid grid-cols-2 gap-2">
             <Block tone="lilac" label="Records" icon={Medal} figure={recorded == null ? '–' : String(recorded)} loading={records.isPending} to="/member/records" />
-            <Block tone="pink" icon={CheckCircle} label="Done this week" figure={query.isError ? '–' : String(done)} unit={query.isError ? undefined : `of ${sent.length}`} loading={query.isPending} />
+            <Block tone="pink" icon={CheckCircle} label="Done this week" figure={query.isLoadingError ? '–' : String(done)} unit={query.isLoadingError ? undefined : `of ${sent.length}`} loading={query.isPending} />
           </div>
           <Block size="wide" icon={CalendarCheck} label="This week" loading={visits.isPending} figure={visits.isPending ? undefined : String(days.size)} unit={days.size === 1 ? 'day' : 'days'} note={visits.isPending ? undefined : time}
             visual={<WeekDots label="Days you came in" days={week} loading={visits.isPending} />} />

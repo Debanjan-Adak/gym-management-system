@@ -13,7 +13,7 @@ const tiles = [
 ]
 
 export default function HomePage() {
-  const { data: gym, isPending, isError } = useGymProfile()
+  const { data: gym, isPending, isLoadingError: isError } = useGymProfile()
 
   if (isPending) return <SkeletonCard className="h-64 rounded-[var(--radius-lg)]" />
   if (isError) return <p role="alert">Couldn't load the gym details. Refresh to try again.</p>
