@@ -1,15 +1,15 @@
-import { Camera, ClipboardText, CurrencyInr, Fingerprint, MagnifyingGlass, UserPlus, UsersThree, Wallet } from '@phosphor-icons/react'
+import { Camera, ClipboardText, CurrencyInr, Fingerprint, MagnifyingGlass, UserPlus, UsersThree } from '@phosphor-icons/react'
 import { useDeferredValue, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Block, PageHead, Row, RowGroup } from '@/components/kit'
 import { ContactIcons } from '@/components/shared/ContactIcons'
 import { Avatar } from '@/components/shared/ListCard'
 import { PersonSheet } from '@/components/shared/PersonSheet'
-import { QuickTile, QuickTiles } from '@/components/shared/QuickTile'
+import { QuickTile } from '@/components/shared/QuickTile'
 import { Sheet } from '@/components/shared/Sheet'
 import { Unavailable } from '@/components/shared/Unavailable'
 import { TONE } from '@/components/shared/StatTile'
-import { btn } from '@/components/shared/styles'
+import { btn, countBadge } from '@/components/shared/styles'
 import { formatINR } from '@/lib/format'
 import { useGymProfile } from '@/features/public/api'
 import { shortDate, shortTime } from '@/lib/short'
@@ -29,7 +29,7 @@ import { useDesk, useFinancialSummary, useRefusedToday } from './reception-api'
 import { followUps, type FollowUp } from './follow-up'
 import { useCapped } from './useCapped'
 import { openNewBill, openRegister } from '@/features/staff/windows'
-import { atRegistrations, useWaiting } from '@/features/staff/useWaiting'
+import { useWaiting } from '@/features/staff/useWaiting'
 
 type Desk = NonNullable<ReturnType<typeof useDesk>['data']>
 const NEAR: Record<number, string> = { [-1]: 'yesterday', 0: 'today', 1: 'tomorrow' }
@@ -212,51 +212,41 @@ function Birthdays({ gym }: { gym: string }) {
   )
 }
 
-/** Two figures no list below gives: how full the gym is, and the money taken today. */
-function Today({ desk, loading, today }: { desk: Desk | undefined; loading: boolean; today: string }) {
-  const paid = useFinancialSummary(today, today)
-  const taken = paid.data ? formatINR(paid.data.reduce((sum, r) => sum + Number(r.net), 0)) : '–'
-  // What the cash drawer should hold from today.
-  const cash = paid.data?.find((r) => r.payment_method === 'CASH')
-  return (
-    <section aria-label="Today" className="grid grid-cols-2 gap-[var(--tile-gap)]">
-      <Block tone="blue" icon={UsersThree} label="In the gym" figure={desk?.occupancy != null ? String(desk.occupancy) : '–'} fit={taken} loading={loading} />
-      <Block tone="money" label="Paid today" figure={taken} fit={taken} note={cash ? `Cash ${formatINR(Number(cash.net))}` : undefined} loading={paid.isPending} to="/reception/payments" />
-    </section>
-  )
-}
-
 /** Members who still need their photo taken. */
 const usePhotoCount = () => useMemberDirectory().data?.filter((m) => m.member_class === 'ACTIVE' && !m.avatar_path).length
 
-/** The owner's quick tools, for the desk: it has Fingerprints where the owner has Attendance. */
-function QuickTools() {
-  const waiting = useWaiting()
+function PhotosLink() {
   const photos = usePhotoCount()
+  return <Link to="/reception/photos" className={btn('secondary', 'cta', 'h-14 shrink-0')}><Camera weight="fill" aria-hidden="true" />Take photos{!!photos && <span className={countBadge}>{photos}</span>}</Link>
+}
+
+/** A PC's top row, four at most: the desk's two jobs as big buttons, then two smaller figures no list below gives. Everything else
+ *  that waits is counted in the menu on the left. */
+function TopRow({ desk, loading, today }: { desk: Desk | undefined; loading: boolean; today: string }) {
+  const paid = useFinancialSummary(today, today)
+  // What the cash drawer should hold from today.
+  const cash = paid.data?.find((r) => r.payment_method === 'CASH')
   return (
-    <QuickTiles label="Quick tools">
+    <div className="mb-4 grid grid-cols-[1.5fr_1.5fr_1fr_1fr] gap-[var(--tile-gap)] [--block-h:9rem] [&_.kit-quick]:h-full [&_.kit-quick_.kit-icon]:size-16 [&_.kit-quick>span:first-child]:text-xl">
       <QuickTile onClick={() => openRegister('MEMBER')} label="Add member" icon={UserPlus} tone={TONE.refOrange} />
-      <QuickTile to="/reception/photos" label="Take photos" icon={Camera} count={photos} tone={TONE.refBlue} />
-      <QuickTile to="/reception/registrations?tab=fingers" label="Fingerprints" icon={Fingerprint} count={waiting?.fingerprints} tone={TONE.refLilac} />
-      <QuickTile to="/reception/payments" label="Payments" icon={Wallet} count={waiting?.payments} tone={TONE.refPink} />
-      <QuickTile to="/reception/registrations" label="Registrations" icon={ClipboardText} count={atRegistrations(waiting)} tone={TONE.refYellow} />
-    </QuickTiles>
+      <QuickTile onClick={() => openNewBill()} label="Take payment" icon={CurrencyInr} tone={TONE.refYellow} />
+      <Block tone="blue" icon={UsersThree} label="In the gym" figure={desk?.occupancy != null ? String(desk.occupancy) : '–'} loading={loading} />
+      <Block tone="money" label="Paid today" figure={paid.data ? formatINR(paid.data.reduce((sum, r) => sum + Number(r.net), 0)) : '–'} note={cash ? `Cash ${formatINR(Number(cash.net))}` : undefined} loading={paid.isPending} to="/reception/payments" />
+    </div>
   )
 }
 
-/** A phone's tiles: photos first (its main job there), what waits, and how many are in; a tap shows who. */
+/** A phone's four tiles: photos first (its main job there), who is in (a tap names them), and the two things that wait. */
 function PhoneTiles({ desk, loading, now, onPick }: { desk: Desk | undefined; loading: boolean; now: number; onPick: (id: string) => void }) {
   const waiting = useWaiting()
   const photos = usePhotoCount()
   const [who, setWho] = useState(false)
   return (
-    <div className="mb-4 flex flex-col gap-[var(--tile-gap)]">
+    <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] [&>.kit-quick:first-child]:h-full">
       <QuickTile to="/reception/photos" label="Take photos" icon={Camera} count={photos} tone={TONE.refBlue} />
-      <div className="grid grid-cols-2 gap-[var(--tile-gap)]">
-        <QuickTile to="/reception/registrations" label="Registrations" icon={ClipboardText} count={atRegistrations(waiting)} tone={TONE.refYellow} />
-        <QuickTile to="/reception/registrations?tab=fingers" label="Fingerprints" icon={Fingerprint} count={waiting?.fingerprints} tone={TONE.refLilac} />
-      </div>
-      <Block tone="pink" icon={UsersThree} label="In the gym now" figure={desk?.occupancy != null ? String(desk.occupancy) : '–'} loading={loading} onOpen={desk ? () => setWho(true) : undefined} />
+      <Block tone="pink" icon={UsersThree} label="In the gym" figure={desk?.occupancy != null ? String(desk.occupancy) : '–'} loading={loading} onOpen={desk ? () => setWho(true) : undefined} />
+      <QuickTile to="/reception/registrations" label="Registrations" icon={ClipboardText} count={waiting?.registrations} tone={TONE.refYellow} />
+      <QuickTile to="/reception/registrations?tab=fingers" label="Fingerprints" icon={Fingerprint} count={waiting?.fingerprints} tone={TONE.refLilac} />
       <Sheet open={who} onClose={() => setWho(false)} title="In the gym">
         {desk && <Visits desk={desk} now={now} onPick={onPick} />}
       </Sheet>
@@ -279,23 +269,26 @@ export function DeskPage() {
     <>
       <PageHead title="Desk" />
       {desk.isLoadingError && <div className="mb-4"><Unavailable error={desk.error} onRetry={() => void desk.refetch()} /></div>}
-      <div className="@container mb-4 flex flex-col gap-4 lg:flex-row lg:items-start">
-        {wide && <Search />}
-        <div className="grid shrink-0 grid-cols-2 gap-2 @max-[14em]:grid-cols-1">
-          <button type="button" onClick={() => openNewBill()} className={btn('secondary', 'cta', 'min-w-0 lg:h-14')}><CurrencyInr weight="bold" aria-hidden="true" />Take payment</button>
-          <button type="button" onClick={() => openRegister('MEMBER')} className={btn('primary', 'cta', 'min-w-0 lg:h-14')}><UserPlus weight="fill" aria-hidden="true" />Add member</button>
-        </div>
-      </div>
       {wide ? (
         <>
-          {/* One row on a wide PC, so the lists stay high on the page. */}
-          <div className="mb-4 grid gap-[var(--tile-gap)] xl:grid-cols-3">
-            <div className="min-w-0 xl:col-span-2 xl:[&>nav]:h-full xl:[&_.kit-quick]:h-full"><QuickTools /></div>
-            <Today desk={data} loading={desk.isPending} today={today} />
+          <div className="mb-4 flex items-start gap-4">
+            <Search />
+            <PhotosLink />
           </div>
+          <TopRow desk={data} loading={desk.isPending} today={today} />
           <Refused />
         </>
-      ) : <PhoneTiles desk={data} loading={desk.isPending} now={now} onPick={setPerson} />}
+      ) : (
+        <>
+          <div className="@container mb-4">
+            <div className="grid grid-cols-2 gap-2 @max-[14em]:grid-cols-1">
+              <button type="button" onClick={() => openNewBill()} className={btn('secondary', 'cta', 'min-w-0')}><CurrencyInr weight="bold" aria-hidden="true" />Take payment</button>
+              <button type="button" onClick={() => openRegister('MEMBER')} className={btn('primary', 'cta', 'min-w-0')}><UserPlus weight="fill" aria-hidden="true" />Add member</button>
+            </div>
+          </div>
+          <PhoneTiles desk={data} loading={desk.isPending} now={now} onPick={setPerson} />
+        </>
+      )}
       {/* What needs doing comes first, then who is here. Two columns on a small PC, three on a wide one. */}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 xl:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-4 xl:contents">

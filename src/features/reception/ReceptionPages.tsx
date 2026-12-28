@@ -1,4 +1,4 @@
-import { ChatText, ClockCountdown, CurrencyInr, Megaphone, Money, Ranking, Receipt, SignOut } from '@phosphor-icons/react'
+import { ChatText, Fingerprint, Megaphone, Money, Ranking, SignOut } from '@phosphor-icons/react'
 import { PageHead } from '@/components/kit'
 import { dangerBtn } from '@/components/shared/Field'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -28,16 +28,14 @@ export function ReceptionMorePage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start lg:gap-8">
         {!wide && (
           <div className="grid grid-cols-1 gap-4">
-            <MenuGroup title="Billing" links={[
-              { to: '/reception/payments', label: 'Payments', Icon: CurrencyInr },
-              { to: '/reception/bills', label: 'Bills', Icon: Receipt },
-              { to: '/reception/dues', label: 'Dues', Icon: ClockCountdown },
-              { to: '/reception/pay', label: 'My pay slip', Icon: Money },
-            ]} />
             <MenuGroup title="Messages" links={[
               { to: '/reception/messages', label: 'Send messages', Icon: ChatText },
               { to: '/reception/community', label: 'Community', Icon: Megaphone },
               { to: '/reception/leaderboard', label: 'Leaderboard', Icon: Ranking },
+            ]} />
+            <MenuGroup title="Gym" links={[
+              { to: '/reception/fingerprints', label: 'Fingerprint readers', Icon: Fingerprint },
+              { to: '/reception/pay', label: 'My pay slip', Icon: Money },
             ]} />
           </div>
         )}
