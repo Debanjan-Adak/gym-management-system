@@ -109,7 +109,7 @@ export function ScrollMarker() {
 
   return createPortal(
     <div ref={root} aria-hidden="true" className="scroll-marker">
-      <p ref={bubble} className="scroll-marker-label" />
+      <p ref={bubble} className="scroll-marker-label max-w-[calc(100vw-6rem)] overflow-hidden text-ellipsis" />
       <div ref={handle} className="scroll-marker-handle"><CaretUp size={16} weight="fill" /><CaretDown size={16} weight="fill" /></div>
     </div>,
     document.body,

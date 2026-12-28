@@ -4,8 +4,8 @@ import { Field, primaryBtn } from '@/components/shared/Field'
 import { Block } from '@/components/kit/Block'
 import { PageHead } from '@/components/kit/PageHead'
 import { Row } from '@/components/kit/RowGroup'
-import type { Tone } from '@/components/kit/types'
 import { RowTag } from '@/components/shared/ListCard'
+import { SearchField, STICKY_PAGE } from '@/components/shared/SearchField'
 import { Sheet } from '@/components/shared/Sheet'
 import { btn } from '@/components/shared/styles'
 import { Spinner } from '@/components/ui/spinner'
@@ -13,6 +13,7 @@ import { todayIst } from '../owner/ist'
 import { toast } from '@/lib/toast'
 import { AddRecords } from './AddRecords'
 import { shortDate } from './dates'
+import { muscleLists } from './muscles'
 import {
   formatPr, useMyPrs, usePrActions,
   type ExerciseGroup, type Pr, type PrInput, type Unit,
@@ -20,25 +21,13 @@ import {
 import { formatGoal, goalOf, measureOf } from './pr-goal'
 import { draftOf, readDraft, RecordFields } from './record-fields'
 import { RecordLines } from './RecordLines'
+import { searchExercises } from './record-search'
 import { WorkoutSections } from './WorkoutsPage'
 
 const num = (s: string) => (s.trim() === '' ? null : Number(s))
 
-const TONES: Tone[] = ['orange', 'lilac', 'pink', 'yellow', 'blue', 'brown']
-
-/** A best on its tile: the weight or the time is the figure, short enough for half a phone; the reps go under it. */
-function tileOf(unit: Unit, p: Pr): { figure: string; unit: string; note?: string } {
-  if (unit === 'TIME') {
-    const s = p.duration_seconds ?? 0
-    return s >= 60 ? { figure: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, unit: 'min' } : { figure: String(s), unit: 's' }
-  }
-  if (unit === 'DISTANCE') {
-    const m = p.distance_m ?? 0
-    return m >= 1000 ? { figure: String(+(m / 1000).toFixed(2)), unit: 'km' } : { figure: String(m), unit: 'm' }
-  }
-  if (p.weight_kg) return { figure: String(p.weight_kg), unit: 'kg', note: p.reps ? formatGoal('reps', p.reps) : undefined }
-  return { figure: String(p.reps ?? 0), unit: p.reps === 1 ? 'rep' : 'reps', note: 'Bodyweight' }
-}
+/** More exercises than this and the page gets a search field. */
+const SEARCH_OVER = 7
 
 /** One record with its date: used to edit. */
 function PrForm({ unit, initial, busy, error, onSubmit }: { unit: Unit; initial: Pr; busy: boolean; error?: string; onSubmit: (pr: PrInput) => void }) {
@@ -123,9 +112,34 @@ function ExerciseDetail({ g, onGoal, onLog, onEdit }: { g: ExerciseGroup; onGoal
   )
 }
 
+/** One muscle: a card with a row for each exercise. The scroll marker says the muscle and the exercise beside it. */
+function MuscleList({ name, list, onOpen }: { name: string; list: ExerciseGroup[]; onOpen: (g: ExerciseGroup) => void }) {
+  return (
+    <section aria-label={name} className="break-inside-avoid lg:mb-2">
+      <h2 className="flex min-h-12 items-center text-lg font-extrabold leading-6">{name}</h2>
+      <ul className="kit-tone-ink kit-card divide-y divide-border overflow-hidden rounded-[var(--radius-lg)]">
+        {list.map((g) => {
+          const [figure, reps] = g.best ? formatPr(g.exercise.unit, g.best).split(' × ') : []
+          return (
+            <li key={g.exercise.id} data-mark={`${name} · ${g.exercise.name}`}>
+              <button type="button" aria-haspopup="dialog" onClick={() => onOpen(g)} className="kit-row flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left text-base focus-visible:-outline-offset-2">
+                <span className="min-w-0 flex-1 break-words">{g.exercise.name}</span>
+                {figure ? (
+                  <span className="shrink-0 tabular-nums"><span className="font-bold">{figure}</span>{reps && <span className="kit-note"> × {reps}</span>}</span>
+                ) : <span className="kit-note shrink-0">No record yet</span>}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
 export default function PersonalRecordsPage() {
   const query = useMyPrs()
   const actions = usePrActions()
+  const [search, setSearch] = useState('')
   const [openId, setOpenId] = useState<string | null>(null)
   const [logging, setLogging] = useState<ExerciseGroup | null>(null)
   const [editing, setEditing] = useState<{ g: ExerciseGroup; pr: Pr } | null>(null)
@@ -135,13 +149,12 @@ export default function PersonalRecordsPage() {
   const closeEdit = () => { setEditing(null); setConfirmDelete(false) }
   const list = query.data ?? []
   const opened = list.find((g) => g.exercise.id === openId)
-  // One set of tiles for each muscle group, in one colour, so no list runs long.
-  const groups = [...new Set(list.map((g) => g.exercise.muscle_group ?? 'Other'))]
-  const open = (g: ExerciseGroup) => setOpenId(g.exercise.id)
+  const searchable = list.length > SEARCH_OVER
+  const found = searchable ? list.filter((g) => searchExercises([g.exercise], search).length > 0) : list
   return (
     <div>
       <PageHead title="Records" tabs={<WorkoutSections />} />
-      {query.isError ? (
+      {query.isLoadingError ? (
         <div role="alert" className="kit-tone-ink kit-card flex flex-col items-start gap-3 rounded-[var(--radius-lg)] p-4">
           <p className="text-base font-semibold">Couldn’t load. Try again.</p>
           <button type="button" onClick={() => query.refetch()} className={btn('secondary', 'lg')}>Try again</button>
@@ -152,25 +165,20 @@ export default function PersonalRecordsPage() {
             <RecordLines list={list} />
             {list.length === 0 && <p className="text-base text-muted-foreground">No records yet</p>}
             <button type="button" aria-haspopup="dialog" onClick={() => setAdding(true)} className={btn('primary', 'cta', 'my-2 first:mt-0 lg:self-start')}><Plus size={20} weight="bold" aria-hidden="true" />Add a record</button>
-            <div className="grid grid-cols-1 items-start gap-x-4 gap-y-2 lg:grid-cols-2">
-            {groups.map((name, n) => {
-              const mine = list.filter((g) => (g.exercise.muscle_group ?? 'Other') === name)
-              return (
-                <section key={name} data-mark={name} aria-label={name}>
-                  <h2 className="flex min-h-12 items-center gap-2 text-lg font-extrabold leading-6">{name}<span className="kit-note font-bold tabular-nums">{mine.length}</span></h2>
-                  <div className="grid grid-cols-2 gap-[var(--tile-gap)]">
-                    {mine.map((g, i) => {
-                      const tile = g.best ? tileOf(g.exercise.unit, g.best) : { note: 'No record yet' }
-                      const alone = i === mine.length - 1 && mine.length % 2 === 1
-                      // One capped number size on every tile; names wrap and are never cut.
-                      return <Block key={g.exercise.id} tone={TONES[n % TONES.length]} label={g.exercise.name} {...tile} onOpen={() => open(g)}
-                        className={`[--fig-cap:2rem] [&_.line-clamp-2]:line-clamp-none ${alone ? 'col-span-2' : ''}`} />
-                    })}
+            {list.length > 0 && (
+              <div>
+                {searchable && <div className={STICKY_PAGE}><SearchField value={search} onChange={setSearch} label="Search exercises" /></div>}
+                {found.length === 0 && (
+                  <div role="status" className="flex flex-col items-start gap-2">
+                    <p className="text-base">No exercise by that name</p>
+                    <button type="button" onClick={() => setSearch('')} className={btn('secondary', 'lg')}>Clear search</button>
                   </div>
-                </section>
-              )
-            })}
-            </div>
+                )}
+                <div className="flex flex-col gap-2 lg:block lg:columns-2 lg:gap-x-4 xl:columns-3">
+                  {muscleLists(found).map((m) => <MuscleList key={m.name} {...m} onOpen={(g) => setOpenId(g.exercise.id)} />)}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
