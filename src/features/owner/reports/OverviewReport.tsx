@@ -11,6 +11,8 @@ import { ProfitChart } from '../finance/ProfitChart'
 const METHOD: Record<string, string> = { CASH: 'Cash', UPI: 'UPI', CARD: 'Card', BANK_TRANSFER: 'Bank transfer', ONLINE_GATEWAY: 'Online', OTHER: 'Other' }
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const TIMES = ['<10am', '10–2', '2–6', '6pm+']
+/** A small tile sizes its figure by its own characters; on a phone this cap is low enough that a day and a time come out alike. */
+const SAME_SIZE = 'max-lg:[--fig-cap:2.25rem]'
 
 /** ₹1,25,000 as "₹1.25 L", so the pill fits a tile half a phone wide. */
 const shortINR = (n: number) => {
@@ -103,10 +105,10 @@ export function OverviewReport() {
           <p role="alert" className="col-span-2 text-base">Couldn’t load payments. <button onClick={() => payments.refetch()} className="min-h-11 underline">Try again</button></p>
         ) : (
           <>
-            <Block label="Best day" loading={payments.isPending} figure={bestDay} fit={bestFit}
+            <Block className={SAME_SIZE} label="Best day" loading={payments.isPending} figure={bestDay} fit={bestFit}
               note={!paid ? 'No payments yet' : wide ? formatINR(Math.max(...when.day)) : undefined}
               visual={paid && wide ? <DotColumns caption="Money taken by weekday this month" data={DAYS.map((label, i) => ({ label, value: when.day[i] }))} highlight={top(when.day)} /> : undefined} />
-            <Block label="Best time" loading={payments.isPending} figure={bestTime} fit={bestFit}
+            <Block className={SAME_SIZE} label="Best time" loading={payments.isPending} figure={bestTime} fit={bestFit}
               note={!paid ? 'No payments yet' : wide ? formatINR(Math.max(...when.time)) : undefined}
               visual={paid && wide ? <DotColumns caption="Money taken by time of day this month" data={TIMES.map((label, i) => ({ label, value: when.time[i] }))} highlight={top(when.time)} /> : undefined} />
           </>
