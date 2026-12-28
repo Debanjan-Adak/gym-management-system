@@ -109,13 +109,13 @@ function NoteRow({ n, picked, onHold, onToggle, onRead }: { n: Note; picked: Set
           <CheckCircle size={28} weight="fill" className={`${fade} text-accent ${on ? '' : 'scale-75 opacity-0'}`} />
         </span>
       ) : <Kind size={28} weight="fill" aria-hidden="true" className={`shrink-0 ${unread ? 'text-accent' : 'text-muted-foreground'}`} />}
-      {/* Phone: title and time, the line under them. PC: all on one line, the time at the end. */}
-      <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 lg:flex">
-        <p className={`line-clamp-2 min-w-0 text-base leading-snug max-[359px]:line-clamp-3 lg:line-clamp-1 lg:max-w-[60%] lg:shrink-0 ${unread ? 'font-bold' : 'font-medium text-muted-foreground'}`}>
+      {/* Phone: title and time, the line under them; with large text the time drops under the title. PC: all on one line, the time at the end. */}
+      <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 lg:flex-nowrap">
+        <p className={`line-clamp-4 min-w-0 flex-1 basis-28 text-base leading-snug lg:line-clamp-1 lg:flex-none lg:max-w-[60%] lg:shrink-0 ${unread ? 'font-bold' : 'font-medium text-muted-foreground'}`}>
           {unread && <span className="sr-only">Unread: </span>}{n.title}
         </p>
         <span className="text-base text-[var(--text-muted)] tabular-nums lg:order-last lg:ml-auto lg:shrink-0">{agoShort(n.created_at)}</span>
-        {line && <p ref={setLineEl} className="col-span-2 min-w-0 truncate text-base leading-6 text-muted-foreground lg:flex-1">{line}</p>}
+        {line && <p ref={setLineEl} className="min-w-0 basis-full truncate text-base leading-6 text-muted-foreground lg:flex-1 lg:basis-0">{line}</p>}
       </div>
     </div>
   )

@@ -76,7 +76,7 @@ export function MeasureLine({ label, unit, points, goal, swipes, best }: {
     <section aria-label={label} className="flex flex-col gap-4 py-2">
       <div>
         <h2 className="text-lg font-extrabold leading-6">{label}</h2>
-        <div className="pt-6"><p className="dot-num text-7xl"><DotText value={String(figure)} /><span className="unit">{unit}</span></p></div>
+        <div className="pt-6"><p className="dot-num text-[length:min(4.5rem,72px)] leading-none"><DotText value={String(figure)} /><span className="unit">{unit}</span></p></div>
         <p className="mt-4 text-base text-muted-foreground">{note}</p>
       </div>
       {end > 0 && (

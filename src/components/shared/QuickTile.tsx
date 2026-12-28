@@ -4,10 +4,10 @@ import type { Icon } from '@phosphor-icons/react'
 import { TILE_LOADING } from './StatTile'
 import { countBadge } from './styles'
 
-/** The row of quick tools. Two by two on a phone; on a PC they share the full width, like the tiles on More. */
+/** The row of quick tools. Two by two on a phone, one below the other when the text is set large; on a PC they share the full width, like the tiles on More. */
 export function QuickTiles({ label = 'Quick actions', children }: { label?: string; children: ReactNode }) {
   return (
-    <nav aria-label={label} className="grid grid-cols-2 gap-[var(--tile-gap)] lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
+    <nav aria-label={label} className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(8rem,34%)),1fr))] gap-[var(--tile-gap)] lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
       {children}
     </nav>
   )

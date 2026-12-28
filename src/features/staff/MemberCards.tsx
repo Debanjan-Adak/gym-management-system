@@ -105,7 +105,7 @@ export function MemberCards({ rows, ids, state, message, selection, owner = fals
       </ul>
       <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
       {!selection.selecting && (
-        <button type="button" data-guide="add-member" onClick={() => openRegister('MEMBER')} className={btn('primary', 'lg', 'fixed bottom-[calc(max(env(safe-area-inset-bottom),1rem)+5.5rem)] right-4 z-30 shadow-lg shadow-black/40')}>
+        <button type="button" data-guide="add-member" onClick={() => openRegister('MEMBER')} className={btn('primary', 'lg', 'fixed bottom-[calc(max(env(safe-area-inset-bottom),min(1rem,16px))+min(5.5rem,88px))] right-[min(1rem,16px)] z-30 !h-[min(3rem,56px)] !px-[min(1.5rem,24px)] !text-[length:min(1rem,22px)] shadow-lg shadow-black/40')}>
           <UserPlus weight="fill" aria-hidden="true" />Add member
         </button>
       )}
