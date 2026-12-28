@@ -1,4 +1,4 @@
--- Security tightening. NOT APPLIED: review first. Each section stands alone; "Undo" gives the old definition and
+-- Security tightening. Applied to gym-management-dev on 27 Dec 2026. Each section stands alone; "Undo" gives the old definition and
 -- "Check" a read-only query that shows the problem before and the fix after.
 -- Order: publish the app build before section 3 (older builds still read satisfaction_note straight from the table).
 
