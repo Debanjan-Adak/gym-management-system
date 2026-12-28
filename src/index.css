@@ -449,9 +449,9 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
 .sheet[data-closing] { animation: sheet-down var(--dur-sheet-out) var(--ease-out) forwards; pointer-events: none; }
 .sheet-scrim[data-closing] { animation: sheet-fade-out var(--dur-sheet-out) var(--ease-out) forwards; pointer-events: none; }
 /* A full page over another on a phone: in from the right, back out the same way. */
-@keyframes page-in { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes sheet-page-in { from { transform: translateX(100%); } to { transform: none; } }
 @keyframes page-out { to { transform: translateX(100%); } }
-.sheet.sheet-page { animation-name: page-in; }
+.sheet.sheet-page { animation-name: sheet-page-in; }
 .sheet.sheet-page[data-closing] { animation-name: page-out; }
 @media (min-width: 1024px) {
   .sheet.sheet-page { animation-name: sheet-fade; }

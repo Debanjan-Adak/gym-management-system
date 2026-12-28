@@ -5,6 +5,7 @@ import { btn } from '@/components/shared/styles'
 import { useGymProfile } from '@/features/public/api'
 import { birthdayText, dueText, hello, planText } from '@/features/staff/comms/wa-text'
 import { waHref } from '@/lib/contact'
+import { isMoney } from '@/lib/format'
 
 // The answers of markr. Intelligence as parts of this app instead of a wall of text. The records come from the database, not
 // from the model, and each kind of record has one part here: figures, a chart, one person, or a short list. Nothing is sent
@@ -15,6 +16,8 @@ type Cell = string | number | null
 
 const NAMES = ['Name', 'Member', 'Title', 'Trainer', 'Staff', 'Machine']
 const FIGURES = ['Balance', 'Amount', 'To pay', 'Days left', 'Birthday', 'Visits', 'Client visits', 'Average', 'Plan ends', 'Status']
+/** Money is green; money still owed is in the danger colour. */
+const moneyText = (column: string, v: Cell) => (!isMoney(v) ? '' : column === 'Balance' || column === 'Unpaid' ? (v === '₹0' ? '' : 'text-[var(--danger)]') : 'text-[var(--money-text)]')
 const blank = (v: Cell | undefined) => v == null || v === '' || v === '–' || v === 0
 
 export function layout(t: Table) {
@@ -46,7 +49,7 @@ const Head = ({ t }: { t: Table }) => {
   return (
     <div className="flex items-end justify-between gap-4">
       <h3 className="min-w-0 text-base font-bold leading-6">{h.name}{h.note && <span className="kit-note block font-normal">{h.note}</span>}</h3>
-      <p className="shrink-0 text-2xl font-extrabold leading-8 tabular-nums">{h.figure}</p>
+      <p className={`shrink-0 text-2xl font-extrabold leading-8 tabular-nums ${moneyText(t.id === 'dues' ? 'Balance' : 'Amount', h.figure)}`}>{h.figure}</p>
     </div>
   )
 }
@@ -60,7 +63,7 @@ function Figures({ t }: { t: Table }) {
     <div className="flex flex-col gap-2">
       <dl className="grid grid-cols-2 gap-2">
         {main.map((r, i) => (
-          <div key={String(r[0])} className={`kit-tone-${tones[i]} kit-card flex min-h-28 min-w-0 flex-col justify-between gap-2 rounded-[var(--radius-lg)] p-4`}>
+          <div key={String(r[0])} className={`kit-tone-${isMoney(r[1]) ? 'money' : tones[i]} kit-card flex min-h-28 min-w-0 flex-col justify-between gap-2 rounded-[var(--radius-lg)] p-4`}>
             <dt className="text-base font-bold leading-5">{String(r[0]).replace('Money collected', 'Collected').replace('Members (active plan)', 'Members')}</dt>
             <dd><span className="block text-xl font-extrabold leading-7 tabular-nums [overflow-wrap:anywhere]">{r[1]}</span><span className="kit-note block text-base leading-6">{blank(r[2]) ? 'With a plan' : `Was ${r[2]}`}</span></dd>
           </div>
@@ -69,7 +72,7 @@ function Figures({ t }: { t: Table }) {
       <details className={`group ${card} !p-0`}>
         <summary className="flex min-h-12 cursor-pointer list-none items-center px-4 text-base font-bold [&::-webkit-details-marker]:hidden"><span className="group-open:hidden">More figures</span><span className="hidden group-open:inline">Fewer figures</span></summary>
         <dl className="divide-y divide-[var(--border-strong)] px-4 pb-2">
-          {rest.map((r) => <div key={String(r[0])} className="flex min-h-12 items-center justify-between gap-4 text-base"><dt className="kit-note">{r[0]}</dt><dd className="font-bold tabular-nums">{r[1]}</dd></div>)}
+          {rest.map((r) => <div key={String(r[0])} className="flex min-h-12 items-center justify-between gap-4 text-base"><dt className="kit-note">{r[0]}</dt><dd className={`font-bold tabular-nums ${moneyText('Amount', r[1])}`}>{r[1]}</dd></div>)}
         </dl>
       </details>
     </div>
@@ -109,7 +112,7 @@ function Person({ t, text }: { t: Table; text: string }) {
       <h3 className="text-xl font-extrabold leading-7">{r[l.title]}</h3>
       <dl className="mt-2 divide-y divide-[var(--border-strong)]">
         {t.columns.map((c, i) => i !== l.title && c !== 'Email' && !(blank(r[i]) && c !== 'Visits') && (
-          <div key={c} className="flex min-h-12 items-center justify-between gap-4 text-base"><dt className="kit-note">{c}</dt><dd className={`min-w-0 text-right font-bold tabular-nums [overflow-wrap:anywhere] ${c === 'Unpaid' && r[i] !== '₹0' ? 'text-[var(--danger)]' : ''}`}>{r[i]}</dd></div>
+          <div key={c} className="flex min-h-12 items-center justify-between gap-4 text-base"><dt className="kit-note">{c}</dt><dd className={`min-w-0 text-right font-bold tabular-nums [overflow-wrap:anywhere] ${moneyText(c, r[i])}`}>{r[i]}</dd></div>
         ))}
       </dl>
       {wa && <a href={wa} target="_blank" rel="noreferrer" className={btn('secondary', 'lg', 'mt-2 w-full')}><WhatsappLogo weight="fill" aria-hidden="true" />WhatsApp</a>}
@@ -138,7 +141,7 @@ function List({ t, text }: { t: Table; text?: (r: Cell[]) => string }) {
                   <span className="block truncate text-base font-bold leading-6">{r[l.title] ?? '–'}</span>
                   {line && <span className="kit-note block truncate text-base leading-6">{line}</span>}
                 </span>
-                {l.figure >= 0 && <span className="shrink-0 text-right text-base font-bold tabular-nums">{t.columns[l.figure] === 'Days left' && !blank(r[l.figure]) ? (Number(r[l.figure]) > 0 ? `${Number(r[l.figure]) + 1} days` : 'Today') : (r[l.figure] ?? '–')}</span>}
+                {l.figure >= 0 && <span className={`shrink-0 text-right text-base font-bold tabular-nums ${moneyText(t.columns[l.figure], r[l.figure])}`}>{t.columns[l.figure] === 'Days left' && !blank(r[l.figure]) ? (Number(r[l.figure]) > 0 ? `${Number(r[l.figure]) + 1} days` : 'Today') : (r[l.figure] ?? '–')}</span>}
                 {wa && <a href={wa} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${r[l.title] ?? 'this person'}`} className="-mr-2 grid size-12 shrink-0 place-items-center rounded-full hover:bg-foreground/10"><WhatsappLogo size={24} weight="fill" color="#25D366" aria-hidden="true" /></a>}
               </li>
             )

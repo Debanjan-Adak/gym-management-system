@@ -1,9 +1,10 @@
-import { ArrowCounterClockwise, ArrowUp, CalendarX, CaretDown, ChartBar, FilePdf, HandPointing, Receipt, Sparkle, Stop, UserMinus, WhatsappLogo, X, type Icon } from '@phosphor-icons/react'
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { ArrowCounterClockwise, ArrowRight, ArrowUp, CalendarX, CaretDown, ChartBar, FilePdf, HandPointing, Receipt, Sparkle, Stop, UserMinus, WhatsappLogo, X, type Icon } from '@phosphor-icons/react'
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { Link } from 'react-router'
 import { btn } from '@/components/shared/styles'
 import { useGuide } from '@/features/member/guide/store'
-import { asksHow, isHowQuestion, matchTask, OWNER_GUIDES, OWNER_TASKS, type GuideTask } from '@/features/member/guide/tasks'
+import { OWNER_GUIDES, OWNER_TASKS, type GuideTask } from '@/features/member/guide/tasks'
 import { waShare } from '@/lib/contact'
 import { makePdf, plainText } from '@/lib/pdf'
 import { shareOrDownload } from '@/lib/share'
@@ -11,12 +12,13 @@ import { supabase } from '@/lib/supabase/client'
 import { Answer, layout, type Table } from './MarkrParts'
 
 // markr. Intelligence for the owner: a round button (in the header on a PC) on every owner page opens a chat. It does two things: answers questions
-// from the gym's own records (the markr-ai Edge Function streams the reply), and shows where to tap (the guides). The
-// conversation is kept for the browser tab only.
+// from the gym's records and its notes on this app (the markr-ai Edge Function, which writes no text of its own), and shows
+// where to tap (the guides). The conversation is kept for the browser tab only, and is never sent back.
 
-type Msg = { role: 'user' | 'assistant'; content: string }
-/** One question and what came back. `guide` is the guide it lit up; `list` offers every guide because none matched. */
-type Turn = { id: number; q: string; answer: string; tables: Table[]; state: 'reading' | 'writing' | 'done' | 'failed'; error?: string; guide?: string; list?: boolean }
+/** The first line of a reply: the records, and what can be asked about this answer. */
+type Head = { tables?: Table[]; id?: string; page?: { to: string; label: string }; more?: boolean; guide?: string }
+/** One question and what came back. `answerId` is what "more" and "where did you find that" refer to. */
+type Turn = { id: number; q: string; answer: string; tables: Table[]; state: 'reading' | 'writing' | 'done' | 'failed'; error?: string; guide?: string; answerId?: string; page?: Head['page']; more?: boolean }
 
 const ASK: { label: string; q: string; Icon: Icon; tone: string; /** Left out on a phone, which offers three questions and the guides. */ wideOnly?: boolean }[] = [
   { label: 'Unpaid dues', q: 'Unpaid dues', Icon: Receipt, tone: 'orange' },
@@ -140,11 +142,19 @@ export function MarkrChat() {
     vv.addEventListener('scroll', update)
     return () => { vv.removeEventListener('resize', update); vv.removeEventListener('scroll', update) }
   }, [open])
-  // A new question comes to the top of the thread, so its answer is read from the start.
+  // A new question comes to the top of the thread, so its answer is read from the start. One cut in the frame it appears:
+  // the last turn is as tall as the thread, so nothing moves again when the answer lands. Only the thread scrolls;
+  // scrollIntoView would also pan the phone's screen under the keyboard.
   const lastId = last?.id
-  useEffect(() => {
-    if (!open || !lastId) return
-    thread.current?.querySelector(`[data-turn="${lastId}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  useLayoutEffect(() => {
+    const box = thread.current
+    if (!open || !box) return
+    const all = box.querySelectorAll<HTMLElement>('[data-turn]')
+    all.forEach((el) => { el.style.minHeight = '' })
+    const turn = all[all.length - 1]
+    if (all.length < 2 || !turn) return
+    turn.style.minHeight = `${box.clientHeight - 32}px`
+    box.scrollTop += turn.getBoundingClientRect().top - box.getBoundingClientRect().top - 16
   }, [open, lastId])
   useEffect(() => {
     if (busy) return
@@ -160,18 +170,11 @@ export function MarkrChat() {
   }
   const light = (task: GuideTask) => { setOpen(false); window.setTimeout(() => startGuide(task), 250) }
   // The steps stay in the chat as text; the page lights them up.
-  const show = (task: GuideTask, q = task.label) => { add({ q, answer: stepsText(task), state: 'done', guide: task.id }); light(task) }
+  const show = (task: GuideTask) => { add({ q: task.label, answer: stepsText(task), state: 'done', guide: task.id }); light(task) }
 
   const ask = async (q: string) => {
     if (busy) return
-    const task = asksHow(q) ? matchTask(q, OWNER_TASKS) : null
-    if (task) return show(task, q)
-    // A how-to with no guide: say so, instead of letting the records answer it with nonsense.
-    if (isHowQuestion(q)) return void add({ q, answer: 'I have no steps for that one. Here is everything I can show you.', state: 'done', list: true })
-    const history: Msg[] = [
-      ...turns.filter((t) => t.state === 'done').flatMap((t): Msg[] => [{ role: 'user', content: t.q }, { role: 'assistant', content: t.answer || 'Here are the records.' }]),
-      { role: 'user', content: q },
-    ]
+    const about = last?.state === 'done' ? last.answerId : undefined
     const id = add({ q, answer: '', state: 'reading' })
     const ctrl = new AbortController()
     abort.current = ctrl
@@ -184,7 +187,7 @@ export function MarkrChat() {
         method: 'POST',
         signal: ctrl.signal,
         headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${data.session.access_token}`, 'content-type': 'application/json' },
-        body: JSON.stringify({ period: '30d', messages: history }),
+        body: JSON.stringify({ question: q, period: '30d', last: about }),
       })
       if (!res.ok || !res.body || !res.headers.get('content-type')?.startsWith('text/plain')) {
         const j = await res.json().catch(() => ({}))
@@ -196,15 +199,15 @@ export function MarkrChat() {
         const { done, value } = await reader.read()
         if (done) break
         raw += dec.decode(value, { stream: true })
-        // First line: the records from the database. Everything after it: the written summary.
+        // First line: the records from the database. Everything after it: the answer.
         if (!header) {
           const nl = raw.indexOf('\n')
           if (nl < 0) continue
           header = true
-          let tables: Table[] = []
-          try { tables = (JSON.parse(raw.slice(0, nl)) as { tables?: Table[] }).tables ?? [] } catch { /* no records */ }
+          let head: Head = {}
+          try { head = JSON.parse(raw.slice(0, nl)) as Head } catch { /* no records */ }
           raw = raw.slice(nl + 1)
-          patch(id, { tables, state: 'writing' })
+          patch(id, { tables: head.tables ?? [], answerId: head.id, page: head.page, more: head.more, guide: head.guide, state: 'writing' })
         }
         patch(id, { answer: raw })
       }
@@ -297,7 +300,7 @@ export function MarkrChat() {
                   {turns.map((t) => {
                     const task = t.guide ? OWNER_TASKS.find((x) => x.id === t.guide) : undefined
                     return (
-                      <li key={t.id} data-turn={t.id} className="page-in flex scroll-mt-4 flex-col gap-4">
+                      <li key={t.id} data-turn={t.id} className="flex flex-col gap-4">
                         <p className="ml-auto max-w-[85%] break-words rounded-[var(--radius-lg)] bg-secondary px-4 py-3 text-base font-semibold">{t.q}</p>
                         {(t.state === 'reading' || t.answer.trim()) && (
                           <div className="flex items-start gap-3">
@@ -306,11 +309,12 @@ export function MarkrChat() {
                           </div>
                         )}
                         {t.tables.map((x) => <Answer key={x.id} table={x} onLeave={() => setOpen(false)} />)}
-                        {t.list && <AllGuides onPick={show} />}
                         {t.error && <p role="alert" className="text-base text-[var(--danger)]">{t.error}</p>}
                         {t.state === 'failed' && <button type="button" disabled={busy} onClick={() => retry(t)} className={btn('secondary', 'lg', 'self-start')}>Try again</button>}
-                        {t.state === 'done' && task && <button type="button" onClick={() => light(task)} className={btn('primary', 'lg', 'self-start')}><HandPointing weight="fill" aria-hidden="true" />Show me again</button>}
-                        {t.state === 'done' && !task && !t.list && (
+                        {t.state === 'done' && task && <button type="button" onClick={() => light(task)} className={btn('primary', 'lg', 'self-start')}><HandPointing weight="fill" aria-hidden="true" />Show me</button>}
+                        {t.page && !t.tables.length && <Link to={t.page.to} onClick={() => setOpen(false)} className={btn('quiet', 'lg', 'self-start')}>{t.page.label}<ArrowRight size={20} weight="bold" aria-hidden="true" /></Link>}
+                        {t.state === 'done' && t.more && t.id === lastId && <button type="button" onClick={() => void ask('Tell me more')} className={btn('secondary', 'lg', 'self-start')}>More</button>}
+                        {t.state === 'done' && t.tables.length > 0 && (
                           <div className="flex flex-wrap gap-2">
                             <a href={waShare(asText(t))} target="_blank" rel="noreferrer" className={btn('secondary', 'lg')}><WhatsappLogo weight="fill" aria-hidden="true" />WhatsApp</a>
                             <button type="button" disabled={pdfBusy} onClick={() => void sharePdf(t)} className={btn('secondary', 'lg')}><FilePdf weight="fill" aria-hidden="true" />{pdfBusy ? 'Making it' : 'PDF'}</button>
@@ -333,7 +337,8 @@ export function MarkrChat() {
                 />
                 {busy
                   ? <button type="button" aria-label="Stop" onClick={() => abort.current?.abort()} className={btn('primary', 'icon')}><Stop size={20} weight="fill" aria-hidden="true" /></button>
-                  : <button type="submit" aria-label="Send" disabled={!text.trim()} className={btn('primary', 'icon')}><ArrowUp size={20} weight="bold" aria-hidden="true" /></button>}
+                  // Keeps the field focused, so a tap on Send does not close the phone's keyboard and resize the chat.
+                  : <button type="submit" onPointerDown={(e) => e.preventDefault()} aria-label="Send" disabled={!text.trim()} className={btn('primary', 'icon')}><ArrowUp size={20} weight="bold" aria-hidden="true" /></button>}
               </div>
             </form>
             <p className="sr-only" role="status">{last?.state === 'reading' ? 'Reading the gym’s records' : last?.state === 'done' ? 'Answer ready' : ''}</p>
