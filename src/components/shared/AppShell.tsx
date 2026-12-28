@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode 
 import { Bell } from '@phosphor-icons/react'
 import { Link, Outlet, useLocation, useNavigationType } from 'react-router'
 import { useAuth } from '@/features/auth/AuthProvider'
-import { gymLogoUrl, useGymProfile } from '@/features/public/api'
+import { gymIconUrl, useGymProfile } from '@/features/public/api'
 import { useMyProfile, useNotifications } from '@/features/member/api'
 import { BackRow } from './BackButton'
 import { BottomTabs, type Tab } from './BottomTabs'
@@ -88,7 +88,7 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
   const { signOut } = useAuth()
   const { data: gym } = useGymProfile()
   const unread = useNotifications().data?.filter((n) => !n.read_at).length ?? 0
-  const logo = gymLogoUrl(gym)
+  const logo = gymIconUrl(gym)
   const name = useMyProfile().data?.full_name
   // Owner and reception on a PC: the bell and the profile sit beside markr. at the top right, not in the rail.
   const headerActions = label === 'Owner' || label === 'Reception'
