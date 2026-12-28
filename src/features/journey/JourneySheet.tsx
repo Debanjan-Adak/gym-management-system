@@ -1,6 +1,5 @@
-import { DownloadSimple, ImageSquare, ShareNetwork, X } from '@phosphor-icons/react'
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type PointerEvent, type KeyboardEvent } from 'react'
-import { SelectField } from '@/components/shared/Field'
+import { ArrowsClockwise, DownloadSimple, ImageSquare, ShareNetwork, Trash } from '@phosphor-icons/react'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent, type PointerEvent } from 'react'
 import { btn, segItem, segPill, segTrack } from '@/components/shared/styles'
 import { useUnsaved, Window } from '@/components/shared/Window'
 import { Spinner } from '@/components/ui/spinner'
@@ -9,66 +8,85 @@ import { canvasPng, saveFile, shareOrDownload } from '@/lib/share'
 import { usePresence } from '@/lib/usePresence'
 import { canShareImage } from '@/features/member/card/useMemberCard'
 import { START, clampView, cropRect, MAX_ZOOM, type View } from './crop'
-import { drawJourney, SIZES, WIDTH, type Frame, type Journey, type Size, type Which } from './draw'
-import { FIGURE_NAMES, type Figure, type FigureKey } from './figures'
+import { drawJourney, type Frame, type Journey, type Which } from './draw'
+import { togglePick, usualPicks, withRecord, type Figure } from './figures'
+import { LIMITS, SIZES, WIDTH, type Design, type Size } from './layout'
 import { useJourney } from './useJourney'
 
 /** What the screen was opened to show: a streak that just grew, or a record just set. */
 export type Moment = { hero: 'streak' } | { record: Figure }
 
 const FORMATS: [Size, string][] = [['story', 'Story'], ['post', 'Post']]
-const WHICH: [Which, string][] = [['before', 'Before'], ['now', 'Now']]
+const DESIGNS: [Design, string][] = [['stats', 'Stats'], ['photo', 'Photo'], ['compare', 'Before and now'], ['streak', 'Streak']]
+const SLOTS: Record<Design, Which[]> = { stats: [], streak: [], photo: ['now'], compare: ['before', 'now'] }
 const FILE = 'markr-journey.png'
 /** The words that travel with the picture. */
 const shareText = (gym: string) => (gym ? `My journey at ${gym}` : 'My journey')
+const said = (f: Figure) => [f.value, f.unit, f.label].filter(Boolean).join(' ')
 
 type Held = { img: ImageBitmap; view: View }
-
-function Tabs<T extends string>({ label, list, value, onChange }: { label: string; list: [T, string][]; value: T; onChange: (v: T) => void }) {
-  return (
-    <div role="radiogroup" aria-label={label} className={segTrack}>
-      {list.map(([v, words]) => (
-        <button key={v} type="button" role="radio" aria-checked={value === v} onClick={() => onChange(v)}
-          className={`${segItem(value === v)} !px-3 ${value === v ? segPill : ''}`}>{words}</button>
-      ))}
-    </div>
-  )
-}
 
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
 
 /** Photos picked and then closed away would be lost: the window asks first. */
 function Dirty({ on }: { on: boolean }) { useUnsaved(on); return null }
 
+/** A small real copy of one design, drawn again only when what is on it changes. */
+function Thumb({ journey, size }: { journey: Journey; size: Size }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    // After the large picture, so a drag stays smooth.
+    const wait = setTimeout(() => ref.current && drawJourney(ref.current, journey, size, 0.2), 80)
+    return () => clearTimeout(wait)
+  }, [journey, size])
+  return <canvas ref={ref} aria-hidden="true" width={WIDTH / 5} height={SIZES[size].h / 5} className="block h-auto w-full rounded-[var(--radius-sm)]" />
+}
+
+function PhotoInput({ which, busy, onPick }: { which: Which; busy: boolean; onPick: (which: Which, e: ChangeEvent<HTMLInputElement>) => void }) {
+  return <input type="file" accept={IMAGE_ACCEPT} data-which={which} className="sr-only" disabled={busy} onChange={(e) => onPick(which, e)} />
+}
+const PICK = 'kit-press cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus)]'
+
 function Studio({ moment, open, onClose }: { moment?: Moment; open: boolean; onClose: () => void }) {
   const source = useJourney()
   const record = moment && 'record' in moment ? moment.record : null
+  const [chosen, setDesign] = useState<Design>('stats')
   const [size, setSize] = useState<Size>('story')
-  // Null until the member picks one: photos start with the time between them, anything else with the streak.
-  const [pick, setPick] = useState<FigureKey | null>(moment ? ('record' in moment ? 'lift' : moment.hero) : null)
+  // Null until the member picks: then three good ones.
+  const [picked, setPicked] = useState<string[] | null>(null)
   const [photos, setPhotos] = useState<Partial<Record<Which, Held>>>({})
   const [reading, setReading] = useState<Which | null>(null)
   const [problem, setProblem] = useState('')
+  const [moved, setMoved] = useState(false)
   const [shot, setShot] = useState<{ of: unknown; blob: Blob } | null>(null)
   const [canShare] = useState(canShareImage)
   // In state, not a ref: the window puts the canvas on the page a moment after it opens.
   const [el, setEl] = useState<HTMLCanvasElement | null>(null)
-  // Where the photos landed: for dragging, and for the focus targets the arrow keys work on.
+  // Where the photos landed: for dragging, adding and the arrow keys.
   const [frames, setFrames] = useState<Frame[]>([])
 
-  const all = useMemo(() => (record ? [...source.figures.filter((f) => f.key !== 'lift'), record] : source.figures), [source.figures, record])
-  const hasPhoto = !!(photos.before || photos.now)
-  // A body figure is never shown unless it is picked.
-  const usual = all.filter((f) => f.key !== 'weight')
-  const figure = all.find((f) => f.key === pick) ?? usual.find((f) => f.key === (hasPhoto ? 'since' : 'streak')) ?? usual[0] ?? null
+  const all = useMemo(() => (record ? withRecord(source.figures, record) : source.figures), [source.figures, record])
+  const streak = all.find((f) => f.id === 'streak') ?? null
+  const designs = DESIGNS.filter(([d]) => d !== 'streak' || streak)
+  const design = designs.some(([d]) => d === chosen) ? chosen : 'stats'
+  const limit = LIMITS[design]
+  const picks = useMemo(() => (picked ?? usualPicks(all, moment && 'hero' in moment ? moment.hero : undefined)), [picked, all, moment])
+  const shown = useMemo(() => picks.flatMap((id) => all.filter((f) => f.id === id)), [picks, all])
+  const on = shown.slice(0, limit)
 
-  const picture = useMemo(() => {
-    const journey: Journey = {
-      icon: source.icon, figure,
-      photos: Object.fromEntries(Object.entries(photos).map(([k, p]) => [k, { img: p.img, width: p.img.width, height: p.img.height, view: p.view }])),
-    }
-    return { journey, size }
-  }, [source.icon, figure, photos, size])
+  const journeys = useMemo(() => {
+    const held = Object.fromEntries(Object.entries(photos).map(([k, p]) => [k, { img: p.img, width: p.img.width, height: p.img.height, view: p.view }]))
+    const one = (d: Design): Journey => ({ design: d, icon: source.icon, name: source.name, figures: shown.slice(0, LIMITS[d]), photos: held, streak, week: source.week })
+    return Object.fromEntries(DESIGNS.map(([d]) => [d, one(d)])) as Record<Design, Journey>
+  }, [source.icon, source.name, source.week, shown, streak, photos])
+  const picture = useMemo(() => ({ journey: journeys[design], size }), [journeys, design, size])
+
+  // What still stands between the member and a picture to share.
+  const slots = SLOTS[design]
+  const missing = slots.filter((w) => !photos[w])
+  const reason = missing.length === 2 ? 'Add both photos to share.'
+    : missing.length ? `Add ${design === 'photo' ? 'a' : missing[0] === 'before' ? 'the before' : 'the now'} photo to share.`
+    : design === 'stats' && all.length && !on.length ? 'Pick a stat to share.' : ''
 
   // The file is made before Share can be tapped: a phone only opens its share sheet straight from a tap.
   useEffect(() => {
@@ -80,7 +98,7 @@ function Studio({ moment, open, onClose }: { moment?: Moment; open: boolean; onC
     }, 150)
     return () => { live = false; clearTimeout(wait) }
   }, [picture, source.ready, el])
-  const made = source.ready && shot?.of === picture ? shot.blob : null
+  const made = source.ready && !reason && shot?.of === picture ? shot.blob : null
 
   // Photos live in memory on this phone only: nothing is uploaded, stored or logged, and they are freed with the window.
   const held = useRef(photos)
@@ -104,8 +122,10 @@ function Studio({ moment, open, onClose }: { moment?: Moment; open: boolean; onC
     }
   }
   const remove = (which: Which) => setPhotos(({ [which]: gone, ...rest }) => { gone?.img.close(); return rest })
-  const move = (which: Which, change: (v: View, held: Held) => View) =>
+  const move = (which: Which, change: (v: View, held: Held) => View) => {
+    setMoved(true)
     setPhotos((p) => (p[which] ? { ...p, [which]: { ...p[which], view: clampView(change(p[which].view, p[which])) } } : p))
+  }
 
   // One finger moves the photo under it, two pinch it.
   const fingers = useRef(new Map<number, { x: number; y: number }>())
@@ -118,7 +138,7 @@ function Studio({ moment, open, onClose }: { moment?: Moment; open: boolean; onC
   const down = (e: PointerEvent<HTMLCanvasElement>) => {
     const p = at(e)
     if (!fingers.current.size) {
-      dragging.current = frames.find((f) => p.x >= f.x && p.x <= f.x + f.w) ?? null
+      dragging.current = frames.find((f) => !f.empty && p.x >= f.x && p.x <= f.x + f.w) ?? null
     }
     if (!dragging.current) return
     fingers.current.set(e.pointerId, p)
@@ -157,81 +177,153 @@ function Studio({ moment, open, onClose }: { moment?: Moment; open: boolean; onC
   const share = () => {
     if (made) void shareOrDownload(made, FILE, { title: 'My journey', text: shareText(source.gym) }).catch(() => setProblem('Couldn’t share. Save the picture instead.'))
   }
+  const save = () => made && saveFile(made, FILE)
+  const busy = !made && !reason
   const footer = (
-    <>
-      <button type="button" disabled={!made} onClick={() => made && saveFile(made, FILE)} className={btn(canShare ? 'secondary' : 'primary', 'cta')}>
-        <DownloadSimple aria-hidden="true" />Save picture
-      </button>
-      {canShare && (
-        <button type="button" disabled={!made} onClick={share} className={btn('primary', 'cta')}>
-          {made ? <ShareNetwork weight="fill" aria-hidden="true" /> : <Spinner />}Share
+    <div className="flex w-full flex-col gap-2">
+      {reason && <p id="journey-reason" className="text-center text-base">{reason}</p>}
+      <div className="flex gap-2">
+        <button type="button" disabled={!made} aria-describedby={reason ? 'journey-reason' : undefined} onClick={canShare ? share : save}
+          className={btn('primary', 'lg', 'min-w-0 flex-1')}>
+          {busy ? <Spinner /> : canShare ? <ShareNetwork weight="fill" aria-hidden="true" /> : <DownloadSimple weight="fill" aria-hidden="true" />}
+          {canShare ? 'Share' : 'Save picture'}
         </button>
-      )}
-    </>
+        {canShare && (
+          <button type="button" disabled={!made} onClick={save} aria-label="Save picture" className={btn('secondary', 'icon', '!size-12')}>
+            <DownloadSimple weight="fill" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+    </div>
   )
 
+  const draggable = frames.some((f) => !f.empty)
+  const label = [source.name, ...(design === 'streak' ? (streak ? [said(streak)] : []) : on.map(said))].filter(Boolean).join(', ')
   return (
     <Window open={open} onClose={onClose} title="My journey" size="page" footer={source.broken ? undefined : footer}>
-      <Dirty on={hasPhoto} />
+      <Dirty on={!!(photos.before || photos.now)} />
       {source.broken ? (
         <div role="alert" className="flex flex-col items-start gap-4">
           <p className="text-base font-semibold">Couldn’t load your figures.</p>
           <button type="button" onClick={source.retry} className={btn('secondary', 'lg')}>Try again</button>
         </div>
       ) : (
-        <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-8">
-          {/* On a phone it stays in view while a photo is being placed. */}
-          <div className={`flex justify-center lg:sticky lg:top-0 ${hasPhoto ? 'max-lg:sticky max-lg:top-0 max-lg:z-10 max-lg:bg-background max-lg:py-2 max-lg:[&_canvas]:max-h-[40dvh]' : ''}`}>
-            {!source.ready && <p role="status" className="flex items-center gap-2 py-16 text-base"><Spinner />Drawing your picture…</p>}
-            <div className={`relative min-w-0 ${source.ready ? '' : 'hidden'}`}>
-              <canvas ref={setEl} width={WIDTH} height={SIZES[size].h} role="img"
-                aria-label={`Your picture: ${[source.gym, figure && `${figure.value} ${figure.unit} ${figure.label}`].filter(Boolean).join(', ')}`}
+        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+          {/* Stays in view while the choices under it scroll. */}
+          <div className="sticky -top-4 z-10 -mx-4 -mt-4 flex flex-col items-center gap-2 bg-background px-4 py-2 lg:top-0 lg:m-0 lg:p-0">
+            {!source.ready && <p role="status" className="flex h-[45dvh] items-center gap-2 text-base"><Spinner />Drawing your picture…</p>}
+            <div className={`relative ${source.ready ? '' : 'hidden'}`}>
+              <canvas ref={setEl} width={WIDTH} height={SIZES[size].h} role="img" aria-label={`Your picture: ${label || 'day one'}`}
                 onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up}
-                className={`block h-auto max-h-[52dvh] w-auto max-w-full rounded-[var(--radius-md)] border lg:max-h-[62dvh] ${hasPhoto ? 'cursor-grab touch-none' : ''}`} />
-              {/* Over the canvas and clear to the pointer: one stop per photo for the keyboard. */}
-              {frames.map((f) => photos[f.which] && (
-                <button key={f.which} type="button" onKeyDown={(e) => nudge(f.which, e)} aria-label={`Move ${f.which} photo with the arrow keys`}
-                  style={{ left: `${(f.x / WIDTH) * 100}%`, top: `${(f.y / SIZES[size].h) * 100}%`, width: `${(f.w / WIDTH) * 100}%`, height: `${(f.h / SIZES[size].h) * 100}%` }}
-                  className="pointer-events-none absolute focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-[var(--focus)]" />
-              ))}
-            </div>
-          </div>
-          <div className="flex min-w-0 flex-col gap-6">
-            <div className="flex flex-col gap-2">
-              {WHICH.map(([which, words]) => {
-                const p = photos[which]
-                return p ? (
-                  <div key={which} className="flex min-h-12 items-center gap-3">
-                    <label className="flex min-w-0 flex-1 items-center gap-3 text-base font-semibold">
-                      <span className="w-16 shrink-0">{words}</span>
-                      <input type="range" min={1} max={MAX_ZOOM} step={0.01} value={p.view.zoom} aria-label={`Zoom ${words.toLowerCase()} photo`}
-                        onChange={(e) => move(which, (v) => ({ ...v, zoom: Number(e.target.value) }))} className="h-11 min-w-0 flex-1 accent-[var(--accent)]" />
-                    </label>
-                    <button type="button" onClick={() => remove(which)} aria-label={`Remove ${words.toLowerCase()} photo`} className={btn('quiet', 'icon')}><X weight="bold" aria-hidden="true" /></button>
-                  </div>
-                ) : (
-                  <label key={which} className={btn('secondary', 'lg', 'kit-press cursor-pointer focus-within:outline-2 focus-within:outline-[var(--focus)]')}>
-                    {reading === which ? <Spinner /> : <ImageSquare weight="fill" aria-hidden="true" />}
-                    Add {words.toLowerCase()} photo
-                    <input type="file" accept={IMAGE_ACCEPT} className="sr-only" disabled={!!reading} onChange={(e) => void add(which, e)} />
+                className={`block h-auto max-h-[45dvh] w-auto max-w-full rounded-[var(--radius-md)] border lg:max-h-[64dvh] ${draggable ? 'cursor-grab touch-none' : ''}`} />
+              {/* Over the canvas: an empty frame adds its photo; a filled one is clear to the pointer and takes the arrow keys. */}
+              {frames.map((f) => {
+                const at = { left: `${(f.x / WIDTH) * 100}%`, top: `${(f.y / SIZES[size].h) * 100}%`, width: `${(f.w / WIDTH) * 100}%`, height: `${(f.h / SIZES[size].h) * 100}%` }
+                return f.empty ? (
+                  <label key={f.which} style={at} className={`absolute rounded-[var(--radius-sm)] ${PICK}`}>
+                    <span className="sr-only">Add {design === 'photo' ? '' : `${f.which} `}photo on the picture</span>
+                    <PhotoInput which={f.which} busy={!!reading} onPick={add} />
                   </label>
+                ) : (
+                  <button key={f.which} type="button" onKeyDown={(e) => nudge(f.which, e)} aria-label={`Move ${f.which} photo with the arrow keys`} style={at}
+                    className="pointer-events-none absolute focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-[var(--focus)]" />
                 )
               })}
-              <p className="text-base text-muted-foreground">Photos stay on your phone. Nothing is uploaded.</p>
-              {problem && <p role="alert" className="text-base text-[var(--danger)]">{problem}</p>}
             </div>
-            {all.length > 1 && (
-              <SelectField label="Number to show" value={figure?.key ?? ''} onChange={(e) => setPick(e.target.value as FigureKey)}>
-                {!figure && <option value="">Choose</option>}
-                {all.map((f) => <option key={f.key} value={f.key}>{FIGURE_NAMES[f.key]}</option>)}
-              </SelectField>
+            {draggable && !moved && <p className="text-base text-muted-foreground">Drag or pinch the photo to fit.</p>}
+          </div>
+          <div className="flex min-w-0 flex-col gap-6">
+            <section className="flex flex-col gap-2">
+              <h3 className="text-base font-bold">Design</h3>
+              <div role="radiogroup" aria-label="Design" className="grid grid-cols-4 items-start gap-2">
+                {designs.map(([d, words]) => (
+                  <button key={d} type="button" role="radio" aria-checked={design === d} onClick={() => setDesign(d)} className="flex min-w-0 flex-col items-center gap-1 !bg-transparent">
+                    <span className={`block w-full rounded-[var(--radius-md)] border-2 p-1 ${design === d ? 'border-accent' : 'border-transparent'}`}>
+                      {source.ready && <Thumb journey={journeys[d]} size={size} />}
+                    </span>
+                    <span className={`text-base leading-5 ${design === d ? 'font-bold' : 'text-muted-foreground'}`}>{words}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+            {slots.length > 0 && (
+              <section className="flex flex-col gap-2">
+                <h3 className="text-base font-bold">{slots.length > 1 ? 'Photos' : 'Photo'}</h3>
+                <div className="grid grid-cols-2 gap-2">
+                  {slots.map((which) => {
+                    const p = photos[which]
+                    const name = slots.length > 1 ? (which === 'before' ? 'Before' : 'Now') : 'Photo'
+                    return p ? (
+                      <div key={which} className="flex min-w-0 flex-col gap-2 rounded-[var(--radius-md)] bg-secondary p-2">
+                        <PhotoThumb img={p.img} name={name} />
+                        <div className="flex items-center justify-between gap-2">
+                          <label className={btn('quiet', 'icon', PICK)}>
+                            {reading === which ? <Spinner /> : <ArrowsClockwise weight="bold" aria-hidden="true" />}
+                            <span className="sr-only">Change {name.toLowerCase()}</span>
+                            <PhotoInput which={which} busy={!!reading} onPick={add} />
+                          </label>
+                          {slots.length > 1 && <span className="text-base font-bold">{name}</span>}
+                          <button type="button" onClick={() => remove(which)} aria-label={`Remove ${name.toLowerCase()}`} className={btn('quiet', 'icon')}><Trash weight="fill" aria-hidden="true" /></button>
+                        </div>
+                        <input type="range" min={1} max={MAX_ZOOM} step={0.01} value={p.view.zoom} aria-label={`Zoom ${name.toLowerCase()}`}
+                          onChange={(e) => move(which, (v) => ({ ...v, zoom: Number(e.target.value) }))} className="h-11 w-full min-w-0 accent-[var(--accent)]" />
+                      </div>
+                    ) : (
+                      <label key={which} className={`flex min-h-24 flex-col items-center justify-center gap-2 rounded-[var(--radius-md)] bg-secondary p-2 text-base font-bold ${PICK}`}>
+                        {reading === which ? <Spinner /> : <ImageSquare size={24} weight="fill" aria-hidden="true" />}
+                        {slots.length > 1 ? `Add ${which}` : 'Add photo'}
+                        <PhotoInput which={which} busy={!!reading} onPick={add} />
+                      </label>
+                    )
+                  })}
+                </div>
+                <p className="text-base text-muted-foreground">Photos stay on your phone.</p>
+              </section>
             )}
-            <Tabs label="Size" list={FORMATS} value={size} onChange={setSize} />
+            {problem && <p role="alert" className="text-base text-[var(--danger)]">{problem}</p>}
+            {limit > 0 && all.length > 0 && (
+              <section className="flex flex-col gap-2">
+                <div className="flex items-baseline justify-between gap-2">
+                  <h3 className="text-base font-bold">Stats</h3>
+                  <p aria-live="polite" className="text-base text-muted-foreground">
+                    {on.length} of {Math.min(limit, all.length)}{on.length >= limit && all.length > limit ? '. Take one off to add another.' : ''}
+                  </p>
+                </div>
+                <div role="group" aria-label="Stats" className="flex flex-wrap gap-2">
+                  {all.map((f) => {
+                    const i = on.findIndex((o) => o.id === f.id)
+                    return (
+                      <button key={f.id} type="button" aria-pressed={i >= 0} disabled={i < 0 && on.length >= limit}
+                        onClick={() => setPicked(togglePick(on.map((o) => o.id), f.id, limit))}
+                        className={btn(i >= 0 ? 'primary' : 'secondary', 'sm', '!shrink !whitespace-normal text-left')}>
+                        {said(f)}
+                      </button>
+                    )
+                  })}
+                </div>
+              </section>
+            )}
+            <div role="radiogroup" aria-label="Size" className={segTrack}>
+              {FORMATS.map(([v, words]) => (
+                <button key={v} type="button" role="radio" aria-checked={size === v} onClick={() => setSize(v)}
+                  className={`${segItem(size === v)} ${size === v ? segPill : ''}`}>{words}</button>
+              ))}
+            </div>
           </div>
         </div>
       )}
     </Window>
   )
+}
+
+/** The added photo itself, small. Drawn here so nothing is turned into an address. */
+function PhotoThumb({ img, name }: { img: ImageBitmap; name: string }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const c = cropRect(img.width, img.height, 320, 320, START)
+    ref.current?.getContext('2d')?.drawImage(img, c.sx, c.sy, c.sw, c.sh, 0, 0, 320, 320)
+  }, [img])
+  return <canvas ref={ref} width={320} height={320} role="img" aria-label={name} className="block aspect-square h-auto w-full rounded-[var(--radius-sm)]" />
 }
 
 /** The picture screen: from Progress, Profile, a new streak day and a new record. Mounted only while open. */

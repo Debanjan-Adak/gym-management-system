@@ -41,8 +41,8 @@ function RailLink({ to, label: text, Icon, badge, count, on }: NavItem & { on: b
 }
 
 export function SideNav({
-  brand, logoUrl, items, more, action, onSignOut,
-}: { brand: string; logoUrl?: string | null; items: NavItem[]; more: NavItem[]; /** A row above More that opens something over the page. */ action?: RailAction; onSignOut: () => void }) {
+  brand, logoUrl, items, more, action, none, onSignOut,
+}: { /** On a page reached from the top row (the bell), so no rail row is lit. */ none?: boolean; brand: string; logoUrl?: string | null; items: NavItem[]; more: NavItem[]; /** A row above More that opens something over the page. */ action?: RailAction; onSignOut: () => void }) {
   // The menu belongs to the page it was opened on. Leaving that page forgets it, so coming back never reopens it.
   const { pathname } = useLocation()
   const [openOn, setOpenOn] = useState<string | null>(null)
@@ -54,7 +54,8 @@ export function SideNav({
   const own = items.findIndex((i) => inPlace(pathname, i.to, i.also))
   const [held, setHeld] = useState(-1)
   if (own >= 0 && own !== held) setHeld(own)
-  const active = own >= 0 ? own : held
+  const active = none ? -1 : own >= 0 ? own : held
+  const onMore = !none && active < 0
   const groups = [...new Set(more.map((i) => i.group ?? ''))].map((title) => ({ title, items: more.filter((i) => (i.group ?? '') === title) }))
   const { mounted, closing } = usePresence(open, '--dur-menu-out')
 
@@ -133,9 +134,9 @@ export function SideNav({
             </button>
           </div>
         )}
-        <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} className={`${row} !rounded-full ${active < 0 ? 'bg-accent text-accent-foreground' : rowHover}`} aria-label="More">
+        <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} className={`${row} !rounded-full ${onMore ? 'bg-accent text-accent-foreground' : rowHover}`} aria-label="More">
           <List size={26} weight="regular" className="shrink-0" aria-hidden="true" />
-          <span className={`${label} ${open || active < 0 ? 'font-bold' : ''}`}>More</span>
+          <span className={`${label} ${open || onMore ? 'font-bold' : ''}`}>More</span>
         </button>
       </div>
     </nav>

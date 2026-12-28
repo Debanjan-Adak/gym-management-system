@@ -20,7 +20,7 @@ const ALLOWED: Record<string, true | string[]> = {
   billing: ['settings', 'service-plans', 'service-plan', 'member-invoices', 'all-invoices', 'invoice', 'dues', 'renewals'],
   trainer: ['inside', 'clients', 'workouts', 'appointments', 'closures'],
   staff: ['desk', 'financial-summary', 'recent-payments', 'payments-between', 'coming-today', 'refused-today', 'directory', 'last-visit', 'plans', 'trainers', 'member-trainers', 'subscriptions', 'freezes', 'payments', 'pt-fees', 'groups', 'plan-kinds', 'waiting'],
-  owner: ['overview', 'directory', 'complaints', 'members', 'staff', 'registrations', 'equipment', 'equipment-detail', 'plans', 'plan', 'settings', 'public-profile', 'sessions', 'sessions-range', 'utilization', 'visit-stats', 'revenue-series', 'movement', 'trainer-stats', 'today', 'member-counts', 'member-classes', 'birthdays', 'member-sessions', 'member-recent', 'trainer-clients', 'finance-summary', 'finance-monthly', 'expense-list', 'payments-range', 'collection-by-method', 'daily-snapshot', 'attendance-daily', 'retention', 'admissions', 'memberships-range'],
+  owner: ['overview', 'directory', 'complaints', 'members', 'staff', 'registrations', 'equipment', 'equipment-detail', 'plans', 'plan', 'settings', 'public-profile', 'sessions', 'sessions-range', 'arrivals', 'visit-stats', 'revenue-series', 'movement', 'trainer-stats', 'today', 'member-counts', 'member-classes', 'birthdays', 'member-sessions', 'member-recent', 'trainer-clients', 'finance-summary', 'finance-monthly', 'expense-list', 'payments-range', 'collection-by-method', 'daily-snapshot', 'attendance-daily', 'retention', 'admissions', 'memberships-range'],
 }
 
 export function mayBeSaved(key: QueryKey) {

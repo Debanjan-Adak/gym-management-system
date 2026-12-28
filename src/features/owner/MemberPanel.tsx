@@ -20,6 +20,8 @@ export function useMemberPanel(desk = false) {
   // Kept while the panel slides out.
   const [shown, setShown] = useState(id)
   if (id && id !== shown) setShown(id)
+  // The panel is headed by the member's name, told by the member's page once it has it.
+  const [name, setName] = useState<string | null>(null)
 
   const open = (member: string) => setParams((p) => { p.set('member', member); p.delete('tab'); return p }, { state: { panel: true } })
   const close = () => {
@@ -41,11 +43,11 @@ export function useMemberPanel(desk = false) {
     <Sheet
       open={!!id}
       onClose={close}
-      title="Member"
+      title={name || 'Member'}
       size="panel"
       actions={<Link to={`${pathname}/${shown}${tab ? `?tab=${tab}` : ''}`} className={btn('secondary', 'sm')}><ArrowsOutSimple weight="bold" aria-hidden="true" />Open full page</Link>}
     >
-      {shown && <MemberDetail key={shown} id={shown} desk={desk} />}
+      {shown && <MemberDetail key={shown} id={shown} desk={desk} onName={setName} />}
     </Sheet>
   )
   return { open, onClickCapture, element }

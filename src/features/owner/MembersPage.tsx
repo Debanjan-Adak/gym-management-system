@@ -1,24 +1,26 @@
 import { ChatText, Plus } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
-import { Navigate, useLocation, useSearchParams } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { ColumnsMenu, DataToolbar } from '@/components/shared/DataTable'
 import { FilterPick } from '@/components/shared/FilterChips'
 import { QueryList } from '@/components/shared/QueryState'
 import { TableSkeleton } from '@/components/shared/Skeleton'
-import { toneOf } from '@/components/shared/StatusTag'
 import { Block, PageHead, RowGroup, type Tone } from '@/components/kit'
 import { waHref } from '@/lib/contact'
 import { useGymProfile } from '@/features/public/api'
-import { hello, planText } from '../staff/comms/wa-text'
+import { planText } from '../staff/comms/wa-text'
 import { SelectionBar, useSelection } from '../staff/AddToGroup'
-import { classLabel, type DirectoryRow } from '../staff/members-api'
+import { type DirectoryRow } from '../staff/members-api'
 import { MemberCards } from '../staff/MemberCards'
-import { ClearFilters, useMemberList } from '../staff/members-filter'
+import { MemberFilters, useMemberList } from '../staff/members-filter'
 import { useSessions, useVisitStats } from './api'
-import { daysLeftText, planDaysLeft } from './ist'
+import { planDaysLeft } from './ist'
 import { MembersTable } from './MembersTable'
 import { useMemberPanel, useWide } from './MemberPanel'
 import { openRegister } from '@/features/staff/windows'
+import { SelectField } from '@/components/shared/Field'
+import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
+import { btn } from '@/components/shared/styles'
 
 type Tab = 'all' | 'active' | 'ending' | 'inactive' | 'expired' | 'blocked' | 'frozen'
 type Visits = 'any' | 'multi' | 'inside'
@@ -69,6 +71,7 @@ export default function MembersPage() {
   const gym = useGymProfile().data?.gym_name ?? 'the gym'
   const panel = useMemberPanel()
   const wide = useWide()
+  const navigate = useNavigate()
   const [period, setPeriod] = useState<(typeof PERIODS)[number]['value']>('30')
   const days = Number(period)
 
@@ -99,16 +102,23 @@ export default function MembersPage() {
   ]
   const figure = (t: Tab) => (directory.data ? String(count(t)) : '–')
   const fit = counts.map((c) => figure(c.tab)).reduce((a, b) => (b.length > a.length ? b : a), '000')
+  const more = (
+    <RowMenu label="More for members">
+      {(close) => (
+        <>
+          <MenuItem onClick={() => { close(); navigate('/owner/groups') }}>Groups</MenuItem>
+          <MenuItem onClick={() => { close(); navigate('/owner/members/deleted') }}>Deleted members</MenuItem>
+        </>
+      )}
+    </RowMenu>
+  )
 
   return (
     <>
       <PageHead
         title="Members"
-        actions={[
-          { label: 'Send messages', Icon: ChatText, to: '/owner/messages' },
-          // A phone has its own Add member button, always in reach of the thumb.
-          ...(wide ? [{ label: 'Add member', Icon: Plus, onClick: () => openRegister('MEMBER') }] : []),
-        ]}
+        // On a PC both sit on the toolbar; a phone has its own Add member button, always in reach of the thumb.
+        actions={wide ? [] : [{ label: 'Send messages', Icon: ChatText, to: '/owner/messages' }]}
       />
 
       {wide && <div className="mb-4 grid grid-cols-4 gap-2">
@@ -120,47 +130,47 @@ export default function MembersPage() {
       <DataToolbar
         search={list.q}
         onSearch={list.setQ}
-        placeholder="Search members"
+        placeholder="Name or ID"
         filters={
           <>
-            {wide && list.filters}
             <FilterPick label="Status" usual="all" value={tab} onChange={setTab} options={statusOptions.map(([value, label]) => ({ value, label: value === 'all' ? (wide ? 'Any status' : 'All members') : `${label} (${count(value)})` }))} />
-            {!wide && list.phoneFilters}
-            {wide && <FilterPick label="Visits" usual="any" value={visits} onChange={setVisits} options={VISITS} />}
-            {wide && <FilterPick label="Period" usual="30" value={period} options={[...PERIODS]} onChange={setPeriod} />}
+            <MemberFilters
+              list={list} shown={shown.length} extraCount={(visits !== 'any' ? 1 : 0) + (period !== '30' ? 1 : 0)} onClearExtra={() => { setVisits('any'); setPeriod('30') }}
+              extra={<>
+                <SelectField label="Visits" value={visits} onChange={(e) => setVisits(e.target.value as Visits)}>{VISITS.map((v) => <option key={v.value} value={v.value}>{v.label}</option>)}</SelectField>
+                <SelectField label="Period" value={period} onChange={(e) => setPeriod(e.target.value as typeof period)}>{PERIODS.map((v) => <option key={v.value} value={v.value}>{v.label}</option>)}</SelectField>
+              </>}
+            />
             {wide && <ColumnsMenu columns={COLS.map(([id, label]) => ({ id, label, visible: !hiddenCols.has(id), onToggle: () => setHiddenCols((h) => { const n = new Set(h); if (!n.delete(id)) n.add(id); return n }) }))} />}
-            {(list.filtered || tab !== 'all' || visits !== 'any') && <ClearFilters onClick={() => { list.clear(); setTab('all'); setVisits('any') }} />}
           </>
         }
-        stacked
-        action={wide
-          ? <h2 className="text-lg font-extrabold">{listTitle} <span className="ml-2 tabular-nums text-muted-foreground" aria-live="polite">{directory.data ? shown.length : ''}</span></h2>
-          : undefined}
+        action={wide ? (
+          <>
+            <Link to="/owner/messages" className={btn('secondary', 'lg')}><ChatText weight="fill" aria-hidden="true" />Message</Link>
+            <button type="button" onClick={() => openRegister('MEMBER')} className={btn('primary', 'lg')}><Plus weight="bold" aria-hidden="true" />Add member</button>
+          </>
+        ) : more}
       />
+      {wide && (
+        <div className="flex min-h-12 items-center justify-between gap-2">
+          <h2 className="text-lg font-extrabold">{listTitle} <span className="ml-2 tabular-nums text-muted-foreground" aria-live="polite">{directory.data ? shown.length : ''}</span></h2>
+          {more}
+        </div>
+      )}
 
       <QueryList skeleton={wide ? <TableSkeleton toolbar={false} cols={7} /> : <RowGroup title={listTitle} loading skeletonRows={5} />} query={directory} emptyTitle="No members yet" emptyHint="Tap + to send a registration link.">
         {() => {
           const s = (id: string) => statsById.get(id)
-          const sorted = [...shown].sort((a, b) =>
+          const sorted = list.ranked([...shown].sort((a, b) =>
             tab === 'ending' ? (daysLeft(a) ?? 0) - (daysLeft(b) ?? 0)
             : wide ? (s(b.user_id)?.total_minutes ?? 0) - (s(a.user_id)?.total_minutes ?? 0)
             : (a.full_name ?? a.email ?? '').localeCompare(b.full_name ?? b.email ?? ''),
-          )
+          ))
           if (wide) return <div onClickCapture={panel.onClickCapture}><MembersTable selection={selection} onOpen={panel.open} empty={emptyText} hidden={hiddenCols} rows={sorted} stats={statsById} inside={inside} fingerIds={fingerIds.data} daysLeft={daysLeft} ago={shortAgo} remind={(m, n) => waHref(m.phone, planText(m.full_name, m.sub_plan, n, gym))} /></div>
           return (
             <>
             <SelectionBar members={sorted.filter((m) => selection.picked.has(m.user_id))} onClear={selection.clear} />
-            <MemberCards
-              owner rows={sorted} ids={fingerIds.data} selection={selection}
-              message={(m) => { const left = daysLeft(m); return left !== null && left <= 7 ? planText(m.full_name, m.sub_plan, left, gym) : hello(m.full_name, gym) }}
-              state={(m) => {
-                const cls = classLabel(m)
-                const left = daysLeft(m)
-                if (inside.has(m.user_id)) return { label: 'In gym', tone: 'good' }
-                if (cls !== 'Active') return { label: cls, tone: toneOf(cls) }
-                return left !== null && left <= 7 ? { label: daysLeftText(left), tone: 'warn' } : null
-              }}
-            />
+            <MemberCards owner rows={sorted} ids={fingerIds.data} selection={selection} inside={inside} gym={gym} />
             </>
           )
         }}

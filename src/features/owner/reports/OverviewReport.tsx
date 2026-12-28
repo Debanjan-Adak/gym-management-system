@@ -77,36 +77,41 @@ export function OverviewReport() {
   const when = payments.data && whenPaid(payments.data)
   const top = (values: number[]) => values.indexOf(Math.max(...values))
   const paid = !!when && when.day.some((v) => v > 0)
+  const bestDay = paid ? DAYS[top(when.day)] : '–'
+  const bestTime = paid ? TIMES[top(when.time)] : '–'
+  const bestFit = bestTime.length > bestDay.length ? bestTime : bestDay
 
   return (
     <div className="flex flex-col gap-[var(--tile-gap)]">
       <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
         <Block tone="money" icon={Money} label="Collected" figure={collected} fit={fit} loading={money.isPending} note={cur ? since(cur.collected, prev?.collected, { plain: shortINR }) : undefined} />
-        <Block tone={cur && cur.net < 0 ? undefined : 'money'} owed={!!cur && cur.net < 0} label={cur && cur.net < 0 ? 'Loss' : 'Profit'} figure={net} fit={fit} loading={money.isPending} note={cur ? since(cur.net, prev?.net, { plain: shortINR }) : undefined} />
+        <Block tone={cur && cur.net < 0 ? undefined : 'lilac'} owed={!!cur && cur.net < 0} label={cur && cur.net < 0 ? 'Loss' : 'Profit'} figure={net} fit={fit} loading={money.isPending} note={cur ? since(cur.net, prev?.net, { plain: shortINR }) : undefined} />
         <Block tone="pink" label="New plans" figure={joined} fit={fit} loading={admissions.isPending} note={aCur ? since(aCur.first_memberships, aPrev?.first_memberships) : undefined} />
         <Block tone="yellow" label="Stayed" figure={stayed} fit={fit} loading={retention.isPending} note={rCur?.retention_rate != null ? since(rCur.retention_rate, rPrev?.retention_rate, { unit: 'pp' }) : undefined} />
       </div>
 
-      {methods.isLoadingError ? (
-        <p role="alert" className="text-base">Couldn’t load methods. <button onClick={() => methods.refetch()} className="min-h-11 underline">Try again</button></p>
-      ) : (
-        <Block size="wide" icon={Wallet} label="By method" loading={methods.isPending}
-          note={total ? undefined : 'No payments yet'}
-          visual={total ? <PieSplit label="Collected by method" format={formatINR} slices={slices.map((x) => ({ label: METHOD[x.payment_method] ?? x.payment_method, value: x.collected }))} /> : undefined} />
-      )}
-
-      {payments.isLoadingError ? (
-        <p role="alert" className="text-base">Couldn’t load payments. <button onClick={() => payments.refetch()} className="min-h-11 underline">Try again</button></p>
-      ) : (
-        <div className="grid grid-cols-2 gap-[var(--tile-gap)]">
-          <Block label="Best day" loading={payments.isPending} figure={paid ? DAYS[top(when.day)] : '–'}
-            note={!paid ? 'No payments yet' : wide ? formatINR(Math.max(...when.day)) : undefined}
-            visual={paid && wide ? <DotColumns caption="Money taken by weekday this month" data={DAYS.map((label, i) => ({ label, value: when.day[i] }))} highlight={top(when.day)} /> : undefined} />
-          <Block label="Best time" loading={payments.isPending} figure={paid ? TIMES[top(when.time)] : '–'}
-            note={!paid ? 'No payments yet' : wide ? formatINR(Math.max(...when.time)) : undefined}
-            visual={paid && wide ? <DotColumns caption="Money taken by time of day this month" data={TIMES.map((label, i) => ({ label, value: when.time[i] }))} highlight={top(when.time)} /> : undefined} />
-        </div>
-      )}
+      {/* One row of equal cards: three across on a wide PC, the method card over the other two below that. */}
+      <div className="grid grid-cols-2 gap-[var(--tile-gap)] xl:grid-cols-3">
+        {methods.isLoadingError ? (
+          <p role="alert" className="col-span-2 text-base xl:col-span-1">Couldn’t load methods. <button onClick={() => methods.refetch()} className="min-h-11 underline">Try again</button></p>
+        ) : (
+          <Block className="col-span-2 xl:col-span-1" icon={Wallet} label="By method" loading={methods.isPending}
+            note={total ? undefined : 'No payments yet'}
+            visual={total ? <PieSplit stackOnXl label="Collected by method" format={formatINR} slices={slices.map((x) => ({ label: METHOD[x.payment_method] ?? x.payment_method, value: x.collected }))} /> : undefined} />
+        )}
+        {payments.isLoadingError ? (
+          <p role="alert" className="col-span-2 text-base">Couldn’t load payments. <button onClick={() => payments.refetch()} className="min-h-11 underline">Try again</button></p>
+        ) : (
+          <>
+            <Block label="Best day" loading={payments.isPending} figure={bestDay} fit={bestFit}
+              note={!paid ? 'No payments yet' : wide ? formatINR(Math.max(...when.day)) : undefined}
+              visual={paid && wide ? <DotColumns caption="Money taken by weekday this month" data={DAYS.map((label, i) => ({ label, value: when.day[i] }))} highlight={top(when.day)} /> : undefined} />
+            <Block label="Best time" loading={payments.isPending} figure={bestTime} fit={bestFit}
+              note={!paid ? 'No payments yet' : wide ? formatINR(Math.max(...when.time)) : undefined}
+              visual={paid && wide ? <DotColumns caption="Money taken by time of day this month" data={TIMES.map((label, i) => ({ label, value: when.time[i] }))} highlight={top(when.time)} /> : undefined} />
+          </>
+        )}
+      </div>
 
       <ProfitChart months={6} />
     </div>

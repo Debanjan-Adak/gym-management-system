@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Image, X } from '@phosphor-icons/react'
+import { Camera, Image, X } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
-import { useForm, useWatch } from 'react-hook-form'
+import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { Field } from '@/components/shared/Field'
 import { Choice, formFoot } from '@/components/shared/FormParts'
@@ -10,10 +10,11 @@ import { IMAGE_ACCEPT, imageErrorMessage, prepareImageFile } from '@/lib/image'
 import { toast } from '@/lib/toast'
 import { TYPE_LABEL, useCreatePost, type Audience, type PostType } from './community-api'
 import { KINDS } from './kinds'
+import { PhotoNotAttached } from './post-send'
 import { Spinner } from '@/components/ui/spinner'
 
 const schema = z.object({
-  title: z.string().trim().min(1, 'Write a headline').max(120, 'Keep the headline under 120 letters'),
+  title: z.string().trim().min(1, 'Write a title to post').max(120, 'Keep the title under 120 letters'),
   body: z.string().max(2000, 'Keep the message under 2000 letters'),
 })
 type Values = z.infer<typeof schema>
@@ -27,7 +28,7 @@ const STAYS: { value: Stay; label: string }[] = [
 ]
 
 /** Write a post. The card is the post: it takes the colour of its kind, and the headline, message and photo are written straight onto it.
- *  Who sees it and how long it stays are already set, so a notice needs only a headline. Only the gym team posts. */
+ *  Who sees it and how long it stays are already set, so a notice needs only a title. Only the gym team posts. */
 export function PostComposer({ kind = 'ANNOUNCEMENT', onDone }: { kind?: PostType; onDone: () => void }) {
   const create = useCreatePost()
   const [type, setType] = useState<PostType>(kind)
@@ -37,8 +38,9 @@ export function PostComposer({ kind = 'ANNOUNCEMENT', onDone }: { kind?: PostTyp
   const [image, setImage] = useState<File | null>(null)
   const [photoError, setPhotoError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const { register, handleSubmit, formState, control } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { title: '', body: '' } })
-  const title = useWatch({ control, name: 'title' })
+  // Set once the post is up without its photo: from then on only the photo is sent.
+  const [postId, setPostId] = useState<string>()
+  const { register, handleSubmit, formState } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { title: '', body: '' } })
 
   const pickImage = async (f: File) => {
     setPhotoError(null)
@@ -56,10 +58,11 @@ export function PostComposer({ kind = 'ANNOUNCEMENT', onDone }: { kind?: PostTyp
     const ends = stay === 'keep' ? null : stay === 'date' ? new Date(until) : new Date(Date.now() + Number(stay) * 86_400_000)
     if (ends && !(ends.getTime() > Date.now())) return setError('Pick a time that is still to come.')
     try {
-      await create.mutateAsync({ postType: type, audience, title: v.title, body: v.body.trim(), expiresAt: ends?.toISOString() ?? null, image })
+      await create.mutateAsync({ postType: type, audience, title: v.title, body: v.body.trim(), expiresAt: ends?.toISOString() ?? null, image, postId })
       toast({ tone: 'done', title: 'Posted' })
       onDone()
     } catch (e) {
+      if (e instanceof PhotoNotAttached) setPostId(e.postId)
       setError(e instanceof Error ? e.message : 'Could not post. Try again.')
     }
   }
@@ -70,6 +73,7 @@ export function PostComposer({ kind = 'ANNOUNCEMENT', onDone }: { kind?: PostTyp
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-6">
       <div className={`kit-tone-${k.tone} kit-card flex flex-col gap-3 rounded-[var(--radius-lg)] p-4 transition-colors duration-[var(--dur-move)] focus-within:ring-2 focus-within:ring-ring`}>
+        <fieldset disabled={!!postId} className="contents">
         <div role="radiogroup" aria-label="Kind of post" className="grid grid-cols-2 gap-2 lg:flex">
           {KINDS.map((x) => (
             <button key={x.type} type="button" role="radio" aria-checked={type === x.type} onClick={() => setType(x.type)}
@@ -78,9 +82,14 @@ export function PostComposer({ kind = 'ANNOUNCEMENT', onDone }: { kind?: PostTyp
             </button>
           ))}
         </div>
-        <textarea rows={1} dir="auto" autoFocus maxLength={120} aria-label="Headline" aria-invalid={!!formState.errors.title} placeholder={k.headline}
-          className={`${write} field-sizing-content text-2xl! font-black leading-8`} {...register('title')} />
-        <textarea rows={3} dir="auto" maxLength={2000} aria-label="Message (optional)" placeholder="Say more (optional)" className={`${write} field-sizing-content min-h-24 text-base leading-6`} {...register('body')} />
+        <label className="flex flex-col gap-1 text-base font-bold">
+          Title
+          {/* The side padding keeps a heavy first or last letter (W, S) clear of the box, which cuts what hangs over. */}
+          <textarea rows={1} dir="auto" autoFocus maxLength={120} aria-invalid={!!formState.errors.title} aria-required placeholder={k.headline}
+            className={`${write} field-sizing-content px-1 text-2xl! font-black leading-8`} {...register('title')} />
+        </label>
+        <textarea rows={3} dir="auto" maxLength={2000} aria-label="Message (optional)" placeholder="Say more (optional)" className={`${write} field-sizing-content min-h-24 px-1 text-base leading-6`} {...register('body')} />
+        </fieldset>
         {preview ? (
           <div className="relative">
             <img src={preview} alt="Chosen photo" className="max-h-64 w-full rounded-[var(--radius-md)] object-cover" />
@@ -89,29 +98,43 @@ export function PostComposer({ kind = 'ANNOUNCEMENT', onDone }: { kind?: PostTyp
             </button>
           </div>
         ) : (
-          <label className="ui-btn flex h-11 w-fit cursor-pointer items-center gap-2 rounded-full bg-black/10 px-4 text-base font-bold focus-within:ring-2 focus-within:ring-black">
-            <Image size={20} weight="fill" aria-hidden="true" />Add a photo
-            <input type="file" accept={IMAGE_ACCEPT} className="sr-only" onChange={(e) => {
-              const f = e.target.files?.[0]
-              e.target.value = ''
-              if (f) void pickImage(f)
-            }} />
-          </label>
+          <div className="flex flex-wrap gap-2">
+            <PhotoPick label="Take a photo" Icon={Camera} capture="environment" onFile={pickImage} className="lg:hidden" />
+            <PhotoPick label="Add a photo" Icon={Image} onFile={pickImage} />
+          </div>
         )}
       </div>
 
-      <Choice label="Who sees it" value={audience} options={AUDIENCES} onChange={setAudience} />
-      <div className="flex flex-col gap-4">
-        <Choice label="How long it stays" value={stay} options={STAYS} onChange={setStay} />
-        {stay === 'date' && <Field label="Remove it on" type="datetime-local" value={until} onChange={(e) => setUntil(e.target.value)} />}
-      </div>
+      {!postId && (
+        <>
+          <Choice label="Who sees it" value={audience} options={AUDIENCES} onChange={setAudience} />
+          <div className="flex flex-col gap-4">
+            <Choice label="How long it stays" value={stay} options={STAYS} onChange={setStay} />
+            {stay === 'date' && <Field label="Remove it on" type="datetime-local" value={until} onChange={(e) => setUntil(e.target.value)} />}
+          </div>
+        </>
+      )}
 
       <div className={formFoot}>
         {problem && <p role="alert" className="text-base text-[var(--danger)]">{problem}</p>}
-        <button type="submit" disabled={formState.isSubmitting || !title?.trim()} className={btn('primary', 'cta', 'w-full')}>
-          {formState.isSubmitting ? <><Spinner />Posting…</> : 'Post'}
+        <button type="submit" disabled={formState.isSubmitting || (!!postId && !image)} className={btn('primary', 'cta', 'w-full')}>
+          {formState.isSubmitting ? <><Spinner />Posting…</> : postId ? 'Try the photo again' : 'Post'}
         </button>
       </div>
     </form>
+  )
+}
+
+/** A camera or gallery button. */
+function PhotoPick({ label, Icon, capture, onFile, className = '' }: { label: string; Icon: typeof Camera; capture?: 'environment'; onFile: (f: File) => void; className?: string }) {
+  return (
+    <label className={`ui-btn flex h-11 w-fit cursor-pointer items-center gap-2 rounded-full bg-black/10 px-4 text-base font-bold focus-within:ring-2 focus-within:ring-black ${className}`}>
+      <Icon size={20} weight="fill" aria-hidden="true" />{label}
+      <input type="file" accept={IMAGE_ACCEPT} capture={capture} className="sr-only" onChange={(e) => {
+        const f = e.target.files?.[0]
+        e.target.value = ''
+        if (f) onFile(f)
+      }} />
+    </label>
   )
 }

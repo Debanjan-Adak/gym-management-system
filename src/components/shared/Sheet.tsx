@@ -55,7 +55,12 @@ export function Sheet({ open, onClose, title, children, footer, size = 'md', act
       if (el.closest('.sheet') && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && !el.matches('[type=search]')) setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 300)
     }
     document.addEventListener('focusin', lift)
-    return () => { openSheets--; if (openSheets === 0) setBehindInert(false); stack.splice(stack.indexOf(self), 1); onlyTopActive(); document.removeEventListener('keydown', esc); document.removeEventListener('focusin', lift); back?.focus?.() }
+    // The buttons stay stuck at the foot of the window (kit.css), so an error that appears under them is scrolled into view.
+    const errors = new MutationObserver((changes) => {
+      for (const n of changes.flatMap((c) => [...c.addedNodes])) if (n instanceof HTMLElement && n.matches('[role=alert]')) n.scrollIntoView({ block: 'nearest' })
+    })
+    errors.observe(self, { childList: true, subtree: true })
+    return () => { openSheets--; if (openSheets === 0) setBehindInert(false); stack.splice(stack.indexOf(self), 1); onlyTopActive(); document.removeEventListener('keydown', esc); document.removeEventListener('focusin', lift); errors.disconnect(); back?.focus?.() }
   }, [open, panel])
   // iPhones lay the keyboard over the page instead of shrinking it, which hides the lower half of a sheet: keep the sheet in the part still seen.
   useEffect(() => {
@@ -123,7 +128,7 @@ export function Sheet({ open, onClose, title, children, footer, size = 'md', act
             <X size={20} weight="bold" aria-hidden="true" />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto overscroll-contain p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] [&_.sheet-row]:ml-auto [&_.sheet-row]:justify-end">{children}</div>
+        <div className="sheet-body flex-1 overflow-y-auto overscroll-contain p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] [&_.sheet-row]:ml-auto [&_.sheet-row]:justify-end">{children}</div>
         {footer && <div className="flex flex-col-reverse gap-2 border-t px-4 py-3 sm:flex-row sm:justify-end [&>*]:max-sm:!w-full">{footer}</div>}
       </div>
     </div>,

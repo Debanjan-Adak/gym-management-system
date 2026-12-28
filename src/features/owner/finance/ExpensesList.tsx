@@ -14,6 +14,9 @@ import { toast } from '@/lib/toast'
 import { todayIst } from '../ist'
 import { useAddExpense, useDeleteExpense, useExpenseList, useUpdateExpense, type ExpenseInput, type ExpenseRow, type Range } from '../finance-api'
 import { buttonRow, Field } from '@/components/shared/Field'
+import { Unavailable } from '@/components/shared/Unavailable'
+import { MethodField, methodName, type Method } from '../MethodField'
+import { useSalaryExpenses } from '../salary-api'
 import { Spinner } from '@/components/ui/spinner'
 import { btn } from '@/components/shared/styles'
 
@@ -32,6 +35,7 @@ function ExpenseForm({ initial, submitLabel, pending, onSubmit, onCancel }: {
   const [amount, setAmount] = useState(initial.amount ? String(initial.amount) : '')
   const [date, setDate] = useState(initial.date)
   const [note, setNote] = useState(initial.note)
+  const [method, setMethod] = useState<Method | ''>(initial.method ?? '')
   const category = (preset === 'Custom' ? custom : preset).trim()
   const n = Number(amount)
   const valid = category.length >= 1 && category.length <= 40 && amount.trim() !== '' && Number.isFinite(n) && n > 0 && date !== '' && note.length <= 300
@@ -40,7 +44,7 @@ function ExpenseForm({ initial, submitLabel, pending, onSubmit, onCancel }: {
       className="flex flex-col gap-3 py-4"
       onSubmit={(e) => {
         e.preventDefault()
-        if (valid) onSubmit({ category, amount: n, date, note: note.trim() })
+        if (valid) onSubmit({ category, amount: n, date, note: note.trim(), method: method || undefined })
       }}
     >
       <fieldset>
@@ -60,6 +64,7 @@ function ExpenseForm({ initial, submitLabel, pending, onSubmit, onCancel }: {
         <Field label="Amount (₹)" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
         <Field label="Date" type="date" value={date} max={todayIst()} onChange={(e) => setDate(e.target.value)} />
       </div>
+      <MethodField value={method} onChange={setMethod} />
       <Field label="Note (optional)" value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
       <div className={buttonRow}>
         <button type="submit" disabled={!valid || pending} className={btn('primary', 'lg')}>
@@ -75,7 +80,7 @@ function ExpenseForm({ initial, submitLabel, pending, onSubmit, onCancel }: {
 
 const failed = () => toast({ tone: 'bad', title: 'Couldn’t save', body: 'Try again.' })
 
-function ExpenseLine({ e }: { e: ExpenseRow }) {
+function ExpenseLine({ e, salary }: { e: ExpenseRow; /** A salary payment: whose and which month. It is changed there only. */ salary?: { user_id: string; month: string } }) {
   const [editing, setEditing] = useState(false)
   const [askDelete, setAskDelete] = useState(false)
   const [open, setOpen] = useState(false)
@@ -83,21 +88,22 @@ function ExpenseLine({ e }: { e: ExpenseRow }) {
   const remove = useDeleteExpense()
   const isEquipment = e.source !== 'EXPENSE'
   const name = isEquipment ? (e.equipment_name ?? 'Equipment') : e.category
-  const meta = [shortDate(e.incurred_on), isEquipment ? e.category.toLowerCase() : null, e.note].filter(Boolean).join(' · ')
+  const meta = [shortDate(e.incurred_on), e.payment_method ? methodName(e.payment_method) : null, isEquipment ? e.category.toLowerCase() : null, e.note].filter(Boolean).join(' · ')
   return (
     <>
     {open && e.equipment_id && <EquipmentWindow id={e.equipment_id} onClose={() => setOpen(false)} />}
     <Row
-      icon={Wrench}
-      avatar={isEquipment ? undefined : <Avatar name={e.category} />}
+      // The wrench takes an avatar's width, so every title starts at the same place.
+      avatar={isEquipment ? <span className="grid size-11 shrink-0 place-items-center"><Wrench size={28} weight="fill" className="kit-icon" aria-hidden="true" /></span> : <Avatar name={e.category} />}
       title={name}
       line={meta}
+      to={salary ? `/owner/team/${salary.user_id}?month=${salary.month}` : undefined}
       onClick={isEquipment && e.equipment_id ? () => setOpen(true) : undefined}
       menu={
         <span className="flex shrink-0 items-center gap-1">
-          <span className="text-base font-bold tabular-nums">{formatINR(e.amount)}</span>
-          {isEquipment && <span className="w-11" />}
-          {!isEquipment && (
+          <span className="money text-base font-bold tabular-nums">{formatINR(e.amount)}</span>
+          {(isEquipment || salary) && <span className="w-12" />}
+          {!isEquipment && !salary && (
             <>
               <RowMenu label={`Actions for ${e.category}`}>
                 {(close) => (
@@ -110,7 +116,7 @@ function ExpenseLine({ e }: { e: ExpenseRow }) {
               <ConfirmSheet open={askDelete} title={`Delete ${e.category}?`} body={formatINR(e.amount)} confirmLabel="Delete expense" danger pending={remove.isPending} onConfirm={() => { remove.mutate(e.id, { onError: failed }); setAskDelete(false) }} onClose={() => setAskDelete(false)} />
               <Sheet open={editing} onClose={() => setEditing(false)} title="Edit expense">
                 <ExpenseForm
-                  initial={{ category: e.category, amount: e.amount, date: e.incurred_on, note: e.note ?? '' }}
+                  initial={{ category: e.category, amount: e.amount, date: e.incurred_on, note: e.note ?? '', method: e.payment_method ?? undefined }}
                   submitLabel="Save expense"
                   pending={update.isPending}
                   onCancel={() => setEditing(false)}
@@ -127,23 +133,24 @@ function ExpenseLine({ e }: { e: ExpenseRow }) {
 }
 
 /** Every expense in the range. Equipment and repair costs open their equipment page; other expenses are edited here. */
-export function ExpensesList({ range, label }: { range: Range; label: string }) {
+export function ExpensesList({ range, label, only, title = 'Expenses' }: { range: Range; label: string; /** A slice of the pie is picked. */ only?: (e: ExpenseRow) => boolean; title?: string }) {
   const query = useExpenseList(range)
+  const salaries = useSalaryExpenses()
   const add = useAddExpense()
   const [adding, setAdding] = useState(false)
   const today = todayIst()
-  const rows = query.data ?? []
+  const rows = (query.data ?? []).filter((e) => !only || only(e))
   const paged = usePaged(rows, 7)
   const csv = () =>
     downloadCsv(`expenses-${range.from}-to-${range.to}.csv`, [
-      ['Date', 'Type', 'What', 'Equipment', 'Amount (INR)', 'Note'],
-      ...rows.map((e) => [e.incurred_on, SOURCE_LABEL[e.source], e.category, e.equipment_name ?? '', e.amount, e.note ?? '']),
+      ['Date', 'Type', 'What', 'Equipment', 'Amount (INR)', 'Paid by', 'Note'],
+      ...rows.map((e) => [e.incurred_on, SOURCE_LABEL[e.source], e.category, e.equipment_name ?? '', e.amount, e.payment_method ? methodName(e.payment_method) : '', e.note ?? '']),
     ])
   return (
     <>
       <Sheet open={adding} onClose={() => setAdding(false)} title="Add expense">
         <ExpenseForm
-          initial={{ category: '', amount: 0, date: range.to < today ? range.to : today, note: '' }}
+          initial={{ category: '', amount: 0, date: range.to < today ? range.to : today, note: '', method: 'CASH' }}
           submitLabel="Add expense"
           pending={add.isPending}
           onCancel={() => setAdding(false)}
@@ -151,11 +158,11 @@ export function ExpensesList({ range, label }: { range: Range; label: string }) 
         />
       </Sheet>
       {query.isLoadingError ? (
-        <p role="alert" className="text-base">Couldn’t load expenses. <button onClick={() => query.refetch()} className="min-h-11 underline">Try again</button></p>
+        <Unavailable error={query.error} onRetry={() => void query.refetch()} />
       ) : (
-        <RowGroup title="Expenses" count={rows.length} loading={query.isPending} empty={`No expenses for ${label}`}
+        <RowGroup title={title} count={rows.length} loading={query.isPending} empty={`No expenses for ${label}`}
           action={{ label: 'Add expense', Icon: Plus, onClick: () => setAdding(true) }}>
-          {paged.rows.map((e) => <ExpenseLine key={`${e.source}-${e.id}`} e={e} />)}
+          {paged.rows.map((e) => <ExpenseLine key={`${e.source}-${e.id}`} e={e} salary={salaries.data?.get(e.id)} />)}
           {rows.length > 0 && <li className="flex justify-end pt-2 max-lg:hidden"><CsvButton onClick={csv} /></li>}
         </RowGroup>
       )}

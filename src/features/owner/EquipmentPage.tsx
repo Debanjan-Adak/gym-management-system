@@ -1,20 +1,22 @@
-import { Barbell, Plus } from '@phosphor-icons/react'
+import { Plus } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Outlet, useNavigate, useSearchParams } from 'react-router'
 import { Block, PageHead, Row, RowGroup, type Tone } from '@/components/kit'
 import { DataToolbar } from '@/components/shared/DataTable'
 import { FilterPick } from '@/components/shared/FilterChips'
 import { Pager, usePaged } from '@/components/shared/ListCard'
-import { Photo } from '@/components/shared/Photo'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { Window } from '@/components/shared/Window'
+import { SkeletonCard } from '@/components/shared/Skeleton'
+import { Unavailable } from '@/components/shared/Unavailable'
+import { EquipmentCard } from './EquipmentCard'
+import { equipmentNumbers } from './equipment-picture'
 import { btn } from '@/components/shared/styles'
-import { equipmentImageUrl } from '@/features/public/api'
 import { shortAgo } from '@/lib/short'
 import { toast } from '@/lib/toast'
 import { useEquipmentAndIssues, useSetEquipmentStatus, useSetIssueStatus } from './api'
 import { EquipmentForm, NEW_EQUIPMENT } from './EquipmentForm'
-import { EQUIPMENT_STATUS, priorityPill, STATUS_TONE, type EquipmentStatus } from './equipment-status'
+import { EQUIPMENT_STATUS, priorityPill, type EquipmentStatus } from './equipment-status'
 
 type Show = 'all' | 'problems' | EquipmentStatus
 // Repairs first, retired last.
@@ -36,6 +38,7 @@ export default function EquipmentPage() {
   const closeAdd = () => setParams({}, { replace: true })
 
   const items = query.data?.equipment ?? []
+  const numbers = equipmentNumbers(items)
   const problems = (query.data?.issues ?? []).filter((i) => i.status === 'OPEN' || i.status === 'IN_PROGRESS')
   const openBy = new Map<string, number>()
   for (const i of problems) if (i.equipment_id) openBy.set(i.equipment_id, (openBy.get(i.equipment_id) ?? 0) + 1)
@@ -71,7 +74,7 @@ export default function EquipmentPage() {
       <PageHead title="Equipment" actions={[{ label: 'Add equipment', Icon: Plus, onClick: () => setParams({ add: '1' }, { replace: true }) }]} />
 
       {query.isLoadingError ? (
-        <p role="alert" className="flex flex-wrap items-center gap-3 text-base">Couldn’t load equipment. <button type="button" onClick={() => query.refetch()} className={btn('secondary', 'md')}>Try again</button></p>
+        <Unavailable error={query.error} onRetry={() => void query.refetch()} />
       ) : (
         <>
           <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
@@ -97,37 +100,30 @@ export default function EquipmentPage() {
                 status={{ value: show === 'problems' ? 'all' : show, onChange: (v) => setShow(v as Show), options: [{ value: 'all', label: 'All' }, ...STATES.map((s) => ({ value: s, label: EQUIPMENT_STATUS[s], count: query.data ? count(s) : undefined }))] }}
                 filters={categories.length > 1 && <FilterPick label="Category" usual="all" value={category} onChange={setCategory} options={[{ value: 'all', label: 'All categories' }, ...categories.map((c) => ({ value: c, label: c }))]} />}
               />
-              <RowGroup
-                title={show === 'all' ? 'All equipment' : show === 'problems' ? 'With a problem' : EQUIPMENT_STATUS[show]}
-                count={shown.length}
-                loading={query.isPending}
-                empty={items.length === 0 ? 'No equipment added yet' : 'Nothing matches'}
-                className={`[&>ul]:lg:grid [&>ul]:lg:grid-cols-2 ${problems.length ? '' : '[&>ul]:xl:grid-cols-3'}`}
-              >
-                {paged.rows.map((e) => {
-                  const img = equipmentImageUrl(e.image_path)
-                  const n = openBy.get(e.id) ?? 0
-                  return (
-                    <Row key={e.id} to={e.id} title={e.name} wrap
-                      line={n ? `${n} ${n === 1 ? 'problem' : 'problems'}` : (e.category ?? 'No category')}
-                      avatar={img ? <Photo src={img} alt="" loading="lazy" className={`size-12 shrink-0 rounded-[var(--radius-md)] object-cover ${e.status === 'RETIRED' ? 'grayscale' : ''}`} /> : undefined}
-                      icon={Barbell}
-                      status={{ label: EQUIPMENT_STATUS[e.status], tone: STATUS_TONE[e.status] }}
-                      menu={
-                        <RowMenu label={`Actions for ${e.name}`}>
-                          {(close) => (
-                            <>
-                              <MenuItem onClick={() => { close(); navigate(`${e.id}?do=report`) }}>Report a problem</MenuItem>
-                              {STATES.filter((s) => s !== e.status).map((s) => <MenuItem key={s} disabled={setState.isPending} onClick={() => { close(); mark(e, s) }}>{MARK[s]}</MenuItem>)}
-                              <MenuItem onClick={() => { close(); navigate(`${e.id}?do=cost`) }}>Add a cost</MenuItem>
-                              <MenuItem onClick={() => { close(); navigate(`${e.id}?do=edit`) }}>Edit</MenuItem>
-                            </>
-                          )}
-                        </RowMenu>
-                      } />
-                  )
-                })}
-              </RowGroup>
+              <section aria-label="Equipment list">
+                <h2 className="mb-2 text-lg font-extrabold">{show === 'all' ? 'All equipment' : show === 'problems' ? 'With a problem' : EQUIPMENT_STATUS[show]}{query.data && <span className="kit-note ml-2 tabular-nums">{shown.length}</span>}</h2>
+                {query.isPending ? <SkeletonCard className="h-64 rounded-[var(--radius-lg)]" />
+                  : shown.length === 0 ? <p className="kit-tone-ink kit-card rounded-[var(--radius-md)] p-4 text-base">{items.length === 0 ? 'No equipment added yet' : 'Nothing matches'}</p>
+                  : (
+                    <ul className={`grid grid-cols-2 gap-2 ${problems.length ? '' : 'lg:grid-cols-3 xl:grid-cols-4'}`}>
+                      {paged.rows.map((e) => (
+                        <EquipmentCard key={e.id} item={e} number={numbers.get(e.id)}
+                          menu={
+                            <RowMenu label={`Actions for ${e.name}`}>
+                              {(close) => (
+                                <>
+                                  <MenuItem onClick={() => { close(); navigate(`${e.id}?do=report`) }}>Report a problem</MenuItem>
+                                  {STATES.filter((x) => x !== e.status).map((x) => <MenuItem key={x} disabled={setState.isPending} onClick={() => { close(); mark(e, x) }}>{MARK[x]}</MenuItem>)}
+                                  <MenuItem onClick={() => { close(); navigate(`${e.id}?do=cost`) }}>Add a cost</MenuItem>
+                                  <MenuItem onClick={() => { close(); navigate(`${e.id}?do=edit`) }}>Edit</MenuItem>
+                                </>
+                              )}
+                            </RowMenu>
+                          } />
+                      ))}
+                    </ul>
+                  )}
+              </section>
               <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
             </div>
           </div>

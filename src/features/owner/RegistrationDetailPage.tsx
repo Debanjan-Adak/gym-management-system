@@ -2,7 +2,8 @@ import { ContactIcons } from '@/components/shared/ContactIcons'
 import { registrationText } from '@/features/staff/comms/wa-text'
 import { useGymProfile } from '@/features/public/api'
 import { NoValue } from '@/components/shared/NoValue'
-import { useState } from 'react'
+import { Camera } from '@phosphor-icons/react'
+import { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router'
 import { useCloseToList, Window } from '@/components/shared/Window'
 import { RowTag } from '@/components/shared/ListCard'
@@ -12,6 +13,12 @@ import { formatDate } from '@/lib/format'
 import { useRealtimeInvalidate } from '@/lib/supabase/realtime'
 import { GENDER_LABEL } from '@/features/staff/GenderAddressFields'
 import { WelcomeCard } from '@/features/staff/WelcomeCard'
+import { keptUpload } from '@/features/reception/photo-queue'
+import { usePhotoInput } from '@/features/reception/usePhotoInput'
+import { imageErrorMessage, prepareImageFile } from '@/lib/image'
+import { deleteImage, uploadImage } from '@/lib/media'
+import { useWide } from '@/lib/useWide'
+import { Unavailable } from '@/components/shared/Unavailable'
 import { useAllPlans, useCreateAccount, useDecideRegistration, useLinkFingerprintNow, useRegistration } from './api'
 import { ACCOUNT, ApproveMember, FINGER, KIND, REVIEW, useFingers } from './registration-parts'
 import { buttonRow } from '@/components/shared/Field'
@@ -39,19 +46,13 @@ function Registration({ id }: { id: string | undefined }) {
   const isOwner = useAuth().roles.includes('OWNER')
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
+  const photo = useApprovalPhoto(id ?? '')
   // Live: the row changes when it is approved and when the account is made. The fingerprint state refreshes
   // every 10 seconds (its queue table sends no realtime events to the browser).
   useRealtimeInvalidate({ table: 'registration_requests', filter: id ? `id=eq.${id}` : undefined, queryKey: ['owner', 'registration', id], enabled: !!id })
 
   if (q.isPending) return <ListSkeleton rows={4} />
-  if (q.isLoadingError) {
-    return (
-      <div role="alert" className={box}>
-        <p className="font-semibold">Couldn't load this</p>
-        <button onClick={() => q.refetch()} className={btn('secondary', 'sm', 'mt-3')}>Try again</button>
-      </div>
-    )
-  }
+  if (q.isLoadingError) return <Unavailable error={q.error} onRetry={() => void q.refetch()} />
   const r = q.data
   if (!r) return <p className="text-base">This registration isn’t here any more.</p>
 
@@ -104,10 +105,17 @@ function Registration({ id }: { id: string | undefined }) {
             <section className={box}><p className="text-sm">Waiting for the owner to approve this trainer.</p></section>
           )}
 
+          {pending && canDecide && member && !rejecting && (
+            <section aria-label="Photo" className={box}>
+              <h2 className={stepTitle}>1. Photo</h2>
+              <ApprovalPhoto photo={photo} />
+            </section>
+          )}
+
           {pending && canDecide && (
             <section aria-label="Approve" className={box}>
-              <h2 className={stepTitle}>1. Approve</h2>
-              {member && !rejecting && <ApproveMember r={r} />}
+              <h2 className={stepTitle}>{member ? '2. Approve' : '1. Approve'}</h2>
+              {member && !rejecting && <ApproveMember r={r} hasPhoto={!!photo.url} photoKey={photo.key} />}
               {!member && !rejecting && (
                 <button type="button" disabled={decide.isPending} onClick={() => decide.mutate({ id: r.id, decision: 'APPROVE' })} className={btnCls('primary', 'lg', 'w-full lg:w-fit')}>
                   {decide.isPending ? <><Spinner />Approving…</> : 'Approve'}
@@ -121,7 +129,7 @@ function Registration({ id }: { id: string | undefined }) {
                   <input id="why" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} className="h-12 rounded-full border border-[var(--border-strong)] bg-background px-4 text-base" />
                   <div className={buttonRow}>
                     <button type="button" disabled={decide.isPending || reason.trim().length < 3}
-                      onClick={() => decide.mutate({ id: r.id, decision: 'REJECT', reason: reason.trim() }, { onSuccess: () => setRejecting(false) })}
+                      onClick={() => decide.mutate({ id: r.id, decision: 'REJECT', reason: reason.trim() }, { onSuccess: () => { photo.discard(); setRejecting(false) } })}
                       className={btnCls('dangerSolid', 'lg', 'lg:w-fit')}>Reject</button>
                     <button type="button" onClick={() => setRejecting(false)} className={btnCls('secondary', 'lg', 'lg:w-fit')}>Cancel</button>
                   </div>
@@ -137,7 +145,7 @@ function Registration({ id }: { id: string | undefined }) {
 
           {approved && (
             <section aria-label="Fingerprint and account" className={box}>
-              <h2 className={stepTitle}>2. Fingerprint and account</h2>
+              <h2 className={stepTitle}>{member ? '3' : '2'}. Fingerprint and account</h2>
               <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
                 <div>
                   <dt className="text-muted-foreground">Fingerprint</dt>
@@ -164,12 +172,56 @@ function Registration({ id }: { id: string | undefined }) {
 
           {done && member && (
             <section aria-label="Welcome card" className={box}>
-              <h2 className={stepTitle}>3. Send the welcome card</h2>
+              <h2 className={stepTitle}>4. Send the welcome card</h2>
               <WelcomeCard memberId={r.auth_user_id!} />
             </section>
           )}
         </div>
       </div>
     </>
+  )
+}
+
+/** The photo taken for this application: held until Approve, so a failed try keeps it. */
+function useApprovalPhoto(requestId: string) {
+  const [blob, setBlob] = useState<Blob | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [kept] = useState(() => keptUpload((b) => uploadImage('member', b, requestId), deleteImage))
+  const url = useMemo(() => (blob ? URL.createObjectURL(blob) : null), [blob])
+  useEffect(() => () => { if (url) URL.revokeObjectURL(url) }, [url])
+  return {
+    url, error, key: kept.key,
+    async take(file: File) {
+      setError(null)
+      try {
+        const next = await prepareImageFile(file, { maxSide: 800 })
+        kept.set(next)
+        setBlob(next)
+      } catch (e) {
+        setError(imageErrorMessage(e))
+      }
+    },
+    /** Rejected: an upload already made is not needed. */
+    discard() {
+      kept.set(null)
+      setBlob(null)
+    },
+  }
+}
+
+function ApprovalPhoto({ photo }: { photo: ReturnType<typeof useApprovalPhoto> }) {
+  const wide = useWide()
+  const input = usePhotoInput((f) => void photo.take(f))
+  const take = wide ? input.gallery : input.camera
+  return (
+    <div className="flex flex-col gap-2">
+      {input.inputs}
+      {photo.url && <img src={photo.url} alt="The photo just taken" className="max-h-64 w-full rounded-[var(--radius-md)] object-contain" />}
+      {photo.error && <p role="alert" className="text-base text-[var(--danger)]">{photo.error}</p>}
+      <button type="button" onClick={take} className={btn(photo.url ? 'secondary' : 'primary', 'lg', 'w-full lg:w-fit')}>
+        <Camera weight="fill" aria-hidden="true" />{photo.url ? 'Retake' : wide ? 'Choose photo' : 'Take photo'}
+      </button>
+      {!wide && !photo.url && <button type="button" onClick={input.gallery} className={btn('quiet', 'lg', 'w-full')}>Choose from phone</button>}
+    </div>
   )
 }

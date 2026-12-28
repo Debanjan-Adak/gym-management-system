@@ -3,9 +3,10 @@ import { useDirectory, useStaff } from '../api'
 import type { StaffDay } from '../staff-api'
 import { DaySheet, roleName } from '../StaffPage'
 import { AttendanceDay } from './AttendanceDay'
+import { TeamPeriod } from './TeamPeriod'
 
-/** Trainers and front desk for one day, on the Attendance page: who came, when, and who is late or missing. */
-export function TeamAttendance() {
+/** Trainers and front desk on the Attendance page: one day in full (who came, when, who is late or missing), or a longer period added up. */
+export function TeamAttendance({ from, to }: { from: string; to: string }) {
   const staff = useStaff()
   const directory = useDirectory()
   const [correcting, setCorrecting] = useState<{ userId: string; day: StaffDay } | null>(null)
@@ -20,7 +21,8 @@ export function TeamAttendance() {
   if (staff.data && people.length === 0) return <p className="text-base text-muted-foreground">No trainers or front desk yet</p>
   return (
     <>
-      <AttendanceDay people={people} tiles={false} onCorrect={(userId, day) => setCorrecting({ userId, day })} />
+      {from !== to ? <TeamPeriod people={people} from={from} to={to} />
+        : <AttendanceDay people={people} date={from} tiles={false} onCorrect={(userId, day) => setCorrecting({ userId, day })} />}
       {correcting && <DaySheet userId={correcting.userId} day={correcting.day} onClose={() => setCorrecting(null)} />}
     </>
   )

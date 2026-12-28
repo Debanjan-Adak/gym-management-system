@@ -56,7 +56,7 @@ export function YogaTile({ memberId, left, fit }: { memberId: string; left: numb
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Block tone="pink" icon={PersonSimpleTaiChi} label="Yoga classes" figure={String(left)} fit={fit} note="Change" onOpen={() => setOpen(true)} />
+      <Block tone="pink" icon={PersonSimpleTaiChi} label="Yoga classes left" figure={String(left)} fit={fit} onOpen={() => setOpen(true)} />
       <Sheet open={open} onClose={() => setOpen(false)} title="Yoga classes">
         {open && <YogaForm memberId={memberId} left={left} onClose={() => setOpen(false)} />}
       </Sheet>

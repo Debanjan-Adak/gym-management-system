@@ -3858,6 +3858,15 @@ export type Database = {
         Args: { p_conversation_id: string }
         Returns: undefined
       }
+      member_arrivals: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          came: number
+          hour: number
+          weekday: number
+          went: number
+        }[]
+      }
       member_leaderboard: {
         Args: { p_board: string; p_limit?: number }
         Returns: {
@@ -3875,6 +3884,18 @@ export type Database = {
           is_me: boolean
           rank: number
           streak_days: number
+        }[]
+      }
+      member_timings: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          avatar_path: string
+          full_name: string
+          member_user_id: string
+          usual_in: number
+          usual_out: number
+          usual_stay: number
+          visits: number
         }[]
       }
       moderate_post: {

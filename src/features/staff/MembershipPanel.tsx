@@ -12,6 +12,7 @@ import { addDays, todayIst } from '@/features/owner/ist'
 import { buttonRow, Field, SelectField } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
 import { openNewBill } from './windows'
+import { cardSub, isLive } from './plan-card'
 import { btn as btnCls } from '@/components/shared/styles'
 
 const STATUS: Record<string, string> = {
@@ -53,45 +54,24 @@ export function FreezeSheet({ id, open, onClose }: { id: string; open: boolean; 
   )
 }
 
-function SubRow({ sub, resumesOn }: { sub: Sub; resumesOn?: string }) {
-  const unfreeze = useUnfreeze()
-  const cancel = useCancelSubscription()
-  const [mode, setMode] = useState<'view' | 'freeze' | 'cancel' | null>(null)
-  const [reason, setReason] = useState('')
-  const err = unfreeze.error ?? cancel.error
-  const live = sub.status !== 'EXPIRED' && sub.status !== 'CANCELLED'
-  const dates = `${dateOf(sub.start_date)} to ${dateOf(sub.end_date)}`
-  const status = { label: STATUS[sub.status] ?? sub.status, tone: sub.status === 'ACTIVE' ? 'good' as const : sub.status === 'EXPIRED' || sub.status === 'CANCELLED' ? 'neutral' as const : 'warn' as const }
-  const close = () => setMode(null)
-  const error = err && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(err, "That didn't work. Try again.")}</p>
+export type SubMode = 'view' | 'freeze' | 'cancel' | null
 
+const statusOf = (sub: Sub) => ({ label: STATUS[sub.status] ?? sub.status, tone: sub.status === 'ACTIVE' ? 'good' as const : sub.status === 'EXPIRED' || sub.status === 'CANCELLED' ? 'neutral' as const : 'warn' as const })
+const datesOf = (sub: Sub) => `${dateOf(sub.start_date)} to ${dateOf(sub.end_date)}`
+
+/** One membership's windows: its details, freezing it and cancelling it. The list and the plan card share them. */
+export function SubSheets({ sub, resumesOn, mode, onClose, cancel }: { sub: Sub; resumesOn?: string; mode: SubMode; onClose: () => void; cancel: ReturnType<typeof useCancelSubscription> }) {
+  const [reason, setReason] = useState('')
+  const status = statusOf(sub)
   return (
     <>
-      <Row
-        title={sub.plan_name_snapshot}
-        line={sub.status === 'FROZEN' && resumesOn ? `Resumes ${dateOf(resumesOn)}` : dates}
-        status={status}
-        onClick={() => setMode('view')}
-        menu={live ? (
-          <RowMenu label={`Actions for ${sub.plan_name_snapshot}`}>
-            {(shut) => (
-              <>
-                {sub.status === 'ACTIVE' && <MenuItem onClick={() => { shut(); setMode('freeze') }}>Freeze</MenuItem>}
-                {sub.status === 'FROZEN' && <MenuItem disabled={unfreeze.isPending} onClick={() => { shut(); unfreeze.mutate(sub.id) }}>Resume now</MenuItem>}
-                <MenuItem danger onClick={() => { shut(); setMode('cancel') }}>Cancel membership</MenuItem>
-              </>
-            )}
-          </RowMenu>
-        ) : undefined}
-      />
-      {err && !mode && <li>{error}</li>}
-      <Sheet open={mode === 'view'} onClose={close} title={sub.plan_name_snapshot}>
+      <Sheet open={mode === 'view'} onClose={onClose} title={sub.plan_name_snapshot}>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 text-base">
           {[
             ['Status', status.label],
             ['Type', KIND[sub.plan_kind] ?? sub.plan_kind],
-            ['Dates', dates],
-            ...(live && sub.plan_kind === 'GYM' ? [['Yoga classes', `${sub.yoga_classes_left} left`]] : []),
+            ['Dates', datesOf(sub)],
+            ...(isLive(sub) && sub.plan_kind === 'GYM' ? [['Yoga classes', `${sub.yoga_classes_left} left`]] : []),
             ['Price', formatINR(Number(sub.final_amount ?? 0))],
             ...(sub.status === 'FROZEN' && resumesOn ? [['Resumes', dateOf(resumesOn)]] : []),
             ...(sub.notes ? [['Note', sub.notes]] : []),
@@ -103,21 +83,21 @@ function SubRow({ sub, resumesOn }: { sub: Sub; resumesOn?: string }) {
           ))}
         </dl>
       </Sheet>
-      <FreezeSheet id={sub.id} open={mode === 'freeze'} onClose={close} />
-      <Sheet open={mode === 'cancel'} onClose={close} title="Cancel membership">
+      <FreezeSheet id={sub.id} open={mode === 'freeze'} onClose={onClose} />
+      <Sheet open={mode === 'cancel'} onClose={onClose} title="Cancel membership">
         <form
           className="flex flex-col gap-4"
           onSubmit={(e) => {
             e.preventDefault()
-            cancel.mutate({ id: sub.id, reason: reason.trim() }, { onSuccess: close })
+            cancel.mutate({ id: sub.id, reason: reason.trim() }, { onSuccess: onClose })
           }}
         >
           <p className="text-base">Cancel this membership? This cannot be undone.</p>
           <Field label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
-          {error}
+          {cancel.error && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(cancel.error, "That didn't work. Try again.")}</p>}
           <div className={buttonRow}>
             <button type="submit" disabled={cancel.isPending} className={btnCls('dangerSolid', 'lg', 'lg:w-fit')}>{cancel.isPending ? <><Spinner />Cancelling…</> : 'Cancel membership'}</button>
-            <button type="button" onClick={close} className={btnCls('secondary', 'lg', 'lg:w-fit')}>Keep it</button>
+            <button type="button" onClick={onClose} className={btnCls('secondary', 'lg', 'lg:w-fit')}>Keep it</button>
           </div>
         </form>
       </Sheet>
@@ -125,30 +105,58 @@ function SubRow({ sub, resumesOn }: { sub: Sub; resumesOn?: string }) {
   )
 }
 
-/** Everything staff do about one member's membership: sell or renew, freeze, resume, cancel. */
-export function MembershipPanel({ memberId }: { memberId: string; owner?: boolean }) {
+function SubRow({ sub, resumesOn }: { sub: Sub; resumesOn?: string }) {
+  const unfreeze = useUnfreeze()
+  const cancel = useCancelSubscription()
+  const [mode, setMode] = useState<SubMode>(null)
+  const err = unfreeze.error ?? cancel.error
+
+  return (
+    <>
+      <Row
+        title={sub.plan_name_snapshot}
+        line={sub.status === 'FROZEN' && resumesOn ? `Resumes ${dateOf(resumesOn)}` : datesOf(sub)}
+        status={statusOf(sub)}
+        onClick={() => setMode('view')}
+        menu={isLive(sub) ? (
+          <RowMenu label={`Actions for ${sub.plan_name_snapshot}`}>
+            {(shut) => (
+              <>
+                {sub.status === 'ACTIVE' && <MenuItem onClick={() => { shut(); setMode('freeze') }}>Freeze</MenuItem>}
+                {sub.status === 'FROZEN' && <MenuItem disabled={unfreeze.isPending} onClick={() => { shut(); unfreeze.mutate(sub.id) }}>Resume now</MenuItem>}
+                <MenuItem danger onClick={() => { shut(); setMode('cancel') }}>Cancel membership</MenuItem>
+              </>
+            )}
+          </RowMenu>
+        ) : undefined}
+      />
+      {err && !mode && <li><p role="alert" className="text-sm text-[var(--danger)]">{actionError(err, "That didn't work. Try again.")}</p></li>}
+      <SubSheets sub={sub} resumesOn={resumesOn} mode={mode} onClose={() => setMode(null)} cancel={cancel} />
+    </>
+  )
+}
+
+/** The memberships the plan card does not show: earlier and coming ones, and a way to add one. `canSell` is the plan
+ *  card's rule: while it offers "Sell a plan" to someone with none, nothing is added here. */
+export function MembershipPanel({ memberId, canSell }: { memberId: string; canSell: boolean }) {
   const subs = useMemberSubscriptions(memberId)
   const frozenIds = (subs.data ?? []).filter((s) => s.status === 'FROZEN').map((s) => s.id)
   const freezes = useOpenFreezes(frozenIds)
+  const add = () => openNewBill(memberId)
 
+  if (subs.isPending) return <RowGroup title="Other memberships" loading skeletonRows={2} />
+  if (subs.isLoadingError) return <p role="alert" className="flex flex-wrap items-center gap-3 text-base">Couldn&apos;t load memberships. <button type="button" onClick={() => subs.refetch()} className={btnCls('secondary', 'md')}>Try again</button></p>
 
+  const shown = cardSub(subs.data)
+  const others = subs.data.filter((s) => s.id !== shown?.id)
+  if (others.length === 0) {
+    return !shown && canSell ? null : <button type="button" onClick={add} className={btnCls('secondary', 'lg', 'w-full')}><Plus size={20} weight="bold" aria-hidden="true" />Add membership</button>
+  }
   return (
-    <div className="flex flex-col gap-3">
-      {subs.isPending ? (
-        <RowGroup title="Memberships" loading skeletonRows={2} />
-      ) : subs.isLoadingError ? (
-        <p role="alert" className="flex flex-wrap items-center gap-3 text-base">Couldn&apos;t load memberships. <button type="button" onClick={() => subs.refetch()} className={btnCls('secondary', 'md')}>Try again</button></p>
-      ) : (
-        <RowGroup
-          title="Memberships"
-          action={{ label: 'Sell or renew a membership', Icon: Plus, onClick: () => openNewBill(memberId) }}
-          empty="No memberships yet"
-        >
-          {subs.data.map((s) => (
-            <SubRow key={s.id} sub={s} resumesOn={freezes.data?.get(s.id)?.scheduled_resume_on} />
-          ))}
-        </RowGroup>
-      )}
-    </div>
+    <RowGroup title="Other memberships" action={{ label: 'Sell or renew a membership', Icon: Plus, onClick: add }}>
+      {others.map((s) => (
+        <SubRow key={s.id} sub={s} resumesOn={freezes.data?.get(s.id)?.scheduled_resume_on} />
+      ))}
+    </RowGroup>
   )
 }

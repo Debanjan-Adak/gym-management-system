@@ -1,3 +1,4 @@
+import { Unavailable } from '@/components/shared/Unavailable'
 import { Photo } from '@/components/shared/Photo'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
@@ -167,7 +168,7 @@ export default function PublicProfilePage() {
   const profile = usePublicProfileEdit()
 
   if (profile.isPending) return <FormSkeleton fields={4} />
-  if (profile.isLoadingError || !profile.data) return <p role="alert">Couldn’t load the public profile</p>
+  if (profile.isLoadingError || !profile.data) return <Unavailable error={profile.error} onRetry={() => void profile.refetch()} />
 
   const d = profile.data
   const initial: Values = {

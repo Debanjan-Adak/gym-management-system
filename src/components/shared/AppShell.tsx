@@ -123,6 +123,7 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
         items={headerActions ? rail : [...rail, { to: notificationsTo, label: 'Notifications', Icon: Bell, badge: unread > 0 }]}
         more={more}
         action={railAction}
+        none={headerActions && pathname === notificationsTo}
         onSignOut={signOut}
       />
       <div className="relative lg:ml-[var(--rail-room)]">
@@ -130,7 +131,7 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
           {(headerActions || accountTo) && (
             // The same gap as a page's own round buttons, so the two rows line up.
             <div className="flex items-center gap-2">
-              {headerActions && <NotificationBell to={notificationsTo} unread={unread} inHeader />}
+              {headerActions && <NotificationBell to={notificationsTo} unread={unread} inHeader on={pathname === notificationsTo} />}
               {/* Owner and reception: the last tab is their More (account) page. */}
               <Link to={headerActions || !accountTo ? tabs[tabs.length - 1].to : accountTo} aria-label="Your account" className="hidden size-12 place-items-center rounded-full lg:grid [&>.avatar]:size-12">
                 <Avatar name={name} />

@@ -1,11 +1,11 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useParams, useSearchParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { DotColumns } from '@/components/kit'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { useSwipeTabs } from '@/lib/useSwipeTabs'
-import { useWide } from '@/lib/useWide'
 import { SkeletonCard } from '@/components/shared/Skeleton'
+import { Unavailable } from '@/components/shared/Unavailable'
 import { UnderlineTabs } from '@/components/shared/UnderlineTabs'
 import { PlanCard } from '../staff/PlanCard'
 import { MembershipPanel } from '../staff/MembershipPanel'
@@ -15,7 +15,7 @@ import { TrainerPanel } from '../staff/TrainerPanel'
 import { useMemberPayments } from '../staff/staff-api'
 import { MemberFacts, MemberFigures, MemberHeader } from '../staff/MemberDetailsPanel'
 import { HealthProfile } from '../health/HealthProfile'
-import { useMemberDirectory, type DirectoryRow } from '../staff/members-api'
+import { classLabel, useMemberDirectory, type DirectoryRow } from '../staff/members-api'
 import { MemberMenu } from './MemberMenu'
 import { MemberAdminPanel, MemberGroupChips, useMemberAdmin } from './MemberAdmin'
 import { useMemberRecent } from './people-api'
@@ -37,18 +37,19 @@ export default function MemberDetailPage({ desk = false }: { desk?: boolean }) {
   return <MemberDetail key={id} id={id} desk={desk} />
 }
 
-/** The body of a member's page, also shown in the panel over a list (MemberPanel). On PC: tiles and tabs on the left,
- *  the profile column on the right; it needs no second route, only the id. */
-export function MemberDetail({ id, desk = false }: { id: string | undefined; desk?: boolean }) {
+/** The body of a member's page, also shown in the panel over a list (MemberPanel). The person first, then the tabs;
+ *  it needs no second route, only the id. */
+export function MemberDetail({ id, desk = false, onName }: { id: string | undefined; desk?: boolean; onName?: (name: string | null) => void }) {
   const { state } = useLocation()
   const directory = useMemberDirectory(!desk)
   // The row the list already holds draws the header at once, while the full directory loads.
   const listed = useQueryClient().getQueryData<DirectoryRow[]>(['staff', 'directory', false])
   const person = id ? (directory.data ?? listed)?.find((m) => m.user_id === id) : undefined
+  const name = person?.full_name ?? null
+  useEffect(() => onName?.(name), [name, onName])
   const [vview, setVview] = useState<'chart' | 'days' | 'list'>('chart')
   const [params, setParams] = useSearchParams()
   const tab: Tab = TABS.some((t) => t.id === params.get('tab')) ? (params.get('tab') as Tab) : 'profile'
-  const wide = useWide()
   const sections = useRef<HTMLDivElement>(null)
   const setTab = (t: Tab) => {
     setParams((p) => { p.set('tab', t); return p }, { replace: true, state })
@@ -71,53 +72,40 @@ export function MemberDetail({ id, desk = false }: { id: string | undefined; des
   }, [recent.data])
   const admin = useMemberAdmin(person ?? ({ user_id: '', member_class: 'ACTIVE', group_ids: [], full_name: null } as unknown as NonNullable<typeof person>))
 
-  const plan = person && (
-    <div className="mb-4 flex flex-col gap-2">
-      <PlanCard memberId={person.user_id} canSell={person.member_class !== 'DELETED' && person.member_class !== 'BLOCKED'} />
-      <MemberFigures member={person} visits90={recent.data ? recent.data.length : null} />
-    </div>
-  )
+  const canSell = !!person && person.member_class !== 'DELETED' && person.member_class !== 'BLOCKED'
 
   return (
-    <div>
+    <div className="@container">
       {person && !desk && <MemberAdminPanel a={admin} />}
       {!person && (
-        <div className="mb-6">
+        <div className="mb-4">
           {!directory.isPending && <h1 className="mb-4 text-3xl font-black lg:text-4xl">Member</h1>}
           {directory.isPending ? <SkeletonCard className="h-40 rounded-[var(--radius-lg)]" label="Loading member" />
-            : directory.isLoadingError ? <p role="alert" className="text-base text-[var(--danger)]">Couldn’t load this member. Try again in a moment.</p>
+            : directory.isLoadingError ? <Unavailable error={directory.error} onRetry={() => void directory.refetch()} />
             : <p className="text-base text-muted-foreground">No member found.</p>}
         </div>
       )}
+      {person && <MemberHeader member={person} menu={<MemberMenu memberId={person.user_id} name={person.full_name} admin={desk ? undefined : admin} />} />}
 
-      {/* Phone: person, tabs, then one section at a time; the plan card is the first of them. Wide (page or panel): the plan sits above the tabs and the person is a fixed column on the right. */}
-      <div className="@container">
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 @4xl:grid-cols-[minmax(0,1fr)_20rem] @4xl:items-start">
-        {person && (
-          <aside aria-label="Profile" className="flex min-w-0 flex-col gap-4 @4xl:col-start-2 @4xl:row-start-1">
-            <MemberHeader member={person} menu={<MemberMenu memberId={person.user_id} name={person.full_name} admin={desk ? undefined : admin} />} />
-            <div className="hidden @4xl:block"><MemberFacts member={person} /></div>
-          </aside>
-        )}
-        <div className="min-w-0 @4xl:col-start-1 @4xl:row-start-1">
-          {wide && plan}
-          {wide && person && <div className="mb-4 @4xl:hidden"><MemberFacts member={person} /></div>}
-        <div ref={sections} className="@container">
-      <div className="sticky top-[var(--title-h,0px)] z-10 -mx-4 mb-4 bg-background px-4 py-2 lg:static lg:mx-0 lg:px-0">
-        <UnderlineTabs label="Member sections" tabs={TABS.map((t) => (t.id === 'money' && refunds > 0 ? { ...t, count: refunds } : t))} value={tab} onChange={setTab} />
-      </div>
+      <div ref={sections} className="mt-4">
+        <div className="sticky top-[var(--title-h,0px)] z-10 -mx-4 mb-4 bg-background px-4 py-2 lg:static lg:mx-0 lg:px-0">
+          <UnderlineTabs label="Member sections" tabs={TABS.map((t) => (t.id === 'money' && refunds > 0 ? { ...t, count: refunds } : t))} value={tab} onChange={setTab} />
+        </div>
 
-      <div {...swipe}>
-      {tab === 'profile' && !wide && plan}
+        <div {...swipe}>
+      {/* Phone order: plan, tiles, trainer, groups, memberships, details. Wide: details move to the top of the side column. */}
       {tab === 'profile' && (
-        <div className="grid gap-8 @2xl:grid-cols-2 @2xl:items-start @2xl:gap-4 [&>*]:min-w-0">
-          {id && wide && <MembershipPanel memberId={id} owner={!desk} />}
-          <div className="flex flex-col gap-8">
+        <div className="grid gap-4 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] @3xl:items-start">
+          <div className="flex min-w-0 flex-col gap-4">
+            {person && <PlanCard memberId={person.user_id} canSell={canSell} shown={classLabel(person)} />}
+            {person && <MemberFigures member={person} visits90={recent.data ? recent.data.length : null} onVisits={() => setTab('visits')} />}
             {id && <TrainerPanel memberId={id} />}
             {person && <MemberGroupChips member={person} />}
           </div>
-          {id && !wide && <MembershipPanel memberId={id} owner={!desk} />}
-          {person && !wide && <MemberFacts member={person} />}
+          <div className="flex min-w-0 flex-col gap-4">
+            {id && <MembershipPanel memberId={id} canSell={canSell} />}
+            {person && <div className="empty:hidden @3xl:order-first"><MemberFacts member={person} /></div>}
+          </div>
         </div>
       )}
 
@@ -130,7 +118,7 @@ export function MemberDetail({ id, desk = false }: { id: string | undefined; des
       {tab === 'money' && id && (
         <>
           {/* Narrow: Payments (what was paid) first, Bills (a long list) one tap away. Wide shows both side by side. */}
-          <div className="mb-3 @3xl:hidden">
+          <div className="mb-4 @3xl:hidden">
             <FilterTabs label="Money views" value={money} onChange={setMoney} tabs={[{ id: 'payments', label: 'Payments' }, { id: 'bills', label: 'Bills' }]} />
           </div>
           <div className="grid gap-4 @3xl:grid-cols-2 @3xl:items-start [&>*]:min-w-0">
@@ -142,26 +130,20 @@ export function MemberDetail({ id, desk = false }: { id: string | undefined; des
 
       {tab === 'visits' && (
         <>
-          <div className="mb-3">
+          <div className="mb-4">
             <FilterTabs label="Visit views" value={vview} onChange={setVview} tabs={[{ id: 'chart', label: 'Calendar' }, { id: 'days', label: 'Busy days' }, { id: 'list', label: 'All visits' }]} />
           </div>
-          <div>
-            {vview === 'days' ? (
-          <section className="kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4" aria-label="Which days they come">
-            <h2 className="mb-3 text-lg font-extrabold">Visit days</h2>
-            <DotColumns caption="Visits by weekday, last 90 days" data={perDow.map((n, i) => ({ label: DAY_NAMES[i], value: n }))} />
-          </section>
-
-            ) : (
-              <EntryCalendar memberId={id} mode={vview} />
-            )}
-          </div>
+          {vview === 'days' ? (
+            <section className="kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4" aria-label="Which days they come">
+              <h2 className="mb-4 text-lg font-extrabold">Visit days</h2>
+              <DotColumns caption="Visits by weekday, last 90 days" data={perDow.map((n, i) => ({ label: DAY_NAMES[i], value: n }))} />
+            </section>
+          ) : (
+            id && <EntryCalendar memberId={id} mode={vview} />
+          )}
         </>
       )}
-      </div>
         </div>
-        </div>
-      </div>
       </div>
     </div>
   )

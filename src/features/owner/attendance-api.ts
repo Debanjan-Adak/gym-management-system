@@ -32,15 +32,23 @@ export function useSessionsRange(from: string, to: string, limit: number) {
     placeholderData: (prev) => prev,
     queryFn: async () => {
       const { start, end } = bounds(from, to)
-      const { data, error } = await supabase
-        .from('attendance_sessions')
-        .select('id, member_user_id, check_in, check_out, status')
-        .gte('check_in', start)
-        .lt('check_in', end)
-        .order('check_in', { ascending: false })
-        .limit(limit)
-      if (error) throw error
-      return data
+      // The database hands over 1000 rows at most in one go.
+      const rows: { id: string; member_user_id: string; check_in: string; check_out: string | null; status: string }[] = []
+      while (rows.length < limit) {
+        const size = Math.min(1000, limit - rows.length)
+        const { data, error } = await supabase
+          .from('attendance_sessions')
+          .select('id, member_user_id, check_in, check_out, status')
+          .gte('check_in', start)
+          .lt('check_in', end)
+          .order('check_in', { ascending: false })
+          .order('id')
+          .range(rows.length, rows.length + size - 1)
+        if (error) throw error
+        rows.push(...data)
+        if (data.length < size) break
+      }
+      return rows
     },
   })
 }

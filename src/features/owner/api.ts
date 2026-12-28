@@ -158,7 +158,7 @@ export function useEquipmentAndIssues() {
     queryKey: ['owner', 'equipment'],
     queryFn: async () => {
       const [eq, issues] = await Promise.all([
-        supabase.from('equipment').select('id, name, category, status, is_public, image_path').order('name'),
+        supabase.from('equipment').select('id, name, category, status, is_public, image_path, created_at').order('name'),
         supabase.from('equipment_issues').select('id, equipment_id, title, priority, status, created_at').order('created_at', { ascending: false }).limit(50),
       ])
       if (eq.error) throw eq.error
@@ -529,20 +529,6 @@ export function useLinkFingerprintNow() {
 // ---- Analytics (owner-only database functions; they refuse anyone else) ----
 
 export type Grain = 'day' | 'week' | 'month' | 'year'
-
-/** Average members inside per hour of the day (Indian time) over the last N days. */
-export function useUtilization(days = 30) {
-  return useQuery({
-    queryKey: ['owner', 'utilization', days],
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc('owner_utilization', { p_days: days })
-      if (error) throw error
-      return data
-    },
-    // Switching the period keeps the old bars until the new ones arrive, so they tween instead of blinking.
-    placeholderData: (prev) => prev,
-  })
-}
 
 export function useVisitStats(days = 30) {
   return useQuery({

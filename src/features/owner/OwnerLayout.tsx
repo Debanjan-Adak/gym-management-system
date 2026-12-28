@@ -1,6 +1,5 @@
-import { DownloadSimple, CalendarX, ChartBar, ChatCircleText, ChatText, ClockCountdown, CurrencyInr, DotsThreeCircle, Fingerprint, Gear, House, Lock, Megaphone, PersonSimpleRun, QrCode, Ranking, Receipt, Sparkle, Storefront, Ticket, UsersThree, Wallet, Wrench } from '@phosphor-icons/react'
+import { DownloadSimple, CalendarX, ChatTeardropText, ClockCounterClockwise, ChartBar, ChatCircleText, ChatText, ClockCountdown, CurrencyInr, DotsThreeCircle, Fingerprint, Gear, House, Lock, Megaphone, PersonSimpleRun, QrCode, Ranking, Receipt, Sparkle, Storefront, Ticket, UsersThree, Wallet, Wrench } from '@phosphor-icons/react'
 import { useLayoutEffect } from 'react'
-import { useLocation } from 'react-router'
 import { AppShell } from '@/components/shared/AppShell'
 import { type Tab } from '@/components/shared/BottomTabs'
 import { type NavItem } from '@/components/shared/SideNav'
@@ -9,7 +8,6 @@ import { MarkrChat, openMarkr } from './MarkrChat'
 import { GuideOverlay } from '@/features/member/guide/GuideOverlay'
 import { useWaiting } from '@/features/staff/useWaiting'
 import { StaffWindows } from '@/features/staff/StaffWindows'
-import { pageSummary } from './pageSummary'
 
 // Phones: four tabs; everything else is under More, in the same groups the PC rail menu uses.
 const tabs: Tab[] = [
@@ -22,11 +20,12 @@ const tabs: Tab[] = [
 // PC: the seven places opened most sit in the left rail, the rest behind "More". One entry per place: pages that are parts of one job
 // (Payments and Dues, Team and Trainers, ...) share a place and link each other with SectionTabs.
 const railItems: NavItem[] = [
-  ...tabs.slice(0, 3),
+  ...tabs.slice(0, 2),
+  { to: '/owner/team', label: 'Staff', Icon: PersonSimpleRun },
+  tabs[2],
   { to: '/owner/registrations', label: 'Registrations', Icon: QrCode },
   { to: '/owner/complaints', label: 'Complaints', Icon: ChatCircleText },
   { to: '/owner/attendance', label: 'Attendance', Icon: Fingerprint },
-  { to: '/owner/plans', label: 'Plans', Icon: Ticket },
 ]
 // Same groups, order and colours as the More page (People, Money, Members, Gym); notifications live on the bell, not here.
 const railMore: NavItem[] = [
@@ -48,14 +47,13 @@ const railMore: NavItem[] = [
   { to: '/owner/equipment', label: 'Equipment', Icon: Wrench, tone: '--group-gym', group: 'Gym' },
   { to: '/owner/downloads', label: 'Downloads', Icon: DownloadSimple, tone: '--group-gym', group: 'Gym' },
   { to: '/owner/account', label: 'Password', Icon: Lock, tone: '--group-gym', group: 'Gym' },
+  { to: '/owner/change-log', label: 'Change log', Icon: ClockCounterClockwise, tone: '--group-gym', group: 'Gym' },
+  { to: '/owner/more?feedback=1', label: 'Feedback', Icon: ChatTeardropText, tone: '--group-gym', group: 'Gym' },
 ]
 
 /** Tabs join only pages that are views or stages of one thing. Setup pages (settings, profile, closed days,
  *  equipment, bill settings) stay separate pages; they are listed together on More because all are setup. */
 export const OWNER_SECTIONS: Section[] = [
-  { title: 'Members', items: [
-    { to: '/owner/members', label: 'Members' }, { to: '/owner/groups', label: 'Groups' }, { to: '/owner/members/deleted', label: 'Deleted' },
-  ] },
   { title: 'Team', items: [{ to: '/owner/team', label: 'Staff and pay' }, { to: '/owner/trainers', label: 'Trainers' }, { to: '/owner/receptionists', label: 'Receptionists' }] },
   { title: 'Attendance', items: [{ to: '/owner/attendance', label: 'Visits' }, { to: '/owner/devices', label: 'Fingerprint readers' }] },
   { title: 'Billing', items: [
@@ -73,11 +71,11 @@ const RAIL = withAlso(railItems)
 const listed = new Set([...railItems, ...railMore].map((i) => i.to))
 const MORE = railMore.filter((m) => !railItems.some((r) => r.to === m.to)).map((i) => ({ ...i, also: alsoOf(i.to)?.filter((t) => !listed.has(t)) }))
 // On phones every page that is not one of the three tabs lives under More, so More stays selected on all of them.
-const TABS = tabs.map((t, i) => i < tabs.length - 1 ? { ...t, also: alsoOf(t.to) }
+// Groups is reached from the Members page menu, so it keeps Members selected.
+const TABS = tabs.map((t, i) => i < tabs.length - 1 ? { ...t, also: t.to === '/owner/members' ? ['/owner/groups'] : alsoOf(t.to) }
   : { ...t, also: railMore.flatMap((i) => [i.to, ...(alsoOf(i.to) ?? [])]) })
 
 export default function OwnerLayout() {
-  const { pathname } = useLocation()
   const waiting = useWaiting()
   // The owner's PC screens keep their hover effects (styles/owner-hover.css); the mark goes when the layout does.
   useLayoutEffect(() => {
@@ -101,8 +99,6 @@ export default function OwnerLayout() {
       rail={counted(RAIL)}
       more={MORE}
       sections={OWNER_SECTIONS.map((s) => ({ ...s, items: s.items.map((i) => ({ ...i, count: i.to === '/owner/payments' ? waiting?.payments : undefined })) }))}
-      pageStyle={pageSummary(pathname)}
-      pageClassName="page-summary"
       railAction={{ label: 'Ask markr.', name: 'Open markr. Intelligence', Icon: Sparkle, onClick: openMarkr }}
     >
       <MarkrChat />

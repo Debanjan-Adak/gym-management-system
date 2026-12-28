@@ -1,18 +1,21 @@
 import { dayName, fmtDay as fmt, stripDays } from './day-strip'
 import { btn } from './styles'
 
-/** The chosen day in words, over seven round days (see stripDays). No arrows: an older day comes from the calendar button in
+/** Seven round days (see stripDays); an older day is named over them, with a way back to today. No arrows: an older day comes from the calendar button in
  *  the page's title row. */
 export function DayStrip({ day, today, onPick, min }: { day: string; today: string; onPick: (d: string) => void; min?: string }) {
+  const days = stripDays(day, today, min)
   return (
     <div className="flex min-w-0 flex-col gap-2 lg:max-w-xl">
-      <div className="flex min-h-11 items-center gap-2">
-        <h2 aria-live="polite" className="min-w-0 flex-1 truncate text-lg font-extrabold">{dayName(day, today)}</h2>
-        {day !== today && <button type="button" onClick={() => onPick(today)} className={btn('secondary', 'sm')}>Today</button>}
-      </div>
+      {!days.includes(today) && (
+        <div className="flex min-h-11 items-center gap-2">
+          <h2 aria-live="polite" className="min-w-0 flex-1 truncate text-lg font-extrabold">{dayName(day, today)}</h2>
+          <button type="button" onClick={() => onPick(today)} className={btn('secondary', 'sm')}>Today</button>
+        </div>
+      )}
       {/* The whole column is the target; on the narrowest phones the row reaches into the margin to keep it 44px wide. */}
       <div role="group" aria-label="Pick a day" className="grid grid-cols-7 max-[359px]:-mx-3">
-        {stripDays(day, today, min).map((d) => {
+        {days.map((d) => {
           const on = d === day
           return (
             <button key={d} type="button" data-day aria-pressed={on} aria-current={d === today ? 'date' : undefined}

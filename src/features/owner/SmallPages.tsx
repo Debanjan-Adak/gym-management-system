@@ -1,3 +1,4 @@
+import { Unavailable } from '@/components/shared/Unavailable'
 import { useState } from 'react'
 import { Plus } from '@phosphor-icons/react'
 import { Block, PageHead, Row, RowGroup, type Tone } from '@/components/kit'
@@ -39,7 +40,7 @@ export function PlansPage() {
                   const Icon = PLAN_ICON[p.kind]
                   return <Row key={p.id} to={`/owner/plans/${p.id}`} title={p.name} line={formatDays(p.duration_days)}
                     avatar={<span className="flex w-12 shrink-0 justify-center" style={{ color: `var(--ref-${PLAN_TONES[p.kind] ?? 'orange'})` }}>{Icon && <Icon size={p.kind === 'GYM_YOGA' ? 24 : 28} weight="fill" aria-hidden="true" />}</span>}
-                    menu={<span className="shrink-0 pr-2 text-base font-extrabold tabular-nums">{formatINR(p.price)}</span>} />
+                    menu={<span className="money shrink-0 pr-2 text-base font-extrabold tabular-nums">{formatINR(p.price)}</span>} />
                 })}
               </RowGroup>
             )
@@ -70,14 +71,14 @@ export function PlansPage() {
 }
 
 export function SettingsPage() {
-  const { data, isPending, isLoadingError: isError } = useGymSettings()
+  const { data, isPending, isLoadingError: isError, error, refetch } = useGymSettings()
   return (
     <>
       <PageHead title="Gym settings" />
       {isPending ? (
         <SkeletonCard className="h-40 rounded-[var(--radius-lg)]" />
       ) : isError ? (
-        <p role="alert">Couldn't load settings</p>
+        <Unavailable error={error} onRetry={() => void refetch()} />
       ) : (
         <section aria-label="Gym" className={box}>
           <CapacityForm key={data?.max_capacity ?? 'none'} current={data?.max_capacity ?? null}>

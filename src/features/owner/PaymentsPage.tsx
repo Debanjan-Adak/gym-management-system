@@ -24,6 +24,7 @@ import { usePeriod } from './finance/period'
 import { PeriodDates, PeriodMenu } from './finance/PeriodPicker'
 import { ProfitChart, TargetForm } from './finance/ProfitChart'
 import { istParts, todayIst } from './ist'
+import { useWide } from '@/lib/useWide'
 import { btn } from '@/components/shared/styles'
 
 const STATUS: Record<string, string> = { SUCCESS: 'Paid', PENDING: 'Pending', FAILED: 'Failed' }
@@ -48,11 +49,11 @@ function Accounts({ range, search }: { range: Range; search: string }) {
       {isError && <p role="alert" className="mb-2 text-base">Couldn’t load totals. <button onClick={() => refetch()} className="min-h-11 underline">Try again</button></p>}
       {monthly.isLoadingError && <p role="alert" className="mb-2 text-base">Couldn’t load the goal. <button onClick={() => monthly.refetch()} className="min-h-11 underline">Try again</button></p>}
       <div className="grid grid-cols-2 gap-[var(--tile-gap)]">
-        <Block tone={data && data.net < 0 ? undefined : 'money'} owed={!!data && data.net < 0} icon={ChartLineUp} label={data && data.net < 0 ? 'Loss' : 'Profit'} figure={net} fit={fit} loading={isPending} note="After expenses" />
+        <Block tone={data && data.net < 0 ? undefined : 'lilac'} owed={!!data && data.net < 0} icon={ChartLineUp} label={data && data.net < 0 ? 'Loss' : 'Profit'} figure={net} fit={fit} loading={isPending} note="After expenses" />
         <Block tone="yellow" icon={Target} label="Goal" loading={monthly.isPending} figure={target ? `${Math.round(((cur?.collected ?? 0) / target) * 100)}%` : '–'}
           note={target ? `of ${goal.figure}${goal.unit ?? ''}` : 'Set a goal'} onOpen={monthly.data ? () => setEditing(true) : undefined} />
         <Block tone="money" icon={Money} label="Revenue" figure={revenue} fit={fit} loading={isPending} note={data ? `${data.payments} ${data.payments === 1 ? 'payment' : 'payments'}` : undefined} />
-        <Block tone="money" icon={Receipt} label="Expenses" figure={expenses} fit={fit} loading={isPending} note="See all" to={`/owner/expenses${search}`} />
+        <Block tone="pink" icon={Receipt} label="Expenses" figure={expenses} fit={fit} loading={isPending} note="See all" to={`/owner/expenses${search}`} />
       </div>
       <Sheet open={editing} onClose={() => setEditing(false)} title="Monthly goal">
         <TargetForm key={String(target ?? '')} month={thisMonth} current={target} onSaved={() => setEditing(false)} />
@@ -90,6 +91,7 @@ function Payments({ range, label }: { range: Range; label: string }) {
     (status === 'all' || p.status === status) && (method === 'all' || p.payment_method === method) &&
     (!needle || `${name(p.member_user_id)} ${p.provider_reference ?? ''}`.toLowerCase().includes(needle)))
   const paged = usePaged(shown)
+  const wide = useWide()
   const csv = () => downloadCsv(`payments-${range.from}-to-${range.to}.csv`, [
     ['Date', 'Member', 'Amount (INR)', 'Method', 'Status', 'Reference'],
     ...shown.map((p) => [istParts(p.paid_at ?? p.created_at).date, name(p.member_user_id), p.amount, p.payment_method, p.status, p.provider_reference]),
@@ -114,7 +116,7 @@ function Payments({ range, label }: { range: Range; label: string }) {
           { value: 'FAILED', label: 'Failed', count: count('FAILED') },
         ] }}
         filters={<FilterPick label="Method" usual="all" value={method} onChange={setMethod} options={[{ value: 'all', label: 'All methods' }, ...methods.map((m) => ({ value: m, label: METHOD[m] ?? m }))]} />}
-        action={shown.length > 0 ? <div className="max-lg:hidden"><CsvIconAction onClick={csv} /></div> : undefined}
+        action={wide && shown.length > 0 ? <CsvIconAction onClick={csv} /> : undefined}
       />
 
       {/* PC: a table. */}

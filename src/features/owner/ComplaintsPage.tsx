@@ -1,10 +1,11 @@
+import { Unavailable } from '@/components/shared/Unavailable'
 import { useState } from 'react'
 import { Outlet } from 'react-router'
 import { Block, PageHead, Row, RowGroup, type Tone } from '@/components/kit'
 import { FilterPick, FilterRow } from '@/components/shared/FilterChips'
 import { Avatar, Pager, usePaged } from '@/components/shared/ListCard'
 import { SearchField, STICKY_PAGE, STICKY_PC } from '@/components/shared/SearchField'
-import { btn, type Tone as TagTone } from '@/components/shared/styles'
+import { type Tone as TagTone } from '@/components/shared/styles'
 import { shortAgo } from '@/lib/short'
 import { CATEGORY_LABEL, STATUS_LABEL, type Status } from '../member/complaints/api'
 import { isOpen, openFirst } from '../member/complaints/ui'
@@ -50,7 +51,7 @@ export default function OwnerComplaintsPage() {
       <Outlet />
 
       {query.isLoadingError ? (
-        <p role="alert" className="flex flex-wrap items-center gap-3 text-base">Couldn’t load complaints. <button type="button" onClick={() => query.refetch()} className={btn('secondary', 'md')}>Try again</button></p>
+        <Unavailable error={query.error} onRetry={() => void query.refetch()} />
       ) : (
         <>
           <div className="mb-4 hidden gap-2 lg:grid lg:grid-cols-4">

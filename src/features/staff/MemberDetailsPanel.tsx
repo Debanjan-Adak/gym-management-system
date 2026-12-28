@@ -1,28 +1,29 @@
 import { useGymProfile } from '@/features/public/api'
 import { hello, planText } from './comms/wa-text'
-import { Cake, CalendarCheck, Camera, CaretDown, ChatText, Check, Copy, Envelope, Fingerprint, HourglassMedium, MapPin, Money, PencilSimple, Phone, User, type Icon as IconType } from '@phosphor-icons/react'
+import { Cake, CalendarCheck, Camera, CaretDown, ChatText, Check, Copy, Envelope, Fingerprint, MapPin, PencilSimple, Phone, User, type Icon as IconType } from '@phosphor-icons/react'
 import { Block } from '@/components/kit'
 import { IMAGE_ACCEPT, imageErrorMessage, prepareImageFile } from '@/lib/image'
 import { deleteImage } from '@/lib/media'
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { Field, primaryBtn, buttonRow } from '@/components/shared/Field'
+import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
+import { useAuth } from '@/features/auth/AuthProvider'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { Sheet } from '@/components/shared/Sheet'
 import { normalizeIndianPhone, smsHref } from '@/lib/contact'
 import { ContactIcons } from '@/components/shared/ContactIcons'
 import { MemberStatusTag } from '@/components/shared/StatusTag'
 import { toast } from '@/lib/toast'
-import { formatDate, formatINR } from '@/lib/format'
-import { shortDate } from '@/lib/short'
-import { daysLeftText, planDaysLeft, todayIst } from '../owner/ist'
-import { classLabel, uploadMemberPhoto, useFingerprintIds, useGenderAddress, usePhotoUrl, useSetGenderAddress, useSetMemberDetails, type DirectoryRow } from './members-api'
+import { formatDate } from '@/lib/format'
+import { planDaysLeft, todayIst } from '../owner/ist'
+import { classLabel, uploadMemberPhoto, useFingerprintIds, useGenderAddress, useOwnerSetGender, usePhotoUrl, useSetGenderAddress, useSetMemberDetails, type DirectoryRow } from './members-api'
 import { GENDER_LABEL, GenderAddressFields } from './GenderAddressFields'
 import { YogaTile } from './YogaClasses'
 import { WelcomeCardButton } from './WelcomeCard'
 import { Photo } from '@/components/shared/Photo'
-import { actionError, useMemberPayments, useMemberSubscriptions } from './staff-api'
+import { actionError, useMemberSubscriptions } from './staff-api'
 import { Spinner } from '@/components/ui/spinner'
-import { btn, tagCls } from '@/components/shared/styles'
+import { btn } from '@/components/shared/styles'
 
 type Details = { fullName: string | null; phone: string | null; dob: string | null; avatarPath: string | null }
 
@@ -31,7 +32,7 @@ export function MemberPhoto({ path, size = 'size-20' }: { path: string | null | 
   const url = usePhotoUrl(path)
   return (
     <span className={`grid ${size} shrink-0 place-items-center overflow-hidden rounded-full border bg-secondary`}>
-      {url.data ? <Photo src={url.data} alt="" width={96} height={96} className="size-full object-cover" /> : path && !url.isError ? null : <User size={32} className="text-muted-foreground" aria-hidden="true" />}
+      {url.data ? <Photo zoom src={url.data} alt="" width={96} height={96} className="size-full object-cover" /> : path && !url.isError ? null : <User size={32} className="text-muted-foreground" aria-hidden="true" />}
     </span>
   )
 }
@@ -41,8 +42,15 @@ function DetailsForm({ memberId, details, onDone, inSheet = false }: { memberId:
   const save = useSetMemberDetails()
   const saveCard = useSetGenderAddress()
   const card = useGenderAddress(memberId).data
-  const [gender, setGender] = useState(card?.gender ?? '')
-  const [address, setAddress] = useState(card?.address ?? '')
+  // Null until touched: the saved values may arrive after the form opens.
+  const [pickedGender, setGender] = useState<string | null>(null)
+  const [typedAddress, setAddress] = useState<string | null>(null)
+  const gender = pickedGender ?? card?.gender ?? ''
+  const address = typedAddress ?? card?.address ?? ''
+  const isOwner = useAuth().roles.includes('OWNER')
+  const correct = useOwnerSetGender()
+  // Changing a saved gender is the owner's correction, and is asked first.
+  const [asking, setAsking] = useState(false)
   const [name, setName] = useState(details.fullName ?? '')
   const [phone, setPhone] = useState(details.phone?.replace(/^\+91/, '') ?? '')
   const [dob, setDob] = useState(details.dob ?? '')
@@ -60,15 +68,18 @@ function DetailsForm({ memberId, details, onDone, inSheet = false }: { memberId:
     }
   }
 
-  const submit = async () => {
+  const submit = async (confirmed = false) => {
     const normal = normalizeIndianPhone(phone)
     if (name.trim().length < 2) return setError('Enter the full name')
     if (!normal) return setError('Enter a 10-digit mobile number')
     setError(null)
+    const corrected = isOwner && !!card?.gender && gender !== card.gender
+    if (corrected && !confirmed) return setAsking(true)
     setBusy(true)
     try {
       const avatarPath = file ? await uploadMemberPhoto(memberId, file) : details.avatarPath
       await save.mutateAsync({ id: memberId, fullName: name.trim(), dob: dob || null, avatarPath, phone: normal })
+      if (corrected) await correct.mutateAsync({ id: memberId, gender })
       if (gender !== (card?.gender ?? '') || address.trim() !== (card?.address ?? '')) await saveCard.mutateAsync({ id: memberId, gender, address })
       if (file) await deleteImage(details.avatarPath) // the replaced photo
       onDone()
@@ -84,7 +95,8 @@ function DetailsForm({ memberId, details, onDone, inSheet = false }: { memberId:
       <Field label="Full name" name="m-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
       <Field label="Mobile number (10 digits)" name="m-phone" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
       <Field label="Date of birth (optional)" name="m-dob" type="date" max={todayIst()} value={dob} onChange={(e) => setDob(e.target.value)} />
-      <GenderAddressFields gender={gender} address={address} onGender={setGender} onAddress={setAddress} />
+      <GenderAddressFields gender={gender} address={address} onGender={setGender} onAddress={setAddress} locked={!isOwner && !!card?.gender} />
+      <ConfirmSheet open={asking} title={`Change gender to ${GENDER_LABEL[gender]}?`} confirmLabel="Change gender" onConfirm={() => { setAsking(false); void submit(true) }} onClose={() => setAsking(false)} />
       <label className="inline-flex h-12 w-fit cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10">
         <Camera size={18} aria-hidden="true" />
         {file ? file.name : details.avatarPath ? 'Change photo' : 'Add photo'}
@@ -93,7 +105,7 @@ function DetailsForm({ memberId, details, onDone, inSheet = false }: { memberId:
       {photoError && <p role="alert" className="text-sm text-[var(--danger)]">{photoError}</p>}
       {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
       <div className={buttonRow}>
-        <button type="submit" disabled={busy} className={primaryBtn}>{busy ? <><Spinner />Saving…</> : 'Save'}</button>
+        <button type="submit" disabled={busy || !card} className={primaryBtn}>{busy ? <><Spinner />Saving…</> : 'Save'}</button>
         <button type="button" onClick={onDone} className={btn('secondary', 'lg')}>Cancel</button>
       </div>
     </form>
@@ -147,32 +159,30 @@ const breakable = (text: string) => (
 /** Round contact buttons in the card's own tint, so the orange button is the only loud one. */
 const quietContact = 'contents [&_a]:!bg-foreground/10 [&_a]:!text-foreground [&_a]:!shadow-none [&_a:hover]:!bg-foreground/20 [&_button]:!bg-foreground/10 [&_button]:!text-foreground [&_button]:!shadow-none'
 
-/** Who the member is: photo, name, status, the contact buttons and Edit. A row on phones, a centred column on PC. `menu` is the "..." button, in the corner. */
+/** Who the member is, first on their page: photo, name, status, and the contact buttons, Edit and `menu` (the "..." button). */
 export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: ReactNode }) {
   const [editing, setEditing] = useState(false)
   const days = daysLeftOf(member)
   const gym = useGymProfile().data?.gym_name ?? 'the gym'
   const text = days != null && days <= 7 ? planText(member.full_name, member.sub_plan, days, gym) : hello(member.full_name, gym)
   return (
-    <section aria-label="Member" className="kit-tone-ink kit-card relative flex flex-col gap-4 rounded-[var(--radius-lg)] p-4">
-      <div className="flex items-start gap-3 @4xl:flex-col @4xl:items-center @4xl:pt-4 @4xl:text-center">
-        <span className="vt-face shrink-0 rounded-full border-[3px] border-accent p-1"><MemberPhoto path={member.avatar_path} size="size-16 @4xl:size-24" /></span>
-        <div className="flex min-w-0 flex-1 flex-col items-start gap-2 @4xl:w-full @4xl:flex-none @4xl:items-center">
+    <section aria-label="Member" className="kit-tone-ink kit-card flex flex-col gap-4 rounded-[var(--radius-lg)] p-4 @2xl:flex-row @2xl:items-center">
+      <div className="flex min-w-0 flex-1 items-center gap-4">
+        <span className="vt-face shrink-0 rounded-full border-[3px] border-accent p-1"><MemberPhoto path={member.avatar_path} size="size-16" /></span>
+        <div className="flex min-w-0 flex-col items-start gap-2">
           <h1 className="vt-name max-w-full text-2xl font-black leading-8">{breakable(member.full_name ?? member.email ?? 'Member')}</h1>
-          {days != null && days >= 0 && days <= 15 && classLabel(member) === 'Active'
-            ? <span className={tagCls('warn')}>{daysLeftText(days)}</span>
-            : <MemberStatusTag label={classLabel(member)} left={null} />}
+          <MemberStatusTag label={classLabel(member)} left={null} />
         </div>
-        {menu && <div className="@4xl:absolute @4xl:right-2 @4xl:top-2">{menu}</div>}
       </div>
-      <div className="flex items-center gap-2 @4xl:justify-center">
+      <div className="flex shrink-0 items-center gap-2">
         <span className={quietContact}>
           <ContactIcons phone={member.phone} name={member.full_name} text={text} />
           <SmsIcon phone={member.phone} />
-          <button type="button" onClick={() => setEditing(true)} aria-haspopup="dialog" aria-label="Edit details" title="Edit details" className="kit-press ml-auto grid size-11 shrink-0 place-items-center rounded-full hover:!bg-foreground/20 @4xl:ml-0 lg:size-12">
+          <button type="button" onClick={() => setEditing(true)} aria-haspopup="dialog" aria-label="Edit details" title="Edit details" className="kit-press grid size-11 shrink-0 place-items-center rounded-full hover:!bg-foreground/20 lg:size-12">
             <PencilSimple size={24} weight="fill" aria-hidden="true" />
           </button>
         </span>
+        {menu && <div className="[&>button]:size-11 [&>button]:bg-foreground/10 [&>button]:!text-foreground [&>button:hover]:bg-foreground/20 lg:[&>button]:size-12">{menu}</div>}
       </div>
 
       {/* Editing opens over the page in a sheet (bottom on phones, centred on PC), so the page does not jump. */}
@@ -194,29 +204,19 @@ function SmsIcon({ phone }: { phone: string | null | undefined }) {
 /** Days left on a running plan (0 = ends today); null without one. */
 const daysLeftOf = (m: DirectoryRow) => (m.member_class === 'ACTIVE' && m.sub_status === 'ACTIVE' && m.sub_end ? planDaysLeft(m.sub_end) : null)
 
-/** One strip of small colour tiles: days left, visits, yoga classes (gym plans only) and the last payment. A phone leaves out
- *  the days, and the payment beside yoga classes: the plan card above says both. */
-export function MemberFigures({ member, visits90 }: {
+/** Visits, and yoga classes left on a gym plan: two tiles of one size, or visits across the row. */
+export function MemberFigures({ member, visits90, onVisits }: {
   member: DirectoryRow
   /** Visits in the last 90 days; null while unknown. */
   visits90: number | null
+  onVisits: () => void
 }) {
-  const days = daysLeftOf(member)
   const sub = useMemberSubscriptions(member.user_id).data?.find((s) => s.status === 'ACTIVE')
-  const payments = useMemberPayments(member.user_id)
-  const last = payments.data?.find((p) => p.status === 'SUCCESS')
-  const running = days != null && days >= 0
-  const paid = last ? formatINR(Number(last.amount)) : '–'
   const yoga = sub?.plan_kind === 'GYM'
-  const fit = paid.length > 3 ? paid : '000'
   return (
-    <div className="@container">
-      <div className={`grid grid-cols-2 gap-2 ${yoga ? '@2xl:grid-cols-4' : '@2xl:grid-cols-3'}`}>
-        <div className="hidden @2xl:grid"><Block tone="orange" icon={HourglassMedium} label={days === 0 ? 'Day left' : 'Days left'} figure={running ? String(days + 1) : '–'} fit={fit} note={running && member.sub_end ? `Ends ${shortDate(member.sub_end)}` : 'No plan'} /></div>
-        <Block tone="lilac" icon={CalendarCheck} label="Visits" figure={visits90 == null ? '–' : String(visits90)} fit={fit} note="Last 90 days" />
-        {yoga && <YogaTile memberId={member.user_id} left={sub.yoga_classes_left ?? 0} fit={fit} />}
-        <div className={yoga ? 'hidden @2xl:grid' : 'grid'}><Block tone="yellow" icon={Money} label="Last paid" loading={payments.isPending} figure={paid} fit={fit} note={last ? shortDate(last.paid_at ?? last.created_at) : 'None yet'} /></div>
-      </div>
+    <div className={`grid gap-2 ${yoga ? 'grid-cols-2' : ''}`}>
+      <Block tone="lilac" icon={CalendarCheck} label="Visits, 90 days" figure={visits90 == null ? '–' : String(visits90)} fit="000" onOpen={onVisits} />
+      {yoga && <YogaTile memberId={member.user_id} left={sub.yoga_classes_left ?? 0} fit="000" />}
     </div>
   )
 }
@@ -241,7 +241,7 @@ function CopyButton({ text, what }: { text: string; what: string }) {
   )
 }
 
-/** What is saved about a member, and only that: a "More details" fold on phones, an open card in the PC profile column. */
+/** What is saved about a member, and only that: a "More details" fold on phones, an open card in the side column when wide. */
 export function MemberFacts({ member }: { member: DirectoryRow }) {
   const ids = useFingerprintIds().data?.get(member.user_id)
   const card = useGenderAddress(member.user_id).data
@@ -270,14 +270,14 @@ export function MemberFacts({ member }: { member: DirectoryRow }) {
   )
   return (
     <>
-      <details className="group kit-tone-ink kit-card rounded-[var(--radius-lg)] @4xl:hidden">
+      <details className="group kit-tone-ink kit-card rounded-[var(--radius-lg)] @3xl:hidden">
         <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 font-bold [&::-webkit-details-marker]:hidden">
           More details
           <CaretDown size={20} className="text-muted-foreground transition-transform duration-[var(--dur-fast)] group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
         </summary>
         <div className="px-4 pb-4">{rows}</div>
       </details>
-      <section aria-label="Details" className="kit-tone-ink kit-card hidden rounded-[var(--radius-lg)] p-4 @4xl:block">
+      <section aria-label="Details" className="kit-tone-ink kit-card hidden rounded-[var(--radius-lg)] p-4 @3xl:block">
         <h2 className="mb-3 text-lg font-extrabold">Details</h2>
         {rows}
       </section>

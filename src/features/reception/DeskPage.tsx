@@ -1,17 +1,22 @@
-import { ClipboardText, CurrencyInr, Fingerprint, MagnifyingGlass, UserPlus, UsersThree, Wallet } from '@phosphor-icons/react'
-import { useState, type ReactNode } from 'react'
+import { Camera, ClipboardText, CurrencyInr, Fingerprint, MagnifyingGlass, UserPlus, UsersThree, Wallet } from '@phosphor-icons/react'
+import { useDeferredValue, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Block, PageHead, Row, RowGroup } from '@/components/kit'
 import { ContactIcons } from '@/components/shared/ContactIcons'
 import { Avatar } from '@/components/shared/ListCard'
 import { PersonSheet } from '@/components/shared/PersonSheet'
 import { QuickTile, QuickTiles } from '@/components/shared/QuickTile'
+import { Sheet } from '@/components/shared/Sheet'
+import { Unavailable } from '@/components/shared/Unavailable'
 import { TONE } from '@/components/shared/StatTile'
 import { btn } from '@/components/shared/styles'
 import { formatINR } from '@/lib/format'
 import { useGymProfile } from '@/features/public/api'
 import { shortDate, shortTime } from '@/lib/short'
 import { useNow } from '@/lib/useNow'
+import { useWide } from '@/lib/useWide'
+import { useFingerprintIds, useMemberDirectory } from '../staff/members-api'
+import { searchMembers } from '../staff/member-search'
 import { useBirthdaysToday } from '../owner/dashboard-api'
 import { todayIst } from '../owner/ist'
 import { lengthText } from '../trainer/sessions'
@@ -20,7 +25,7 @@ import { useDues, useRecentlyEnded, useRenewalsDue } from '../staff/billing-api'
 import { birthdayText, dueText, planText, planToo } from '../staff/comms/wa-text'
 import { plainContact } from './contactPlain'
 import { DOOR_REASON } from './door'
-import { useDesk, useFinancialSummary, useMemberSearch, useRefusedToday } from './reception-api'
+import { useDesk, useFinancialSummary, useRefusedToday } from './reception-api'
 import { followUps, type FollowUp } from './follow-up'
 import { useCapped } from './useCapped'
 import { openNewBill, openRegister } from '@/features/staff/windows'
@@ -30,30 +35,31 @@ type Desk = NonNullable<ReturnType<typeof useDesk>['data']>
 const NEAR: Record<number, string> = { [-1]: 'yesterday', 0: 'today', 1: 'tomorrow' }
 const daysTo = (day: string, today: string) => Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000)
 
-/** The thing the desk does most: find a member. */
+/** Find a member by name or ID (or their phone number). PC only. */
 function Search() {
   const [text, setText] = useState('')
-  const query = text.trim()
-  const search = useMemberSearch(query.length >= 2 ? query : '')
-  const found = query.length >= 2 ? (search.data ?? []).slice(0, 4) : null
+  const query = useDeferredValue(text.trim())
+  const directory = useMemberDirectory()
+  const ids = useFingerprintIds().data
+  const found = query ? searchMembers(query, directory.data ?? [], (m) => ({ name: m.full_name ?? m.email, phone: m.phone, ids: ids?.get(m.user_id) })).slice(0, 4) : null
   return (
     <search className="flex min-w-0 flex-1 flex-col gap-2">
       <label className="kit-tone-ink kit-card flex h-14 shrink-0 items-center gap-3 rounded-full px-4 focus-within:outline focus-within:outline-2 focus-within:outline-accent">
         <MagnifyingGlass size={24} weight="bold" aria-hidden="true" />
         <span className="sr-only">Find a member</span>
-        <input value={text} onChange={(e) => setText(e.target.value)} type="search" placeholder="Name, ID or phone" className="h-full min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none placeholder:text-muted-foreground" />
+        <input value={text} onChange={(e) => setText(e.target.value)} type="search" placeholder="Name or ID" className="h-full min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none placeholder:text-muted-foreground" />
       </label>
       {found && (
         <ul aria-label="Members found" aria-live="polite" className="kit-tone-ink kit-card grid grid-cols-1 gap-2 rounded-[var(--radius-lg)] p-2 lg:grid-cols-2">
           {found.map((m) => (
             <li key={m.user_id}>
               <Link to={`/reception/members/${m.user_id}`} className="kit-row flex min-h-14 items-center gap-3 rounded-full px-2">
-                <Avatar name={m.full_name ?? m.email} />
+                <Avatar name={m.full_name ?? m.email} path={m.avatar_path} />
                 <span className="min-w-0 truncate text-base font-bold">{m.full_name ?? m.email ?? 'Member'}</span>
               </Link>
             </li>
           ))}
-          {found.length === 0 && <li className="p-2 text-base">{search.isFetching ? 'Searching…' : 'No match'}</li>}
+          {found.length === 0 && <li className="p-2 text-base">{directory.isPending ? 'Searching…' : 'No match'}</li>}
         </ul>
       )}
     </search>
@@ -109,10 +115,11 @@ function Person({ p, today, gym, children, action }: { p: FollowUp; today: strin
   )
 }
 
-const Retry = ({ onClick }: { onClick: () => void }) => <li role="alert" className="text-base">Couldn’t load this. <button type="button" onClick={onClick} className="min-h-11 underline">Try again</button></li>
+const Retry = ({ error, onClick }: { error: unknown; onClick: () => void }) => <li><Unavailable error={error} onRetry={onClick} /></li>
 
 /** The two lists the desk works through: plans to renew, then money to collect. */
 function ToDo({ today, gym, inside }: { today: string; gym: string; inside: Set<string> }) {
+  const wide = useWide()
   const dues = useDues(null)
   // Leaves out anyone who has renewed already.
   const ending = useRenewalsDue(7)
@@ -121,36 +128,37 @@ function ToDo({ today, gym, inside }: { today: string; gym: string; inside: Set<
   const { plans, money } = followUps([...(ended.data ?? []), ...(ending.data ?? [])], dues.data ?? [])
   // The day nearest today first, so someone gone a week does not push down a plan that ends today.
   const near = (p: FollowUp) => Math.abs(daysTo(p.plan!.endsOn, today))
-  const { shown, more } = useCapped([...plans].sort((a, b) => near(a) - near(b)), 5)
+  const { shown, more } = useCapped([...plans].sort((a, b) => near(a) - near(b)), wide ? 5 : 3)
+  const owing = useCapped(money, wide ? money.length : 3)
   const owed = (dues.data ?? []).reduce((sum, d) => sum + Number(d.balance), 0)
   return (
     <>
       <RowGroup title="Plans ending or ended" count={ending.data && ended.data && plans.length} loading={ending.isPending || ended.isPending} empty="No plan ends this week">
-        {failed.length > 0 && <Retry onClick={() => failed.forEach((q) => q.refetch())} />}
+        {failed.length > 0 && <Retry error={failed[0].error} onClick={() => failed.forEach((q) => q.refetch())} />}
         {shown.map((p) => {
           const left = daysTo(p.plan!.endsOn, today)
-          const also = [inside.has(p.id) && 'In gym', p.owes && `${inside.has(p.id) ? 'owes' : 'Owes'} ${formatINR(p.owes.amount)}`].filter(Boolean).join(', ')
           return (
             <Person key={p.id} p={p} today={today} gym={gym} action={<button type="button" aria-label={`Renew ${p.name}’s plan`} onClick={() => openNewBill(p.id)} className={btn('secondary', 'sm')}>Renew</button>}>
               <span className={left <= 0 ? urgent : 'kit-note'}>{left < 0 ? 'Ended' : 'Ends'} {NEAR[left] ?? shortDate(p.plan!.endsOn)}</span>
-              {also && <span className="kit-note">{also}</span>}
+              {(inside.has(p.id) || p.owes) && <span className="kit-note">{inside.has(p.id) && (p.owes ? 'In gym, ' : 'In gym')}{p.owes && <span className={urgent}>{inside.has(p.id) ? 'owes' : 'Owes'} {formatINR(p.owes.amount)}</span>}</span>}
             </Person>
           )
         })}
         {more}
       </RowGroup>
       <RowGroup title="Money due" count={dues.data && money.length} loading={dues.isPending} empty="Nobody owes money">
-        {dues.isLoadingError && <Retry onClick={() => dues.refetch()} />}
-        {money.slice(0, 5).map((p) => {
+        {dues.isLoadingError && <Retry error={dues.error} onClick={() => dues.refetch()} />}
+        {(wide ? money.slice(0, 5) : owing.shown).map((p) => {
           const { amount, dueOn, billId } = p.owes!
           const due = daysTo(dueOn, today)
           return (
             <Person key={p.id} p={p} today={today} gym={gym} action={<Link to={billId ? `/reception/bills?bill=${billId}` : `/reception/members/${p.id}`} aria-label={`Collect from ${p.name}`} className={btn('secondary', 'sm')}>Collect</Link>}>
-              <span className={due <= 0 ? urgent : 'kit-note'}>{formatINR(amount)}{due < 0 ? `, ${-due} ${due === -1 ? 'day' : 'days'} late` : due === 0 ? ', due today' : ` by ${shortDate(dueOn)}`}</span>
+              <span className={due <= 0 ? urgent : 'kit-note'}><span className={urgent}>{formatINR(amount)}</span>{due < 0 ? `, ${-due} ${due === -1 ? 'day' : 'days'} late` : due === 0 ? ', due today' : ` by ${shortDate(dueOn)}`}</span>
             </Person>
           )
         })}
-        {owed > 0 && <li><Link to="/reception/dues" className={listEnd}>All dues, {formatINR(owed)}</Link></li>}
+        {!wide && owing.more}
+        {wide && owed > 0 && <li><Link to="/reception/dues" className={listEnd}>All dues,<span className="ml-1 text-[var(--danger)]">{formatINR(owed)}</span></Link></li>}
       </RowGroup>
     </>
   )
@@ -162,7 +170,7 @@ const urgent = 'font-bold text-[var(--danger)]'
 function Refused() {
   const door = useRefusedToday()
   const { shown, more } = useCapped(door.data ?? [], 3)
-  if (door.isLoadingError) return <p role="alert" className="mb-4 text-base">Couldn’t load who was refused at the door. <button type="button" onClick={() => door.refetch()} className="min-h-11 underline">Try again</button></p>
+  if (door.isLoadingError) return <div className="mb-4"><Unavailable error={door.error} onRetry={() => void door.refetch()} /></div>
   if (!door.data?.length) return null
   return (
     <section aria-label="Refused at the door" className="mb-4">
@@ -213,26 +221,51 @@ function Today({ desk, loading, today }: { desk: Desk | undefined; loading: bool
   return (
     <section aria-label="Today" className="grid grid-cols-2 gap-[var(--tile-gap)]">
       <Block tone="blue" icon={UsersThree} label="In the gym" figure={desk?.occupancy != null ? String(desk.occupancy) : '–'} fit={taken} loading={loading} />
-      <Block tone="lilac" label="Paid today" figure={taken} fit={taken} note={cash ? `Cash ${formatINR(Number(cash.net))}` : undefined} loading={paid.isPending} to="/reception/payments" />
+      <Block tone="money" label="Paid today" figure={taken} fit={taken} note={cash ? `Cash ${formatINR(Number(cash.net))}` : undefined} loading={paid.isPending} to="/reception/payments" />
     </section>
   )
 }
 
-/** The owner's four quick tools, for the desk: it has Fingerprints where the owner has Attendance. */
+/** Members who still need their photo taken. */
+const usePhotoCount = () => useMemberDirectory().data?.filter((m) => m.member_class === 'ACTIVE' && !m.avatar_path).length
+
+/** The owner's quick tools, for the desk: it has Fingerprints where the owner has Attendance. */
 function QuickTools() {
   const waiting = useWaiting()
+  const photos = usePhotoCount()
   return (
     <QuickTiles label="Quick tools">
       <QuickTile onClick={() => openRegister('MEMBER')} label="Add member" icon={UserPlus} tone={TONE.refOrange} />
-      <QuickTile to="/reception/fingerprints" label="Fingerprints" icon={Fingerprint} tone={TONE.refLilac} />
+      <QuickTile to="/reception/photos" label="Take photos" icon={Camera} count={photos} tone={TONE.refBlue} />
+      <QuickTile to="/reception/registrations?tab=fingers" label="Fingerprints" icon={Fingerprint} count={waiting?.fingerprints} tone={TONE.refLilac} />
       <QuickTile to="/reception/payments" label="Payments" icon={Wallet} count={waiting?.payments} tone={TONE.refPink} />
       <QuickTile to="/reception/registrations" label="Registrations" icon={ClipboardText} count={waiting?.registrations} tone={TONE.refYellow} />
     </QuickTiles>
   )
 }
 
-/** The front desk home, a work screen: find a member, take a payment or add one; then whose plan to renew,
- *  who owes money, and who is here or coming. */
+/** A phone's tiles: photos first (its main job there), what waits, and how many are in; a tap shows who. */
+function PhoneTiles({ desk, loading, now, onPick }: { desk: Desk | undefined; loading: boolean; now: number; onPick: (id: string) => void }) {
+  const waiting = useWaiting()
+  const photos = usePhotoCount()
+  const [who, setWho] = useState(false)
+  return (
+    <div className="mb-4 flex flex-col gap-[var(--tile-gap)]">
+      <QuickTile to="/reception/photos" label="Take photos" icon={Camera} count={photos} tone={TONE.refBlue} />
+      <div className="grid grid-cols-2 gap-[var(--tile-gap)]">
+        <QuickTile to="/reception/registrations" label="Registrations" icon={ClipboardText} count={waiting?.registrations} tone={TONE.refYellow} />
+        <QuickTile to="/reception/registrations?tab=fingers" label="Fingerprints" icon={Fingerprint} count={waiting?.fingerprints} tone={TONE.refLilac} />
+      </div>
+      <Block tone="pink" icon={UsersThree} label="In the gym now" figure={desk?.occupancy != null ? String(desk.occupancy) : '–'} loading={loading} onOpen={desk ? () => setWho(true) : undefined} />
+      <Sheet open={who} onClose={() => setWho(false)} title="In the gym">
+        {desk && <Visits desk={desk} now={now} onPick={onPick} />}
+      </Sheet>
+    </div>
+  )
+}
+
+/** The front desk home. A phone: take a payment or add a member, photos, what waits, who is in, plans ending and money
+ *  due. A PC adds search, the door, today's visits, who is coming and birthdays. */
 export function DeskPage() {
   const desk = useDesk()
   const gym = useGymProfile().data?.gym_name ?? 'the gym'
@@ -241,36 +274,41 @@ export function DeskPage() {
   const today = todayIst()
   const [person, setPerson] = useState<string | null>(null)
   const data = desk.data
+  const wide = useWide()
   return (
     <>
-      <PersonSheet userId={person} base="/reception/members" onClose={() => setPerson(null)} />
       <PageHead title="Desk" />
-      {desk.isLoadingError && <p role="alert" className="mb-4 text-base">Couldn’t load the desk. <button onClick={() => desk.refetch()} className="min-h-11 underline">Try again</button></p>}
+      {desk.isLoadingError && <div className="mb-4"><Unavailable error={desk.error} onRetry={() => void desk.refetch()} /></div>}
       <div className="@container mb-4 flex flex-col gap-4 lg:flex-row lg:items-start">
-        <Search />
+        {wide && <Search />}
         <div className="grid shrink-0 grid-cols-2 gap-2 @max-[14em]:grid-cols-1">
           <button type="button" onClick={() => openNewBill()} className={btn('secondary', 'cta', 'min-w-0 lg:h-14')}><CurrencyInr weight="bold" aria-hidden="true" />Take payment</button>
           <button type="button" onClick={() => openRegister('MEMBER')} className={btn('primary', 'cta', 'min-w-0 lg:h-14')}><UserPlus weight="fill" aria-hidden="true" />Add member</button>
         </div>
       </div>
-      {/* One row on a wide PC, so the lists stay high on the page. */}
-      <div className="mb-4 grid gap-[var(--tile-gap)] xl:grid-cols-3">
-        <div className="min-w-0 xl:col-span-2 xl:[&>nav]:h-full xl:[&_.kit-quick]:h-full"><QuickTools /></div>
-        <Today desk={data} loading={desk.isPending} today={today} />
-      </div>
-      <Refused />
+      {wide ? (
+        <>
+          {/* One row on a wide PC, so the lists stay high on the page. */}
+          <div className="mb-4 grid gap-[var(--tile-gap)] xl:grid-cols-3">
+            <div className="min-w-0 xl:col-span-2 xl:[&>nav]:h-full xl:[&_.kit-quick]:h-full"><QuickTools /></div>
+            <Today desk={data} loading={desk.isPending} today={today} />
+          </div>
+          <Refused />
+        </>
+      ) : <PhoneTiles desk={data} loading={desk.isPending} now={now} onPick={setPerson} />}
       {/* What needs doing comes first, then who is here. Two columns on a small PC, three on a wide one. */}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 xl:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-4 xl:contents">
           <ToDo today={today} gym={gym} inside={new Set(data?.inside.map((s) => s.member_user_id))} />
         </div>
-        <div className="flex min-w-0 flex-col gap-4">
+        {wide && <div className="flex min-w-0 flex-col gap-4">
           {desk.isPending && <RowGroup title="Today’s visits" loading />}
           {data && <Visits desk={data} now={now} onPick={setPerson} />}
           <ComingToday base="/reception" />
           <Birthdays gym={gym} />
-        </div>
+        </div>}
       </div>
+      <PersonSheet userId={person} base="/reception/members" onClose={() => setPerson(null)} />
     </>
   )
 }

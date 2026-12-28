@@ -32,7 +32,7 @@
   .kit-block-small, .kit-block-wide { min-height: var(--block-h); }
   .kit-block-tall { min-height: calc(var(--block-h) * 2 + var(--space-sm)); }
   .kit-block-hero { min-height: 18rem; }
-  @media (min-width: 1024px) { :root { --block-h: 11rem; } .kit-block-hero { min-height: 13.5rem; } .kit-block-small { --fig-cap: 4rem; } }
+  @media (min-width: 1024px) { :root { --block-h: 11rem; } .kit-block-hero { min-height: 13.5rem; } }
   .kit-block-hero, .kit-block-wide { grid-column: 1 / -1; }
 
   /* A <details> row that opens and closes smoothly. Browsers without ::details-content just open at once. */
@@ -50,11 +50,21 @@
   .kit-filters > .kit-pill:nth-child(3n + 2) { --pill: var(--ref-pink); }
   .kit-filters > .kit-pill:nth-child(3n + 3) { --pill: var(--ref-blue); }
 
-  /* On a phone the pills of a line share its width, so every line starts and ends on the page's own edges. */
+  /* Every pill of a filter row is 44px tall, whether it is a button or a box holding one. */
+  .kit-filters > *, .kit-filters button { min-height: 2.75rem; height: 2.75rem; }
+  .kit-filters > .w-full { height: auto; }
+
+  /* On a phone the pills of a line share its width, so every line starts and ends on the page's own edges: three to a line,
+     four as two and two, and a pill left over takes its whole line. */
   @media (max-width: 1023px) {
-    .kit-filters > * { flex: 1 1 28%; max-width: calc(50% - var(--space-xs)); }
-    .kit-filters > .kit-pill > div, .kit-filters > .kit-pill > div > button { flex: 1; justify-content: center; }
+    .kit-filters > * { flex: 1 1 calc((100% - 2 * var(--space-sm)) / 3); }
+    .kit-filters:has(> :nth-child(4):last-child) > * { flex-basis: calc((100% - var(--space-sm)) / 2); }
+    .kit-filters > .w-full { flex-basis: 100%; }
+    .kit-filters > .kit-pill > div, .kit-filters > .kit-pill > div > button, .kit-filters > div > div, .kit-filters > div > div > button { flex: 1; justify-content: center; }
   }
+
+  /* A box beside a phone's search that only holds PC things takes no room, so the search reaches the page's edge. */
+  @media (max-width: 1023px) { .sticky > :has(> .max-lg\:hidden:only-child) { display: none; } }
 
   /* Over two half-width blocks on a phone: its number gets their width, so all three share one size, and the note sits beside it. */
   @media (max-width: 1023px) {
@@ -74,7 +84,7 @@
   .kit-body { container-type: inline-size; }
   .kit-fig { container-type: inline-size; }
   .kit-fig > .dot-num { font-size: clamp(1.5rem, calc(100cqi / var(--fig-ems)), var(--fig-cap, 3.5rem)); font-size: clamp(1.5rem, round(down, calc(100cqi / var(--fig-ems)), 0.25rem), var(--fig-cap, 3.5rem)); }
-  .kit-block-tall, .kit-block-wide { --fig-cap: 4rem; }
+  .kit-block-small, .kit-block-tall, .kit-block-wide { --fig-cap: 4rem; }
   .kit-block-hero { --fig-cap: 6rem; }
   /* Three across on a phone: no room for an icon beside the label, the word would break. */
   @media (max-width: 1023px) { .grid-cols-3 > .kit-block .kit-label-icon, .grid-cols-3 > li > .kit-block .kit-label-icon { display: none; } }
@@ -207,3 +217,16 @@
 [data-page][data-aged] { --text-faint: var(--text-muted); }
 :root:not([data-theme='light']) [data-page][data-aged] .kit-tone-ink { --danger: #ff9a9a; }
 [data-theme='light'] [data-page][data-aged] .kit-tone-ink :is(.kit-go, .text-accent) { color: #7a3600; }
+
+/* The main buttons that end a form in a window stay in view while the form scrolls (the Sheet's body is .sheet-body).
+   Only the row that ends a form (an error may follow it), so rows inside lists never stack up. The wide shadow, clipped to
+   the row's height, carries the window's background to both edges. */
+.sheet-body :is(form .sheet-row, :scope > div > .sheet-row):is(:last-child, :has(~ [role='alert']:last-child)) {
+  position: sticky; bottom: 0; z-index: 10; padding-block: var(--space-sm) max(var(--space-md), env(safe-area-inset-bottom));
+  background: var(--bg); box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax);
+}
+/* The row brings its own room below, so the body gives up its padding there, and a focused field stops above the row. */
+.sheet-body:has(form .sheet-row:last-child, form .sheet-row ~ [role='alert']:last-child, > div > .sheet-row:last-child) { padding-bottom: 0; scroll-padding-bottom: 6rem; }
+.sheet-body .sheet-row ~ [role='alert']:last-child { padding-bottom: var(--space-md); }
+/* A narrow phone stacks the two buttons, so the bar is taller there. */
+@media (max-width: 399px) { .sheet-body:has(form .sheet-row:last-child) { scroll-padding-bottom: 10rem; } }

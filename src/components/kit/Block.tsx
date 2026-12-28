@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { Link } from 'react-router'
 import { DotText } from '@/components/shared/Figure'
 import { isMoney } from '@/lib/format'
-import { figureEms, MONEY_EMS, shortMoney } from './geometry'
+import { figureEms, shortMoney } from './geometry'
 import { RoundButton, type RoundAction } from './RoundButton'
 import { TILE_ICON } from './tile-icons'
 import type { Tone } from './types'
@@ -37,7 +37,7 @@ export type BlockProps = {
   /** Makes the whole card a button. */
   onOpen?: () => void
   loading?: boolean
-  /** The longest figure in a row of blocks: pass it to each so they share one number size. */
+  /** The longest figure in a row of blocks: pass it to each so they share one number size. Small tiles ignore it. */
   fit?: string
   /** Layout classes only (col-span, row-span). */
   className?: string
@@ -58,7 +58,8 @@ export function Block({ tone = 'ink', size = 'small', label, icon, figure, unit,
   const shownFigure = short?.figure ?? whole
   const shownUnit = short?.unit ?? unit
   const widest = fit ?? whole ?? ''
-  const ems = size === 'small' && widest.includes('₹') ? Math.max(MONEY_EMS, figureEms(shortMoney(widest).figure, shortMoney(widest).unit)) : figureEms(widest, unit)
+  // A small tile's number is as big as its own digits allow; only a long one shrinks.
+  const ems = short ? figureEms(short.figure, short.unit || unit) : figureEms(widest, unit)
   // A small block with nothing but its name is a menu tile: the icon sits large at the bottom left.
   const bigIcon = Icon && shownFigure === undefined && !visual
   const open = !loading && (to || onOpen)

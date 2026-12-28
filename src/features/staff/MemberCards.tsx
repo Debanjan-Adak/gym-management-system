@@ -6,7 +6,7 @@ import { dialable } from '@/components/shared/ContactIcons'
 import { Avatar, Pager, usePaged } from '@/components/shared/ListCard'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { Sheet } from '@/components/shared/Sheet'
-import { btn, tagCls, type Tone } from '@/components/shared/styles'
+import { btn, tagCls } from '@/components/shared/styles'
 import { waHref } from '@/lib/contact'
 import { formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
@@ -18,20 +18,22 @@ import { useDues } from './billing-api'
 import { useArchiveMember, useSetBlocked, type DirectoryRow } from './members-api'
 import { WelcomeCard } from './WelcomeCard'
 import { openNewBill, openRegister } from './windows'
+import { todayIst } from '../owner/ist'
+import { memberMessage, memberState } from './member-state'
 
 /** The members list on a phone: one card a person with what the desk is asked for, and what is done with a member one
  *  tap away. `owner` adds blocking, and delete to the "..." menu. */
-export function MemberCards({ rows, ids, state, message, selection, owner = false }: {
+export function MemberCards({ rows, ids, inside, gym, selection, owner = false }: {
   rows: DirectoryRow[]
   ids: Map<string, number[]> | undefined
-  /** Nothing for an ordinary active plan. */
-  state: (m: DirectoryRow) => { label: string; tone: Tone } | null
-  /** What WhatsApp opens with. */
-  message: (m: DirectoryRow) => string
+  /** Who is in the gym now. */
+  inside: Set<string>
+  gym: string
   selection: ReturnType<typeof useSelection>
   owner?: boolean
 }) {
   const paged = usePaged(rows)
+  const today = todayIst()
   const dues = useDues(null).data
   const owed = useMemo(() => {
     const by = new Map<string, number>()
@@ -54,9 +56,9 @@ export function MemberCards({ rows, ids, state, message, selection, owner = fals
           const name = nameOf(m)
           if (selection.selecting) return <PickRow key={m.user_id} name={name} line={m.sub_plan ?? 'No plan'} on={selection.picked.has(m.user_id)} onChange={(v) => selection.pick([m.user_id], v)} />
           const num = dialable(m.phone)
-          const wa = waHref(m.phone, message(m))
+          const wa = waHref(m.phone, memberMessage(m, gym))
           const due = owed.get(m.user_id) ?? 0
-          const pill = state(m)
+          const pill = memberState(m, inside.has(m.user_id), today)
           const blocked = m.member_class === 'BLOCKED'
           const fact = (label: string, value: string, tone = '') => (
             <div className="min-w-0"><dt className="kit-note text-sm leading-5">{label}</dt><dd className={`break-words text-base font-bold leading-6 tabular-nums ${tone}`}>{value}</dd></div>
@@ -86,7 +88,7 @@ export function MemberCards({ rows, ids, state, message, selection, owner = fals
                     {fact('ID', ids?.get(m.user_id)?.join(', ') ?? 'None')}
                     {fact('Mobile', m.phone?.replace(/^\+91\s*/, '') ?? 'Not saved')}
                     {fact('Plan ends', m.sub_end ? shortDate(m.sub_end) : 'No plan', m.member_class === 'ACTIVE' ? 'text-[var(--success)]' : m.sub_end ? 'text-[var(--danger)]' : '')}
-                    {fact('Due', dues ? formatINR(due) : '…', due > 0 ? 'text-[var(--danger)]' : '')}
+                    {fact('Due', dues ? formatINR(due) : '…', due > 0 ? 'text-[var(--danger)]' : 'money')}
                   </dl>
                 </div>
               </div>

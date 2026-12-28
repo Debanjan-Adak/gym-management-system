@@ -6,6 +6,7 @@ import { DataPagination } from '@/components/shared/DataTable'
 import { Avatar } from '@/components/shared/ListCard'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { btn, tagCls, type Tone } from '@/components/shared/styles'
+import { TempPassword } from '../staff/TempPassword'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Row, RowGroup } from '@/components/kit'
 import { downloadCsv } from '@/lib/csv'
@@ -37,17 +38,25 @@ export function TeamList({ title, rows, wide, month }: { title: string; rows: Te
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(10)
+  const [resetting, setResetting] = useState<TeamRow | null>(null)
+  const [asking, setAsking] = useState(false)
+  const passwordItem = (r: TeamRow, close: () => void) => <MenuItem onClick={() => { close(); setResetting(r); setAsking(true) }}>Set a temporary password</MenuItem>
+  const password = resetting && <TempPassword key={resetting.user_id} userId={resetting.user_id} name={resetting.name} asking={asking} onAsking={setAsking} />
   if (!wide) {
     return (
+      <>
       <RowGroup title={title} count={rows.length} empty="Nobody matches">
         {rows.map((r) => (
           <Row key={r.user_id} to={r.to} avatar={<Avatar name={r.name} path={r.photo} />} title={r.name}
             line={<span className="flex min-w-0 items-center gap-2">
               <span className={tagCls(r.status.tone)}>{r.status.label}</span>
-              <span className="truncate tabular-nums">{r.net == null ? r.roles : formatINR(r.net)}</span>
-            </span>} />
+              <span className={`truncate tabular-nums ${r.net == null ? '' : 'money'}`}>{r.net == null ? r.roles : formatINR(r.net)}</span>
+            </span>}
+            menu={<RowMenu label={`Actions for ${r.name}`}>{(close) => passwordItem(r, close)}</RowMenu>} />
         ))}
       </RowGroup>
+      {password}
+      </>
     )
   }
   const at = Math.min(page, Math.max(0, Math.ceil(rows.length / size) - 1))
@@ -98,8 +107,8 @@ export function TeamList({ title, rows, wide, month }: { title: string; rows: Te
                     <span className="block">{r.issues ?? (r.salary == null ? '\u2013' : 'No late days')}</span>
                     {(r.cut > 0 || r.brought != null) && <span className="block text-sm text-muted-foreground">{[r.cut > 0 && `${formatINR(r.cut)} cut`, r.brought != null && `brought in ${formatINR(r.brought)}`].filter(Boolean).join(' \u00b7 ')}</span>}
                   </TableCell>
-                  <TableCell className={`${CELL} whitespace-nowrap text-right`}>{money(r.salary)}</TableCell>
-                  <TableCell className={`${CELL} whitespace-nowrap text-right font-bold`}>{money(r.net)}</TableCell>
+                  <TableCell className={`${CELL} whitespace-nowrap text-right money`}>{money(r.salary)}</TableCell>
+                  <TableCell className={`${CELL} whitespace-nowrap text-right font-bold money`}>{money(r.net)}</TableCell>
                   <TableCell className={CELL}><span className={tagCls(r.status.tone)}>{r.status.label}</span></TableCell>
                   <TableCell className={CELL}>
                     <RowMenu label={`Actions for ${r.name}`}>
@@ -108,6 +117,7 @@ export function TeamList({ title, rows, wide, month }: { title: string; rows: Te
                           <MenuItem onClick={() => { close(); void navigate(r.to) }}>Open profile</MenuItem>
                           <MenuItem disabled={!num} onClick={() => { close(); window.location.href = `tel:${num}` }}>Call</MenuItem>
                           <MenuItem disabled={!num} onClick={() => { close(); window.open(`https://wa.me/${num?.replace('+', '')}`, '_blank', 'noopener') }}>WhatsApp</MenuItem>
+                          {passwordItem(r, close)}
                         </>
                       )}
                     </RowMenu>
@@ -119,6 +129,7 @@ export function TeamList({ title, rows, wide, month }: { title: string; rows: Te
           </TableBody>
         </Table>
       </div>
+      {password}
       <DataPagination page={at} pageSize={size} total={rows.length} onPage={setPage} onPageSize={(n) => { setSize(n); setPage(0) }} />
     </div>
   )

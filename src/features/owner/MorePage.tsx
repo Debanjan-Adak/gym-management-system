@@ -1,11 +1,15 @@
-import { Ranking, CalendarX, ChartBar, ChatCircleText, ChatText, ClockCountdown, DownloadSimple, Fingerprint, Gear, Lock, Megaphone, PersonSimpleRun, QrCode, Receipt, SignOut, Storefront, Ticket, Wallet, Wrench } from '@phosphor-icons/react'
-import { Link } from 'react-router'
+import { ChatTeardropText, ClockCounterClockwise, Ranking, CalendarX, ChartBar, ChatCircleText, ChatText, ClockCountdown, DownloadSimple, Fingerprint, Gear, Lock, Megaphone, PersonSimpleRun, QrCode, Receipt, SignOut, Storefront, Ticket, Wallet, Wrench } from '@phosphor-icons/react'
+import { useEffect } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { PageHead } from '@/components/kit/PageHead'
 import { dangerBtn } from '@/components/shared/Field'
 import { countBadge } from '@/components/shared/styles'
 import { MenuGroup } from '@/features/reception/MenuGroup'
 import { useWaiting } from '@/features/staff/useWaiting'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { FeedbackSheet } from '@/features/feedback/FeedbackSheet'
+import { useFeedback } from '@/features/feedback/useFeedback'
+import { btn } from '@/components/shared/styles'
 
 // One colour per area, the same as in the PC menu (OwnerLayout), so a place is found by its colour before its name.
 const areas = [
@@ -34,12 +38,22 @@ const areas = [
     { to: '/owner/equipment', label: 'Equipment', Icon: Wrench },
     { to: '/owner/downloads', label: 'Downloads', Icon: DownloadSimple },
     { to: '/owner/account', label: 'Password', Icon: Lock },
+    { to: '/owner/change-log', label: 'Change log', Icon: ClockCounterClockwise },
   ] },
 ]
 
 export default function OwnerMorePage() {
   const { signOut, session } = useAuth()
   const waiting = useWaiting()
+  const feedback = useFeedback()
+  // The PC menu has no page of its own for it: its link lands here with the window open.
+  const [params, setParams] = useSearchParams()
+  const asked = params.has('feedback')
+  useEffect(() => {
+    if (!asked) return
+    feedback.show()
+    setParams({}, { replace: true })
+  }, [asked, feedback, setParams])
   const counts: Record<string, number | undefined> = { '/owner/registrations': waiting?.registrations, '/owner/complaints': waiting?.complaints }
   return (
     <>
@@ -67,7 +81,11 @@ export default function OwnerMorePage() {
           </section>
         ))}
       </div>
-      <button onClick={signOut} className={`${dangerBtn} mt-6 lg:w-64`}>
+      <button type="button" onClick={feedback.show} className={btn('secondary', 'cta', 'mt-6 lg:w-64')}>
+        <ChatTeardropText size={20} weight="fill" aria-hidden="true" />Send feedback
+      </button>
+      <FeedbackSheet {...feedback.sheet} />
+      <button onClick={signOut} className={`${dangerBtn} mt-2 lg:ml-2 lg:w-64`}>
         <SignOut size={20} aria-hidden="true" />
         Log out
       </button>

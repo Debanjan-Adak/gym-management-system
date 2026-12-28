@@ -6,6 +6,7 @@ import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
 import { Field, TextAreaField } from '@/components/shared/Field'
 import { Choice, formFoot } from '@/components/shared/FormParts'
 import { Photo } from '@/components/shared/Photo'
+import { Unavailable } from '@/components/shared/Unavailable'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { FormSkeleton } from '@/components/shared/Skeleton'
 import { useCloseToList, useUnsaved, Window } from '@/components/shared/Window'
@@ -17,9 +18,11 @@ import { photoCredit } from '@/features/public/photo-credits'
 import { formatINR } from '@/lib/format'
 import { shortAgo, shortDate } from '@/lib/short'
 import { useReportIssue, useSaveEquipment, useSetIssueStatus } from './api'
+import { useCostMethods, useSaveCostWithMethod } from './cost-method-api'
 import { EquipmentForm } from './EquipmentForm'
+import { MethodField, methodName, type Method } from './MethodField'
 import { EQUIPMENT_STATUS, priorityPill, type EquipmentStatus } from './equipment-status'
-import { COST_KINDS, useAddCost, useDeleteCost, useEquipmentDetail, useSetRepairCost, useUpdateCost, type CostInput, type CostKind } from './people-api'
+import { COST_KINDS, useDeleteCost, useEquipmentDetail, useSetRepairCost, type CostInput, type CostKind } from './people-api'
 
 const ISSUE_STATUS = { OPEN: 'Open', IN_PROGRESS: 'In progress', RESOLVED: 'Resolved', CLOSED: 'Closed' } as const
 type IssueStatus = keyof typeof ISSUE_STATUS
@@ -52,7 +55,7 @@ export function EquipmentWindow({ id, start, onClose }: { id: string; /** Opens 
     <Window open onClose={onClose} onBack={view.is === 'details' ? undefined : back} title={title} size="lg"
       actions={e && view.is === 'details' ? <button type="button" onClick={() => setView({ is: 'edit' })} className={btn('secondary', 'md')}><PencilSimple size={20} weight="fill" aria-hidden="true" />Edit</button> : undefined}>
       {query.isPending ? <FormSkeleton fields={4} title={false} />
-        : query.isLoadingError || !e ? <p role="alert" className="flex flex-wrap items-center gap-3 text-base">Couldn’t load this equipment. <button type="button" onClick={() => query.refetch()} className={btn('secondary', 'md')}>Try again</button></p>
+        : query.isLoadingError || !e ? <Unavailable error={query.error} onRetry={() => void query.refetch()} />
         : view.is === 'edit' ? (
           <EquipmentForm id={e.id} imagePath={e.image_path ?? null} onDone={done}
             initial={{ name: e.name, category: e.category ?? '', brand: e.brand ?? '', model: e.model ?? '', public_description: e.public_description ?? '', status: e.status, is_public: e.is_public }} />
@@ -80,6 +83,7 @@ export default function EquipmentRoute() {
 
 function Details({ e, issues, costs, open }: { e: Machine; issues: Issue[]; costs: Cost[]; open: (v: View) => void }) {
   const save = useSaveEquipment(e.id)
+  const methods = useCostMethods(e.id)
   const img = equipmentImageUrl(e.image_path)
   const credit = photoCredit(e.image_path)
   const spent = formatINR(issues.reduce((s, i) => s + Number(i.repair_cost ?? 0), 0) + costs.reduce((s, c) => s + Number(c.amount), 0))
@@ -91,7 +95,7 @@ function Details({ e, issues, costs, open }: { e: Machine; issues: Issue[]; cost
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        {img && <Photo src={img} alt="" className="aspect-[16/9] w-full rounded-[var(--radius-md)] object-cover sm:aspect-square sm:size-32 sm:shrink-0" />}
+        {img && <Photo zoom src={img} alt={e.name} className="aspect-[16/9] w-full rounded-[var(--radius-md)] object-cover sm:aspect-square sm:size-32 sm:shrink-0" />}
         <div className="flex min-w-0 flex-col gap-2">
           <p className="text-base text-muted-foreground">{[about, e.is_public ? 'On the website' : 'Not on the website'].filter(Boolean).join('. ')}</p>
           <Choice label="State" value={status} options={options(EQUIPMENT_STATUS)} onChange={(s) => { if (s !== status) setStatus(s) }} />
@@ -104,7 +108,7 @@ function Details({ e, issues, costs, open }: { e: Machine; issues: Issue[]; cost
         <button type="button" onClick={() => open({ is: 'cost' })} className={btn('secondary', 'cta', 'w-full')}><CurrencyInr weight="bold" aria-hidden="true" />Add a cost</button>
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <Block tone="orange" label="Spent" figure={spent} fit={spent} />
+        <Block tone="money" label="Spent" figure={spent} fit={spent} />
         <Block tone="lilac" label="Problems" figure={String(openIssues)} fit={spent} />
       </div>
       <RowGroup title="Problems" count={issues.length} empty="No problems reported">
@@ -115,13 +119,13 @@ function Details({ e, issues, costs, open }: { e: Machine; issues: Issue[]; cost
         ))}
       </RowGroup>
       <RowGroup title="Costs" count={costs.length} empty="No costs entered yet">
-        {costs.map((c) => <CostRow key={c.id} c={c} onEdit={() => open({ is: 'cost', id: c.id })} />)}
+        {costs.map((c) => <CostRow key={c.id} c={c} method={methods.data?.get(c.id)} onEdit={() => open({ is: 'cost', id: c.id })} />)}
       </RowGroup>
     </div>
   )
 }
 
-function CostRow({ c, onEdit }: { c: Cost; onEdit: () => void }) {
+function CostRow({ c, method, onEdit }: { c: Cost; method?: Method | null; onEdit: () => void }) {
   const del = useDeleteCost()
   const [asking, setAsking] = useState(false)
   const kind = COST_KINDS[c.kind as CostKind] ?? c.kind
@@ -129,7 +133,7 @@ function CostRow({ c, onEdit }: { c: Cost; onEdit: () => void }) {
     <>
       <Row
         title={`${kind} · ${formatINR(Number(c.amount))}`}
-        line={[shortDate(c.incurred_on), c.note].filter(Boolean).join(' · ')}
+        line={[shortDate(c.incurred_on), method ? methodName(method) : null, c.note].filter(Boolean).join(' · ')}
         menu={
           <RowMenu label={`Actions for ${kind} cost`}>
             {(close) => (
@@ -148,29 +152,31 @@ function CostRow({ c, onEdit }: { c: Cost; onEdit: () => void }) {
 
 /** Add a cost, or change one. */
 function CostView({ equipmentId, cost, onDone }: { equipmentId: string; cost?: Cost; onDone: () => void }) {
-  const add = useAddCost(equipmentId)
-  const update = useUpdateCost()
+  const save = useSaveCostWithMethod(equipmentId)
+  const methods = useCostMethods(equipmentId)
+  // Untouched, it stays as saved: the database keeps the method when none is sent.
+  const [picked, setPicked] = useState<Method | null>(null)
+  const method: Method | '' = picked ?? (cost ? methods.data?.get(cost.id) ?? '' : 'CASH')
   const [start] = useState<CostInput>(() => cost ? { kind: cost.kind as CostKind, amount: Number(cost.amount), date: cost.incurred_on, note: cost.note ?? '' } : { kind: 'MAINTENANCE', amount: 0, date: todayStr(), note: '' })
   const [kind, setKind] = useState<CostKind>(start.kind)
   const [amount, setAmount] = useState(cost ? String(start.amount) : '')
   const [date, setDate] = useState(start.date)
   const [note, setNote] = useState(start.note)
   // A new cost with nothing typed yet has nothing to lose.
-  useUnsaved(cost ? changed(start, { kind, amount, date, note }) : !!amount.trim() || !!note.trim())
+  useUnsaved(cost ? picked !== null || changed(start, { kind, amount, date, note }) : !!amount.trim() || !!note.trim())
   const n = Number(amount)
   const valid = amount.trim() !== '' && Number.isFinite(n) && n >= 0 && date !== ''
-  const save = cost ? update : add
   return (
     <form className="flex flex-col gap-6" onSubmit={(ev) => {
       ev.preventDefault()
       if (!valid) return
       const v = { kind, amount: n, date, note: note.trim() }
-      if (cost) update.mutate({ id: cost.id, ...v }, { onSuccess: onDone })
-      else add.mutate(v, { onSuccess: onDone })
+      save.mutate({ id: cost?.id, ...v, method: method || undefined }, { onSuccess: onDone })
     }}>
       <Field label="Amount (₹)" inputMode="decimal" value={amount} onChange={(ev) => setAmount(ev.target.value)} />
       <Choice label="What it was for" value={kind} options={options(COST_KINDS)} onChange={setKind} />
       <Field label="Date" type="date" value={date} max={todayStr()} onChange={(ev) => setDate(ev.target.value)} />
+      <MethodField value={method} onChange={setPicked} />
       <Field label="Note (optional)" maxLength={300} value={note} onChange={(ev) => setNote(ev.target.value)} />
       <div className={formFoot}>
         {save.isError && <p role="alert" className={error}>Couldn’t save the cost. Try again.</p>}

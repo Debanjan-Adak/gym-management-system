@@ -8,14 +8,15 @@ import { ControlsSlot } from './ReportControls'
 import { CustomReport } from './CustomReport'
 import { MovementReport } from './MovementReport'
 import { OverviewReport } from './OverviewReport'
+import { TimingReport } from './TimingReport'
 import { AdmissionsReport, CollectionReport, DailyReport, RetentionReport, RevenueReport } from './StandardReports'
 
-type Report = 'overview' | 'daily' | 'collection' | 'revenue' | 'retention' | 'admissions' | 'movement' | 'custom'
+type Report = 'overview' | 'daily' | 'collection' | 'revenue' | 'retention' | 'admissions' | 'movement' | 'timing' | 'custom'
 
 const OPTIONS: Option<Report>[] = [
   { value: 'overview', label: 'Overview', group: 'At a glance' }, { value: 'daily', label: 'Daily', group: 'At a glance' },
   { value: 'collection', label: 'Collection', group: 'Money' }, { value: 'revenue', label: 'Revenue', group: 'Money' },
-  { value: 'retention', label: 'Retention', group: 'Members' }, { value: 'admissions', label: 'Admissions', group: 'Members' }, { value: 'movement', label: 'Joined and left', group: 'Members' },
+  { value: 'retention', label: 'Retention', group: 'Members' }, { value: 'admissions', label: 'Admissions', group: 'Members' }, { value: 'movement', label: 'Joined and left', group: 'Members' }, { value: 'timing', label: 'Come and go times', group: 'Members' },
   { value: 'custom', label: 'Custom', group: 'Your own' },
 ]
 
@@ -43,6 +44,7 @@ export default function ReportsPage() {
       {report === 'retention' && <RetentionReport />}
       {report === 'admissions' && <AdmissionsReport />}
       {report === 'movement' && <MovementReport />}
+      {report === 'timing' && <TimingReport />}
       {report === 'custom' && <CustomReport />}
       </ControlsSlot.Provider>
     </>

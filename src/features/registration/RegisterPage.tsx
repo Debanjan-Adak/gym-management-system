@@ -295,7 +295,6 @@ export default function RegisterPage() {
         </div>
         <div className="mt-2"><StepBar steps={STEPS.map((s) => s.title)} at={step} /></div>
         <h1 ref={title} tabIndex={-1} className="mt-6 text-4xl font-black outline-none">{heading}</h1>
-        {step === 0 && <p className="mt-2 text-base text-muted-foreground">Takes about 5 minutes.</p>}
       </div>
 
       <form onSubmit={(e) => { e.preventDefault(); void next() }} className="flex flex-1 flex-col gap-6" noValidate>

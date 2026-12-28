@@ -37,7 +37,7 @@ export function DataToolbar({ search, onSearch, placeholder, status, columns, fi
         <div role="group" aria-label="Filters" className={`kit-filters flex flex-wrap items-center gap-2 max-lg:w-full ${stacked ? 'lg:w-full' : ''}`}>
           {status && <FilterChips status value={status.value === all ? null : status.value} options={status.options.slice(1)} onChange={(v) => status.onChange(v ?? all)} />}
           {filters}
-          {columns && <ColumnsMenu columns={columns} />}
+          {columns && wide && <ColumnsMenu columns={columns} />}
         </div>
       )}
     </div>

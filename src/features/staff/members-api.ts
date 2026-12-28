@@ -149,6 +149,18 @@ export function useSetGenderAddress() {
   })
 }
 
+/** The owner's correction of a saved gender. */
+export function useOwnerSetGender() {
+  const refresh = useRefresh()
+  return useMutation({
+    mutationFn: async (v: { id: string; gender: string }) => {
+      const { error } = await supabase.rpc('owner_set_member_gender', { p_user: v.id, p_gender: v.gender })
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+}
+
 /** Shrinks a member's photo and uploads it to R2 under members/<member uuid>/; returns the key to save. */
 export async function uploadMemberPhoto(memberId: string, file: File) {
   return uploadImage('member', await resizeImage(file, 800), memberId)

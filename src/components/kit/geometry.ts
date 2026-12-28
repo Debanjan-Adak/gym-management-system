@@ -29,9 +29,6 @@ export function shortMoney(figure: string): { figure: string; unit?: string } {
   return { figure: `${m[1]}₹${Number((n / per).toFixed(places))}`, unit: unit as string }
 }
 
-/** Width in em every money tile of a row shares, so a short "₹3,100" and a "₹11.8 L" get one number size. */
-export const MONEY_EMS = 3.55
-
 export type Bar = {
   /** 'none' is a missing value: nothing is drawn but a dash. */
   kind: 'up' | 'down' | 'zero' | 'none'
