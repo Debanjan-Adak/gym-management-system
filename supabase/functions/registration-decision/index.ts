@@ -57,9 +57,19 @@ Deno.serve(async (req) => {
     const requestId = String(body.request_id ?? "").trim();
     const decision = String(body.decision ?? "").toUpperCase();
     const reason = String(body.rejection_reason ?? "").trim();
+    // Optional here until every live app sends it. Only kept on approval.
+    const photoPath = String(body.photo_path ?? "").trim();
 
     if (!requestId || !["APPROVE", "REJECT"].includes(decision)) {
       return json({ success: false, error: "Invalid request ID or decision" }, 400);
+    }
+
+    // Only a photo uploaded for this request: members/<request id>/<file>, as media-upload names it.
+    if (photoPath) {
+      const prefix = `members/${requestId}/`;
+      if (!photoPath.startsWith(prefix) || !/^[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(photoPath.slice(prefix.length))) {
+        return json({ success: false, error: "Photo path is not valid" }, 400);
+      }
     }
 
     const { data: application, error: fetchError } = await admin
@@ -90,6 +100,7 @@ Deno.serve(async (req) => {
         reviewed_by: user.id,
         reviewed_at: new Date().toISOString(),
         rejection_reason: decision === "REJECT" ? reason : null,
+        ...(decision === "APPROVE" && photoPath ? { photo_path: photoPath } : {}),
       })
       .eq("id", requestId)
       .eq("status", "PENDING_REVIEW")

@@ -91,16 +91,15 @@ Deno.serve(async (req) => {
     const deskMayReset = [...theirRoles].every((r) => r === "MEMBER");
     if (!isOwner && !deskMayReset) return json({ success: false, error: "Only the owner can reset a staff password" }, 403);
 
-    // Logged before the change: a reset that cannot be recorded does not happen.
-    const { error: auditError } = await admin.from("audit_logs").insert({
-      actor_user_id: user.id,
-      action: "PASSWORD_TEMP_SET",
-      entity_type: "auth_user",
-      entity_id: target,
-      metadata: { by_role: isOwner ? "OWNER" : "RECEPTIONIST" },
+    // Recorded before the change (old hash kept for the sign-in hint, password marked temporary, audit row written
+    // in one transaction): a reset that cannot be recorded does not happen.
+    const { error: noteError } = await admin.rpc("note_staff_password_reset", {
+      p_target: target,
+      p_actor: user.id,
+      p_role: isOwner ? "OWNER" : "RECEPTIONIST",
     });
-    if (auditError) {
-      console.error("audit_logs insert failed", auditError.message);
+    if (noteError) {
+      console.error("note_staff_password_reset failed", noteError.code);
       return json({ success: false, error: "The reset could not be recorded, so the password was not changed. Try again." }, 500);
     }
 
