@@ -46,5 +46,5 @@ export const TOPICS: Topic[] = [
   t("birthdays", "/owner/members", "members' dates of birth",
     "birthdays this month|which members have birthdays|whose birthday is it|upcoming birthdays|birthday list|kiska birthday hai"),
   t("health", "/owner/members", "members' health forms",
-    "members with health notes|who has injuries|members with medical conditions|health conditions of members|who is on medication|who has joint pain"),
+    "members with health notes|who has injuries|members with medical conditions|health conditions of members|who is on medication|who has joint pain|anyone with allergies|who has allergies|members with allergies|who has had surgery"),
 ];
