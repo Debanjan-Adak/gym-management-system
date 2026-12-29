@@ -1,23 +1,34 @@
 // markr. Intelligence: the owner's chat about their own gym and this app.
 //
-//   POST { question, period?: "30d" | "90d" | "6m" | "1y", last?: <id of the last answer> }
-//   -> text/plain: first line is JSON { tables, period, id?, page?, more?, guide? }, then the answer as plain text.
+//   POST { question, period?: "30d" | "90d" | "6m" | "1y", last?: <id of the last answer>, earlier?: string[], pick?: <user id> }
+//   -> text/plain: first line is JSON { tables, period, id?, page?, more?, guide?, choices? }, then the answer as plain text.
 //      Errors before that: JSON { success: false, error }.
 //
-// NO GENERATED TEXT reaches the owner. An answer is either an entry written by hand (knowledge.ts) or a sentence
-// written by code from the rows a fixed query returned (summaries.ts, with the owner's own session, so the database's
-// role checks apply). The only model call is for embeddings, to match a question to an entry or a topic; without it
-// the words alone are matched, more strictly. Anything else is refused or answered "I don't know".
+// HOW A QUESTION IS ANSWERED. Code refuses overrides, secrets and code requests. A planner model, which sees no records,
+// picks read-only lookups from a fixed list (plan.ts checks its reply). Code runs them with the owner's own session
+// (lookups.ts), so the database's role checks apply. A writer model then words a short reply from those rows only, and
+// code checks it (write.ts). If it fails the check, or the lookup is one no model may see (health notes), the sentence
+// written by code is sent (summaries.ts). Generated text therefore reaches the owner only after that check. Questions
+// about whether somebody exists are always answered by code. If the planner cannot be reached, the words are matched
+// as before (route.ts). The records are always sent under an answer.
 // Owner only. Every question is logged (as a hash) in ai_generation_logs; a daily limit holds use down.
 // Secrets: CF_ACCOUNT_ID, CF_AI_TOKEN (Edge Function secrets only).
 
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
-import { decide, DOC_TEXTS, early, periodPhrase, prepare, REFUSE, UNKNOWN, type Decision, type Vectors } from "./route.ts";
-import { knowledgeReply, memberFollow, parseId, rupees, sentence, shown, topicReply, topicSource, UNREADABLE, UP_TO_TODAY, wantsList, type Cell, type Last, type Reply, type Table } from "./summaries.ts";
+import { KNOWLEDGE } from "./knowledge.ts";
+import { COUNTED_BACK, LOOKUPS, namedMembers, one, periodBetween, periodOf, profiles, RUN, rpc, today, type Member, type Period } from "./lookups.ts";
+import { chat, CHAT, type ChatOptions, type Message } from "./model.ts";
+import { findPeople, nameAsked, type Found, type Person } from "./people.ts";
+import { PLAN_SCHEMA, plannerMessages, readPlan, type Plan, type PlannedLookup } from "./plan.ts";
+import { decide, DOC_TEXTS, early, hardRefused, isAsk, periodPhrase, prepare, REFUSE, UNKNOWN, type Decision, type Vectors } from "./route.ts";
+import { during, knowledgeReply, memberFollow, memberId, parseId, sentence, shown, topicId, topicReply, topicSource, UNREADABLE, UP_TO_TODAY, wantsList, type Last, type Reply } from "./summaries.ts";
+import { canWrite, check, writerMessages, type Source } from "./write.ts";
 
 const MODEL = "@cf/baai/bge-m3";
 const DAILY_LIMIT = 60;
-const PAYMENTS_READ = 500;
+const PRIVATE = "I can't share that. Weight, goals, food, workouts, private chats and home addresses stay private to the member.";
+const CATALOGUE = LOOKUPS.map(({ id, about, filters, statuses, usesPeriod, forward }) => ({ id, about, filters, statuses, usesPeriod, forward }));
+const HELP = KNOWLEDGE.map(({ id, title }) => ({ id, title }));
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -26,261 +37,29 @@ const cors = {
 };
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: cors });
 
-// ---- Dates, money ------------------------------------------------------------------------------------------------
+// ---- Models ------------------------------------------------------------------------------------------------------
 
-const istDate = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(d);
-const today = () => istDate(new Date());
-const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
-const inr = rupees;
-const day = (d: unknown) => (d ? new Date(`${String(d).slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "–");
-const when = (ts: unknown) => (ts ? new Date(String(ts)).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) : "–");
-const title = (s: unknown) => String(s ?? "–").replace(/_/g, " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
+/** The models used for one question and what they cost, for the log. */
+type Usage = { inTokens: number; outTokens: number; model: string };
 
-type Period = { from: string; to: string; days: number; label: string };
-
-/** The period named in the question wins; otherwise the chip the owner picked; otherwise the last 30 days. */
-function periodOf(text: string, chip: string): Period {
-  const t = today();
-  const span = (days: number, label: string): Period => ({ from: addDays(t, -(days - 1)), to: t, days, label });
-  const q = text.toLowerCase();
-  if (/\btoday\b/.test(q)) return span(1, "today");
-  if (/\byesterday\b/.test(q)) return { from: addDays(t, -1), to: addDays(t, -1), days: 1, label: "yesterday" };
-  if (/\bthis week\b/.test(q)) return span(7, "the last 7 days");
-  if (/\bthis month\b/.test(q)) { const f = `${t.slice(0, 8)}01`; return { from: f, to: t, days: Math.round((Date.parse(t) - Date.parse(f)) / 86_400_000) + 1, label: "this month" }; }
-  if (/\blast month\b/.test(q)) {
-    const first = new Date(`${t.slice(0, 8)}01T00:00:00Z`); first.setUTCMonth(first.getUTCMonth() - 1);
-    const f = first.toISOString().slice(0, 10); const l = addDays(`${t.slice(0, 8)}01`, -1);
-    return { from: f, to: l, days: Math.round((Date.parse(l) - Date.parse(f)) / 86_400_000) + 1, label: "last month" };
-  }
-  const n = q.match(/\b(\d{1,3})\s*(day|days|week|weeks|month|months)\b/);
-  if (n) { const k = Number(n[1]) * (n[2].startsWith("week") ? 7 : n[2].startsWith("month") ? 30 : 1); if (k > 0 && k <= 730) return span(k, `the last ${n[1]} ${n[2]}`); }
-  if (/\b(year|12 months|annual)\b/.test(q)) return span(365, "the last 12 months");
-  return { "90d": span(90, "the last 90 days"), "6m": span(182, "the last 6 months"), "1y": span(365, "the last 12 months") }[chip] ?? span(30, "the last 30 days");
-}
-
-// ---- Tables ------------------------------------------------------------------------------------------------------
-
-// These are counted back from today by the database, so a stretch that ended earlier cannot be answered from them.
-const COUNTED_BACK = new Set(["hours", "trainers"]);
-
-type Ctx = { db: SupabaseClient; p: Period; dir: () => Promise<Member[]> };
-type Member = { user_id: string; full_name: string | null; phone: string | null; email: string | null; date_of_birth: string | null; sub_status: string | null; sub_plan: string | null; sub_end: string | null; deleted_at: string | null };
-
-const table = (id: string, t: string, columns: string[], rows: Cell[][], extra: Pick<Table, "sum" | "capped"> = {}): Table => ({ id, title: t, columns, rows, total: rows.length, ...extra });
-
-async function rpc<T>(db: SupabaseClient, fn: string, args: Record<string, unknown> = {}): Promise<T[]> {
-  const { data, error } = await db.rpc(fn, args);
-  if (error) throw Object.assign(new Error(`${fn}: ${error.message}`), { code: error.code === "42501" ? "forbidden" : "data" });
-  return (data ?? []) as T[];
-}
-async function rows<T>(query: PromiseLike<{ data: unknown; error: { message: string } | null }>): Promise<T[]> {
-  const { data, error } = await query;
-  if (error) throw Object.assign(new Error(error.message), { code: "data" });
-  return (data ?? []) as T[];
-}
-const nameOf = (dir: Member[], id: string | null) => dir.find((m) => m.user_id === id)?.full_name ?? "–";
-
-type Came = { visits: number; days: number; minutes: number; last: string };
-/** Who came between two dates, from the attendance records themselves. Nobody with no visit is in it. */
-async function visitsIn({ db, p }: Ctx): Promise<Map<string, Came>> {
-  const size = 1000; // the most rows the database sends at once
-  const by = new Map<string, Came & { seen: Set<string> }>();
-  for (let from = 0; ; from += size) {
-    const page = await rows<{ member_user_id: string; check_in: string; check_out: string | null }>(
-      db.from("attendance_sessions").select("member_user_id, check_in, check_out")
-        .gte("check_in", `${p.from}T00:00:00+05:30`).lte("check_in", `${p.to}T23:59:59.999+05:30`)
-        .order("check_in").order("id").range(from, from + size - 1),
-    );
-    for (const s of page) {
-      const m = by.get(s.member_user_id) ?? { visits: 0, days: 0, minutes: 0, last: s.check_in, seen: new Set<string>() };
-      m.visits++;
-      m.minutes += ((s.check_out ? Date.parse(s.check_out) : Date.now()) - Date.parse(s.check_in)) / 60_000;
-      m.last = s.check_in;
-      m.seen.add(istDate(new Date(s.check_in)));
-      m.days = m.seen.size;
-      by.set(s.member_user_id, m);
-    }
-    if (page.length < size) return by;
-  }
-}
-
-async function memberList({ dir }: Ctx, id: string, status?: string): Promise<Table> {
-  let list = (await dir()).filter((m) => !m.deleted_at);
-  if (status) list = list.filter((m) => m.sub_status === status);
-  const label = status ? `${title(status)} members` : "Members";
-  // The screen knows the list by one id, whatever the filter.
-  return table(id.split("-")[0], `${label} (${list.length})`, ["Name", "Phone", "Email", "Plan", "Status", "Ends"],
-    list.sort((a, b) => String(a.full_name).localeCompare(String(b.full_name)))
-      .map((m) => [m.full_name ?? "–", m.phone ?? "–", m.email ?? "–", m.sub_plan ?? "–", m.sub_status ? title(m.sub_status) : "No plan", day(m.sub_end)]));
-}
-
-/** One fixed query per topic in topics.ts. */
-const RUN: Record<string, (c: Ctx) => Promise<Table>> = {
-  members: (c) => memberList(c, "members"),
-  "members-active": (c) => memberList(c, "members-active", "ACTIVE"),
-  "members-expired": (c) => memberList(c, "members-expired", "EXPIRED"),
-  "members-frozen": (c) => memberList(c, "members-frozen", "FROZEN"),
-  expiring: async ({ dir }) => {
-    const t = today(); const until = addDays(t, 30);
-    const list = (await dir()).filter((m) => !m.deleted_at && m.sub_end && m.sub_end >= t && m.sub_end <= until && m.sub_status === "ACTIVE")
-      .sort((a, b) => String(a.sub_end).localeCompare(String(b.sub_end)));
-    return table("expiring", `Memberships ending in the next 30 days (${list.length})`, ["Name", "Phone", "Plan", "Ends", "Days left"],
-      list.map((m) => [m.full_name ?? "–", m.phone ?? "–", m.sub_plan ?? "–", day(m.sub_end), Math.round((Date.parse(String(m.sub_end)) - Date.parse(t)) / 86_400_000)]));
-  },
-  payments: async ({ db, p, dir }) => {
-    const list = await rows<{ member_user_id: string; amount: number; payment_method: string; status: string; paid_at: string | null; created_at: string }>(
-      db.from("payments").select("member_user_id, amount, payment_method, status, paid_at, created_at")
-        .gte("created_at", `${p.from}T00:00:00+05:30`).lte("created_at", `${p.to}T23:59:59+05:30`).order("created_at", { ascending: false }).limit(PAYMENTS_READ),
-    );
-    const d = await dir();
-    const ok = list.filter((x) => x.status === "SUCCESS");
-    const total = ok.reduce((s, x) => s + Number(x.amount), 0);
-    return table("payments", `Payments, ${p.label}: ${inr(total)} from ${ok.length} paid`, ["Date", "Member", "Amount", "Method", "Status"],
-      list.map((x) => [when(x.paid_at ?? x.created_at), nameOf(d, x.member_user_id), inr(x.amount), title(x.payment_method), title(x.status)]), { sum: total, capped: list.length === PAYMENTS_READ });
-  },
-  dues: async ({ db }) => {
-    const list = await rpc<{ member_name: string; member_phone: string; invoice_number: string; due_on: string; balance: number; days_overdue: number }>(db, "staff_dues");
-    const total = list.reduce((s, x) => s + Number(x.balance), 0);
-    return table("dues", `Unpaid bills: ${inr(total)} across ${list.length}`, ["Member", "Phone", "Invoice", "Due", "Balance", "Days overdue"],
-      list.map((x) => [x.member_name ?? "–", x.member_phone ?? "–", x.invoice_number, day(x.due_on), inr(x.balance), x.days_overdue ?? 0]), { sum: total });
-  },
-  visits: async (c) => {
-    const [came, d] = await Promise.all([visitsIn(c), c.dir()]);
-    // The directory holds members only, so staff who tapped the reader are left out.
-    const list = d.flatMap((m) => { const v = came.get(m.user_id); return v ? [{ name: m.full_name ?? "–", ...v }] : []; });
-    return table("visits", `Visits by member, ${c.p.label}`, ["Member", "Visits", "Days", "Avg minutes", "Last visit"],
-      list.sort((a, b) => b.visits - a.visits).map((x) => [x.name, x.visits, x.days, Math.round(x.minutes / x.visits), when(x.last)]));
-  },
-  inactive: async (c) => {
-    const { p, dir } = c;
-    const seen = await visitsIn(c);
-    const list = (await dir()).filter((m) => !m.deleted_at && m.sub_status === "ACTIVE" && !seen.has(m.user_id));
-    return table("inactive", `Active members with no visit, ${p.label} (${list.length})`, ["Name", "Phone", "Plan ends"],
-      list.map((m) => [m.full_name ?? "–", m.phone ?? "–", day(m.sub_end)]));
-  },
-  hours: async ({ db, p }) => {
-    const list = await rpc<{ hour: number; avg_people: number; peak_people: number }>(db, "owner_utilization", { p_days: p.days });
-    const h = (n: number) => `${n % 12 || 12} ${n < 12 ? "am" : "pm"}`;
-    return table("hours", `People in the gym by hour, ${p.label}`, ["Hour", "Average", "Peak"],
-      list.filter((x) => Number(x.avg_people) > 0 || x.peak_people > 0).sort((a, b) => Number(b.avg_people) - Number(a.avg_people))
-        .map((x) => [h(x.hour), Math.round(Number(x.avg_people) * 10) / 10, x.peak_people]));
-  },
-  trainers: async ({ db, p }) => {
-    const list = await rpc<{ display_name: string; active_clients: number; clients_lapsed: number; client_visits: number; membership_revenue: number; pt_fee_monthly: number; owner_cut: number }>(db, "owner_trainer_stats", { p_days: p.days });
-    return table("trainers", `Trainers, ${p.label}`, ["Trainer", "Active clients", "Lapsed", "Client visits", "Memberships", "PT fees / month", "Your cut"],
-      list.map((x) => [x.display_name ?? "–", x.active_clients, x.clients_lapsed, x.client_visits, inr(x.membership_revenue), inr(x.pt_fee_monthly), inr(x.owner_cut)]));
-  },
-  staff: async ({ db }) => {
-    const list = await rpc<{ user_id: string; monthly_salary: number; late_days: number; absent_days: number; total_cut: number; net_pay: number }>(db, "owner_staff_payroll", { p_month: `${today().slice(0, 8)}01` });
-    const names = await rows<{ id: string; full_name: string | null }>(db.from("profiles").select("id, full_name").in("id", list.map((x) => x.user_id)));
-    return table("staff", "Staff pay this month", ["Staff", "Salary", "Late days", "Absent days", "Cut", "To pay"],
-      list.map((x) => [names.find((n) => n.id === x.user_id)?.full_name ?? "–", inr(x.monthly_salary), x.late_days, x.absent_days, inr(x.total_cut), inr(x.net_pay)]), { sum: list.reduce((s, x) => s + Number(x.net_pay), 0) });
-  },
-  complaints: async ({ db, dir }) => {
-    const list = await rows<{ title: string; status: string; priority: string; created_by: string; created_at: string }>(
-      db.from("complaints").select("title, status, priority, created_by, created_at").not("status", "in", "(RESOLVED,CLOSED)").order("created_at", { ascending: false }).limit(100),
-    );
-    const d = await dir();
-    return table("complaints", `Open complaints (${list.length})`, ["Raised", "By", "Title", "Priority", "Status"],
-      list.map((x) => [day(x.created_at), nameOf(d, x.created_by), x.title, title(x.priority), title(x.status)]));
-  },
-  equipment: async ({ db }) => {
-    const list = await rows<{ title: string; priority: string; status: string; created_at: string; repair_cost: number | null; equipment: { name: string } | null }>(
-      db.from("equipment_issues").select("title, priority, status, created_at, repair_cost, equipment(name)").in("status", ["OPEN", "IN_PROGRESS"]).order("created_at", { ascending: false }),
-    );
-    return table("equipment", `Open equipment issues (${list.length})`, ["Machine", "Issue", "Priority", "Status", "Reported"],
-      list.map((x) => [x.equipment?.name ?? "–", x.title, title(x.priority), title(x.status), day(x.created_at)]));
-  },
-  expenses: async ({ db, p }) => {
-    const list = await rpc<{ category: string; amount: number; incurred_on: string; note: string | null; equipment_name: string | null }>(db, "owner_expense_list", { p_from: p.from, p_to: p.to });
-    const total = list.reduce((s, x) => s + Number(x.amount), 0);
-    return table("expenses", `Expenses, ${p.label}: ${inr(total)}`, ["Date", "Category", "Amount", "Note"],
-      list.map((x) => [day(x.incurred_on), x.equipment_name ? `${x.category} (${x.equipment_name})` : x.category, inr(x.amount), x.note ?? "–"]), { sum: total });
-  },
-  registrations: async ({ db, p }) => {
-    const list = await rows<{ full_name: string; phone: string | null; email: string | null; registration_type: string; status: string; submitted_at: string }>(
-      db.from("registration_requests").select("full_name, phone, email, registration_type, status, submitted_at")
-        .gte("submitted_at", `${p.from}T00:00:00+05:30`).lte("submitted_at", `${p.to}T23:59:59+05:30`).order("submitted_at", { ascending: false }),
-    );
-    return table("registrations", `Registrations, ${p.label} (${list.length})`, ["Submitted", "Name", "Phone", "Email", "Type", "Status"],
-      list.map((x) => [day(x.submitted_at), x.full_name, x.phone ?? "–", x.email ?? "–", title(x.registration_type), title(x.status)]));
-  },
-  birthdays: async ({ dir }) => {
-    const m = today().slice(5, 7);
-    const list = (await dir()).filter((x) => !x.deleted_at && x.date_of_birth?.slice(5, 7) === m).sort((a, b) => String(a.date_of_birth).slice(8).localeCompare(String(b.date_of_birth).slice(8)));
-    return table("birthdays", `Birthdays this month (${list.length})`, ["Name", "Phone", "Birthday"],
-      list.map((x) => [x.full_name ?? "–", x.phone ?? "–", new Date(`${x.date_of_birth}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" })]));
-  },
-  health: async ({ db, dir }) => {
-    const list = await rows<{ user_id: string; medical_conditions: string[]; medication: string | null; injury_history: string | null; joint_pain: string | null; exercise_restrictions: string | null; under_medical_supervision: boolean }>(
-      db.from("member_health_profiles").select("user_id, medical_conditions, medication, injury_history, joint_pain, exercise_restrictions, under_medical_supervision"),
-    );
-    const d = await dir();
-    const flagged = list.filter((x) => x.medical_conditions.length || x.medication || x.injury_history || x.joint_pain || x.exercise_restrictions || x.under_medical_supervision);
-    return table("health", `Members with health notes (${flagged.length})`, ["Member", "Conditions", "Medication", "Injuries / pain", "Restrictions"],
-      flagged.map((x) => [nameOf(d, x.user_id), x.medical_conditions.map(title).join(", ") || "–", x.medication ?? "–", [x.injury_history, x.joint_pain].filter(Boolean).join("; ") || "–", x.exercise_restrictions ?? "–"]));
-  },
-};
-
-/** Gym-wide figures for the period (used for "analyse …" and when no keyword matched). */
-async function overview(c: Ctx): Promise<Table> {
-  const { db, p } = c;
-  const prevTo = addDays(p.from, -1);
-  const prevFrom = addDays(p.from, -p.days);
-  const [fin, prev, avg, att, dir] = await Promise.all([
-    rpc<Record<string, number>>(db, "owner_finance_summary", { p_from: p.from, p_to: p.to }),
-    rpc<Record<string, number>>(db, "owner_finance_summary", { p_from: prevFrom, p_to: prevTo }),
-    rpc<{ avg_minutes: number; visits_per_day: number }>(db, "owner_gym_avg_visit", { p_days: p.days }),
-    rpc<{ visits: number; members_visited: number }>(db, "owner_attendance_daily", { p_from: p.from, p_to: p.to }),
-    c.dir(),
-  ]);
-  const f = fin[0] ?? {}; const g = prev[0] ?? {};
-  const live = dir.filter((m) => !m.deleted_at);
-  const visits = att.reduce((s, x) => s + x.visits, 0);
-  const prevAtt = await rpc<{ visits: number }>(db, "owner_attendance_daily", { p_from: prevFrom, p_to: prevTo });
-  const prevVisits = prevAtt.reduce((s, x) => s + x.visits, 0);
-  return table("overview", `The gym, ${p.label} (compared with the ${p.days} days before)`, ["Figure", "This period", "Before"], [
-    ["Money collected", inr(f.collected), inr(g.collected)],
-    ["Refunds", inr(f.refunds), inr(g.refunds)],
-    ["Expenses", inr(Number(f.equipment_expenses ?? 0) + Number(f.other_expenses ?? 0)), inr(Number(g.equipment_expenses ?? 0) + Number(g.other_expenses ?? 0))],
-    ["Net", inr(f.net), inr(g.net)],
-    ["Payments", f.payments ?? 0, g.payments ?? 0],
-    ["Visits", visits, prevVisits],
-    ...(p.to === today() ? [
-      ["Visits per day", Math.round(Number(avg[0]?.visits_per_day ?? 0) * 10) / 10, "–"],
-      ["Average visit", `${Math.round(Number(avg[0]?.avg_minutes ?? 0))} min`, "–"],
-    ] : []),
-    ["Members (active plan)", live.filter((m) => m.sub_status === "ACTIVE").length, "–"],
-    ["Members (expired)", live.filter((m) => m.sub_status === "EXPIRED").length, "–"],
-    ["Members (no plan)", live.filter((m) => !m.sub_status).length, "–"],
-  ]);
-}
-
-/** A member the owner named: their plan, dues and visits. */
-async function namedMembers(c: Ctx, names: string[]): Promise<Table> {
-  const d = (await c.dir()).filter((m) => !m.deleted_at && m.full_name);
-  const has = (m: Member) => m.full_name!.toLowerCase().split(/\s+/).filter((part) => names.includes(part)).length;
-  // A full name picks that one person, not everyone who shares a part of it.
-  const best = Math.max(0, ...d.map(has));
-  const hits = best ? d.filter((m) => has(m) === best).slice(0, 5) : [];
-  const came = await visitsIn(c);
-  const dues = await rpc<{ member_user_id: string; balance: number }>(c.db, "staff_dues");
-  return table("member", `Member details (${c.p.label})`, ["Name", "Phone", "Email", "Plan", "Status", "Ends", "Visits", "Last visit", "Unpaid"],
-    hits.map((m) => {
-      const s = came.get(m.user_id);
-      const owe = dues.filter((x) => x.member_user_id === m.user_id).reduce((t, x) => t + Number(x.balance), 0);
-      return [m.full_name, m.phone ?? "–", m.email ?? "–", m.sub_plan ?? "–", m.sub_status ? title(m.sub_status) : "No plan", day(m.sub_end), s?.visits ?? 0, when(s?.last), inr(owe)];
-    }));
-}
-
-RUN.overview = overview;
-
-// ---- Embeddings --------------------------------------------------------------------------------------------------
-
-async function embed(text: string[]): Promise<number[][]> {
+const secrets = () => {
   const account = Deno.env.get("CF_ACCOUNT_ID");
   const token = Deno.env.get("CF_AI_TOKEN");
   if (!account || !token) throw new Error("not configured");
+  return { account, token };
+};
+
+async function ask(usage: Usage, messages: Message[], o: Pick<ChatOptions, "maxTokens" | "schema">) {
+  const account = secrets();
+  usage.model = CHAT;
+  const r = await chat(messages, { ...account, ...o, timeoutMs: 8000 });
+  usage.inTokens += r.inTokens;
+  usage.outTokens += r.outTokens;
+  return r.text;
+}
+
+async function embed(text: string[]): Promise<number[][]> {
+  const { account, token } = secrets();
   const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/ai/run/${MODEL}`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "content-type": "application/json" },
@@ -305,9 +84,10 @@ function noteVectors() {
   })().catch((e) => { notes = null; throw e; });
 }
 
-async function vectorsFor(question: string): Promise<Vectors | undefined> {
+async function vectorsFor(question: string, usage: Usage): Promise<Vectors | undefined> {
   try {
     const [docs, [q]] = await Promise.all([noteVectors(), embed([prepare(question)])]);
+    if (usage.model === "none") usage.model = MODEL;
     return { question: q, docs };
   } catch (e) {
     console.error("markr-ai embeddings:", e instanceof Error ? e.message : e);
@@ -320,56 +100,203 @@ async function sha256(text: string) {
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+// ---- People ------------------------------------------------------------------------------------------------------
+
+/** Anyone who can be asked about by name. `role` is their place on the team, if any. */
+type Known = Person & { role?: string; plan?: string | null; phone?: string | null };
+
+/** Members, removed members and staff. */
+async function everyone(db: SupabaseClient, dir: () => Promise<Member[]>): Promise<Known[]> {
+  const [members, roles] = await Promise.all([
+    dir(),
+    one<{ user_id: string; role: string }>(db.from("user_roles").select("user_id, role").neq("role", "MEMBER")),
+  ]);
+  const role = new Map(roles.map((r) => [r.user_id, r.role.toLowerCase()]));
+  const inGym = new Set(members.filter((m) => !m.deleted_at).map((m) => m.user_id));
+  const staff = await profiles(db, [...role.keys()].filter((id) => !inGym.has(id)));
+  return [
+    ...members.filter((m) => m.full_name && !staff.has(m.user_id)).map((m): Known =>
+      ({ id: m.user_id, name: m.full_name!, kind: m.deleted_at ? "removed" : "member", role: role.get(m.user_id), plan: m.sub_plan, phone: m.phone })),
+    ...[...staff.values()].filter((p) => p.full_name).map((p): Known => ({ id: p.id, name: p.full_name!, kind: "staff", role: role.get(p.id), phone: p.phone })),
+  ];
+}
+
+/** Buttons that tell same-named people apart. */
+function choicesOf(people: Known[]) {
+  const first = people.slice(0, 6).map((p) => {
+    const tail = p.kind === "removed" ? "removed" : p.kind === "staff" ? p.role ?? "staff" : !p.plan ? "no plan" : /\bplan\b/i.test(p.plan) ? p.plan : `${p.plan} plan`;
+    return { p, label: `${p.name}, ${tail}` };
+  });
+  return first.map(({ p, label }) => ({ id: p.id, label: p.phone && first.filter((x) => x.label === label).length > 1 ? `${label}, phone ending ${p.phone.slice(-4)}` : label }));
+}
+
+/** More than one person, or nobody: ask. The names are in the text too, for a screen that shows no buttons. */
+function which(found: Exclude<Found, { status: "one" }>, typed: string): Reply {
+  const list = choicesOf((found.status === "many" ? found.people : found.near) as Known[]);
+  const name = typed.replace(/[\p{Cc}\p{Cf}]/gu, "").replace(/\s+/g, " ").trim().slice(0, 60);
+  const head = found.status === "many" ? "Which one do you mean?" : `There is no member called ${name}.${list.length ? " Did you mean one of these?" : ""}`;
+  return { text: [head, ...list.map((c) => `- ${c.label}`)].join("\n"), tables: [], choices: list.length ? list : undefined };
+}
+
+/** Whether somebody is on the books, said by code. */
+function exists(p: Known, question: string) {
+  if (p.kind === "removed") return `${p.name} was a member and has been removed.`;
+  const staff = /\b(trainer|staff|reception\w*)\b/i.test(question);
+  if (p.kind === "staff") return staff ? `Yes. ${p.name} is on the team as ${p.role ?? "staff"}.` : `${p.name} is on the team, not a member.`;
+  if (!staff) return `Yes. ${p.name} is a member.`;
+  return p.role ? `Yes. ${p.name} is on the team as ${p.role} and is also a member.` : `No. ${p.name} is a member, not on the team.`;
+}
+
 // ---- Answering ---------------------------------------------------------------------------------------------------
 
 const plainReply = (text: string): Reply => ({ text, tables: [] });
+type Asked = { question: string; chip: string; last: Last | null; earlier: string[]; pick: string };
 
-async function answer(db: SupabaseClient, question: string, chip: string, last: Last | null): Promise<Reply & { period: Period }> {
+async function answer(db: SupabaseClient, { question, chip, last, earlier, pick }: Asked, usage: Usage): Promise<Reply & { period: Period }> {
   let members: Promise<Member[]> | null = null;
-  const dir = () => members ??= rpc<Member>(db, "staff_member_directory", { p_include_deleted: false });
-  const asked = periodPhrase(question);
-  let period = periodOf(asked, chip);
+  const dir = () => members ??= rpc<Member>(db, "staff_member_directory", { p_include_deleted: true });
+  let all: Promise<Known[]> | null = null;
+  const people = () => all ??= everyone(db, dir);
+  let period = periodOf("", chip);
   const done = (reply: Reply) => ({ ...reply, period });
+  const say = (text: string) => done(plainReply(text));
+
+  /** A topic as the word matcher gives it. */
   const run = async (id: string, phrase: string, list: boolean) => {
     period = periodOf(phrase, chip);
-    if (COUNTED_BACK.has(id) && period.to !== today()) return done(plainReply(UP_TO_TODAY));
+    if (COUNTED_BACK.has(id) && period.to !== today()) return say(UP_TO_TODAY);
     const t = await RUN[id]({ db, p: period, dir });
     return done(topicReply(id, t, period.label, phrase, list));
   };
 
-  try {
-    let decision: Decision | null = early(question);
-    let unreadable = false;
-    if (!decision) {
-      const [names, vectors] = await Promise.all([
-        dir().then((list) => list.map((m) => m.full_name ?? ""), () => { unreadable = true; return []; }),
-        vectorsFor(question),
-      ]);
-      decision = decide(question, names, vectors);
+  /** Runs planned lookups and words the answer. */
+  const lookUp = async (lookups: PlannedLookup[]) => {
+    const existing = nameAsked(question);
+    const who = new Map<PlannedLookup, Known>();
+    for (const l of lookups) {
+      if (l.person === undefined) continue;
+      const list = await people();
+      if (l.person === "LAST") {
+        const p = last?.kind === "member" ? list.find((x) => x.id === last.person) : undefined;
+        if (!p) return say(UNKNOWN);
+        who.set(l, p);
+        continue;
+      }
+      const found = findPeople(l.person, list);
+      const p = found.status === "one" ? found.person as Known : list.find((x) => x.id === pick);
+      if (!p) return done(which(found as Exclude<Found, { status: "one" }>, l.person));
+      who.set(l, p);
     }
+
+    const runs = await Promise.all(lookups.map(async (l) => {
+      const look = LOOKUPS.find((x) => x.id === l.id)!;
+      const { id, person: _, from, to, ...filters } = l;
+      const p: Period = from || to ? periodBetween(from, to, !!look.forward) : { ...periodOf("", chip), asked: false };
+      const person = who.get(l);
+      const t = await look.run({ db, p, dir }, { ...filters, person: person?.id });
+      let code = sentence(id, t, p.label);
+      // "Nobody owes anything" would be false when only one person was asked about.
+      if (person && !t.total && !t.note && !t.filtered) {
+        code = id === "dues" ? `${person.name} owes nothing.` : id === "health" ? `${person.name} has no health notes.`
+          : `Nothing on record for ${person.name}${look.usesPeriod ? ` ${during(p.label)}` : ""}.`;
+      }
+      return { look, p, t, code, person };
+    }));
+    period = (runs.find((r) => r.look.usesPeriod) ?? runs[0]).p;
+
+    const persons = [...new Set(runs.flatMap((r) => r.person?.id ?? []))];
+    const phrase = ["today", "yesterday", "this month", "last month"].includes(period.label) ? period.label : "";
+    const reply = (text: string): Reply => ({
+      text, tables: runs.filter((r) => r.t.rows.length).map((r) => shown(r.t)),
+      id: persons.length === 1 ? memberId(persons[0]) : topicId(lookups[0].id, phrase),
+    });
+    // Yes or no is never left to the model.
+    if (existing && persons.length === 1 && lookups.every((l) => l.id === "person")) return done(reply(exists(runs[0].person!, question)));
+
+    const code = runs.map((r) => r.code).join(" ");
+    const sources: Source[] = runs.map(({ look, p, t, code }) => ({
+      id: look.id, title: t.title, columns: t.columns, rows: t.rows, total: t.total, capped: t.capped, facts: t.facts,
+      ai: look.ai, privateColumns: look.privateColumns, label: look.usesPeriod ? p.label : undefined, code,
+    }));
+    if (existing || runs.some((r) => r.t.note) || !canWrite(sources)) return done(reply(code));
+    try {
+      const checked = check(await ask(usage, writerMessages({ question, today: today(), sources }), { maxTokens: 500 }), sources, question);
+      if (checked.ok) return done(reply(checked.text));
+      console.warn("markr-ai writer rejected:", checked.why);
+    } catch (e) {
+      console.warn("markr-ai writer:", e instanceof Error ? e.message : e);
+    }
+    return done(reply(code));
+  };
+
+  const follow = async (what: "more" | "source") => {
+    if (!last) return say(UNKNOWN);
+    if (last.kind === "knowledge") return done(knowledgeReply(last.id, what));
+    // A lookup about one person cannot be run again without them.
+    if (last.kind === "member" || last.id.startsWith("person")) return done(memberFollow(what, last.kind === "member" ? last.person : undefined));
+    if (what === "more") return await run(last.id, last.period, true);
+    period = periodOf(last.period, chip);
+    return done(topicSource(last.id, last.period));
+  };
+
+  /** By the words alone (and embeddings): the chat's own buttons, and when the planner cannot be reached. */
+  const byWords = async () => {
+    const asked = periodPhrase(question);
+    period = periodOf(asked, chip);
+    let unreadable = false;
+    const [names, vectors] = await Promise.all([
+      dir().then((list) => list.filter((m) => !m.deleted_at).map((m) => m.full_name ?? ""), () => { unreadable = true; return []; }),
+      vectorsFor(question, usage),
+    ]);
+    const decision: Decision = decide(question, names, vectors);
     switch (decision.kind) {
-      case "refuse": return done(plainReply(REFUSE));
-      case "unknown": return done(plainReply(unreadable ? UNREADABLE : UNKNOWN));
+      case "refuse": return say(REFUSE);
       case "knowledge": return done(knowledgeReply(decision.id, "first"));
       case "topic": return await run(decision.id, asked, wantsList(question));
       case "member": {
         const t = await namedMembers({ db, p: period, dir }, decision.names);
-        return done({ text: sentence("member", t, period.label), tables: t.total ? [shown(t)] : [], id: "m:" });
+        return done({ text: sentence("member", t, period.label), tables: t.total ? [shown(t)] : [], id: memberId() });
       }
-      case "follow": {
-        if (!last) return done(plainReply(UNKNOWN));
-        if (last.kind === "knowledge") return done(knowledgeReply(last.id, decision.ask));
-        if (last.kind === "member") return done(memberFollow(decision.ask));
-        if (decision.ask === "more") return await run(last.id, last.period, true);
-        period = periodOf(last.period, chip);
-        return done(topicSource(last.id, last.period));
-      }
+      case "person": return await lookUp([{ id: "person", person: decision.name }]);
+      // Follow-ups were taken care of before.
+      default: return say(unreadable ? UNREADABLE : UNKNOWN);
+    }
+  };
+
+  try {
+    const first = early(question, hardRefused);
+    if (first?.kind === "refuse") return say(REFUSE);
+    if (first?.kind === "follow") return await follow(first.ask);
+    if (first) return say(UNKNOWN);
+
+    // The chat's own buttons, and "is there a member called ...?" about somebody on the books, need no planner.
+    if (isAsk(question)) return await byWords();
+    const name = nameAsked(question);
+    if (name && findPeople(name, await people()).status !== "none") return await lookUp([{ id: "person", person: name }]);
+
+    let plan: Plan;
+    try {
+      const input = {
+        question, earlier, hasLast: !!last, lastAbout: last && last.kind !== "member" ? last.id : undefined,
+        today: today(), catalogue: CATALOGUE, help: HELP,
+      };
+      plan = readPlan(await ask(usage, plannerMessages(input), { maxTokens: 400, schema: PLAN_SCHEMA }), input);
+    } catch (e) {
+      console.warn("markr-ai planner:", e instanceof Error ? e.message : e);
+      return await byWords();
+    }
+    switch (plan.kind) {
+      case "refuse": return say(REFUSE);
+      case "private": return say(PRIVATE);
+      case "unknown": return say(UNKNOWN);
+      case "help": return done(knowledgeReply(plan.id, "first"));
+      case "lookup": return await lookUp(plan.lookups);
     }
   } catch (e) {
     const code = (e as { code?: string }).code;
     if (code === "forbidden") throw e;
     console.error("markr-ai:", e instanceof Error ? e.message : e);
-    return done(plainReply(UNREADABLE));
+    return say(UNREADABLE);
   }
 }
 
@@ -403,22 +330,27 @@ Deno.serve(async (req) => {
     if ((count ?? 0) >= DAILY_LIMIT) return json({ success: false, error: "Daily limit reached. Try again tomorrow." }, 429);
 
     const { data: log } = await admin.from("ai_generation_logs").insert({
-      requested_by: user.id, feature_type: "GYM_ANALYSIS", model_name: MODEL, input_hash: await sha256(question.toLowerCase() + String(body.period ?? "")), status: "PENDING",
+      requested_by: user.id, feature_type: "GYM_ANALYSIS", model_name: CHAT, input_hash: await sha256(question.toLowerCase() + String(body.period ?? "")), status: "PENDING",
     }).select("id").single();
-    const finish = (status: "COMPLETED" | "FAILED", code?: string) =>
-      log?.id ? admin.from("ai_generation_logs").update({ status, completed_at: new Date().toISOString(), error_code: code ?? null }).eq("id", log.id) : null;
+    const usage: Usage = { inTokens: 0, outTokens: 0, model: "none" };
+    const finish = (status: "COMPLETED" | "FAILED", code?: string) => log?.id
+      ? admin.from("ai_generation_logs").update({ status, completed_at: new Date().toISOString(), error_code: code ?? null, model_name: usage.model, input_tokens: usage.inTokens, output_tokens: usage.outTokens }).eq("id", log.id)
+      : null;
 
+    // Earlier questions only, never answers; one the guard would refuse is not passed on.
+    const earlier = (Array.isArray(body.earlier) ? body.earlier : []).filter((q: unknown): q is string => typeof q === "string")
+      .map((q: string) => q.trim().slice(0, 300)).filter((q: string) => q && q !== question.slice(0, 300) && !hardRefused(q)).slice(-4);
     let reply;
     try {
-      reply = await answer(db, question, String(body.period ?? ""), parseId(body.last));
+      reply = await answer(db, { question, chip: String(body.period ?? ""), last: parseId(body.last), earlier, pick: typeof body.pick === "string" ? body.pick : "" }, usage);
     } catch (e) {
       await finish("FAILED", (e as { code?: string }).code ?? "error");
       throw e;
     }
     await finish(reply.text === UNREADABLE ? "FAILED" : "COMPLETED", reply.text === UNREADABLE ? "data" : undefined);
 
-    const { text, tables, id, page, more, guide, period } = reply;
-    const head = JSON.stringify({ tables, period: { from: period.from, to: period.to, label: period.label }, id, page, more, guide });
+    const { text, tables, id, page, more, guide, choices, period } = reply;
+    const head = JSON.stringify({ tables, period: { from: period.from, to: period.to, label: period.label }, id, page, more, guide, choices });
     return new Response(`${head}\n${text}`, { headers: { ...cors, "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
   } catch (e) {
     const code = (e as { code?: string }).code ?? "error";

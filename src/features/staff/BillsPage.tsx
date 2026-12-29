@@ -203,7 +203,7 @@ export default function BillsPage() {
       case 'planEnd': return b.planEnd ? <span className="block"><span className="tabular-nums">{shortDate(b.planEnd)}</span><span className="block truncate text-sm text-muted-foreground">{b.plan}</span></span> : <span className="text-muted-foreground">No plan</span>
       case 'issued_on': return <span className="block"><span className="whitespace-nowrap font-mono text-sm">{b.invoice_number}</span><span className="block text-sm text-muted-foreground tabular-nums">{shortDate(b.issued_on)}</span></span>
       case 'status': return <BillStateTag status={b.status} label={stateText(b)} />
-      case 'total': return <span className="money block text-right"><Amount value={formatINR(Number(b.total))} /></span>
+      case 'total': return <span className={`block text-right ${b.status === 'VOID' ? 'text-muted-foreground [&>.amount]:text-muted-foreground' : ''}`}><Amount owed={b.status === 'DUE'} value={formatINR(Number(b.total))} /></span>
       default: return <BillActions b={b} onOpen={() => openBill(b.id)} />
     }
   }

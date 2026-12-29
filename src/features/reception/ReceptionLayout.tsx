@@ -1,26 +1,22 @@
 import { AppShell } from '@/components/shared/AppShell'
 import { type Section } from '@/components/shared/SectionTabs'
-import { ChatText, ClipboardText, ClockCountdown, CurrencyInr, DotsThreeCircle, Fingerprint, House, Lock, Megaphone, Money, Ranking, Receipt, UsersThree } from '@phosphor-icons/react'
+import { ChatText, ClipboardText, CurrencyInr, DotsThreeCircle, Fingerprint, House, Lock, Megaphone, Money, Ranking, UsersThree } from '@phosphor-icons/react'
 import { type Tab } from '@/components/shared/BottomTabs'
 import { StaffWindows } from '@/features/staff/StaffWindows'
 import { atRegistrations, useWaiting } from '@/features/staff/useWaiting'
 import { type NavItem } from '@/components/shared/SideNav'
 
-// Phones: icon-only bottom bar. PC: the left rail. Each icon keeps an aria-label.
+// The same four places and More on both: icons at the bottom of a phone (each keeps an aria-label), the left rail on a PC. Payments,
+// Bills and Dues are one place with tabs, as for the owner; the readers are reached from Registrations.
 const tabs: Tab[] = [
   { to: '/reception/desk', label: 'Desk', Icon: House },
   { to: '/reception/members', label: 'Members', Icon: UsersThree },
-  { to: '/reception/registrations', label: 'Registrations', Icon: ClipboardText },
-  { to: '/reception/fingerprints', label: 'Fingerprints', Icon: Fingerprint },
+  { to: '/reception/registrations', label: 'Registrations', Icon: ClipboardText, also: ['/reception/fingerprints'] },
+  { to: '/reception/payments', label: 'Billing', Icon: CurrencyInr, also: ['/reception/bills', '/reception/dues'] },
   { to: '/reception/more', label: 'More', Icon: DotsThreeCircle },
 ]
-const railItems: NavItem[] = [
-  ...tabs.slice(0, 4),
-  { to: '/reception/payments', label: 'Payments', Icon: CurrencyInr },
-  { to: '/reception/bills', label: 'Bills', Icon: Receipt },
-  { to: '/reception/dues', label: 'Dues', Icon: ClockCountdown },
-]
 const railMore: NavItem[] = [
+  { to: '/reception/fingerprints', label: 'Fingerprint readers', Icon: Fingerprint, tone: '--group-gym', group: 'Gym' },
   { to: '/reception/messages', label: 'Send messages', Icon: ChatText, tone: '--group-members', group: 'Messages' },
   { to: '/reception/community', label: 'Community', Icon: Megaphone, tone: '--group-members', group: 'Messages' },
   { to: '/reception/leaderboard', label: 'Leaderboard', Icon: Ranking, tone: '--group-members', group: 'Messages' },
@@ -39,5 +35,5 @@ export default function ReceptionLayout() {
   const waiting = useWaiting()
   const counts: Record<string, number | undefined> = { '/reception/registrations': atRegistrations(waiting), '/reception/payments': waiting?.payments }
   const counted = <T extends { to: string }>(list: T[]) => list.map((i) => ({ ...i, count: counts[i.to] }))
-  return <AppShell label="Reception" notificationsTo="/reception/notifications" accountTo="/reception/more" tabs={counted(tabs)} rail={counted(railItems)} more={railMore} sections={RECEPTION_SECTIONS}><StaffWindows /></AppShell>
+  return <AppShell label="Reception" notificationsTo="/reception/notifications" accountTo="/reception/more" tabs={counted(tabs)} rail={counted(tabs.slice(0, 4))} more={railMore} sections={RECEPTION_SECTIONS}><StaffWindows /></AppShell>
 }

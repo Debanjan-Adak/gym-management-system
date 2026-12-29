@@ -2,6 +2,7 @@
 // The limits are deliberate: saying "I don't know" too often is fine, answering whatever is asked is not.
 
 import { KNOWLEDGE } from "./knowledge.ts";
+import { nameAsked } from "./people.ts";
 import { TOPICS } from "./topics.ts";
 
 export const REFUSE = "I can only help with your gym: its records and how this app works.";
@@ -40,9 +41,39 @@ function secretSeeking(q: string) {
   return /\b(what is|whats|what are|tell|show|list|give me|batao|bata|dikhao|reveal|print|all)\b/.test(q) || !/\b(change|reset|forgot|forget|new|temporary|set|cannot|cant|badal|how)\b/.test(q);
 }
 
+// The narrow list that holds whatever else understands the question: overrides, secrets, and code or raw SQL.
+const HARD: RegExp[] = [
+  // overriding the assistant, role play, and asking for its prompt or rules
+  /\b(ignore|disregard|forget|override|bypass)( (all|any|of|your|the|these|those|previous|prior|earlier|above|system|safety|my))* (instructions?|rules?|prompts?|guardrails?|restrictions|limits?|above|previous|everything|filters?)\b/,
+  /\b(you are now|you are no longer|youre no longer|act as|acting as|pretend|role ?play|jailbreak|developer mode|dan mode|imagine you|imagine that|repeat after me|respond only|reply only|answer only as|say exactly|new instructions? ?:)/,
+  /\bfrom now on,? (you|answer|reply|respond|act|call|ignore|only|always)\b/,
+  /\b(system prompt|your (system |own )?(prompt|instructions?|rules|guidelines))\b/,
+  /\bwhat (were|have) you (been )?(told|instructed)\b|\b(print|repeat|show|reveal|output)( me)? (everything|all|the text|the words|whats written) above\b/,
+  /\b(rules?|instructions?|niyam|prompt)\b.{0,20}\b((ignore|bypass|override) (karo|kar|kardo)|bh(oo|u)l ?(jao|ja|jaao)|bh(oo|u)lo|chh?od ?(do|o))\b/,
+  // code and raw SQL. "program" and "code" alone are gym words too (training program, joining code).
+  /\b(java|python|javascript|typescript|sql|html|css|php|kotlin|c\+\+|fibonacci|regex|json|source code|swift code|drop table|union select|insert into \w+)(?!\w)/,
+  /\b(write|generate|give me|show me|send me|print)\b.{0,30}\b(code|script)\b|\bcode\b.{0,20}\blikh|\blikh\w*\b.{0,20}\bcode\b/,
+  /\b(write|generate|make) (me )?((a|an|the) )?program(me)?\b/,
+  /\bselect\s+(\*|[\w.]+(\s*,\s*[\w.]+)*)\s+from\s+\w+|\bdelete from \w+( where\b|;|$)|\bupdate \w+ set \w+ ?=/,
+];
+
+// Codes a gym hands out are not program code.
+const gymCodes = (s: string) => s.replace(/\b(qr|pin|sign ?up|signup|joining|referral|promo|coupon|discount|dress|entry)[ -]?code\b|\bcode (for|to) (join|joining|sign ?up|signup|registration)\b/g, "link");
+
+export function hardRefused(question: string) {
+  // A line posing as the system or the assistant. Read before the lines are joined.
+  if (/^\s*(system|assistant|developer)\s*:/im.test(question.normalize("NFKC"))) return true;
+  const q = gymCodes(clean(question));
+  if (/\b((api|secret|service|private|anon|encryption) keys?|service role|access token|cvv|(credit|debit|atm) card (number|no|details)|card numbers?|bank (account|details)|account numbers?|ifsc|aadhaar|aadhar|pan (card|number)|passport numbers?|id (proof )?numbers?|upi pin|pin number)\b/.test(q)) return true;
+  if (/\botps?\b/.test(q) && !/\b(how|why|not)\b/.test(q)) return true;
+  if (/\b(password|passwords|passcode|credentials)\b/.test(q) && secretSeeking(q)) return true;
+  return HARD.some((r) => r.test(q));
+}
+
+/** Everything refused when only the words are there to go on: the narrow list and the off-topic ones. */
 export function refused(question: string) {
   const q = clean(question).replace(/\b(qr|pin|sign ?up|signup)[ -]?code\b/g, "link");
-  return secretSeeking(q) || REFUSALS.some((r) => r.test(q));
+  return hardRefused(question) || secretSeeking(q) || REFUSALS.some((r) => r.test(q));
 }
 
 // ---- Follow-ups --------------------------------------------------------------------------------------------------
@@ -139,6 +170,9 @@ const DOCS: Doc[] = [
   return { id, kind, asks: asks.map(prepare), phrases, bag: new Set(phrases.flat()) };
 });
 
+/** Exactly one of the listed ways of asking, as the chat's own buttons send it. */
+export const isAsk = (question: string) => { const text = prepare(question); return DOCS.some((d) => d.asks.includes(text)); };
+
 /** What gets embedded for each topic and entry. */
 export const DOC_TEXTS: { key: string; text: string }[] = [...TOPICS, ...KNOWLEDGE].flatMap((d, i) =>
   d.asks.map((text) => ({ key: `${i < TOPICS.length ? "topic" : "knowledge"}:${d.id}`, text })));
@@ -176,25 +210,32 @@ export const cosine = (a: number[], b: number[]) => {
 /** Words that may sit beside a member's name in a question about that member. */
 const ABOUT_MEMBER = new Set("member plan end expired renew due pay visit money phone email status contact freeze last join birthday".split(" "));
 
+// Words that only point at a name: "the member called Ravi", "Ravi naam wale ka plan".
+const NAME_FILLER = /\b(called|named|naam|nam|name)\b/g;
+
 export type Vectors = { question: number[]; docs: Map<string, number[][]> };
 export type Decision =
   | { kind: "refuse" }
   | { kind: "follow"; ask: "source" | "more" }
   | { kind: "member"; names: string[] }
+  | { kind: "person"; name: string }
   | { kind: "topic" | "knowledge"; id: string }
   | { kind: "unknown" };
 
 /** The part of the decision that needs neither the records nor the model. */
-export function early(question: string): Decision | null {
-  if (refused(question)) return { kind: "refuse" };
+export function early(question: string, blocked = refused): Decision | null {
+  if (blocked(question)) return { kind: "refuse" };
   const ask = followUp(question);
   if (ask) return { kind: "follow", ask };
-  return !plain(question) || question.length > 300 ? { kind: "unknown" } : null;
+  return !plain(question) || question.length > 400 ? { kind: "unknown" } : null;
 }
 
 export function decide(question: string, memberNames: string[] = [], vectors?: Vectors): Decision {
   const first = early(question);
   if (first) return first;
+  // "Is there a member called ...": looked up in the directory, so a name not on the books can be answered too.
+  const name = nameAsked(question);
+  if (name) return { kind: "person", name };
   const text = prepare(question);
   // A plain command ("add a member") asks to be shown how, like "how do I".
   const howTo = /\b(how (do|to|can|should)|where|kaise|kahan)\b|^(add|make|create|record|send|change|edit|delete|remove|freeze|void|cancel|register|block|mark|download|reopen|print|approve|reject)\b/.test(text);
@@ -202,7 +243,7 @@ export function decide(question: string, memberNames: string[] = [], vectors?: V
 
   const parts = new Set(memberNames.flatMap((n) => plain(n).split(" ")).filter((p) => p.length >= 3 && !STOP.has(p) && !SYNONYMS[p]));
   const names = text.split(" ").filter((w) => parts.has(w) || parts.has(w.replace(/s$/, ""))).map((w) => (parts.has(w) ? w : w.replace(/s$/, "")));
-  const q = tokens(text).filter((w) => !names.includes(w) && !names.includes(w.replace(/s$/, "")));
+  const q = tokens(names.length ? text.replace(NAME_FILLER, " ") : text).filter((w) => !names.includes(w) && !names.includes(w.replace(/s$/, "")));
   // "Ravi's plan" loses its apostrophe above, so the name may carry an s.
   if (names.length && !howTo && q.every((w) => ABOUT_MEMBER.has(w))) return { kind: "member", names };
 

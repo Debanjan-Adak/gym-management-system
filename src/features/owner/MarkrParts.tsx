@@ -6,36 +6,16 @@ import { useGymProfile } from '@/features/public/api'
 import { birthdayText, dueText, hello, planText } from '@/features/staff/comms/wa-text'
 import { waHref } from '@/lib/contact'
 import { isMoney } from '@/lib/format'
+import { blank, layout, PAGE, underTitle, type Cell, type Table } from './markr-layout'
 
 // The answers of markr. Intelligence as parts of this app instead of a wall of text. The records come from the database, not
 // from the model, and each kind of record has one part here: figures, a chart, one person, or a short list. Nothing is sent
 // or changed by an answer; a person presses the button.
 
-export type Table = { id: string; title: string; columns: string[]; rows: (string | number | null)[][]; total: number }
-type Cell = string | number | null
+export type { Table }
 
-const NAMES = ['Name', 'Member', 'Title', 'Trainer', 'Staff', 'Machine']
-const FIGURES = ['Balance', 'Amount', 'To pay', 'Days left', 'Birthday', 'Visits', 'Client visits', 'Average', 'Plan ends', 'Status']
 /** Money is green; money still owed is in the danger colour. */
 const moneyText = (column: string, v: Cell) => (!isMoney(v) ? '' : column === 'Balance' || column === 'Unpaid' ? (v === '₹0' ? '' : 'text-[var(--danger)]') : 'text-[var(--money-text)]')
-const blank = (v: Cell | undefined) => v == null || v === '' || v === '–' || v === 0
-
-export function layout(t: Table) {
-  const title = Math.max(0, t.columns.findIndex((c) => NAMES.includes(c)))
-  const figure = FIGURES.map((f) => t.columns.indexOf(f)).find((i) => i >= 0 && i !== title) ?? -1
-  const phone = t.columns.indexOf('Phone')
-  return { title, phone, figure, rest: t.columns.map((_, i) => i).filter((i) => i !== title && i !== figure && i !== phone && t.columns[i] !== 'Email') }
-}
-
-/** Where the full page for each kind of record is. */
-const PAGE: Record<string, { to: string; label: string }> = {
-  dues: { to: '/owner/dues', label: 'Open dues' }, expiring: { to: '/owner/dues', label: 'Open renewals' }, payments: { to: '/owner/payments', label: 'Open payments' },
-  members: { to: '/owner/members', label: 'Open members' }, member: { to: '/owner/members', label: 'Open members' }, inactive: { to: '/owner/messages', label: 'Open messages' },
-  hours: { to: '/owner/attendance', label: 'Open attendance' }, visits: { to: '/owner/attendance', label: 'Open attendance' }, overview: { to: '/owner/reports', label: 'Open reports' },
-  complaints: { to: '/owner/complaints', label: 'Open complaints' }, equipment: { to: '/owner/equipment', label: 'Open equipment' }, expenses: { to: '/owner/expenses', label: 'Open expenses' },
-  registrations: { to: '/owner/registrations', label: 'Open registrations' }, staff: { to: '/owner/team', label: 'Open team' }, trainers: { to: '/owner/team', label: 'Open team' },
-}
-
 /** The headline of a list: its total in rupees when the title carries one, else how many there are. */
 function headline(t: Table) {
   const money = /₹[\d,.]+/.exec(t.title)?.[0]
@@ -109,10 +89,10 @@ function Person({ t, text }: { t: Table; text: string }) {
   const wa = l.phone >= 0 ? waHref(String(r[l.phone] ?? ''), text) : null
   return (
     <section aria-label={String(r[l.title])} className={card}>
-      <h3 className="text-xl font-extrabold leading-7">{r[l.title]}</h3>
+      <h3 className="text-xl font-extrabold leading-7 [overflow-wrap:anywhere]">{r[l.title]}{t.id === 'person-health' && <span className="kit-note block text-base font-normal leading-6">Health notes</span>}</h3>
       <dl className="mt-2 divide-y divide-[var(--border-strong)]">
         {t.columns.map((c, i) => i !== l.title && c !== 'Email' && !(blank(r[i]) && c !== 'Visits') && (
-          <div key={c} className="flex min-h-12 items-center justify-between gap-4 text-base"><dt className="kit-note">{c}</dt><dd className={`min-w-0 text-right font-bold tabular-nums [overflow-wrap:anywhere] ${moneyText(c, r[i])}`}>{r[i]}</dd></div>
+          <div key={c} className="flex min-h-12 items-center justify-between gap-4 text-base"><dt className="kit-note shrink-0">{c}</dt><dd className={`min-w-0 text-right font-bold tabular-nums [overflow-wrap:anywhere] ${moneyText(c, r[i])}`}>{r[i]}</dd></div>
         ))}
       </dl>
       {wa && <a href={wa} target="_blank" rel="noreferrer" className={btn('secondary', 'lg', 'mt-2 w-full')}><WhatsappLogo weight="fill" aria-hidden="true" />WhatsApp</a>}
@@ -132,16 +112,13 @@ function List({ t, text }: { t: Table; text?: (r: Cell[]) => string }) {
         <ul className="mt-2 divide-y divide-[var(--border-strong)]">
           {rows.map((r, i) => {
             const wa = l.phone >= 0 ? waHref(String(r[l.phone] ?? ''), text?.(r)) : null
-            const j = l.rest.find((x) => !blank(r[x]))
-            const late = t.columns.indexOf('Days overdue')
-            const line = late >= 0 ? (blank(r[late]) ? 'Not late yet' : `${r[late]} ${r[late] === 1 ? 'day' : 'days'} late`) : j === undefined ? null : /^(Plan|Issue|By|Method|Category|Conditions|Type)$/.test(t.columns[j]) ? r[j] : `${t.columns[j]} ${r[j]}`
             return (
               <li key={i} className="flex min-h-16 items-center gap-2 py-2">
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-base font-bold leading-6">{r[l.title] ?? '–'}</span>
-                  {line && <span className="kit-note block truncate text-base leading-6">{line}</span>}
+                  <span className={`block text-base font-bold leading-6 ${l.wraps ? '[overflow-wrap:anywhere]' : 'truncate'}`}>{r[l.title] ?? '–'}</span>
+                  {underTitle(t, r).map((line, n) => <span key={n} className={`kit-note block text-base leading-6 ${l.wraps ? '[overflow-wrap:anywhere]' : 'truncate'}`}>{line}</span>)}
                 </span>
-                {l.figure >= 0 && <span className={`shrink-0 text-right text-base font-bold tabular-nums ${moneyText(t.columns[l.figure], r[l.figure])}`}>{t.columns[l.figure] === 'Days left' && !blank(r[l.figure]) ? (Number(r[l.figure]) > 0 ? `${Number(r[l.figure]) + 1} days` : 'Today') : (r[l.figure] ?? '–')}</span>}
+                {l.figure >= 0 && <span className={`shrink-0 text-right text-base font-bold tabular-nums ${moneyText(t.columns[l.figure], r[l.figure])}`}>{t.columns[l.figure] === 'Days left' && !blank(r[l.figure]) ? (Number(r[l.figure]) > 0 ? `${Number(r[l.figure]) + 1} days` : Number(r[l.figure]) < 0 ? 'Ended' : 'Today') : (r[l.figure] ?? '–')}</span>}
                 {wa && <a href={wa} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${r[l.title] ?? 'this person'}`} className="-mr-2 grid size-12 shrink-0 place-items-center rounded-full hover:bg-foreground/10"><WhatsappLogo size={24} weight="fill" color="#25D366" aria-hidden="true" /></a>}
               </li>
             )
@@ -155,7 +132,7 @@ function List({ t, text }: { t: Table; text?: (r: Cell[]) => string }) {
 }
 
 /** Picks the part for a table, then offers the page behind it. */
-export function Answer({ table: t, onLeave }: { table: Table; onLeave: () => void }) {
+export function Answer({ table: t, link = true, onLeave }: { table: Table; /** Off when a later list of the same answer opens the same page. */ link?: boolean; onLeave: () => void }) {
   const gym = useGymProfile().data?.gym_name ?? 'the gym'
   const col = (r: Cell[], name: string) => r[t.columns.indexOf(name)]
   const first = (r: Cell[]) => String(r[layout(t).title] ?? '')
@@ -164,10 +141,10 @@ export function Answer({ table: t, onLeave }: { table: Table; onLeave: () => voi
     : t.id === 'expiring' ? planText(first(r), String(col(r, 'Plan')), Number(col(r, 'Days left')), gym)
     : t.id === 'birthdays' ? birthdayText(first(r), gym)
     : hello(first(r), gym)
-  const page = PAGE[t.id]
+  const page = link ? PAGE[t.id] : undefined
   return (
     <div className="flex flex-col gap-2">
-      {t.id === 'overview' ? <Figures t={t} /> : t.id === 'hours' ? <Hours t={t} /> : t.id === 'member' && t.rows.length === 1 ? <Person t={t} text={text(t.rows[0])} /> : <List t={t} text={text} />}
+      {t.id === 'overview' ? <Figures t={t} /> : t.id === 'hours' ? <Hours t={t} /> : (t.id === 'member' || t.id === 'person-health') && t.rows.length === 1 ? <Person t={t} text={text(t.rows[0])} /> : <List t={t} text={text} />}
       {page && <Link to={page.to} onClick={onLeave} className={btn('quiet', 'lg', 'self-start')}>{page.label}<ArrowRight size={20} weight="bold" aria-hidden="true" /></Link>}
     </div>
   )

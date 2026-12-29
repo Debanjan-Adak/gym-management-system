@@ -1,7 +1,6 @@
 import { Money, Receipt, TrendUp, Wrench } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Block, PageHead } from '@/components/kit'
-import { shortMoney } from '@/components/kit/geometry'
 import { Trend } from '@/components/shared/Trend'
 import { formatINR } from '@/lib/format'
 import { ExpensePie } from './ExpensePie'
@@ -11,6 +10,9 @@ import { ExpensesList } from './finance/ExpensesList'
 import { usePeriod } from './finance/period'
 import { PeriodDates, PeriodMenu } from './finance/PeriodPicker'
 import { todayIst } from './ist'
+
+/** A small tile sizes its figure by its own characters; in a narrow tile this cap is low enough that the amounts match. */
+const SAME_SIZE = 'max-xl:[--fig-cap:2.25rem]'
 
 const sum = (rows: ExpenseRow[]) => rows.reduce((t, e) => t + e.amount, 0)
 
@@ -41,11 +43,8 @@ export default function ExpensesPage() {
   const salaries = spentOn(rows, SALARY)
   const equipment = spentOn(rows, 'Equipment')
   const money = (v: number) => (data ? formatINR(v) : '–')
-  // One figure size for the three amounts: the widest sets it.
-  const width = (s: string) => { const m = shortMoney(s); return m.figure.length + (m.unit?.length ?? 0) }
-  const fit = [total, money(salaries.value), money(equipment.value)].reduce((a, b) => (width(b) > width(a) ? b : a))
   const pick = (n: string) => setPicked(picked === n ? null : n)
-  const tile = (n: string) => ({ onOpen: rows.some((e) => nameOf(e) === n) ? () => pick(n) : undefined, className: picked === n ? 'ring-2 ring-inset ring-[var(--occ-fg)]' : '' })
+  const tile = (n: string) => ({ onOpen: rows.some((e) => nameOf(e) === n) ? () => pick(n) : undefined, className: `${SAME_SIZE} ${picked === n ? 'ring-2 ring-inset ring-[var(--occ-fg)]' : ''}` })
 
   return (
     <>
@@ -53,12 +52,12 @@ export default function ExpensesPage() {
       <PeriodDates period={period} />
       <div className={`mb-6 grid gap-[var(--tile-gap)] ${slices.length ? 'lg:grid-cols-2' : ''}`}>
         <div className={`grid auto-rows-fr grid-cols-2 gap-[var(--tile-gap)] ${slices.length ? '' : 'lg:grid-cols-4'}`}>
-          <Block tone="pink" icon={Receipt} label="Total spent" figure={total} fit={fit} loading={isPending} note={data && earlier.data && before ? change(sum(data), sum(earlier.data)) : undefined} />
+          <Block className={SAME_SIZE} tone="pink" icon={Receipt} label="Total spent" figure={total} loading={isPending} note={data && earlier.data && before ? change(sum(data), sum(earlier.data)) : undefined} />
           <Block tone="yellow" icon={TrendUp} label="Biggest cost" loading={isPending} {...(biggest ? tile(biggest.label) : {})}
             // A name is not a figure: body font, two lines at most, so a long category never spills out of its tile.
             visual={<><p className="line-clamp-2 break-words text-2xl font-black leading-7">{biggest?.label ?? '–'}</p>{biggest && <p className="money mt-2 text-base leading-6">{formatINR(biggest.value)}</p>}</>} />
-          <Block tone="lilac" icon={Money} label="Salaries" figure={money(salaries.value)} fit={fit} loading={isPending} note={data ? `${salaries.share}% of total` : undefined} {...tile(SALARY)} />
-          <Block tone="blue" icon={Wrench} label="Equipment" figure={money(equipment.value)} fit={fit} loading={isPending} note={data ? `${equipment.share}% of total` : undefined} {...tile('Equipment')} />
+          <Block tone="lilac" icon={Money} label="Salaries" figure={money(salaries.value)} loading={isPending} note={data ? `${salaries.share}% of total` : undefined} {...tile(SALARY)} />
+          <Block tone="blue" icon={Wrench} label="Equipment" figure={money(equipment.value)} loading={isPending} note={data ? `${equipment.share}% of total` : undefined} {...tile('Equipment')} />
         </div>
         {slices.length > 0 && <ExpensePie slices={slices} picked={slice?.label ?? null} onPick={setPicked} />}
       </div>

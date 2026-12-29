@@ -129,7 +129,7 @@ const SECTIONS: Section[] = [
         <List items={[
           <><strong>Food logging:</strong> when you type a meal such as "2 rotis and dal", the sentence goes to an AI model on Cloudflare Workers AI, which splits it into foods and weights. The nutrition numbers come from the gym's own food table.</>,
           <><strong>Exercise search:</strong> the exercise name you type goes to the same kind of model to suggest exercises.</>,
-          <><strong>Owner assistant:</strong> the owner can ask questions about the gym. The question and the records looked up for it, which can include member names, phone numbers and emails, go to the model to write a short summary.</>,
+          <><strong>Owner assistant:</strong> the owner can ask questions about the gym. The question, and up to four earlier questions from the same open chat, go to the AI model on Cloudflare. The records looked up, which can include names, plans, dates, payments, visits, complaints and staff pay, go to the model to write a short reply. Phone numbers and emails held in the records are removed first. Health answers are never sent.</>,
         ]} />
         <p className="mt-3">Health answers are not sent to the AI. The app notes that a request was made, not the words of it.</p>
       </>
