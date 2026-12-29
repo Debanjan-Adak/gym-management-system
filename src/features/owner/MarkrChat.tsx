@@ -9,16 +9,17 @@ import { waShare } from '@/lib/contact'
 import { makePdf, plainText } from '@/lib/pdf'
 import { shareOrDownload } from '@/lib/share'
 import { supabase } from '@/lib/supabase/client'
-import { Answer, layout, type Table } from './MarkrParts'
+import { layout, PAGE } from './markr-layout'
+import { choicesOf, readSaved, requestBody, tablesOf, type Turn } from './markr-turns'
+import { Answer } from './MarkrParts'
 
 // markr. Intelligence for the owner: a round button (in the header on a PC) on every owner page opens a chat. It does two things: answers questions
-// from the gym's records and its notes on this app (the markr-ai Edge Function, which writes no text of its own), and shows
-// where to tap (the guides). The conversation is kept for the browser tab only, and is never sent back.
+// from the gym's records and its notes on this app (the markr-ai Edge Function, which checks every reply against those records), and shows
+// where to tap (the guides). The conversation is kept for the browser tab only. With a new question go the last few
+// questions asked before it, so a follow-up is understood; answers and records are never sent back.
 
 /** The first line of a reply: the records, and what can be asked about this answer. */
-type Head = { tables?: Table[]; id?: string; page?: { to: string; label: string }; more?: boolean; guide?: string }
-/** One question and what came back. `answerId` is what "more" and "where did you find that" refer to. */
-type Turn = { id: number; q: string; answer: string; tables: Table[]; state: 'reading' | 'writing' | 'done' | 'failed'; error?: string; guide?: string; answerId?: string; page?: Head['page']; more?: boolean }
+type Head = { tables?: unknown; id?: string; page?: Turn['page']; more?: boolean; guide?: string; choices?: unknown }
 
 const ASK: { label: string; q: string; Icon: Icon; tone: string; /** Left out on a phone, which offers three questions and the guides. */ wideOnly?: boolean }[] = [
   { label: 'Unpaid dues', q: 'Unpaid dues', Icon: Receipt, tone: 'orange' },
@@ -31,7 +32,7 @@ const SHOW = ['add-member', 'bill', 'payment', 'remind-ending'].map((id) => OWNE
 const stepsText = (t: GuideTask) => `${t.steps.map((s, i) => `${i + 1}. ${s.text}`).join('\n')}\n\n${t.done}`
 
 const SAVED = 'markr-chat-turns'
-const loadSaved = (): Turn[] => { try { const v = JSON.parse(sessionStorage.getItem(SAVED) ?? '[]') as unknown; return Array.isArray(v) ? v as Turn[] : [] } catch { return [] } }
+const loadSaved = (): Turn[] => { try { return readSaved(sessionStorage.getItem(SAVED)) } catch { return [] } }
 
 /** An answer as text for WhatsApp: what was written, then the first records of each list. */
 const asText = (turn: Turn) => [plainText(turn.answer), ...turn.tables.filter((t) => t.rows.length).map((t) => {
@@ -170,12 +171,13 @@ export function MarkrChat() {
   }
   const light = (task: GuideTask) => { setOpen(false); window.setTimeout(() => startGuide(task), 250) }
   // The steps stay in the chat as text; the page lights them up.
-  const show = (task: GuideTask) => { add({ q: task.label, answer: stepsText(task), state: 'done', guide: task.id }); light(task) }
+  const show = (task: GuideTask) => { add({ q: task.label, answer: stepsText(task), state: 'done', guide: task.id, local: true }); light(task) }
 
-  const ask = async (q: string) => {
+  // `chosen` is a tapped choice: the same question goes again with its id, and the turn names the choice.
+  const ask = async (q: string, chosen?: { pick: string; label: string }) => {
     if (busy) return
-    const about = last?.state === 'done' ? last.answerId : undefined
-    const id = add({ q, answer: '', state: 'reading' })
+    const request = requestBody(q, turns, chosen?.pick)
+    const id = add({ q: chosen?.label ?? q, sent: chosen && q, pick: chosen?.pick, answer: '', state: 'reading' })
     const ctrl = new AbortController()
     abort.current = ctrl
     let raw = ''
@@ -187,7 +189,7 @@ export function MarkrChat() {
         method: 'POST',
         signal: ctrl.signal,
         headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${data.session.access_token}`, 'content-type': 'application/json' },
-        body: JSON.stringify({ question: q, period: '30d', last: about }),
+        body: JSON.stringify(request),
       })
       if (!res.ok || !res.body || !res.headers.get('content-type')?.startsWith('text/plain')) {
         const j = await res.json().catch(() => ({}))
@@ -207,7 +209,7 @@ export function MarkrChat() {
           let head: Head = {}
           try { head = JSON.parse(raw.slice(0, nl)) as Head } catch { /* no records */ }
           raw = raw.slice(nl + 1)
-          patch(id, { tables: head.tables ?? [], answerId: head.id, page: head.page, more: head.more, guide: head.guide, state: 'writing' })
+          patch(id, { tables: tablesOf(head.tables), answerId: head.id, page: head.page, more: head.more, guide: head.guide, choices: choicesOf(head.choices), state: 'writing' })
         }
         patch(id, { answer: raw })
       }
@@ -219,7 +221,7 @@ export function MarkrChat() {
       patch(id, { state: 'failed', error: offline ? 'No connection. Check the internet and try again.' : e instanceof Error ? e.message : 'No answer came back. Try again.' })
     }
   }
-  const retry = (t: Turn) => { setTurns((all) => all.filter((x) => x.id !== t.id)); void ask(t.q) }
+  const retry = (t: Turn) => { setTurns((all) => all.filter((x) => x.id !== t.id)); void ask(t.sent ?? t.q, t.pick ? { pick: t.pick, label: t.q } : undefined) }
   const send = () => { const q = text.trim(); if (!q || busy) return; setText(''); void ask(q) }
   const reset = () => { abort.current?.abort(); setTurns([]); setGuides(false) }
 
@@ -308,7 +310,12 @@ export function MarkrChat() {
                             <div className="min-w-0 flex-1">{t.state === 'reading' ? <p className="text-base leading-6 text-muted-foreground">Reading the gym’s records</p> : <Written text={t.answer} />}</div>
                           </div>
                         )}
-                        {t.tables.map((x) => <Answer key={x.id} table={x} onLeave={() => setOpen(false)} />)}
+                        {t.state === 'done' && t.id === lastId && t.choices && (
+                          <div className="flex flex-wrap gap-2">
+                            {t.choices.map((c) => <button key={c.id} type="button" onClick={() => void ask(t.sent ?? t.q, { pick: c.id, label: `${t.sent ?? t.q} (${c.label})` })} className={btn('secondary', 'lg', '!h-auto min-h-12 max-w-full !shrink !whitespace-normal py-2 text-left [overflow-wrap:anywhere]')}>{c.label}</button>)}
+                          </div>
+                        )}
+                        {t.tables.map((x, i) => <Answer key={`${x.id}-${i}`} table={x} link={!t.tables.slice(i + 1).some((y) => PAGE[y.id]?.to === PAGE[x.id]?.to)} onLeave={() => setOpen(false)} />)}
                         {t.error && <p role="alert" className="text-base text-[var(--danger)]">{t.error}</p>}
                         {t.state === 'failed' && <button type="button" disabled={busy} onClick={() => retry(t)} className={btn('secondary', 'lg', 'self-start')}>Try again</button>}
                         {t.state === 'done' && task && <button type="button" onClick={() => light(task)} className={btn('primary', 'lg', 'self-start')}><HandPointing weight="fill" aria-hidden="true" />Show me</button>}
