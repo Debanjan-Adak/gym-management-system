@@ -7,7 +7,7 @@ import { btn } from '@/components/shared/styles'
 import { Unavailable } from '@/components/shared/Unavailable'
 import { shortTime } from '@/lib/short'
 import { supabase } from '@/lib/supabase/client'
-import { sentence } from './activity'
+import { details, sentence } from './activity'
 import { useDirectory, useStaff } from './api'
 import { addDays, todayIst } from './ist'
 
@@ -59,7 +59,7 @@ export default function ChangeLogPage() {
                   // Not a kit Row: a sentence is read in full, never cut.
                   <li key={r.id} className="kit-tone-ink kit-card flex items-center gap-3 rounded-[var(--radius-md)] p-4">
                     <Avatar name={r.actor_name} path={directory.data?.get(r.actor_id)?.avatar_path} />
-                    <p className="min-w-0 flex-1 break-words text-base font-[600] leading-6">{sentence(r)}<span className="kit-note block font-normal">{shortTime(r.created_at)}</span></p>
+                    <p className="min-w-0 flex-1 break-words text-base font-[600] leading-6">{sentence(r)}{details(r) && <span className="block font-normal">{details(r)}</span>}<span className="kit-note block font-normal">{shortTime(r.created_at)}</span></p>
                   </li>
                 ))}
               </RowGroup>

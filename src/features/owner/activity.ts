@@ -9,6 +9,8 @@ type Say = (t: { /** The person or thing, or a word for it. */ who: string; name
 
 const person = (words: string): Say => ({ who }) => words.replace('{}', who)
 const thing = (verb: string, noun: string): Say => ({ name }) => `${verb} ${noun}${name ? ` "${name}"` : ''}`
+/** A workout can be saved before it has a client. */
+const workout = (verb: string): Say => ({ who, name }) => (who !== 'someone' ? `${verb} a workout for ${who}` : `${verb} the workout${name ? ` "${name}"` : ''}`)
 const plain = (words: string): Say => () => words
 
 /** What each action reads as after the actor's name. No ids, paths or raw values. */
@@ -102,12 +104,93 @@ export const ACTIONS: Record<string, Say> = {
   fingerprint_no_free_id: plain('found no free fingerprint number'),
   fingerprint_id_recycled: plain('reused an old fingerprint number'),
   sessions_auto_closed: plain('closed visits left open'),
+
+  plan_added: thing('added', 'the plan'),
+  plan_changed: thing('changed', 'the plan'),
+  plan_deleted: thing('deleted', 'the plan'),
+  service_added: thing('added', 'the service'),
+  service_changed: thing('changed', 'the service'),
+  service_deleted: thing('deleted', 'the service'),
+  billing_settings_changed: plain('changed the bill settings'),
+  gym_details_changed: plain('changed the gym details'),
+  equipment_added: thing('added', 'the machine'),
+  equipment_changed: thing('changed', 'the machine'),
+  equipment_deleted: thing('deleted', 'the machine'),
+  holiday_added: ({ name }) => `added a holiday${name ? ` on ${day(name)}` : ''}`,
+  holiday_changed: ({ name }) => `changed the holiday${name ? ` on ${day(name)}` : ''}`,
+  holiday_deleted: ({ name }) => `removed the holiday${name ? ` on ${day(name)}` : ''}`,
+  group_added: thing('made', 'the group'),
+  group_changed: thing('renamed', 'the group'),
+  group_deleted: thing('deleted', 'the group'),
+  group_people_changed: thing('changed who is in', 'the group'),
+  pay_added: person('set the pay of {}'),
+  pay_changed: person('changed the pay of {}'),
+  pay_deleted: person('removed the pay of {}'),
+  shifts_changed: person('changed the shifts of {}'),
+  staff_day_added: person('corrected a day for {}'),
+  staff_day_changed: person('corrected a day for {}'),
+  staff_day_deleted: person('undid a corrected day for {}'),
+  session_changed: person('changed a training session of {}'),
+  workout_added: workout('wrote'),
+  workout_changed: workout('changed'),
+  workout_deleted: workout('deleted'),
+}
+
+const IST = { timeZone: 'Asia/Kolkata' } as const
+const day = (d: string) => new Date(`${d}T12:00:00+05:30`).toLocaleDateString('en-IN', { ...IST, day: 'numeric', month: 'short', year: 'numeric' })
+const moment = (t: string) => new Date(t).toLocaleString('en-IN', { ...IST, day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+const rupees = (v: string) => formatINR(Number(v))
+const yes = (v: string) => (v === 'true' ? 'yes' : 'no')
+const word = (v: string) => v.toLowerCase().replaceAll('_', ' ')
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const weekdays = (v: string) => (JSON.parse(v) as number[]).map((d) => DAYS[d % 7]).join(', ') || 'none'
+
+/** What a changed column is called, and how its value reads. */
+const FIELDS: Record<string, [label: string, read?: (v: string) => string]> = {
+  name: ['Name'], title: ['Name'], price: ['Price', rupees], duration_days: ['Days'], kind: ['Type', word], is_active: ['On sale', yes], is_renewal: ['For renewals', yes],
+  free_yoga_classes: ['Free yoga classes'], carry_over_yoga: ['Yoga classes carry over', yes], description: ['Description'],
+  business_name: ['Business name'], billing_address: ['Bill address'], gstin: ['GST number'], invoice_prefix: ['Bill number start'], tax_label: ['Tax name'], tax_percent: ['Tax percent'],
+  prices_include_tax: ['Prices include tax', yes], auto_renewal_invoices: ['Renewal bills by themselves', yes], renewal_invoice_days_before: ['Days before renewal'],
+  auto_pt_invoices: ['Training bills by themselves', yes], invoice_header: ['Top text'], invoice_footer: ['Bottom text'],
+  gym_name: ['Gym name'], address: ['Address'], city: ['City'], state: ['State'], postal_code: ['PIN code'], public_phone: ['Phone'], public_email: ['Email'], website_url: ['Website'],
+  closed_weekdays: ['Closed on', weekdays], logo_path: ['Logo'],
+  category: ['Category'], brand: ['Brand'], model: ['Model'], status: ['State', word], is_public: ['Shown to members', yes], public_description: ['Description'], image_path: ['Picture'],
+  closed_on: ['Date', day], reason: ['Reason'],
+  monthly_salary: ['Salary', rupees], cut_mode: ['Cut type', word], cut_percent: ['Cut percent'], flat_after_count: ['Cut after days'], grace_minutes: ['Grace minutes'],
+  count_late: ['Late counts', yes], count_early: ['Early leaving counts', yes], count_short: ['Short days count', yes], count_absent: ['Absence counts', yes], absent_mode: ['Absence', word], counting_from: ['Counts from', day],
+  check_in: ['In', moment], check_out: ['Out', moment], note: ['Note'], starts_at: ['Starts', moment], ends_at: ['Ends', moment], session_date: ['Date', moment], trainer_notes: ['Note'],
+}
+/** On a new thing only its price or salary is worth a line. */
+const ON_ADDED = ['price', 'monthly_salary']
+
+const metaOf = (e: Entry) => (e.metadata && typeof e.metadata === 'object' && !Array.isArray(e.metadata) ? e.metadata : {}) as Record<string, unknown>
+
+/** The line under the sentence: a discount in full, or what changed. Empty when there is nothing to add. */
+export function details(e: Entry) {
+  const meta = metaOf(e)
+  const discount = Number(meta.discount)
+  if (discount > 0) {
+    const final = Number(meta.amount ?? meta.total)
+    const parts = `ull price ${formatINR(Number(meta.price))}, discount ${formatINR(discount)}`
+    return final === 0 ? `Free. F${parts}` : `F${parts}, final ${formatINR(final)}`
+  }
+  const changed = e.action.endsWith('_changed')
+  return Object.entries((meta.changes ?? {}) as Record<string, true | [string | null, string | null]>).flatMap(([col, v]) => {
+    const field = FIELDS[col]
+    if (!field || (!changed && !ON_ADDED.includes(col))) return []
+    const [label, read = (x: string) => x] = field
+    if (v === true) return [`${label} changed`]
+    const [was, is] = v.map((x) => (x === null || x === '' ? null : read(x)))
+    if (!changed) return is || was ? [`${label} ${is ?? was}`] : []
+    return [was === null ? `${label} set to ${is}` : is === null ? `${label} removed` : `${label} ${was} to ${is}`]
+  }).join('. ')
 }
 
 export function sentence(e: Entry) {
-  const meta = (e.metadata && typeof e.metadata === 'object' && !Array.isArray(e.metadata) ? e.metadata : {}) as Record<string, unknown>
+  const meta = metaOf(e)
+  const named = e.target_name?.trim() || (typeof meta.name === 'string' ? meta.name.trim() : '')
   const amount = Number(meta.amount)
   const say = ACTIONS[e.action]
-  const rest = say ? say({ who: e.target_name?.trim() || 'someone', name: e.target_name?.trim() || null, money: amount > 0 ? formatINR(amount) : '' }) : 'made a change'
+  const rest = say ? say({ who: e.target_name?.trim() || 'someone', name: named || null, money: amount > 0 ? formatINR(amount) : '' }) : 'made a change'
   return `${e.actor_name?.trim() || 'Someone'} ${rest}`
 }
