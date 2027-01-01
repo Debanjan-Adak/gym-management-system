@@ -14,6 +14,7 @@ import { MeasurementForm } from './MeasurementForm'
 import { PARAMS, shortDay, useMeasurements, type Measurement, type ParamKey } from './progress-api'
 import { btn } from '@/components/shared/styles'
 import { calm } from '@/lib/motion'
+import { useWide } from '@/lib/useWide'
 
 function series(rows: Measurement[]) {
   return PARAMS.map((p) => ({
@@ -35,11 +36,20 @@ function Body({ memberId, canAdd, self, rows, goal, head, actions }: { memberId:
   const graph = useRef<HTMLDivElement>(null)
   // The key sits under the graph, so on a phone the graph is brought back into view.
   const show = (key: ParamKey | null) => { setPick(key); graph.current?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }) }
-  const add = canAdd && <button type="button" aria-haspopup="dialog" onClick={open} className={btn('primary', 'cta', 'w-full')}><Plus size={20} weight="bold" aria-hidden="true" />Add measurements</button>
+  const wide = useWide()
+  // On a phone the page's buttons are in its title row. A PC, and a client's page, name them beside the graph.
+  const inTitle = !!head && !wide
+  const extras = actions ?? []
+  const buttons = !inTitle && (canAdd || extras.length > 0) && (
+    <div className="flex flex-col gap-2">
+      {canAdd && <button type="button" aria-haspopup="dialog" onClick={open} className={btn('primary', 'cta', 'w-full')}><Plus size={20} weight="bold" aria-hidden="true" />Add measurements</button>}
+      {extras.map((a) => <button key={a.label} type="button" onClick={a.onClick} className={btn('secondary', 'cta', 'w-full')}><a.Icon size={20} weight="bold" aria-hidden="true" />{a.label}</button>)}
+    </div>
+  )
 
   return (
     <>
-      {head && <PageHead title={head} actions={actions} />}
+      {head && <PageHead title={head} actions={inTitle ? [...extras, ...(canAdd && have.length > 0 ? [{ label: 'Add measurements', Icon: Plus, onClick: open }] : [])] : []} />}
       <div className="@container flex flex-col gap-2">
         {have.length === 0 ? (
           <Block tone="orange" size="wide" label="No measurements yet" note={canAdd ? undefined : 'Your trainer adds them.'}
@@ -48,27 +58,28 @@ function Body({ memberId, canAdd, self, rows, goal, head, actions }: { memberId:
           <div ref={graph} className="scroll-mt-[calc(var(--title-h,0px)+1rem)]">
             {s ? (
               // Beside each other where there is room: the measurement, then its readings.
-              <div className="flex flex-col gap-2 [&>*]:min-w-0 @3xl:grid @3xl:grid-cols-2 @3xl:items-start @3xl:gap-x-4">
+              <div className="grid items-start gap-[var(--tile-gap)] [&>*]:min-w-0 @3xl:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
                 <div className="flex flex-col gap-2">
                   {have.length > 1 && <button type="button" autoFocus onClick={() => show(null)} className={btn('secondary', 'lg', 'self-start')}><ArrowLeft size={20} weight="bold" aria-hidden="true" />All measurements</button>}
-                  <MeasureLine label={s.label} unit={s.unit} points={s.points} goal={s.key === 'weight_kg' ? goal : null} />
-                  {add}
+                  <div className="kit-tone-ink kit-card rounded-[var(--radius-lg)] px-4 py-2">
+                    <MeasureLine label={s.label} unit={s.unit} points={s.points} goal={s.key === 'weight_kg' ? goal : null} />
+                  </div>
                 </div>
-                <RowGroup title="Readings" count={s.points.length}>
-                  <li className="kit-tone-ink kit-card rounded-[var(--radius-md)] px-4 py-2">
-                    <ul className="max-h-72 overflow-y-auto">
-                      {[...s.points].reverse().map((p, i) => (
-                        <li key={i} className="flex min-h-12 items-center justify-between gap-3 text-base"><span>{shortDay(p.date)}</span><span className="font-bold tabular-nums">{p.value} {s.unit}</span></li>
-                      ))}
-                    </ul>
-                  </li>
-                </RowGroup>
+                <div className="flex flex-col gap-[var(--tile-gap)]">
+                  <RowGroup className="kit-panel" title="Readings" count={s.points.length}>
+                    <li>
+                      <ul className="max-h-72 overflow-y-auto">
+                        {[...s.points].reverse().map((p, i) => (
+                          <li key={i} className="flex min-h-12 items-center justify-between gap-3 px-4 text-base"><span>{shortDay(p.date)}</span><span className="font-bold tabular-nums">{p.value} {s.unit}</span></li>
+                        ))}
+                      </ul>
+                    </li>
+                  </RowGroup>
+                  {buttons}
+                </div>
               </div>
             ) : (
-              <div className="flex flex-col gap-2">
-                <CombinedLines series={have} onPick={show} />
-                {add}
-              </div>
+              <CombinedLines series={have} goal={goal} onPick={show}>{buttons}</CombinedLines>
             )}
           </div>
         )}
@@ -90,7 +101,7 @@ export function ProgressView({ memberId, canAdd, self, head, actions }: { member
     return (
       <>
         {head && <PageHead title={head} />}
-        <Block tone="orange" size="wide" label="Body weight" loading />
+        <Block tone="blue" size="wide" label="Body weight" loading />
       </>
     )
   }

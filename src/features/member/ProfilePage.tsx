@@ -4,7 +4,6 @@ import { LogOutButton } from '@/features/auth/LogOutButton'
 import { btn } from '@/components/shared/styles'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { AccountSettings } from '@/features/auth/AccountSettings'
-import { FeedbackButton } from '@/features/feedback/FeedbackButton'
 import { HealthProfile } from '@/features/health/HealthProfile'
 import { ShareToggle } from '@/features/progress/ShareToggle'
 import { useMyProfile } from './api'
@@ -43,6 +42,7 @@ export default function ProfilePage() {
         email={email}
         phone={data?.phone ?? null}
         health={session && <HealthProfile memberId={session.user.id} self canEditTests={false} />}
+        foot={<LogOutButton className="max-lg:mt-4" />}
         account={
           <div className="flex flex-col gap-4">
             <ShareToggle />
@@ -50,9 +50,6 @@ export default function ProfilePage() {
           </div>
         }
       />
-      {/* The PC rail has no More, where feedback lives on a phone. */}
-      <div className="mt-4 hidden lg:block"><FeedbackButton /></div>
-      <LogOutButton className="mt-6 lg:max-w-xs" />
     </div>
   )
 }

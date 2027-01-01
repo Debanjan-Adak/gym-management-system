@@ -168,22 +168,23 @@ export default function DashboardPage() {
               <div className="grid grow">
                 <ClassDays beside={(narrow) => <HomeCarousel {...highlights} narrow={narrow} />} />
               </div>
-              <RankCard />
+              <RankCard className="max-lg:hidden" />
             </div>
             <div className="col-span-2 flex min-w-0 flex-col gap-[var(--tile-gap)] [&>:last-child]:grow">
               <div className="grid"><WeekCard /></div>
               <FoodCard />
               <OccupancyCard size="small" to="/member/occupancy" />
             </div>
+            <RankCard className="col-span-2 lg:hidden" />
           </>
         ) : (
           <>
-            {/* The board sits under the top card and takes what height is left beside the tiles. */}
+            {/* On a PC the board sits under the top card and takes what height is left beside the tiles. On a phone it is further down. */}
             <div className="col-span-2 flex min-w-0 flex-col gap-[var(--tile-gap)]">
               <div className="min-w-0 empty:hidden">
                 <HomeCarousel {...highlights} />
               </div>
-              <RankCard className="grow" />
+              <RankCard className="grow max-lg:hidden" />
             </div>
             <div className="min-w-0 [&>*]:h-full"><WorkoutsBlock /></div>
             <div className="grid min-w-0 grid-rows-2 gap-[var(--tile-gap)] [&>*]:h-full">
@@ -194,6 +195,7 @@ export default function DashboardPage() {
               <RecordCard />
               <FoodCard />
               <div className="grid lg:col-span-2"><WeekCard /></div>
+              <RankCard className="lg:hidden" />
             </div>
             <UpcomingSessions />
           </>

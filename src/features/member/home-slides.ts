@@ -2,7 +2,7 @@ import { addDays } from '../owner/ist'
 
 // Which slides the Home top card shows, in what order, and whether it moves by itself. Pure, so it can be tested.
 
-export type Slide = 'today' | 'closed' | 'membership' | 'health' | 'food' | 'record' | 'weight' | 'post'
+export type Slide = 'rank' | 'today' | 'closed' | 'membership' | 'health' | 'food' | 'record' | 'weight' | 'post'
 
 /** The owner's limit. The order below is by how much a card matters now, so what matters least gives way. */
 const MOST = 4
@@ -35,6 +35,8 @@ export function homeSlides(v: {
     ['closed', v.closed === 'today'],
     ['membership', v.hasMembership && v.urgent],
     ['today', v.today === 'session' || v.today === 'done'],
+    // Always there (owner, 1 Jan 2027). At most three cards can come before it, so the limit never drops it.
+    ['rank', true],
     ['closed', v.closed === 'soon'],
     ['health', v.needsHealth],
     ['post', v.hasPost && v.newPost],

@@ -7,6 +7,7 @@ import { useYoga } from './api'
 import type { Slide } from './home-slides'
 import { ClosedSlide, FoodSlide, HealthSlide, RecordSlide, TodaySlide, WeightSlide } from './HomeCards'
 import { MembershipCard } from './MembershipCard'
+import { RankSlide } from './RankCard'
 import { SlideWords } from './SlideWords'
 
 /** The newest community post. */
@@ -28,6 +29,7 @@ function PlanSlide() {
 }
 
 const SLIDE: Record<Slide, () => ReactNode> = {
+  rank: () => <RankSlide />,
   today: () => <TodaySlide />,
   closed: () => <ClosedSlide />,
   membership: () => <PlanSlide />,

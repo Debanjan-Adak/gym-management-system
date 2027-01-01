@@ -1,9 +1,11 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { Block } from '@/components/kit/Block'
+import { DotText } from '@/components/shared/Figure'
 import { buzz } from '@/lib/motion'
 import { allDates, percentSince, spread, valueAt, type Reading } from './combined'
+import { goalProgress } from './goal'
 import { shortDay, type ParamKey } from './progress-api'
 
-const HEIGHT = 224
 const TOP = 12
 /** Room for the percent on the left and the names at the line ends on the right. */
 const LEFT = 52
@@ -25,13 +27,17 @@ const pctText = (n: number) => {
 }
 
 /** All measurements on one graph, as percent change since each one's first reading (kg and cm cannot share a scale).
- *  A finger or the mouse along it picks a date and the key below shows each real value. The key opens one measurement. */
-export function CombinedLines({ series, onPick }: {
+ *  A finger or the mouse along it picks a date and the key below shows each real value. The key opens one measurement.
+ *  Weight leads on its own card, in its line's blue. `children`: the page's buttons, beside the graph where there is room. */
+export function CombinedLines({ series, goal, onPick, children }: {
+  goal: number | null; children?: ReactNode
   series: { key: ParamKey; label: string; unit: string; points: Reading[] }[]; onPick: (key: ParamKey) => void
 }) {
   const box = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
   const [picked, setPicked] = useState<number | null>(null)
+  // Taller where the graph is wide.
+  const HEIGHT = width > 480 ? 320 : 224
   const lines = series.map((s) => ({ ...s, pct: percentSince(s.points) })).filter((s) => s.pct.length > 0)
   const drawn = lines.length > 0
   useLayoutEffect(() => {
@@ -73,17 +79,28 @@ export function CombinedLines({ series, onPick }: {
     e.preventDefault()
     pick(Math.max(0, Math.min(end, to)))
   }
+  const under = (s: (typeof series)[number]) => {
+    const v = valueAt(s.points, date)
+    if (!v) return 'Not yet measured'
+    if (s.points.length === 1) return 'One reading'
+    return v.date !== date && picked !== null ? `From ${shortDay(v.date)}` : pctText(((v.value - s.points[0].value) / s.points[0].value) * 100)
+  }
+  const weight = series.find((s) => s.key === 'weight_kg')
+  const rest = series.filter((s) => s !== weight)
+  const now = weight && valueAt(weight.points, date)
   const spoken = series.map((s) => {
     const v = valueAt(s.points, date)
     return v ? `${s.label} ${v.value} ${s.unit}` : ''
   }).filter(Boolean).join(', ')
 
   return (
-    <section aria-label="All measurements" className="@container flex flex-col gap-4 py-2">
+    <section aria-label="All measurements" className="@container flex flex-col gap-[var(--tile-gap)]">
+      <div className={`grid gap-[var(--tile-gap)] ${weight || children ? '@3xl:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]' : ''}`}>
+        <div className="kit-tone-ink kit-card flex min-w-0 flex-col gap-4 rounded-[var(--radius-lg)] p-4">
       <div>
         <h2 className="text-lg font-extrabold leading-6">All measurements</h2>
-        <p className="mt-2 text-base text-muted-foreground">
-          {!drawn ? 'A line needs two readings.' : picked === null ? 'Percent change since each first reading.' : `${shortDay(date)}, change since each first reading.`}
+        <p className="kit-note mt-1 text-base">
+          {!drawn ? 'A line needs two readings.' : picked === null ? 'Change since each first reading' : `${shortDay(date)}, change since each first reading`}
         </p>
       </div>
       {drawn && (
@@ -114,27 +131,36 @@ export function CombinedLines({ series, onPick }: {
           <p aria-hidden="true" className="mt-2 flex justify-between text-base text-muted-foreground" style={{ paddingLeft: LEFT, paddingRight: RIGHT }}><span>{shortDay(dates[0])}</span><span>{shortDay(dates[end])}</span></p>
         </div>
       )}
-      <ul className="grid grid-cols-2 gap-2 @xl:grid-cols-3 @4xl:grid-cols-6">
-        {series.map((s) => {
-          const v = valueAt(s.points, date)
-          const first = s.points[0]
-          const under = !v ? 'Not yet measured'
-            : s.points.length === 1 ? 'One reading'
-              : v.date !== date && picked !== null ? `From ${shortDay(v.date)}`
-                : pctText(((v.value - first.value) / first.value) * 100)
-          return (
-            <li key={s.key} className="min-w-0">
-              <button type="button" onClick={() => onPick(s.key)} className="kit-tone-ink kit-card kit-press flex min-h-11 w-full flex-col rounded-[var(--radius-md)] px-3 py-2 text-left">
-                <span className="flex items-center gap-2 text-base font-bold leading-6">
-                  <span aria-hidden="true" className="size-3 shrink-0 rounded-full" style={{ background: LOOK[s.key].color }} />{s.label}
-                </span>
-                <span className="text-xl font-bold leading-7 tabular-nums">{v ? `${v.value} ${s.unit}` : '–'}</span>
-                <span className="kit-note text-base leading-6 tabular-nums">{under}</span>
-              </button>
-            </li>
-          )
-        })}
-      </ul>
+        </div>
+        {(weight || children) && (
+          <div className="flex min-w-0 flex-col gap-[var(--tile-gap)] @max-3xl:contents">
+            {weight && (
+              <Block tone="blue" size="wide" label={weight.label} onOpen={() => onPick(weight.key)} className="grow @max-3xl:order-first"
+                figure={now ? String(now.value) : '–'} unit={now ? weight.unit : undefined}
+                note={!now ? 'Not yet measured' : goal ? goalProgress(weight.points[0].value, now.value, goal).text : under(weight)} />
+            )}
+            {children}
+          </div>
+        )}
+      </div>
+      {rest.length > 0 && (
+        <ul className="grid grid-cols-2 gap-[var(--tile-gap)] @3xl:auto-cols-fr @3xl:grid-flow-col @3xl:grid-cols-none">
+          {rest.map((s) => {
+            const v = valueAt(s.points, date)
+            return (
+              <li key={s.key} className="min-w-0 @max-3xl:last:odd:col-span-2">
+                <button type="button" onClick={() => onPick(s.key)} className="kit-tone-ink kit-card kit-press flex w-full flex-col rounded-[var(--radius-lg)] p-4 text-left">
+                  <span className="flex min-h-6 items-center gap-2 text-base font-bold leading-5">
+                    <span aria-hidden="true" className="size-3 shrink-0 rounded-full" style={{ background: LOOK[s.key].color }} />{s.label}
+                  </span>
+                  <span className="block pt-4"><span className="dot-num whitespace-nowrap text-[2.25rem] leading-none"><DotText value={v ? String(v.value) : '–'} />{v && <span className="unit">{s.unit}</span>}</span></span>
+                  <span className="kit-note mt-2 text-base leading-6 tabular-nums">{under(s)}</span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
     </section>
   )
 }

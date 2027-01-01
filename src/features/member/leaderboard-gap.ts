@@ -22,3 +22,26 @@ export function challenge(rows: BoardRow[], yoga = false): { headline: string; r
     rank: me.rank,
   }
 }
+
+/** The leaderboard card at the top of Home, which changes with the member's place: first, in the top three, moved since the last
+ *  board, holding, or not on it yet. */
+export type Standing = {
+  kind: 'first' | 'podium' | 'up' | 'down' | 'steady' | 'none'
+  rank: number | null
+  /** Places moved since the last board, up is positive. */
+  moved: number
+  line: string
+}
+export function standing(rows: BoardRow[], yoga = false): Standing {
+  const { headline, rank } = challenge(rows, yoga)
+  const me = rows.find((r) => r.is_me)
+  if (!me || rank === null) return { kind: 'none', rank: null, moved: 0, line: headline }
+  const moved = me.previous_rank == null ? 0 : me.previous_rank - me.rank
+  if (rank === 1) {
+    const second = rows.find((r) => !r.is_me)
+    const by = second ? me.value - second.value : 0
+    const name = second?.display_name.split(' ')[0]
+    return { kind: 'first', rank, moved, line: !second ? 'Nobody else is on the board' : by > 0 ? `${days(by)} ahead of ${name}` : `Level with ${name}` }
+  }
+  return { kind: rank <= 3 ? 'podium' : moved > 0 ? 'up' : moved < 0 ? 'down' : 'steady', rank, moved, line: headline }
+}

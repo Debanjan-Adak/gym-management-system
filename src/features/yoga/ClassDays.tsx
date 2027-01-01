@@ -59,7 +59,7 @@ function NextCard(props: CardProps) {
   const big = `!h-14 flex-1 !px-3 ${press}`
   return (
     <section aria-label="Yoga class" className={`${card} ${orange ? 'kit-tone-orange' : 'kit-tone-ink'} kit-block-hero flex min-w-0 flex-col gap-3 ${fade}`}>
-      <p className="flex min-h-7 items-center gap-2 text-base font-medium leading-5">
+      <p className="flex min-h-7 items-center gap-2 text-base font-bold leading-5">
         <FlowerLotus size={20} weight="fill" className="-ml-1 shrink-0" aria-hidden="true" />Yoga class
       </p>
       <div>
