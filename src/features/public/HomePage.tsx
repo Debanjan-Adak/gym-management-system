@@ -3,7 +3,6 @@ import { Link } from 'react-router'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { useGymProfile } from './api'
 import { GymCard } from './GymCard'
-import { btn } from '@/components/shared/styles'
 
 const tiles = [
   { to: '/plans', title: 'Membership plans', hint: 'Prices and durations', Icon: Ticket },
@@ -23,17 +22,12 @@ export default function HomePage() {
       <GymCard gym={gym} className="col-span-2 lg:col-span-4" />
 
       {tiles.map((t) => (
-        <Link key={t.to} to={t.to} className="flex min-h-32 flex-col justify-between rounded-[var(--radius-lg)] border bg-card p-4">
-          <t.Icon size={24} className="text-muted-foreground" aria-hidden="true" />
-          <span className="font-heading text-xl font-bold leading-tight">{t.title}</span>
-          <span className="text-sm text-muted-foreground">{t.hint}</span>
+        <Link key={t.to} to={t.to} className="kit-tone-ink kit-card flex min-h-40 flex-col rounded-[var(--radius-lg)] p-4">
+          <span className="font-heading text-lg font-extrabold leading-tight">{t.title}</span>
+          <span className="mt-1 text-sm text-muted-foreground">{t.hint}</span>
+          <t.Icon size={48} weight="fill" className="mt-auto shrink-0" aria-hidden="true" />
         </Link>
       ))}
-
-      <section className="col-span-2 flex items-center justify-between gap-4 rounded-[var(--radius-lg)] border bg-card lg:col-span-4 p-4">
-        <p className="font-semibold">Already a member?</p>
-        <Link to="/login" className={btn('primary', 'lg')}>Log in</Link>
-      </section>
     </div>
   )
 }

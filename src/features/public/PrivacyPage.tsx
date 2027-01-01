@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router'
+import { PageHead } from '@/components/kit/PageHead'
 import { useGymProfile } from './api'
 
 // Everything here must match what the app really does. What the gym has not decided (legal name, how long records are kept,
@@ -200,8 +201,9 @@ export default function PrivacyPage() {
   const publicPage = useLocation().pathname === '/privacy'
   const gym = useGymProfile().data
   return (
-    <article className="mx-auto max-w-[65ch] text-base leading-7">
-      <h1 className="text-4xl font-black">Privacy policy</h1>
+    <article className="mx-auto max-w-[65ch] text-lg leading-8 lg:text-base lg:leading-7">
+      {/* In the app it has the usual title row with its back arrow. */}
+      {publicPage ? <h1 className="text-4xl font-black">Privacy policy</h1> : <PageHead title="Privacy policy" />}
       <p className="mt-4">
         {gym?.gym_name ?? 'The gym'} runs this app. This page says in plain words how it uses your personal data. Questions? See{' '}
         <a href="#contact" className="underline">Contact</a>.
@@ -227,8 +229,8 @@ export default function PrivacyPage() {
 
       {/* Only on the public page: inside the app the tabs are the way back, and "/" is the public site. */}
       {publicPage && (
-        <p className="mt-12 text-base text-muted-foreground">
-          <Link to="/" className="underline">Back to home</Link>
+        <p className="mt-12">
+          <Link to="/" className="inline-flex min-h-11 items-center text-muted-foreground underline">Back to home</Link>
         </p>
       )}
     </article>

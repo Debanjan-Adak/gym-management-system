@@ -32,10 +32,10 @@ function NewPost() {
       <Sheet open={kind !== null} onClose={() => setKind(null)} title="New post" size="lg">
         {kind && <PostComposer kind={kind} onDone={() => setKind(null)} />}
       </Sheet>
-      <section aria-label="New post" className="mb-6 flex flex-col gap-3 rounded-[var(--radius-lg)] border bg-card p-3">
+      <section aria-label="New post" className="mb-6 flex flex-col gap-3 rounded-[var(--radius-lg)] kit-tone-ink kit-card p-3">
         <button type="button" onClick={() => setKind('ANNOUNCEMENT')} aria-haspopup="dialog" aria-label="New post" className="flex min-h-12 w-full items-center gap-3 rounded-full text-left">
           <Avatar name={session?.user.email} />
-          <span className="flex min-h-12 min-w-0 flex-1 items-center truncate rounded-full bg-secondary px-4 text-base text-muted-foreground">What’s on your mind?</span>
+          <span className="flex min-h-12 min-w-0 flex-1 items-center truncate rounded-full bg-background px-4 text-base text-muted-foreground">What’s on your mind?</span>
         </button>
         <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
           {KINDS.map((k) => (
@@ -71,7 +71,7 @@ function Comments({ postId, comments, staff }: { postId: string; comments: PostC
             <Avatar name={c.author_label} />
             <div className="min-w-0 flex-1">
               <p className="text-sm"><span className="font-bold">{c.author_label}</span> <span className="whitespace-pre-wrap break-words text-[var(--text-muted)]">{c.body}</span></p>
-              <p className="text-xs text-[var(--text-faint)]">{formatAgo(c.created_at)}</p>
+              <p className="text-sm text-muted-foreground">{formatAgo(c.created_at)}</p>
             </div>
             {(c.mine || staff) && (
               <button type="button" aria-label="Delete this comment" disabled={remove.isPending} aria-haspopup="dialog" onClick={() => setAsking(c)} className={btn('quiet', 'icon', 'shrink-0')}>
@@ -90,7 +90,7 @@ function Comments({ postId, comments, staff }: { postId: string; comments: PostC
           placeholder="Add a comment"
           className="h-11 min-w-0 flex-1 rounded-full border bg-background px-4 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
-        <button type="submit" aria-label="Post comment" disabled={!text.trim() || add.isPending} className={btn('primary', 'icon', 'shrink-0')}>
+        <button type="submit" aria-label="Post comment" disabled={!text.trim() || add.isPending} className={btn(text.trim() ? 'primary' : 'secondary', 'icon', 'shrink-0')}>
           <PaperPlaneRight size={18} weight="bold" aria-hidden="true" />
         </button>
       </form>
@@ -110,9 +110,9 @@ function PostItem({ post, staff, owner, comments }: { post: FeedPost; staff: boo
   const team = post.author_label === 'Gym team'
   const when = post.published_at ?? ''
   const long = (post.body?.length ?? 0) > 320 || (post.body?.split('\n').length ?? 0) > 6
-  const extra = [staff ? AUDIENCE_LABEL[post.audience] : null, post.expires_at ? `disappears ${shortDay(post.expires_at)}, ${shortTime(post.expires_at)}` : null].filter(Boolean).join(' · ')
+  const extra = [staff ? AUDIENCE_LABEL[post.audience] : null, post.expires_at ? `Disappears ${shortDay(post.expires_at)}, ${shortTime(post.expires_at)}` : null].filter(Boolean).join(' · ')
   return (
-    <article data-mark={when ? shortDay(when) : undefined} className="grid overflow-hidden rounded-[var(--radius-lg)] border bg-card lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <article data-mark={when ? shortDay(when) : undefined} className="grid overflow-hidden rounded-[var(--radius-lg)] kit-tone-ink kit-card lg:grid-cols-[minmax(0,1fr)_22rem]">
      <ConfirmSheet open={askDelete} title="Delete this post?" body="It is deleted for good and cannot be brought back." confirmLabel="Delete post" danger pending={remove.isPending} onConfirm={() => { remove.mutate(post.id); setAskDelete(false) }} onClose={() => setAskDelete(false)} />
      <div className="min-w-0">
       <div className="flex items-center gap-3 p-4 pb-2 sm:px-6">
@@ -167,7 +167,7 @@ function PostItem({ post, staff, owner, comments }: { post: FeedPost; staff: boo
           <span className="tabular-nums">{post.vote_count}</span>
         </button>
       </div>
-      {extra && <p className="px-4 py-3 text-xs text-[var(--text-faint)] sm:px-6">{extra}</p>}
+      {extra && <p className="px-4 py-3 text-sm text-muted-foreground sm:px-6">{extra}</p>}
      </div>
       <Comments postId={post.id} comments={comments} staff={staff} />
     </article>

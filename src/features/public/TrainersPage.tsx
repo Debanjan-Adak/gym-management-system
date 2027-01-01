@@ -28,18 +28,18 @@ export default function TrainersPage() {
               const quals = qualificationTitles(t.verified_qualifications)
               const specs = t.specializations ?? []
               return (
-                <li key={t.public_id} className="cv-auto rounded-[var(--radius-lg)] border bg-card p-4">
+                <li key={t.public_id} className="cv-auto rounded-[var(--radius-lg)] kit-tone-ink kit-card p-4">
                   <h2 className="text-lg font-extrabold">{t.display_name}</h2>
-                  {t.experience_years != null && <p className="text-sm text-muted-foreground">{t.experience_years} yrs experience</p>}
+                  {t.experience_years != null && <p className="text-sm text-muted-foreground">{t.experience_years} years of experience</p>}
                   {t.bio && <p className="mt-3 text-sm">{t.bio}</p>}
                   {specs.length > 0 && (
                     <ul className="mt-3 flex flex-wrap gap-2">
                       {specs.map((s) => (
-                        <li key={s} className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{s}</li>
+                        <li key={s} className="rounded-full bg-background px-3 py-1 text-xs font-medium">{s}</li>
                       ))}
                     </ul>
                   )}
-                  {quals.length > 0 && <p className="mt-3 text-xs text-muted-foreground">Verified: {quals.join(' · ')}</p>}
+                  {quals.length > 0 && <p className="mt-3 text-sm text-muted-foreground">Verified: {quals.join(' · ')}</p>}
                   {t.public_id && <TrainerResults publicId={t.public_id} />}
                 </li>
               )

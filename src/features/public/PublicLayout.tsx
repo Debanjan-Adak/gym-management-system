@@ -30,7 +30,7 @@ export default function PublicLayout() {
             key={l.to}
             to={l.to}
             className={({ isActive }) =>
-              `inline-flex min-h-12 flex-1 items-center justify-center rounded-full border px-2 text-sm ${isActive ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`
+              `inline-flex min-h-12 flex-1 items-center justify-center rounded-full px-2 text-base ${isActive ? 'bg-accent font-bold text-accent-foreground' : 'kit-tone-ink kit-card text-muted-foreground'}`
             }
           >
             {l.label}
