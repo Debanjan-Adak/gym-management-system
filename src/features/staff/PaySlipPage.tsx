@@ -31,7 +31,7 @@ export default function PaySlipPage() {
         ) : !slip ? (
           <div className="rounded-[var(--radius-lg)] border border-dashed p-6">
             <p className="font-semibold">Your pay isn't set up yet</p>
-            <p className="mt-1 text-sm text-muted-foreground">The owner sets your salary and shifts. Your pay slip shows here after that.</p>
+            <p className="mt-1 text-base text-muted-foreground">The owner sets your salary and shifts. Your pay slip shows here after that.</p>
           </div>
         ) : (
           <>

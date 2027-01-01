@@ -1,6 +1,6 @@
 import { WorkoutForm, type WorkoutToEdit } from './WorkoutForm'
 import { setsText } from '../member/sets'
-import { Barbell, ChatCircle, Check, X, ChatText, Megaphone, Plus, QrCode, Ranking, Receipt, UsersThree, PaperPlaneTilt } from '@phosphor-icons/react'
+import { Barbell, CaretDown, ChatCircle, Check, X, ChatText, Megaphone, Plus, QrCode, Ranking, Receipt, UsersThree, PaperPlaneTilt } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { toast } from '@/lib/toast'
 import { Block, PageHead, Row, RowGroup, SplitBar, type Tone } from '@/components/kit'
@@ -273,8 +273,8 @@ export function TrainerSchedule() {
             </div>
             {/* Open on PC, where there is room beside the coming days. */}
             {done.length > 0 && (
-              <details className="lg:-mt-2" open={window.matchMedia('(min-width: 1024px)').matches || undefined}>
-                <summary className="flex min-h-11 cursor-pointer items-center text-lg font-extrabold">Past</summary>
+              <details className="group lg:-mt-2" open={window.matchMedia('(min-width: 1024px)').matches || undefined}>
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-lg font-extrabold [&::-webkit-details-marker]:hidden"><span>Past <span className="text-muted-foreground">{done.length}</span></span><CaretDown size={20} weight="bold" aria-hidden="true" className="transition-transform group-open:rotate-180 motion-reduce:transition-none" /></summary>
                 <ul className="mt-2 flex flex-col gap-2">{done.map((a) => card(a, dayHeading(istDay(a.starts_at), today)))}</ul>
               </details>
             )}

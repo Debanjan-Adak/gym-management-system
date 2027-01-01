@@ -103,8 +103,8 @@ function DetailsForm({ memberId, details, onDone, inSheet = false }: { memberId:
         {file ? file.name : details.avatarPath ? 'Change photo' : 'Add photo'}
         <input type="file" accept={IMAGE_ACCEPT} className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void pickPhoto(f) }} />
       </label>
-      {photoError && <p role="alert" className="text-sm text-[var(--danger)]">{photoError}</p>}
-      {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
+      {photoError && <p role="alert" className="text-base text-[var(--danger)]">{photoError}</p>}
+      {error && <p role="alert" className="text-base text-[var(--danger)]">{error}</p>}
       <div className={buttonRow}>
         <button type="submit" disabled={busy || !card} className={primaryBtn}>{busy ? <><Spinner />Saving…</> : 'Save'}</button>
         <button type="button" onClick={onDone} className={btn('secondary', 'lg')}>Cancel</button>
@@ -260,7 +260,7 @@ export function MemberFacts({ member }: { member: DirectoryRow }) {
   const rows = (
     <ul className="flex flex-col gap-3">
       {facts.map(({ label, Icon, value, copy }) => (
-        <li key={label} className="flex items-center gap-3">
+        <li key={label} className="flex items-center gap-2">
           <Icon size={24} weight="fill" className="shrink-0" aria-hidden="true" />
           <span className="min-w-0 flex-1">
             <span className="block text-sm leading-5 text-muted-foreground">{label}</span>

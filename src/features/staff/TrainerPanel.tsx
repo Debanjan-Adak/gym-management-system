@@ -98,8 +98,8 @@ export function TrainerPanel({ memberId }: { memberId: string }) {
                 ))}
               </SelectField>
               <Field label="Monthly fee in rupees (optional)" inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} />
-              {!feeOk && <p role="alert" className="text-sm text-[var(--danger)]">Enter a fee of zero or more.</p>}
-              {assign.isError && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(assign.error, "Couldn't assign the trainer. Try again.")}</p>}
+              {!feeOk && <p role="alert" className="text-base text-[var(--danger)]">Enter a fee of zero or more.</p>}
+              {assign.isError && <p role="alert" className="text-base text-[var(--danger)]">{actionError(assign.error, "Couldn't assign the trainer. Try again.")}</p>}
               <div className={buttonRow}>
                 <button type="submit" disabled={!trainerId || !feeOk || assign.isPending} className={btn('primary', 'lg')}>
                   {assign.isPending ? <><Spinner />Assigning…</> : 'Assign trainer'}
@@ -110,7 +110,7 @@ export function TrainerPanel({ memberId }: { memberId: string }) {
           )}
         </form>
       </Sheet>
-      {end.isError && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(end.error, "That didn't work. Try again.")}</p>}
+      {end.isError && <p role="alert" className="text-base text-[var(--danger)]">{actionError(end.error, "That didn't work. Try again.")}</p>}
       <RowGroup
         title="Trainer"
         action={{ label: 'Assign a trainer', Icon: Plus, onClick: () => setAssigning(true) }}

@@ -256,7 +256,7 @@ export function InvoiceForm({ memberId, owner, onClose, onSaved, noPlan, renewin
                   <option value="PERCENT">% off</option>
                 </SelectField>
               </div>}
-              {!p.valid && <p role="alert" className="text-sm text-[var(--danger)]">The discount cannot be more than the price.</p>}
+              {!p.valid && <p role="alert" className="text-base text-[var(--danger)]">The discount cannot be more than the price.</p>}
               {p.ready && (wide || p.discount > 0 || rows.length > 1) && <p className="text-right text-sm text-muted-foreground">{p.discount > 0 && <>{formatINR(p.gross)} − {formatINR(p.discount)} = </>}<span className="money font-semibold">{formatINR(p.amount)}</span></p>}
             </fieldset>
           )
@@ -290,7 +290,7 @@ export function InvoiceForm({ memberId, owner, onClose, onSaved, noPlan, renewin
           </SelectField>
         </div>
         {pay > 0 && <Field label="Reference or UTR" placeholder="Optional" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={100} />}
-        {!payValid && <p role="alert" className="text-sm text-[var(--danger)]">The amount paid cannot be more than the total.</p>}
+        {!payValid && <p role="alert" className="text-base text-[var(--danger)]">The amount paid cannot be more than the total.</p>}
       </section>)}
 
       {!wide && (
@@ -319,7 +319,7 @@ export function InvoiceForm({ memberId, owner, onClose, onSaved, noPlan, renewin
         </details>
       )}
 
-      {create.isError && <p role="alert" className="text-sm text-[var(--danger)]">{billError(create.error, "Couldn't save the bill. Try again.")}</p>}
+      {create.isError && <p role="alert" className="text-base text-[var(--danger)]">{billError(create.error, "Couldn't save the bill. Try again.")}</p>}
       {wide ? (
       <div className="flex flex-wrap items-center gap-3 [&>button]:max-lg:flex-1">
         <button type="submit" disabled={!allReady || !payValid || create.isPending} className={btnCls('primary', 'lg', 'lg:w-fit')}>

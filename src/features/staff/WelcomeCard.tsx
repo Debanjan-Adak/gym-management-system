@@ -78,13 +78,13 @@ export function WelcomeCard({ memberId }: { memberId: string }) {
     <section aria-label="Welcome card" className="flex flex-col gap-3">
       {draw ? <HoloCard draw={draw} label={`Member card for ${data.name ?? 'member'}`} />
         : <SkeletonCard className="mx-auto aspect-[1012/638] w-full max-w-md rounded-[var(--radius-lg)]" />}
-      {!member?.phone && member && <p className="text-sm text-muted-foreground">No mobile number saved, so WhatsApp can't open their chat. Share the picture yourself.</p>}
+      {!member?.phone && member && <p className="text-base text-muted-foreground">No mobile number saved, so WhatsApp can't open their chat. Share the picture yourself.</p>}
       <button type="button" disabled={!ready || state === 'busy'} onClick={send} className={`${primaryBtn} inline-flex items-center justify-center gap-2`}>
         <WhatsappLogo size={20} weight="bold" aria-hidden="true" />
         {state === 'busy' ? <><Spinner />Preparing…</> : member && !waHref(member.phone) ? 'Share the card' : 'Send on WhatsApp'}
       </button>
-      {state === 'downloaded' && <p role="status" className="text-sm text-muted-foreground">The card is saved on this device. Attach it in the chat that opened.</p>}
-      {state === 'error' && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't make the picture. Try again.</p>}
+      {state === 'downloaded' && <p role="status" className="text-base text-muted-foreground">The card is saved on this device. Attach it in the chat that opened.</p>}
+      {state === 'error' && <p role="alert" className="text-base text-[var(--danger)]">Couldn't make the picture. Try again.</p>}
     </section>
   )
 }

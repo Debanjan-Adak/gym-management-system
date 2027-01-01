@@ -44,7 +44,7 @@ export function SendBillButton({ bill, look = 'primary', className = '' }: { bil
   return (
     <button type="button" disabled={!now} onClick={() => { if (pdf) void sendPdf(pdf, bill, profileName); else { setMade(null); setTries((n) => n + 1) } }} className={btn(look, 'cta', className)}>
       {!now && late ? <Spinner /> : <FilePdf weight="fill" aria-hidden="true" />}
-      {failed ? 'Try the PDF again' : 'Send bill PDF'}
+      {failed ? 'Try again' : 'Send bill PDF'}
     </button>
   )
 }

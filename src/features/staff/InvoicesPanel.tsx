@@ -76,8 +76,8 @@ export function BillForm({ bill, mode, onClose, onPaid }: { bill: BillWithLines;
               </label>
             </div>
             <Field label="Reference or UTR (optional)" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={100} />
-            {!valid && <p role="alert" className="text-sm text-[var(--danger)]">Enter an amount up to {formatINR(balance)}.</p>}
-            {dupWarn && <p role="alert" className="text-sm text-[var(--danger)]">A payment of {formatINR(amt)} by the same method was recorded on this bill in the last 10 minutes. Save again only if this is a separate payment.</p>}
+            {!valid && <p role="alert" className="text-base text-[var(--danger)]">Enter an amount up to {formatINR(balance)}.</p>}
+            {dupWarn && <p role="alert" className="text-base text-[var(--danger)]">A payment of {formatINR(amt)} by the same method was recorded on this bill in the last 10 minutes. Save again only if this is a separate payment.</p>}
             <div className={buttonRow}>
               <button type="submit" disabled={!valid || pay.isPending || checking} className={btnCls('primary', 'lg', 'lg:w-fit')}>{pay.isPending || checking ? <><Spinner />{pay.isPaused ? 'Waiting for connection…' : 'Saving…'}</> : dupWarn ? 'Save anyway' : 'Save payment'}</button>
               <button type="button" onClick={onClose} className={btnCls('secondary', 'lg', 'lg:w-fit')}>Back</button>
@@ -92,7 +92,7 @@ export function BillForm({ bill, mode, onClose, onPaid }: { bill: BillWithLines;
               voidIt.mutate({ id: bill.id, reason: reason.trim() }, { onSuccess: onClose })
             }}
           >
-            <p className="text-sm">Void this bill? The plan it started is cancelled. You can reopen the bill later.</p>
+            <p className="text-base">Void this bill? The plan it started is cancelled. You can reopen the bill later.</p>
             <Field label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
             <div className={buttonRow}>
               <button type="submit" disabled={voidIt.isPending} className={btnCls('dangerSolid', 'lg', 'lg:w-fit')}>{voidIt.isPending ? <><Spinner />Voiding…</> : 'Void bill'}</button>
@@ -102,7 +102,7 @@ export function BillForm({ bill, mode, onClose, onPaid }: { bill: BillWithLines;
         )}
         {mode === 'reopen' && (
           <div className="flex flex-col gap-2">
-            <p className="text-sm">Reopen this bill? It goes back to due, and a plan the void cancelled comes back.</p>
+            <p className="text-base">Reopen this bill? It goes back to due, and a plan the void cancelled comes back.</p>
             <div className={buttonRow}>
               <button type="button" disabled={reopen.isPending} onClick={() => reopen.mutate(bill.id, { onSuccess: onClose })} className={btnCls('primary', 'lg', 'lg:w-fit')}>{reopen.isPending ? <><Spinner />Reopening…</> : 'Reopen bill'}</button>
               <button type="button" onClick={onClose} className={btnCls('secondary', 'lg', 'lg:w-fit')}>Back</button>
@@ -128,7 +128,7 @@ export function BillForm({ bill, mode, onClose, onPaid }: { bill: BillWithLines;
             </div>
           </form>
         )}
-        {err && <p role="alert" className="text-sm text-[var(--danger)]">{billError(err, "That didn't work. Try again.")}</p>}
+        {err && <p role="alert" className="text-base text-[var(--danger)]">{billError(err, "That didn't work. Try again.")}</p>}
       </div>
     </OpensHere>
   )

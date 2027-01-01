@@ -81,7 +81,8 @@ export function ReceptionMembersPage() {
       />
       <QueryList skeleton={wide ? <TableSkeleton toolbar={false} cols={6} /> : <RowGroup title="Members" loading skeletonRows={5} />} query={directory} emptyTitle="No members yet">
         {() => wide ? (
-          <div onClickCapture={panel.onClickCapture}>
+          // Under 1280px the phone column goes and long names are cut, or Status and the row menu sit off the screen. Call stays in the row menu.
+          <div onClickCapture={panel.onClickCapture} className="max-xl:[&_td:nth-child(3)]:hidden max-xl:[&_th:nth-child(3)]:hidden max-xl:[&_td_.truncate]:max-w-56">
             <MembersTable csv={false} hidden={HIDDEN} stats={NO_STATS} selection={selection} onOpen={panel.open} empty="No one matches" rows={shown} inside={inside} fingerIds={fingerIds.data}
               daysLeft={(m) => (m.sub_end ? planDaysLeft(m.sub_end) : null)} ago={() => ''} remind={(m, n) => waHref(m.phone, planText(m.full_name, m.sub_plan, n, gym))} />
           </div>

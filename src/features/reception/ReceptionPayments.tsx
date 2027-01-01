@@ -5,6 +5,7 @@ import { Plus } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
+import { AddButton } from '@/components/shared/AddButton'
 import { dialable } from '@/components/shared/ContactIcons'
 import { DateRangeInput } from '@/components/shared/DateInput'
 import { FilterPick } from '@/components/shared/FilterChips'
@@ -17,6 +18,7 @@ import { ListSkeleton } from '@/components/shared/Skeleton'
 import { downloadCsv } from '@/lib/csv'
 import { formatINR } from '@/lib/format'
 import { shortAgo, shortDate } from '@/lib/short'
+import { useWide } from '@/lib/useWide'
 import { addDays, todayIst } from '../owner/ist'
 import { useFinancialSummary, usePaymentsBetween } from './reception-api'
 import { openNewBill } from '@/features/staff/windows'
@@ -33,6 +35,7 @@ const tone = (s: string) => (s === 'SUCCESS' ? 'good' : s === 'PENDING' ? 'warn'
 /** The front desk's payments: take one, then find any. The totals are three small tiles, for cashing up; trends are on the owner's side. */
 export function ReceptionPaymentsPage() {
   const navigate = useNavigate()
+  const wide = useWide()
   const [today] = useState(todayIst)
   const [period, setPeriod] = useState<Period>('today')
   const [custom, setCustom] = useState({ from: addDays(today, -89), to: today })
@@ -89,7 +92,9 @@ export function ReceptionPaymentsPage() {
 
   return (
     <>
-      <PageHead title="Payments" actions={[{ label: 'Take payment', Icon: Plus, onClick: () => openNewBill() }]} />
+      <PageHead title="Payments" actions={wide ? [{ label: 'Take payment', Icon: Plus, onClick: () => openNewBill() }] : []} />
+      {/* Beside the bell and the picture the round + broke the title in two. */}
+      {!wide && <AddButton label="Take payment" onClick={() => openNewBill()} />}
       {period === 'custom' && (
         <DateRangeInput label="Period" max={today} from={custom.from} to={custom.to} onChange={(r) => setCustom((c) => ({ from: r.from ?? c.from, to: r.to ?? c.to }))}
           className="mb-4 h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base hover:bg-foreground/5 sm:w-72" />
@@ -97,7 +102,7 @@ export function ReceptionPaymentsPage() {
       <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-3">
         <Block tone="money" label="Collected" figure={collected} fit={fit} loading={summary.isPending} className="kit-span max-lg:col-span-2" />
         <Block tone="lilac" label="Pending" figure={query.data ? String(count('PENDING')) : '–'} fit={fit} loading={query.isPending} onOpen={() => setStatus('PENDING')} />
-        <Block tone="money" label="Refunded" figure={refunds} fit={fit} loading={summary.isPending} />
+        <Block tone="ink" owed={refunded > 0} label="Refunded" figure={refunds} fit={fit} loading={summary.isPending} />
       </div>
 
       <DataToolbar
@@ -125,8 +130,8 @@ export function ReceptionPaymentsPage() {
       />
 
       {query.isPending ? <ListSkeleton rows={5} label="Loading payments" />
-        : query.isLoadingError ? <p role="alert" className="text-sm">Couldn’t load payments. <button onClick={() => query.refetch()} className="underline">Try again</button></p>
-        : shown.length === 0 ? <p className="rounded-[var(--radius-lg)] border bg-card py-12 text-center text-sm text-muted-foreground">{rows.length === 0 ? 'No payments' : 'No match'}</p>
+        : query.isLoadingError ? <p role="alert" className="text-base">Couldn’t load payments. <button onClick={() => query.refetch()} className="underline">Try again</button></p>
+        : shown.length === 0 ? <p className="rounded-[var(--radius-lg)] border bg-card py-12 text-center text-base text-muted-foreground">{rows.length === 0 ? 'No payments' : 'No match'}</p>
         : (
           <div className="lg:overflow-hidden lg:rounded-[var(--radius-lg)] lg:bg-[var(--surface)] lg:p-2">
             <Table className="hidden lg:table">
@@ -136,10 +141,10 @@ export function ReceptionPaymentsPage() {
               <TableBody>
                 {paged.rows.map((p) => (
                   <TableRow key={p.id}>
-                    <TableCell><Link to={`/reception/members/${p.member_user_id}`} className="flex items-center gap-3 font-semibold"><Avatar name={p.name} />{p.name}</Link></TableCell>
-                    <TableCell className="text-muted-foreground">{shortDate(when(p))} · {shortAgo(when(p))}</TableCell>
+                    <TableCell><Link to={`/reception/members/${p.member_user_id}`} title={p.name} className="flex min-h-11 items-center gap-3 font-semibold"><Avatar name={p.name} /><span className="max-w-36 truncate xl:max-w-80">{p.name}</span></Link></TableCell>
+                    <TableCell className="whitespace-nowrap text-muted-foreground">{shortDate(when(p))}<span className="max-xl:hidden"> · {shortAgo(when(p))}</span></TableCell>
                     <TableCell>{METHOD[p.payment_method] ?? p.payment_method}</TableCell>
-                    <TableCell className="money text-right font-bold tabular-nums">{formatINR(Number(p.amount))}</TableCell>
+                    <TableCell className={`text-right font-bold tabular-nums ${p.status === 'SUCCESS' ? 'money' : ''}`}>{formatINR(Number(p.amount))}</TableCell>
                     <TableCell><RowTag tone={tone(p.status)}>{STATUS[p.status] ?? p.status}</RowTag></TableCell>
                     <TableCell className="w-16 text-right">
                       <RowMenu label={`Actions for ${p.name}'s payment`}>
@@ -163,7 +168,7 @@ export function ReceptionPaymentsPage() {
                   to={`/reception/members/${p.member_user_id}`}
                   avatar={<Avatar name={p.name} />}
                   title={p.name}
-                  line={<><span className="money">{formatINR(Number(p.amount))}</span> · {shortDate(when(p))}</>}
+                  line={<><span className={p.status === 'SUCCESS' ? 'money' : ''}>{formatINR(Number(p.amount))}</span> · {shortDate(when(p))}</>}
                   status={{ label: STATUS[p.status] ?? p.status, tone: tone(p.status) }}
                 />
               ))}
