@@ -66,7 +66,7 @@ export function PageHead({ title, actions = [], calendar, face, note, avatar, ta
   // Beside a back arrow the title is a size smaller on a phone, and a control such as the month goes on its own line.
   // Buttons with words, or a mode, take more of the row: a smaller title on narrow phones, and there the corner makes way too.
   const worded = actions.some((a) => a.words)
-  const size = cancel || worded ? 'text-2xl lg:text-4xl max-[399px]:text-xl' : back ? (title.length > 13 ? 'text-2xl lg:text-4xl' : 'text-3xl lg:text-4xl max-[359px]:text-2xl') : long ? 'text-3xl lg:text-4xl' : 'text-4xl'
+  const size = cancel || worded ? 'text-2xl lg:text-4xl max-[399px]:text-xl' : back ? (title.length > 13 || (long && actions.length > 0) ? 'text-2xl lg:text-4xl' : 'text-3xl lg:text-4xl max-[359px]:text-2xl') : long ? 'text-3xl lg:text-4xl' : 'text-4xl'
   const under = !!back && !wide
   // A long word beside the calendar and the corner button needs a smaller size on the narrowest phones, or it breaks in two.
   const tight = !!calendar && title.length > 8
@@ -104,7 +104,8 @@ export function PageHead({ title, actions = [], calendar, face, note, avatar, ta
       {(tabs || (wide && (buttons || avatar))) && (
         <div className="flex min-w-0 items-center gap-4 max-lg:mb-4">
           {tabs && <div className="min-w-0 flex-1">{tabs}</div>}
-          {wide && (buttons || avatar) && <div className="flex min-h-12 shrink-0 items-center gap-2">{buttons}{avatar}</div>}
+          {/* On the right, opposite the title. */}
+          {wide && (buttons || avatar) && <div className="ml-auto flex min-h-12 shrink-0 items-center gap-2">{buttons}{avatar}</div>}
         </div>
       )}
     </header>

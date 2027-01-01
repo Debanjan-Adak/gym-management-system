@@ -41,7 +41,7 @@ export function Pager({ page, pages, total, size, onPage }: { page: number; page
       <button type="button" onClick={() => onPage(page - 1)} disabled={page === 0} className={pageBtn}>
         <CaretLeft size={16} weight="bold" aria-hidden="true" />Prev
       </button>
-      <p className="text-center text-sm tabular-nums text-muted-foreground" aria-live="polite">
+      <p className="whitespace-nowrap text-center text-sm tabular-nums text-muted-foreground" aria-live="polite">
         <span className="font-semibold text-foreground">{from}–{to}</span> of {total}
         <span className="block text-sm">Page {page + 1} of {pages}</span>
       </p>

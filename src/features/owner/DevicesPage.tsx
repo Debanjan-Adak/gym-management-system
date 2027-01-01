@@ -143,7 +143,7 @@ function ReaderRow({ d, desk, lastTap, refused }: { d: Device; desk: boolean; la
       <Row
         icon={Fingerprint}
         title={d.device_name}
-        line={revoked ? (d.last_heartbeat_at ? `Last seen ${formatAgo(d.last_heartbeat_at)}` : 'Never connected') : refused ? `${refused} refused today` : signal}
+        line={revoked ? (d.last_heartbeat_at ? `Last seen ${formatAgo(d.last_heartbeat_at)}` : 'Never connected') : refused ? `${refused} refused` : signal}
         status={status}
         menu={!desk && !revoked ? (
           <RowMenu label={`More for ${d.device_name}`} note={`Reader ID ${d.device_identifier}`}>

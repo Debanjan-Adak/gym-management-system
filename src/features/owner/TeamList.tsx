@@ -50,7 +50,7 @@ export function TeamList({ title, rows, wide, month }: { title: string; rows: Te
           <Row key={r.user_id} to={r.to} avatar={<Avatar name={r.name} path={r.photo} />} title={r.name}
             line={<span className="flex min-w-0 items-center gap-2">
               <span className={tagCls(r.status.tone)}>{r.status.label}</span>
-              <span className={`truncate tabular-nums ${r.net == null ? '' : 'money'}`}>{r.net == null ? r.roles : formatINR(r.net)}</span>
+              {r.net != null && <span className="money truncate tabular-nums">{formatINR(r.net)}</span>}
             </span>}
             menu={<RowMenu label={`Actions for ${r.name}`}>{(close) => passwordItem(r, close)}</RowMenu>} />
         ))}

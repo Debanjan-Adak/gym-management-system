@@ -53,7 +53,7 @@ export function EquipmentWindow({ id, start, onClose }: { id: string; /** Opens 
   const title = view.is === 'edit' ? 'Edit equipment' : view.is === 'report' ? 'Report a problem' : view.is === 'issue' ? 'Problem' : view.is === 'cost' ? (view.id ? 'Edit cost' : 'Add cost') : (e?.name ?? 'Equipment')
   return (
     <Window open onClose={onClose} onBack={view.is === 'details' ? undefined : back} title={title} size="lg"
-      actions={e && view.is === 'details' ? <button type="button" onClick={() => setView({ is: 'edit' })} className={btn('secondary', 'md')}><PencilSimple size={20} weight="fill" aria-hidden="true" />Edit</button> : undefined}>
+      actions={e && view.is === 'details' ? <button type="button" onClick={() => setView({ is: 'edit' })} className={btn('secondary', 'md')}><PencilSimple size={20} weight="fill" aria-hidden="true" /><span className="max-sm:sr-only">Edit</span></button> : undefined}>
       {query.isPending ? <FormSkeleton fields={4} title={false} />
         : query.isLoadingError || !e ? <Unavailable error={query.error} onRetry={() => void query.refetch()} />
         : view.is === 'edit' ? (

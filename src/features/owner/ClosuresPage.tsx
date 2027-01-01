@@ -178,7 +178,7 @@ export default function ClosuresPage() {
                   aria-selected={on}
                   aria-label={`${dayFmt.format(utc(d))}${isClosed ? `, closed${why ? `, ${why}` : ''}` : weekly ? ', closed every week' : ', open'}`}
                   // Round days. Closed is solid red, the weekly day off is a dashed ring, chosen has the accent ring.
-                  className={`mx-auto grid aspect-square min-h-11 w-full min-w-0 max-w-20 place-items-center rounded-full transition-colors ${
+                  className={`relative mx-auto grid aspect-square min-h-11 w-full min-w-0 max-w-20 place-items-center rounded-full transition-colors after:absolute after:-inset-0.5 after:content-[''] ${
                     isClosed ? 'bg-[var(--status-bad)] text-[var(--status-fg)]'
                     : weekly ? 'border-2 border-dashed border-foreground/40 bg-transparent text-muted-foreground'
                     : 'bg-secondary hover:bg-foreground/10'

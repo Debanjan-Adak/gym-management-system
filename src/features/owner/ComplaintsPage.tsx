@@ -82,7 +82,8 @@ export default function OwnerComplaintsPage() {
                 avatar={<Avatar name={nameOf(c.created_by)} />}
                 title={c.title}
                 wrap
-                line={`${nameOf(c.created_by)} · ${shortAgo(c.created_at)}`}
+                // First name: beside the status pill a full name pushes the date off the row.
+                line={`${nameOf(c.created_by).split(' ')[0]} · ${shortAgo(c.created_at)}`}
                 status={{ label: STATUS_LABEL[c.status], tone: TONE[c.status] }}
               />
             ))}

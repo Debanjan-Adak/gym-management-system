@@ -7,7 +7,7 @@ export function UnderlineTabs<T extends string>({
 }: { tabs: { id: T; label: string; /** Things waiting there. Hidden at 0. */ count?: number }[]; value: T; onChange: (id: T) => void; label: string; className?: string }) {
   const stop = tabStop(tabs.map((t) => t.id), value)
   return (
-    <div role="tablist" aria-label={label} onKeyDown={pickByKey} className={`flex flex-wrap border-b max-lg:justify-center ${className}`}>
+    <div role="tablist" aria-label={label} onKeyDown={pickByKey} className={`flex flex-wrap border-b max-lg:-mx-2 max-lg:gap-x-2 ${className}`}>
       {tabs.map((t) => {
         const on = t.id === value
         return (

@@ -88,7 +88,7 @@ function ExpenseLine({ e, salary }: { e: ExpenseRow; /** A salary payment: whose
   const remove = useDeleteExpense()
   const isEquipment = e.source !== 'EXPENSE'
   const name = isEquipment ? (e.equipment_name ?? 'Equipment') : e.category
-  const meta = [shortDate(e.incurred_on), e.payment_method ? methodName(e.payment_method) : null, isEquipment ? e.category.toLowerCase() : null, e.note].filter(Boolean).join(' · ')
+  const meta = [shortDate(e.incurred_on), e.payment_method ? methodName(e.payment_method) : null, e.note || (isEquipment ? e.category.toLowerCase() : null)].filter(Boolean).join(' · ')
   return (
     <>
     {open && e.equipment_id && <EquipmentWindow id={e.equipment_id} onClose={() => setOpen(false)} />}
