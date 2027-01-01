@@ -6,6 +6,7 @@ import { pickCurrent, useMyPayments, useMySubscriptions } from './api'
 import { shortDate } from './dates'
 import { SlidePager } from '@/components/shared/SlidePager'
 import { MembershipCard } from './MembershipCard'
+import { MyBills } from './MyBills'
 
 const METHOD: Record<string, string> = { UPI: 'UPI', CASH: 'Cash', CARD: 'Card', BANK_TRANSFER: 'Bank' }
 const STATUS = { SUCCESS: { label: 'Paid', tone: 'good' }, PENDING: { label: 'Pending', tone: 'warn' }, FAILED: { label: 'Failed', tone: 'bad' } } as const
@@ -28,6 +29,7 @@ export default function MembershipPage() {
       <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[28rem_minmax(0,1fr)] lg:items-start lg:gap-4">
         <div className="min-w-0"><SlidePager label="Plans" dots="below" pages={pages} /></div>
         <div className="flex min-w-0 flex-col gap-2">
+        <MyBills />
         {/* Money is green; an amount still owed is red. */}
         <RowGroup
           className="[&_li_.flex-1>span:first-child]:text-money [&_li:has([data-owed])_.flex-1>span:first-child]:text-[var(--danger)]"

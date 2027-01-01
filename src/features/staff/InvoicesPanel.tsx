@@ -13,6 +13,7 @@ import { DateInput } from '@/components/shared/DateInput'
 import { openNewBill } from './windows'
 import { BillReady, SendBillButton } from './BillSend'
 import { BillPreview } from './BillPreview'
+import { billState, isPartPaid, leftWords } from './bill-lines'
 import type { PaymentMethod } from './staff-api'
 import { billError } from './renewal'
 import { buttonRow, Field } from '@/components/shared/Field'
@@ -21,7 +22,6 @@ import { btn as btnCls } from '@/components/shared/styles'
 
 const field = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base transition-[border-color,background-color] duration-[var(--dur-fast)] ease-[var(--ease-in-out)] hover:bg-foreground/5 focus:border-foreground'
 const dateOf = (d: string) => shortDate(d)
-const STATUS: Record<string, string> = { DUE: 'Due', PAID: 'Paid', VOID: 'Void' }
 
 /** The open form for one bill (record a payment, or void it). Opened from the row's menu. */
 export type BillMode = 'pay' | 'void' | 'edit' | 'reopen'
@@ -140,14 +140,14 @@ function BillRow({ b, owner, printBase }: { b: BillWithLines; owner: boolean; pr
   const navigate = useNavigate()
   const [mode, setMode] = useState<BillMode | 'view' | 'send' | null>(null)
   const [paidId, setPaidId] = useState<string | null>(null)
-  const status = { label: STATUS[b.status] ?? b.status, tone: b.status === 'PAID' ? 'good' as const : b.status === 'DUE' ? 'warn' as const : 'neutral' as const }
+  const status = { label: billState(b), tone: b.status === 'PAID' ? 'good' as const : b.status === 'DUE' ? 'warn' as const : 'neutral' as const }
   const canVoid = owner && b.status === 'DUE' && Number(b.amount_paid) === 0
   const print = () => navigate(`${printBase}/${b.id}/print`)
   return (
     <>
       <Row
         title={b.invoice_number}
-        line={<><span className={b.status === 'DUE' ? 'text-destructive' : 'money'}>{formatINR(b.status === 'DUE' ? Number(b.total) - Number(b.amount_paid) : Number(b.total))}</span> · {b.status === 'DUE' ? dateOf(b.due_on) : dateOf(b.issued_on)}</>}
+        line={<><span className={b.status === 'DUE' ? 'text-destructive' : 'money'}>{isPartPaid(b) ? leftWords(b) : formatINR(b.status === 'DUE' ? Number(b.total) - Number(b.amount_paid) : Number(b.total))}</span> · {b.status === 'DUE' ? dateOf(b.due_on) : dateOf(b.issued_on)}</>}
         status={status}
         onClick={() => setMode('view')}
         menu={

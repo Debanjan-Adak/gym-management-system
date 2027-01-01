@@ -147,6 +147,14 @@ export async function fetchBill(id: string) {
   return data as BillWithLines
 }
 
+/** The money taken on one bill, oldest first. */
+export async function fetchBillPayments(id: string) {
+  const { data, error } = await supabase
+    .from('payments').select('id, amount, payment_method, paid_at, provider_reference').eq('invoice_id', id).eq('status', 'SUCCESS').order('paid_at')
+  if (error) throw error
+  return data
+}
+
 export function useInvoice(id: string | undefined) {
   return useQuery({
     queryKey: ['billing', 'invoice', id],
@@ -156,9 +164,7 @@ export function useInvoice(id: string | undefined) {
       if (error) throw error
       if (!data) return null
       const bill = data as BillWithLines
-      const { data: pays, error: e2 } = await supabase
-        .from('payments').select('id, amount, payment_method, paid_at, provider_reference').eq('invoice_id', id!).eq('status', 'SUCCESS').order('paid_at')
-      if (e2) throw e2
+      const pays = await fetchBillPayments(id!)
       return { ...bill, invoice_lines: [...bill.invoice_lines].sort((a, b) => a.position - b.position), payments: pays }
     },
   })

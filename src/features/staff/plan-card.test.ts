@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cardSub, moneyLine } from './plan-card'
+import { cardSub, moneyLine, owedNames } from './plan-card'
 
 const none = { count: 0, amount: 0 }
 
@@ -21,6 +21,17 @@ describe('one money statement', () => {
   it('says where the money is owed when it is all in one place', () => {
     expect(moneyLine({ due: 1000, others: none, paid: 500, price: 1500 })).toEqual({ kind: 'owed', amount: 1000, line: 'Due on this plan' })
     expect(moneyLine({ due: 0, others: { count: 1, amount: 4000 }, paid: 1500, price: 1500 })).toEqual({ kind: 'owed', amount: 4000, line: 'Due on 1 other bill' })
+  })
+  it('names what is owed when the plan itself is paid', () => {
+    expect(moneyLine({ due: 0, others: { count: 1, amount: 650, names: ['Diet consultation'] }, paid: 1500, price: 1500 }))
+      .toEqual({ kind: 'owed', amount: 650, line: '₹650 due for Diet consultation' })
+    expect(moneyLine({ due: 0, others: { count: 3, amount: 3650, names: ['Diet consultation', 'Towel', 'Locker'] }, paid: 1500, price: 1500 }))
+      .toEqual({ kind: 'owed', amount: 3650, line: '₹3,650 due for Diet consultation and 2 more' })
+  })
+  it('takes the names from the other unpaid bills, the oldest first (the one Collect takes)', () => {
+    const bill = (id: string, status: string, description: string) => ({ id, status, invoice_lines: [{ position: 1, line_kind: 'CUSTOM', description, quantity: 1, period_start: null, period_end: null }] })
+    expect(owedNames([bill('c', 'DUE', 'Towel'), bill('plan', 'DUE', 'Monthly'), bill('v', 'VOID', 'Locker'), bill('a', 'DUE', 'Diet consultation')], 'plan'))
+      .toEqual(['Diet consultation', 'Towel'])
   })
   it('says what was paid when nothing is owed', () => {
     expect(moneyLine({ due: 0, others: none, paid: 1500, price: 1500 })).toEqual({ kind: 'paid', amount: 1500 })

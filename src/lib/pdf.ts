@@ -1,7 +1,28 @@
 import { markrImage } from './brand'
 
+// --accent from tokens.css, fixed: a document on white paper is the same orange in every theme.
+const ORANGE = '#ff7a1a'
+
+/** The wordmark in orange, drawn large so it stays sharp in print. Null when it cannot be drawn. */
+async function orangeMark() {
+  try {
+    const mark = await markrImage(360)
+    const img = new Image()
+    img.src = mark.url
+    await img.decode()
+    const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height })
+    const ctx = c.getContext('2d')!
+    ctx.drawImage(img, 0, 0)
+    ctx.globalCompositeOperation = 'source-in' // keep the letters' shape, change only the colour
+    ctx.fillStyle = ORANGE
+    ctx.fillRect(0, 0, c.width, c.height)
+    return { url: c.toDataURL('image/png'), ratio: mark.ratio }
+  } catch { return null }
+}
+
 // A plain A4 PDF made in the browser (jspdf, loaded only when a PDF is made): a title, text, simple tables, and a
-// "Generated using markr. Intelligence" footer on every page. Used by the markr. chat and the staff pay slip.
+// "Generated using markr." footer on every page. Used by bills, the staff pay slip and the markr. chat (which keeps
+// "markr. Intelligence").
 
 export type PdfBlock =
   | { kind: 'heading'; text: string }
@@ -42,15 +63,20 @@ async function loadLogo(url: string): Promise<{ url: string; ratio: number; form
   } catch { return null }
 }
 
-/** opts.logoUrl: the gym's logo, drawn top left with the title beside it. */
-export async function makePdf(title: string, subtitle: string | null, blocks: PdfBlock[], opts: { logoUrl?: string | null } = {}): Promise<Blob> {
-  const [{ jsPDF }, logo, gymLogo] = await Promise.all([import('jspdf'), markrImage().catch(() => null), opts.logoUrl ? loadLogo(opts.logoUrl) : null])
+/** opts.logoUrl: the gym's logo, drawn top left with the title beside it. opts.wordmark: a large orange markr. top
+ *  right, in place of the small one in the footer. */
+export async function makePdf(title: string, subtitle: string | null, blocks: PdfBlock[], opts: { logoUrl?: string | null; wordmark?: boolean } = {}): Promise<Blob> {
+  const [{ jsPDF }, logo, gymLogo] = await Promise.all([import('jspdf'), opts.wordmark ? orangeMark() : markrImage().catch(() => null), opts.logoUrl ? loadLogo(opts.logoUrl) : null])
   const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true })
   const W = doc.internal.pageSize.getWidth()
   const H = doc.internal.pageSize.getHeight()
   const M = 16
   const bottom = H - 22
   let y = M
+  // The top right wordmark's size; the title keeps clear of it.
+  const markH = 12
+  const markW = opts.wordmark && logo ? markH * logo.ratio : 0
+  if (markW && logo) doc.addImage(logo.url, 'PNG', W - M - markW, M, markW, markH, 'markr', 'FAST')
 
   const ensure = (h: number) => {
     if (y + h > bottom) {
@@ -58,12 +84,12 @@ export async function makePdf(title: string, subtitle: string | null, blocks: Pd
       y = M
     }
   }
-  const para = (s: string, size: number, opts: { bold?: boolean; gray?: boolean; gap?: number } = {}) => {
+  const para = (s: string, size: number, opts: { bold?: boolean; gray?: boolean; gap?: number; width?: number } = {}) => {
     doc.setFont('helvetica', opts.bold ? 'bold' : 'normal')
     doc.setFontSize(size)
     doc.setTextColor(opts.gray ? 110 : 20)
     const lh = size * 0.45
-    for (const line of doc.splitTextToSize(clean(s), W - 2 * M) as string[]) {
+    for (const line of doc.splitTextToSize(clean(s), opts.width ?? W - 2 * M) as string[]) {
       ensure(lh)
       doc.text(line, M, y + lh * 0.8)
       y += lh
@@ -78,11 +104,14 @@ export async function makePdf(title: string, subtitle: string | null, blocks: Pd
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(18)
     doc.setTextColor(20)
-    const lines = doc.splitTextToSize(clean(title), W - 2 * M - w - 5) as string[]
+    const lines = doc.splitTextToSize(clean(title), W - 2 * M - w - 5 - (markW && markW + 5)) as string[]
     const block = Math.max(h, lines.length * 8.1)
     lines.forEach((line, i) => doc.text(line, M + w + 5, M + (block - lines.length * 8.1) / 2 + i * 8.1 + 6.3))
     y = M + block + 4
-  } else para(title, 18, { bold: true, gap: 1 })
+  } else {
+    para(title, 18, { bold: true, gap: 1, width: W - 2 * M - (markW && markW + 5) })
+    if (markW) y = Math.max(y, M + markH + 4)
+  }
   if (subtitle) para(subtitle, 10, { gray: true, gap: 4 })
 
   for (const b of blocks) {
@@ -92,6 +121,7 @@ export async function makePdf(title: string, subtitle: string | null, blocks: Pd
       if (b.title) { y += 2; para(b.title, 12, { bold: true, gap: 1 }) }
       const n = Math.max(1, b.columns.length)
       const cw = (W - 2 * M) / n
+      const headed = b.columns.some(Boolean) // a table of label and figure pairs has no header
       const row = (cells: string[], bold: boolean) => {
         doc.setFont('helvetica', bold ? 'bold' : 'normal')
         doc.setFontSize(9)
@@ -100,7 +130,7 @@ export async function makePdf(title: string, subtitle: string | null, blocks: Pd
         if (y + h > bottom) {
           doc.addPage()
           y = M
-          if (!bold) row(b.columns, true) // repeat the header on the new page
+          if (!bold && headed) row(b.columns, true) // repeat the header on the new page
         }
         doc.setFont('helvetica', bold ? 'bold' : 'normal')
         doc.setFontSize(9)
@@ -110,7 +140,7 @@ export async function makePdf(title: string, subtitle: string | null, blocks: Pd
         doc.setDrawColor(220)
         doc.line(M, y, W - M, y)
       }
-      row(b.columns, true)
+      if (headed) row(b.columns, true)
       if (b.rows.length === 0) para('Nothing found', 9.5, { gray: true })
       for (const r of b.rows) row(r.map((c) => (c === null ? '–' : String(c))), false)
       y += 4
@@ -127,8 +157,8 @@ export async function makePdf(title: string, subtitle: string | null, blocks: Pd
     doc.setFont('helvetica', 'normal')
     doc.setFontSize(8.5)
     doc.setTextColor(110)
-    doc.text(`Generated using markr. Intelligence · ${stamp}${pages > 1 ? ` · Page ${p} of ${pages}` : ''}`, M, H - 10)
-    if (logo) {
+    doc.text(`Generated using ${title === 'markr. Intelligence' ? title : 'markr.'} · ${stamp}${pages > 1 ? ` · Page ${p} of ${pages}` : ''}`, M, H - 10)
+    if (logo && !opts.wordmark) {
       const h = 5
       doc.addImage(logo.url, 'PNG', W - M - h * logo.ratio, H - 14.5, h * logo.ratio, h, 'markr', 'FAST')
     }

@@ -19,7 +19,8 @@ import { dateWords } from '@/lib/date-words'
 import { formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
 import { downloadBill } from './bill-share'
-import { BillReady, SendBillButton } from './BillSend'
+import { BillReady, PartPaid, SendBillButton } from './BillSend'
+import { isPartPaid } from './bill-lines'
 import { BillPreview } from './BillPreview'
 import { useAllInvoices, type BillWithLines } from './billing-api'
 import { BillForm, type BillMode } from './InvoicesPanel'
@@ -93,9 +94,9 @@ function BillWindow({ b, owner, base, onClose }: { b: Row; owner: boolean; base:
         <div className="flex items-end justify-between gap-4">
           <div className="min-w-0">
             <p className="truncate text-base text-muted-foreground">{b.name}</p>
-            <p className={`text-3xl font-black tabular-nums ${due ? 'text-destructive' : 'money'}`}>{formatINR(due ? left(b) : Number(b.total))}</p>
+            {isPartPaid(b) ? <PartPaid bill={b} /> : <p className={`text-3xl font-black tabular-nums ${due ? 'text-destructive' : 'money'}`}>{formatINR(due ? left(b) : Number(b.total))}</p>}
           </div>
-          <BillStateTag status={b.status} label={pillText(b)} />
+          {!isPartPaid(b) && <BillStateTag status={b.status} label={pillText(b)} />}
         </div>
         {mode ? <BillForm bill={b} mode={mode} onClose={() => setMode(null)} onPaid={() => { setMode(null); setPaid(true) }} /> : (
           <>

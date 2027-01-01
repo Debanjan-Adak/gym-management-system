@@ -7,6 +7,7 @@ import {
 } from './billing-api'
 import { useActivePlans, type PaymentMethod } from './staff-api'
 import { billError } from './renewal'
+import { countWords, lineNote } from './bill-lines'
 import { todayIst } from '@/features/owner/ist'
 import { Field, SelectField } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
@@ -29,7 +30,7 @@ type Paid = 'none' | 'full' | 'part'
 
 /** What the form holds right now, for a live preview next to it. */
 export type BillDraft = {
-  lines: { label: string; qty: number; unit: number; discount: number; amount: number }[]
+  lines: { label: string; /** Length, or quantity when more than one. */ note: string; qty: number; unit: number; discount: number; amount: number }[]
   subtotal: number; discount: number; tax: number; total: number; taxLabel: string; taxPercent: number; inclusive: boolean
   paidNow: number; dueOn: string
 }
@@ -118,13 +119,21 @@ export function InvoiceForm({ memberId, owner, onClose, onSaved, noPlan, renewin
 
   const labelOf = (r: Row) => {
     if (r.kind === 'CUSTOM') return r.desc.trim()
-    if (r.kind === 'MEMBERSHIP') { const p = plans.data?.find((x) => x.id === r.pick); return p ? `${p.name} · ${p.duration_days} days` : '' }
+    if (r.kind === 'MEMBERSHIP') { const p = plans.data?.find((x) => x.id === r.pick); return p?.name ?? '' }
     if (r.pick.startsWith('svc:')) return services.data?.find((x) => x.id === r.pick.slice(4))?.name ?? ''
     const t = ptFees.data?.find((x) => x.id === r.pick.slice(3))
     return t ? `Monthly fee with ${t.trainer}` : ''
   }
+  const noteOf = (r: Row, qty: number) => {
+    if (r.kind === 'MEMBERSHIP') { const p = plans.data?.find((x) => x.id === r.pick); return p ? countWords(p.duration_days, 'day') : '' }
+    const days = r.kind === 'PERSONAL_TRAINING' && r.pick.startsWith('svc:') ? services.data?.find((x) => x.id === r.pick.slice(4))?.duration_days : null
+    if (days) return countWords(days * qty, 'day')
+    return lineNote({ line_kind: r.kind, quantity: qty, period_start: null, period_end: null, trainer_client_id: r.pick.startsWith('tc:') ? r.pick.slice(3) : null })
+  }
+  /** What the number beside a line counts. */
+  const qtyLabel = (r: Row) => (r.kind !== 'PERSONAL_TRAINING' ? 'Qty' : r.pick.startsWith('tc:') ? 'Months' : 'How many')
   const draft: BillDraft = {
-    lines: priced.filter((p) => p.ready).map((p) => ({ label: labelOf(p.row), qty: p.qty, unit: p.qty ? p.gross / p.qty : 0, discount: p.discount, amount: p.amount })),
+    lines: priced.filter((p) => p.ready).map((p) => ({ label: labelOf(p.row), note: noteOf(p.row, p.qty), qty: p.qty, unit: p.qty ? p.gross / p.qty : 0, discount: p.discount, amount: p.amount })),
     subtotal: totals.subtotal, discount: totals.discount, tax: totals.tax, total: totals.total,
     taxLabel: settings.data?.tax_label ?? 'Tax', taxPercent: tax, inclusive, paidNow: payValid ? pay : 0, dueOn,
   }
@@ -143,7 +152,7 @@ export function InvoiceForm({ memberId, owner, onClose, onSaved, noPlan, renewin
 
   const kinds = (['MEMBERSHIP', 'PERSONAL_TRAINING', 'SERVICE', 'CUSTOM'] as LineKind[]).filter((k) => (owner || k !== 'CUSTOM') && (!noPlan || k !== 'MEMBERSHIP'))
   const ptOptions = [
-    ...(services.data ?? []).filter((s) => s.kind === 'PERSONAL_TRAINING').map((s) => ({ value: `svc:${s.id}`, label: `${s.name} · ${formatINR(Number(s.price))}` })),
+    ...(services.data ?? []).filter((s) => s.kind === 'PERSONAL_TRAINING').map((s) => ({ value: `svc:${s.id}`, label: [s.name, s.duration_days && countWords(s.duration_days, 'day'), formatINR(Number(s.price))].filter(Boolean).join(' · ') })),
     ...(ptFees.data ?? []).map((t) => ({ value: `tc:${t.id}`, label: `Monthly fee with ${t.trainer} · ${formatINR(t.fee)}` })),
   ]
   const serviceOptions = (services.data ?? []).filter((s) => s.kind === 'SERVICE').map((s) => ({ value: `svc:${s.id}`, label: `${s.name} · ${formatINR(Number(s.price))}` }))
@@ -232,15 +241,15 @@ export function InvoiceForm({ memberId, owner, onClose, onSaved, noPlan, renewin
                   <Field label="Price (₹)" inputMode="decimal" value={r.price} onChange={(e) => set(r.id, { price: e.target.value })} />
                 </div>
               )}
-              {!wide && r.kind !== 'MEMBERSHIP' && <Field label="Qty" inputMode="numeric" value={r.qty} onChange={(e) => set(r.id, { qty: e.target.value })} />}
+              {!wide && r.kind !== 'MEMBERSHIP' && <Field label={qtyLabel(r)} inputMode="numeric" value={r.qty} onChange={(e) => set(r.id, { qty: e.target.value })} />}
               {!wide && (
                 <div className="flex flex-wrap gap-2 empty:hidden">
                   {!r.dValue && !discounting.includes(r.id) && <button type="button" onClick={() => setDiscounting((d) => [...d, r.id])} className={small}><Plus size={16} aria-hidden="true" />Discount</button>}
                   {rows.length === 1 && r.kind === 'MEMBERSHIP' && !otherType && <button type="button" onClick={() => setOtherType(true)} className={small}>Not a plan</button>}
                 </div>
               )}
-              {(wide || r.dValue || discounting.includes(r.id)) && <div className={wide ? 'grid grid-cols-[5rem_minmax(0,1fr)_7rem] gap-3' : 'grid grid-cols-2 gap-3'}>
-                {wide && <Field label="Qty" inputMode="numeric" value={r.kind === 'MEMBERSHIP' ? '1' : r.qty} disabled={r.kind === 'MEMBERSHIP'} onChange={(e) => set(r.id, { qty: e.target.value })} />}
+              {(wide || r.dValue || discounting.includes(r.id)) && <div className={!wide ? 'grid grid-cols-2 gap-3' : r.kind === 'MEMBERSHIP' ? 'grid grid-cols-[minmax(0,1fr)_7rem] gap-3' : 'grid grid-cols-[6rem_minmax(0,1fr)_7rem] gap-3'}>
+                {wide && r.kind !== 'MEMBERSHIP' && <Field label={qtyLabel(r)} inputMode="numeric" value={r.qty} onChange={(e) => set(r.id, { qty: e.target.value })} />}
                 <Field label="Discount" placeholder="None" inputMode="decimal" value={r.dValue} onChange={(e) => set(r.id, { dValue: e.target.value })} />
                 <SelectField label="Off by" value={r.dKind} onChange={(e) => set(r.id, { dKind: e.target.value as 'FIXED' | 'PERCENT' })}>
                   <option value="FIXED">₹ off</option>

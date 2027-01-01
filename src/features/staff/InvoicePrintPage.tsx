@@ -39,7 +39,7 @@ export default function InvoicePrintPage() {
           {b.status !== 'VOID' && <SendBillButton bill={b} className="min-w-0 flex-1" />}
           <button type="button" onClick={() => window.print()} className={btn('secondary', 'lg', 'min-w-0 flex-1')}><Printer weight="fill" aria-hidden="true" />Print</button>
         </div>
-        <div className="bill-sheet"><BillPreview bill={b} payments={b.payments} /></div>
+        <div className="bill-sheet"><BillPreview bill={b} /></div>
       </div>
     </>
   )
