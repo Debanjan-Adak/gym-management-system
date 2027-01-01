@@ -12,8 +12,10 @@ const PAD = 12
  *  line picks a reading and the figure follows it. Spaced by date, so a long gap looks long. `points` must not be empty, oldest first.
  *  `swipes`: inside a pager, where a finger along it turns the page, so a tap picks the reading.
  *  `best`: the figure to show while no reading is picked, instead of the last one. */
-export function MeasureLine({ label, unit, points, goal, swipes, best }: {
+export function MeasureLine({ label, unit, points, goal, swipes, best, note: noteFor, format = String }: {
   label: string; unit: string; points: { date: string; value: number }[]; goal?: number | null; swipes?: boolean; best?: number
+  /** The line under the figure for the reading shown, instead of the change since the first one. */
+  note?: (at: number) => string; format?: (value: number) => string
 }) {
   const box = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
@@ -35,7 +37,7 @@ export function MeasureLine({ label, unit, points, goal, swipes, best }: {
   const resting = best !== undefined && picked === null
   const figure = resting ? best : shown.value
   const since = signed(figure - points[0].value, unit)
-  const note = !resting && (at !== end || best !== undefined) ? `${shortDay(shown.date)}${at > 0 ? `, ${since}` : ', first reading'}`
+  const note = noteFor ? noteFor(at) : !resting && (at !== end || best !== undefined) ? `${shortDay(shown.date)}${at > 0 ? `, ${since}` : ', first reading'}`
     : end === 0 ? 'First reading'
       : goal ? goalProgress(points[0].value, shown.value, goal).text : `${since} so far`
 
@@ -76,13 +78,13 @@ export function MeasureLine({ label, unit, points, goal, swipes, best }: {
     <section aria-label={label} className="flex flex-col gap-4 py-2">
       <div>
         <h2 className="text-lg font-extrabold leading-6">{label}</h2>
-        <div className="pt-6"><p className="dot-num text-[length:min(4.5rem,72px)] leading-none"><DotText value={String(figure)} /><span className="unit">{unit}</span></p></div>
+        <div className="pt-6"><p className="dot-num text-[length:min(4.5rem,72px)] leading-none"><DotText value={format(figure)} /><span className="unit">{unit}</span></p></div>
         <p className="mt-4 text-base text-muted-foreground">{note}</p>
       </div>
       {end > 0 && (
         <div>
           <div ref={box} data-no-swipe role="slider" tabIndex={0} aria-label={`${label} by date`} aria-valuemin={0} aria-valuemax={end} aria-valuenow={at}
-            aria-valuetext={`${shortDay(shown.date)}, ${shown.value} ${unit}`}
+            aria-valuetext={`${shortDay(shown.date)}, ${format(shown.value)} ${unit}`}
             onClick={near} onPointerDown={follow} onPointerMove={follow} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setPicked(null) }} onKeyDown={onKey}
             className={`cursor-crosshair select-none rounded-[var(--radius-md)] text-accent ${swipes ? '' : 'touch-pan-y'}`} style={{ height: HEIGHT }}>
             {width > 0 && (

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { CheckCircle, Plus, ShareNetwork } from '@phosphor-icons/react'
+import { ArrowLeft, Plus, ShareNetwork } from '@phosphor-icons/react'
 import { Block } from '@/components/kit/Block'
 import { PageHead } from '@/components/kit/PageHead'
 import type { RoundAction } from '@/components/kit/RoundButton'
@@ -8,9 +8,9 @@ import { Sheet } from '@/components/shared/Sheet'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useHealthProfile } from '@/features/health/health-api'
 import { JourneySheet } from '@/features/journey/JourneySheet'
+import { CombinedLines } from './CombinedLines'
 import { MeasureLine } from './MeasureLine'
 import { MeasurementForm } from './MeasurementForm'
-import { signed } from './goal'
 import { PARAMS, shortDay, useMeasurements, type Measurement, type ParamKey } from './progress-api'
 import { btn } from '@/components/shared/styles'
 import { calm } from '@/lib/motion'
@@ -22,64 +22,55 @@ function series(rows: Measurement[]) {
   }))
 }
 
-/** A member's progress: the picked measurement as a line over time (weight first, with what is left to the goal), every
- *  measurement as a row that picks it (the rows never move), then its readings. The add button sits under the graph. `head` draws
- *  the page title. */
+/** A member's progress: every measurement together on one graph, or the one picked from its key as a line in its own unit
+ *  (weight with what is left to the goal) with its readings. The add button sits under the graph. `head` draws the page
+ *  title. */
 function Body({ memberId, canAdd, self, rows, goal, head, actions }: { memberId: string; canAdd: boolean; self: boolean; rows: Measurement[]; goal: number | null; head?: string; actions?: RoundAction[] }) {
-  const [pick, setPick] = useState<ParamKey>('weight_kg')
+  const [pick, setPick] = useState<ParamKey | null>(null)
   const [adding, setAdding] = useState(false)
   const have = series(rows).filter((s) => s.points.length > 0)
-  const s = have.find((h) => h.key === pick) ?? have[0]
+  // With one measurement there is nothing to compare it with.
+  const s = have.length === 1 ? have[0] : have.find((h) => h.key === pick)
   const open = () => setAdding(true)
   const graph = useRef<HTMLDivElement>(null)
-  // The graph sits above the list, so on a phone it is brought back into view.
-  const show = (key: ParamKey) => { setPick(key); graph.current?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }) }
+  // The key sits under the graph, so on a phone the graph is brought back into view.
+  const show = (key: ParamKey | null) => { setPick(key); graph.current?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }) }
+  const add = canAdd && <button type="button" aria-haspopup="dialog" onClick={open} className={btn('primary', 'cta', 'w-full')}><Plus size={20} weight="bold" aria-hidden="true" />Add measurements</button>
 
   return (
     <>
       {head && <PageHead title={head} actions={actions} />}
       <div className="@container flex flex-col gap-2">
-        {s ? (
-          // Beside each other where there is room: the picked measurement and its readings, then the list.
-          <div className={`flex flex-col gap-2 [&>*]:min-w-0 ${have.length > 1 ? '@3xl:grid @3xl:grid-cols-2 @3xl:grid-rows-[auto_1fr] @3xl:items-start @3xl:gap-x-4' : ''}`}>
-            {/* The height is reserved, so a measurement with no line or a longer note never moves the list. */}
-            <div className="flex flex-col gap-2 @3xl:col-start-1 @3xl:row-start-1">
-            <div ref={graph} className={`scroll-mt-[calc(var(--title-h,0px)+1rem)] ${have.length > 1 ? 'min-h-[24.5rem]' : ''}`}><MeasureLine label={s.label} unit={s.unit} points={s.points} goal={s.key === 'weight_kg' ? goal : null} /></div>
-            {canAdd && <button type="button" aria-haspopup="dialog" onClick={open} className={btn('primary', 'cta', 'w-full')}><Plus size={20} weight="bold" aria-hidden="true" />Add measurements</button>}
-            </div>
-            {have.length > 1 && (
-              <RowGroup title="Measurements" className="@3xl:col-start-2 @3xl:row-span-2 @3xl:row-start-1">
-                {have.map((h) => {
-                  const last = h.points[h.points.length - 1].value
-                  const picked = h.key === s.key
-                  return (
-                    <li key={h.key} className={`kit-tone-ink kit-card rounded-[var(--radius-md)] ${picked ? 'ring-2 ring-inset ring-accent' : ''}`}>
-                      <button type="button" aria-pressed={picked} onClick={() => show(h.key)} className="kit-row flex min-h-[4.5rem] w-full items-center gap-3 rounded-[inherit] px-4 text-left">
-                        <CheckCircle size={24} weight="fill" aria-hidden="true" className={`shrink-0 text-accent ${picked ? '' : 'invisible'}`} />
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-base font-bold leading-6">{h.label}</span>
-                          {h.points.length > 1 && <span className="kit-note block text-base leading-6">{signed(last - h.points[0].value, h.unit)}</span>}
-                        </span>
-                        <span className="dot-num shrink-0 text-[2.25rem]">{last}<span className="unit">{h.unit}</span></span>
-                      </button>
-                    </li>
-                  )
-                })}
-              </RowGroup>
-            )}
-            <RowGroup title="Readings" count={s.points.length} className="@3xl:col-start-1 @3xl:row-start-2">
-              <li className="kit-tone-ink kit-card rounded-[var(--radius-md)] px-4 py-2">
-                <ul className="max-h-72 overflow-y-auto">
-                  {[...s.points].reverse().map((p, i) => (
-                    <li key={i} className="flex min-h-12 items-center justify-between gap-3 text-base"><span>{shortDay(p.date)}</span><span className="font-bold tabular-nums">{p.value} {s.unit}</span></li>
-                  ))}
-                </ul>
-              </li>
-            </RowGroup>
-          </div>
-        ) : (
+        {have.length === 0 ? (
           <Block tone="orange" size="wide" label="No measurements yet" note={canAdd ? undefined : 'Your trainer adds them.'}
             action={canAdd ? { label: 'Add measurements', Icon: Plus, onClick: open } : undefined} />
+        ) : (
+          <div ref={graph} className="scroll-mt-[calc(var(--title-h,0px)+1rem)]">
+            {s ? (
+              // Beside each other where there is room: the measurement, then its readings.
+              <div className="flex flex-col gap-2 [&>*]:min-w-0 @3xl:grid @3xl:grid-cols-2 @3xl:items-start @3xl:gap-x-4">
+                <div className="flex flex-col gap-2">
+                  {have.length > 1 && <button type="button" autoFocus onClick={() => show(null)} className={btn('secondary', 'lg', 'self-start')}><ArrowLeft size={20} weight="bold" aria-hidden="true" />All measurements</button>}
+                  <MeasureLine label={s.label} unit={s.unit} points={s.points} goal={s.key === 'weight_kg' ? goal : null} />
+                  {add}
+                </div>
+                <RowGroup title="Readings" count={s.points.length}>
+                  <li className="kit-tone-ink kit-card rounded-[var(--radius-md)] px-4 py-2">
+                    <ul className="max-h-72 overflow-y-auto">
+                      {[...s.points].reverse().map((p, i) => (
+                        <li key={i} className="flex min-h-12 items-center justify-between gap-3 text-base"><span>{shortDay(p.date)}</span><span className="font-bold tabular-nums">{p.value} {s.unit}</span></li>
+                      ))}
+                    </ul>
+                  </li>
+                </RowGroup>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-2">
+                <CombinedLines series={have} onPick={show} />
+                {add}
+              </div>
+            )}
+          </div>
         )}
       </div>
       {canAdd && (
