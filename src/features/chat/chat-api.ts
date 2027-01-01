@@ -20,6 +20,9 @@ export function useMyChats() {
   return query
 }
 
+/** How many chats hold a message the caller has not read. */
+export const useUnreadChats = () => useMyChats().data?.filter((c) => c.unread_count > 0).length
+
 export type ChatRow = NonNullable<ReturnType<typeof useMyChats>['data']>[number]
 
 export function useOpenChat() {

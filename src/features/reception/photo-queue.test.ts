@@ -1,20 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { keptUpload, missingPhoto, nextAfter } from './photo-queue'
-
-const m = (user_id: string, avatar_path: string | null, member_class = 'ACTIVE') => ({ user_id, avatar_path, member_class })
-
-describe('members without a photo', () => {
-  it('keeps active members with none, newest first', () => {
-    const joined = new Map([['a', '2026-01-01'], ['b', '2026-05-01'], ['d', '2026-09-01']])
-    const rows = [m('a', ''), m('b', null), m('c', 'members/c/x.webp'), m('d', null, 'EXPIRED')]
-    expect(missingPhoto(rows, joined).map((r) => r.user_id)).toEqual(['b', 'a'])
-  })
-  it('goes on to the next one, round to the top, and stops at the last', () => {
-    expect(nextAfter(['a', 'b', 'c'], 'b')).toBe('c')
-    expect(nextAfter(['a', 'b', 'c'], 'c')).toBe('a')
-    expect(nextAfter(['a'], 'a')).toBeNull()
-  })
-})
+import { keptUpload } from './photo-queue'
 
 describe('a photo uploaded before the save', () => {
   const blob = new Blob(['x'])

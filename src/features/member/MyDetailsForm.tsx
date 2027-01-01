@@ -17,7 +17,7 @@ import { GENDER_LABEL } from '../staff/GenderAddressFields'
 import { JourneySheet } from '../journey/JourneySheet'
 import { actionError } from '../staff/staff-api'
 import { useStreaks } from './ActivityCalendar'
-import { useLeaderboardBoard, useMySubscriptions, useMyTrainer, useMyVisitTimes, useUserId, useYoga } from './api'
+import { useLeaderboardBoard, useMyProfile, useMySubscriptions, useMyTrainer, useMyVisitTimes, useUserId, useYoga } from './api'
 import { visitDate } from './attendance-stats'
 import { todayIST } from './dates'
 import { formatPr, useMyPrs, type ExerciseGroup } from './pr-api'
@@ -25,6 +25,7 @@ import { CardStudio } from './card/CardStudio'
 import { HoloMemberCard } from './card/HoloMemberCard'
 import { useCardFile } from './card/useCardFile'
 import { useMemberCard } from './card/useMemberCard'
+import { memberSince, sinceText } from './card/member-since'
 import { useMyTarget } from '../nutrition/nutrition-api'
 import { goalProgress } from '../progress/goal'
 import { useMeasurements } from '../progress/progress-api'
@@ -198,11 +199,12 @@ export function MyDetailsForm({ name, email, phone, health, account }: { name: s
 
 
   const subs = useMySubscriptions()
+  const joinedOn = useMyProfile().data?.created_at
   const openBirthday = () => { setDob(currentDob); save.reset(); setEditingDob(true) }
   const openCard = () => { setAddress(mine.data?.address ?? ''); saveCard.reset(); setEditingCard(true) }
 
   if (!mine.data && !mine.isLoadingError) return <><PageHead title="Profile" /><Block tone="orange" size="hero" label="Profile" loading /></>
-  const since = (subs.data ?? []).map((x) => x.start_date).filter((d) => d <= todayIST()).sort()[0]
+  const since = memberSince(subs.data, joinedOn)
   const fact = (label: string, value: string | null | undefined, onClick?: () => void) => {
     const inner = (
       <>
@@ -242,11 +244,14 @@ export function MyDetailsForm({ name, email, phone, health, account }: { name: s
         )}
 
         <section aria-label="Details" className="kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4">
-          <h2 className="text-base font-bold">Details</h2>
+          <div className="flex items-center gap-4">
+            {mine.data?.avatar_path && <Avatar name={name} path={mine.data.avatar_path} big zoom />}
+            <h2 className="text-base font-bold">Details</h2>
+          </div>
           {mine.isLoadingError && <p role="alert" className="py-2 text-base">Couldn’t load. Try again.</p>}
           <ul className="mt-2 grid gap-1 lg:grid-cols-2 lg:gap-x-8">
             {name && fact('Name', name)}
-            {since && fact('Member since', new Date(`${since}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' }))}
+            {since && fact('Member since', sinceText(since))}
             {phone && fact('Phone', phone)}
             {email && fact('Email', email)}
             {fact('Birthday', currentDob ? formatDate(`${currentDob}T00:00:00+05:30`) : null, openBirthday)}

@@ -241,7 +241,7 @@ export function StaffCommunityPage() {
           label="Show"
           value={tab}
           onChange={setTab}
-          tabs={[{ id: 'feed', label: 'Live posts' }, { id: 'review', label: 'To review', count: pending.data?.length ?? 0 }]}
+          tabs={[{ id: 'feed', label: 'Live posts' }, { id: 'review', label: 'To review', waiting: pending.data?.length }]}
         />
       </div>
       {tab === 'feed' ? <Feed staff owner={owner} /> : <PendingPosts />}

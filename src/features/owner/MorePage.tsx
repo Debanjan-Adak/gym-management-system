@@ -1,12 +1,12 @@
-import { ChatTeardropText, ClockCounterClockwise, Ranking, CalendarX, ChartBar, ChatCircleText, ChatText, ClockCountdown, DownloadSimple, Fingerprint, Gear, Lock, Megaphone, PersonSimpleRun, QrCode, Receipt, SignOut, Storefront, Ticket, Wallet, Wrench } from '@phosphor-icons/react'
+import { ChatTeardropText, ClockCounterClockwise, Ranking, CalendarX, ChartBar, ChatCircleText, ChatText, ClockCountdown, DownloadSimple, Fingerprint, Gear, UserCircle, Megaphone, PersonSimpleRun, QrCode, Receipt, Storefront, Ticket, Wallet, Wrench } from '@phosphor-icons/react'
 import { useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { PageHead } from '@/components/kit/PageHead'
-import { dangerBtn } from '@/components/shared/Field'
 import { countBadge } from '@/components/shared/styles'
 import { MenuGroup } from '@/features/reception/MenuGroup'
+import { usePendingPosts } from '@/features/community/community-api'
 import { atRegistrations, useWaiting } from '@/features/staff/useWaiting'
-import { useAuth } from '@/features/auth/AuthProvider'
+import { LogOutButton } from '@/features/auth/LogOutButton'
 import { FeedbackSheet } from '@/features/feedback/FeedbackSheet'
 import { useFeedback } from '@/features/feedback/useFeedback'
 import { btn } from '@/components/shared/styles'
@@ -37,14 +37,14 @@ const areas = [
     { to: '/owner/closures', label: 'Holidays', Icon: CalendarX },
     { to: '/owner/equipment', label: 'Equipment', Icon: Wrench },
     { to: '/owner/downloads', label: 'Downloads', Icon: DownloadSimple },
-    { to: '/owner/account', label: 'Password', Icon: Lock },
+    { to: '/owner/account', label: 'Account', Icon: UserCircle },
     { to: '/owner/change-log', label: 'Change log', Icon: ClockCounterClockwise },
   ] },
 ]
 
 export default function OwnerMorePage() {
-  const { signOut, session } = useAuth()
   const waiting = useWaiting()
+  const posts = usePendingPosts(true).data?.length
   const feedback = useFeedback()
   // The PC menu has no page of its own for it: its link lands here with the window open.
   const [params, setParams] = useSearchParams()
@@ -54,7 +54,7 @@ export default function OwnerMorePage() {
     feedback.show()
     setParams({}, { replace: true })
   }, [asked, feedback, setParams])
-  const counts: Record<string, number | undefined> = { '/owner/registrations': atRegistrations(waiting), '/owner/complaints': waiting?.complaints }
+  const counts: Record<string, number | undefined> = { '/owner/registrations': atRegistrations(waiting), '/owner/complaints': waiting?.complaints, '/owner/community': posts, '/owner/equipment': waiting?.equipment }
   return (
     <>
       <PageHead title="More" />
@@ -85,11 +85,7 @@ export default function OwnerMorePage() {
         <ChatTeardropText size={20} weight="fill" aria-hidden="true" />Send feedback
       </button>
       <FeedbackSheet {...feedback.sheet} />
-      <button onClick={signOut} className={`${dangerBtn} mt-2 lg:ml-2 lg:w-64`}>
-        <SignOut size={20} aria-hidden="true" />
-        Log out
-      </button>
-      <p className="mt-2 text-center text-base lg:text-left text-muted-foreground [overflow-wrap:anywhere]">{session?.user.email}</p>
+      <LogOutButton className="mt-4 lg:ml-2 lg:w-64" />
     </>
   )
 }

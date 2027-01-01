@@ -4,7 +4,9 @@ import { calm, cssMs } from '@/lib/motion'
 import { TickMark } from './TickMark'
 import { useToasts, type Toast } from '@/lib/toast'
 
-const FILL: Record<Toast['tone'], string> = { in: 'var(--success)', out: 'var(--tile-sand)', info: 'var(--tile-paper)', done: 'var(--tile-paper)', bad: 'var(--tile-paper)' }
+const FILL: Record<Toast['tone'], string> = { in: 'var(--occ-low-bg)', out: 'var(--tile-sand)', info: 'var(--tile-paper)', done: 'var(--tile-paper)', bad: 'var(--tile-paper)' }
+/** Paper is near-black in the light theme, so its text has to turn with it. */
+const INK = (tone: Toast['tone']) => (FILL[tone] === 'var(--tile-paper)' ? 'var(--tile-paper-fg)' : 'var(--occ-fg)')
 /** Flicked this far, it goes. */
 const FLICK_PX = 40
 
@@ -66,8 +68,8 @@ function ToastItem({ toast }: { toast: Toast }) {
       <div
         role={toast.tone === 'bad' ? 'alert' : undefined}
         data-closing={leaving || undefined}
-        className="toast-in flex items-center gap-3 rounded-[var(--radius-lg)] p-3 pl-4 text-[var(--occ-fg)]"
-        style={{ backgroundColor: FILL[toast.tone] }}
+        className="toast-in flex items-center gap-3 rounded-[var(--radius-lg)] p-3 pl-4"
+        style={{ backgroundColor: FILL[toast.tone], color: INK(toast.tone) }}
       >
         <ToastIcon tone={toast.tone} />
         <div className="min-w-0 flex-1">
@@ -75,11 +77,11 @@ function ToastItem({ toast }: { toast: Toast }) {
           {toast.body && <p className="text-base">{toast.body}</p>}
         </div>
         {toast.action && (
-          <button type="button" onClick={() => { toast.action!.run(); if (!toast.sticky) setLeaving(true) }} className="inline-flex h-12 shrink-0 items-center rounded-full bg-black/15 px-4 text-base font-bold">
+          <button type="button" onClick={() => { toast.action!.run(); if (!toast.sticky) setLeaving(true) }} className="inline-flex h-12 shrink-0 items-center rounded-full bg-current/15 px-4 text-base font-bold">
             {toast.action.label}
           </button>
         )}
-        <button type="button" onClick={() => setLeaving(true)} aria-label="Dismiss" className="flex size-12 shrink-0 items-center justify-center rounded-full transition-colors duration-[var(--dur-press)] hover:bg-black/10">
+        <button type="button" onClick={() => setLeaving(true)} aria-label="Dismiss" className="flex size-12 shrink-0 items-center justify-center rounded-full transition-colors duration-[var(--dur-press)] hover:bg-current/10">
           <X size={18} weight="bold" aria-hidden="true" />
         </button>
       </div>

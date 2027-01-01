@@ -105,7 +105,7 @@ export function TeamList({ title, rows, wide, month }: { title: string; rows: Te
                   <TableCell className={CELL}>{r.roles}</TableCell>
                   <TableCell className={CELL}>
                     <span className="block">{r.issues ?? (r.salary == null ? '\u2013' : 'No late days')}</span>
-                    {(r.cut > 0 || r.brought != null) && <span className="block text-sm text-muted-foreground">{[r.cut > 0 && `${formatINR(r.cut)} cut`, r.brought != null && `brought in ${formatINR(r.brought)}`].filter(Boolean).join(' \u00b7 ')}</span>}
+                    {(r.cut > 0 || r.brought != null) && <span className="block text-sm text-muted-foreground">{r.cut > 0 && <><span className="money">{formatINR(r.cut)}</span> cut</>}{r.cut > 0 && r.brought != null && ' \u00b7 '}{r.brought != null && <>brought in <span className="money">{formatINR(r.brought)}</span></>}</span>}
                   </TableCell>
                   <TableCell className={`${CELL} whitespace-nowrap text-right money`}>{money(r.salary)}</TableCell>
                   <TableCell className={`${CELL} whitespace-nowrap text-right font-bold money`}>{money(r.net)}</TableCell>

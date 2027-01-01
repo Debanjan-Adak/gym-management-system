@@ -1,12 +1,12 @@
 import { WorkoutForm, type WorkoutToEdit } from './WorkoutForm'
 import { setsText } from '../member/sets'
-import { Barbell, ChatCircle, Check, X, ChatText, Megaphone, Plus, QrCode, Ranking, Receipt, SignOut, UsersThree, PaperPlaneTilt } from '@phosphor-icons/react'
+import { Barbell, ChatCircle, Check, X, ChatText, Megaphone, Plus, QrCode, Ranking, Receipt, UsersThree, PaperPlaneTilt } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { toast } from '@/lib/toast'
 import { Block, PageHead, Row, RowGroup, SplitBar, type Tone } from '@/components/kit'
 import { AddButton } from '@/components/shared/AddButton'
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
-import { dangerBtn, buttonRow } from '@/components/shared/Field'
+import { buttonRow } from '@/components/shared/Field'
 import { Avatar } from '@/components/shared/ListCard'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { OpensHere } from '@/components/shared/OpensHere'
@@ -15,9 +15,8 @@ import { Sheet } from '@/components/shared/Sheet'
 import { addDays, todayIst } from '@/features/owner/ist'
 import { useNow } from '@/lib/useNow'
 import { useWide } from '@/lib/useWide'
-import { useAuth } from '@/features/auth/AuthProvider'
-import { AccountSettings } from '@/features/auth/AccountSettings'
-import { FeedbackButton } from '@/features/feedback/FeedbackButton'
+import { AccountPanel } from '@/features/auth/AccountPanel'
+import { useUnreadChats } from '@/features/chat/chat-api'
 import { MenuGroup } from '@/features/reception/MenuGroup'
 import { useCapped } from '@/features/reception/useCapped'
 import { shortAgo, shortDate } from '@/lib/short'
@@ -287,33 +286,25 @@ export function TrainerSchedule() {
 }
 
 export function TrainerMore() {
-  const { signOut, session } = useAuth()
+  const unread = useUnreadChats()
+  const wide = useWide()
   const { onlyYoga } = useMyYogaTrainer()
   const hidden = onlyYoga ? ['/trainer/chat', '/trainer/leaderboard'] : []
   return (
     <>
-      <PageHead title="More" />
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <PageHead title={wide ? 'Account' : 'More'} />
+      {/* The PC menu already lists these. */}
+      <div className="mb-6 grid grid-cols-1 gap-4 lg:hidden">
         <MenuGroup title="Messages" links={[
           { to: '/trainer/messages', label: 'Send messages', Icon: ChatText },
-          { to: '/trainer/chat', label: 'Chat', Icon: ChatCircle },
+          { to: '/trainer/chat', label: 'Chat', Icon: ChatCircle, count: unread },
           { to: '/trainer/community', label: 'Community', Icon: Megaphone },
           { to: '/trainer/leaderboard', label: 'Leaderboard', Icon: Ranking },
         ].filter((l) => !hidden.includes(l.to))} />
         <MenuGroup title="Members" links={[{ to: '/trainer/invitations?add=1', label: 'Invite a member', Icon: QrCode }]} />
         <MenuGroup title="Billing" links={[{ to: '/trainer/pay', label: 'My pay slip', Icon: Receipt }]} />
       </div>
-      <div className="mt-6">
-        <AccountSettings across />
-        <FeedbackButton className="mt-4" />
-        <div className="mt-8 lg:mt-6 lg:flex lg:flex-row-reverse lg:items-center lg:justify-end lg:gap-4">
-        <p className="break-words text-base text-muted-foreground">{session?.user.email}</p>
-        <button onClick={signOut} className={`${dangerBtn} mt-2 inline-flex items-center justify-center gap-2 lg:mt-0`}>
-          <SignOut size={20} aria-hidden="true" />
-          Log out
-        </button>
-        </div>
-      </div>
+      <AccountPanel />
     </>
   )
 }

@@ -56,6 +56,8 @@ export function SideNav({
   if (own >= 0 && own !== held) setHeld(own)
   const active = none ? -1 : own >= 0 ? own : held
   const onMore = !none && active < 0
+  // What waits inside the closed menu.
+  const hidden = more.reduce((sum, i) => sum + (i.count ?? 0), 0)
   const groups = [...new Set(more.map((i) => i.group ?? ''))].map((title) => ({ title, items: more.filter((i) => (i.group ?? '') === title) }))
   const { mounted, closing } = usePresence(open, '--dur-menu-out')
 
@@ -134,9 +136,10 @@ export function SideNav({
             </button>
           </div>
         )}
-        <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} className={`${row} !rounded-full ${onMore ? 'bg-accent text-accent-foreground' : rowHover}`} aria-label="More">
+        <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} className={`${row} !rounded-full ${onMore ? 'bg-accent text-accent-foreground' : rowHover}`} aria-label={hidden ? `More, ${hidden} waiting` : 'More'}>
           <List size={26} weight="regular" className="shrink-0" aria-hidden="true" />
           <span className={`${label} ${open || onMore ? 'font-bold' : ''}`}>More</span>
+          {!!hidden && <span className={`${countBadge} ml-auto ${onMore ? '!bg-black !text-white' : ''}`}>{hidden}</span>}
         </button>
       </div>
     </nav>

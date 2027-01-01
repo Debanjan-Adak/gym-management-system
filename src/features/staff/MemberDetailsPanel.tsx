@@ -16,7 +16,8 @@ import { MemberStatusTag } from '@/components/shared/StatusTag'
 import { toast } from '@/lib/toast'
 import { formatDate } from '@/lib/format'
 import { planDaysLeft, todayIst } from '../owner/ist'
-import { classLabel, uploadMemberPhoto, useFingerprintIds, useGenderAddress, useOwnerSetGender, usePhotoUrl, useSetGenderAddress, useSetMemberDetails, type DirectoryRow } from './members-api'
+import { classLabel, uploadMemberPhoto, useFingerprintIds, useGenderAddress, useJoinedOn, useOwnerSetGender, usePhotoUrl, useSetGenderAddress, useSetMemberDetails, type DirectoryRow } from './members-api'
+import { memberSince, sinceText } from '@/features/member/card/member-since'
 import { GENDER_LABEL, GenderAddressFields } from './GenderAddressFields'
 import { YogaTile } from './YogaClasses'
 import { WelcomeCardButton } from './WelcomeCard'
@@ -245,6 +246,7 @@ function CopyButton({ text, what }: { text: string; what: string }) {
 export function MemberFacts({ member }: { member: DirectoryRow }) {
   const ids = useFingerprintIds().data?.get(member.user_id)
   const card = useGenderAddress(member.user_id).data
+  const since = memberSince(useMemberSubscriptions(member.user_id).data, useJoinedOn(member.user_id).data)
   const facts: { label: string; Icon: IconType; value: ReactNode; copy?: string }[] = [
     ...(member.phone ? [{ label: 'Phone', Icon: Phone, value: member.phone, copy: member.phone }] : []),
     ...(member.email ? [{ label: 'Email', Icon: Envelope, value: breakable(member.email), copy: member.email }] : []),
@@ -252,6 +254,7 @@ export function MemberFacts({ member }: { member: DirectoryRow }) {
     ...(card?.gender ? [{ label: 'Gender', Icon: User, value: GENDER_LABEL[card.gender] }] : []),
     ...(card?.address ? [{ label: 'Address', Icon: MapPin, value: card.address }] : []),
     ...(ids?.length ? [{ label: 'Fingerprint ID', Icon: Fingerprint, value: ids.join(', ') }] : []),
+    ...(since ? [{ label: 'Member since', Icon: CalendarCheck, value: sinceText(since) }] : []),
   ]
   if (facts.length === 0) return null
   const rows = (

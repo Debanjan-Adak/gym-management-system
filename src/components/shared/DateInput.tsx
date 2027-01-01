@@ -279,7 +279,7 @@ export function MonthInput({ value, min, max, display, onPick, className = '' }:
     if (e.key === 'Escape') { e.preventDefault(); pop.close() }
     else if (step[e.key]) { e.preventDefault(); go(addMonths(focus, step[e.key])) }
   }
-  const arrow = 'grid size-11 place-items-center rounded-full hover:bg-foreground/10 disabled:opacity-30'
+  const arrow = 'grid size-11 place-items-center rounded-full hover:bg-white/15 disabled:opacity-30'
   return (
     <>
       <Trigger trigger={trigger} open={pop.open} onToggle={toggle} className={className} text={display} empty={false} aria-label={`Choose a month, ${display}`} />

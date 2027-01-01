@@ -1,4 +1,4 @@
-import { Camera, ClipboardText, CurrencyInr, Fingerprint, MagnifyingGlass, UserPlus, UsersThree } from '@phosphor-icons/react'
+import { ClipboardText, CurrencyInr, Fingerprint, MagnifyingGlass, UserPlus, UsersThree } from '@phosphor-icons/react'
 import { useDeferredValue, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Block, PageHead, Row, RowGroup } from '@/components/kit'
@@ -9,7 +9,7 @@ import { QuickTile } from '@/components/shared/QuickTile'
 import { Sheet } from '@/components/shared/Sheet'
 import { Unavailable } from '@/components/shared/Unavailable'
 import { TONE } from '@/components/shared/StatTile'
-import { btn, countBadge } from '@/components/shared/styles'
+import { btn } from '@/components/shared/styles'
 import { formatINR } from '@/lib/format'
 import { useGymProfile } from '@/features/public/api'
 import { shortDate, shortTime } from '@/lib/short'
@@ -212,14 +212,6 @@ function Birthdays({ gym }: { gym: string }) {
   )
 }
 
-/** Members who still need their photo taken. */
-const usePhotoCount = () => useMemberDirectory().data?.filter((m) => m.member_class === 'ACTIVE' && !m.avatar_path).length
-
-function PhotosLink() {
-  const photos = usePhotoCount()
-  return <Link to="/reception/photos" className={btn('secondary', 'cta', 'h-14 shrink-0')}><Camera weight="fill" aria-hidden="true" />Take photos{!!photos && <span className={countBadge}>{photos}</span>}</Link>
-}
-
 /** A PC's top row, four at most: the desk's two jobs as big buttons, then two smaller figures no list below gives. Everything else
  *  that waits is counted in the menu on the left. */
 function TopRow({ desk, loading, today }: { desk: Desk | undefined; loading: boolean; today: string }) {
@@ -236,15 +228,13 @@ function TopRow({ desk, loading, today }: { desk: Desk | undefined; loading: boo
   )
 }
 
-/** A phone's four tiles: photos first (its main job there), who is in (a tap names them), and the two things that wait. */
+/** A phone's three tiles: who is in (a tap names them), tall, beside the two things that wait. */
 function PhoneTiles({ desk, loading, now, onPick }: { desk: Desk | undefined; loading: boolean; now: number; onPick: (id: string) => void }) {
   const waiting = useWaiting()
-  const photos = usePhotoCount()
   const [who, setWho] = useState(false)
   return (
-    <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] [&>.kit-quick:first-child]:h-full">
-      <QuickTile to="/reception/photos" label="Take photos" icon={Camera} count={photos} tone={TONE.refBlue} />
-      <Block tone="pink" icon={UsersThree} label="In the gym" figure={desk?.occupancy != null ? String(desk.occupancy) : '–'} loading={loading} onOpen={desk ? () => setWho(true) : undefined} />
+    <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)]">
+      <Block className="row-span-2" tone="pink" icon={UsersThree} label="In the gym" figure={desk?.occupancy != null ? String(desk.occupancy) : '–'} loading={loading} onOpen={desk ? () => setWho(true) : undefined} />
       <QuickTile to="/reception/registrations" label="Registrations" icon={ClipboardText} count={waiting?.registrations} tone={TONE.refYellow} />
       <QuickTile to="/reception/registrations?tab=fingers" label="Fingerprints" icon={Fingerprint} count={waiting?.fingerprints} tone={TONE.refLilac} />
       <Sheet open={who} onClose={() => setWho(false)} title="In the gym">
@@ -254,7 +244,7 @@ function PhoneTiles({ desk, loading, now, onPick }: { desk: Desk | undefined; lo
   )
 }
 
-/** The front desk home. A phone: take a payment or add a member, photos, what waits, who is in, plans ending and money
+/** The front desk home. A phone: take a payment or add a member, what waits, who is in, plans ending and money
  *  due. A PC adds search, the door, today's visits, who is coming and birthdays. */
 export function DeskPage() {
   const desk = useDesk()
@@ -271,9 +261,8 @@ export function DeskPage() {
       {desk.isLoadingError && <div className="mb-4"><Unavailable error={desk.error} onRetry={() => void desk.refetch()} /></div>}
       {wide ? (
         <>
-          <div className="mb-4 flex items-start gap-4">
+          <div className="mb-4 flex">
             <Search />
-            <PhotosLink />
           </div>
           <TopRow desk={data} loading={desk.isPending} today={today} />
           <Refused />

@@ -1,8 +1,9 @@
 import { AppShell } from '@/components/shared/AppShell'
 import { type Section } from '@/components/shared/SectionTabs'
-import { ChatText, ClipboardText, CurrencyInr, DotsThreeCircle, Fingerprint, House, Lock, Megaphone, Money, Ranking, UsersThree } from '@phosphor-icons/react'
+import { ChatTeardropText, ChatText, ClipboardText, CurrencyInr, DotsThreeCircle, Fingerprint, House, Lock, Megaphone, Money, Ranking, UsersThree } from '@phosphor-icons/react'
 import { type Tab } from '@/components/shared/BottomTabs'
 import { StaffWindows } from '@/features/staff/StaffWindows'
+import { usePendingPosts } from '@/features/community/community-api'
 import { atRegistrations, useWaiting } from '@/features/staff/useWaiting'
 import { type NavItem } from '@/components/shared/SideNav'
 
@@ -20,6 +21,7 @@ const railMore: NavItem[] = [
   { to: '/reception/messages', label: 'Send messages', Icon: ChatText, tone: '--group-members', group: 'Messages' },
   { to: '/reception/community', label: 'Community', Icon: Megaphone, tone: '--group-members', group: 'Messages' },
   { to: '/reception/leaderboard', label: 'Leaderboard', Icon: Ranking, tone: '--group-members', group: 'Messages' },
+  { to: '/reception/more?feedback=1', label: 'Feedback', Icon: ChatTeardropText, tone: '--group-gym', group: 'Gym' },
   { to: '/reception/pay', label: 'My pay slip', Icon: Money, tone: '--group-people', group: 'You' },
   { to: '/reception/more', label: 'Account', Icon: Lock, tone: '--group-people', group: 'You' },
 ]
@@ -33,7 +35,8 @@ const RECEPTION_SECTIONS: Section[] = [
 
 export default function ReceptionLayout() {
   const waiting = useWaiting()
-  const counts: Record<string, number | undefined> = { '/reception/registrations': atRegistrations(waiting), '/reception/payments': waiting?.payments }
+  const posts = usePendingPosts(true).data?.length
+  const counts: Record<string, number | undefined> = { '/reception/registrations': atRegistrations(waiting), '/reception/payments': waiting?.payments, '/reception/community': posts, '/reception/more': posts }
   const counted = <T extends { to: string }>(list: T[]) => list.map((i) => ({ ...i, count: counts[i.to] }))
-  return <AppShell label="Reception" notificationsTo="/reception/notifications" accountTo="/reception/more" tabs={counted(tabs)} rail={counted(tabs.slice(0, 4))} more={railMore} sections={RECEPTION_SECTIONS}><StaffWindows /></AppShell>
+  return <AppShell label="Reception" notificationsTo="/reception/notifications" accountTo="/reception/more" tabs={counted(tabs)} rail={counted(tabs.slice(0, 4))} more={railMore.map((i) => (i.to === '/reception/community' ? { ...i, count: posts } : i))} sections={RECEPTION_SECTIONS.map((s) => ({ ...s, items: counted(s.items) }))}><StaffWindows /></AppShell>
 }

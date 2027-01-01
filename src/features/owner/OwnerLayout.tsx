@@ -1,10 +1,11 @@
-import { DownloadSimple, CalendarX, ChatTeardropText, ClockCounterClockwise, ChartBar, ChatCircleText, ChatText, ClockCountdown, CurrencyInr, DotsThreeCircle, Fingerprint, Gear, House, Lock, Megaphone, PersonSimpleRun, QrCode, Ranking, Receipt, Sparkle, Storefront, Ticket, UsersThree, Wallet, Wrench } from '@phosphor-icons/react'
+import { DownloadSimple, CalendarX, ChatTeardropText, ClockCounterClockwise, ChartBar, ChatCircleText, ChatText, ClockCountdown, CurrencyInr, DotsThreeCircle, Fingerprint, Gear, House, UserCircle, Megaphone, PersonSimpleRun, QrCode, Ranking, Receipt, Sparkle, Storefront, Ticket, UsersThree, Wallet, Wrench } from '@phosphor-icons/react'
 import { AppShell } from '@/components/shared/AppShell'
 import { type Tab } from '@/components/shared/BottomTabs'
 import { type NavItem } from '@/components/shared/SideNav'
 import { type Section } from '@/components/shared/SectionTabs'
 import { MarkrChat, openMarkr } from './MarkrChat'
 import { GuideOverlay } from '@/features/member/guide/GuideOverlay'
+import { usePendingPosts } from '@/features/community/community-api'
 import { atRegistrations, useWaiting } from '@/features/staff/useWaiting'
 import { StaffWindows } from '@/features/staff/StaffWindows'
 
@@ -45,7 +46,7 @@ const railMore: NavItem[] = [
   { to: '/owner/closures', label: 'Holidays', Icon: CalendarX, tone: '--group-gym', group: 'Gym' },
   { to: '/owner/equipment', label: 'Equipment', Icon: Wrench, tone: '--group-gym', group: 'Gym' },
   { to: '/owner/downloads', label: 'Downloads', Icon: DownloadSimple, tone: '--group-gym', group: 'Gym' },
-  { to: '/owner/account', label: 'Password', Icon: Lock, tone: '--group-gym', group: 'Gym' },
+  { to: '/owner/account', label: 'Account', Icon: UserCircle, tone: '--group-gym', group: 'Gym' },
   { to: '/owner/change-log', label: 'Change log', Icon: ClockCounterClockwise, tone: '--group-gym', group: 'Gym' },
   { to: '/owner/more?feedback=1', label: 'Feedback', Icon: ChatTeardropText, tone: '--group-gym', group: 'Gym' },
 ]
@@ -76,12 +77,15 @@ const TABS = tabs.map((t, i) => i < tabs.length - 1 ? { ...t, also: t.to === '/o
 
 export default function OwnerLayout() {
   const waiting = useWaiting()
+  const posts = usePendingPosts(true).data?.length
   // What waits for the owner, by place; on a phone More carries the sum of the places inside it.
   const counts: Record<string, number | undefined> = {
     '/owner/payments': waiting?.payments,
     '/owner/registrations': atRegistrations(waiting),
     '/owner/complaints': waiting?.complaints,
-    '/owner/more': (atRegistrations(waiting) ?? 0) + (waiting?.complaints ?? 0),
+    '/owner/community': posts,
+    '/owner/equipment': waiting?.equipment,
+    '/owner/more': (atRegistrations(waiting) ?? 0) + (waiting?.complaints ?? 0) + (posts ?? 0) + (waiting?.equipment ?? 0),
   }
   const counted = <T extends { to: string }>(list: T[]) => list.map((i) => ({ ...i, count: counts[i.to] }))
   return (
@@ -91,7 +95,7 @@ export default function OwnerLayout() {
       accountTo="/owner/account"
       tabs={counted(TABS)}
       rail={counted(RAIL)}
-      more={MORE}
+      more={counted(MORE)}
       sections={OWNER_SECTIONS.map((s) => ({ ...s, items: s.items.map((i) => ({ ...i, count: i.to === '/owner/payments' ? waiting?.payments : undefined })) }))}
       railAction={{ label: 'Ask markr.', name: 'Open markr. Intelligence', Icon: Sparkle, onClick: openMarkr }}
     >

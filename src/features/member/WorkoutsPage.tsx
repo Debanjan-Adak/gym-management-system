@@ -16,6 +16,7 @@ import { addDays, istParts, mondayOf, todayIst } from '../owner/ist'
 import { shortDate } from './dates'
 import { useWeekDays } from './ActivityCalendar'
 import { useMyPrs } from './pr-api'
+import { useWorkoutsToAnswer } from './workouts-waiting'
 import { setsText } from './sets'
 import { WorkoutDeck } from './WorkoutDeck'
 import { buttonRow } from '@/components/shared/Field'
@@ -98,8 +99,10 @@ function Respond({ id, onFill = false }: { id: string; onFill?: boolean }) {
 
 /** Workouts and personal records share one place: a tab for each. Yoga plans have no Workouts page, so no tabs. */
 export function WorkoutSections() {
-  if (useYoga().yoga) return null
-  return <SectionTabs sections={[{ title: 'Training', items: [{ to: '/member/workouts', label: 'Workouts' }, { to: '/member/records', label: 'Records' }] }]} />
+  const { yoga } = useYoga()
+  const count = useWorkoutsToAnswer(!yoga)
+  if (yoga) return null
+  return <SectionTabs sections={[{ title: 'Training', items: [{ to: '/member/workouts', label: 'Workouts', count }, { to: '/member/records', label: 'Records' }] }]} />
 }
 
 export type Workout = NonNullable<ReturnType<typeof useMyWorkouts>['data']>[number]

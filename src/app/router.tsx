@@ -122,7 +122,6 @@ export const router = createBrowserRouter([
             children: [
               { index: true, element: <Navigate to="desk" replace /> },
               { path: 'desk', lazy: async () => ({ Component: (await import('@/features/reception/ReceptionPages')).DeskPage }) },
-              { path: 'photos', lazy: async () => ({ Component: (await import('@/features/reception/PhotosPage')).default }) },
               { path: 'members', lazy: async () => ({ Component: (await import('@/features/reception/ReceptionPages')).ReceptionMembersPage }) },
               { path: 'members/:id', lazy: async () => ({ Component: (await import('@/features/reception/ReceptionPages')).ReceptionMemberPage }) },
               { path: 'pay', lazy: async () => ({ Component: (await import('@/features/staff/PaySlipPage')).default }) },

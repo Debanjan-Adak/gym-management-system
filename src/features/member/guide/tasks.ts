@@ -115,7 +115,7 @@ export const OWNER_GUIDES: { title: string; tasks: GuideTask[] }[] = [
     { id: 'closures', label: 'Mark a holiday', words: ['holiday', 'holidays', 'closed', 'closure', 'off day'], steps: [opage('/owner/closures', 'Tap Holidays.', { more: true, skipIf: 'button[aria-label="Add holiday"]' }), button('Add holiday', 'Tap Add holiday.')], done: 'Pick the days and close the gym.' },
     { id: 'public-profile', label: 'Edit what visitors see', words: ['public profile', 'website', 'about the gym', 'visitors', 'logo', 'gym name', 'gym address'], steps: [opage('/owner/public-profile', 'Tap Public profile.', { more: true })], done: 'The card shows the page as visitors see it. Change a field, then tap Save changes.' },
     { id: 'settings', label: 'Change gym settings', words: ['setting', 'settings', 'hours', 'gstin', 'tax', 'capacity'], steps: [opage('/owner/settings', 'Tap Settings.', { more: true })], done: 'Change what you need, then save.' },
-    { id: 'password', label: 'Change my password', words: ['password', 'my password', 'account', 'login', 'log in', 'sign in'], steps: [opage('/owner/account', 'Tap Password.', { more: true })], done: 'Type the new password and save.' },
+    { id: 'password', label: 'Change my password', words: ['password', 'my password', 'account', 'login', 'log in', 'sign in'], steps: [opage('/owner/account', 'Tap Account, then Change password.', { more: true })], done: 'Type the new password and save.' },
     { id: 'notifications', label: 'Read my notifications', words: ['notification', 'notifications', 'bell', 'alerts'], steps: [opage('/owner/notifications', 'Tap the bell.')], done: 'Alerts for the gym are here.' },
   ] },
 ]

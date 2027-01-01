@@ -91,7 +91,8 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
   const { data: gym } = useGymProfile()
   const unread = useNotifications().data?.filter((n) => !n.read_at).length ?? 0
   const logo = gymIconUrl(gym)
-  const name = useMyProfile().data?.full_name
+  const me = useMyProfile().data
+  const name = me?.full_name
   // On a PC the person's picture ends the top row, right of markr.; owner and reception have the bell there too, not in the rail.
   const headerActions = label === 'Owner' || label === 'Reception'
   // On a phone the bell and the person's picture sit on every main tab (the owner: Overview only, whose other tabs need the
@@ -134,7 +135,7 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
               {headerActions && <NotificationBell to={notificationsTo} unread={unread} inHeader on={pathname === notificationsTo} />}
               {/* Owner and reception: the last tab is their More (account) page. */}
               <Link to={headerActions || !accountTo ? tabs[tabs.length - 1].to : accountTo} aria-label="Your account" className="hidden size-12 place-items-center rounded-full lg:grid [&>.avatar]:size-12">
-                <Avatar name={name} />
+                <Avatar name={name} path={me?.avatar_path} />
               </Link>
             </div>
           )}
@@ -147,7 +148,7 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
                 {bell && <NotificationBell to={notificationsTo} unread={unread} />}
                 {bell && picture && (
                   <Link to={accountTo} aria-label="Your account" className="kit-press relative grid size-12 place-items-center rounded-full [&>.avatar]:size-12">
-                    <Avatar name={name} />
+                    <Avatar name={name} path={me?.avatar_path} />
                   </Link>
                 )}
                 {corner && (

@@ -1,6 +1,7 @@
 import { formatDate } from '@/lib/format'
 import { cardColour } from './cardColour'
 import { CARD_H, CARD_W, loadCardFonts, readTokens, text } from './drawCard'
+import { sinceText } from './member-since'
 
 // The member's gym card, laid out like a bank card: one flat pastel, large arcs from the bottom right, ink text.
 // The gym's icon (its name only when there is no icon), plan, name, member number, gender, validity, and the markr. mark top right. No photo, no contact details.
@@ -16,6 +17,7 @@ export type WelcomeData = {
   end: string | null // yyyy-mm-dd
   status: string | null // subscription status
   gym: string | null
+  since?: string | null // yyyy-mm-dd, see memberSince
 }
 
 const STATUS: Record<string, string> = { ACTIVE: 'Active', FROZEN: 'Frozen', SCHEDULED: 'Starts soon', EXPIRED: 'Expired' }
@@ -223,6 +225,7 @@ export function drawWelcomeCard(canvas: HTMLCanvasElement, d: WelcomeData, img: 
   if (rows.length > 2) rows = [rows[0], clip(ctx, rows.slice(1).join(' '), wide)]
   const step = Math.round(px * 1.12)
   rows.forEach((row, i) => write(row, P, 336 - ((rows.length - 1) * step) / 2 + i * step, heavy(px)))
+  if (d.since) write(`Member since ${sinceText(d.since)}`, P, 336 + ((rows.length - 1) * step) / 2 + 62, plain(LABEL), 'left', 0.8)
 
   // Bottom: member number, gender and date, each under its small label, on one baseline.
   const base = H - P

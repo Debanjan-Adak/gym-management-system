@@ -1,4 +1,4 @@
-import { Cake, ChatText, Check, Checks, Confetti, FlagBanner, Flame, FlowerLotus, FlowerTulip, HandHeart, HandsPraying, HandWaving, HourglassMedium, MoonStars, Palette, PencilSimple, Plus, Receipt, Sun, TreeEvergreen, WhatsappLogo, XCircle, type Icon } from '@phosphor-icons/react'
+import { Cake, ChatText, Check, Checks, Confetti, FlagBanner, Flame, FlowerLotus, FlowerTulip, HandHeart, HandsPraying, HandWaving, HourglassMedium, MoonStars, Palette, PencilSimple, Plus, Receipt, Sun, TreeEvergreen, UsersThree, WhatsappLogo, XCircle, type Icon } from '@phosphor-icons/react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useRef, useState } from 'react'
 import { PageHead, Row, RowGroup } from '@/components/kit'
@@ -7,14 +7,14 @@ import { SearchField, STICKY_PAGE, STICKY_SHEET } from '@/components/shared/Sear
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
 import { Field } from '@/components/shared/Field'
 import { Sheet } from '@/components/shared/Sheet'
-import { normalizeIndianPhone, openWhatsApp, waHref } from '@/lib/contact'
+import { normalizeIndianPhone, openWhatsApp, waHref, waShare } from '@/lib/contact'
 import { formatDate, formatINR } from '@/lib/format'
 import { todayIst } from '../../owner/ist'
 import { useDues } from '../billing-api'
 import { useMemberDirectory, type DirectoryRow } from '../members-api'
 import { toast } from '@/lib/toast'
 import {
-  BILL, bodyError, deleteTemplate, fill, MAX_BODY, PLACEHOLDERS, REMINDERS, saveTemplate, signed, templatesQuery, useTemplates, WELCOME, WISHES,
+  BILL, bodyError, deleteTemplate, fill, groupText, MAX_BODY, PLACEHOLDERS, REMINDERS, saveTemplate, signed, templatesQuery, useTemplates, WELCOME, WISHES,
   type Audience, type Builtin, type Placeholder, type Saved,
 } from './templates'
 import { useGymName } from './useGymName'
@@ -233,6 +233,7 @@ function Send({ item, people, everyone, owed, opened, onOpened }: { item: Item; 
     amount: next && owed.has(next.user_id) ? formatINR(owed.get(next.user_id)!) : undefined,
   })
   const text = signed(written.text, gym)
+  const group = groupText(item, gym)
   const typed = q.trim().toLowerCase()
   const rows = typed ? everyone.filter((m) => `${m.full_name ?? ''} ${m.phone ?? ''}`.toLowerCase().includes(typed)) : people
   const paged = usePaged(rows)
@@ -259,6 +260,12 @@ function Send({ item, people, everyone, owed, opened, onOpened }: { item: Item; 
         {next && (
           <button type="button" disabled={written.missing.length > 0} onClick={() => send(next)} className={btn('primary', 'cta', 'w-full')}>
             <WhatsappLogo weight="fill" aria-hidden="true" />Send to {first(next)}
+          </button>
+        )}
+        {/* No number: WhatsApp asks which chat or group. */}
+        {group && (
+          <button type="button" onClick={() => openWhatsApp(waShare(group))} className={btn('secondary', 'cta', 'w-full')}>
+            <UsersThree weight="fill" aria-hidden="true" />Share to a group
           </button>
         )}
         {done > 0 && (

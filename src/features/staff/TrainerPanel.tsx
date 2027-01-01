@@ -125,7 +125,7 @@ export function TrainerPanel({ memberId }: { memberId: string }) {
             <Row
               key={l.id}
               title={nm}
-              line={`Since ${shortDate(l.started_on)} · ${hasFee ? `${formatINR(Number(l.monthly_fee))}/mo` : 'No fee'}`}
+              line={<>Since {shortDate(l.started_on)} · {hasFee ? <><span className="money">{formatINR(Number(l.monthly_fee))}</span>/mo</> : 'No fee'}</>}
               menu={
                 <RowMenu label={`Actions for ${nm}`}>
                   {(close) => (

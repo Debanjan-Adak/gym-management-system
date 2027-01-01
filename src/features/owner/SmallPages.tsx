@@ -8,8 +8,7 @@ import { Window } from '@/components/shared/Window'
 import { Outlet } from 'react-router'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { QueryList } from '@/components/shared/QueryState'
-import { useAuth } from '@/features/auth/AuthProvider'
-import { AccountSettings } from '@/features/auth/AccountSettings'
+import { AccountPanel } from '@/features/auth/AccountPanel'
 import { formatDays, formatINR } from '@/lib/format'
 import { CapacityForm } from './CapacityForm'
 import { useAllPlans, useGymSettings } from './api'
@@ -96,17 +95,10 @@ export function SettingsPage() {
 }
 
 export function AccountPage() {
-  const { session } = useAuth()
   return (
     <>
-      <PageHead title="Account and password" />
-      <section aria-label="Account" className={`flex flex-col gap-8 ${box}`}>
-        <dl>
-          <dt className="kit-note text-base">Signed in as</dt>
-          <dd className="break-all text-base font-bold">{session?.user.email}</dd>
-        </dl>
-        <AccountSettings />
-      </section>
+      <PageHead title="Account" />
+      <AccountPanel />
     </>
   )
 }

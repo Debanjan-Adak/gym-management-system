@@ -114,7 +114,7 @@ function Details({ e, issues, costs, open }: { e: Machine; issues: Issue[]; cost
       <RowGroup title="Problems" count={issues.length} empty="No problems reported">
         {issues.map((i) => (
           <Row key={i.id} title={i.title} onClick={() => open({ is: 'issue', id: i.id })}
-            line={[priorityPill(i.priority).label, shortAgo(i.created_at), i.repair_cost === null ? null : formatINR(Number(i.repair_cost))].filter(Boolean).join(' · ')}
+            line={<>{priorityPill(i.priority).label} · {shortAgo(i.created_at)}{i.repair_cost !== null && <> · <span className="money">{formatINR(Number(i.repair_cost))}</span></>}</>}
             status={{ label: ISSUE_STATUS[i.status as IssueStatus], tone: ISSUE_TONE[i.status as IssueStatus] }} />
         ))}
       </RowGroup>
@@ -132,8 +132,8 @@ function CostRow({ c, method, onEdit }: { c: Cost; method?: Method | null; onEdi
   return (
     <>
       <Row
-        title={`${kind} · ${formatINR(Number(c.amount))}`}
-        line={[shortDate(c.incurred_on), method ? methodName(method) : null, c.note].filter(Boolean).join(' · ')}
+        title={kind}
+        line={<><span className="money">{formatINR(Number(c.amount))}</span> · {[shortDate(c.incurred_on), method ? methodName(method) : null, c.note].filter(Boolean).join(' · ')}</>}
         menu={
           <RowMenu label={`Actions for ${kind} cost`}>
             {(close) => (
