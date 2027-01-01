@@ -69,7 +69,7 @@ export default function OwnerMorePage() {
               {g.items.map((t) => (
                 <li key={t.to}>
                   <Link to={t.to} className={`kit-tone-${g.tone} kit-card kit-press flex h-28 w-full flex-col justify-between gap-2 rounded-[var(--radius-lg)] p-4`}>
-                    <span className="text-base font-bold leading-5">{t.label}</span>
+                    <span className="text-base font-semibold leading-5">{t.label}</span>
                     <span className="flex items-end justify-between gap-2">
                       <t.Icon size={40} weight="fill" className="kit-icon -ml-1" aria-hidden="true" />
                       {!!counts[t.to] && <span className={`${countBadge} !bg-black !text-white`}>{counts[t.to]}<span className="sr-only"> waiting</span></span>}

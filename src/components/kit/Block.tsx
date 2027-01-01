@@ -11,7 +11,7 @@ import type { Tone } from './types'
 export type BlockProps = {
   tone?: Tone
   /** Each size has one height and one number size. hero: full width, 288px (216px on PC), 96px number. tall: 296px, matches two small
-   *  blocks stacked with gap-2, 64px. wide: full width, 160px and up, 64px. small: 160px, 56px (176px, 64px on PC). A number too long for its card steps down 4px at a time. */
+   *  blocks stacked with gap-2, 64px. wide: full width, 160px and up, 64px. small: 128px, 44px (176px, 64px on PC). A number too long for its card steps down 4px at a time. */
   size?: 'hero' | 'tall' | 'wide' | 'small'
   label: string
   /** The figure is money still owed: danger text instead of money green. For an ink or paper card. */

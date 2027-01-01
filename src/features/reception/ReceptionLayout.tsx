@@ -7,7 +7,7 @@ import { usePendingPosts } from '@/features/community/community-api'
 import { atRegistrations, useWaiting } from '@/features/staff/useWaiting'
 import { type NavItem } from '@/components/shared/SideNav'
 
-// The same four places and More on both: icons at the bottom of a phone (each keeps an aria-label), the left rail on a PC. Payments,
+// Four places and More: icons at the bottom of a phone (each keeps an aria-label). Payments,
 // Bills and Dues are one place with tabs, as for the owner; the readers are reached from Registrations.
 const tabs: Tab[] = [
   { to: '/reception/desk', label: 'Desk', Icon: House },
@@ -16,11 +16,17 @@ const tabs: Tab[] = [
   { to: '/reception/payments', label: 'Billing', Icon: CurrencyInr, also: ['/reception/bills', '/reception/dues'] },
   { to: '/reception/more', label: 'More', Icon: DotsThreeCircle },
 ]
+// A PC has room for seven. Picked from what reception did from 2 Nov to 1 Jan: fingerprints and bills most, then posts, then new members.
+const rail: NavItem[] = [
+  ...tabs.slice(0, 2),
+  { to: '/reception/registrations', label: 'Registrations', Icon: ClipboardText },
+  tabs[3],
+  { to: '/reception/fingerprints', label: 'Fingerprints', Icon: Fingerprint },
+  { to: '/reception/messages', label: 'Messages', Icon: ChatText },
+  { to: '/reception/community', label: 'Community', Icon: Megaphone },
+]
 const railMore: NavItem[] = [
-  { to: '/reception/fingerprints', label: 'Fingerprint readers', Icon: Fingerprint, tone: '--group-gym', group: 'Gym' },
-  { to: '/reception/messages', label: 'Send messages', Icon: ChatText, tone: '--group-members', group: 'Messages' },
-  { to: '/reception/community', label: 'Community', Icon: Megaphone, tone: '--group-members', group: 'Messages' },
-  { to: '/reception/leaderboard', label: 'Leaderboard', Icon: Ranking, tone: '--group-members', group: 'Messages' },
+  { to: '/reception/leaderboard', label: 'Leaderboard', Icon: Ranking, tone: '--group-members', group: 'Gym' },
   { to: '/reception/more?feedback=1', label: 'Feedback', Icon: ChatTeardropText, tone: '--group-gym', group: 'Gym' },
   { to: '/reception/pay', label: 'My pay slip', Icon: Money, tone: '--group-people', group: 'You' },
   { to: '/reception/more', label: 'Account', Icon: Lock, tone: '--group-people', group: 'You' },
@@ -38,5 +44,5 @@ export default function ReceptionLayout() {
   const posts = usePendingPosts(true).data?.length
   const counts: Record<string, number | undefined> = { '/reception/registrations': atRegistrations(waiting), '/reception/payments': waiting?.payments, '/reception/community': posts, '/reception/more': posts }
   const counted = <T extends { to: string }>(list: T[]) => list.map((i) => ({ ...i, count: counts[i.to] }))
-  return <AppShell label="Reception" notificationsTo="/reception/notifications" accountTo="/reception/more" tabs={counted(tabs)} rail={counted(tabs.slice(0, 4))} more={railMore.map((i) => (i.to === '/reception/community' ? { ...i, count: posts } : i))} sections={RECEPTION_SECTIONS.map((s) => ({ ...s, items: counted(s.items) }))}><StaffWindows /></AppShell>
+  return <AppShell label="Reception" notificationsTo="/reception/notifications" accountTo="/reception/more" tabs={counted(tabs)} rail={counted(rail)} more={railMore} sections={RECEPTION_SECTIONS.map((s) => ({ ...s, items: counted(s.items) }))}><StaffWindows /></AppShell>
 }

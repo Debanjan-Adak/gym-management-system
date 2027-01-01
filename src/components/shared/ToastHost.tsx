@@ -94,7 +94,7 @@ export function ToastHost() {
   const toasts = useToasts((s) => s.toasts)
   return (
     // Always there, so a screen reader is already listening when a message arrives.
-    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-0 z-[70] flex flex-col items-center gap-2 px-4 pt-[max(env(safe-area-inset-top),0.75rem)]">
+    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-0 z-[70] flex flex-col items-center gap-2 px-4 pt-[calc(max(env(safe-area-inset-top),0.75rem)+var(--offline-h))]">
       {toasts.map((t) => (
         <ToastItem key={t.id} toast={t} />
       ))}

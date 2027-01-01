@@ -5,7 +5,6 @@ import { titleFor } from '@/app/page-titles'
 import type { Tab } from './BottomTabs'
 import { goBack, useNavTrail } from './navTrail'
 import { ShellContext } from './shell-context'
-import { StaleLine } from './StaleLine'
 import { TitleBar } from './TitleBar'
 
 /** Whether the page has a Back: not on a main tab, nor outside the signed-in app. On PC the side rail covers the main pages,
@@ -50,7 +49,6 @@ export function BackRow({ tabs }: { tabs: Tab[] }) {
           <p className="title-text text-3xl font-extrabold leading-none lg:text-base">{titleFor(pathname).split(' | ')[0]}</p>
         </div>
       </TitleBar>
-      <StaleLine />
     </div>
   )
 }

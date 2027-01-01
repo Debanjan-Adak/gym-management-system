@@ -3,7 +3,6 @@ import { useContext, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { BackArrow, useBack } from '@/components/shared/BackButton'
 import { SectionTabs } from '@/components/shared/SectionTabs'
-import { StaleLine } from '@/components/shared/StaleLine'
 import { ShellContext } from '@/components/shared/shell-context'
 import { btn } from '@/components/shared/styles'
 import { TitleBar } from '@/components/shared/TitleBar'
@@ -51,8 +50,8 @@ function MainAction({ label, Icon, to, onClick }: RoundAction) {
 }
 
 /**
- * The top of a page: a back arrow (not on a main tab), the title, round buttons right on the same line. A long title wraps; the
- * buttons stay put. On a phone the row stays at the top and the title shrinks as the page scrolls. Make it the first element
+ * The top of a page: a back arrow (not on a main tab), the title, and on a phone its buttons right on the same line. On a PC the title
+ * stands alone: the buttons go on the line under it, right of the tabs when there are any. A long title wraps; the buttons stay put. On a phone the row stays at the top and the title shrinks as the page scrolls. Make it the first element
  * of the page, in a container as tall as the page. The row keeps room for the notification bell.
  *
  * @example
@@ -67,10 +66,22 @@ export function PageHead({ title, actions = [], calendar, face, note, avatar, ta
   // Beside a back arrow the title is a size smaller on a phone, and a control such as the month goes on its own line.
   // Buttons with words, or a mode, take more of the row: a smaller title on narrow phones, and there the corner makes way too.
   const worded = actions.some((a) => a.words)
-  const size = cancel || worded ? 'text-2xl lg:text-4xl max-[399px]:text-xl' : back ? (title.length > 12 ? 'text-2xl lg:text-4xl' : 'text-3xl lg:text-4xl') : long ? 'text-3xl lg:text-4xl' : 'text-4xl'
+  const size = cancel || worded ? 'text-2xl lg:text-4xl max-[399px]:text-xl' : back ? (title.length > 13 ? 'text-2xl lg:text-4xl' : 'text-3xl lg:text-4xl max-[359px]:text-2xl') : long ? 'text-3xl lg:text-4xl' : 'text-4xl'
   const under = !!back && !wide
   // A long word beside the calendar and the corner button needs a smaller size on the narrowest phones, or it breaks in two.
   const tight = !!calendar && title.length > 8
+  const buttons = (actions.length > 0 || calendar) && (
+    <>
+      {calendar}
+      {actions.map((a) => loading
+        ? <span key={a.label} aria-hidden="true" className="skeleton size-12 rounded-full" />
+        : a.words
+          ? <WordAction key={a.label} {...a} />
+          : a.Icon === Plus
+          ? <MainAction key={a.label} {...a} />
+          : <RoundButton key={a.label} {...a} className={`kit-tone-ink kit-card ${cancel ? 'max-[359px]:size-11' : ''}`} />)}
+    </>
+  )
   return (
     <header className="max-lg:contents lg:mb-4 lg:flex lg:flex-col lg:gap-4">
       <TitleBar>
@@ -79,26 +90,23 @@ export function PageHead({ title, actions = [], calendar, face, note, avatar, ta
         {!cancel && back && <span className={`-mr-2 flex shrink-0 ${back === 'phone' ? 'lg:hidden' : ''}`}><BackArrow on={back} /></span>}
         {face && <span className="flex min-h-12 shrink-0 items-center">{face}</span>}
         <h1 className={`flex min-h-12 min-w-0 flex-1 flex-col justify-center break-words font-extrabold leading-none ${size} ${tight ? 'title-tight max-[359px]:text-xl' : ''}`}><span className="title-text">{title}</span>{note && <span className="title-note mt-1 text-base font-semibold leading-6 tracking-normal text-muted-foreground">{note}</span>}</h1>
-        {(actions.length > 0 || calendar || (avatar && !under)) && (
+        {!wide && (buttons || (avatar && !under)) && (
           <div className="flex min-h-12 shrink-0 items-center gap-2">
-            {calendar}
-            {actions.map((a) => loading
-              ? <span key={a.label} aria-hidden="true" className="skeleton size-12 rounded-full" />
-              : a.words
-                ? <WordAction key={a.label} {...a} />
-                : a.Icon === Plus
-                ? <MainAction key={a.label} {...a} />
-                : <RoundButton key={a.label} {...a} className={`kit-tone-ink kit-card ${cancel ? 'max-[359px]:size-11' : ''}`} />)}
+            {buttons}
             {!under && avatar}
           </div>
         )}
       </div>
       </TitleBar>
-      <StaleLine />
       <p className="title-summary lg:hidden" />
       {sections && !wide && <SectionTabs sections={sections} />}
       {under && avatar && <div className="mb-4 flex">{avatar}</div>}
-      {tabs && <div className="min-w-0 max-lg:mb-4">{tabs}</div>}
+      {(tabs || (wide && (buttons || avatar))) && (
+        <div className="flex min-w-0 items-center gap-4 max-lg:mb-4">
+          {tabs && <div className="min-w-0 flex-1">{tabs}</div>}
+          {wide && (buttons || avatar) && <div className="flex min-h-12 shrink-0 items-center gap-2">{buttons}{avatar}</div>}
+        </div>
+      )}
     </header>
   )
 }

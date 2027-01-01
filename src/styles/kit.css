@@ -86,6 +86,22 @@
   .kit-fig > .dot-num { font-size: clamp(1.5rem, calc(100cqi / var(--fig-ems)), var(--fig-cap, 3.5rem)); font-size: clamp(1.5rem, round(down, calc(100cqi / var(--fig-ems)), 0.25rem), var(--fig-cap, 3.5rem)); }
   .kit-block-small, .kit-block-tall, .kit-block-wide { --fig-cap: 4rem; }
   .kit-block-hero { --fig-cap: 6rem; }
+  /* On a phone a small tile's number stays under the page's main figure (a tall or hero card), which a long amount brings down to 56px. */
+  @media (max-width: 1023px) { .kit-block-small { --fig-cap: 2.75rem; } .kit-block-wide { --fig-cap: 3rem; } }
+
+  /* A list drawn as one tile of a bento: its heading, rows and last line share one card, a hairline between rows. */
+  /* Buttons on a panel sit a step off it, so they read as buttons in both themes. */
+  .kit-panel { --surface-2: color-mix(in oklab, var(--text) 12%, var(--tile-ink)); --secondary: var(--surface-2); background-color: var(--tile-ink); border-radius: var(--radius-lg); padding-block: var(--space-sm); display: flex; flex-direction: column; min-width: 0; }
+  .kit-panel > :first-child { padding-inline: 1rem; }
+  .kit-panel > ul { margin-top: 0 !important; gap: 0 !important; }
+  .kit-panel :is(li.kit-card, ul, p.kit-card) { border-radius: 0 !important; margin-top: 0 !important; }
+  .kit-panel > ul > li + li.kit-card { background-image: linear-gradient(var(--border), var(--border)); background-size: calc(100% - 2rem) 1px; background-position: top center; background-repeat: no-repeat; }
+  /* Two across on a PC; one left over takes the whole line. */
+  @media (min-width: 1024px) {
+    .kit-panel-2 > ul { display: grid !important; grid-template-columns: 1fr 1fr; }
+    .kit-panel-2 > ul > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .kit-panel-2 > ul > li.kit-card:nth-child(2) { background-image: none; }
+  }
   /* Three across on a phone: no room for an icon beside the label, the word would break. */
   @media (max-width: 1023px) { .grid-cols-3 > .kit-block .kit-label-icon, .grid-cols-3 > li > .kit-block .kit-label-icon { display: none; } }
   .kit-split { display: flex; flex-direction: column; gap: var(--space-md); }
@@ -203,16 +219,16 @@
 @property --age-wash { syntax: '<color>'; inherits: true; initial-value: transparent; }
 @property --age-wash-ink { syntax: '<color>'; inherits: true; initial-value: transparent; }
 [data-page] { transition: --age-wash var(--dur-page) var(--ease-out), --age-wash-ink var(--dur-page) var(--ease-out); }
-[data-page][data-aged] { --age-wash: rgb(150 96 40 / 0.4); --age-wash-ink: rgb(128 82 38 / 0.36); }
-[data-theme='light'] [data-page][data-aged] { --age-wash-ink: rgb(160 112 56 / 0.28); }
+[data-page][data-aged] { --age-wash: rgb(150 96 40 / 0.58); --age-wash-ink: rgb(128 82 38 / 0.46); }
+[data-theme='light'] [data-page][data-aged] { --age-wash-ink: rgb(160 112 56 / 0.36); }
 [data-page] :is(.kit-card, .kit-block, .tile, .strip-tile, .kit-quick, .list-card li):not(.rounded-full, .bg-accent, .kit-tone-accent) { box-shadow: inset 0 0 0 100vmax var(--age-wash); }
 [data-page] :is(.kit-card.kit-tone-ink, .tile:not([class*='bg-[var']), .list-card li, .kit-quick[class*='tile-ink']):not(.rounded-full) { box-shadow: inset 0 0 0 100vmax var(--age-wash-ink); }
+/* A panel is one card: it takes the shade, its rows do not. */
+[data-page] .kit-panel { box-shadow: inset 0 0 0 100vmax var(--age-wash-ink); }
+[data-page] .kit-panel :is(li, p).kit-card.kit-tone-ink:not(.rounded-full) { box-shadow: none; background-color: transparent; }
 /* Up and down stay readable on the browner fills. */
 [data-page][data-aged] :is(.kit-tone-orange, .kit-tone-lilac, .kit-tone-pink, .kit-tone-yellow, .kit-tone-blue, .kit-tone-brown) { --trend-down: #2e0000; --trend-up: #01200d; }
 :root:not([data-theme='light']) [data-page][data-aged] .kit-tone-ink { --trend-down: #ffa3a3; }
-.stale-line { margin: -0.5rem 0 0.5rem; }
-.stale-line:empty { position: absolute; margin: 0; }
-.stale-line:not(:empty) + .title-summary::before { margin-top: 0; }
 /* Small text and icons on the washed dark or grey cards need a step more contrast. */
 [data-page][data-aged] { --text-faint: var(--text-muted); }
 :root:not([data-theme='light']) [data-page][data-aged] .kit-tone-ink { --danger: #ff9a9a; }

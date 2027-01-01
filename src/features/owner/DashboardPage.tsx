@@ -15,6 +15,7 @@ import { formatINR } from '@/lib/format'
 import { useDues } from '../staff/billing-api'
 import { atRegistrations, useWaiting } from '../staff/useWaiting'
 import { waHref } from '@/lib/contact'
+import { todayIst } from './ist'
 import { useWide } from '@/lib/useWide'
 import { birthdayText } from '../staff/comms/wa-text'
 import { SlidePager } from '@/components/shared/SlidePager'
@@ -70,7 +71,7 @@ function TopCard() {
   const born = useBirthdaysToday().data ?? []
   const complaints = (useAllComplaints().data ?? []).filter((c) => OPEN.includes(c.status))
   const [wishing, setWishing] = useState(false)
-  const words = 'line-clamp-3 break-words pb-1 text-3xl font-black leading-[1.25]'
+  const words = 'line-clamp-3 break-words pb-1 text-xl font-extrabold leading-7 lg:text-3xl lg:leading-[1.25]'
   const pages = [{ key: 'revenue', node: <RevenueHero /> }]
   if (complaints.length) pages.push({ key: 'complaints', node: (
     <Block tone="yellow" size="tall" icon={ChatCircleText} label={complaints.length === 1 ? 'Complaint' : `${complaints.length} complaints`} className="max-lg:!min-h-0"
@@ -100,14 +101,20 @@ function SmallFigures() {
   const owed = dues.data ? formatINR(dues.data.reduce((sum, d) => sum + Number(d.balance), 0)) : dash
   const inside = o?.occupancy == null ? dash : String(o.occupancy)
   const active = o?.activeSubs == null ? dash : String(o.activeSubs)
+  // A PC has room for one more fact under each number.
+  const wide = useWide()
+  const day = todayIst()
+  const owing = new Set(dues.data?.map((d) => d.member_user_id)).size
+  const late = new Set(dues.data?.filter((d) => d.due_on < day).map((d) => d.member_user_id)).size
   const fit = [collected, owed].reduce((a, b) => (b.length > a.length ? b : a))
   return (
     <>
-      <Block tone="money" icon={Money} label="Collected today" to="/owner/payments" loading={today.isPending} figure={collected} fit={fit} note={today.isLoadingError ? 'Couldn’t load' : undefined} />
-      <Block tone="yellow" label="To collect" to="/owner/dues" loading={dues.isPending} figure={owed} fit={fit} note={dues.isLoadingError ? 'Couldn’t load' : undefined} />
+      <Block tone="money" icon={Money} label="Paid today" to="/owner/payments" loading={today.isPending} figure={collected} fit={fit} note={today.isLoadingError ? 'Couldn’t load' : wide && t ? (t.payments ? `${t.payments} ${t.payments === 1 ? 'payment' : 'payments'}` : 'No payments yet') : undefined} />
+      <Block tone="yellow" label="To collect" to="/owner/dues" loading={dues.isPending} figure={owed} fit={fit} note={dues.isLoadingError ? 'Couldn’t load' : wide && dues.data ? (owing ? `${owing} ${owing === 1 ? 'member' : 'members'}${late ? `, ${late} late` : ''}` : 'Nobody owes') : undefined} />
       <Block tone="lilac" icon={Fingerprint} label="Inside now" to="/owner/attendance" loading={overview.isPending} figure={inside} unit={o?.capacity ? `/ ${o.capacity}` : undefined}
-        />
-      <Block tone="pink" icon={IdentificationCard} label="Members" to="/owner/members" loading={overview.isPending} figure={active} />
+        note={wide && t ? `${t.visits} ${t.visits === 1 ? 'visit' : 'visits'} today` : undefined} />
+      <Block tone="pink" icon={IdentificationCard} label="Members" to="/owner/members" loading={overview.isPending} figure={active}
+        note={wide && o?.expiring != null ? (o.expiring ? `${o.expiring} ${o.expiring === 1 ? 'plan ends' : 'plans end'} this week` : 'No plan ends this week') : undefined} />
     </>
   )
 }

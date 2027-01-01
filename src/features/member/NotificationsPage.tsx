@@ -1,4 +1,4 @@
-import { ArrowsClockwise, Barbell, Bell, CalendarBlank, ChatCircle, CheckCircle, Checks, Circle, Megaphone, Receipt, Selection, SelectionAll, Trash, WarningCircle, type Icon } from '@phosphor-icons/react'
+import { ArrowsClockwise, Barbell, Bell, CalendarBlank, ChatCircle, CheckCircle, Checks, Circle, EnvelopeSimpleOpen, Megaphone, Receipt, Selection, Trash, WarningCircle, type Icon } from '@phosphor-icons/react'
 import { useNavigate } from 'react-router'
 import { PageHead } from '@/components/kit/PageHead'
 import { RowGroup } from '@/components/kit/RowGroup'
@@ -212,7 +212,7 @@ export default function NotificationsPage() {
   const today = todayIST()
   const isToday = (n: Note) => istDay(n.created_at) === today
   // On a phone the title row is full, so this sits on the first group's heading line.
-  const markRead: RoundAction | undefined = unread > 0 ? { label: 'Mark all read', Icon: Checks, onClick: () => markAll.mutate() } : undefined
+  const markRead: RoundAction | undefined = unread > 0 ? { label: 'Mark all read', Icon: EnvelopeSimpleOpen, onClick: () => markAll.mutate() } : undefined
   const headAction = wide || selecting ? undefined : markRead
 
   return (
@@ -223,7 +223,7 @@ export default function NotificationsPage() {
         actions={selecting ? [
           count === total
             ? { label: 'Clear selection', Icon: Selection, onClick: () => setPicked(new Set()) }
-            : { label: 'Select all', Icon: SelectionAll, onClick: () => setPicked(new Set(rows.map((n) => n.id))) },
+            : { label: 'Select all', Icon: Checks, onClick: () => setPicked(new Set(rows.map((n) => n.id))) },
           ...(count > 0 ? [{ label: 'Delete selected', words: 'Delete', danger: true, Icon: Trash, onClick: () => setAskDelete(true) }] : []),
         ] : [
           ...(wide && markRead ? [{ ...markRead, words: markRead.label }] : []),

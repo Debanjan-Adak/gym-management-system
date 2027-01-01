@@ -20,7 +20,7 @@ export function QuickTile({ to, onClick, label, icon: IconC, count, tone, loadin
   const cls = `kit-press kit-quick flex h-20 min-w-0 flex-col justify-between rounded-[var(--radius-lg)] p-4 lg:h-32 ${tone ?? 'bg-[var(--tile-ink)]'} ${loading ? TILE_LOADING : ''}`
   const body = (
     <>
-      <span className="break-words text-base font-bold leading-5">{label}</span>
+      <span className="flex min-h-7 items-center break-words text-base font-bold leading-5">{label}</span>
       <span className="flex items-end justify-between gap-2">
         <IconC size={20} weight="fill" className="kit-icon lg:-ml-1 lg:size-12" aria-hidden="true" />
         {!!count && (
