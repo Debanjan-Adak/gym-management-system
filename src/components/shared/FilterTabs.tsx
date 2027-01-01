@@ -1,13 +1,13 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Select } from '@/components/shared/Select'
 import { pickByKey, tabStop } from '@/lib/roving'
-import { segItem, segPill, segTrack } from './styles'
+import { countBadge, segItem, segPill, segTrack } from './styles'
 
 // Adaptive filter: up to 3 options (4 if all are one short word) stay a segmented pill control (it shrinks to fit, never scrolls). More than 3 become one
 // dropdown showing the current choice and its count on screens under 1024px, and pills (wrapping) on wide screens.
 export function FilterTabs<T extends string>({
   tabs, value, onChange, label,
-}: { tabs: { id: T; label: string; count?: number }[]; value: T; onChange: (id: T) => void; label: string }) {
+}: { tabs: { id: T; label: string; /** How many there are. */ count?: number; /** Things in there that need someone to act. Hidden at 0. */ waiting?: number }[]; value: T; onChange: (id: T) => void; label: string }) {
   // Four names of one short word still fit side by side on a phone.
   const many = tabs.length > 4 || (tabs.length === 4 && tabs.some((t) => t.label.length > 7 || t.count !== undefined))
   const list = useRef<HTMLDivElement>(null)
@@ -54,10 +54,11 @@ export function FilterTabs<T extends string>({
             aria-selected={on}
             tabIndex={t.id === stop ? 0 : -1}
             onClick={() => onChange(t.id)}
-            className={`${segItem(on)} ${tabs.length > 3 ? 'max-sm:px-2' : ''} sm:flex-none ${on && !pill ? 'bg-accent' : ''}`}
+            className={`${segItem(on)} ${tabs.length > 3 ? 'max-sm:gap-1 max-sm:px-1' : ''} sm:flex-none ${on && !pill ? 'bg-accent' : ''}`}
           >
             <span className="truncate">{t.label}</span>
             {t.count !== undefined && <span className="tabular-nums leading-none">{t.count}</span>}
+            {!!t.waiting && <span className={`${countBadge} ${tabs.length > 3 ? 'max-sm:px-1' : ''} ${on ? '!bg-black !text-white' : ''}`}>{t.waiting}<span className="sr-only"> waiting</span></span>}
           </button>
         )
       })}
@@ -69,7 +70,7 @@ export function FilterTabs<T extends string>({
       <div className="w-full sm:max-w-xs lg:hidden">
         <Select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)} className="h-12 w-full px-4 text-base text-foreground">
           {tabs.map((t) => (
-            <option key={t.id} value={t.id}>{t.count !== undefined ? `${t.label} (${t.count})` : t.label}</option>
+            <option key={t.id} value={t.id}>{t.waiting ? `${t.label} (${t.waiting} waiting)` : t.count !== undefined ? `${t.label} (${t.count})` : t.label}</option>
           ))}
         </Select>
       </div>

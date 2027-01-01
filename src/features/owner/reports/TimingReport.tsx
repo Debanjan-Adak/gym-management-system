@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { Block, PillBars } from '@/components/kit'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { NoValue } from '@/components/shared/NoValue'
+import { btn } from '@/components/shared/styles'
 import { compactMinutes } from '@/lib/format'
 import { useWide } from '@/lib/useWide'
 import { dayBars, hourBars, hourName, middle, topBar, type HourRow, type Way } from '../arrivals'
@@ -32,16 +33,19 @@ export function TimingReport() {
   const from = addDays(to, 1 - Number(days))
   const hours = useArrivals(from, to)
   const people = useTimings(from, to)
+  const wide = useWide()
   type R = NonNullable<typeof people.data>[number]
+  const profile = (r: R) => `/owner/members/${r.member_user_id}`
   // An exit the system made up is not a time anyone left at, so some members have none.
   const time = (m: number | null) => (m === null ? <NoValue /> : clock12(m).toLowerCase())
   const cols: Column<R>[] = [
-    { key: 'n', label: 'Member', csv: (r) => r.full_name, show: (r) => <Link to={`/owner/members/${r.member_user_id}`} className="font-bold hover:underline">{r.full_name || 'Member'}</Link> },
+    { key: 'n', label: 'Member', csv: (r) => r.full_name, // On a phone the whole row is a button, so the name is plain and the link is in its window.
+      show: (r) => (wide ? <Link to={profile(r)} className="font-bold hover:underline">{r.full_name || 'Member'}</Link> : r.full_name || 'Member') },
     { key: 'i', label: 'Comes at', csv: (r) => clock12(r.usual_in), show: (r) => time(r.usual_in), num: true, brief: 'end' },
     { key: 'o', label: 'Goes at', csv: (r) => (r.usual_out === null ? '' : clock12(r.usual_out)), show: (r) => time(r.usual_out), num: true },
     { key: 's', label: 'Stays', csv: (r) => r.usual_stay, show: (r) => (r.usual_stay === null ? <NoValue /> : compactMinutes(r.usual_stay)), num: true },
     { key: 'v', label: 'Visits', csv: (r) => r.visits, num: true },
-    { key: 'l', label: 'Visits', csv: (r) => `${r.usual_out === null ? '' : `Goes at ${clock12(r.usual_out).toLowerCase()}, `}${r.visits} ${r.visits === 1 ? 'visit' : 'visits'}`, brief: 'line', detail: true },
+    { key: 'l', label: 'Visits', csv: (r) => `${r.usual_out === null ? '' : `Out ${clock12(r.usual_out).toLowerCase()}, `}${r.visits} ${r.visits === 1 ? 'visit' : 'visits'}`, brief: 'line', detail: true },
   ]
   return (
     <>
@@ -64,7 +68,8 @@ export function TimingReport() {
           )
         }}
       </Loading>
-      <Loading q={people}>{() => <ReportTable title="Usual times" columns={cols} rows={people.data!} filename={`member-timings-${from}-to-${to}.csv`} empty="Nobody came in this period" />}</Loading>
+      <Loading q={people}>{() => <ReportTable title="Usual times" columns={cols} rows={people.data!} filename={`member-timings-${from}-to-${to}.csv`} empty="Nobody came in this period"
+        actions={wide ? undefined : (r) => <Link to={profile(r)} className={btn('primary', 'lg', 'w-full')}>Open profile</Link>} />}</Loading>
     </>
   )
 }

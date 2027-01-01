@@ -83,7 +83,7 @@ export function PostComposer({ kind = 'ANNOUNCEMENT', onDone }: { kind?: PostTyp
           ))}
         </div>
         <label className="flex flex-col gap-1 text-base font-bold">
-          Title
+          Title (required)
           {/* The side padding keeps a heavy first or last letter (W, S) clear of the box, which cuts what hangs over. */}
           <textarea rows={1} dir="auto" autoFocus maxLength={120} aria-invalid={!!formState.errors.title} aria-required placeholder={k.headline}
             className={`${write} field-sizing-content px-1 text-2xl! font-black leading-8`} {...register('title')} />

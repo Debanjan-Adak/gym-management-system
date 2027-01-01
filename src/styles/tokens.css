@@ -184,6 +184,13 @@
   --chart-net: #199e70;
   --chart-guide: #bdbdbd; /* average and target lines, always dashed and labelled */
   --chart-grid: #4a4a4a;
+  /* One line per body measurement, in this order; always named at the line end too. */
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+  --series-4: #c98500;
+  --series-5: #d55181;
+  --series-6: #9085e9;
   --visit: #ff7a1a; /* a day in the gym on the activity calendar, and the streak fire */
   /* Day streak tile, light to deep orange as the streak grows (1-2, 3-6, 7+ days); text is --occ-fg */
   --streak-1: #ffd9a8;
@@ -242,6 +249,12 @@
   --chart-net: #1baf7a;
   --chart-guide: #3f3f3f;
   --chart-grid: #c9c9c2;
+  --series-1: #2a78d6;
+  --series-2: #d95926;
+  --series-3: #12936a;
+  --series-4: #b07d00;
+  --series-5: #d04f86;
+  --series-6: #4a3aa7;
   --visit: #e8620c;
 }
 

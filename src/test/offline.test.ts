@@ -96,8 +96,8 @@ describe('the older look', () => {
   })
   it('says the day only when it is not today', () => {
     const now = new Date('2026-12-27T12:00:00+05:30')
-    expect(staleWords(Date.parse('2026-12-27T10:42:00+05:30'), now)).toBe('Offline. Last updated 10:42 am')
-    expect(staleWords(Date.parse('2026-12-26T10:42:00+05:30'), now)).toMatch(/^Offline\. Last updated Sat,? 26 Dec, 10:42 am$/)
+    expect(staleWords(Date.parse('2026-12-27T10:42:00+05:30'), now)).toBe('Currently offline. Updated 10:42 am')
+    expect(staleWords(Date.parse('2026-12-26T10:42:00+05:30'), now)).toMatch(/^Currently offline\. Updated Sat,? 26 Dec, 10:42 am$/)
   })
 })
 

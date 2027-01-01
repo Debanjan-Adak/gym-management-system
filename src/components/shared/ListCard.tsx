@@ -41,7 +41,7 @@ export function Pager({ page, pages, total, size, onPage }: { page: number; page
       <button type="button" onClick={() => onPage(page - 1)} disabled={page === 0} className={pageBtn}>
         <CaretLeft size={16} weight="bold" aria-hidden="true" />Prev
       </button>
-      <p className="text-center text-sm tabular-nums text-muted-foreground" aria-live="polite">
+      <p className="whitespace-nowrap text-center text-sm tabular-nums text-muted-foreground" aria-live="polite">
         <span className="font-semibold text-foreground">{from}–{to}</span> of {total}
         <span className="block text-sm">Page {page + 1} of {pages}</span>
       </p>
@@ -108,7 +108,8 @@ const initials = (name: string) => {
   return (([...(words[0] ?? '')][0] ?? '') + (words.length > 1 ? [...words[words.length - 1]][0] : '')).toUpperCase()
 }
 
-/** A round person marker, the same on every row: their photo, else their initials on a colour of their own; or the icon passed in on the orange. */
+/** A round person marker, the same on every row: their photo, else their initials on a colour of their own; or the icon passed in on the orange.
+ *  The one grid cell is held to the circle: otherwise a tall photo makes its row taller and spills out below. */
 export function Avatar({ name, children, big, path, zoom }: { name?: string | null; children?: ReactNode; big?: boolean; path?: string | null; /** A tap opens the picture large. Not inside a row that opens something. */ zoom?: boolean }) {
   const url = usePhotoUrl(path)
   const photo = url.data
@@ -118,7 +119,7 @@ export function Avatar({ name, children, big, path, zoom }: { name?: string | nu
   const letters = seed ? initials(seed) : ''
   const fill = waiting ? 'var(--surface-2)' : `var(${seed ? toneFor(seed) : '--ref-orange'})`
   return (
-    <span aria-hidden={zoom && photo ? undefined : true} style={{ background: fill }} className={`avatar grid shrink-0 place-items-center rounded-full text-[var(--occ-fg)] ${big ? 'size-24 text-4xl lg:size-28' : 'size-11 text-base'} font-extrabold`}>
+    <span aria-hidden={zoom && photo ? undefined : true} style={{ background: fill }} className={`avatar grid shrink-0 grid-cols-1 grid-rows-1 place-items-center overflow-hidden rounded-full text-[var(--occ-fg)] ${big ? 'size-24 text-4xl lg:size-28' : 'size-11 text-base'} font-extrabold`}>
       {children ?? (waiting ? photo && <Photo zoom={zoom} src={photo} alt="" width={big ? 112 : 44} height={big ? 112 : 44} loading={big ? undefined : 'lazy'} className="size-full rounded-full object-cover" /> : letters || <User size={big ? 56 : 24} weight="fill" />)}
     </span>
   )

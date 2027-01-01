@@ -40,7 +40,7 @@ function RefundForm({ pay, left, onClose }: { pay: Pay; left: number; onClose: (
         </button>
         <button type="button" onClick={onClose} className={btn('secondary', 'lg')}>Back</button>
       </div>
-      {initiate.isError && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(initiate.error, "Couldn't request the refund. Try again.")}</p>}
+      {initiate.isError && <p role="alert" className="text-base text-[var(--danger)]">{actionError(initiate.error, "Couldn't request the refund. Try again.")}</p>}
     </form>
   )
 }
@@ -54,7 +54,7 @@ function VerifyRow({ refundId, amount }: { refundId: string; amount: number }) {
         <button type="button" disabled={verify.isPending} onClick={() => verify.mutate({ id: refundId, success: true, reference: '' })} className={btn('primary', 'sm')}>Confirm refund</button>
         <button type="button" disabled={verify.isPending} onClick={() => verify.mutate({ id: refundId, success: false, reference: '' })} className={btn('secondary', 'sm')}>Decline refund</button>
       </div>
-      {verify.isError && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(verify.error, "That didn't work. Try again.")}</p>}
+      {verify.isError && <p role="alert" className="text-base text-[var(--danger)]">{actionError(verify.error, "That didn't work. Try again.")}</p>}
     </div>
   )
 }

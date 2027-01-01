@@ -13,10 +13,10 @@ export function staleSince(online: boolean, queries: Query[]) {
 const day = (d: Date) => d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
 
 export function staleWords(since: number, now = new Date()) {
-  if (!since) return 'Offline.'
+  if (!since) return 'Currently offline'
   const at = new Date(since)
   const time = at.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }).toLowerCase()
-  return `Offline. Last updated ${day(at) === day(now) ? '' : `${day(at)}, `}${time}`
+  return `Currently offline. Updated ${day(at) === day(now) ? '' : `${day(at)}, `}${time}`
 }
 
 const onConnection = (cb: () => void) => {

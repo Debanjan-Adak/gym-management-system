@@ -1,11 +1,9 @@
-import { SignOut } from '@phosphor-icons/react'
 import { Block } from '@/components/kit/Block'
 import { PageHead } from '@/components/kit/PageHead'
-import { dangerBtn } from '@/components/shared/Field'
+import { LogOutButton } from '@/features/auth/LogOutButton'
 import { btn } from '@/components/shared/styles'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { AccountSettings } from '@/features/auth/AccountSettings'
-import { FeedbackButton } from '@/features/feedback/FeedbackButton'
 import { HealthProfile } from '@/features/health/HealthProfile'
 import { ShareToggle } from '@/features/progress/ShareToggle'
 import { useMyProfile } from './api'
@@ -13,7 +11,7 @@ import { MyDetailsForm } from './MyDetailsForm'
 
 export default function ProfilePage() {
   const { data, isPending, isLoadingError: isError, refetch } = useMyProfile()
-  const { session, signOut } = useAuth()
+  const { session } = useAuth()
   const email = data?.email ?? session?.user.email ?? null
 
   if (isPending) return (
@@ -44,6 +42,7 @@ export default function ProfilePage() {
         email={email}
         phone={data?.phone ?? null}
         health={session && <HealthProfile memberId={session.user.id} self canEditTests={false} />}
+        foot={<LogOutButton className="max-lg:mt-4" />}
         account={
           <div className="flex flex-col gap-4">
             <ShareToggle />
@@ -51,12 +50,6 @@ export default function ProfilePage() {
           </div>
         }
       />
-      {/* The PC rail has no More, where feedback lives on a phone. */}
-      <div className="mt-4 hidden lg:block"><FeedbackButton /></div>
-      <button onClick={signOut} className={`mt-4 w-full lg:w-auto ${dangerBtn}`}>
-        <SignOut size={20} aria-hidden="true" />
-        Log out
-      </button>
     </div>
   )
 }

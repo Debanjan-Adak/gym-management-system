@@ -29,7 +29,7 @@ const look = {
   /** Leaving or deleting: a true red outline on a soft red fill, never the accent. */
   danger: 'border border-[var(--danger)] bg-[color-mix(in_oklab,var(--danger)_14%,transparent)] text-[var(--danger)] hover:bg-[color-mix(in_oklab,var(--danger)_24%,transparent)]',
   /** Danger, solid: the confirming step. */
-  dangerSolid: 'bg-[var(--danger)] text-black hover:brightness-110',
+  dangerSolid: 'bg-[var(--danger)] text-background hover:brightness-110',
 } as const
 
 export type BtnLook = keyof typeof look

@@ -273,7 +273,7 @@ export function useMyProfile() {
   return useQuery({
     queryKey: ['member', userId, 'profile'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('profiles').select('full_name, email, phone').eq('id', userId).maybeSingle()
+      const { data, error } = await supabase.from('profiles').select('full_name, email, phone, avatar_path, created_at').eq('id', userId).maybeSingle()
       if (error) throw error
       return data
     },

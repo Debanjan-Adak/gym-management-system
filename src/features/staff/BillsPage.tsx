@@ -19,7 +19,8 @@ import { dateWords } from '@/lib/date-words'
 import { formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
 import { downloadBill } from './bill-share'
-import { BillReady, SendBillButton } from './BillSend'
+import { BillReady, PartPaid, SendBillButton } from './BillSend'
+import { isPartPaid } from './bill-lines'
 import { BillPreview } from './BillPreview'
 import { useAllInvoices, type BillWithLines } from './billing-api'
 import { BillForm, type BillMode } from './InvoicesPanel'
@@ -93,9 +94,9 @@ function BillWindow({ b, owner, base, onClose }: { b: Row; owner: boolean; base:
         <div className="flex items-end justify-between gap-4">
           <div className="min-w-0">
             <p className="truncate text-base text-muted-foreground">{b.name}</p>
-            <p className={`text-3xl font-black tabular-nums ${due ? 'text-destructive' : 'money'}`}>{formatINR(due ? left(b) : Number(b.total))}</p>
+            {isPartPaid(b) ? <PartPaid bill={b} /> : <p className={`text-3xl font-black tabular-nums ${due ? 'text-destructive' : 'money'}`}>{formatINR(due ? left(b) : Number(b.total))}</p>}
           </div>
-          <BillStateTag status={b.status} label={pillText(b)} />
+          {!isPartPaid(b) && <BillStateTag status={b.status} label={pillText(b)} />}
         </div>
         {mode ? <BillForm bill={b} mode={mode} onClose={() => setMode(null)} onPaid={() => { setMode(null); setPaid(true) }} /> : (
           <>
@@ -221,7 +222,7 @@ export default function BillsPage() {
 
   return (
     <>
-      <PageHead title="Bills" actions={wide ? [] : [{ label: 'New bill', Icon: Plus, onClick: newBill }]} />
+      <PageHead title="Bills" actions={[{ label: 'New bill', Icon: Plus, onClick: newBill }]} />
 
       {outstanding > 0 || bills.isPending ? (
         <div className={wide ? 'mb-4 grid' : 'mb-4 grid grid-cols-2 gap-[var(--tile-gap)]'}>
@@ -242,7 +243,6 @@ export default function BillsPage() {
         placeholder="Search bills"
         status={{ value: status, onChange: (v) => pickStatus(v as Status), options: (['all', 'DUE', 'PAID', 'VOID'] as Status[]).map((v) => ({ value: v, label: STATUS_LABEL[v], count: bills.data ? Number(count(v)) : undefined })) }}
         columns={[['phone', 'Phone'], ['planEnd', 'Plan ends'], ['issued_on', 'Bill'], ['status', 'State'], ['total', 'Total']].map(([id, label]) => ({ id, label, visible: table.getColumn(id)?.getIsVisible() ?? true, onToggle: (v) => table.getColumn(id)?.toggleVisibility(v) }))}
-        action={wide && <button type="button" aria-label="New bill" onClick={newBill} className={btn('primary', 'lg')}><Plus weight="bold" aria-hidden="true" />New bill</button>}
       />
 
       <QueryList skeleton={wide ? <TableSkeleton toolbar={false} cols={6} /> : <RowGroup title={title} loading skeletonRows={5} />} query={bills} emptyTitle="No bills yet">

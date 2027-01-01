@@ -64,8 +64,15 @@ describe('sending a ready bill PDF', () => {
     expect(billText(bare, 'Diya', 'Transform 360 Xtrem')).toContain('from Transform 360 Xtrem.')
     expect(billText(bare, 'Diya')).toContain('from the gym.')
   })
+  it('writes a part-paid bill as part paid, never as paid with something due', () => {
+    expect(billText(bill, 'Diya Shah')).toContain('Part paid: ₹500 of ₹1,500\n₹1,000 left, pay by 30 Dec 2026')
+  })
+  it('gives a plan line its length, not a quantity', () => {
+    const line = { position: 1, line_kind: 'MEMBERSHIP', description: 'Monthly (30 days)', quantity: 1, amount: 1500, period_start: '2026-12-01', period_end: '2026-12-30' }
+    expect(billText({ ...bill, invoice_lines: [line] } as unknown as BillWithLines)).toContain('Monthly, 30 days, 1 Dec 2026 to 30 Dec 2026: ₹1,500')
+  })
   it('writes out what is left to pay, under the gym’s own opening line', () => {
-    expect(billText(bill, 'Diya Shah')).toMatch(/Left to pay: .*1,000 by 30 Dec 2026/)
+    expect(billText({ ...bill, amount_paid: 0 }, 'Diya Shah')).toMatch(/Left to pay: .*1,500 by 30 Dec 2026/)
     queryClient.setQueryData(['staff', 'templates'], [{ id: '1', name: 'Bill', body: '{name}, your {plan} bill', kind: 'BILL', key: 'bill' }])
     expect(billText(bill, 'Diya Shah')).toMatch(/^Diya, your Monthly bill\n– Test Gym\n\nBill INV-1\n/)
   })

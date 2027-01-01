@@ -44,7 +44,7 @@ export function FreezeSheet({ id, open, onClose }: { id: string; open: boolean; 
           ))}
         </SelectField>
         <Field label="Reason (optional)" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
-        {freeze.error && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(freeze.error, "That didn't work. Try again.")}</p>}
+        {freeze.error && <p role="alert" className="text-base text-[var(--danger)]">{actionError(freeze.error, "That didn't work. Try again.")}</p>}
         <div className={buttonRow}>
           <button type="submit" disabled={freeze.isPending} className={btnCls('primary', 'lg', 'lg:w-fit')}>{freeze.isPending ? <><Spinner />Freezing…</> : 'Freeze'}</button>
           <button type="button" onClick={onClose} className={btnCls('secondary', 'lg', 'lg:w-fit')}>Back</button>
@@ -94,7 +94,7 @@ export function SubSheets({ sub, resumesOn, mode, onClose, cancel }: { sub: Sub;
         >
           <p className="text-base">Cancel this membership? This cannot be undone.</p>
           <Field label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
-          {cancel.error && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(cancel.error, "That didn't work. Try again.")}</p>}
+          {cancel.error && <p role="alert" className="text-base text-[var(--danger)]">{actionError(cancel.error, "That didn't work. Try again.")}</p>}
           <div className={buttonRow}>
             <button type="submit" disabled={cancel.isPending} className={btnCls('dangerSolid', 'lg', 'lg:w-fit')}>{cancel.isPending ? <><Spinner />Cancelling…</> : 'Cancel membership'}</button>
             <button type="button" onClick={onClose} className={btnCls('secondary', 'lg', 'lg:w-fit')}>Keep it</button>
@@ -130,7 +130,7 @@ function SubRow({ sub, resumesOn }: { sub: Sub; resumesOn?: string }) {
           </RowMenu>
         ) : undefined}
       />
-      {err && !mode && <li><p role="alert" className="text-sm text-[var(--danger)]">{actionError(err, "That didn't work. Try again.")}</p></li>}
+      {err && !mode && <li><p role="alert" className="text-base text-[var(--danger)]">{actionError(err, "That didn't work. Try again.")}</p></li>}
       <SubSheets sub={sub} resumesOn={resumesOn} mode={mode} onClose={() => setMode(null)} cancel={cancel} />
     </>
   )

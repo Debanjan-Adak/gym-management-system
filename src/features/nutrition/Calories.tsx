@@ -1,10 +1,13 @@
 import { ChartBar } from '@phosphor-icons/react'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { PillBars } from '@/components/kit/PillBars'
 import { Digits, DotText } from '@/components/shared/Figure'
-import { SlidePager } from '@/components/shared/SlidePager'
-import { dots, fmt, kc, monthOf, shift } from './days'
+import { FilterTabs } from '@/components/shared/FilterTabs'
+import { btn } from '@/components/shared/styles'
+import { MeasureLine } from '../progress/MeasureLine'
+import { dots, fmt, kc, shift } from './days'
+import { rollingAverage } from './rolling'
 import { add, nutrientsOf, useRangeLog, ZERO, type Nutrients, type Target } from './nutrition-api'
 
 /** The three macros and their colours in the calorie bar. */
@@ -74,61 +77,65 @@ export function CaloriesLeft({ eaten, target, targetLoading, loading }: { eaten:
   )
 }
 
-/** The average of the logged days: a bar for each of the seven days in the date circles, or for each seven days of the
- *  chosen day's month (31 bars are too thin to read or tap on a phone). */
-function Average({ view, day, today, week }: { view: 'week' | 'month'; day: string; today: string; week: string[] }) {
-  const range = view === 'week' ? { from: week[0], to: week[week.length - 1] } : monthOf(day)
-  const log = useRangeLog(range.from, range.to)
-  const days = useMemo(() => {
-    const by = new Map<string, ReturnType<typeof add>>()
+const METRICS = [{ id: 'kcal', label: 'Calories' }, { id: 'protein_g', label: 'Protein' }] as const
+type Metric = (typeof METRICS)[number]['id']
+
+/** The rolling 7-day average over the 30 days to the chosen day as a line, then each of the seven days in the date
+ *  circles as a bar. Calories or protein. */
+export function Averages({ day, today, week }: { day: string; today: string; week: string[] }) {
+  const [metric, setMetric] = useState<Metric>('kcal')
+  const from = shift(day, -29)
+  const last = week[week.length - 1]
+  // The first point looks six days further back, and the date circles can end after the chosen day.
+  const back = shift(from, -6)
+  const log = useRangeLog(back < week[0] ? back : week[0], last > day ? last : day)
+  const daily = useMemo(() => {
+    const by = new Map<string, Nutrients>()
     for (const r of log.data ?? []) if (r.foods) by.set(r.eaten_on, add(by.get(r.eaten_on) ?? ZERO, nutrientsOf(r.foods, Number(r.grams))))
-    const out: { d: string; n: ReturnType<typeof add> | null }[] = []
-    for (let d = range.from; d <= range.to; d = shift(d, 1)) out.push({ d, n: by.get(d) ?? null })
-    return out
-  }, [log.data, range.from, range.to])
-  const logged = days.filter((x) => x.n)
-  const average = logged.length ? logged.reduce((t, x) => t + x.n!.kcal, 0) / logged.length : 0
-  const size = view === 'week' ? 1 : 7
-  const data = Array.from({ length: Math.ceil(days.length / size) }, (_, i) => {
-    const part = days.slice(i * size, (i + 1) * size)
-    const eaten = part.flatMap((x) => (x.n ? [x.n.kcal] : []))
-    const a = part[0].d
-    return {
-      label: view === 'week' ? fmt(a, { weekday: 'short' }) : fmt(a, i ? { day: 'numeric' } : { day: 'numeric', month: 'short' }),
-      value: eaten.length ? Math.round(eaten.reduce((t, k) => t + k, 0) / eaten.length) : null,
-    }
+    return new Map([...by].map(([d, n]) => [d, n[metric]]))
+  }, [log.data, metric])
+  const points = rollingAverage(daily, from, day)
+  const name = METRICS.find((m) => m.id === metric)!.label
+  const unit = metric === 'kcal' ? 'kcal' : 'g'
+  const bars = week.map((d) => {
+    const v = daily.get(d)
+    return { label: fmt(d, { weekday: 'short' }), value: v === undefined ? null : Math.round(v) }
   })
-  const at = Math.floor(days.findIndex((x) => x.d === day) / size)
-  const note = log.isLoadingError ? 'Couldn’t load' : 'Nothing logged'
-  // Any week or month but the current one is named, with its year when that differs.
-  const year = (d: string) => (d.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric' as const)
-  const label = view === 'month'
-    ? day.slice(0, 7) === today.slice(0, 7) ? 'Month average' : `${fmt(day, { month: 'long', year: year(day) })} average`
-    : range.to === today ? '7-day average' : `7 days to ${fmt(range.to, { day: 'numeric', month: 'short', year: year(range.to) })}`
-  // Nothing to average: the label and why, the rest held unseen so the card keeps its height.
-  const empty = logged.length ? '' : 'invisible'
+  // Any seven days but the ones to today are named, with their year when that differs.
+  const title = last === today ? `${name} each day` : `${name} to ${fmt(last, { day: 'numeric', month: 'short', year: last.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric' })}`
+  const chosen = bars[week.indexOf(day)]?.value == null ? -1 : week.indexOf(day)
+
+  if (log.isPending) return <div role="status" aria-busy="true" aria-label="Loading averages" className="skeleton h-80 rounded-[var(--radius-lg)]" />
+  if (log.isLoadingError) {
+    return (
+      <div role="alert" className="flex flex-col items-start gap-2">
+        <p className="text-base">Couldn’t load your food log.</p>
+        <button type="button" onClick={() => void log.refetch()} className={btn('secondary', 'lg')}>Try again</button>
+      </div>
+    )
+  }
 
   return (
-    <div className={`kit-tone-${view === 'week' ? 'lilac' : 'pink'} kit-block flex flex-col gap-4 rounded-[var(--radius-lg)] p-4 ${log.isPending ? 'skeleton tile-loading' : ''}`}
-      {...(log.isPending && { role: 'status', 'aria-busy': true, 'aria-label': `Loading ${label}` })}>
-      <h2 className="flex items-center gap-2 text-lg font-extrabold leading-6"><ChartBar size={20} weight="fill" className="shrink-0" aria-hidden="true" />{label}</h2>
-      {!logged.length && <p className="text-base leading-6">{note}</p>}
-      <div className="[container-type:inline-size]">
-        <p aria-hidden={!logged.length} className={`dot-num whitespace-nowrap ${empty}`} style={dots(kc(average), '3.5rem', '4.5rem')}><DotText key={log.isPending ? 'loading' : 'ready'} value={kc(average)} /><span className="unit !text-2xl">kcal</span></p>
-      </div>
-      <div className={`[&_figure_.items-stretch]:h-16 ${empty}`}>
-        <PillBars caption={view === 'week' ? 'Calories each day' : 'Average calories a day, for the seven days from each date'} format={kc} data={data} highlight={data[at]?.value == null ? -1 : at} />
-      </div>
+    <div className="flex flex-col gap-4">
+      <FilterTabs label="Show" value={metric} tabs={[...METRICS]} onChange={setMetric} />
+      {points.length ? (
+        <MeasureLine key={metric} label="7-day average" unit={unit} points={points} format={kc}
+          note={(at) => {
+            const p = points[at]
+            const covered = p.days < 7 ? `Average of ${p.days} logged ${p.days === 1 ? 'day' : 'days'}` : 'All 7 days logged'
+            return p.date === today ? covered : `${fmt(p.date, { day: 'numeric', month: 'short' })}. ${covered}`
+          }} />
+      ) : (
+        <p className="text-base">Nothing logged in these 30 days.</p>
+      )}
+      {bars.some((b) => b.value !== null) && (
+        <div className="kit-tone-lilac kit-block flex flex-col gap-4 rounded-[var(--radius-lg)] p-4">
+          <h2 className="flex items-center gap-2 text-lg font-extrabold leading-6"><ChartBar size={20} weight="fill" className="shrink-0" aria-hidden="true" />{title}</h2>
+          <div className="[&_figure_.items-stretch]:h-16">
+            <PillBars caption={`${name} each day`} format={(v) => `${kc(v)} ${unit}`} data={bars} highlight={chosen} />
+          </div>
+        </div>
+      )}
     </div>
-  )
-}
-
-/** The week and the month of the chosen day, a swipe apart. */
-export function Averages(props: { day: string; today: string; week: string[] }) {
-  return (
-    <SlidePager label="Calories over time" dots="below" pages={[
-      { key: 'week', node: <Average view="week" {...props} /> },
-      { key: 'month', node: <Average view="month" {...props} /> },
-    ]} />
   )
 }

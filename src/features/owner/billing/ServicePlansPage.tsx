@@ -23,7 +23,7 @@ export default function ServicePlansPage() {
         <RowGroup title="Plans" count={query.data?.length} loading={query.isPending} empty="No PT plans yet">
           {query.data?.map((p) => (
             <Row key={p.id} to={p.id} title={p.name} icon={p.kind === 'PERSONAL_TRAINING' ? Barbell : Handshake}
-              line={`${formatINR(Number(p.price))} · ${p.duration_days ? formatDays(p.duration_days) : 'one time'} · ${p.kind === 'PERSONAL_TRAINING' ? 'Training' : 'Service'}`}
+              line={<><span className="money">{formatINR(Number(p.price))}</span> · {p.duration_days ? formatDays(p.duration_days) : 'one time'} · {p.kind === 'PERSONAL_TRAINING' ? 'Training' : 'Service'}</>}
               status={p.is_active ? undefined : { label: 'Inactive', tone: 'neutral' }} />
           ))}
         </RowGroup>

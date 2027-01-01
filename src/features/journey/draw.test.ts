@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { START } from './crop'
 import { drawJourney, type Journey } from './draw'
 import type { Figure, FigureKind } from './figures'
-import { SIZES, type Design, type Size } from './layout'
+import { PANEL, SIZES, type Design, type Size } from './layout'
 
 // A stand-in canvas that records the words drawn and where. Its letters are wider than the real fonts'
 // (Satoshi runs near 0.58 of the size, the dot font near 0.65), so what fits here fits on a phone.
@@ -20,6 +20,7 @@ function canvas() {
         const left = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x
         drawn.push({ s, x, y, left, right: left + w, px: Number(/([\d.]+)px/.exec(font)![1]) })
       }
+      if (key === 'createLinearGradient') return () => ({ addColorStop: () => undefined })
       return key in held ? held[key] : () => undefined
     },
     set: (held, key: string, value) => {
@@ -48,48 +49,83 @@ const stats = [
 const photo = { img: {} as CanvasImageSource, width: 900, height: 1200, view: START }
 const week = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].map((day) => ({ day, state: 'done' as const }))
 const journey = (design: Design, n: number, photos: Journey['photos'] = {}): Journey =>
-  ({ design, icon: null, name: 'Diya', figures: stats.slice(0, n), photos, streak: f('streak', '12', '', 'day streak'), week })
+  ({ design, icon: null, gym: 'Iron Den', name: 'Diya', figures: stats.slice(0, n), photos, streak: f('streak', '12', '', 'day streak'), week })
+
+const SHAPES = ['3:4', '9:16', '16:9'] as Size[]
+const said = (d: Journey, size: Size) => {
+  drawn = []
+  drawJourney(canvas(), d, size)
+  return drawn
+}
 
 describe('the shared picture', () => {
-  const cases = (['story', 'post'] as Size[]).flatMap((size) => [
-    ...[1, 2, 3, 4, 5, 6].map((n) => [size, journey('stats', n)] as const),
-    ...[0, 1, 2, 3].flatMap((n) => [[size, journey('photo', n, { now: photo })] as const, [size, journey('compare', n, { before: photo, now: photo })] as const]),
+  const sets: Journey['photos'][] = [{}, { now: photo }, { before: photo }, { before: photo, now: photo }]
+  const cases = SHAPES.flatMap((size) => [
+    ...[0, 1, 2, 3, 4, 5, 6].map((n) => [size, journey('stats', n)] as const),
+    ...[0, 1, 2, 3].flatMap((n) => sets.flatMap((ph) => [[size, journey('photo', n, ph)] as const, [size, journey('compare', n, ph)] as const])),
     [size, journey('streak', 0)] as const,
   ])
-  it('keeps every word inside the safe area, at a readable size', () => {
+  it('keeps every word inside the safe area, at a readable size, with the gym and markr. on it', () => {
     for (const [size, d] of cases) {
-      drawn = []
-      drawJourney(canvas(), d, size)
-      for (const t of drawn) {
-        expect(t.y, `${size} ${d.design} ${d.figures.length} ${t.s}`).toBeGreaterThan(SIZES[size].top)
-        expect(t.y).toBeLessThanOrEqual(SIZES[size].bottom)
-        expect(t.left, `${size} ${d.design} ${d.figures.length} ${t.s}`).toBeGreaterThanOrEqual(64)
-        expect(t.right).toBeLessThanOrEqual(1016.5)
-        expect(t.px, `${size} ${d.design} ${d.figures.length} ${t.s}`).toBeGreaterThanOrEqual(30)
+      const at = `${size} ${d.design} ${d.figures.length} ${Object.keys(d.photos).join('+')}`
+      for (const t of said(d, size)) {
+        expect(t.y, `${at} ${t.s}`).toBeGreaterThan(SIZES[size].top)
+        expect(t.y, `${at} ${t.s}`).toBeLessThanOrEqual(SIZES[size].bottom)
+        expect(t.left, `${at} ${t.s}`).toBeGreaterThanOrEqual(64)
+        expect(t.right, `${at} ${t.s}`).toBeLessThanOrEqual(SIZES[size].w - 63.5)
+        expect(t.px, `${at} ${t.s}`).toBeGreaterThanOrEqual(30)
       }
-      expect(drawn.filter((t) => t.s === 'markr')).toHaveLength(1)
-      expect(drawn.filter((t) => t.s === 'Diya')).toHaveLength(1)
+      for (const word of ['markr', 'Iron Den', 'Diya']) expect(drawn.filter((t) => t.s === word), `${at} ${word}`).toHaveLength(1)
     }
   })
-  it('shows every picked stat once, a lift too long as "Best lift"', () => {
-    drawJourney(canvas(), journey('stats', 6), 'story')
-    const words = drawn.map((t) => t.s).join(' ')
-    for (const value of ['102.5', '1480', '2210', '104', '1:05', '100']) expect(drawn.filter((t) => t.s === value)).toHaveLength(1)
-    expect(words).toContain('Romanian')
-    expect(words).toContain('Best')
+  it('keeps the words off the photos when wide', () => {
+    for (const d of [journey('photo', 3, { now: photo }), journey('compare', 3, { before: photo, now: photo })]) {
+      for (const t of said(d, '16:9').filter((t) => t.s !== 'Before' && t.s !== 'Now')) expect(t.right, t.s).toBeLessThanOrEqual(PANEL - 64)
+    }
   })
-  it('returns the frames, empty until a photo is added', () => {
-    expect(drawJourney(canvas(), journey('compare', 0, { now: photo }), 'post').map((x) => [x.which, x.empty])).toEqual([['before', true], ['now', false]])
-    expect(drawJourney(canvas(), journey('photo', 3, { now: photo }), 'story')).toEqual([{ which: 'now', empty: false, x: 0, y: 0, w: 1080, h: 1920 }])
-    expect(drawJourney(canvas(), journey('stats', 3), 'post')).toEqual([])
+  it('shortens a long gym name with an ellipsis only as a last resort', () => {
+    const gym = 'The Extraordinarily Long Strength Conditioning and Wellness Academy of South Kolkata'
+    for (const size of SHAPES) {
+      const t = said({ ...journey('photo', 3, { now: photo }), gym }, size)
+      const rows = t.filter((x) => gym.startsWith(x.s.replace('…', '').split(' ')[0]))
+      expect(rows.length, size).toBeGreaterThan(0)
+      expect(t.some((x) => x.s.endsWith('…')), size).toBe(true)
+      for (const x of t) expect(x.right, `${size} ${x.s}`).toBeLessThanOrEqual(SIZES[size].w - 63.5)
+    }
+    expect(said({ ...journey('stats', 3), gym: 'Iron Den Fitness Studio' }, '3:4').some((x) => x.s.endsWith('…'))).toBe(false)
+  })
+  it('shows every picked stat once, a lift too long as "Best lift"', () => {
+    for (const size of SHAPES) {
+      const words = said(journey('stats', 6), size).map((t) => t.s).join(' ')
+      for (const value of ['102.5', '1480', '2210', '104', '1:05', '100']) expect(drawn.filter((t) => t.s === value)).toHaveLength(1)
+      expect(words).toContain('Romanian')
+      expect(words).toContain('Best')
+    }
+  })
+  it('asks for no photo on the picture itself', () => {
+    for (const size of SHAPES) for (const design of ['photo', 'compare'] as Design[]) {
+      expect(drawJourney(canvas(), journey(design, 3), size)).toEqual([])
+      const words = said(journey(design, 3), size).map((t) => t.s)
+      expect(words).toContain('102.5')
+      expect(words.join(' ')).not.toContain('Add')
+    }
+  })
+  it('returns a frame for each photo on the picture', () => {
+    expect(drawJourney(canvas(), journey('compare', 0, { before: photo, now: photo }), '3:4').map((x) => x.which)).toEqual(['before', 'now'])
+    expect(drawJourney(canvas(), journey('compare', 3, { before: photo }), '9:16')).toEqual([{ which: 'before', x: 0, y: 0, w: 1080, h: 1920 }])
+    expect(drawJourney(canvas(), journey('photo', 3, { now: photo }), '16:9')).toEqual([{ which: 'now', x: PANEL, y: 0, w: 1920 - PANEL, h: 1080 }])
+    expect(drawJourney(canvas(), journey('stats', 3, { now: photo }), '3:4')).toEqual([])
+  })
+  it('names a lone before photo', () => {
+    expect(said(journey('compare', 3, { before: photo }), '3:4').map((t) => t.s)).toContain('Before')
   })
   it('has something true to say with no figures yet', () => {
-    drawJourney(canvas(), journey('stats', 0), 'story')
-    expect(drawn.map((t) => t.s)).toContain('Day one')
+    expect(said(journey('stats', 0), '3:4').map((t) => t.s)).toContain('Day one')
+    expect(said(journey('photo', 0), '16:9').map((t) => t.s)).toContain('Day one')
   })
   it('draws a small copy at the size asked for', () => {
     const c = canvas()
-    drawJourney(c, journey('stats', 3), 'story', 0.25)
+    drawJourney(c, journey('stats', 3), '9:16', 0.25)
     expect([c.width, c.height]).toEqual([270, 480])
   })
 })

@@ -118,7 +118,7 @@ function WorkoutsBlock() {
             const more = exercises.length - 2
             const foot = [more > 0 ? `${more} more` : '', w.workout_confirmations[0]?.response === 'CONFIRMED' ? 'Done' : ''].filter(Boolean).join(', ')
             return { key: w.id, node: (
-              <Link to="/member/workouts" tabIndex={-1} className="block h-full px-4">
+              <Link to="/member/workouts" tabIndex={-1} className="block h-full rounded-[inherit] px-4 focus-visible:-outline-offset-2">
                 <p className="line-clamp-2 break-words text-lg font-black leading-6">{w.title}</p>
                 <ul className="mt-2 flex flex-col divide-y divide-[color-mix(in_srgb,var(--kit-fg)_24%,transparent)]">
                   {exercises.slice(0, 2).map((e) => (
@@ -164,20 +164,27 @@ export default function DashboardPage() {
           // The next class, then the other day beside the top card. On a PC these are the left half; the streak, food
           // and the gym are the right, and the two halves end level.
           <>
-            <div className="col-span-2 grid min-w-0">
-              <ClassDays beside={(narrow) => <HomeCarousel {...highlights} narrow={narrow} />} />
+            <div className="col-span-2 flex min-w-0 flex-col gap-[var(--tile-gap)]">
+              <div className="grid grow">
+                <ClassDays beside={(narrow) => <HomeCarousel {...highlights} narrow={narrow} />} />
+              </div>
+              <RankCard className="max-lg:hidden" />
             </div>
             <div className="col-span-2 flex min-w-0 flex-col gap-[var(--tile-gap)] [&>:last-child]:grow">
               <div className="grid"><WeekCard /></div>
               <FoodCard />
               <OccupancyCard size="small" to="/member/occupancy" />
             </div>
-            <RankCard className="col-span-2 lg:col-span-4" />
+            <RankCard className="col-span-2 lg:hidden" />
           </>
         ) : (
           <>
-            <div className="col-span-2 min-w-0 empty:hidden">
-              <HomeCarousel {...highlights} />
+            {/* On a PC the board sits under the top card and takes what height is left beside the tiles. On a phone it is further down. */}
+            <div className="col-span-2 flex min-w-0 flex-col gap-[var(--tile-gap)]">
+              <div className="min-w-0 empty:hidden">
+                <HomeCarousel {...highlights} />
+              </div>
+              <RankCard className="grow max-lg:hidden" />
             </div>
             <div className="min-w-0 [&>*]:h-full"><WorkoutsBlock /></div>
             <div className="grid min-w-0 grid-rows-2 gap-[var(--tile-gap)] [&>*]:h-full">
@@ -187,8 +194,8 @@ export default function DashboardPage() {
             <div className="col-span-2 grid min-w-0 gap-[var(--tile-gap)] lg:col-span-4 lg:grid-cols-2">
               <RecordCard />
               <FoodCard />
-              <WeekCard />
-              <RankCard className="lg:!col-auto" />
+              <div className="grid lg:col-span-2"><WeekCard /></div>
+              <RankCard className="lg:hidden" />
             </div>
             <UpcomingSessions />
           </>

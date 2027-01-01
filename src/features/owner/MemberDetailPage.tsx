@@ -89,7 +89,7 @@ export function MemberDetail({ id, desk = false, onName }: { id: string | undefi
 
       <div ref={sections} className="mt-4">
         <div className="sticky top-[var(--title-h,0px)] z-10 -mx-4 mb-4 bg-background px-4 py-2 lg:static lg:mx-0 lg:px-0">
-          <UnderlineTabs label="Member sections" tabs={TABS.map((t) => (t.id === 'money' && refunds > 0 ? { ...t, count: refunds } : t))} value={tab} onChange={setTab} />
+          <UnderlineTabs label="Member sections" tabs={TABS.map((t) => (t.id === 'money' ? { ...t, count: refunds } : t))} value={tab} onChange={setTab} />
         </div>
 
         <div {...swipe}>
@@ -119,7 +119,7 @@ export function MemberDetail({ id, desk = false, onName }: { id: string | undefi
         <>
           {/* Narrow: Payments (what was paid) first, Bills (a long list) one tap away. Wide shows both side by side. */}
           <div className="mb-4 @3xl:hidden">
-            <FilterTabs label="Money views" value={money} onChange={setMoney} tabs={[{ id: 'payments', label: 'Payments' }, { id: 'bills', label: 'Bills' }]} />
+            <FilterTabs label="Money views" value={money} onChange={setMoney} tabs={[{ id: 'payments', label: 'Payments', waiting: refunds }, { id: 'bills', label: 'Bills' }]} />
           </div>
           <div className="grid gap-4 @3xl:grid-cols-2 @3xl:items-start [&>*]:min-w-0">
             <div className={money === 'bills' ? '' : '@max-3xl:hidden'}><InvoicesPanel memberId={id} owner={!desk} printBase={desk ? '/reception/invoices' : '/owner/invoices'} /></div>

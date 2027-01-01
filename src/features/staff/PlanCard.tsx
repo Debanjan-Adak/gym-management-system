@@ -12,7 +12,7 @@ import { BillReady } from './BillSend'
 import { useMemberInvoices } from './billing-api'
 import { BillForm } from './InvoicesPanel'
 import { SubSheets, type SubMode } from './MembershipPanel'
-import { cardSub, isLive, moneyLine } from './plan-card'
+import { cardSub, isLive, moneyLine, owedNames } from './plan-card'
 import { blockWords, planMoney, renewalBlock } from './renewal'
 import { actionError, useCancelSubscription, useMemberSubscriptions, useOpenFreezes, useUnfreeze } from './staff-api'
 import { openNewBill } from './windows'
@@ -62,7 +62,7 @@ export function PlanCard({ memberId, canSell, shown }: { memberId: string; canSe
     : sub.status === 'EXPIRED' || left < 0 ? (shown === 'Expired' ? null : { label: 'Ended', tone: 'bad' })
     : { label: daysLeftText(left), tone: left <= 7 ? 'warn' : 'good' }
   const price = bill ? Number(bill.total) : sub.final_amount == null ? null : Number(sub.final_amount)
-  const money = bills.isPending ? null : moneyLine({ due, others, paid: bill ? Number(bill.amount_paid) : null, price })
+  const money = bills.isPending ? null : moneyLine({ due, others: { ...others, names: owedNames(bills.data ?? [], bill?.id) }, paid: bill ? Number(bill.amount_paid) : null, price })
   const resumesOn = freezes.data?.get(sub.id)?.scheduled_resume_on
   const resume = sub.status === 'FROZEN'
   const freeze = sub.status === 'ACTIVE' && canSell
@@ -105,7 +105,7 @@ export function PlanCard({ memberId, canSell, shown }: { memberId: string; canSe
         </div>
       )}
       {money?.kind === 'paid' && <p className="money text-xl font-extrabold">{formatINR(money.amount)} paid</p>}
-      {money?.kind === 'price' && <p className="text-xl font-extrabold">{formatINR(money.amount)} price</p>}
+      {money?.kind === 'price' && <p className="text-xl font-extrabold"><span className="money">{formatINR(money.amount)}</span> price</p>}
       {canSell && block?.why === 'waiting' && <p role="status" className="text-base font-bold">{blockWords(block)}</p>}
       {failed && <p role="alert" className="text-base text-[var(--danger)]">{actionError(failed, "That didn't work. Try again.")}</p>}
       {(collect || renew || send || freeze || resume) && (

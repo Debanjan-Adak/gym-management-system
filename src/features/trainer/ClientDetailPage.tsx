@@ -75,7 +75,7 @@ export default function ClientDetailPage() {
           {health.data && <HealthNotes row={health.data} />}
           {health.isLoadingError && <p role="alert" className="text-base">Couldn’t load health notes. <button type="button" onClick={() => void health.refetch()} className="min-h-11 underline">Try again</button></p>}
           <div className="grid grid-cols-2 gap-2">
-            <Block tone="lilac" label="Last visit" figure={seen === null ? '–' : String(seen)} note={seen === null ? 'No visits' : seen === 0 ? 'Today' : seen === 1 ? 'day ago' : 'days ago'} />
+            <Block tone="lilac" label="Last visit" figure={seen === null ? '–' : String(seen)} note={seen === null ? 'No visits' : seen === 1 ? 'day ago' : 'days ago'} />
             <Block
               tone="yellow" label="Plan" figure={left === null ? '–' : String(left)}
               note={left !== null ? (left === 1 ? 'day left' : 'days left') : !client.sub_status ? 'No plan' : client.sub_status === 'ACTIVE' ? 'Active' : client.sub_status === 'EXPIRED' ? 'Expired' : client.sub_status === 'FROZEN' ? 'Frozen' : 'Starts soon'}

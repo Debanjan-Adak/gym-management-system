@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { btn } from '@/components/shared/styles'
 import { useGuide } from '@/features/member/guide/store'
 import { OWNER_GUIDES, OWNER_TASKS, type GuideTask } from '@/features/member/guide/tasks'
+import { useBackLayer } from '@/lib/backStack'
 import { waShare } from '@/lib/contact'
 import { makePdf, plainText } from '@/lib/pdf'
 import { shareOrDownload } from '@/lib/share'
@@ -80,6 +81,7 @@ export const openMarkr = () => window.dispatchEvent(new Event('markr:open'))
 
 export function MarkrChat() {
   const [open, setOpen] = useState(false)
+  useBackLayer(open, () => setOpen(false))
   const [turns, setTurns] = useState<Turn[]>(loadSaved)
   const [text, setText] = useState('')
   const [guides, setGuides] = useState(false)

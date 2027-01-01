@@ -11,7 +11,7 @@ import type { Tone } from './types'
 export type BlockProps = {
   tone?: Tone
   /** Each size has one height and one number size. hero: full width, 288px (216px on PC), 96px number. tall: 296px, matches two small
-   *  blocks stacked with gap-2, 64px. wide: full width, 160px and up, 64px. small: 160px, 56px (176px, 64px on PC). A number too long for its card steps down 4px at a time. */
+   *  blocks stacked with gap-2, 64px. wide: full width, 160px and up, 64px. small: 128px, 44px (176px, 64px on PC). A number too long for its card steps down 4px at a time. */
   size?: 'hero' | 'tall' | 'wide' | 'small'
   label: string
   /** The figure is money still owed: danger text instead of money green. For an ink or paper card. */
@@ -73,8 +73,8 @@ export function Block({ tone = 'ink', size = 'small', label, icon, figure, unit,
       <div className="flex items-start justify-between gap-2">
         <div className={`flex min-w-0 items-center gap-2 ${action ? 'min-h-12' : 'min-h-7'}`}>
           {Icon && !bigIcon && <Icon size={20} weight="fill" className="kit-icon kit-label-icon -ml-1 shrink-0" aria-hidden="true" />}
-          {/* A card with only its name keeps it bold; over a figure the label steps back. */}
-          <p className={`line-clamp-2 min-w-0 break-words text-base leading-5 ${shownFigure === undefined && !visual ? 'font-bold' : 'font-medium'}`}>{label}</p>
+          {/* One weight for every tile's title (owner, 1 Jan 2027). */}
+          <p className="line-clamp-2 min-w-0 break-words text-base font-bold leading-5">{label}</p>
         </div>
         {action && !loading && <RoundButton {...action} className="z-10" />}
         {picker && <div className="relative z-10 -mt-2 rounded-full bg-black/10 px-3">{picker}</div>}

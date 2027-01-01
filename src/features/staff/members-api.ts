@@ -166,6 +166,18 @@ export async function uploadMemberPhoto(memberId: string, file: File) {
   return uploadImage('member', await resizeImage(file, 800), memberId)
 }
 
+/** The day a member's account was made: "Member since" when they have no plan yet. */
+export function useJoinedOn(memberId: string) {
+  return useQuery({
+    queryKey: ['staff', 'joined', memberId],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('profiles').select('created_at').eq('id', memberId).maybeSingle()
+      if (error) throw error
+      return data?.created_at ?? null
+    },
+  })
+}
+
 /** A short-lived link to a private member photo. */
 export function usePhotoUrl(path: string | null | undefined) {
   return useQuery({

@@ -43,3 +43,40 @@
 @keyframes kit-wave { 40% { transform: scaleY(1.08); } }
 @keyframes kit-ripple { 35% { transform: scale(1.22); } }
 @keyframes kit-pop { from { opacity: 0; scale: 0.8; } }
+
+/* The highlight takes the shape of the thing it is on. */
+@layer base {
+  /* A button with no shape of its own is not a square: its shade and ring get the small card corner. Zero weight, so any class wins. */
+  :where(button:not([class*='rounded'], [class*='border-b'], [class*='border-t'], .kit-panel *), summary) { border-radius: var(--radius-md); }
+}
+@layer components {
+  /* The side menu and table heads sit in scroll boxes, which would cut a ring drawn outside them. */
+  .rail-link:focus-visible, th button:focus-visible { outline-offset: -2px; }
+  td :where(a, button):focus-visible { border-radius: var(--radius-sm); }
+  /* Underline tabs, links or buttons: no shade box, and a ring with soft corners. */
+  :is(a, button).border-b-2.whitespace-nowrap:hover { background-color: transparent; filter: none; }
+  :is(a, button).border-b-2.whitespace-nowrap:focus-visible { border-radius: var(--radius-sm); outline-offset: -2px; }
+  /* A table row's ring is drawn by its cells, so it has their rounded ends and is not cut by the table's scroll box. */
+  tr.group\/row:focus-visible { outline: none; }
+  tr.group\/row:focus-visible > td { box-shadow: inset 0 2px 0 var(--focus), inset 0 -2px 0 var(--focus); }
+  tr.group\/row:focus-visible > td:first-child { box-shadow: inset 2px 0 0 var(--focus), inset 0 2px 0 var(--focus), inset 0 -2px 0 var(--focus); }
+  tr.group\/row:focus-visible > td:last-child { box-shadow: inset -2px 0 0 var(--focus), inset 0 2px 0 var(--focus), inset 0 -2px 0 var(--focus); }
+  @media (hover: hover) and (pointer: fine) {
+    /* A menu option lights as a whole row, the same shade as under the arrow keys; the chosen one brightens. */
+    .menu-opt:not(.bg-accent):hover { background-color: rgb(255 255 255 / 0.15); }
+    .menu-opt.bg-accent:hover { filter: brightness(1.1); }
+    /* A card that is one big link lights as a whole; a row outside a card lights in its own shape. */
+    .kit-card:not(.kit-openable):has(> .kit-cover:hover) { background-color: color-mix(in srgb, var(--kit-bg), var(--kit-fg) 8%); }
+    :not(li.kit-card) > .kit-row:hover { background-color: color-mix(in srgb, var(--kit-fg, var(--text)) 8%, transparent); }
+    [data-slot='checkbox']:hover { border-color: var(--text); filter: brightness(1.15); }
+  }
+}
+
+/* Outside the layers, as the rules they answer are. */
+@media (hover: hover) and (pointer: fine) {
+  /* A row in a panel lights in its own shape; the panel's rows have no fill or corners of their own. */
+  .kit-panel li.kit-card > .kit-row:hover { border-radius: var(--radius-md); background-color: color-mix(in srgb, var(--kit-fg, var(--text)) 8%, transparent); }
+  /* A grey card that is a button steps toward the text colour in both themes. Brighter would fade to white on the light one. */
+  button.kit-press.kit-tone-ink:not(.kit-round):hover { filter: none; background-color: color-mix(in srgb, var(--kit-bg), var(--kit-fg) 8%); }
+  [data-theme='light'] .bg-secondary:is(button, a):hover { filter: none; }
+}

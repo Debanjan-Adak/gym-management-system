@@ -10,13 +10,13 @@ import { canShareImage } from '@/features/member/card/useMemberCard'
 import { START, clampView, cropRect, MAX_ZOOM, type View } from './crop'
 import { drawJourney, type Frame, type Journey, type Which } from './draw'
 import { togglePick, usualPicks, withRecord, type Figure } from './figures'
-import { LIMITS, SIZES, WIDTH, type Design, type Size } from './layout'
+import { LIMITS, SIZES, type Design, type Size } from './layout'
 import { useJourney } from './useJourney'
 
 /** What the screen was opened to show: a streak that just grew, or a record just set. */
 export type Moment = { hero: 'streak' } | { record: Figure }
 
-const FORMATS: [Size, string][] = [['story', 'Story'], ['post', 'Post']]
+const FORMATS: Size[] = ['3:4', '9:16', '16:9']
 const DESIGNS: [Design, string][] = [['stats', 'Stats'], ['photo', 'Photo'], ['compare', 'Before and now'], ['streak', 'Streak']]
 const SLOTS: Record<Design, Which[]> = { stats: [], streak: [], photo: ['now'], compare: ['before', 'now'] }
 const FILE = 'markr-journey.png'
@@ -39,7 +39,7 @@ function Thumb({ journey, size }: { journey: Journey; size: Size }) {
     const wait = setTimeout(() => ref.current && drawJourney(ref.current, journey, size, 0.2), 80)
     return () => clearTimeout(wait)
   }, [journey, size])
-  return <canvas ref={ref} aria-hidden="true" width={WIDTH / 5} height={SIZES[size].h / 5} className="mx-auto block h-24 w-auto max-w-full rounded-[var(--radius-sm)] border" />
+  return <canvas ref={ref} aria-hidden="true" width={SIZES[size].w / 5} height={SIZES[size].h / 5} className="mx-auto block h-auto max-h-24 w-auto max-w-full rounded-[var(--radius-sm)] border" />
 }
 
 function PhotoInput({ which, busy, onPick }: { which: Which; busy: boolean; onPick: (which: Which, e: ChangeEvent<HTMLInputElement>) => void }) {
@@ -51,7 +51,7 @@ function Studio({ moment, open, onClose }: { moment?: Moment; open: boolean; onC
   const source = useJourney()
   const record = moment && 'record' in moment ? moment.record : null
   const [chosen, setDesign] = useState<Design>('stats')
-  const [size, setSize] = useState<Size>('story')
+  const [size, setSize] = useState<Size>('3:4')
   // Null until the member picks: then three good ones.
   const [picked, setPicked] = useState<string[] | null>(null)
   const [photos, setPhotos] = useState<Partial<Record<Which, Held>>>({})
@@ -76,17 +76,19 @@ function Studio({ moment, open, onClose }: { moment?: Moment; open: boolean; onC
 
   const journeys = useMemo(() => {
     const held = Object.fromEntries(Object.entries(photos).map(([k, p]) => [k, { img: p.img, width: p.img.width, height: p.img.height, view: p.view }]))
-    const one = (d: Design): Journey => ({ design: d, icon: source.icon, name: source.name, figures: shown.slice(0, LIMITS[d]), photos: held, streak, week: source.week })
+    const one = (d: Design): Journey => ({ design: d, icon: source.icon, gym: source.gym, name: source.name, figures: shown.slice(0, LIMITS[d]), photos: held, streak, week: source.week })
     return Object.fromEntries(DESIGNS.map(([d]) => [d, one(d)])) as Record<Design, Journey>
-  }, [source.icon, source.name, source.week, shown, streak, photos])
+  }, [source.icon, source.gym, source.name, source.week, shown, streak, photos])
   const picture = useMemo(() => ({ journey: journeys[design], size }), [journeys, design, size])
 
-  // What still stands between the member and a picture to share.
+  // Photos are optional. Only a picture with neither a photo nor a picked figure is held back.
   const slots = SLOTS[design]
   const missing = slots.filter((w) => !photos[w])
-  const reason = missing.length === 2 ? 'Add both photos to share.'
-    : missing.length ? `Add ${design === 'photo' ? 'a' : missing[0] === 'before' ? 'the before' : 'the now'} photo to share.`
-    : design === 'stats' && all.length && !on.length ? 'Pick a stat to share.' : ''
+  const reason = limit > 0 && all.length && !on.length && missing.length === slots.length ? 'Pick a stat to share.' : ''
+  // Before and now needs both to sit side by side: say which is still to come.
+  const second = slots.length < 2 || !missing.length ? ''
+    : missing.length === 2 ? 'Add two photos to show before and now side by side.'
+    : `Add the ${missing[0]} photo to show them side by side.`
 
   // The file is made before Share can be tapped: a phone only opens its share sheet straight from a tap.
   useEffect(() => {
@@ -132,13 +134,13 @@ function Studio({ moment, open, onClose }: { moment?: Moment; open: boolean; onC
   const dragging = useRef<Frame | null>(null)
   const at = (e: PointerEvent) => {
     const box = el!.getBoundingClientRect()
-    const k = WIDTH / box.width
+    const k = SIZES[size].w / box.width
     return { x: (e.clientX - box.left) * k, y: (e.clientY - box.top) * k }
   }
   const down = (e: PointerEvent<HTMLCanvasElement>) => {
     const p = at(e)
     if (!fingers.current.size) {
-      dragging.current = frames.find((f) => !f.empty && p.x >= f.x && p.x <= f.x + f.w) ?? null
+      dragging.current = frames.find((f) => p.x >= f.x && p.x <= f.x + f.w) ?? null
     }
     if (!dragging.current) return
     fingers.current.set(e.pointerId, p)
@@ -197,7 +199,7 @@ function Studio({ moment, open, onClose }: { moment?: Moment; open: boolean; onC
     </div>
   )
 
-  const draggable = frames.some((f) => !f.empty)
+  const draggable = frames.length > 0
   const label = [source.name, ...(design === 'streak' ? (streak ? [said(streak)] : []) : on.map(said))].filter(Boolean).join(', ')
   return (
     <Window open={open} onClose={onClose} title="My journey" size="page" footer={source.broken ? undefined : footer}>
@@ -208,23 +210,19 @@ function Studio({ moment, open, onClose }: { moment?: Moment; open: boolean; onC
           <button type="button" onClick={source.retry} className={btn('secondary', 'lg')}>Try again</button>
         </div>
       ) : (
-        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start lg:gap-8">
           {/* Stays in view while the choices under it scroll. */}
           <div className="sticky -top-4 z-10 -mx-4 -mt-4 flex flex-col items-center gap-2 bg-background px-4 py-2 lg:top-0 lg:m-0 lg:p-0">
             {!source.ready && <p role="status" className="flex h-[45dvh] items-center gap-2 text-base"><Spinner />Drawing your picture…</p>}
             <div className={`relative ${source.ready ? '' : 'hidden'}`}>
-              <canvas ref={setEl} width={WIDTH} height={SIZES[size].h} role="img" aria-label={`Your picture: ${label || 'day one'}`}
+              <canvas ref={setEl} width={SIZES[size].w} height={SIZES[size].h} role="img" aria-label={`Your picture: ${label || 'day one'}`}
                 onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up}
                 className={`block h-auto ${draggable && !moved ? 'max-h-[38dvh]' : 'max-h-[43dvh]'} w-auto max-w-full rounded-[var(--radius-md)] border lg:max-h-[64dvh] ${draggable ? 'cursor-grab touch-none' : ''}`} />
-              {/* Over the canvas: an empty frame adds its photo; a filled one is clear to the pointer and takes the arrow keys. */}
+              {/* Over the canvas: clear to the pointer, each photo takes the arrow keys. */}
               {frames.map((f) => {
-                const at = { left: `${(f.x / WIDTH) * 100}%`, top: `${(f.y / SIZES[size].h) * 100}%`, width: `${(f.w / WIDTH) * 100}%`, height: `${(f.h / SIZES[size].h) * 100}%` }
-                return f.empty ? (
-                  <label key={f.which} style={at} className={`absolute rounded-[var(--radius-sm)] ${PICK}`}>
-                    <span className="sr-only">Add {design === 'photo' ? '' : `${f.which} `}photo on the picture</span>
-                    <PhotoInput which={f.which} busy={!!reading} onPick={add} />
-                  </label>
-                ) : (
+                const { w, h } = SIZES[size]
+                const at = { left: `${(f.x / w) * 100}%`, top: `${(f.y / h) * 100}%`, width: `${(f.w / w) * 100}%`, height: `${(f.h / h) * 100}%` }
+                return (
                   <button key={f.which} type="button" onKeyDown={(e) => nudge(f.which, e)} aria-label={`Move ${f.which} photo with the arrow keys`} style={at}
                     className="pointer-events-none absolute focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-[var(--focus)]" />
                 )
@@ -233,6 +231,12 @@ function Studio({ moment, open, onClose }: { moment?: Moment; open: boolean; onC
             {draggable && !moved && <p className="text-base text-muted-foreground">Drag or pinch the photo to fit.</p>}
           </div>
           <div className="flex min-w-0 flex-col gap-6">
+            <div role="radiogroup" aria-label="Aspect ratio" className={segTrack}>
+              {FORMATS.map((v) => (
+                <button key={v} type="button" role="radio" aria-checked={size === v} onClick={() => setSize(v)}
+                  className={`${segItem(size === v)} ${size === v ? segPill : ''}`}>{v}</button>
+              ))}
+            </div>
             <section className="flex flex-col gap-2">
               <h3 className="text-base font-bold">Design</h3>
               <div role="radiogroup" aria-label="Design" className="grid grid-cols-4 items-start gap-2">
@@ -277,6 +281,7 @@ function Studio({ moment, open, onClose }: { moment?: Moment; open: boolean; onC
                     )
                   })}
                 </div>
+                {second && <p className="text-base">{second}</p>}
                 <p className="text-base text-muted-foreground">Photos stay on your phone.</p>
               </section>
             )}
@@ -303,12 +308,6 @@ function Studio({ moment, open, onClose }: { moment?: Moment; open: boolean; onC
                 </div>
               </section>
             )}
-            <div role="radiogroup" aria-label="Size" className={segTrack}>
-              {FORMATS.map(([v, words]) => (
-                <button key={v} type="button" role="radio" aria-checked={size === v} onClick={() => setSize(v)}
-                  className={`${segItem(size === v)} ${size === v ? segPill : ''}`}>{words}</button>
-              ))}
-            </div>
           </div>
         </div>
       )}

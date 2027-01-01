@@ -13,7 +13,7 @@ export function TrainerResults({ publicId }: { publicId: string }) {
   const w = avg(data.map((r) => r.weight_change))
   const waist = avg(data.map((r) => r.waist_change))
   return (
-    <div className="mt-4 rounded-[var(--radius-md)] bg-secondary p-4">
+    <div className="mt-4 rounded-[var(--radius-md)] bg-background p-4">
       <p className="text-sm font-bold">Client results</p>
       <p className="mt-1 text-sm text-muted-foreground">
         {data.length} {data.length === 1 ? 'client' : 'clients'} tracked for 4+ weeks

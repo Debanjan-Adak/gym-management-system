@@ -75,7 +75,7 @@ function PlanForm({ id, initial, onDone }: { id?: string; initial: Values; onDon
             {live.is_active === false && <span className={tagCls('neutral')}>Inactive</span>}
           </div>
           <div className="p-4">
-            <p className="text-3xl font-black tabular-nums">{formatINR(Number(live.price) || 0)}</p>
+            <p className="money text-3xl font-black tabular-nums">{formatINR(Number(live.price) || 0)}</p>
             <p className="mt-1 text-sm text-muted-foreground">{PLAN_KINDS.find((k) => k.id === kind)?.days}</p>
             {kind === 'GYM' && Number(live.free_yoga_classes) > 0 && <p className="mt-3 text-sm">{Number(live.free_yoga_classes)} free yoga {Number(live.free_yoga_classes) === 1 ? 'class' : 'classes'}{live.carry_over_yoga ? ', unused ones carry over' : ''}</p>}
             {live.description && <p className="mt-3 text-base leading-relaxed text-[var(--text-muted)]">{live.description}</p>}

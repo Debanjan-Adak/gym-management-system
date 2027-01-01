@@ -4,6 +4,7 @@ import { installBackStack } from '@/lib/backStack'
 import { followTrailOnBack } from '@/components/shared/navTrail'
 import { NotFoundPage, RouteError } from '@/components/shared/ErrorPages'
 import { Splash } from '@/components/shared/Splash'
+import { OfflineBar } from '@/components/shared/OfflineBar'
 import { ToastHost } from '@/components/shared/ToastHost'
 import { PublicHome, RedirectIfSignedIn, RequireRole } from '@/features/auth/guards'
 import { titleFor } from './page-titles'
@@ -13,6 +14,7 @@ const Root = () => {
   useEffect(() => { document.title = titleFor(pathname) }, [pathname])
   return (
     <>
+      <OfflineBar />
       <ToastHost />
       <Outlet />
     </>
@@ -122,7 +124,6 @@ export const router = createBrowserRouter([
             children: [
               { index: true, element: <Navigate to="desk" replace /> },
               { path: 'desk', lazy: async () => ({ Component: (await import('@/features/reception/ReceptionPages')).DeskPage }) },
-              { path: 'photos', lazy: async () => ({ Component: (await import('@/features/reception/PhotosPage')).default }) },
               { path: 'members', lazy: async () => ({ Component: (await import('@/features/reception/ReceptionPages')).ReceptionMembersPage }) },
               { path: 'members/:id', lazy: async () => ({ Component: (await import('@/features/reception/ReceptionPages')).ReceptionMemberPage }) },
               { path: 'pay', lazy: async () => ({ Component: (await import('@/features/staff/PaySlipPage')).default }) },

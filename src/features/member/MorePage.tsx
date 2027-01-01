@@ -2,12 +2,12 @@ import { btn, segItem, segPill, segTrack } from '@/components/shared/styles'
 import { useMode } from '@/lib/mode'
 import { waHref } from '@/lib/contact'
 import { useGymProfile } from '@/features/public/api'
-import { AppleLogo, Barbell, BowlFood, Bell, ChartLineUp, ChatCircle, ChatCircleText, ChatTeardropText, DownloadSimple, Gauge, Hourglass, Medal, Ranking, PersonSimpleRun, ShieldCheck, SignOut, UserCircle, UsersThree, WhatsappLogo } from '@phosphor-icons/react'
+import { AppleLogo, Barbell, Bell, ChartLineUp, ChatCircle, ChatCircleText, ChatTeardropText, DownloadSimple, Gauge, Hourglass, Medal, Ranking, PersonSimpleRun, ShieldCheck, UserCircle, UsersThree, WhatsappLogo } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 import { PageHead } from '@/components/kit/PageHead'
-import { dangerBtn } from '@/components/shared/Field'
 import { Row, RowGroup } from '@/components/kit/RowGroup'
-import { useAuth } from '@/features/auth/AuthProvider'
+import { LogOutButton } from '@/features/auth/LogOutButton'
+import { useUnreadChats } from '@/features/chat/chat-api'
 import { FeedbackSheet } from '@/features/feedback/FeedbackSheet'
 import { useFeedback } from '@/features/feedback/useFeedback'
 import { RowTag } from '@/components/shared/ListCard'
@@ -38,14 +38,8 @@ const rows = [
 /** The tile colours, always in this order. */
 const TONES = ['orange', 'lilac', 'pink', 'yellow', 'blue', 'brown']
 
-// AI features are not built yet (owner decision). The meal log is built (Nutrition), so it is not listed. No sample content.
-const SOON = [
-  { title: 'Workout plan', Icon: Barbell, training: true },
-  { title: 'Diet chart', Icon: BowlFood, training: false },
-]
-
 export default function MorePage() {
-  const { signOut } = useAuth()
+  const unread = useUnreadChats()
   const feedback = useFeedback()
   const visits = useMyVisitTimes()
   const downloadVisits = async () => {
@@ -92,7 +86,7 @@ export default function MorePage() {
         ))}
       </ul>
       <RowGroup title="Account" className="mt-4 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-0">
-        {rows.filter((i) => !hidden.includes(i.to)).map((i) => <Row key={i.to} title={i.label} icon={i.Icon} to={i.to} />)}
+        {rows.filter((i) => !hidden.includes(i.to)).map((i) => <Row key={i.to} title={i.label} icon={i.Icon} to={i.to} status={i.to === '/member/chat' && unread ? { label: `${unread} unread`, tone: 'warn' } : undefined} />)}
         <Row title="Send feedback" icon={ChatTeardropText} onClick={feedback.show} />
         <Row title="Download my visits" icon={DownloadSimple} onClick={() => void downloadVisits()} menu={<></>} />
       </RowGroup>
@@ -101,13 +95,13 @@ export default function MorePage() {
           <WhatsappLogo size={24} weight="fill" aria-hidden="true" />WhatsApp the gym
         </a>
       )}
-      <button onClick={signOut} className={`${dangerBtn} mt-6 lg:col-start-2 lg:row-start-4 lg:mt-4 lg:w-full`}>
-        <SignOut size={20} aria-hidden="true" />
-        Log out
-      </button>
-      <RowGroup title="AI plans" className="mt-4 lg:col-start-1 lg:row-start-2">
-        {SOON.filter((x) => !(yoga && x.training)).map((x) => <Row key={x.title} title={x.title} icon={x.Icon} menu={<RowTag tone="warn"><span className="inline-flex items-center gap-1"><Hourglass size={12} weight="bold" aria-hidden="true" />Coming soon</span></RowTag>} />)}
-      </RowGroup>
+      <LogOutButton className="mt-6 lg:col-start-2 lg:row-start-4 lg:mt-4" />
+      {/* AI features are not built yet (owner decision). No sample content. */}
+      {!yoga && (
+        <RowGroup title="AI plans" className="mt-4 lg:col-start-1 lg:row-start-2">
+          <Row title="Workout plan" icon={Barbell} menu={<RowTag tone="warn"><span className="inline-flex items-center gap-1"><Hourglass size={12} weight="bold" aria-hidden="true" />Coming soon</span></RowTag>} />
+        </RowGroup>
+      )}
       </div>
       <FeedbackSheet {...feedback.sheet} />
     </div>

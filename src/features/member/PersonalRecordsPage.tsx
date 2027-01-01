@@ -10,6 +10,7 @@ import { Sheet } from '@/components/shared/Sheet'
 import { btn } from '@/components/shared/styles'
 import { Spinner } from '@/components/ui/spinner'
 import { todayIst } from '../owner/ist'
+import { useWide } from '@/lib/useWide'
 import { toast } from '@/lib/toast'
 import { AddRecords } from './AddRecords'
 import { shortDate } from './dates'
@@ -143,6 +144,7 @@ export default function PersonalRecordsPage() {
   const [openId, setOpenId] = useState<string | null>(null)
   const [logging, setLogging] = useState<ExerciseGroup | null>(null)
   const [editing, setEditing] = useState<{ g: ExerciseGroup; pr: Pr } | null>(null)
+  const wide = useWide()
   const [adding, setAdding] = useState(false)
   const [aiming, setAiming] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -153,7 +155,7 @@ export default function PersonalRecordsPage() {
   const found = searchable ? list.filter((g) => searchExercises([g.exercise], search).length > 0) : list
   return (
     <div>
-      <PageHead title="Records" tabs={<WorkoutSections />} />
+      <PageHead title="Records" tabs={<WorkoutSections />} actions={wide ? [{ label: 'Add a record', Icon: Plus, onClick: () => setAdding(true) }] : []} />
       {query.isLoadingError ? (
         <div role="alert" className="kit-tone-ink kit-card flex flex-col items-start gap-3 rounded-[var(--radius-lg)] p-4">
           <p className="text-base font-semibold">Couldn’t load. Try again.</p>
@@ -164,7 +166,7 @@ export default function PersonalRecordsPage() {
           <div className="flex flex-col gap-2">
             <RecordLines list={list} />
             {list.length === 0 && <p className="text-base text-muted-foreground">No records yet</p>}
-            <button type="button" aria-haspopup="dialog" onClick={() => setAdding(true)} className={btn('primary', 'cta', 'my-2 first:mt-0 lg:self-start')}><Plus size={20} weight="bold" aria-hidden="true" />Add a record</button>
+            {!wide && <button type="button" aria-haspopup="dialog" onClick={() => setAdding(true)} className={btn('primary', 'cta', 'my-2 first:mt-0')}><Plus size={20} weight="bold" aria-hidden="true" />Add a record</button>}
             {list.length > 0 && (
               <div>
                 {searchable && <div className={STICKY_PAGE}><SearchField value={search} onChange={setSearch} label="Search exercises" /></div>}

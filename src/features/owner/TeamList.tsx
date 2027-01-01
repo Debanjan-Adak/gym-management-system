@@ -50,7 +50,7 @@ export function TeamList({ title, rows, wide, month }: { title: string; rows: Te
           <Row key={r.user_id} to={r.to} avatar={<Avatar name={r.name} path={r.photo} />} title={r.name}
             line={<span className="flex min-w-0 items-center gap-2">
               <span className={tagCls(r.status.tone)}>{r.status.label}</span>
-              <span className={`truncate tabular-nums ${r.net == null ? '' : 'money'}`}>{r.net == null ? r.roles : formatINR(r.net)}</span>
+              {r.net != null && <span className="money truncate tabular-nums">{formatINR(r.net)}</span>}
             </span>}
             menu={<RowMenu label={`Actions for ${r.name}`}>{(close) => passwordItem(r, close)}</RowMenu>} />
         ))}
@@ -105,7 +105,7 @@ export function TeamList({ title, rows, wide, month }: { title: string; rows: Te
                   <TableCell className={CELL}>{r.roles}</TableCell>
                   <TableCell className={CELL}>
                     <span className="block">{r.issues ?? (r.salary == null ? '\u2013' : 'No late days')}</span>
-                    {(r.cut > 0 || r.brought != null) && <span className="block text-sm text-muted-foreground">{[r.cut > 0 && `${formatINR(r.cut)} cut`, r.brought != null && `brought in ${formatINR(r.brought)}`].filter(Boolean).join(' \u00b7 ')}</span>}
+                    {(r.cut > 0 || r.brought != null) && <span className="block text-sm text-muted-foreground">{r.cut > 0 && <><span className="money">{formatINR(r.cut)}</span> cut</>}{r.cut > 0 && r.brought != null && ' \u00b7 '}{r.brought != null && <>brought in <span className="money">{formatINR(r.brought)}</span></>}</span>}
                   </TableCell>
                   <TableCell className={`${CELL} whitespace-nowrap text-right money`}>{money(r.salary)}</TableCell>
                   <TableCell className={`${CELL} whitespace-nowrap text-right font-bold money`}>{money(r.net)}</TableCell>

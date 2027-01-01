@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { PhotoNotAttached, sendPost, type PostDeps } from './post-send'
+import { PhotoNotAttached, photoReason, sendPost, type PostDeps } from './post-send'
 
 const file = new File(['x'], 'a.jpg', { type: 'image/jpeg' })
 const deps = (over: Partial<PostDeps> = {}): PostDeps => ({
@@ -33,5 +33,21 @@ describe('sending a post with a photo', () => {
     const d = deps()
     await sendPost(d, null)
     expect(d.upload).not.toHaveBeenCalled()
+  })
+})
+
+describe('why a photo did not go', () => {
+  const failed = (e: unknown) => sendPost(deps({ upload: vi.fn().mockRejectedValue(e) }), file).catch((x: Error) => x.message)
+  it('says the real reason and that the post is up', async () => {
+    expect(await failed(new Error('Image storage is not set up yet'))).toBe('The post is up, the photo is not: Image storage is not set up yet.')
+  })
+  it('puts it in plain words', () => {
+    expect(photoReason(new TypeError('Failed to fetch'))).toBe('no connection to the photo store')
+    expect(photoReason({ code: '', message: 'TypeError: Failed to fetch' })).toBe('no connection to the photo store')
+    expect(photoReason(new Error('Insufficient permissions'))).toBe('you are not allowed to add a photo here')
+    expect(photoReason({ code: '42501', message: 'Not authorized' })).toBe('you are not allowed to add a photo here')
+    expect(photoReason({ code: '22023', message: 'The image path must start with the post id' })).toBe('The image path must start with the post id')
+    expect(photoReason({ code: 'XX000', message: 'relation "x" does not exist' })).toBe('it could not be saved')
+    expect(photoReason(undefined)).toBe('it could not be saved')
   })
 })

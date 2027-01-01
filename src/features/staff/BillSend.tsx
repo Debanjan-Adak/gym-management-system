@@ -11,6 +11,7 @@ import { formatINR } from '@/lib/format'
 import { toast } from '@/lib/toast'
 import { useInvoice, type BillWithLines } from './billing-api'
 import { billPdf, sendPdf } from './bill-share'
+import { isPartPaid, leftWords } from './bill-lines'
 import { fill, loginLines, savedBody, signed, useTemplates } from './comms/templates'
 import { useGymName } from './comms/useGymName'
 import { useMemberDirectory } from './members-api'
@@ -43,7 +44,7 @@ export function SendBillButton({ bill, look = 'primary', className = '' }: { bil
   return (
     <button type="button" disabled={!now} onClick={() => { if (pdf) void sendPdf(pdf, bill, profileName); else { setMade(null); setTries((n) => n + 1) } }} className={btn(look, 'cta', className)}>
       {!now && late ? <Spinner /> : <FilePdf weight="fill" aria-hidden="true" />}
-      {failed ? 'Try the PDF again' : 'Send bill PDF'}
+      {failed ? 'Try again' : 'Send bill PDF'}
     </button>
   )
 }
@@ -96,6 +97,16 @@ function LoginDetails({ memberId }: { memberId: string }) {
   )
 }
 
+/** A bill with some money in and some still owed, said the same way wherever it is the headline. */
+export function PartPaid({ bill }: { bill: BillWithLines }) {
+  return (
+    <>
+      <p className="text-2xl font-black tabular-nums">Part paid: <span className="money">{formatINR(Number(bill.amount_paid))}</span> of {formatINR(Number(bill.total))}</p>
+      <p className="text-lg font-bold tabular-nums text-destructive">{leftWords(bill)}</p>
+    </>
+  )
+}
+
 /** The step after a bill is saved or paid: what it came to, whose it is, and what to send. */
 export function BillReady({ billId }: { billId: string }) {
   const q = useInvoice(billId)
@@ -113,9 +124,12 @@ export function BillReady({ billId }: { billId: string }) {
   return (
     <div className="flex flex-col gap-6">
       <div className="text-center">
-        <p className="text-base text-muted-foreground">{paid > 0 ? 'Paid' : 'Due'}</p>
-        <p className={`text-4xl font-black tabular-nums ${paid > 0 ? 'money' : 'text-destructive'}`}>{formatINR(paid > 0 ? paid : left)}</p>
-        {paid > 0 && left > 0 && <p className="text-base font-bold text-destructive">{formatINR(left)} still due</p>}
+        {isPartPaid(bill) ? <PartPaid bill={bill} /> : (
+          <>
+            <p className="text-base text-muted-foreground">{paid > 0 ? 'Paid' : 'Due'}</p>
+            <p className={`text-4xl font-black tabular-nums ${paid > 0 ? 'money' : 'text-destructive'}`}>{formatINR(paid > 0 ? paid : left)}</p>
+          </>
+        )}
         <p className="mt-2 text-lg font-bold [overflow-wrap:anywhere]">{name}</p>
       </div>
       <div className="flex flex-col gap-2">

@@ -16,7 +16,8 @@ import { MemberStatusTag } from '@/components/shared/StatusTag'
 import { toast } from '@/lib/toast'
 import { formatDate } from '@/lib/format'
 import { planDaysLeft, todayIst } from '../owner/ist'
-import { classLabel, uploadMemberPhoto, useFingerprintIds, useGenderAddress, useOwnerSetGender, usePhotoUrl, useSetGenderAddress, useSetMemberDetails, type DirectoryRow } from './members-api'
+import { classLabel, uploadMemberPhoto, useFingerprintIds, useGenderAddress, useJoinedOn, useOwnerSetGender, usePhotoUrl, useSetGenderAddress, useSetMemberDetails, type DirectoryRow } from './members-api'
+import { memberSince, sinceText } from '@/features/member/card/member-since'
 import { GENDER_LABEL, GenderAddressFields } from './GenderAddressFields'
 import { YogaTile } from './YogaClasses'
 import { WelcomeCardButton } from './WelcomeCard'
@@ -102,8 +103,8 @@ function DetailsForm({ memberId, details, onDone, inSheet = false }: { memberId:
         {file ? file.name : details.avatarPath ? 'Change photo' : 'Add photo'}
         <input type="file" accept={IMAGE_ACCEPT} className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void pickPhoto(f) }} />
       </label>
-      {photoError && <p role="alert" className="text-sm text-[var(--danger)]">{photoError}</p>}
-      {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
+      {photoError && <p role="alert" className="text-base text-[var(--danger)]">{photoError}</p>}
+      {error && <p role="alert" className="text-base text-[var(--danger)]">{error}</p>}
       <div className={buttonRow}>
         <button type="submit" disabled={busy || !card} className={primaryBtn}>{busy ? <><Spinner />Saving…</> : 'Save'}</button>
         <button type="button" onClick={onDone} className={btn('secondary', 'lg')}>Cancel</button>
@@ -245,6 +246,7 @@ function CopyButton({ text, what }: { text: string; what: string }) {
 export function MemberFacts({ member }: { member: DirectoryRow }) {
   const ids = useFingerprintIds().data?.get(member.user_id)
   const card = useGenderAddress(member.user_id).data
+  const since = memberSince(useMemberSubscriptions(member.user_id).data, useJoinedOn(member.user_id).data)
   const facts: { label: string; Icon: IconType; value: ReactNode; copy?: string }[] = [
     ...(member.phone ? [{ label: 'Phone', Icon: Phone, value: member.phone, copy: member.phone }] : []),
     ...(member.email ? [{ label: 'Email', Icon: Envelope, value: breakable(member.email), copy: member.email }] : []),
@@ -252,12 +254,13 @@ export function MemberFacts({ member }: { member: DirectoryRow }) {
     ...(card?.gender ? [{ label: 'Gender', Icon: User, value: GENDER_LABEL[card.gender] }] : []),
     ...(card?.address ? [{ label: 'Address', Icon: MapPin, value: card.address }] : []),
     ...(ids?.length ? [{ label: 'Fingerprint ID', Icon: Fingerprint, value: ids.join(', ') }] : []),
+    ...(since ? [{ label: 'Member since', Icon: CalendarCheck, value: sinceText(since) }] : []),
   ]
   if (facts.length === 0) return null
   const rows = (
     <ul className="flex flex-col gap-3">
       {facts.map(({ label, Icon, value, copy }) => (
-        <li key={label} className="flex items-center gap-3">
+        <li key={label} className="flex items-center gap-2">
           <Icon size={24} weight="fill" className="shrink-0" aria-hidden="true" />
           <span className="min-w-0 flex-1">
             <span className="block text-sm leading-5 text-muted-foreground">{label}</span>

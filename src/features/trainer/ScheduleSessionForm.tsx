@@ -105,7 +105,7 @@ export function ScheduleSessionForm({ memberId = '', edit, onClose }: { edit?: {
   }
 
   if (clients.data && list.length === 0) {
-    return <p className="rounded-[var(--radius-lg)] border border-dashed p-6 text-sm text-muted-foreground">No clients yet</p>
+    return <p className="rounded-[var(--radius-lg)] border border-dashed p-6 text-base text-muted-foreground">No clients yet</p>
   }
 
   return (
@@ -150,7 +150,7 @@ export function ScheduleSessionForm({ memberId = '', edit, onClose }: { edit?: {
         </div>
       </div>
       {closedThisMonth.length > 0 && (
-        <ul className="text-sm text-muted-foreground">
+        <ul className="text-base text-muted-foreground">
           {closedThisMonth.map(([d, reason]) => <li key={d}>{dayFmt.format(new Date(`${d}T00:00:00Z`))}: gym closed{reason ? `, ${reason}` : ''}</li>)}
         </ul>
       )}
@@ -164,7 +164,7 @@ export function ScheduleSessionForm({ memberId = '', edit, onClose }: { edit?: {
           {blocked && <p role="alert" className="text-base text-[var(--danger)]">{blocked}</p>}
         </>
       ) : <>
-      {schedule.isError && <p role="alert" className="text-sm text-[var(--danger)]">{actionError(schedule.error, 'Couldn’t book. Try again.')}</p>}
+      {schedule.isError && <p role="alert" className="text-base text-[var(--danger)]">{actionError(schedule.error, 'Couldn’t book. Try again.')}</p>}
       <button type="submit" disabled={!ready || schedule.isPending} className={primaryBtn}>
         {schedule.isPending ? <><Spinner />Booking…</> : days.size === 0 ? 'Book' : days.size === 1 ? 'Book 1 session' : `Book ${days.size} sessions`}
       </button>

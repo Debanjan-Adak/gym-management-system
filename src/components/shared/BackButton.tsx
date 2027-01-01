@@ -3,9 +3,8 @@ import { useContext } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { titleFor } from '@/app/page-titles'
 import type { Tab } from './BottomTabs'
-import { backTarget, useNavTrail } from './navTrail'
+import { goBack, useNavTrail } from './navTrail'
 import { ShellContext } from './shell-context'
-import { StaleLine } from './StaleLine'
 import { TitleBar } from './TitleBar'
 
 /** Whether the page has a Back: not on a main tab, nor outside the signed-in app. On PC the side rail covers the main pages,
@@ -25,10 +24,7 @@ export function BackArrow({ on }: { on: 'phone' | 'detail' }) {
   return (
     <button
       type="button"
-      onClick={() => {
-        const to = backTarget(pathname)
-        if (to) navigate(to)
-      }}
+      onClick={() => goBack(pathname, (to) => navigate(to as string))}
       aria-label="Back"
       title="Back"
       className={`-ml-3 grid size-12 shrink-0 place-items-center rounded-full transition-colors duration-[var(--dur-fast)] hover:bg-foreground/10 ${on === 'detail' ? '' : 'lg:hidden'}`}
@@ -53,7 +49,6 @@ export function BackRow({ tabs }: { tabs: Tab[] }) {
           <p className="title-text text-3xl font-extrabold leading-none lg:text-base">{titleFor(pathname).split(' | ')[0]}</p>
         </div>
       </TitleBar>
-      <StaleLine />
     </div>
   )
 }

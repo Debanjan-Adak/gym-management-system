@@ -178,10 +178,10 @@ function Payments({ range, label }: { range: Range; label: string }) {
             <div><dt className="sr-only">Amount</dt><dd className="money text-4xl font-black tabular-nums">{formatINR(open.amount)}</dd></div>
             <div className="flex items-center gap-3"><Avatar name={name(open.member_user_id)} /><div><dt className="sr-only">Member</dt><dd className="font-bold">{name(open.member_user_id)}</dd><dd className="text-sm text-muted-foreground">{shortDate(open.paid_at ?? open.created_at)} · {shortAgo(open.paid_at ?? open.created_at)}</dd></div></div>
             <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-[var(--radius-md)] bg-secondary p-3"><dt className="text-[0.8125rem] text-muted-foreground">Method</dt><dd className="mt-1 font-semibold">{METHOD[open.payment_method] ?? open.payment_method}</dd></div>
-              <div className="rounded-[var(--radius-md)] bg-secondary p-3"><dt className="text-[0.8125rem] text-muted-foreground">Status</dt><dd className="mt-1"><StatusDot s={open.status} /></dd></div>
+              <div className="rounded-[var(--radius-md)] bg-secondary p-3"><dt className="text-base text-muted-foreground">Method</dt><dd className="mt-1 font-semibold">{METHOD[open.payment_method] ?? open.payment_method}</dd></div>
+              <div className="rounded-[var(--radius-md)] bg-secondary p-3"><dt className="text-base text-muted-foreground">Status</dt><dd className="mt-1"><StatusDot s={open.status} /></dd></div>
             </div>
-            <div className="rounded-[var(--radius-md)] bg-secondary p-3"><dt className="text-[0.8125rem] text-muted-foreground">Reference</dt><dd className="mt-1 break-all font-semibold">{open.provider_reference ?? 'None given'}</dd></div>
+            <div className="rounded-[var(--radius-md)] bg-secondary p-3"><dt className="text-base text-muted-foreground">Reference</dt><dd className="mt-1 break-all font-semibold">{open.provider_reference ?? 'None given'}</dd></div>
             <Link to={`/owner/members/${open.member_user_id}?tab=money`} className={btn('primary', 'lg')}>Open member's payments</Link>
             {phone && (
               <div className="grid grid-cols-2 gap-2">

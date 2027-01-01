@@ -1,27 +1,31 @@
-// Where everything goes on the picture, in its own 1080px-wide pixels. No drawing here, so it can be tested.
+// Where everything goes on the picture, in its own pixels. No drawing here, so it can be tested.
 
-export type Size = 'story' | 'post'
+export type Size = '3:4' | '9:16' | '16:9'
 export type Design = 'stats' | 'photo' | 'compare' | 'streak'
 export type Box = { x: number; y: number; w: number; h: number }
 
-export const WIDTH = 1080
 export const MARGIN = 64
 export const GAP = 24
 export const ICON = 144
-const WORDMARK = 72
-// A story keeps its top 250 and bottom 340 px clear: the apps lay their own buttons there.
-export const SIZES: Record<Size, { h: number; top: number; bottom: number }> = {
-  story: { h: 1920, top: 250, bottom: 1580 },
-  post: { h: 1350, top: 64, bottom: 1286 },
+export const WORDMARK = 72
+// A 9:16 story keeps its top 250 and bottom 340 px clear: the apps lay their own buttons there.
+export const SIZES: Record<Size, { w: number; h: number; top: number; bottom: number }> = {
+  '3:4': { w: 1080, h: 1440, top: 64, bottom: 1376 },
+  '9:16': { w: 1080, h: 1920, top: 250, bottom: 1580 },
+  '16:9': { w: 1920, h: 1080, top: 64, bottom: 1016 },
 }
+/** On a wide picture with photos, the column left of them that holds all the words. */
+export const PANEL = 760
 /** How many stats each design takes. */
 export const LIMITS: Record<Design, number> = { stats: 6, photo: 3, compare: 3, streak: 0 }
 
-/** Between the header line and markr.: the room for tiles and photos. */
+export const isWide = (size: Size) => SIZES[size].w > SIZES[size].h
+
+/** Between the header line and markr.: the room for tiles and figures. */
 export function area(size: Size): Box {
-  const { top, bottom } = SIZES[size]
+  const { w, top, bottom } = SIZES[size]
   const y = top + ICON + 32
-  return { x: MARGIN, y, w: WIDTH - 2 * MARGIN, h: bottom - WORDMARK - GAP - y }
+  return { x: MARGIN, y, w: w - 2 * MARGIN, h: bottom - WORDMARK - GAP - y }
 }
 
 /** `n` equal parts of `len` with a gap between, whole pixels, ending exactly at the far edge. */
@@ -36,22 +40,32 @@ function split(from: number, len: number, n: number) {
 /** Equal tiles side by side. */
 export const row = (b: Box, n: number): Box[] => split(b.x, b.w, n).map(([x, w]) => ({ x, y: b.y, w, h: b.h }))
 
-/** The hero on top, the rest equal under it, filling the box exactly. */
+/** The hero first and the rest equal, filling the box exactly: the hero on top, or on the left of a wide box. */
 export function statBoxes(n: number, b: Box): Box[] {
   if (n <= 1) return [b]
-  // Under the hero: columns and rows. Five do not make equal columns, so they are five rows.
-  const [cols, rows] = ({ 2: [1, 1], 3: [2, 1], 4: [3, 1], 5: [2, 2], 6: [1, 5] } as Record<number, [number, number]>)[n]
-  const share = ({ 2: 0.62, 3: 0.56, 4: 0.6, 5: 0.42, 6: 0.34 } as Record<number, number>)[n]
-  const hero = Math.round(b.h * share)
-  const rest = split(b.y + hero + GAP, b.h - hero - GAP, rows)
-  return [{ ...b, h: hero }, ...rest.flatMap(([y, h]) => row({ ...b, y, h }, cols))]
+  const wide = b.w > b.h
+  // The others: columns and rows. Five do not make equal columns, so they are five rows.
+  const [cols, rows] = ({
+    2: [1, 1], 3: wide ? [1, 2] : [2, 1], 4: wide ? [1, 3] : [3, 1], 5: [2, 2], 6: [1, 5],
+  } as Record<number, [number, number]>)[n]
+  const share = wide ? (n < 5 ? 0.55 : 0.5) : ({ 2: 0.62, 3: 0.56, 4: 0.6, 5: 0.42, 6: 0.34 } as Record<number, number>)[n]
+  const hero = Math.round((wide ? b.w : b.h) * share)
+  const rest = wide ? { ...b, x: b.x + hero + GAP, w: b.w - hero - GAP } : { ...b, y: b.y + hero + GAP, h: b.h - hero - GAP }
+  return [
+    wide ? { ...b, w: hero } : { ...b, h: hero },
+    ...split(rest.y, rest.h, rows).flatMap(([y, h]) => row({ ...rest, y, h }, cols)),
+  ]
 }
 
-/** The parts of the photo designs: where the photos go and where the stat row goes. */
-export function photoBoxes(design: 'photo' | 'compare', size: Size, stats: number) {
+/** The photo designs: where the photos go (one or two) and where the open figures go. */
+export function photoBoxes(size: Size, photos: 1 | 2, stats: number): { frames: Box[]; words: Box } {
+  const { w, h, top, bottom } = SIZES[size]
   const a = area(size)
+  if (isWide(size)) {
+    const frames = photos === 1 ? [{ x: PANEL, y: 0, w: w - PANEL, h }] : row({ x: PANEL, y: top, w: w - PANEL - MARGIN, h: bottom - top }, 2)
+    return { frames, words: { ...a, w: PANEL - 2 * MARGIN } }
+  }
+  if (photos === 1) return { frames: [{ x: 0, y: 0, w, h }], words: a }
   const tall = stats ? 360 : 0
-  const tiles = stats ? row({ ...a, y: a.y + a.h - tall, h: tall }, stats) : []
-  const above = { ...a, h: a.h - (stats ? tall + GAP : 0) }
-  return { tiles, frames: design === 'compare' ? row(above, 2) : [above] }
+  return { frames: row({ ...a, h: a.h - (stats ? tall + GAP : 0) }, 2), words: { ...a, y: a.y + a.h - tall, h: tall } }
 }

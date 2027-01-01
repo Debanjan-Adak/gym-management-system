@@ -1,18 +1,21 @@
 import { useState } from 'react'
-import { CaretDown, Plus } from '@phosphor-icons/react'
+import { CaretDown, Plus, WhatsappLogo } from '@phosphor-icons/react'
 import { PageHead, Row, RowGroup } from '@/components/kit'
+import { RoundButton } from '@/components/kit/RoundButton'
 import { CheckField, Field, primaryBtn } from '@/components/shared/Field'
 import { Block } from '@/components/shared/Skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import { DateRangeInput } from '@/components/shared/DateInput'
 import { DateNav } from '@/components/shared/DateNav'
 import { Sheet } from '@/components/shared/Sheet'
+import { openWhatsApp, waShare } from '@/lib/contact'
 import { shortDate } from '@/lib/short'
 import { toast } from '@/lib/toast'
 import { actionError } from '../staff/staff-api'
 import { useClosureActions, useClosures } from './closures-api'
 import { isoWeekday, useClosedWeekdays, useGymProfile } from '@/features/public/api'
 import { useSavePublicProfile } from './api'
+import { closureText } from './closure-text'
 import { addDays, DAY_NAMES, todayIst } from './ist'
 import { btn } from '@/components/shared/styles'
 
@@ -113,6 +116,9 @@ export default function ClosuresPage() {
   const closures = useClosures(iso(ym.y, ym.m, 1), iso(ym.y, ym.m, days))
   const { mark, unmark } = useClosureActions()
   const closed = closures.data ?? new Map<string, string | null>()
+  // A holiday can run over the end of a month: the shared message reads the weeks either side too.
+  const around = useClosures(addDays(iso(ym.y, ym.m, 1), -31), addDays(iso(ym.y, ym.m, days), 31)).data
+  const gym = useGymProfile().data?.gym_name ?? 'The gym'
   const err = mark.error ?? unmark.error
   const weeklyClosed = useClosedWeekdays()
 
@@ -172,7 +178,7 @@ export default function ClosuresPage() {
                   aria-selected={on}
                   aria-label={`${dayFmt.format(utc(d))}${isClosed ? `, closed${why ? `, ${why}` : ''}` : weekly ? ', closed every week' : ', open'}`}
                   // Round days. Closed is solid red, the weekly day off is a dashed ring, chosen has the accent ring.
-                  className={`mx-auto grid aspect-square min-h-11 w-full min-w-0 max-w-20 place-items-center rounded-full transition-colors ${
+                  className={`relative mx-auto grid aspect-square min-h-11 w-full min-w-0 max-w-20 place-items-center rounded-full transition-colors after:absolute after:-inset-0.5 after:content-[''] ${
                     isClosed ? 'bg-[var(--status-bad)] text-[var(--status-fg)]'
                     : weekly ? 'border-2 border-dashed border-foreground/40 bg-transparent text-muted-foreground'
                     : 'bg-secondary hover:bg-foreground/10'
@@ -203,6 +209,7 @@ export default function ClosuresPage() {
               key={d}
               title={`${utc(d).toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'UTC' })} ${shortDate(d)}`}
               line={r || 'No reason given'}
+              menu={<RoundButton label={`Share ${shortDate(d)} on WhatsApp`} Icon={WhatsappLogo} weight="fill" onClick={() => openWhatsApp(waShare(closureText(d, around ?? closed, gym)))} />}
               onClick={() => { setSeveral(false); setChosen([d]); setReason(r ?? ''); setAsking(true) }}
             />
           ))}

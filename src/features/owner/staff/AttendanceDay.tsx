@@ -1,5 +1,5 @@
 import { NoValue } from '@/components/shared/NoValue'
-import { DownloadSimple, Plus } from '@phosphor-icons/react'
+import { DownloadSimple } from '@phosphor-icons/react'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -65,13 +65,11 @@ function InOut({ j }: { j: Judged }) {
 }
 
 /** One day of the whole team: four counts, then a table on PC and rows on phones. */
-export function AttendanceDay({ people, date, tiles = true, onAdd, onCorrect }: {
+export function AttendanceDay({ people, date, tiles = true, onCorrect }: {
   people: Person[]
   date: string
   /** Off where the page already has tiles of its own: the counts then sit on the filter pills. */
   tiles?: boolean
-  /** Leave out where adding makes no sense. */
-  onAdd?: () => void
   onCorrect: (userId: string, day: StaffDay) => void
 }) {
   const navigate = useNavigate()
@@ -124,10 +122,9 @@ export function AttendanceDay({ people, date, tiles = true, onAdd, onCorrect }: 
         <div className={`${STICKY_PAGE} -mt-2 lg:contents ${people.length > 7 ? '' : 'max-lg:hidden'}`}>
           <SearchField value={q} onChange={(v) => { setQ(v); setPage(0) }} label="Search staff" className="min-w-0 lg:w-64" />
         </div>
-        {/* On a phone the tiles above filter the list and the page's own + adds a trainer. */}
+        {/* On a phone the tiles above filter the list and the page's own + adds a person. */}
         <div className="ml-auto flex flex-wrap items-center gap-2 max-lg:hidden">
           {tiles && <Dropdown label="Filter" value={filter} options={[...FILTERS]} onChange={pickFilter} />}
-          {onAdd && <button type="button" onClick={onAdd} className={btn('primary', 'lg')}><Plus weight="bold" aria-hidden="true" />Add person</button>}
         </div>
       </div>
       {!tiles && (

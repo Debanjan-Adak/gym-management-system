@@ -15,6 +15,7 @@ import { QuickTile } from '@/components/shared/QuickTile'
 import { SearchField, STICKY_PAGE, STICKY_PC } from '@/components/shared/SearchField'
 import { TONE } from '@/components/shared/StatTile'
 import { useGymProfile } from '@/features/public/api'
+import { useWaiting } from '@/features/staff/useWaiting'
 import { registrationText } from '@/features/staff/comms/wa-text'
 import { InviteList } from '@/features/staff/invite'
 import { waHref } from '@/lib/contact'
@@ -187,6 +188,9 @@ export default function RegistrationsPage() {
   useRealtimeInvalidate({ table: 'registration_requests', queryKey: ['owner', 'invitations'] })
 
   const all = (query.data ?? []).filter((r) => isOwner || r.registration_type === 'MEMBER')
+  // The same counts as the menu's number, so the tabs add up to it. Links are only for sending: nothing waits there.
+  const counts = useWaiting()
+  const needs: Partial<Record<Tab, number>> = { review: counts?.registrations, fingers: counts?.fingerprints, done: counts?.failed }
   const needle = q.trim().toLowerCase()
   const found = all.filter((r) => `${r.full_name} ${r.email ?? ''} ${r.phone ?? ''}`.toLowerCase().includes(needle))
   const waiting = found.filter((r) => r.status === 'PENDING_REVIEW')
@@ -204,7 +208,7 @@ export default function RegistrationsPage() {
       </div>
       <div className={`max-lg:contents ${STICKY_PC} lg:mb-2 lg:flex lg:items-center lg:gap-2`}>
         {tab !== 'links' && <div className={`${STICKY_PAGE} -mt-2 lg:contents`}><SearchField value={q} onChange={setQ} label={tab === 'fingers' ? 'Search name or ID' : 'Search name, phone or email'} className="min-w-0 lg:w-80" /></div>}
-        <div className="max-lg:mb-4 lg:contents"><FilterTabs<Tab> label="Show" value={tab} onChange={setTab} tabs={[...TABS]} /></div>
+        <div className="max-lg:mb-4 lg:contents"><FilterTabs<Tab> label="Show" value={tab} onChange={setTab} tabs={TABS.map((t) => ({ ...t, waiting: needs[t.id] }))} /></div>
       </div>
       {tab === 'links' ? <InviteList /> : tab === 'fingers' ? <FingerQueue search={q} /> : (
         <QueryList query={query} emptyTitle="No registrations yet">

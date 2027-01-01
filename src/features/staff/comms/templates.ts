@@ -67,6 +67,13 @@ export function fill(body: string, values: Values) {
   return { text, missing }
 }
 
+/** The words for a WhatsApp group, or null when the message is about one person: a plan, an amount or a birthday must
+ *  never reach a group. */
+export function groupText(item: { audience: Audience | 'any'; body: string }, gym: string) {
+  if ((item.audience !== 'active' && item.audience !== 'any') || /\{(plan|end_date|amount)\}/.test(item.body)) return null
+  return signed(fill(item.body, { name: 'everyone', gym }).text, gym)
+}
+
 /** Why a message cannot be saved, or null. */
 export function bodyError(body: string) {
   if (!body.trim()) return 'Write the message first.'

@@ -4,6 +4,7 @@ import { gymIconUrl, useGymProfile } from '@/features/public/api'
 import { supabase } from '@/lib/supabase/client'
 import { useMyMemberCard, useMyProfile, useMySubscriptions, useUserId } from '../api'
 import { GENDER_LABEL } from '@/features/staff/GenderAddressFields'
+import { memberSince } from './member-since'
 import { cardSub, drawWelcomeCard, loadWelcomeAssets, type WelcomeData, type WelcomeImages } from './welcomeCard'
 
 /** The member's own gender and card colour. The key sits under 'details', so saving on the profile page refreshes it. */
@@ -36,10 +37,11 @@ export function useMemberCard() {
 
   const sub = cardSub(subs.data)
   const no = number.data?.member_no
+  const since = memberSince(subs.data, profile.data?.created_at)
   const data: WelcomeData = useMemo(() => ({
     id: userId, colour: mine.data?.card_colour, name: profile.data?.full_name ?? null, gender: GENDER_LABEL[mine.data?.gender ?? ''] ?? null, memberNo: no || null,
-    plan: sub?.plan_name_snapshot ?? null, end: sub?.end_date ?? null, status: sub?.status ?? null, gym: gym?.gym_name ?? null,
-  }), [userId, profile.data, mine.data, no, sub, gym])
+    plan: sub?.plan_name_snapshot ?? null, end: sub?.end_date ?? null, status: sub?.status ?? null, gym: gym?.gym_name ?? null, since,
+  }), [userId, profile.data, mine.data, no, sub, gym, since])
 
   const key = logo ?? ''
   useEffect(() => {

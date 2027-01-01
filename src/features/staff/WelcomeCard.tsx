@@ -10,7 +10,8 @@ import { openWhatsApp, waHref } from '@/lib/contact'
 import { bodyOf, fill, signed, useTemplates } from './comms/templates'
 import { useGymName } from './comms/useGymName'
 import { GENDER_LABEL } from './GenderAddressFields'
-import { useFingerprintIds, useGenderAddress, useMemberDirectory } from './members-api'
+import { memberSince } from '@/features/member/card/member-since'
+import { useFingerprintIds, useGenderAddress, useJoinedOn, useMemberDirectory } from './members-api'
 import { useMemberSubscriptions } from './staff-api'
 import { Spinner } from '@/components/ui/spinner'
 import { SkeletonCard } from '@/components/shared/Skeleton'
@@ -33,10 +34,12 @@ export function WelcomeCard({ memberId }: { memberId: string }) {
 
   const sub = cardSub(subs.data)
   const number = numbers.data?.get(memberId)?.[0] ?? null
+  const joined = useJoinedOn(memberId)
+  const since = memberSince(subs.data, joined.data)
   const data: WelcomeData = useMemo(() => ({
     id: memberId, colour, name: member?.full_name ?? null, gender, memberNo: number, plan: sub?.plan_name_snapshot ?? null,
-    end: sub?.end_date ?? null, status: sub?.status ?? null, gym: gymCalled,
-  }), [memberId, colour, member, gender, number, sub, gymCalled])
+    end: sub?.end_date ?? null, status: sub?.status ?? null, gym: gymCalled, since,
+  }), [memberId, colour, member, gender, number, sub, gymCalled, since])
 
   const key = logo ?? ''
   useEffect(() => {
@@ -46,7 +49,7 @@ export function WelcomeCard({ memberId }: { memberId: string }) {
   }, [key, logo])
   const draw = useMemo(() => (assets ? (canvas: HTMLCanvasElement) => drawWelcomeCard(canvas, data, assets.img) : null), [data, assets])
 
-  const ready = assets?.key === key && !!member && !own.isPending && !!subs.data && !numbers.isPending
+  const ready = assets?.key === key && !!member && !own.isPending && !!subs.data && !numbers.isPending && !joined.isPending
   const send = async () => {
     if (!draw) return
     setState('busy')
@@ -75,13 +78,13 @@ export function WelcomeCard({ memberId }: { memberId: string }) {
     <section aria-label="Welcome card" className="flex flex-col gap-3">
       {draw ? <HoloCard draw={draw} label={`Member card for ${data.name ?? 'member'}`} />
         : <SkeletonCard className="mx-auto aspect-[1012/638] w-full max-w-md rounded-[var(--radius-lg)]" />}
-      {!member?.phone && member && <p className="text-sm text-muted-foreground">No mobile number saved, so WhatsApp can't open their chat. Share the picture yourself.</p>}
+      {!member?.phone && member && <p className="text-base text-muted-foreground">No mobile number saved, so WhatsApp can't open their chat. Share the picture yourself.</p>}
       <button type="button" disabled={!ready || state === 'busy'} onClick={send} className={`${primaryBtn} inline-flex items-center justify-center gap-2`}>
         <WhatsappLogo size={20} weight="bold" aria-hidden="true" />
         {state === 'busy' ? <><Spinner />Preparing…</> : member && !waHref(member.phone) ? 'Share the card' : 'Send on WhatsApp'}
       </button>
-      {state === 'downloaded' && <p role="status" className="text-sm text-muted-foreground">The card is saved on this device. Attach it in the chat that opened.</p>}
-      {state === 'error' && <p role="alert" className="text-sm text-[var(--danger)]">Couldn't make the picture. Try again.</p>}
+      {state === 'downloaded' && <p role="status" className="text-base text-muted-foreground">The card is saved on this device. Attach it in the chat that opened.</p>}
+      {state === 'error' && <p role="alert" className="text-base text-[var(--danger)]">Couldn't make the picture. Try again.</p>}
     </section>
   )
 }

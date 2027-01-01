@@ -1,10 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Bell } from '@phosphor-icons/react'
 import { Link, Outlet, useLocation, useNavigationType } from 'react-router'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { gymIconUrl, useGymProfile } from '@/features/public/api'
 import { useMyProfile, useNotifications } from '@/features/member/api'
 import { BackRow } from './BackButton'
+import { scrolledAt } from './navTrail'
 import { BottomTabs, type Tab } from './BottomTabs'
 import { GestureShell } from './GestureShell'
 import { Avatar } from './ListCard'
@@ -24,15 +25,27 @@ import { useWide } from '@/lib/useWide'
 /** Lists whose items open in a window over them, at their own address. */
 const OVER_LIST = /^(\/[^/]+\/(?:plans|services|equipment|complaints|registrations))\/./
 
-/** A page opens at its top. Going back keeps the place (the browser does that), and so does a window over its list. */
+/** A page opens at its top. Going back puts it where it was, waiting up to a second for a list to be long enough again; a window
+ *  over its list moves nothing. */
 function useOpenAtTop() {
   const { pathname } = useLocation()
   const type = useNavigationType()
   const list = OVER_LIST.exec(pathname)?.[1] ?? pathname
   const last = useRef(list)
   useLayoutEffect(() => {
-    if (last.current !== list && type !== 'POP') window.scrollTo({ top: 0, behavior: 'instant' })
+    if (last.current === list) return
     last.current = list
+    const y = type === 'POP' ? scrolledAt() : 0
+    const put = () => window.scrollTo({ top: y, behavior: 'instant' })
+    put()
+    if (window.scrollY >= y - 1) return
+    const grows = new ResizeObserver(() => { put(); if (window.scrollY >= y - 1) stop() })
+    const stop = () => { grows.disconnect(); clearTimeout(late); window.removeEventListener('touchstart', stop); window.removeEventListener('wheel', stop) }
+    const late = window.setTimeout(stop, 1000)
+    window.addEventListener('touchstart', stop, { passive: true })
+    window.addEventListener('wheel', stop, { passive: true })
+    grows.observe(document.body)
+    return stop
   }, [list, type])
 }
 
@@ -91,7 +104,8 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
   const { data: gym } = useGymProfile()
   const unread = useNotifications().data?.filter((n) => !n.read_at).length ?? 0
   const logo = gymIconUrl(gym)
-  const name = useMyProfile().data?.full_name
+  const me = useMyProfile().data
+  const name = me?.full_name
   // On a PC the person's picture ends the top row, right of markr.; owner and reception have the bell there too, not in the rail.
   const headerActions = label === 'Owner' || label === 'Reception'
   // On a phone the bell and the person's picture sit on every main tab (the owner: Overview only, whose other tabs need the
@@ -105,6 +119,7 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
   const picture = !!accountTo && accountTo !== pathname
   // What sits in the top right corner on a phone; the title row (PageHead) keeps this much free.
   // Capped in px: at large text the round buttons stay their size, so the title keeps its room.
+  const [tabsEnd, setTabsEnd] = useState<HTMLElement | null>(null)
   const room = bell ? (picture ? '[--bell-room:min(7rem,112px)]' : '[--bell-room:min(3.5rem,56px)]') : corner ? '[--bell-room:min(3.5rem,56px)]' : '[--bell-room:0px]'
   const width = narrow ? 'max-w-md' : 'max-w-3xl'
   return (
@@ -134,7 +149,7 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
               {headerActions && <NotificationBell to={notificationsTo} unread={unread} inHeader on={pathname === notificationsTo} />}
               {/* Owner and reception: the last tab is their More (account) page. */}
               <Link to={headerActions || !accountTo ? tabs[tabs.length - 1].to : accountTo} aria-label="Your account" className="hidden size-12 place-items-center rounded-full lg:grid [&>.avatar]:size-12">
-                <Avatar name={name} />
+                <Avatar name={name} path={me?.avatar_path} />
               </Link>
             </div>
           )}
@@ -147,7 +162,7 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
                 {bell && <NotificationBell to={notificationsTo} unread={unread} />}
                 {bell && picture && (
                   <Link to={accountTo} aria-label="Your account" className="kit-press relative grid size-12 place-items-center rounded-full [&>.avatar]:size-12">
-                    <Avatar name={name} />
+                    <Avatar name={name} path={me?.avatar_path} />
                   </Link>
                 )}
                 {corner && (
@@ -158,10 +173,10 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
               </div>
             </div>
           )}
-          <ShellContext value={{ tabs, sections }}>
+          <ShellContext value={{ tabs, sections, tabsEnd }}>
             <BackRow tabs={tabs} />
             {/* On a phone the title comes first and PageHead draws these under it. */}
-            {sections && wide && <SectionTabs sections={sections} />}
+            {sections && wide && <SectionTabs sections={sections} endRef={setTabsEnd} />}
             <Outlet />
           </ShellContext>
         </main>

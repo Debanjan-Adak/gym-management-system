@@ -338,7 +338,8 @@ export default function RegisterPage() {
                           <span className="block text-lg font-extrabold">{p.name}</span>
                           <span className="block text-base">{p.duration_days} days{p.free_yoga_classes ? `, ${p.free_yoga_classes} yoga classes free` : ''}</span>
                         </span>
-                        <span className="shrink-0 text-xl font-black tabular-nums">{formatINR(Number(p.price))}</span>
+                        {/* On the picked orange card the figure takes the card's ink: green does not read there. */}
+                        <span className={`shrink-0 text-xl font-black tabular-nums ${planId === p.id ? '' : 'money'}`}>{formatINR(Number(p.price))}</span>
                       </button>
                     ))}
                 </div>

@@ -2,6 +2,7 @@ import { useLayoutEffect } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import { useUserId } from '@/features/member/api'
 import { useMyYogaTrainer } from '@/features/yoga/yoga-api'
+import { useUnreadChats } from '@/features/chat/chat-api'
 import { paintMode, rememberYoga } from '@/lib/mode'
 import { AppShell } from '@/components/shared/AppShell'
 import { type Tab } from '@/components/shared/BottomTabs'
@@ -27,11 +28,14 @@ export default function TrainerLayout() {
   const userId = useUserId()
   const { onlyYoga, loading } = useMyYogaTrainer()
   const { pathname } = useLocation()
+  // On a phone Chat is under More, so More carries its number.
+  const unread = useUnreadChats()
+  const counted = <T extends { to: string }>(list: T[], chatAt: string) => list.map((i) => (i.to === chatAt ? { ...i, count: unread } : i))
   useLayoutEffect(() => {
     paintMode(onlyYoga)
     if (!loading) rememberYoga(userId, onlyYoga)
     return () => paintMode(false)
   }, [onlyYoga, loading, userId])
   if (onlyYoga && GYM_ONLY.some((p) => pathname.startsWith(p))) return <Navigate to="/trainer/home" replace />
-  return <AppShell label="Trainer" notificationsTo="/trainer/notifications" accountTo="/trainer/more" tabs={onlyYoga ? yogaTabs : tabs} rail={onlyYoga ? yogaTabs.slice(0, 2) : railItems} more={railMore} />
+  return <AppShell label="Trainer" notificationsTo="/trainer/notifications" accountTo="/trainer/more" tabs={onlyYoga ? yogaTabs : counted(tabs, '/trainer/more')} rail={onlyYoga ? yogaTabs.slice(0, 2) : counted(railItems, '/trainer/chat')} more={railMore} />
 }
