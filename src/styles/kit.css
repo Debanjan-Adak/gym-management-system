@@ -174,7 +174,7 @@
   /* Under a mouse pointer: colour changes, and the + button shows its name. */
   @media (hover: hover) and (pointer: fine) {
     .kit-openable:hover { background-color: color-mix(in srgb, var(--kit-bg), var(--kit-fg) 8%); }
-    li.kit-card:has(> .kit-row:hover) { background-color: color-mix(in srgb, var(--kit-bg), var(--kit-fg) 8%); }
+    li.kit-card:has(> .kit-row:hover) { background-color: color-mix(in srgb, var(--kit-bg), var(--kit-fg) 6%); }
     button.kit-row:hover { background-color: transparent; filter: none; }
     :is(a.kit-press:not(.kit-round), .kit-quick):hover { filter: brightness(1.08); }
     .kit-round:hover, .kit-block .kit-round:not(.kit-card):hover { background-color: color-mix(in srgb, var(--kit-fg, var(--text)) 24%, transparent); }

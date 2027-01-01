@@ -118,7 +118,7 @@ function WorkoutsBlock() {
             const more = exercises.length - 2
             const foot = [more > 0 ? `${more} more` : '', w.workout_confirmations[0]?.response === 'CONFIRMED' ? 'Done' : ''].filter(Boolean).join(', ')
             return { key: w.id, node: (
-              <Link to="/member/workouts" tabIndex={-1} className="block h-full px-4">
+              <Link to="/member/workouts" tabIndex={-1} className="block h-full rounded-[inherit] px-4 focus-visible:-outline-offset-2">
                 <p className="line-clamp-2 break-words text-lg font-black leading-6">{w.title}</p>
                 <ul className="mt-2 flex flex-col divide-y divide-[color-mix(in_srgb,var(--kit-fg)_24%,transparent)]">
                   {exercises.slice(0, 2).map((e) => (

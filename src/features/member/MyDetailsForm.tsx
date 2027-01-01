@@ -231,7 +231,7 @@ export function MyDetailsForm({ name, email, phone, health, account, foot }: { n
       </>
     )
     const cls = 'flex min-h-11 w-full items-center gap-4 text-left'
-    return <li key={label}>{onClick ? <button type="button" onClick={onClick} className={`kit-row ${cls}`}>{inner}</button> : <div className={cls}>{inner}</div>}</li>
+    return <li key={label}>{onClick ? <button type="button" onClick={onClick} className={`kit-row ${cls} -mx-2 !w-[calc(100%+1rem)] rounded-[var(--radius-sm)] px-2`}>{inner}</button> : <div className={cls}>{inner}</div>}</li>
   }
   const facts = (
     <>

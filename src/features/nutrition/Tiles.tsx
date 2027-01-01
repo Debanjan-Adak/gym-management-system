@@ -15,7 +15,7 @@ export function MealTile({ tone, label, Icon, kcal, empty, onOpen, onAdd }: { to
       <button type="button" aria-haspopup="dialog" onClick={onOpen} aria-label={`${label}, ${kc(kcal)} kilocalories. ${empty ? 'Add food' : 'See foods'}`} className="kit-cover" />
       {/* 44px around a 20px glyph, its centre level with the meal icon's and its edge on the same inset. */}
       <button type="button" aria-haspopup="dialog" aria-label={`Add food to ${label}`} onClick={onAdd}
-        className="absolute right-1 top-2 grid size-11 min-h-0 place-items-center rounded-full hover:bg-transparent focus-visible:outline-2 focus-visible:outline-[var(--kit-fg)] max-[359px]:right-0">
+        className="absolute right-1 top-2 grid size-11 min-h-0 place-items-center rounded-full hover:bg-current/10 focus-visible:outline-2 focus-visible:outline-[var(--kit-fg)] max-[359px]:right-0">
         <Plus size={20} weight="bold" aria-hidden="true" />
       </button>
       <span key={changes} aria-hidden="true" className={`flex size-7 shrink-0 ${changes ? 'meal-bump' : ''}`}><Icon size={28} weight="fill" /></span>
