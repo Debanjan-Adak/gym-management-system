@@ -5,6 +5,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { gymIconUrl, useGymProfile } from '@/features/public/api'
 import { useMyProfile, useNotifications } from '@/features/member/api'
 import { BackRow } from './BackButton'
+import { scrolledAt } from './navTrail'
 import { BottomTabs, type Tab } from './BottomTabs'
 import { GestureShell } from './GestureShell'
 import { Avatar } from './ListCard'
@@ -24,15 +25,27 @@ import { useWide } from '@/lib/useWide'
 /** Lists whose items open in a window over them, at their own address. */
 const OVER_LIST = /^(\/[^/]+\/(?:plans|services|equipment|complaints|registrations))\/./
 
-/** A page opens at its top. Going back keeps the place (the browser does that), and so does a window over its list. */
+/** A page opens at its top. Going back puts it where it was, waiting up to a second for a list to be long enough again; a window
+ *  over its list moves nothing. */
 function useOpenAtTop() {
   const { pathname } = useLocation()
   const type = useNavigationType()
   const list = OVER_LIST.exec(pathname)?.[1] ?? pathname
   const last = useRef(list)
   useLayoutEffect(() => {
-    if (last.current !== list && type !== 'POP') window.scrollTo({ top: 0, behavior: 'instant' })
+    if (last.current === list) return
     last.current = list
+    const y = type === 'POP' ? scrolledAt() : 0
+    const put = () => window.scrollTo({ top: y, behavior: 'instant' })
+    put()
+    if (window.scrollY >= y - 1) return
+    const grows = new ResizeObserver(() => { put(); if (window.scrollY >= y - 1) stop() })
+    const stop = () => { grows.disconnect(); clearTimeout(late); window.removeEventListener('touchstart', stop); window.removeEventListener('wheel', stop) }
+    const late = window.setTimeout(stop, 1000)
+    window.addEventListener('touchstart', stop, { passive: true })
+    window.addEventListener('wheel', stop, { passive: true })
+    grows.observe(document.body)
+    return stop
   }, [list, type])
 }
 

@@ -1,4 +1,5 @@
 import { NavLink, useLocation } from 'react-router'
+import { useWide } from '@/lib/useWide'
 import { countBadge, underlineTab } from './styles'
 
 export type Section = { title: string; items: { to: string; label: string; /** Things waiting there. Hidden at 0. */ count?: number; /** Left out of the tabs on a phone, where it is reached from its own tile or More. */ wideOnly?: boolean }[] }
@@ -8,6 +9,7 @@ export type Section = { title: string; items: { to: string; label: string; /** T
  *  always means an action, so it is not used to show where you are. Shown only on the listed pages themselves, not on their detail pages. */
 export function SectionTabs({ sections }: { sections: Section[] }) {
   const { pathname } = useLocation()
+  const wide = useWide()
   const section = sections.find((s) => s.items.some((i) => i.to === pathname))
   if (!section) return null
   const phone = section.items.filter((i) => !i.wideOnly)
@@ -22,7 +24,8 @@ export function SectionTabs({ sections }: { sections: Section[] }) {
             key={i.to}
             to={i.to}
             end
-            replace
+            // On a phone each tab is a step Back can take; on a PC the browser's Back leaves the whole place.
+            replace={wide}
             className={({ isActive }) =>
               `${underlineTab(isActive)} ${full ? 'max-lg:min-w-11 max-lg:justify-center max-lg:px-1' : 'max-lg:px-2'} ${i.wideOnly ? 'max-lg:hidden' : ''}`
             }

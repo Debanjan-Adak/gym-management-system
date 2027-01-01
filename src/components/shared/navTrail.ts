@@ -15,13 +15,15 @@ import { inPlace } from './SideNav'
  *  4. Back never leaves the app, and tab pages themselves have no Back.
  *  5. The phone's own back (button or edge swipe) follows the same trail, not every page ever visited: from a tab page it goes
  *     Home, and from Home it leaves the app. On PC the browser's Back is left alone.
+ *  6. On a phone the browser's own history is kept the same as the trail (settle), so the entry under a page is always the page
+ *     Back opens. A phone draws a picture of that entry while you swipe back: any other page there is seen flashing by.
  * Pages that finish a form (save, delete, create) navigate with { replace: true } so Back never returns to the finished form.
  * The Back button and the swipe gesture both use backTarget(), so they always agree; onPop() makes the phone's back agree too.
  */
 
 const KEY = 'markr.navTrail'
 const MAX = 30
-type Store = { last: string | null; /** The filters and tab of the last page (its ?query), so Back lands on the same view. */ search?: string; trails: Record<string, string[]>; from?: Record<string, string> }
+type Store = { last: string | null; /** The filters and tab of the last page (its ?query), so Back lands on the same view. */ search?: string; trails: Record<string, string[]>; from?: Record<string, string>; /** The pages in the browser's history, by their place in it. */ stack?: string[] }
 
 let tabs: Tab[] = []
 export const registerTabs = (t: Tab[]) => { tabs = t }
@@ -39,7 +41,7 @@ const isTabRoot = (pathname: string) => tabs.some((t) => t.to === pathname)
 
 const pathOf = (to: string) => to.split('?')[0]
 
-function record(pathname: string, search = '') {
+function record(pathname: string, search = '', replaced = false) {
   const tab = tabOf(pathname)
   if (!tab) return
   const s = read()
@@ -55,6 +57,8 @@ function record(pathname: string, search = '') {
   }
   const prevTab = s.last ? tabOf(s.last) : undefined
   let trail = s.trails[tab.to] ?? []
+  // The page before was swapped for this one (a finished form): Back must not open it again.
+  if (replaced && trail.at(-1) === s.last) trail = trail.slice(0, -1)
   if (isTabRoot(pathname) || !prevTab || prevTab.to !== tab.to) trail = [pathname]
   else {
     const at = trail.lastIndexOf(pathname)
@@ -64,7 +68,7 @@ function record(pathname: string, search = '') {
   const crossed = !isTabRoot(pathname) && !!s.last && !!prevTab && prevTab.to !== tab.to
   const { [pathname]: _old, ...rest } = s.from ?? {}
   const from = crossed && s.last ? { ...rest, [pathname]: s.last + (s.search ?? '') } : rest
-  write({ last: pathname, search, trails: { ...s.trails, [tab.to]: trail }, from })
+  write({ ...s, last: pathname, search, trails: { ...s.trails, [tab.to]: trail }, from })
 }
 
 /** Where Back goes from this page, or null when there is no Back (tab pages). */
@@ -87,12 +91,23 @@ export const phoneBack = (pathname: string): string => backTarget(pathname) ?? t
 let here: { pathname: string; idx: number } | null = null
 /** On the way down to the first history entry, so that the next back from Home leaves the app. */
 let rewinding = false
+/** A settle() is on its way: the address and state to put on the entry it lands on. */
+let settling: { state: object; url: string; idx: number } | null = null
+
+const onPhone = () => !matchMedia('(min-width: 1024px)').matches
 
 /** Runs before the router reads the address: when the browser's history would open a page from an earlier visit, the entry is
  *  rewritten to the page Back should open, so the wrong one is never drawn. */
 function onPop() {
+  if (settling) {
+    const { state, url, idx } = settling
+    settling = null
+    history.replaceState({ ...state, idx }, '', url)
+    if (here) here = { ...here, idx }
+    return
+  }
   const idx = (history.state as { idx?: number } | null)?.idx
-  if (!here || idx === undefined || matchMedia('(min-width: 1024px)').matches) return
+  if (!here || idx === undefined || !onPhone()) return
   const put = (to: string) => history.replaceState({ usr: null, key: Math.random().toString(36).slice(2, 10), idx }, '', to)
   const home = tabs[0].to
   if (!rewinding) {
@@ -106,16 +121,56 @@ function onPop() {
   if (rewinding) history.go(-idx)
 }
 
+/** Moves the page on screen down onto the entry above the one Back should open, when other pages lie between them. The page
+ *  itself is not drawn again: the entry it lands on gets its address, state and key before the router looks. */
+function settle(pathname: string, stack: string[], idx: number) {
+  const home = tabs[0].to
+  const state = history.state as { idx?: number; overlay?: boolean } | null
+  if (!onPhone() || settling || rewinding || state?.overlay || idx < 1) return
+  const at = pathname === home ? -1 : stack.slice(0, idx).map((e) => pathOf(e ?? '')).lastIndexOf(pathOf(phoneBack(pathname)))
+  if (pathname !== home && at < 0) return
+  if (at + 1 >= idx) return
+  settling = { state: { ...state }, url: location.pathname + location.search + location.hash, idx: at + 1 }
+  write({ ...read(), stack: [...stack.slice(0, at + 1), pathname] })
+  history.go(at + 1 - idx)
+}
+
+/** Opens the page Back goes to. On a phone by going back when that page is the one under this (so the history does not grow). */
+export function goBack(pathname: string, navigate: (to: string | number) => unknown) {
+  const to = backTarget(pathname)
+  if (!to) return
+  const idx = (history.state as { idx?: number } | null)?.idx ?? 0
+  const under = read().stack?.[idx - 1]
+  void navigate(onPhone() && idx > 0 && under && pathOf(under) === pathOf(to) ? -1 : to)
+}
+
+/** How far each page in the history was scrolled, by its place in it. */
+const scrolled: number[] = []
+const place = () => (history.state as { idx?: number } | null)?.idx ?? 0
+export const scrolledAt = () => scrolled[place()] ?? 0
+
 /** Call before the router is made: listeners on the window run in the order they were added, and this one has to be first. */
-export const followTrailOnBack = () => window.addEventListener('popstate', onPop)
+export function followTrailOnBack() {
+  // The browser would move the page to where the entry underneath was scrolled; AppShell puts a page back in its place itself.
+  history.scrollRestoration = 'manual'
+  window.addEventListener('scroll', () => { scrolled[place()] = window.scrollY }, { passive: true })
+  window.addEventListener('popstate', onPop)
+}
 
 /** Records every page the person visits into its tab's trail. Mounted once per role layout (by BackButton). */
 export function useNavTrail(t: Tab[]) {
   registerTabs(t)
   const { pathname, search, key } = useLocation()
   useEffect(() => {
-    record(pathname, search)
-    here = { pathname, idx: (history.state as { idx?: number } | null)?.idx ?? 0 }
+    const idx = (history.state as { idx?: number } | null)?.idx
+    record(pathname, search, idx !== undefined && here?.idx === idx && here.pathname !== pathname)
+    here = { pathname, idx: idx ?? 0 }
+    if (idx === undefined) return
+    const s = read()
+    const stack = (s.stack ?? []).slice(0, idx)
+    stack[idx] = pathname
+    write({ ...s, stack })
+    settle(pathname, stack, idx)
   }, [pathname, search, key])
   useEffect(() => () => { here = null }, [])
 }

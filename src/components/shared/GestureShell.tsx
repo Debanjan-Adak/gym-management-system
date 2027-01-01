@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { buzz } from '@/lib/motion'
-import { backTarget } from './navTrail'
+import { goBack } from './navTrail'
 
 // Product rule: swipe LEFT goes back, pull DOWN refreshes, and the page stretches under the finger at both ends. (Opposite of the iOS edge-swipe convention;
 // flip BACK_DIRECTION if that ever changes.)
@@ -159,8 +159,7 @@ export function GestureShell({ children }: { children: ReactNode }) {
       const horizontal = Math.abs(dx) >= SWIPE_MIN_PX && Math.abs(dx) > Math.abs(dy) * 1.5 && Date.now() - s.t <= SWIPE_MAX_MS
       const rightDirection = BACK_DIRECTION === 'left' ? dx < 0 : dx > 0
       // Same target as the Back button (see navTrail.ts); null on tab pages, so the swipe never leaves the app.
-      const target = backTarget(window.location.pathname)
-      if (horizontal && rightDirection && s.safe && target) navigate(target)
+      if (horizontal && rightDirection && s.safe) goBack(window.location.pathname, (to) => navigate(to as string))
     }
 
     document.addEventListener('touchstart', onStart, { passive: true })

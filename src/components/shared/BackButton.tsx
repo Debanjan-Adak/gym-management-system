@@ -3,7 +3,7 @@ import { useContext } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { titleFor } from '@/app/page-titles'
 import type { Tab } from './BottomTabs'
-import { backTarget, useNavTrail } from './navTrail'
+import { goBack, useNavTrail } from './navTrail'
 import { ShellContext } from './shell-context'
 import { StaleLine } from './StaleLine'
 import { TitleBar } from './TitleBar'
@@ -25,10 +25,7 @@ export function BackArrow({ on }: { on: 'phone' | 'detail' }) {
   return (
     <button
       type="button"
-      onClick={() => {
-        const to = backTarget(pathname)
-        if (to) navigate(to)
-      }}
+      onClick={() => goBack(pathname, (to) => navigate(to as string))}
       aria-label="Back"
       title="Back"
       className={`-ml-3 grid size-12 shrink-0 place-items-center rounded-full transition-colors duration-[var(--dur-fast)] hover:bg-foreground/10 ${on === 'detail' ? '' : 'lg:hidden'}`}
