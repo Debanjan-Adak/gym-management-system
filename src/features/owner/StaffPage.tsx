@@ -265,21 +265,22 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
     <>
       <PageHead title={role ? 'Receptionists' : 'Team'}
         calendar={view === 'log' && people.length > 0 ? <CalendarButton label="Pick another day" value={day.date} max={day.today} onPick={day.setDate} /> : undefined}
-        actions={wide && (view === 'staff' || view === 'log') ? [] : [{ label: 'Add person', Icon: Plus, onClick: addPerson }]} />
+        actions={[{ label: 'Add person', Icon: Plus, onClick: addPerson }]}
+        tabs={
+          <div className="flex items-center gap-2 lg:flex-wrap">
+            <div className="min-w-0 max-w-full max-lg:flex-1">
+              <FilterTabs label="Team views" value={view} onChange={setView} tabs={[
+                { id: 'staff', label: 'Staff', count: people.length },
+                { id: 'today', label: 'Today' },
+                { id: 'shifts', label: 'Shifts' },
+                { id: 'log', label: 'Attendance' },
+              ]} />
+            </div>
+            {/* Only pay goes by month: Today is today, and shifts are the same every week. */}
+            {view === 'staff' && (wide ? <MonthSwitch month={month} onChange={setMonth} /> : <MonthPill month={month} onChange={setMonth} />)}
+          </div>
+        } />
       {adding && <AddPersonSheet onClose={() => setAdding(false)} />}
-
-      <div className="mb-4 flex items-center gap-2 lg:flex-wrap">
-        <div className="min-w-0 max-w-full max-lg:flex-1">
-          <FilterTabs label="Team views" value={view} onChange={setView} tabs={[
-            { id: 'staff', label: 'Staff', count: people.length },
-            { id: 'today', label: 'Today' },
-            { id: 'shifts', label: 'Shifts' },
-            { id: 'log', label: 'Attendance' },
-          ]} />
-        </div>
-        {/* Only pay goes by month: Today is today, and shifts are the same every week. */}
-        {view === 'staff' && (wide ? <MonthSwitch month={month} onChange={setMonth} /> : <MonthPill month={month} onChange={setMonth} />)}
-      </div>
 
       {/* A phone gets the one figure the month comes down to; each person's cut is on their row and page. */}
       {view === 'staff' && !wide && <Block tone="money" size="wide" className="mb-4" label="To pay" figure={money(toPay)} loading={payroll.isPending} />}
@@ -298,7 +299,6 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
         <AttendanceDay
           people={people.map((x) => ({ user_id: x.user_id, name: names.get(x.user_id) ?? 'Staff', email: directory.data?.get(x.user_id)?.email ?? null, phone: directory.data?.get(x.user_id)?.phone ?? null, roles: x.roles.map(roleName).join(', ') }))}
           date={day.date}
-          onAdd={addPerson}
           onCorrect={(userId, day) => setCorrecting({ userId, day })}
         />
       ) : <p className="text-base text-muted-foreground">Nobody to show yet</p>)}
@@ -309,7 +309,6 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
           {/* A handful of people is read, not searched. */}
           <div className={`${STICKY_PAGE} -mt-2 mb-2 flex items-center justify-between gap-2 ${people.length > 7 ? '' : 'max-lg:hidden'}`}>
             <SearchField value={q} onChange={setQ} label={role ? 'Search receptionists' : 'Search the team'} className="min-w-0 max-lg:flex-1 lg:w-80" />
-            {wide && <button type="button" onClick={addPerson} className={btn('primary', 'lg')}><Plus weight="bold" aria-hidden="true" />Add person</button>}
           </div>
           <QueryList query={staff} emptyTitle={role ? 'No receptionists' : 'No staff accounts'}>
             {() => <TeamList title={role ? 'Receptionists' : 'Staff'} rows={team} wide={wide} month={month} />}

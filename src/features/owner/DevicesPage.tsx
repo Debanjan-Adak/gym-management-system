@@ -244,11 +244,10 @@ function LinkForm({ onDone }: { onDone: () => void }) {
   )
 }
 
-function Linked() {
+function Linked({ adding, setAdding, inTabs }: { adding: boolean; setAdding: (v: boolean) => void; /** The button sits on the tabs' line. */ inTabs: boolean }) {
   const mappings = useDeviceMappings()
   const revoke = useRevokeMapping()
   const [unlink, setUnlink] = useState<{ id: string; ident: string; name: string } | null>(null)
-  const [adding, setAdding] = useState(false)
   const [q, setQ] = useState('')
   const active = useMemo(() => (mappings.data ?? []).filter((m) => m.is_active), [mappings.data])
   const shown = useMemo(() => searchMembers(q, active, (m) => ({ name: m.member_name ?? m.member_email, ids: [Number(m.device_member_identifier)] })), [active, q])
@@ -273,7 +272,7 @@ function Linked() {
         {active.length > 0 && (
           <CsvIconAction phone onClick={() => downloadCsv('linked-fingerprints.csv', [['Fingerprint ID', 'Name', 'Reader'], ...shown.map((m) => [m.device_member_identifier, m.member_name ?? m.member_email ?? '', m.device_name])])} />
         )}
-        {wide
+        {inTabs ? null : wide
           ? <button type="button" onClick={() => setAdding(true)} className={btn('primary', 'lg')}><Plus weight="bold" aria-hidden="true" />Link fingerprint</button>
           : <button type="button" aria-label="Link a fingerprint" onClick={() => setAdding(true)} className={btn('primary', 'lg', 'size-12 !px-0')}><Plus size={24} weight="bold" aria-hidden="true" /></button>}
       </div>
@@ -384,6 +383,8 @@ type Section = 'linked' | 'settings'
 export default function OwnerDevicesPage() {
   const [params, setParams] = useSearchParams()
   const desk = useLocation().pathname.startsWith('/reception')
+  const wide = useWide()
+  const [linking, setLinking] = useState(false)
   const mappings = useDeviceMappings()
   const tabs: { id: Section; label: string; count?: number }[] = [
     { id: 'linked', label: 'Linked', count: mappings.data?.filter((m) => m.is_active).length },
@@ -395,11 +396,12 @@ export default function OwnerDevicesPage() {
       <PageHead title="Fingerprint readers" />
       <Readers desk={desk} />
       {!desk && (
-        <div className="mt-6">
+        <div className="mt-6 flex items-center gap-4">
           <FilterTabs label="Sections" value={section} onChange={(s) => setParams(s === 'linked' ? {} : { section: s }, { replace: true })} tabs={tabs} />
+          {wide && section === 'linked' && <button type="button" onClick={() => setLinking(true)} className={btn('primary', 'lg', 'ml-auto')}><Plus weight="bold" aria-hidden="true" />Link fingerprint</button>}
         </div>
       )}
-      <div className={desk ? 'mt-6' : 'mt-4'}>{section === 'settings' ? <Settings /> : <Linked />}</div>
+      <div className={desk ? 'mt-6' : 'mt-4'}>{section === 'settings' ? <Settings /> : <Linked adding={linking} setAdding={setLinking} inTabs={wide && !desk} />}</div>
     </>
   )
 }

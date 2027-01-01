@@ -1,5 +1,6 @@
 import { Plus, X } from '@phosphor-icons/react'
 import { useContext, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router'
 import { BackArrow, useBack } from '@/components/shared/BackButton'
 import { SectionTabs } from '@/components/shared/SectionTabs'
@@ -51,7 +52,7 @@ function MainAction({ label, Icon, to, onClick }: RoundAction) {
 
 /**
  * The top of a page: a back arrow (not on a main tab), the title, and on a phone its buttons right on the same line. On a PC the title
- * stands alone: the buttons go on the line under it, right of the tabs when there are any. A long title wraps; the buttons stay put. On a phone the row stays at the top and the title shrinks as the page scrolls. Make it the first element
+ * stands alone: the buttons go right of the tabs, the page's own or else the section's above the title, and with no tabs on the line under it. A long title wraps; the buttons stay put. On a phone the row stays at the top and the title shrinks as the page scrolls. Make it the first element
  * of the page, in a container as tall as the page. The row keeps room for the notification bell.
  *
  * @example
@@ -61,7 +62,8 @@ export function PageHead({ title, actions = [], calendar, face, note, avatar, ta
   // One long word ("Registrations") would break in the middle beside two round buttons.
   const long = title.split(' ').some((w) => w.length > 11)
   const back = useBack()
-  const sections = useContext(ShellContext)?.sections
+  const shell = useContext(ShellContext)
+  const sections = shell?.sections
   const wide = useWide()
   // Beside a back arrow the title is a size smaller on a phone, and a control such as the month goes on its own line.
   // Buttons with words, or a mode, take more of the row: a smaller title on narrow phones, and there the corner makes way too.
@@ -82,6 +84,8 @@ export function PageHead({ title, actions = [], calendar, face, note, avatar, ta
           : <RoundButton key={a.label} {...a} className={`kit-tone-ink kit-card ${cancel ? 'max-[359px]:size-11' : ''}`} />)}
     </>
   )
+  const right = wide && (buttons || avatar) ? <>{buttons}{avatar}</> : null
+  const atSection = !tabs && shell?.tabsEnd
   return (
     <header className="max-lg:contents lg:mb-4 lg:flex lg:flex-col lg:gap-4">
       <TitleBar>
@@ -101,11 +105,11 @@ export function PageHead({ title, actions = [], calendar, face, note, avatar, ta
       <p className="title-summary lg:hidden" />
       {sections && !wide && <SectionTabs sections={sections} />}
       {under && avatar && <div className="mb-4 flex">{avatar}</div>}
-      {(tabs || (wide && (buttons || avatar))) && (
+      {right && atSection && createPortal(right, atSection)}
+      {(tabs || (right && !atSection)) && (
         <div className="flex min-w-0 items-center gap-4 max-lg:mb-4">
           {tabs && <div className="min-w-0 flex-1">{tabs}</div>}
-          {/* On the right, opposite the title. */}
-          {wide && (buttons || avatar) && <div className="ml-auto flex min-h-12 shrink-0 items-center gap-2">{buttons}{avatar}</div>}
+          {right && !atSection && <div className="ml-auto flex min-h-12 shrink-0 items-center gap-2">{right}</div>}
         </div>
       )}
     </header>
