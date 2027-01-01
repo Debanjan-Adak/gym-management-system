@@ -1,12 +1,13 @@
 import { drawMarkr } from '@/lib/brand'
-import { fit, text } from '@/features/member/card/drawCard'
+import { text } from '@/features/member/card/drawCard'
 import { cropRect, type View } from './crop'
 import type { Figure } from './figures'
 import { ICON_PATHS } from './icons'
-import { area, ICON, MARGIN, photoBoxes, SIZES, statBoxes, WIDTH, type Box, type Design, type Size } from './layout'
+import { area, ICON, isWide, MARGIN, photoBoxes, SIZES, statBoxes, type Box, type Design, type Size } from './layout'
 
 // The shared picture, drawn on a canvas: the same pixels are the preview, the thumbnail and the file.
 // It is made like a screen of the app: rounded flat tiles, ink on pastel, dot figures, bare filled icons, near-black ground.
+// In the photo designs the figures stand open in white, large, with air around them, over or beside the photo.
 // The colours do not follow the light or dark app; the orange tile turns lavender in yoga mode.
 
 export type Which = 'before' | 'now'
@@ -15,6 +16,8 @@ export type Day = { day: string; short?: string; state: 'done' | 'today' | 'miss
 export type Journey = {
   design: Design
   icon: HTMLImageElement | null
+  /** The gym's name, or nothing. */
+  gym: string
   /** The member's first name, or nothing. */
   name: string
   /** The picked stats, the first one large. */
@@ -24,8 +27,8 @@ export type Journey = {
   /** This week's Monday to Friday (yoga: the last three weekends). */
   week: Day[]
 }
-/** Where a photo is, or is still to be added. */
-export type Frame = Box & { which: Which; empty: boolean }
+/** Where a photo is on the picture. */
+export type Frame = Box & { which: Which }
 
 type Ink = { black: string; white: string; ink: string; hero: string; tones: string[]; body: string; dot: string }
 type Pen = { ctx: CanvasRenderingContext2D; c: Ink }
@@ -97,12 +100,12 @@ function sizeFor(p: Pen, f: Figure, s: Shape, cap: number) {
   while (px > 40 && figureWidth(p, f, px, s.below) > s.figW) px -= 4
   return px
 }
-function figure(p: Pen, f: Figure, x: number, base: number, px: number, below = false) {
+function figure(p: Pen, f: Figure, x: number, base: number, px: number, below = false, color = p.c.ink) {
   const lift = below && f.unit ? 48 : 0
-  text(p.ctx, f.value, x, base - lift, { font: dots(p, px), color: p.c.ink })
+  text(p.ctx, f.value, x, base - lift, { font: dots(p, px), color })
   if (!f.unit) return
-  if (below) text(p.ctx, f.unit, x, base, { font: body(p, 40), color: p.c.ink })
-  else text(p.ctx, f.unit, x + widthOf(p, f.value, dots(p, px)) + px * 0.06 + 8, base, { font: body(p, unitPx(px)), color: p.c.ink })
+  if (below) text(p.ctx, f.unit, x, base, { font: body(p, 40), color })
+  else text(p.ctx, f.unit, x + widthOf(p, f.value, dots(p, px)) + px * 0.06 + 8, base, { font: body(p, unitPx(px)), color })
 }
 
 type Shape = {
@@ -203,24 +206,57 @@ function gymIcon(p: Pen, icon: HTMLImageElement | null, x: number, y: number) {
   p.ctx.restore()
 }
 
-/** Gym icon left, first name right, markr. at the foot. Over a photo the words get a black pill. */
-function frameLine(p: Pen, d: Journey, size: Size, onPhoto: boolean) {
-  const { top, bottom } = SIZES[size]
-  gymIcon(p, d.icon, MARGIN, top)
-  if (d.name) {
-    const px = fit(p.ctx, d.name, 560, 56, (n) => body(p, n, 900), 36)
-    const w = Math.min(560, widthOf(p, d.name, body(p, px, 900)))
-    const right = WIDTH - MARGIN - (onPhoto ? 32 : 0)
-    if (onPhoto) fill(p, { x: right - w - 32, y: top + ICON / 2 - 48, w: w + 64, h: 96 }, 48, p.c.black)
-    p.ctx.save()
-    p.ctx.font = body(p, px, 900)
-    p.ctx.fillStyle = p.c.white
-    p.ctx.textAlign = 'right'
-    p.ctx.fillText(d.name, right, top + ICON / 2 + px * 0.34, 560)
-    p.ctx.restore()
+/** `s` with its end cut to an ellipsis until it fits. */
+function clip(p: Pen, s: string, maxW: number, font: string) {
+  if (widthOf(p, s, font) <= maxW) return s
+  let cut = s
+  while (cut && widthOf(p, `${cut}…`, font) > maxW) cut = cut.slice(0, -1)
+  return `${cut.trimEnd()}…`
+}
+
+/** The gym's name on up to two lines: the largest size that holds it whole, else the smallest with an ellipsis. */
+function nameRows(p: Pen, name: string, maxW: number) {
+  for (let px = 52; ; px -= 4) {
+    const font = body(p, px, 900)
+    const rows: string[] = []
+    for (const word of name.split(/\s+/)) {
+      const joined = rows.length ? `${rows[rows.length - 1]} ${word}` : word
+      if (rows.length && widthOf(p, joined, font) <= maxW) rows[rows.length - 1] = joined
+      else rows.push(word)
+    }
+    if (rows.length <= 2 && rows.every((r) => widthOf(p, r, font) <= maxW)) return { px, rows }
+    if (px <= 40) {
+      const two = rows.length > 2 ? [rows[0], rows.slice(1).join(' ')] : rows
+      return { px, rows: two.map((r) => clip(p, r, maxW, font)) }
+    }
   }
-  if (onPhoto) fill(p, { x: WIDTH - MARGIN - 224, y: bottom - 72, w: 224, h: 72 }, 36, p.c.black)
-  drawMarkr(p.ctx, WIDTH - MARGIN - (onPhoto ? 32 : 0), bottom - (onPhoto ? 24 : 8), 56, 'right', p.c.white)
+}
+
+/** Gym icon and name with the member's first name under it, ending by `right`. */
+function header(p: Pen, d: Journey, size: Size, right: number) {
+  const { top } = SIZES[size]
+  gymIcon(p, d.icon, MARGIN, top)
+  const x = MARGIN + (d.icon ? ICON + 24 : 0)
+  const main = d.gym || d.name
+  if (!main) return
+  const sub = d.gym ? d.name : ''
+  const { px, rows } = nameRows(p, main, right - x)
+  const step = px * 1.15
+  const first = top + (ICON - rows.length * step - (sub ? 48 : 0)) / 2 + px * 0.9
+  rows.forEach((r, i) => text(p.ctx, r, x, first + i * step, { font: body(p, px, 900), color: p.c.white }))
+  if (sub) text(p.ctx, clip(p, sub, right - x, body(p, 36, 500)), x, first + (rows.length - 1) * step + 52, { font: body(p, 36, 500), color: p.c.white })
+}
+
+/** markr. at the foot: in the right corner, or under the words when a photo has the right side. */
+function wordmark(p: Pen, size: Size, left = false) {
+  const { w, bottom } = SIZES[size]
+  drawMarkr(p.ctx, left ? MARGIN : w - MARGIN, bottom - 8, 64, left ? 'left' : 'right', p.c.white)
+}
+
+/** The header across the whole picture and markr. at the foot, for the pictures without photos. */
+function frameLine(p: Pen, d: Journey, size: Size) {
+  header(p, d, size, SIZES[size].w - MARGIN)
+  wordmark(p, size)
 }
 
 function photoIn(p: Pen, ph: Photo, b: Box, r: number) {
@@ -234,49 +270,117 @@ function photoIn(p: Pen, ph: Photo, b: Box, r: number) {
   p.ctx.restore()
 }
 
-/** A frame still waiting for its photo. */
-function emptyFrame(p: Pen, b: Box) {
-  // White at a tenth over the black ground, the same in the light and dark app.
-  p.ctx.save()
-  p.ctx.globalAlpha = 0.12
-  fill(p, b, 56, p.c.white)
-  p.ctx.restore()
-  const size = 128
-  const mid = b.y + b.h / 2
-  glyph(p, 'photo', b.x + (b.w - size) / 2, mid - size, size, p.c.white)
-  text(p.ctx, 'Add photo', b.x + b.w / 2, mid + 80, { font: body(p, 56), color: p.c.white, align: 'center' })
+/** A small white pill naming a photo. */
+function pill(p: Pen, words: string, x: number, y: number) {
+  const w = widthOf(p, words, body(p, 44)) + 64
+  fill(p, { x, y, w, h: 80 }, 40, p.c.white)
+  text(p.ctx, words, x + w / 2, y + 55, { font: body(p, 44), color: p.c.ink, align: 'center' })
 }
 
-/** A small white pill naming a photo, in its lower left corner. */
-function pill(p: Pen, words: string, b: Box) {
-  const w = widthOf(p, words, body(p, 44)) + 64
-  fill(p, { x: b.x + 24, y: b.y + b.h - 104, w, h: 80 }, 40, p.c.white)
-  text(p.ctx, words, b.x + 24 + w / 2, b.y + b.h - 49, { font: body(p, 44), color: p.c.ink, align: 'center' })
+/** One open figure: its icon and name, the number large under them. */
+function openPart(p: Pen, f: Figure, w: number, cap: number, label: number) {
+  const l = wrap(p, namesOf(f), w - label - 16, 2, label, 30)
+  let px = cap
+  while (px > 40 && figureWidth(p, f, px) > w) px -= 4
+  const words = l.rows.length * l.px * 1.15 + 16
+  return { f, l, px, words, h: Math.ceil(words + px * 0.74) }
+}
+function drawPart(p: Pen, part: ReturnType<typeof openPart>, x: number, y: number, color: string) {
+  const { f, l, px } = part
+  glyph(p, f.kind, x, y + l.px * 0.08, l.px, p.c.hero)
+  l.rows.forEach((r, i) => text(p.ctx, r, x + l.px + 16, y + l.px * (0.9 + i * 1.15), { font: body(p, l.px), color: p.c.white }))
+  figure(p, f, x, y + part.h, px, false, color)
+}
+
+/** Large open figures: the first one huge, the rest side by side under it, or stacked beside it in a very wide box. */
+function openFigures(p: Pen, b: Box, figures: Figure[], anchor: 'foot' | 'middle', cap: number, color: string) {
+  const [first, ...others] = figures
+  const beside = b.w > 1200 && others.length > 0
+  const heroW = beside ? Math.round(b.w * 0.55) : b.w
+  const colW = beside ? b.w - heroW - MARGIN : (b.w - 32 * (others.length - 1)) / others.length
+  const sized = others.map((f) => openPart(p, f, colW, Math.round(cap * 0.42), 40))
+  const shared = Math.min(...sized.map((s) => s.px))
+  const rest = sized.map((s) => ({ ...s, px: shared, h: Math.ceil(s.words + shared * 0.74) }))
+  const restH = !rest.length ? 0 : beside ? rest.reduce((sum, r) => sum + r.h, 0) + 48 * (rest.length - 1) : Math.max(...rest.map((r) => r.h))
+  const under = rest.length && !beside ? restH + 48 : 0
+  let hero = openPart(p, first, heroW, cap, 52)
+  if (hero.h + under > b.h) hero = openPart(p, first, heroW, Math.floor((b.h - under - hero.words) / 0.74), 52)
+  const total = beside ? Math.max(hero.h, restH) : hero.h + under
+  const y = anchor === 'foot' ? b.y + b.h - total : b.y + Math.round((b.h - total) / 2)
+  drawPart(p, hero, b.x, y + (beside ? Math.round((total - hero.h) / 2) : 0), color)
+  let down = y + (total - restH) / 2
+  rest.forEach((r, i) => {
+    if (!beside) return drawPart(p, r, b.x + i * (colW + 32), y + hero.h + 48, p.c.white)
+    drawPart(p, r, b.x + heroW + MARGIN, down, p.c.white)
+    down += r.h + 48
+  })
+}
+
+/** Black fading in or out over a photo, so white words read on any picture. */
+function shade(p: Pen, w: number, from: number, to: number, stops: [number, string][]) {
+  const g = p.ctx.createLinearGradient(0, from, 0, to)
+  stops.forEach(([at, alpha]) => g.addColorStop(at, `${p.c.black}${alpha}`))
+  p.ctx.fillStyle = g
+  p.ctx.fillRect(0, from, w, to - from)
+}
+
+function dayOne(p: Pen, b: Box, color: string) {
+  text(p.ctx, 'Day one', b.x + b.w / 2, b.y + b.h / 2 + 48, { font: body(p, 144, 900), color, align: 'center' })
+}
+
+/** No photo: the figures alone, huge, are the picture. */
+function bare(p: Pen, d: Journey, size: Size) {
+  const a = area(size)
+  if (d.figures.length) openFigures(p, a, d.figures, 'middle', isWide(size) ? 400 : 480, p.c.hero)
+  else dayOne(p, a, p.c.hero)
+  frameLine(p, d, size)
+}
+
+/** One photo: it fills the picture, or its right side when wide, with the words over or beside it. */
+function onePhoto(p: Pen, d: Journey, size: Size, which: Which, ph: Photo): Frame[] {
+  const { w, h, top } = SIZES[size]
+  const { frames: [frame], words } = photoBoxes(size, 1, d.figures.length)
+  const wide = isWide(size)
+  // A lone photo in Before and now says which one it is.
+  const named = d.design === 'compare'
+  photoIn(p, ph, frame, 0)
+  if (!wide) {
+    // Dark behind the header, and from above the figures to the foot.
+    const head = top + ICON + 160
+    shade(p, w, 0, head, [[0, 'd9'], [(top + ICON) / head, '99'], [1, '00']])
+    shade(p, w, words.y + words.h - (d.figures.length ? 680 : 240), h, [[0, '00'], [0.35, 'b3'], [1, 'f2']])
+  }
+  if (d.figures.length) openFigures(p, words, d.figures, 'foot', wide ? 320 : 340, p.c.white)
+  header(p, d, size, wide ? frame.x - MARGIN : w - MARGIN - (named ? 232 : 0))
+  wordmark(p, size, wide)
+  if (named) pill(p, which === 'before' ? 'Before' : 'Now', wide ? frame.x + 24 : w - MARGIN - 200, wide ? SIZES[size].bottom - 80 : top + 32)
+  return [{ ...frame, which }]
 }
 
 function photoDesign(p: Pen, d: Journey, size: Size): Frame[] {
-  const { tiles, frames } = photoBoxes('photo', size, d.figures.length)
   const ph = d.photos.now
-  const all = { x: 0, y: 0, w: WIDTH, h: SIZES[size].h }
-  if (ph) photoIn(p, ph, all, 0)
-  else emptyFrame(p, frames[0])
-  statTiles(p, tiles, d.figures, false)
-  frameLine(p, d, size, !!ph)
-  return [{ ...(ph ? all : frames[0]), which: 'now', empty: !ph }]
+  if (ph) return onePhoto(p, d, size, 'now', ph)
+  bare(p, d, size)
+  return []
 }
 
 function compareDesign(p: Pen, d: Journey, size: Size): Frame[] {
-  const { tiles, frames } = photoBoxes('compare', size, d.figures.length)
+  const { before, now } = d.photos
+  if (!before || !now) {
+    if (before) return onePhoto(p, d, size, 'before', before)
+    return photoDesign(p, d, size)
+  }
+  const { frames, words } = photoBoxes(size, 2, d.figures.length)
+  const wide = isWide(size)
   const out = (['before', 'now'] as const).map((which, i): Frame => {
     const b = frames[i]
-    const ph = d.photos[which]
-    if (ph) photoIn(p, ph, b, 56)
-    else emptyFrame(p, b)
-    pill(p, which === 'before' ? 'Before' : 'Now', b)
-    return { ...b, which, empty: !ph }
+    photoIn(p, i ? now : before, b, 56)
+    pill(p, which === 'before' ? 'Before' : 'Now', b.x + 24, b.y + b.h - 104)
+    return { ...b, which }
   })
-  statTiles(p, tiles, d.figures, false)
-  frameLine(p, d, size, false)
+  if (d.figures.length) openFigures(p, words, d.figures, wide ? 'middle' : 'foot', wide ? 280 : 220, p.c.white)
+  header(p, d, size, wide ? frames[0].x - MARGIN : SIZES[size].w - MARGIN)
+  wordmark(p, size, wide)
   return out
 }
 
@@ -284,12 +388,15 @@ function compareDesign(p: Pen, d: Journey, size: Size): Frame[] {
 function streakDesign(p: Pen, d: Journey, size: Size) {
   const a = area(size)
   const f = d.streak
+  const wide = isWide(size)
+  // The week under the streak, or beside it when wide.
+  const half = (a.w - 24) / 2
   const weekH = 384
-  const top = { ...a, h: a.h - weekH - 24 }
+  const top = wide ? { ...a, w: half } : { ...a, h: a.h - weekH - 24 }
   if (f) {
     tile(p, top, f, p.c.hero, true, sizeFor(p, f, shapeOf(p, top, f, true), 640))
   }
-  const b = { ...a, y: a.y + top.h + 24, h: weekH }
+  const b = wide ? { ...a, x: a.x + half + 24, w: half } : { ...a, y: a.y + top.h + 24, h: weekH }
   fill(p, b, 56, p.c.tones[0])
   const weekend = d.week.some((x) => x.short)
   glyph(p, 'month', b.x + 50, b.y + 48, 64, p.c.ink)
@@ -297,7 +404,7 @@ function streakDesign(p: Pen, d: Journey, size: Size) {
   const inner = b.w - 96
   const slot = inner / Math.max(1, d.week.length)
   const r = Math.min(72, slot / 2 - 8)
-  const y = b.y + b.h - 136 - r + 16
+  const y = b.y + b.h / 2
   d.week.forEach((day, i) => {
     const x = b.x + 48 + slot * (i + 0.5)
     const done = day.state === 'done'
@@ -314,9 +421,9 @@ function streakDesign(p: Pen, d: Journey, size: Size) {
       p.ctx.stroke()
     }
     p.ctx.restore()
-    text(p.ctx, day.short ?? day.day.charAt(0), x, b.y + b.h - 40, { font: body(p, 48), color: p.c.ink, align: 'center' })
+    text(p.ctx, day.short ?? day.day.charAt(0), x, y + r + 80, { font: body(p, 48), color: p.c.ink, align: 'center' })
   })
-  frameLine(p, d, size, false)
+  frameLine(p, d, size)
 }
 
 function statsDesign(p: Pen, d: Journey, size: Size) {
@@ -324,15 +431,15 @@ function statsDesign(p: Pen, d: Journey, size: Size) {
   if (d.figures.length) statTiles(p, statBoxes(d.figures.length, a), d.figures, true)
   else {
     fill(p, a, 56, p.c.hero)
-    text(p.ctx, 'Day one', a.x + a.w / 2, a.y + a.h / 2 + 48, { font: body(p, 144, 900), color: p.c.ink, align: 'center' })
+    dayOne(p, a, p.c.ink)
   }
-  frameLine(p, d, size, false)
+  frameLine(p, d, size)
 }
 
 /** Draws the picture, `scale` of its full size, and returns where the photos are in full-size pixels. */
 export function drawJourney(canvas: HTMLCanvasElement, d: Journey, size: Size, scale = 1): Frame[] {
-  const { h } = SIZES[size]
-  const [cw, ch] = [Math.round(WIDTH * scale), Math.round(h * scale)]
+  const { w, h } = SIZES[size]
+  const [cw, ch] = [Math.round(w * scale), Math.round(h * scale)]
   if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch }
   const ctx = canvas.getContext('2d')
   if (!ctx) return []
@@ -340,7 +447,7 @@ export function drawJourney(canvas: HTMLCanvasElement, d: Journey, size: Size, s
   ctx.save()
   ctx.scale(scale, scale)
   ctx.fillStyle = p.c.black
-  ctx.fillRect(0, 0, WIDTH, h)
+  ctx.fillRect(0, 0, w, h)
   let frames: Frame[] = []
   if (d.design === 'photo') frames = photoDesign(p, d, size)
   else if (d.design === 'compare') frames = compareDesign(p, d, size)
