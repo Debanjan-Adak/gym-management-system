@@ -104,7 +104,7 @@ function ExpenseLine({ e, salary }: { e: ExpenseRow; /** A salary payment: whose
       onClick={isEquipment && e.equipment_id ? () => setOpen(true) : undefined}
       menu={
         <span className="flex shrink-0 items-center gap-1">
-          <span className="money text-base font-bold tabular-nums">{formatINR(e.amount)}</span>
+          <span className="text-base font-bold tabular-nums text-destructive">{formatINR(e.amount)}</span>
           {(isEquipment || salary) && <span className="w-12" />}
           {!isEquipment && !salary && (
             <>
