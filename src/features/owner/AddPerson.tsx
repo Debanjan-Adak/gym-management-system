@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
 import { Field } from '@/components/shared/Field'
 import { Sheet } from '@/components/shared/Sheet'
+import { useUnsaved, Window } from '@/components/shared/Window'
 import { btn } from '@/components/shared/styles'
 import { Spinner } from '@/components/ui/spinner'
 import { appUrl } from '@/lib/app-url'
@@ -34,6 +35,12 @@ export function AddPersonSheet({ onClose }: { onClose: () => void }) {
       </div>
     </Sheet>
   )
+}
+
+/** Tells the window around it that something is typed. */
+function Unsaved({ dirty }: { dirty: boolean }) {
+  useUnsaved(dirty)
+  return null
 }
 
 function StaffLogin({ role, onClose, onBack }: { role: Role; onClose: () => void; onBack: () => void }) {
@@ -82,7 +89,8 @@ function StaffLogin({ role, onClose, onBack }: { role: Role; onClose: () => void
   const title = role === 'OWNER' ? 'Add owner' : 'Add receptionist'
   return (
     <>
-      <Sheet open onClose={onClose} onBack={onBack} title={title}>
+      <Window open onClose={onClose} onBack={onBack} title={title}>
+        <Unsaved dirty={Object.values(form).some((v) => v.trim() !== '')} />
         <form noValidate className="flex flex-col gap-6" onSubmit={(e) => {
           e.preventDefault()
           setTried(true)
@@ -96,7 +104,7 @@ function StaffLogin({ role, onClose, onBack }: { role: Role; onClose: () => void
           {error && <p role="alert" className="text-base text-[var(--danger)]">{error}</p>}
           <button type="submit" disabled={busy} className={btn('primary', 'cta', 'w-full')}>{busy ? <><Spinner />Adding…</> : title}</button>
         </form>
-      </Sheet>
+      </Window>
       <ConfirmSheet open={asking} title={`Make ${form.full_name.trim()} an owner?`} body="They can do everything you can, including money, staff and passwords." confirmLabel="Make owner"
         onConfirm={() => void create()} onClose={() => setAsking(false)} />
     </>

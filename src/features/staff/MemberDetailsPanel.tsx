@@ -9,7 +9,7 @@ import { Field, primaryBtn, buttonRow } from '@/components/shared/Field'
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { OpensHere } from '@/components/shared/OpensHere'
-import { Sheet } from '@/components/shared/Sheet'
+import { useUnsaved, Window } from '@/components/shared/Window'
 import { normalizeIndianPhone, smsHref } from '@/lib/contact'
 import { ContactIcons } from '@/components/shared/ContactIcons'
 import { MemberStatusTag } from '@/components/shared/StatusTag'
@@ -57,6 +57,8 @@ function DetailsForm({ memberId, details, onDone, inSheet = false }: { memberId:
   const [dob, setDob] = useState(details.dob ?? '')
   const [file, setFile] = useState<File | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [wrong, setWrong] = useState<{ name?: string; phone?: string }>({})
+  useUnsaved(pickedGender !== null || typedAddress !== null || !!file || name !== (details.fullName ?? '') || phone !== (details.phone?.replace(/^\+91/, '') ?? '') || dob !== (details.dob ?? ''))
   const [busy, setBusy] = useState(false)
   const [photoError, setPhotoError] = useState<string | null>(null)
   const pickPhoto = async (f: File) => {
@@ -71,8 +73,9 @@ function DetailsForm({ memberId, details, onDone, inSheet = false }: { memberId:
 
   const submit = async (confirmed = false) => {
     const normal = normalizeIndianPhone(phone)
-    if (name.trim().length < 2) return setError('Enter the full name')
-    if (!normal) return setError('Enter a 10-digit mobile number')
+    const bad = { name: name.trim().length < 2 ? 'Enter the full name' : undefined, phone: normal ? undefined : 'Enter a 10-digit mobile number' }
+    setWrong(bad)
+    if (bad.name || !normal) return
     setError(null)
     const corrected = isOwner && !!card?.gender && gender !== card.gender
     if (corrected && !confirmed) return setAsking(true)
@@ -92,15 +95,15 @@ function DetailsForm({ memberId, details, onDone, inSheet = false }: { memberId:
   }
 
   const form = (
-    <form className={`flex flex-col gap-3 ${inSheet ? '' : 'mt-4 max-w-md'}`} onSubmit={(e) => { e.preventDefault(); void submit() }} noValidate>
-      <Field label="Full name" name="m-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
-      <Field label="Mobile number (10 digits)" name="m-phone" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+    <form className={`flex flex-col gap-4 ${inSheet ? '' : 'mt-4 max-w-md'}`} onSubmit={(e) => { e.preventDefault(); void submit() }} noValidate>
+      <Field label="Full name" name="m-name" value={name} error={wrong.name} onChange={(e) => { setName(e.target.value); setWrong((w) => ({ ...w, name: undefined })) }} autoComplete="off" />
+      <Field label="Mobile number (10 digits)" name="m-phone" type="tel" inputMode="tel" autoComplete="off" value={phone} error={wrong.phone} onChange={(e) => { setPhone(e.target.value); setWrong((w) => ({ ...w, phone: undefined })) }} />
       <Field label="Date of birth (optional)" name="m-dob" type="date" max={todayIst()} value={dob} onChange={(e) => setDob(e.target.value)} />
       <GenderAddressFields gender={gender} address={address} onGender={setGender} onAddress={setAddress} locked={!isOwner && !!card?.gender} />
       <ConfirmSheet open={asking} title={`Change gender to ${GENDER_LABEL[gender]}?`} confirmLabel="Change gender" onConfirm={() => { setAsking(false); void submit(true) }} onClose={() => setAsking(false)} />
-      <label className="inline-flex h-12 w-fit cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10">
-        <Camera size={18} aria-hidden="true" />
-        {file ? file.name : details.avatarPath ? 'Change photo' : 'Add photo'}
+      <label className={btn('secondary', 'lg', 'w-fit max-w-full cursor-pointer')}>
+        <Camera size={20} weight="fill" aria-hidden="true" />
+        <span className="min-w-0 truncate">{file ? file.name : details.avatarPath ? 'Change photo' : 'Add photo'}</span>
         <input type="file" accept={IMAGE_ACCEPT} className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void pickPhoto(f) }} />
       </label>
       {photoError && <p role="alert" className="text-base text-[var(--danger)]">{photoError}</p>}
@@ -187,9 +190,9 @@ export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: Re
       </div>
 
       {/* Editing opens over the page in a sheet (bottom on phones, centred on PC), so the page does not jump. */}
-      <Sheet open={editing} onClose={() => setEditing(false)} title="Edit details">
+      <Window open={editing} onClose={() => setEditing(false)} title="Edit details">
         <DetailsForm memberId={member.user_id} details={detailsOf(member)} onDone={() => setEditing(false)} inSheet />
-      </Sheet>
+      </Window>
     </section>
   )
 }

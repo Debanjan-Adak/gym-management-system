@@ -1,3 +1,4 @@
+import { TextAreaField } from '@/components/shared/Field'
 import { btn } from '@/components/shared/styles'
 export type Gender = 'MALE' | 'FEMALE' | 'OTHER'
 export const GENDER_LABEL: Record<string, string> = { MALE: 'Male', FEMALE: 'Female', OTHER: 'Other' }
@@ -21,11 +22,7 @@ export function GenderAddressFields({ gender, address, onGender, onAddress, lock
           ))}
         </div>
       </fieldset>}
-      <label className="flex flex-col gap-2 text-sm text-muted-foreground">
-        Address
-        <textarea rows={3} maxLength={300} value={address} onChange={(e) => onAddress(e.target.value)}
-          className="rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-background p-3 text-base text-foreground" />
-      </label>
+      <TextAreaField label="Address" rows={3} maxLength={300} value={address} onChange={(e) => onAddress(e.target.value)} />
     </>
   )
 }
