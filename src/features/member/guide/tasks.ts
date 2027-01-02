@@ -19,6 +19,7 @@ export const GUIDE_TASKS: GuideTask[] = [
   { id: 'nutrition', label: 'Log what I ate', words: ['nutrition', 'food', 'calorie', 'calories', 'meal', 'eat', 'diet', 'kcal'], steps: [page('/member/nutrition', 'Tap Nutrition.', true)], done: 'Add what you ate to see your calories for the day.' },
   { id: 'complaint', label: 'Raise a complaint', words: ['complaint', 'complain', 'issue', 'problem', 'feedback', 'broken', 'report'], steps: [page('/member/complaints', 'Tap Complaints.', true)], done: 'Your complaints and their replies are here. Use the add button to write a new one.' },
   { id: 'profile', label: 'Change my details', words: ['profile', 'details', 'phone', 'number', 'email', 'address', 'birthday', 'photo', 'edit', 'update', 'name'], steps: [page('/member/profile', 'Tap Profile.', true)], done: 'Your details are here. Change them and save.' },
+  { id: 'health', label: 'Fill in my health form', words: ['health', 'medical', 'injury', 'allergy', 'emergency contact'], steps: [page('/member/profile', 'Tap Profile.', true)], done: 'Tap Settings, then Health form.' },
   { id: 'notifications', label: 'Read my notifications', words: ['notification', 'notifications', 'alert', 'bell', 'reminder', 'announcement'], steps: [page('/member/notifications', 'Tap the bell.')], done: 'Messages from the gym are here.' },
 ]
 
@@ -114,7 +115,7 @@ export const OWNER_GUIDES: { title: string; tasks: GuideTask[] }[] = [
     { id: 'equipment', label: 'Add equipment', words: ['equipment', 'machine', 'treadmill', 'add machine'], steps: [opage('/owner/equipment', 'Tap Equipment.', { more: true, skipIf: 'button[aria-label="Add equipment"]' }), button('Add equipment', 'Tap Add equipment.')], done: 'Fill in the machine and save.' },
     { id: 'closures', label: 'Mark a holiday', words: ['holiday', 'holidays', 'closed', 'closure', 'off day'], steps: [opage('/owner/closures', 'Tap Holidays.', { more: true, skipIf: 'button[aria-label="Add holiday"]' }), button('Add holiday', 'Tap Add holiday.')], done: 'Pick the days and close the gym.' },
     { id: 'public-profile', label: 'Edit what visitors see', words: ['public profile', 'website', 'about the gym', 'visitors', 'logo', 'gym name', 'gym address'], steps: [opage('/owner/public-profile', 'Tap Public profile.', { more: true })], done: 'The card shows the page as visitors see it. Change a field, then tap Save changes.' },
-    { id: 'settings', label: 'Change gym settings', words: ['setting', 'settings', 'hours', 'gstin', 'tax', 'capacity'], steps: [opage('/owner/settings', 'Tap Gym settings.', { more: true })], done: 'Change what you need, then save.' },
+    { id: 'settings', label: 'Change gym settings', words: ['setting', 'settings', 'hours', 'gstin', 'tax', 'capacity'], steps: [opage('/owner/settings', 'Tap Gym settings.', { more: true })], done: 'Tap a section, change it, then save.' },
     { id: 'password', label: 'Change my password', words: ['password', 'my password', 'account', 'login', 'log in', 'sign in'], steps: [opage('/owner/account', 'Tap Account, then Change password.', { more: true })], done: 'Type the new password and save.' },
     { id: 'notifications', label: 'Read my notifications', words: ['notification', 'notifications', 'bell', 'alerts'], steps: [opage('/owner/notifications', 'Tap the bell.')], done: 'Alerts for the gym are here.' },
   ] },

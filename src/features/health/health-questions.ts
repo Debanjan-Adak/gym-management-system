@@ -145,7 +145,7 @@ export const signupQuestions = (id: SectionId) => section(id).questions.filter((
 export const GROUPS: { title: string; section: SectionId; keys: string[] }[] = [
   { title: 'About you', section: 'about', keys: ['occupation', 'joining_date', 'trainer_preference', 'training_experience'] },
   { title: 'Emergency contact', section: 'about', keys: ['emergency_name', 'emergency_phone'] },
-  { title: 'Health', section: 'medical', keys: ['medical_conditions', 'medical_other', 'medication', 'allergies', 'under_medical_supervision', 'medical_clearance'] },
+  { title: 'Medical', section: 'medical', keys: ['medical_conditions', 'medical_other', 'medication', 'allergies', 'under_medical_supervision', 'medical_clearance'] },
   { title: 'Injuries', section: 'medical', keys: ['exercise_restrictions', 'previous_surgery', 'injury_history', 'joint_pain'] },
   { title: 'Daily life', section: 'lifestyle', keys: ['sleep_hours', 'sleep_quality', 'water_litres', 'stress', 'activity'] },
   { title: 'Food and habits', section: 'lifestyle', keys: ['diet', 'diet_other', 'smoking', 'alcohol', 'sports'] },

@@ -1,7 +1,7 @@
 import { ArrowRight, ChatCircle, ChatTeardropText, DownloadSimple, Fire, Footprints, Heartbeat, IdentificationCard, PaintBrush, PencilSimple, Plus, ShareNetwork, Trophy, UserGear } from '@phosphor-icons/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { touchFirst } from '@/lib/focusField'
 import { Block } from '@/components/kit/Block'
 import { PageHead } from '@/components/kit/PageHead'
@@ -12,10 +12,12 @@ import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Avatar } from '@/components/shared/ListCard'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { Sheet } from '@/components/shared/Sheet'
-import { Field, TextAreaField, primaryBtn, buttonRow } from '@/components/shared/Field'
+import { TextAreaField, primaryBtn, buttonRow } from '@/components/shared/Field'
 import { formatDate } from '@/lib/format'
 import { supabase } from '@/lib/supabase/client'
-import { todayIst } from '../owner/ist'
+import { useHealthProfile } from '../health/health-api'
+import { FirstFillSheet } from '../health/HealthProfile'
+import { BirthdayForm, useMyDetails } from './BirthdayForm'
 import { JourneySheet } from '../journey/JourneySheet'
 import { actionError } from '../staff/staff-api'
 import { useStreaks } from './ActivityCalendar'
@@ -213,7 +215,6 @@ function ProfileTop({ tabs, onJourney, children }: { tabs?: ReactNode; onJourney
  *  saved through set_my_details (profiles has no direct update); name, email and phone are changed at the front desk. */
 export function MyDetailsForm({ name, email, phone, health, account, foot }: { name: string | null; email: string | null; phone: string | null; health: ReactNode; account: ReactNode; /** Last on the page: log out. */ foot: ReactNode }) {
   const [open, setOpen] = useState<'details' | 'health' | 'account' | null>(null)
-  const [params] = useSearchParams()
   const wide = useWide()
   const feedback = useFeedback()
   const [tab, setTab] = useState<'numbers' | 'settings'>('numbers')
@@ -221,22 +222,10 @@ export function MyDetailsForm({ name, email, phone, health, account, foot }: { n
   const { yoga } = useYoga()
   const trainer = useMyTrainer().data
   const qc = useQueryClient()
-  const mine = useQuery({
-    queryKey: ['member', userId, 'details'],
-    enabled: !!userId,
-    queryFn: async () => {
-      const { data, error } = await supabase.from('profiles').select('date_of_birth, avatar_path, gender, address').eq('id', userId!).maybeSingle()
-      if (error) throw error
-      return data
-    },
-  })
-  const save = useMutation({
-    mutationFn: async (dob: string) => {
-      const { error } = await supabase.rpc('set_my_details', { p_date_of_birth: (dob || null) as string, p_avatar_path: (mine.data?.avatar_path ?? null) as string })
-      if (error) throw error
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['member', userId, 'details'] }),
-  })
+  const mine = useMyDetails(userId)
+  // Without a form yet, the row below opens the questions themselves.
+  const healthForm = useHealthProfile(userId)
+  const [filling, setFilling] = useState(false)
   // Gender is set at registration and only the owner corrects it: the one on file is sent back with the address.
   const saveCard = useMutation({
     mutationFn: async (address: string) => {
@@ -248,13 +237,11 @@ export function MyDetailsForm({ name, email, phone, health, account, foot }: { n
   const [editingCard, setEditingCard] = useState(false)
   const [sharing, setSharing] = useState(false)
   const [address, setAddress] = useState('')
-  // Nutrition sends a member here for a missing birthday: its window opens at once.
-  const [editingDob, setEditingDob] = useState(() => params.get('open') === 'birthday')
-  const [dob, setDob] = useState('')
+  const [editingDob, setEditingDob] = useState(false)
   const currentDob = mine.data?.date_of_birth ?? ''
 
 
-  const openBirthday = () => { setDob(currentDob); save.reset(); setEditingDob(true) }
+  const openBirthday = () => setEditingDob(true)
   const openCard = () => { setAddress(mine.data?.address ?? ''); saveCard.reset(); setEditingCard(true) }
 
   if (!mine.data && !mine.isLoadingError) return <ProfileSkeleton />
@@ -297,7 +284,7 @@ export function MyDetailsForm({ name, email, phone, health, account, foot }: { n
   const settings = (
     <RowGroup className="kit-panel" title="Settings" bare={!wide}>
       {!wide && <Row title="My details" icon={IdentificationCard} onClick={() => setOpen('details')} />}
-      <Row title="Health" icon={Heartbeat} onClick={() => setOpen('health')} />
+      <Row title="Health form" icon={Heartbeat} onClick={() => (healthForm.data === null ? setFilling(true) : setOpen('health'))} />
       <Row title="Account" icon={UserGear} onClick={() => setOpen('account')} />
       {/* The PC rail has no More, where feedback lives on a phone. */}
       {wide && <Row title="Send feedback" icon={ChatTeardropText} onClick={feedback.show} />}
@@ -348,7 +335,8 @@ export function MyDetailsForm({ name, email, phone, health, account, foot }: { n
         {mine.data?.avatar_path && <div className="mb-4"><Avatar name={name} path={mine.data.avatar_path} big zoom /></div>}
         {facts}
       </Sheet>
-      <Sheet open={open === 'health'} onClose={() => setOpen(null)} title="Health" size="lg">{health}</Sheet>
+      <Sheet open={open === 'health'} onClose={() => setOpen(null)} title="Health form" size="lg">{health}</Sheet>
+      {filling && userId && <FirstFillSheet memberId={userId} onClose={() => setFilling(false)} />}
       <Sheet open={open === 'account'} onClose={() => setOpen(null)} title="Account">{account}</Sheet>
 
       <Sheet open={editingCard} onClose={() => setEditingCard(false)} title="Address">
@@ -369,20 +357,7 @@ export function MyDetailsForm({ name, email, phone, health, account, foot }: { n
       </Sheet>
 
       <Sheet open={editingDob} onClose={() => setEditingDob(false)} title="Birthday">
-        <form
-          className="flex flex-col gap-3"
-          onSubmit={(e) => {
-            e.preventDefault()
-            save.mutate(dob, { onSuccess: () => setEditingDob(false) })
-          }}
-        >
-          <Field label="Date of birth" name="my-dob" type="date" max={todayIst()} value={dob} onChange={(e) => setDob(e.target.value)} autoFocus />
-          <div className={buttonRow}>
-            <button type="submit" disabled={save.isPending || dob === currentDob} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : 'Save birthday'}</button>
-            <button type="button" onClick={() => setEditingDob(false)} className={btn('secondary', 'lg')}>Cancel</button>
-          </div>
-          {save.isError && <p role="alert" className="text-base text-[var(--danger)]">{actionError(save.error, 'Couldn’t save. Try again.')}</p>}
-        </form>
+        {userId && <BirthdayForm userId={userId} onDone={() => setEditingDob(false)} onCancel={() => setEditingDob(false)} />}
       </Sheet>
     </>
   )
