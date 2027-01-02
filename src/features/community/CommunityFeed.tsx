@@ -110,12 +110,13 @@ function PostItem({ post, staff, owner, comments }: { post: FeedPost; staff: boo
      <div className="min-w-0">
       <div className="flex items-center gap-3 p-4 pb-2 sm:px-6">
         <Avatar name={post.author_label} />
-        <div className="min-w-0 flex-1">
-          <p className="flex min-w-0 items-center gap-2">
-            <span className="truncate font-bold">{post.author_label}</span>
+        <div className="@container min-w-0 flex-1">
+          <p className="truncate font-bold">{post.author_label}</p>
+          {/* The name has its own line. The kind sits by the date, or under it where the two do not fit. */}
+          <div className="flex flex-col items-start text-sm text-muted-foreground @min-[16rem]:min-h-8 @min-[16rem]:flex-row @min-[16rem]:items-center @min-[16rem]:gap-2">
+            <span>{when ? formatAgo(when) : ''}</span>
             {!team && <RowTag>{TYPE_LABEL[post.post_type]}</RowTag>}
-          </p>
-          <p className="text-sm text-muted-foreground">{when ? formatAgo(when) : ''}</p>
+          </div>
         </div>
         {staff && (
           <RowMenu label={`Actions for ${post.title}`}>
@@ -196,8 +197,7 @@ function PendingPosts() {
               key={p.id}
               avatar={<Avatar><UsersThree size={22} /></Avatar>}
               title={p.title}
-              tag={<RowTag>{TYPE_LABEL[p.post_type]}</RowTag>}
-              meta={`${shortDay(p.created_at)}, ${shortTime(p.created_at)}`}
+              meta={<span className="flex flex-wrap items-center gap-x-2 gap-y-1"><span>{shortDay(p.created_at)}, {shortTime(p.created_at)}</span><RowTag>{TYPE_LABEL[p.post_type]}</RowTag></span>}
               below={
                 <>
                   {p.body && <p className="line-clamp-4 whitespace-pre-wrap text-sm text-muted-foreground">{p.body}</p>}
