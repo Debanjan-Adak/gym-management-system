@@ -94,7 +94,7 @@ export function ListCard({ children, empty, title, subtitle, actions, tabs, clas
 /** A small round icon button for a card header (for example "Mark all read" or "Export"). */
 export function IconAction({ label, onClick, disabled, children }: { label: string; onClick: () => void; disabled?: boolean; children: ReactNode }) {
   return (
-    <button type="button" aria-label={label} title={label} onClick={onClick} disabled={disabled} className="grid size-11 place-items-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground disabled:opacity-40">
+    <button type="button" aria-label={label} onClick={onClick} disabled={disabled} className="grid size-11 place-items-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground disabled:opacity-40">
       {children}
     </button>
   )

@@ -35,10 +35,10 @@ export function ContactIcons({ phone, name, text, only }: {
   }
   return (
     <span className="flex items-center gap-2">
-      {!only && <a href={`tel:${num}`} aria-label={`Call${who}`} title="Call" className={`${round} text-[#075E54] hover:bg-[#e7e7e7]`}>
+      {!only && <a href={`tel:${num}`} aria-label={`Call${who}`} className={`${round} text-[#075E54] hover:bg-[#e7e7e7]`}>
         <Phone size={24} weight="fill" aria-hidden="true" />
       </a>}
-      <a href={`https://wa.me/${num.replace('+', '')}${text ? `?text=${encodeURIComponent(text)}` : ''}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp${who}`} title="WhatsApp" className={`${round} hover:bg-[#e7e7e7]`}>
+      <a href={`https://wa.me/${num.replace('+', '')}${text ? `?text=${encodeURIComponent(text)}` : ''}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp${who}`} className={`${round} hover:bg-[#e7e7e7]`}>
         <WhatsappLogo size={28} weight="fill" color="#25D366" aria-hidden="true" />
       </a>
     </span>

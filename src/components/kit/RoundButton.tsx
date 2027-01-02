@@ -30,6 +30,6 @@ export function RoundButton({ label, Icon, to, onClick, badge, weight = 'bold', 
     </>
   )
   return to
-    ? <Link to={to} aria-label={label} title={named ? undefined : label} onClick={onClick} className={cls}>{body}</Link>
-    : <button type="button" aria-label={label} title={named ? undefined : label} disabled={disabled || busy} onClick={onClick} className={`${cls} disabled:opacity-50`}>{body}</button>
+    ? <Link to={to} aria-label={label} onClick={onClick} className={cls}>{body}</Link>
+    : <button type="button" aria-label={label} disabled={disabled || busy} onClick={onClick} className={`${cls} disabled:opacity-50`}>{body}</button>
 }

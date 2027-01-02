@@ -45,8 +45,8 @@ export function Sheet({ open, onClose, title, children, footer, size = 'md', act
     ;(close.current?.offsetParent ? close.current : backButton.current)?.focus()
     const esc = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || stack[stack.length - 1] !== self) return
-      // In the panel, an open menu or list takes this Escape first.
-      if (panel && (e.defaultPrevented || document.querySelector('[role=menu]:not([inert]), [role=listbox]:not([inert])'))) return
+      // An open menu, list or calendar takes this Escape first.
+      if (e.defaultPrevented || (panel && document.querySelector('[role=menu]:not([inert]), [role=listbox]:not([inert])'))) return
       onCloseRef.current()
     }
     document.addEventListener('keydown', esc)
@@ -124,7 +124,7 @@ export function Sheet({ open, onClose, title, children, footer, size = 'md', act
         <div {...grip} className={`relative flex items-center gap-3 border-b px-4 py-3 ${panel || page ? '' : 'max-lg:touch-none max-lg:pt-4'}`}>
           {!panel && !page && <span aria-hidden="true" className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-foreground/30 lg:hidden" />}
           {(onBack || page) && <button ref={backButton} type="button" onClick={onBack ?? onClose} aria-label="Back" className={`-ml-2 grid ${onBack ? '' : 'lg:hidden'} size-12 shrink-0 place-items-center rounded-full`}><ArrowLeft size={20} weight="bold" aria-hidden="true" /></button>}
-          <h2 className={`min-w-0 flex-1 text-xl font-black ${wrapTitle ? '' : 'truncate'}`}>{title}</h2>
+          <h2 className={`min-w-0 flex-1 break-words text-xl font-black leading-6 ${wrapTitle ? '' : 'line-clamp-3'}`}>{title}</h2>
           {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
           <button ref={close} type="button" onClick={onClose} aria-label="Close" className={`grid size-12 shrink-0 place-items-center rounded-full ${page && !onBack ? 'max-lg:hidden' : ''}`}>
             <X size={20} weight="bold" aria-hidden="true" />

@@ -92,7 +92,7 @@ export function PageHead({ title, actions = [], calendar, menu, face, note, avat
     <header data-controls={controls ? '' : undefined} className="max-lg:contents lg:mb-4">
       <TitleBar>
       <div data-selecting={cancel ? '' : undefined} data-worded={worded ? '' : undefined} className={`title-row flex items-start gap-3 lg:flex-wrap ${cancel ? 'max-[399px]:gap-2' : worded ? 'min-[400px]:max-lg:pr-[var(--bell-room,0px)]' : 'max-lg:pr-[var(--bell-room,0px)]'}`}>
-        {cancel && <span className="-mr-2 flex shrink-0"><button type="button" onClick={cancel.onClick} aria-label={cancel.label} title={cancel.label} className="-ml-3 grid size-12 shrink-0 place-items-center rounded-full hover:bg-foreground/10 max-[359px]:size-11"><X size={24} weight="bold" aria-hidden="true" /></button></span>}
+        {cancel && <span className="-mr-2 flex shrink-0"><button type="button" onClick={cancel.onClick} aria-label={cancel.label} className="-ml-3 grid size-12 shrink-0 place-items-center rounded-full hover:bg-foreground/10 max-[359px]:size-11"><X size={24} weight="bold" aria-hidden="true" /></button></span>}
         {!cancel && back && <span className={`-mr-2 flex shrink-0 ${back === 'phone' ? 'lg:hidden' : ''}`}><BackArrow on={back} /></span>}
         {face && <span className="flex min-h-12 shrink-0 items-center">{face}</span>}
         <h1 className={`flex min-h-12 min-w-0 flex-1 lg:flex-auto flex-col justify-center break-words font-extrabold leading-none ${size} ${tight ? 'title-tight max-[359px]:text-xl' : ''}`}><span className="title-text">{title}</span>{note && <span className="title-note mt-1 text-base font-semibold leading-6 tracking-normal text-muted-foreground">{note}</span>}</h1>

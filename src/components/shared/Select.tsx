@@ -6,6 +6,7 @@ import {
 import { createPortal } from 'react-dom'
 import { useBackLayer } from '@/lib/backStack'
 import { usePresence } from '@/lib/usePresence'
+import { swallowClick, typeAhead } from './menuKeys'
 import { useMenuPosition } from './menuPosition'
 
 // The app's own select: a field-styled button that opens a rounded black menu with the chosen option in orange, in place of the
@@ -84,7 +85,7 @@ export function Select({ children, value, defaultValue, onChange, className = ''
     if (!open) return
     const away = (e: MouseEvent) => {
       const t = e.target as Node
-      if (!trigger.current?.contains(t) && !list.current?.contains(t)) setOpen(false)
+      if (!trigger.current?.contains(t) && !list.current?.contains(t)) { swallowClick(e); setOpen(false) }
     }
     const close = () => setOpen(false)
     // The page scrolling moves the trigger away from the menu, so close. The menu scrolling its own options must not.
@@ -104,7 +105,11 @@ export function Select({ children, value, defaultValue, onChange, className = ''
   }, [open, active])
 
   const onKey = (e: KeyboardEvent) => {
+    // Open, Escape closes the list alone, not the window it is in.
+    if (e.key === 'Escape' && open) { e.preventDefault(); e.stopPropagation() }
     if (e.key === 'Escape' || e.key === 'Tab') { setOpen(false); return }
+    const found = typeAhead(e, options.map((o) => String(o.label)), open ? active : options.findIndex((o) => o.value === current))
+    if (found !== null) { if (!open) setOpen(true); setActive(found); return }
     const move: Record<string, number> = { ArrowDown: active + 1, ArrowUp: active - 1, ...(open && { Home: 0, End: options.length - 1 }) }
     if (e.key in move) {
       e.preventDefault()

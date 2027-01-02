@@ -1,6 +1,6 @@
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import type { InputHTMLAttributes, Ref, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
-import { WarningCircle } from '@phosphor-icons/react'
+import { Eye, EyeSlash, WarningCircle } from '@phosphor-icons/react'
 import { DateInput } from './DateInput'
 import { Select } from './Select'
 import { btn } from './styles'
@@ -24,8 +24,12 @@ function FieldError({ id, error }: { id?: string; error?: string }) {
 export function Field({ label, error, id, ref, ...rest }: Props) {
   const auto = useId()
   const fieldId = id ?? rest.name ?? auto
+  const secret = rest.type === 'password'
+  const [show, setShow] = useState(false)
   return (
     <div className="odl-field">
+      {/* The eye sits outside the label, so its name is not read as part of the field's. */}
+      <div className={secret ? 'relative' : 'contents'}>
       <label htmlFor={fieldId} className="odl-lab">
         <span className="odl-name">{label}</span>
         {rest.type === 'date' ? (
@@ -45,9 +49,15 @@ export function Field({ label, error, id, ref, ...rest }: Props) {
             className="odl-input"
           />
         ) : (
-          <input id={fieldId} aria-invalid={!!error} aria-describedby={error ? `${fieldId}-err` : undefined} className="odl-input" ref={ref} dir={isTextType(rest.type) ? 'auto' : undefined} {...rest} />
+          <input id={fieldId} aria-invalid={!!error} aria-describedby={error ? `${fieldId}-err` : undefined} className={secret ? 'odl-input !pr-14' : 'odl-input'} ref={ref} dir={isTextType(rest.type) ? 'auto' : undefined} {...rest} {...(secret && show && { type: 'text', autoCapitalize: 'none', spellCheck: false })} />
         )}
       </label>
+      {secret && (
+        <button type="button" onClick={() => setShow((s) => !s)} disabled={rest.disabled} aria-label={show ? 'Hide password' : 'Show password'} className="absolute bottom-0 right-0 grid size-12 place-items-center rounded-full text-muted-foreground">
+          {show ? <EyeSlash key="hide" size={20} className="kit-swap" aria-hidden="true" /> : <Eye key="show" size={20} className="kit-swap" aria-hidden="true" />}
+        </button>
+      )}
+      </div>
       <FieldError id={`${fieldId}-err`} error={error} />
     </div>
   )

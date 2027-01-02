@@ -2,6 +2,7 @@ import { SignIn, SignOut, Warning, X } from '@phosphor-icons/react'
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { calm, cssMs } from '@/lib/motion'
 import { TickMark } from './TickMark'
+import './tooltip'
 import { useToasts, type Toast } from '@/lib/toast'
 
 const FILL: Record<Toast['tone'], string> = { in: 'var(--occ-low-bg)', out: 'var(--tile-sand)', info: 'var(--tile-paper)', done: 'var(--tile-paper)', bad: 'var(--tile-paper)' }
