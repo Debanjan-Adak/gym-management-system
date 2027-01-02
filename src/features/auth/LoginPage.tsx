@@ -74,7 +74,7 @@ export default function LoginPage() {
         <form onSubmit={handleSubmit(onSubmit, () => shake(fields.current))} className="flex flex-col gap-6" noValidate>
             {loginEnded() && !failed && <p role="status" className="text-base font-semibold">{LOGIN_ENDED}</p>}
             <div ref={fields} className="flex flex-col gap-6">
-            <Field label="Email" type="email" autoComplete="email" inputMode="email" aria-invalid={!!failed || !!formState.errors.email} error={formState.errors.email?.message} {...register('email', { onChange: typing })} />
+            <Field label="Email" type="email" autoComplete="username" inputMode="email" aria-invalid={!!failed || !!formState.errors.email} error={formState.errors.email?.message} {...register('email', { onChange: typing })} />
             <div className="odl-field">
               <label htmlFor="login-password" className="odl-lab">
                 <span className="odl-name">Password</span>

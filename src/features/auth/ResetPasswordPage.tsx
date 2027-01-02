@@ -61,9 +61,9 @@ export default function ResetPasswordPage() {
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-4">
       <h1 className="text-balance text-4xl font-black">Set a new password</h1>
       <form ref={form} onSubmit={handleSubmit(onSubmit, () => shake(form.current))} className="flex flex-col gap-6" noValidate>
-        <Field label="New password" type="password" autoComplete="new-password" error={formState.errors.password?.message} {...register('password')} />
-        <Field label="Confirm password" type="password" autoComplete="new-password" error={formState.errors.confirm?.message} {...register('confirm')} />
-        {serverError && <p role="alert" className="text-sm text-[var(--danger)]">{serverError}</p>}
+        <Field label="New password (12 or more characters)" type="password" autoComplete="new-password" error={formState.errors.password?.message} {...register('password')} />
+        <Field label="Confirm new password" type="password" autoComplete="new-password" error={formState.errors.confirm?.message} {...register('confirm')} />
+        {serverError && <p role="alert" className="text-base text-[var(--danger)]">{serverError}</p>}
         <button type="submit" disabled={formState.isSubmitting} className={primaryBtn}>
           {formState.isSubmitting ? <><Spinner />Saving…</> : 'Save password'}
         </button>

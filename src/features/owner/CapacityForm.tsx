@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { Field, primaryBtn } from '@/components/shared/Field'
 import { useSetCapacity } from './api'
 import { Spinner } from '@/components/ui/spinner'
+import { toast } from '@/lib/toast'
 
 const schema = z.object({
   capacity: z.coerce.number({ message: 'Enter a number' }).int('Use a whole number').min(1, 'At least 1').max(10000, 'At most 10,000'),
@@ -20,7 +21,8 @@ export function CapacityForm({ current, children }: { current: number | null; ch
 
   return (
     <form
-      onSubmit={handleSubmit((v) => save.mutate(v.capacity as number))}
+      // A toast, not a line in the form: the form is made again when the new number arrives.
+      onSubmit={handleSubmit((v) => save.mutate(v.capacity as number, { onSuccess: () => toast({ tone: 'done', title: 'Capacity saved' }) }))}
       className="flex flex-col gap-4"
       noValidate
     >
@@ -35,8 +37,7 @@ export function CapacityForm({ current, children }: { current: number | null; ch
       />
       {children}
       {save.isError && <p role="alert" className="text-base text-[var(--danger)]">Couldn't save. Try again.</p>}
-      {save.isSuccess && <p role="status" className="text-base text-[var(--success)]">Saved</p>}
-      <button type="submit" disabled={save.isPending} className={primaryBtn}>
+      <button type="submit" disabled={save.isPending || (current != null && !formState.isDirty)} className={primaryBtn}>
         {save.isPending ? <><Spinner />Saving…</> : current == null ? 'Set capacity' : 'Save changes'}
       </button>
     </form>

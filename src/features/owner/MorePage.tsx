@@ -65,7 +65,7 @@ export default function OwnerMorePage() {
         {areas.map((g) => (
           <section key={g.title} aria-label={g.title}>
             <h2 className="mb-2 text-lg font-extrabold leading-6">{g.title}</h2>
-            <ul className="grid grid-cols-3 gap-[var(--tile-gap)]">
+            <ul className="grid grid-cols-2 gap-[var(--tile-gap)] xl:grid-cols-3">
               {g.items.map((t) => (
                 <li key={t.to}>
                   <Link to={t.to} className={`kit-tone-${g.tone} kit-card kit-press flex h-28 w-full flex-col justify-between gap-2 rounded-[var(--radius-lg)] p-4`}>

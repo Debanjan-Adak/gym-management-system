@@ -15,6 +15,8 @@ import { useCloseToList, useUnsaved, Window } from '@/components/shared/Window'
 import { changed } from '@/lib/changed'
 import { formatINR } from '@/lib/format'
 import { btn, tagCls } from '@/components/shared/styles'
+import { Unavailable } from '@/components/shared/Unavailable'
+import { toast } from '@/lib/toast'
 
 const schema = z.object({
   name: z.string().trim().min(2, 'Add a plan name').max(80, 'Keep it under 80 characters'),
@@ -60,7 +62,7 @@ function PlanForm({ id, initial, onDone }: { id?: string; initial: Values; onDon
         name: v.name, description: v.description || null, duration_days: v.duration_days, price: v.price, is_active: v.is_active, is_renewal: v.is_renewal,
         kind: v.kind, free_yoga_classes: v.kind === 'GYM' ? v.free_yoga_classes : 0, carry_over_yoga: v.kind === 'GYM' && v.carry_over_yoga,
       },
-      { onSuccess: onDone },
+      { onSuccess: () => { toast({ tone: 'done', title: id ? 'Plan saved' : 'Plan created' }); onDone() } },
     )
 
   const preview = (
@@ -72,12 +74,12 @@ function PlanForm({ id, initial, onDone }: { id?: string; initial: Values; onDon
               <p className="text-base text-muted-foreground">{PLAN_KINDS.find((k) => k.id === kind)?.label} · {Number(live.duration_days) || 0} days</p>
             </div>
             {live.is_renewal && <span className={tagCls('neutral')}>Renewal only</span>}
-            {live.is_active === false && <span className={tagCls('neutral')}>Inactive</span>}
+            {live.is_active === false && <span className={tagCls('neutral')}>Off sale</span>}
           </div>
           <div className="p-4">
             <p className="money text-3xl font-black tabular-nums">{formatINR(Number(live.price) || 0)}</p>
-            <p className="mt-1 text-sm text-muted-foreground">{PLAN_KINDS.find((k) => k.id === kind)?.days}</p>
-            {kind === 'GYM' && Number(live.free_yoga_classes) > 0 && <p className="mt-3 text-sm">{Number(live.free_yoga_classes)} free yoga {Number(live.free_yoga_classes) === 1 ? 'class' : 'classes'}{live.carry_over_yoga ? ', unused ones carry over' : ''}</p>}
+            <p className="mt-1 text-base text-muted-foreground">{PLAN_KINDS.find((k) => k.id === kind)?.days}</p>
+            {kind === 'GYM' && Number(live.free_yoga_classes) > 0 && <p className="mt-3 text-base">{Number(live.free_yoga_classes)} free yoga {Number(live.free_yoga_classes) === 1 ? 'class' : 'classes'}{live.carry_over_yoga ? ', unused ones carry over' : ''}</p>}
             {live.description && <p className="mt-3 text-base leading-relaxed text-[var(--text-muted)]">{live.description}</p>}
           </div>
         </PreviewCard>
@@ -140,7 +142,7 @@ export default function PlanEditPage() {
 
   let body
   if (id && plan.isPending) body = <FormSkeleton fields={5} title={false} />
-  else if (id && plan.isLoadingError) body = <p role="alert">Couldn't load this plan</p>
+  else if (id && plan.isLoadingError) body = <Unavailable error={plan.error} onRetry={() => void plan.refetch()} />
   else if (id && !plan.data) body = <p>This plan isn't available.</p>
   else {
     const initial: Values = plan.data
