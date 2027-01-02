@@ -13,7 +13,7 @@ import { shortDate } from '@/lib/short'
 import { toast } from '@/lib/toast'
 import { todayIst } from '../ist'
 import { useAddExpense, useDeleteExpense, useExpenseList, useRecurringExpenses, useSaveExpense, type ExpenseInput, type ExpenseRow, type Range, type SaveError, type Series } from '../finance-api'
-import { detailsChanged, nextMonthly, saveProblem, saveSteps, type Step } from './recurring'
+import { detailsChanged, nextDay, nextRepeat, saveProblem, saveSteps, type Every, type Step } from './recurring'
 import { buttonRow, Field } from '@/components/shared/Field'
 import { Unavailable } from '@/components/shared/Unavailable'
 import { MethodField, methodName, type Method } from '../MethodField'
@@ -32,7 +32,7 @@ type Repeating = { series: Series | null | undefined; failed?: boolean; retry?: 
 function ExpenseForm({ initial, saved, editing, repeating, problem, submitLabel, pending, onSubmit, onCancel }: {
   initial: ExpenseInput; /** What an earlier try already saved. */ saved?: ExpenseInput; editing?: boolean; repeating: Repeating
   /** Why the last Save did not finish. */ problem?: string; submitLabel: string; pending: boolean
-  onSubmit: (v: ExpenseInput, how: { repeats: boolean; steps: Step[] }) => void; onCancel: () => void
+  onSubmit: (v: ExpenseInput, how: { /** undefined: it does not repeat. */ repeats?: Every; every: Every; steps: Step[] }) => void; onCancel: () => void
 }) {
   const isPreset = (PRESETS as readonly string[]).includes(initial.category)
   const [preset, setPreset] = useState<string>(isPreset ? initial.category : initial.category ? 'Custom' : '')
@@ -46,12 +46,15 @@ function ExpenseForm({ initial, saved, editing, repeating, problem, submitLabel,
   const v: ExpenseInput = { category, amount: n, date, note: note.trim(), method: method || undefined }
   // Untouched, the switch follows what is saved, so a series that loads late still shows.
   const [picked, setPicked] = useState<boolean | null>(null)
+  const [pickedEvery, setPickedEvery] = useState<Every | null>(null)
   const [coming, setComing] = useState(false)
   const { series } = repeating
   // A salary is paid from its own page. One already repeating keeps the switch, so it can be stopped.
   const offered = category !== 'Salary' || !!series
   const on = offered && (picked ?? !!series)
-  const steps = editing ? saveSteps({ opened: initial, saved, next: v, repeats: series === undefined ? undefined : !!series, on, coming }) : []
+  const every = pickedEvery ?? series?.every ?? 'MONTH'
+  const everyChanged = !!series && every !== series.every
+  const steps = editing ? saveSteps({ opened: initial, saved, next: v, repeats: series === undefined ? undefined : (series?.every ?? null), on, every, coming }) : []
   const dirty = editing ? steps.length > 0 : on || detailsChanged(initial, v) || date !== initial.date
   useUnsaved(dirty)
   const [leaving, setLeaving] = useState(false)
@@ -61,7 +64,7 @@ function ExpenseForm({ initial, saved, editing, repeating, problem, submitLabel,
       className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault()
-        if (valid) onSubmit(v, { repeats: on, steps })
+        if (valid) onSubmit(v, { repeats: on ? every : undefined, every, steps })
       }}
     >
       <fieldset>
@@ -92,15 +95,24 @@ function ExpenseForm({ initial, saved, editing, repeating, problem, submitLabel,
         <div className="flex flex-col gap-2">
           <label className="flex min-h-12 items-center justify-between gap-4 text-base">
             <span>
-              <span className="block font-bold">Repeats every month</span>
-              {on && date && <span className="block text-muted-foreground">Next on {shortDate(series?.next_on ?? nextMonthly(date, todayIst()))}</span>}
+              <span className="block font-bold">Repeats</span>
+              {/* A new series, or a new frequency, counts from this expense's date. */}
+              {on && date && <span className="block text-muted-foreground">Next on {nextDay(series && !everyChanged ? series.next_on : nextRepeat(date, todayIst(), every), every)}</span>}
             </span>
             <input type="checkbox" role="switch" aria-checked={on} checked={on} onChange={(e) => setPicked(e.target.checked)} className={switchCls} />
           </label>
-          {on && series && detailsChanged(initial, v) && (
-            <div role="group" aria-label="Which months to change" className="flex flex-wrap gap-2">
-              <button type="button" aria-pressed={!coming} className={chip(!coming)} onClick={() => setComing(false)}>This month only</button>
-              <button type="button" aria-pressed={coming} className={chip(coming)} onClick={() => setComing(true)}>Coming months too</button>
+          {on && (
+            <div role="group" aria-label="How often" className="flex flex-wrap gap-2">
+              <button type="button" aria-pressed={every === 'WEEK'} className={chip(every === 'WEEK')} onClick={() => setPickedEvery('WEEK')}>Every week</button>
+              <button type="button" aria-pressed={every === 'MONTH'} className={chip(every === 'MONTH')} onClick={() => setPickedEvery('MONTH')}>Every month</button>
+            </div>
+          )}
+          {/* A new frequency always takes this expense's details with it, so there is nothing to ask. */}
+          {on && everyChanged && <p className="text-base">Coming ones will be like this one.</p>}
+          {on && series && !everyChanged && detailsChanged(initial, v) && (
+            <div role="group" aria-label="Which ones to change" className="flex flex-wrap gap-2 pt-2">
+              <button type="button" aria-pressed={!coming} className={chip(!coming)} onClick={() => setComing(false)}>This one only</button>
+              <button type="button" aria-pressed={coming} className={chip(coming)} onClick={() => setComing(true)}>Coming ones too</button>
             </div>
           )}
         </div>
@@ -133,7 +145,7 @@ function ExpenseLine({ e, salary, series, onEdit }: { e: ExpenseRow; /** A salar
   const isEquipment = e.source !== 'EXPENSE'
   const name = isEquipment ? (e.equipment_name ?? 'Equipment') : e.category
   const meta = [shortDate(e.incurred_on), e.payment_method ? methodName(e.payment_method) : null, e.note || (isEquipment ? e.category.toLowerCase() : null)].filter(Boolean).join(' · ')
-  const monthly = !isEquipment && !salary && !!series
+  const mark = !isEquipment && !salary && series ? (series.every === 'WEEK' ? 'Weekly' : 'Monthly') : null
   const del = () => {
     setAskDelete(false)
     remove.mutate({ id: e.id, stopId: stopToo ? series?.id : undefined }, {
@@ -147,7 +159,7 @@ function ExpenseLine({ e, salary, series, onEdit }: { e: ExpenseRow; /** A salar
       // The wrench takes an avatar's width, so every title starts at the same place.
       avatar={isEquipment ? <span className="grid size-11 shrink-0 place-items-center"><Wrench size={28} weight="fill" className="kit-icon" aria-hidden="true" /></span> : <Avatar name={e.category} />}
       title={name}
-      line={monthly ? <><Repeat size={16} weight="bold" aria-hidden="true" className="mr-1 inline align-[-2px]" />Monthly · {meta}</> : meta}
+      line={mark ? <><Repeat size={16} weight="bold" aria-hidden="true" className="mr-1 inline align-[-2px]" />{mark} · {meta}</> : meta}
       to={salary ? `/owner/team/${salary.user_id}?month=${salary.month}` : undefined}
       onClick={isEquipment && e.equipment_id ? () => setOpen(true) : undefined}
       menu={
@@ -167,13 +179,13 @@ function ExpenseLine({ e, salary, series, onEdit }: { e: ExpenseRow; /** A salar
               <ConfirmSheet open={askDelete} title={`Delete ${e.category}?`} confirmLabel="Delete expense" danger pending={remove.isPending} onConfirm={del} onClose={() => setAskDelete(false)}
                 body={series ? (
                   <>
-                    {formatINR(e.amount)}. The coming months are still added.
+                    {formatINR(e.amount)}. The coming ones are still added.
                     <label className="mt-2 flex min-h-12 items-center gap-3">
                       <input type="checkbox" checked={stopToo} onChange={(ev) => setStopToo(ev.target.checked)} className="size-6 shrink-0 accent-[var(--accent)]" />
-                      Stop the coming months too
+                      Stop the coming ones too
                     </label>
                   </>
-                ) : series === undefined ? `${formatINR(e.amount)}. If it repeats every month, the coming months are still added.` : formatINR(e.amount)} />
+                ) : series === undefined ? `${formatINR(e.amount)}. If it repeats, the coming ones are still added.` : formatINR(e.amount)} />
             </>
           )}
         </span>
@@ -195,11 +207,11 @@ export function ExpensesList({ range, label, only, title = 'Expenses' }: { range
   const [edit, setEdit] = useState<{ row: ExpenseRow; open: boolean; saved?: ExpenseInput; problem?: string } | null>(null)
   const closeEdit = () => setEdit((s) => s && { ...s, open: false })
   const seriesOf = (id: string) => (recurring.data ? (recurring.data.get(id) ?? null) : undefined)
-  const submitEdit = (v: ExpenseInput, steps: Step[]) => {
+  const submitEdit = (v: ExpenseInput, every: Every, steps: Step[]) => {
     const { id } = edit!.row
     if (!steps.length) return closeEdit()
     setEdit((s) => s && { ...s, problem: undefined })
-    save.mutate({ id, seriesId: recurring.data?.get(id)?.id, v, steps }, {
+    save.mutate({ id, seriesId: recurring.data?.get(id)?.id, v, every, steps }, {
       onSuccess: closeEdit,
       onError: (err) => {
         const { step, expenseSaved } = err as SaveError
@@ -241,7 +253,7 @@ export function ExpensesList({ range, label, only, title = 'Expenses' }: { range
             submitLabel="Save expense"
             pending={save.isPending}
             onCancel={closeEdit}
-            onSubmit={(v, { steps }) => submitEdit(v, steps)}
+            onSubmit={(v, { every, steps }) => submitEdit(v, every, steps)}
           />
         )}
       </Window>

@@ -2323,6 +2323,7 @@ export type Database = {
           category: string
           created_at: string
           created_by: string | null
+          every: string
           expense_ids: string[]
           id: string
           next_on: string
@@ -2338,6 +2339,7 @@ export type Database = {
           category: string
           created_at?: string
           created_by?: string | null
+          every?: string
           expense_ids?: string[]
           id?: string
           next_on: string
@@ -2352,6 +2354,7 @@ export type Database = {
           category?: string
           created_at?: string
           created_by?: string | null
+          every?: string
           expense_ids?: string[]
           id?: string
           next_on?: string
@@ -3651,6 +3654,7 @@ export type Database = {
         Args: {
           p_amount: number
           p_category: string
+          p_every?: string
           p_incurred_on?: string
           p_method?: Database["public"]["Enums"]["payment_method"]
           p_note?: string
@@ -4354,7 +4358,10 @@ export type Database = {
         Returns: Json
       }
       reopen_invoice: { Args: { p_invoice_id: string }; Returns: undefined }
-      repeat_expense: { Args: { p_expense_id: string }; Returns: string }
+      repeat_expense: {
+        Args: { p_every?: string; p_expense_id: string }
+        Returns: string
+      }
       reserve_fingerprint_id: { Args: { p_token_hash: string }; Returns: Json }
       restore_member: { Args: { p_member: string }; Returns: undefined }
       review_community_request: {

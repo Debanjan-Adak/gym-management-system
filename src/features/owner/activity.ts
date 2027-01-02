@@ -5,7 +5,7 @@ type Row = Database['public']['Functions']['owner_activity_log']['Returns'][numb
 // The names can be missing: the generated type does not say so.
 export type Entry = Pick<Row, 'action' | 'metadata'> & { actor_name: string | null; target_name: string | null }
 
-type Say = (t: { /** The person or thing, or a word for it. */ who: string; name: string | null; money: string; /** An expense's type. */ category: string }) => string
+type Say = (t: { /** The person or thing, or a word for it. */ who: string; name: string | null; money: string; /** An expense's type. */ category: string; /** How often it repeats; older entries do not say. */ every: string }) => string
 
 const person = (words: string): Say => ({ who }) => words.replace('{}', who)
 const thing = (verb: string, noun: string): Say => ({ name }) => `${verb} ${noun}${name ? ` "${name}"` : ''}`
@@ -56,7 +56,7 @@ export const ACTIONS: Record<string, Say> = {
   expense_added: ({ name, money }) => `added an expense${name ? ` for ${name}` : ''}${money ? `, ${money}` : ''}`,
   expense_updated: thing('changed', 'the expense'),
   expense_deleted: thing('deleted', 'the expense'),
-  recurring_expense_set: ({ category, money }) => `set ${category ? `the expense "${category}"` : 'an expense'} to repeat every month${money ? `, ${money}` : ''}`,
+  recurring_expense_set: ({ category, money, every }) => `set ${category ? `the expense "${category}"` : 'an expense'} to repeat every ${every === 'WEEK' ? 'week' : 'month'}${money ? `, ${money}` : ''}`,
   recurring_expense_stopped: ({ category }) => `stopped repeating ${category ? `the expense "${category}"` : 'an expense'}`,
   finance_target_set: plain('set the monthly goal'),
 
@@ -193,6 +193,6 @@ export function sentence(e: Entry) {
   const named = e.target_name?.trim() || (typeof meta.name === 'string' ? meta.name.trim() : '')
   const amount = Number(meta.amount)
   const say = ACTIONS[e.action]
-  const rest = say ? say({ who: e.target_name?.trim() || 'someone', name: named || null, money: amount > 0 ? formatINR(amount) : '', category: typeof meta.category === 'string' ? meta.category.trim() : '' }) : 'made a change'
+  const rest = say ? say({ who: e.target_name?.trim() || 'someone', name: named || null, money: amount > 0 ? formatINR(amount) : '', category: typeof meta.category === 'string' ? meta.category.trim() : '', every: typeof meta.every === 'string' ? meta.every : '' }) : 'made a change'
   return `${e.actor_name?.trim() || 'Someone'} ${rest}`
 }
