@@ -1,3 +1,6 @@
+import { useState } from 'react'
+import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
+import { toast } from '@/lib/toast'
 import { NoValue } from '@/components/shared/NoValue'
 import { PageHead, Row, RowGroup } from '@/components/kit'
 import { Avatar, Pager, usePaged } from '@/components/shared/ListCard'
@@ -30,9 +33,19 @@ function Deleted({ rows }: { rows: DirectoryRow[] }) {
   const wide = useWide()
   const paged = usePaged(rows)
   const name = (m: DirectoryRow) => m.full_name ?? m.email ?? 'Member'
+  // Restoring gives back the login, so it is asked first.
+  const [asking, setAsking] = useState<DirectoryRow | null>(null)
+  const phone = (m: DirectoryRow) => m.phone?.replace('+91', '') ?? m.email
   return (
     <>
       {restore.isError && <p role="alert" className="mb-3 text-base text-[var(--danger)]">{actionError(restore.error, "Couldn't restore. Try again.")}</p>}
+      <ConfirmSheet open={!!asking} title={`Restore ${asking ? name(asking) : ''}?`} body="They get back the access they had before." confirmLabel="Restore member" pending={restore.isPending}
+        onConfirm={() => {
+          const m = asking!
+          restore.mutate(m.user_id, { onSuccess: () => toast({ tone: 'done', title: `${name(m)} restored` }) })
+          setAsking(null)
+        }}
+        onClose={() => setAsking(null)} />
       {wide && rows.length > 0 ? (
         <div className={TABLE_CARD}>
           <Table className="border-spacing-y-0">
@@ -44,9 +57,9 @@ function Deleted({ rows }: { rows: DirectoryRow[] }) {
               {paged.rows.map((m) => (
                 <TableRow key={m.user_id}>
                   <TableCell className={CELL}><span className="flex min-w-0 items-center gap-3"><Avatar name={name(m)} /><span className="min-w-0 truncate font-bold">{name(m)}</span></span></TableCell>
-                  <TableCell className={`${CELL} tabular-nums`}>{m.phone ?? m.email ?? <NoValue />}</TableCell>
+                  <TableCell className={`${CELL} tabular-nums`}>{phone(m) ?? <NoValue />}</TableCell>
                   <TableCell className={`${CELL} tabular-nums`}>{m.deleted_at ? shortDate(m.deleted_at) : <NoValue />}</TableCell>
-                  <TableCell className={`${CELL} text-right`}><button type="button" disabled={restore.isPending} onClick={() => restore.mutate(m.user_id)} className={btn('secondary', 'md')}>Restore</button></TableCell>
+                  <TableCell className={`${CELL} text-right`}><button type="button" disabled={restore.isPending} onClick={() => setAsking(m)} className={btn('secondary', 'md')}>Restore</button></TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -59,10 +72,10 @@ function Deleted({ rows }: { rows: DirectoryRow[] }) {
               key={m.user_id}
               avatar={<Avatar name={name(m)} />}
               title={name(m)}
-              line={[m.deleted_at ? shortDate(m.deleted_at) : null, m.phone?.replace('+91', '') ?? m.email].filter(Boolean).join(', ')}
+              line={[m.deleted_at ? shortDate(m.deleted_at) : null, phone(m)].filter(Boolean).join(' · ')}
               menu={
                 <RowMenu label={`Actions for ${name(m)}`}>
-                  {(close) => <MenuItem disabled={restore.isPending} onClick={() => { close(); restore.mutate(m.user_id) }}>Restore member</MenuItem>}
+                  {(close) => <MenuItem disabled={restore.isPending} onClick={() => { close(); setAsking(m) }}>Restore member</MenuItem>}
                 </RowMenu>
               }
             />

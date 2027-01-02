@@ -27,7 +27,7 @@ export function SectionTabs({ sections, top }: { sections: Section[]; /** The fi
             // On a phone each tab is a step Back can take; on a PC the browser's Back leaves the whole place.
             replace={wide}
             className={({ isActive }) =>
-              `${underlineTab(isActive)} ${full ? 'max-lg:min-w-11 max-lg:justify-center max-lg:px-1' : 'max-lg:px-2'} ${top ? 'lg:max-xl:!px-2' : ''} ${i.wideOnly ? 'max-lg:hidden' : ''}`
+              `${underlineTab(isActive)} ${full ? 'max-lg:min-w-11 max-lg:justify-center max-lg:px-1' : 'max-lg:px-2 max-[359px]:!px-1'} ${top ? 'lg:max-xl:!px-2' : ''} ${i.wideOnly ? 'max-lg:hidden' : ''}`
             }
           >
             {i.label}

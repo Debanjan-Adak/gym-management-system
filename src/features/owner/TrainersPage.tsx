@@ -8,6 +8,7 @@ import { Block, PageHead, Row, RowGroup } from '@/components/kit'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { shortDate } from '@/lib/short'
+import { useWide } from '@/lib/useWide'
 import { QueryList } from '@/components/shared/QueryState'
 import { formatINR } from '@/lib/format'
 import { useDirectory, useMembers, useTrainerStats } from './api'
@@ -228,11 +229,12 @@ export default function TrainersPage() {
   const query = useTrainerStats(Number(period))
   const [q, setQ] = useState('')
   const [adding, setAdding] = useState(false)
+  const wide = useWide()
   return (
     <>
       <PageHead title="Trainers" actions={[{ label: 'Add person', Icon: Plus, onClick: () => setAdding(true) }]} />
       {adding && <AddPersonSheet onClose={() => setAdding(false)} />}
-      <QueryList query={query} emptyTitle="No trainers yet" emptyHint="Tap + to add one.">
+      <QueryList query={query} emptyTitle="No trainers yet" emptyHint={wide ? 'Choose Add person to add one.' : 'Tap + to add one.'}>
         {(rows) => {
           const total = (f: (t: Trainer) => number) => rows.reduce((n, t) => n + f(t), 0)
           const share = formatINR(total((t) => Number(t.owner_cut)))

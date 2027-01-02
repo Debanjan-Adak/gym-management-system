@@ -2,10 +2,11 @@ import { useGymProfile } from '@/features/public/api'
 import { hello } from '../staff/comms/wa-text'
 import { SearchField, STICKY_PAGE } from '@/components/shared/SearchField'
 import { FilePdf, Fingerprint, Clock, Check, Phone, Plus, WhatsappLogo } from '@phosphor-icons/react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { CheckField, Field, primaryBtn } from '@/components/shared/Field'
 import { FilterTabs } from '@/components/shared/FilterTabs'
+import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
 import { Avatar, RowTag, rowActionBtn } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
 import { useUnsaved, Window } from '@/components/shared/Window'
@@ -568,7 +569,15 @@ const span = (a: string, b: string) => {
 /** Hours shown without float noise: 7.5 -> "7.5", 8 -> "8". */
 const hoursText = (min: number) => String(Math.round((min / 60) * 100) / 100)
 
-function ShiftTab({ userId }: { userId: string }) {
+/** Tells the staff page that a tab holds typed changes, so changing tabs can ask first. */
+function useEdited(flag: { current: boolean }, on: boolean) {
+  useEffect(() => {
+    flag.current = on
+    return () => { flag.current = false }
+  }, [flag, on])
+}
+
+function ShiftTab({ userId, edited }: { userId: string; edited: { current: boolean } }) {
   const shifts = useShifts(userId)
   const save = useSaveWeek(userId)
   const closedWeekly = useClosedWeekdays()
@@ -587,6 +596,7 @@ function ShiftTab({ userId }: { userId: string }) {
     setWeek(w)
     setSaved(JSON.stringify(w))
   }, [shifts.data, week])
+  useEdited(edited, !!week && JSON.stringify(week) !== saved)
 
   if (shifts.isPending || !week) return <SkeletonCard className="h-96 rounded-[var(--radius-lg)]" />
   const set = (i: number, v: Partial<DayForm>) => { save.reset(); setWeek((w) => w!.map((d, j) => (j === i ? { ...d, ...v } : d))) }
@@ -724,7 +734,7 @@ const RULES = [
   { value: 'FLAT_AFTER_N', label: 'Flat cut after bad days' },
 ] as const
 
-function PayTab({ userId }: { userId: string }) {
+function PayTab({ userId, edited }: { userId: string; edited: { current: boolean } }) {
   const current = usePaySettings(userId)
   const save = useSavePay(userId)
   const shifts = useShifts(userId)
@@ -732,6 +742,8 @@ function PayTab({ userId }: { userId: string }) {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
   const [f, setF] = useState<Record<string, string | boolean> | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
+  // What the form opened with: a person with no pay rules yet has nothing saved, but nothing typed either.
+  const [opened, setOpened] = useState('')
   useEffect(() => {
     if (current.isPending || f) return
     const c = current.data
@@ -742,9 +754,11 @@ function PayTab({ userId }: { userId: string }) {
       absentMode: c?.absent_mode ?? 'FULL_DAY',
     }
     setF(init)
+    setOpened(JSON.stringify(init))
     // A person with no pay rules yet has nothing saved, so the form starts as unsaved.
     setSaved(c ? JSON.stringify(init) : null)
   }, [current.isPending, current.data, f, today])
+  useEdited(edited, !!f && JSON.stringify(f) !== (saved ?? opened))
   if (!f) return <SkeletonCard className="h-96 rounded-[var(--radius-lg)]" />
 
   const set = (k: string, v: string | boolean) => { save.reset(); setF((p) => ({ ...p!, [k]: v })) }
@@ -988,7 +1002,10 @@ export function StaffDetailPage() {
   const { id = '' } = useParams()
   const [month, setMonth] = useMonthParam()
   const [params, setParams] = useSearchParams()
-  const setTab = (t: Tab) => setParams((p) => { p.set('tab', t); return p }, { replace: true })
+  const goTab = (t: Tab) => setParams((p) => { p.set('tab', t); return p }, { replace: true })
+  const edited = useRef(false)
+  const [leaveTo, setLeaveTo] = useState<Tab | null>(null)
+  const setTab = (t: Tab) => (edited.current ? setLeaveTo(t) : goTab(t))
   const directory = useDirectory()
   const staff = useStaff()
   const payroll = usePayroll(month)
@@ -1072,7 +1089,7 @@ export function StaffDetailPage() {
       <Fingerprint size={24} weight="fill" aria-hidden="true" />
       <p className="min-w-48 flex-1 text-base">{fp.data.queued ? 'Waiting at the reader' : 'No fingerprint linked'}</p>
       {!fp.data.queued && (
-        <button type="button" disabled={enqueue.isPending} onClick={() => enqueue.mutate(id)} className={btn('primary', 'md')}>
+        <button type="button" disabled={enqueue.isPending} onClick={() => enqueue.mutate(id)} className={btn('secondary', 'md', '!bg-foreground/10')}>
           {enqueue.isPending ? <><Spinner />Adding…</> : 'Add fingerprint'}
         </button>
       )}
@@ -1080,17 +1097,20 @@ export function StaffDetailPage() {
     </section>
   )
   const photoSheet = <StaffPhotoSheet open={photo} onClose={() => setPhoto(false)} userId={id} name={name} path={person?.avatar_path} />
+  const leaveSheet = <ConfirmSheet open={!!leaveTo} title="Leave without saving?" body="Your changes will be lost." confirmLabel="Leave" danger
+    onConfirm={() => { edited.current = false; if (leaveTo) goTab(leaveTo); setLeaveTo(null) }} onClose={() => setLeaveTo(null)} />
 
   // A phone shows who it is, the tabs, and only what the chosen tab is about.
   if (!wide) return (
     <div className="flex min-w-0 flex-col gap-4">
       {profile}
       {photoSheet}
+      {leaveSheet}
       <FilterTabs label="Staff sections" tabs={tabs} value={tab === 'pay' ? 'slip' : tab} onChange={setTab} />
       {tab === 'slip' && <>{pay}{slip && <button type="button" onClick={() => setTab('pay')} className={btn('secondary', 'lg', 'w-full')}>Change salary and cuts</button>}</>}
-      {tab === 'pay' && <><PayTab userId={id} /><button type="button" onClick={() => setTab('slip')} className={btn('secondary', 'lg', 'w-full')}>Back to the pay slip</button></>}
+      {tab === 'pay' && <><PayTab userId={id} edited={edited} /><button type="button" onClick={() => setTab('slip')} className={btn('secondary', 'lg', 'w-full')}>Back to the pay slip</button></>}
       {tab === 'days' && <><DaysTab userId={id} month={month} onMonth={setMonth} />{fingerprint}</>}
-      {tab === 'shift' && <ShiftTab userId={id} />}
+      {tab === 'shift' && <ShiftTab userId={id} edited={edited} />}
       {tab === 'clients' && t && <TrainerClientsPanel t={t} part="phone" />}
     </div>
   )
@@ -1101,6 +1121,7 @@ export function StaffDetailPage() {
       <div className="flex min-w-0 flex-col gap-2 lg:col-start-2 lg:row-start-1">
         {profile}
         {photoSheet}
+        {leaveSheet}
         {pay}
       </div>
       <div className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1">
@@ -1113,8 +1134,8 @@ export function StaffDetailPage() {
         <div className="flex min-h-[40rem] min-w-0 flex-col gap-4">
           {tab === 'days' && <DaysTab userId={id} month={month} />}
           {tab === 'clients' && t && <><TrainerClientsPanel t={t} part="main" /><TrainerClientsPanel t={t} part="side" /></>}
-          {tab === 'shift' && <ShiftTab userId={id} />}
-          {tab === 'pay' && <PayTab userId={id} />}
+          {tab === 'shift' && <ShiftTab userId={id} edited={edited} />}
+          {tab === 'pay' && <PayTab userId={id} edited={edited} />}
         </div>
       </div>
     </div>

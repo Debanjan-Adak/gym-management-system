@@ -1,3 +1,4 @@
+import { WarningCircle } from '@phosphor-icons/react'
 import { Field, TextAreaField } from '@/components/shared/Field'
 import type { FormValues, Question } from './health-questions'
 import { pickByKey, tabStop } from '@/lib/roving'
@@ -26,7 +27,11 @@ function Label({ id, q }: { id: string; q: Question }) {
 }
 
 function Err({ id, text }: { id: string; text?: string }) {
-  return text ? <p id={id} role="alert" className="text-base text-[var(--danger)]">{text}</p> : null
+  return text ? (
+    <div id={id} role="alert" className="odl-field">
+      <p className="odl-error"><WarningCircle size={16} aria-hidden="true" /><span>{text}</span></p>
+    </div>
+  ) : null
 }
 
 /** One-of chips with radio semantics. */
@@ -141,16 +146,24 @@ export function HealthFields({ questions, values, errors, onChange, idPrefix = '
               onChange(q.key, rest.includes(v) ? rest.filter((x) => x !== v) : [...rest, v])
             }
             const all = q.none ? [{ value: 'NONE', label: q.none }, ...q.options] : q.options
+            const chips = (options: typeof all) => (
+              <div className="flex flex-wrap gap-2">
+                {options.map((o) => (
+                  <button key={o.value} type="button" aria-pressed={picked.includes(o.value)} onClick={() => toggle(o.value)} className={chip}>
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+            )
             return (
               <div key={q.key} role="group" aria-labelledby={`${id}-l`} aria-describedby={err ? errId : undefined} data-invalid={err ? '' : undefined} className="flex flex-col gap-2">
                 <Label id={`${id}-l`} q={q} />
-                <div className="flex flex-wrap gap-2">
-                  {all.map((o) => (
-                    <button key={o.value} type="button" aria-pressed={picked.includes(o.value)} onClick={() => toggle(o.value)} className={chip}>
-                      {o.label}
-                    </button>
-                  ))}
-                </div>
+                {q.groups ? q.groups.map(([title, values]) => (
+                  <div key={title} role="group" aria-label={title} className="flex flex-col gap-2 not-first-of-type:mt-2">
+                    <p className="text-base text-muted-foreground" aria-hidden="true">{title}</p>
+                    {chips(all.filter((o) => values.includes(o.value)))}
+                  </div>
+                )) : chips(all)}
                 <Err id={errId} text={err} />
               </div>
             )

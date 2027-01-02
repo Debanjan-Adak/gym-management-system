@@ -29,7 +29,7 @@ export function PlansPage() {
       <PageHead title="Plans" actions={[{ label: 'New plan', Icon: Plus, onClick: () => setAdding(true) }]} />
       <Window open={adding} title="New plan" size="lg" onClose={() => setAdding(false)}><NewPlanForm onClose={() => setAdding(false)} /></Window>
       <Outlet />
-      <QueryList query={query} emptyTitle="No plans yet" emptyHint="Tap + to add one.">
+      <QueryList query={query} emptyTitle="No plans yet" emptyHint={wide ? 'Choose New plan to add one.' : 'Tap + to add one.'}>
         {(rows) => {
           // A phone gets a list, on sale first: the kind's icon in its colour, the name, how long, the price.
           if (!wide) {
