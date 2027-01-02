@@ -76,9 +76,9 @@ export function Block({ tone = 'ink', size = 'small', label, icon, figure, unit,
           {/* One weight for every tile's title (owner, 1 Jan 2027). */}
           <p className="line-clamp-2 min-w-0 break-words text-base font-bold leading-5">{label}</p>
         </div>
-        {action && !loading && <RoundButton {...action} className="z-10" />}
+        {action && !loading && <RoundButton {...action} className="z-10 ml-auto" />}
         {picker && <div className="relative z-10 -mt-2 rounded-full bg-black/10 px-3">{picker}</div>}
-        {badge && !loading && <span className="-mr-1 -mt-1 inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-[var(--occ-fg)] px-4 text-base font-bold tabular-nums text-white">{badge}</span>}
+        {badge && !loading && <span className={`-mr-1 ${action ? 'self-center' : '-mt-1'} inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-[var(--occ-fg)] px-4 text-base font-bold tabular-nums text-white`}>{badge}</span>}
         {open && !action && !picker && !badge && <ArrowUpRight size={12} weight="bold" viewBox="52 52 152 152" className="kit-go shrink-0 max-lg:hidden" aria-hidden="true" />}
       </div>
       {bigIcon ? (
