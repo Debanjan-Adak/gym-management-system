@@ -10,14 +10,15 @@ import { Sheet } from '@/components/shared/Sheet'
 import { UnderlineTabs } from '@/components/shared/UnderlineTabs'
 import { AddFoodSheet } from './AddFoodSheet'
 import { Averages, CaloriesLeft, Macros } from './Calories'
-import { shift } from './days'
+import { DayRing } from './DayRing'
+import { kc, shift } from './days'
 import { MEAL_ICON } from './meal-icons'
 import { MealTile } from './Tiles'
 import { WeightTab } from './WeightTab'
 import { useUserId } from '../member/api'
 import {
-  add, MEALS, nutrientsOf, useDayLog, useLogActions, useMyTarget, ZERO,
-  type Meal, type Target,
+  add, MEALS, nutrientsOf, useDayLog, useLogActions, useMyTarget, useRangeLog, ZERO,
+  type Meal, type Nutrients, type Target,
 } from './nutrition-api'
 import { btn } from '@/components/shared/styles'
 
@@ -49,13 +50,28 @@ function DayView({ day, today, target, loading, onAdd, onPick }: {
     const items = rows.filter((r) => r.meal === m.id)
     return { ...m, items, n: items.reduce((t, r) => (r.foods ? add(t, nutrientsOf(r.foods, Number(r.grams))) : t), ZERO) }
   })
+  // One request for the seven days on screen. The chosen day is taken from its own log, so a removal shows at once.
+  const days = stripDays(day, today, firstDay(today))
+  const range = useRangeLog(days[0], days[days.length - 1])
+  const byDay = new Map<string, Nutrients>()
+  for (const r of range.data ?? []) if (r.foods) byDay.set(r.eaten_on, add(byDay.get(r.eaten_on) ?? ZERO, nutrientsOf(r.foods, Number(r.grams))))
+  const ring = (d: string) => {
+    // Still loading or failed: the plain circle, and nothing said about a day we do not know.
+    const n = d === day && log.data ? (log.data.some((r) => r.foods) ? total : null) : range.data ? byDay.get(d) ?? null : undefined
+    if (n === undefined) return undefined
+    if (n === null) return { words: 'nothing logged' }
+    return {
+      words: `${kc(n.kcal)} kcal, protein ${kc(n.protein_g)} g, carbs ${kc(n.carbs_g)} g, fat ${kc(n.fat_g)} g`,
+      mark: n.protein_g + n.carbs_g + n.fat_g > 0 ? <DayRing eaten={n} /> : undefined,
+    }
+  }
   const removeFailed = remove.isError && <p role="alert" className="text-base text-[var(--danger)]">Couldn’t remove. Try again.</p>
   const current = byMeal.find((m) => m.id === sheet.meal)!
 
   return (
     <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start">
       <div className="flex min-w-0 flex-col gap-6">
-        <DayStrip day={day} today={today} onPick={onPick} min={firstDay(today)} />
+        <DayStrip day={day} today={today} onPick={onPick} min={firstDay(today)} ring={ring} />
         {log.isLoadingError ? (
           <section aria-label="Calories" className="flex flex-col items-start gap-2">
             <p role="alert" className="text-base">Couldn’t load. Try again.</p>

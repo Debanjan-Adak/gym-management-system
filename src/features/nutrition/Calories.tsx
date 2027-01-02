@@ -7,15 +7,9 @@ import { FilterTabs } from '@/components/shared/FilterTabs'
 import { btn } from '@/components/shared/styles'
 import { MeasureLine } from '../progress/MeasureLine'
 import { dots, fmt, kc, shift } from './days'
+import { MACROS } from './ring'
 import { rollingAverage } from './rolling'
 import { add, nutrientsOf, useRangeLog, ZERO, type Nutrients, type Target } from './nutrition-api'
-
-/** The three macros and their colours in the calorie bar. */
-const MACROS = [
-  { key: 'protein_g', name: 'Protein', tone: 'lilac', perGram: 4 },
-  { key: 'carbs_g', name: 'Carbs', tone: 'pink', perGram: 4 },
-  { key: 'fat_g', name: 'Fat', tone: 'yellow', perGram: 9 },
-] as const
 
 /** Protein, carbs and fat in grams, three across and plain on the page. The dots are the calorie bar's key. */
 export function Macros({ grams }: { grams: Pick<Nutrients, (typeof MACROS)[number]['key']> }) {
