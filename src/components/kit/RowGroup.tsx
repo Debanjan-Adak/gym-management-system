@@ -17,6 +17,8 @@ export type RowGroupProps = {
   /** Placeholder rows while loading. */
   skeletonRows?: number
   className?: string
+  /** Under a tab that already says the title: the heading shows only when it carries an action. */
+  bare?: boolean
   /** What the scroll marker says while this group is beside it, for a list that can run long. */
   mark?: string
 }
@@ -30,17 +32,17 @@ export type RowGroupProps = {
  *   {bills.map((b) => <Row key={b.id} title={b.name} line={b.date} status={{ label: 'Paid', tone: 'good' }} to={`/owner/payments/${b.id}`} />)}
  * </RowGroup>
  */
-export function RowGroup({ title, count, action, children, empty = 'Nothing here yet.', loading, skeletonRows = 3, className = '', mark }: RowGroupProps) {
+export function RowGroup({ title, count, action, children, empty = 'Nothing here yet.', loading, skeletonRows = 3, className = '', bare, mark }: RowGroupProps) {
   const none = Children.toArray(children).length === 0
   return (
     <section data-mark={mark} aria-label={title} aria-busy={loading || undefined} className={className}>
-      <div className="flex min-h-12 items-center justify-between gap-3">
+      {(!bare || action) && <div className="flex min-h-12 items-center justify-between gap-3">
         <h2 className="min-w-0 break-words text-lg font-extrabold leading-6">
           {title}
           {count != null && !loading && <span className="kit-note ml-2 font-bold tabular-nums">{count}</span>}
         </h2>
         {action && <RoundButton {...action} />}
-      </div>
+      </div>}
       {loading ? (
         <ul aria-hidden="true" className="mt-2 flex flex-col gap-2">
           {Array.from({ length: skeletonRows }, (_, i) => (
