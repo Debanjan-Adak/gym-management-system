@@ -4,7 +4,7 @@ import { cropRect, type View } from './crop'
 import type { Figure } from './figures'
 import { ICON_INK, ICON_PATHS } from './icons'
 import { area, GROUP, ICON, isWide, MARGIN, photoBoxes, posterBoxes, SIZES, statBoxes, TYPE, type Box, type Design, type Size } from './layout'
-import { barbell, fieldDots, liftArt, monthDots, monthName, runDots, type Art, type Dot, type LiftArt } from './posters'
+import { barbell, chainDots, fieldDots, liftArt, monthDots, monthName, type Art, type Dot, type LiftArt } from './posters'
 
 // The shared picture, drawn on a canvas: the same pixels are the preview, the thumbnail and the file.
 // It is made like a screen of the app: rounded flat tiles, ink on pastel, dot figures, bare filled icons, near-black ground.
@@ -33,7 +33,8 @@ export type Journey = {
 /** Where a photo is on the picture. */
 export type Frame = Box & { which: Which }
 
-type Ink = { black: string; white: string; ink: string; hero: string; empty: string; tones: string[]; body: string; dot: string }
+type Poster = 'visits' | 'lift' | 'streak' | 'month'
+type Ink = { grounds: Record<Poster, string>; ground: string; black: string; white: string; ink: string; hero: string; empty: string; tones: string[]; body: string; dot: string }
 /** `thumb` is a small preview: words too small to read there are left out. */
 type Pen = { ctx: CanvasRenderingContext2D; c: Ink; thumb: boolean }
 
@@ -44,6 +45,9 @@ function colours(): Ink {
   // In yoga the large tile is lavender, so its near twin gives way to white.
   const lilac = yoga ? v('--status-fg') : v('--ref-lilac')
   return {
+    // The posters' grounds, from the app's tiles; in yoga mode the orange one is lavender by itself.
+    grounds: { streak: v('--ref-orange'), lift: v('--ref-yellow'), month: v('--ref-lilac'), visits: v('--ref-blue') },
+    ground: '',
     black: v('--tabs-bg'), white: v('--status-fg'), ink: v('--occ-fg'), hero: v('--ref-orange'), empty: v('--status-neutral'),
     tones: [lilac, v('--ref-pink'), v('--ref-yellow'), v('--ref-blue'), v('--ref-brown')],
     body: v('--font-body'), dot: v('--font-dot'),
@@ -400,50 +404,70 @@ function disc(p: Pen, d: Dot, color: string) {
   p.ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2)
   p.ctx.fill()
 }
-function ring(p: Pen, d: Dot, color: string) {
-  p.ctx.strokeStyle = color
-  p.ctx.lineWidth = d.r * 0.32
-  p.ctx.beginPath()
-  p.ctx.arc(d.x, d.y, d.r * 0.84, 0, Math.PI * 2)
-  p.ctx.stroke()
+/** Something in ink, but only just there. */
+function faint(p: Pen, paint: () => void) {
+  p.ctx.save()
+  p.ctx.globalAlpha = 0.22
+  paint()
+  p.ctx.restore()
 }
-/** White dots, the newest in the accent. */
-const newestLast = (p: Pen, dots: Dot[]) => dots.forEach((d, i) => disc(p, d, i === dots.length - 1 ? p.c.hero : p.c.white))
+/** The newest: white inside a rim of ink, so it stands out on every ground. */
+function newest(p: Pen, d: Dot) {
+  disc(p, d, p.c.ink)
+  disc(p, { ...d, r: d.r * 0.56 }, p.c.white)
+}
+/** Loose dots, the newest marked. */
+const newestLast = (p: Pen, dots: Dot[]) => dots.forEach((d, i) => (i === dots.length - 1 ? newest(p, d) : disc(p, d, p.c.ink)))
 
-/** Plates only where the bar's weight is really known; otherwise a plain dumbbell or weight stack that claims none. */
+/** The streak: a thick line through every day, turning back at each end, never lifted. */
+function chain(p: Pen, n: number, b: Box) {
+  const { dots, pitch } = chainDots(n, b)
+  p.ctx.strokeStyle = p.c.ink
+  p.ctx.lineWidth = pitch * 0.3
+  p.ctx.beginPath()
+  p.ctx.moveTo(dots[0].x, dots[0].y)
+  for (let i = 1; i < dots.length; i++) {
+    const [a, z] = [dots[i - 1], dots[i]]
+    if (a.y === z.y) p.ctx.lineTo(z.x, z.y)
+    else {
+      // Round the turn, out to the side the row was heading.
+      const right = i < 2 || a.x >= dots[i - 2].x
+      p.ctx.arc(a.x, (a.y + z.y) / 2, pitch / 2, -Math.PI / 2, Math.PI / 2, !right)
+    }
+  }
+  p.ctx.stroke()
+  dots.forEach((d, i) => (i === dots.length - 1 ? newest(p, d) : disc(p, d, p.c.ink)))
+}
+
+/** Plates only where the bar's weight is really known; a dumbbell claims none. */
 function liftDrawing(p: Pen, art: LiftArt, b: Box) {
-  const pillIn = (x: number, y: number, w: number, h: number, color: string) => fill(p, { x, y, w, h }, Math.min(w, h) / 2, color)
+  const pillIn = (x: number, y: number, w: number, h: number) => fill(p, { x, y, w, h }, Math.min(w, h) / 2, p.c.ink)
   const cx = b.x + b.w / 2
   const cy = b.y + b.h / 2
   const u = Math.min(b.w / 900, b.h / 600, 1.2)
   if (art.kind === 'barbell') {
     const { bar, discs } = barbell(art.side, b)
-    bar.forEach((x) => pillIn(x.x, x.y, x.w, x.h, p.c.white))
-    discs.forEach((x) => pillIn(x.x, x.y, x.w, x.h, p.c.hero))
+    for (const x of [...bar, ...discs]) pillIn(x.x, x.y, x.w, x.h)
   } else if (art.kind === 'dumbbell') {
-    pillIn(cx - 330 * u, cy - 28 * u, 660 * u, 56 * u, p.c.white)
+    pillIn(cx - 330 * u, cy - 28 * u, 660 * u, 56 * u)
     for (const side of [-1, 1]) {
-      pillIn(cx + side * 200 * u - 55 * u, cy - 220 * u, 110 * u, 440 * u, p.c.hero)
-      pillIn(cx + side * 320 * u - 45 * u, cy - 150 * u, 90 * u, 300 * u, p.c.hero)
+      pillIn(cx + side * 200 * u - 55 * u, cy - 220 * u, 110 * u, 440 * u)
+      pillIn(cx + side * 320 * u - 45 * u, cy - 150 * u, 90 * u, 300 * u)
     }
-  } else if (art.kind === 'stack') {
-    pillIn(cx - 16 * u, cy - 320 * u, 32 * u, 150 * u, p.c.white)
-    for (let i = 0; i < 6; i++) pillIn(cx - 250 * u, cy - 190 * u + i * 88 * u, 500 * u, 72 * u, p.c.hero)
-    // The pin, through the third plate and out of its side.
-    pillIn(cx + 150 * u, cy + 2 * u, 160 * u, 40 * u, p.c.white)
-    disc(p, { x: cx + 310 * u, y: cy + 22 * u, r: 34 * u }, p.c.white)
   } else if (art.kind === 'reps') {
-    newestLast(p, fieldDots(art.n, b))
+    for (const d of fieldDots(art.n, b)) disc(p, d, p.c.ink)
   } else {
-    // A clock of sixty: the seconds past the minute, whole minutes as dots inside.
-    const r = Math.min(b.w, b.h) * 0.46
-    const seconds = art.seconds % 60 || 60
-    for (let i = 0; i < 60; i++) {
-      const a = (i / 60) * Math.PI * 2 - Math.PI / 2
-      disc(p, { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, r: r * 0.038 }, i < seconds ? p.c.hero : p.c.empty)
-    }
-    const minutes = Math.ceil(art.seconds / 60) - 1
-    if (minutes > 0) fieldDots(minutes, { x: cx - r * 0.55, y: cy - r * 0.55, w: r * 1.1, h: r * 1.1 }).forEach((d) => disc(p, d, p.c.white))
+    // A round clock face for each minute begun: filled as far as the time went.
+    fieldDots(Math.max(1, Math.ceil(art.seconds / 60)), b, 480).forEach((d, i) => {
+      const r = d.r * 1.5
+      const part = Math.min(1, art.seconds / 60 - i)
+      faint(p, () => disc(p, { ...d, r }, p.c.ink))
+      p.ctx.fillStyle = p.c.ink
+      p.ctx.beginPath()
+      p.ctx.moveTo(d.x, d.y)
+      p.ctx.arc(d.x, d.y, r, -Math.PI / 2, -Math.PI / 2 + part * Math.PI * 2)
+      p.ctx.fill()
+    })
   }
 }
 
@@ -458,16 +482,22 @@ function posterParts(d: Journey) {
   if (!art) return null
   const count = (n: number, line: string, paint: (p: Pen, b: Box) => void) => ({ f: { id: d.design, kind: 'visits', value: String(n), unit: '', label: line } as Figure, line: sentence(line), paint })
   if (d.design === 'visits') return art.visits ? count(art.visits, art.visits === 1 ? 'visit' : 'visits', (p, b) => newestLast(p, fieldDots(art.visits, b))) : null
-  if (d.design === 'streak') return d.streak && art.run.length ? count(art.run.length, d.streak.label, (p, b) => newestLast(p, runDots(art.run, art.yoga, b))) : null
+  if (d.design === 'streak') return d.streak && art.run.length ? count(art.run.length, d.streak.label, (p, b) => chain(p, art.run.length, b)) : null
   const m = art.month
   if (!m) return null
   const trained = m.days.filter((x) => x !== undefined).length
   return count(trained, `days in ${monthName(m.month)}`, (p, b) => {
     const dots = monthDots(m, b)
-    const newest = dots.map((x) => x.state !== 'rest').lastIndexOf(true)
+    const last = dots.map((x) => x.state !== 'rest').lastIndexOf(true)
     dots.forEach((x, i) => {
-      if (x.state === 'untimed') ring(p, x, i === newest ? p.c.hero : p.c.white)
-      else disc(p, x, x.state === 'rest' ? p.c.empty : i === newest ? p.c.hero : p.c.white)
+      if (x.state === 'rest') faint(p, () => disc(p, x, p.c.ink))
+      else if (i === last) newest(p, x)
+      else if (x.state === 'trained') disc(p, x, p.c.ink)
+      // Visited, time unknown: an outline.
+      else {
+        disc(p, x, p.c.ink)
+        disc(p, { ...x, r: x.r * 0.62 }, p.c.ground)
+      }
     })
   })
 }
@@ -476,23 +506,25 @@ function posterParts(d: Journey) {
 function posterDesign(p: Pen, d: Journey, size: Size) {
   const parts = posterParts(d)
   if (!parts) return statsDesign(p, d, size)
-  const { art, who, line, words } = posterBoxes(size)
+  const { art, who, name, line, words } = posterBoxes(size)
+  // One flat ground of the app's own tile colours; everything on it is ink.
+  p.c = { ...p.c, ground: p.c.grounds[d.design as Poster] }
+  fill(p, { x: 0, y: 0, ...SIZES[size] }, 0, p.c.ground)
   parts.paint(p, art)
   const { f } = parts
   const px = sizeFor(p, [f], words, TYPE.poster[0], TYPE.poster[0], TYPE.poster)
-  figure(p, f, MARGIN, line - TYPE.name - 24, px, p.c.white)
+  figure(p, f, MARGIN, line - TYPE.name - 24, px)
   if (p.thumb) return
   const font = body(p, TYPE.name)
-  text(p.ctx, clip(p, parts.line, words, font), MARGIN, line, { font, color: p.c.white })
-  const small = body(p, TYPE.name, 500)
-  const markr = 190 + GROUP
+  text(p.ctx, clip(p, parts.line, words, font), MARGIN, line, { font, color: p.c.ink })
   const wide = isWide(size)
-  const room = words - (wide ? 0 : markr)
-  // A long gym name is cut before the member's own is.
-  const own = d.gym && d.name ? `, ${d.name}` : ''
-  const name = d.gym ? clip(p, d.gym, room - widthOf(p, own, small), small) + own : d.name
-  if (name) text(p.ctx, clip(p, name, room, small), MARGIN, who, { font: small, color: p.c.white })
-  drawMarkr(p.ctx, wide ? MARGIN : SIZES[size].w - MARGIN, SIZES[size].bottom, TYPE.name, wide ? 'left' : 'right', p.c.white)
+  // Beside markr. on a tall picture.
+  const room = words - (wide ? 0 : 240 + GROUP)
+  const [gym, own] = [body(p, TYPE.gym[1], 900), body(p, TYPE.name, 500)]
+  // The gym in bold with the first name under it, as on the Stats picture; either alone takes the foot.
+  if (d.gym) text(p.ctx, clip(p, d.gym, room, gym), MARGIN, d.name || wide ? who : name, { font: gym, color: p.c.ink })
+  if (d.name) text(p.ctx, clip(p, d.name, room, own), MARGIN, d.gym || !wide ? name : who, { font: own, color: p.c.ink })
+  drawMarkr(p.ctx, wide ? MARGIN : SIZES[size].w - MARGIN, SIZES[size].bottom, TYPE.gym[0], wide ? 'left' : 'right', p.c.ink)
 }
 
 function statsDesign(p: Pen, d: Journey, size: Size) {

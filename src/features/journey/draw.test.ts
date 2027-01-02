@@ -48,7 +48,7 @@ const stats = [
 ]
 const photo = { img: {} as CanvasImageSource, width: 900, height: 1200, view: START }
 const run = ['2026-12-23', '2026-12-24', '2026-12-28', '2026-12-29', '2026-12-30']
-const art = { visits: 148, run, yoga: false, month: { month: '2026-12', lead: 1, days: Array.from({ length: 31 }, (_, i) => (i % 2 ? 60 + i : undefined)) } }
+const art = { visits: 148, run, month: { month: '2026-12', lead: 1, days: Array.from({ length: 31 }, (_, i) => (i % 2 ? 60 + i : undefined)) } }
 const journey = (design: Design, n: number, photos: Journey['photos'] = {}): Journey =>
   ({ design, icon: null, gym: 'Iron Den', name: 'Diya', figures: stats.slice(0, n), photos, streak: f('streak', '12', '', 'day streak'), art, lift: stats[0] })
 
@@ -76,9 +76,7 @@ describe('the shared picture', () => {
         expect(t.right, `${at} ${t.s}`).toBeLessThanOrEqual(SIZES[size].w - 63.5)
         expect(t.px, `${at} ${t.s}`).toBeGreaterThanOrEqual(30)
       }
-      // A poster says the gym and the first name together, small.
-      const poster = ['visits', 'lift', 'streak', 'month'].includes(d.design)
-      for (const word of poster ? ['markr', 'Iron Den, Diya'] : ['markr', 'Iron Den', 'Diya']) expect(drawn.filter((t) => t.s === word), `${at} ${word}`).toHaveLength(1)
+      for (const word of ['markr', 'Iron Den', 'Diya']) expect(drawn.filter((t) => t.s === word), `${at} ${word}`).toHaveLength(1)
     }
   })
   it('uses only the sizes in the scale, one for every stat name and one for the other numbers', () => {

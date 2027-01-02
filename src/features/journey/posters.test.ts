@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Figure } from './figures'
 import { posterBoxes, SIZES, type Box, type Size } from './layout'
-import { artFrom, barbell, BAR, fieldDots, liftArt, monthDots, PLATES, plates, runDots, type Dot } from './posters'
+import { artFrom, barbell, BAR, chainDots, fieldDots, liftArt, monthDots, PLATES, plates, type Dot } from './posters'
 
 vi.mock('@/lib/supabase/client', () => ({ supabase: {} }))
 
@@ -11,7 +11,7 @@ const apart = (dots: Dot[]) => dots.every((a, i) => dots.slice(i + 1).every((b) 
 const visit = (day: string, minutes: number | null, status = 'COMPLETED') =>
   ({ check_in: `${day}T06:00:00+05:30`, check_out: minutes === null ? null : new Date(Date.parse(`${day}T06:00:00+05:30`) + minutes * 60_000).toISOString(), status })
 const weekend = (d: string) => [0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay())
-const art = (visits: ReturnType<typeof visit>[], streak = 0, today = '2026-12-31') => artFrom({ visits, today, streak, yoga: false, closed: weekend })
+const art = (visits: ReturnType<typeof visit>[], streak = 0, today = '2026-12-31') => artFrom({ visits, today, streak, closed: weekend })
 
 describe('the visits poster', () => {
   it.each(SHAPES)('draws one dot for every visit, apart and inside the picture (%s)', (size) => {
@@ -31,14 +31,15 @@ describe('the streak poster', () => {
     expect(art(days, 3).run).toEqual(['2026-12-25', '2026-12-28', '2026-12-29'])
     expect(art(days, 0).run).toEqual([])
   })
-  it.each(SHAPES)('draws a dot for each day, each week together (%s)', (size) => {
+  it.each(SHAPES)('draws a dot for each day, each one step from the day before (%s)', (size) => {
     const box = posterBoxes(size).art
-    for (const weeks of [1, 4, 80]) {
-      const run = Array.from({ length: weeks * 7 }, (_, i) => new Date(Date.UTC(2025, 0, 6 + i)).toISOString().slice(0, 10)).filter((d) => !weekend(d))
-      const dots = runDots(run, false, box)
-      expect(dots).toHaveLength(weeks * 5)
+    for (const n of [3, 18, 380]) {
+      const { dots, pitch } = chainDots(n, box)
+      expect(dots).toHaveLength(n)
       expect(dots.every((d) => inside(d, box))).toBe(true)
       expect(apart(dots)).toBe(true)
+      // Along the row, or straight down at its end: the line never jumps.
+      dots.slice(1).forEach((d, i) => expect(Math.hypot(d.x - dots[i].x, d.y - dots[i].y)).toBeCloseTo(pitch, 5))
     }
   })
 })
@@ -79,8 +80,8 @@ describe('the lift poster', () => {
     const f = (label: string, value = '60', unit = 'kg'): Figure => ({ id: label, kind: 'lift', label, value, unit })
     expect(liftArt(f('Bench press'))).toEqual({ kind: 'barbell', side: [20] })
     expect(liftArt(f('Dumbbell fly'))?.kind).toBe('dumbbell')
-    for (const other of ['Leg press', 'Lat pulldown', 'Smith machine squat', 'Skull crusher']) expect(liftArt(f(other))?.kind, other).toBe('stack')
-    expect(liftArt(f('Squat', '61'))?.kind).toBe('stack')
+    for (const other of ['Leg press', 'Lat pulldown', 'Smith machine squat', 'Skull crusher']) expect(liftArt(f(other)), other).toBeNull()
+    expect(liftArt(f('Squat', '61'))).toBeNull()
     expect(liftArt(f('Plank', '1:05', 'min'))).toEqual({ kind: 'time', seconds: 65 })
     expect(liftArt(f('Push-up', '12', 'reps'))).toEqual({ kind: 'reps', n: 12 })
     expect(liftArt(f('Treadmill run', '5', 'km'))).toBeNull()

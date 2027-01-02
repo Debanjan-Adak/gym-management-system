@@ -67,7 +67,7 @@ export function useJourney() {
       : [],
     // Every exercise with a best weight, for a window opened on one.
     lifts: yoga ? [] : liftsOf(prs.data ?? [], Infinity),
-    art: artFrom({ visits: ready ? visits.data ?? [] : [], today, streak: current, yoga, closed }),
+    art: artFrom({ visits: ready ? visits.data ?? [] : [], today, streak: current, closed }),
   }
   // Held steady between renders, or the picture would be drawn again on every one.
   const key = JSON.stringify(data)

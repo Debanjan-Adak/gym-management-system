@@ -11,8 +11,6 @@ export type Art = {
   visits: number
   /** The days of the running streak, oldest first. */
   run: string[]
-  /** Saturday and Sunday instead of Monday to Friday. */
-  yoga: boolean
   /** The running month, or early in a month the one before; null under three days. */
   month: Month | null
 }
@@ -39,13 +37,13 @@ function monthOf(visits: Visit[], month: string): Month | null {
   return days.filter((d) => d !== undefined).length < FEW ? null : { month, lead: weekdayOf(`${month}-01`), days }
 }
 
-export function artFrom({ visits, today, streak, yoga, closed }: {
-  visits: Visit[]; today: string; streak: number; yoga: boolean; closed: (d: string) => boolean
+export function artFrom({ visits, today, streak, closed }: {
+  visits: Visit[]; today: string; streak: number; closed: (d: string) => boolean
 }): Art {
   const counted = [...new Set(visits.map((v) => visitDate(v.check_in)))].filter((d) => d <= today && !closed(d)).sort()
   const month = today.slice(0, 7)
   const before = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - 2, 1)).toISOString().slice(0, 7)
-  return { visits: visits.length, run: streak > 0 ? counted.slice(-streak) : [], yoga, month: monthOf(visits, month) ?? monthOf(visits, before) }
+  return { visits: visits.length, run: streak > 0 ? counted.slice(-streak) : [], month: monthOf(visits, month) ?? monthOf(visits, before) }
 }
 
 export const monthName = (month: string) => dayOf(`${month}-01`).toLocaleDateString('en-IN', { month: 'long', timeZone: 'UTC' })
@@ -69,7 +67,7 @@ export function plates(kg: number): number[] | null {
   return left ? null : out
 }
 
-export type LiftArt = { kind: 'barbell'; side: number[] } | { kind: 'dumbbell' } | { kind: 'stack' } | { kind: 'reps'; n: number } | { kind: 'time'; seconds: number }
+export type LiftArt = { kind: 'barbell'; side: number[] } | { kind: 'dumbbell' } | { kind: 'reps'; n: number } | { kind: 'time'; seconds: number }
 
 export function liftArt(f: Figure): LiftArt | null {
   const name = f.label.trim().toLowerCase()
@@ -83,7 +81,8 @@ export function liftArt(f: Figure): LiftArt | null {
   if (/dumbbell/.test(name) || DUMBBELL.includes(name)) return { kind: 'dumbbell' }
   const barbell = !/smith|machine|cable/.test(name) && (BARBELL.includes(name) || name.startsWith('barbell '))
   const side = barbell ? plates(Number(f.value)) : null
-  return side ? { kind: 'barbell', side } : { kind: 'stack' }
+  // A machine, or a weight no standard plates make: nothing true to draw, so no poster.
+  return side ? { kind: 'barbell', side } : null
 }
 
 // ---- Where the circles go ----
@@ -91,45 +90,40 @@ export function liftArt(f: Figure): LiftArt | null {
 /** A dot never grows past this, so a few stay dots in a calm field. */
 const MOST = 240
 
-/** `n` round dots filling the box as large as they can, read like lines of words; the newest is the last. */
-export function fieldDots(n: number, b: Box): Dot[] {
+/** `n` loose round dots filling the box as large as they can, read like lines of words; the newest is the last. */
+export function fieldDots(n: number, b: Box, most = MOST): Dot[] {
   let cols = 1
   let pitch = 0
   for (let c = 1; c <= n; c++) {
-    const each = Math.min(b.w / c, b.h / Math.ceil(n / c), MOST)
+    const each = Math.min(b.w / c, b.h / Math.ceil(n / c), most)
     // On a tie the wider row wins.
     if (each >= pitch) [cols, pitch] = [c, each]
   }
   const x = b.x + (b.w - cols * pitch) / 2
   const y = b.y + (b.h - Math.ceil(n / cols) * pitch) / 2
-  return Array.from({ length: n }, (_, i) => ({ x: x + ((i % cols) + 0.5) * pitch, y: y + (Math.floor(i / cols) + 0.5) * pitch, r: pitch * 0.36 }))
+  return Array.from({ length: n }, (_, i) => ({ x: x + ((i % cols) + 0.5) * pitch, y: y + (Math.floor(i / cols) + 0.5) * pitch, r: pitch * 0.3 }))
 }
 
-/** The space between two weeks, in dots. */
-const WEEK_GAP = 0.6
-
-/** The streak week by week: a dot for each day of it, in its weekday's place, as many weeks across as fit largest. */
-export function runDots(run: string[], yoga: boolean, b: Box): Dot[] {
-  const per = yoga ? 2 : 5
-  const weeks: string[] = []
-  const days = run.map((d) => {
-    const monday = new Date(dayOf(d).getTime() - weekdayOf(d) * 86_400_000).toISOString()
-    if (weeks[weeks.length - 1] !== monday) weeks.push(monday)
-    return { week: weeks.length - 1, day: weekdayOf(d) - (yoga ? 5 : 0) }
-  })
-  let across = 1
+/** The streak as one line: `n` days along rows that turn back on themselves, as large as the box holds. */
+export function chainDots(n: number, b: Box): { dots: Dot[]; pitch: number } {
+  let cols = 1
   let pitch = 0
-  for (let c = 1; c <= weeks.length; c++) {
-    const each = Math.min(b.w / (c * per + (c - 1) * WEEK_GAP), b.h / Math.ceil(weeks.length / c), MOST)
-    if (each > pitch) [across, pitch] = [c, each]
+  for (let c = 1; c <= n; c++) {
+    const rows = Math.ceil(n / c)
+    // The turns take half a dot's room on each side.
+    const each = Math.min(b.w / (c + (rows > 1 ? 1 : 0)), b.h / rows, MOST)
+    if (each >= pitch) [cols, pitch] = [c, each]
   }
-  const x = b.x + (b.w - (across * per + (across - 1) * WEEK_GAP) * pitch) / 2
-  const y = b.y + (b.h - Math.ceil(weeks.length / across) * pitch) / 2
-  return days.map(({ week, day }) => ({
-    x: x + ((week % across) * (per + WEEK_GAP) + day + 0.5) * pitch,
-    y: y + (Math.floor(week / across) + 0.5) * pitch,
-    r: pitch * 0.38,
-  }))
+  const rows = Math.ceil(n / cols)
+  const x = b.x + (b.w - cols * pitch) / 2
+  const y = b.y + (b.h - rows * pitch) / 2
+  const dots = Array.from({ length: n }, (_, i) => {
+    const row = Math.floor(i / cols)
+    // Every other row runs backwards, so the line never jumps.
+    const col = row % 2 ? cols - 1 - (i % cols) : i % cols
+    return { x: x + (col + 0.5) * pitch, y: y + (row + 0.5) * pitch, r: pitch * 0.34 }
+  })
+  return { dots, pitch }
 }
 
 export type MonthDot = Dot & { state: 'trained' | 'untimed' | 'rest' }
@@ -157,7 +151,7 @@ const PLATE: Record<number, [number, number]> = { 25: [560, 92], 20: [520, 82], 
 
 /** A barbell from the side, fitted in the box: pill shapes, each plate on both sides. */
 export function barbell(side: number[], b: Box) {
-  const [shaft, collar, gap, tip] = [290, 28, 8, 70]
+  const [shaft, collar, gap, tip] = [290, 28, 14, 70]
   const loaded = side.reduce((s, p) => s + PLATE[p][1] + gap, 0)
   const half = shaft + collar + gap + loaded + tip
   const k = Math.min(b.w / (2 * half), b.h / PLATE[25][0], 1.4)

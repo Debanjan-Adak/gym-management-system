@@ -46,7 +46,7 @@ function Thumb({ journey, size }: { journey: Journey; size: Size }) {
     const wait = setTimeout(() => ref.current && drawJourney(ref.current, journey, size, 0.2, true), 80)
     return () => clearTimeout(wait)
   }, [journey, size])
-  return <canvas ref={ref} aria-hidden="true" width={SIZES[size].w / 5} height={SIZES[size].h / 5} className="mx-auto block h-auto max-h-24 w-auto max-w-full rounded-[var(--radius-sm)] border" />
+  return <canvas ref={ref} aria-hidden="true" width={SIZES[size].w / 5} height={SIZES[size].h / 5} className="mx-auto block h-auto max-h-18 lg:max-h-24 w-auto max-w-full rounded-[var(--radius-sm)] border" />
 }
 
 function PhotoInput({ which, busy, onPick }: { which: Which; busy: boolean; onPick: (which: Which, e: ChangeEvent<HTMLInputElement>) => void }) {
@@ -269,12 +269,12 @@ function Studio({ moment, start, open, onClose }: { moment?: Moment; start?: Sta
           {/* Stays in view while the choices under it scroll. */}
           <div className="sticky -top-4 z-10 -mx-4 -mt-4 flex flex-col items-center bg-background px-4 py-2 lg:top-0 lg:m-0 lg:p-0">
             {/* One height on a phone for every ratio, so the tabs under it do not move. */}
-            <div className="flex h-[34dvh] items-center justify-center lg:h-auto">
+            <div className="flex h-[28dvh] items-center justify-center lg:h-auto">
               {!source.ready && <p role="status" className="flex items-center gap-2 text-base"><Spinner />Drawing your picture…</p>}
               <div className={`relative ${source.ready ? '' : 'hidden'}`}>
                 <canvas ref={setEl} width={SIZES[size].w} height={SIZES[size].h} role="img" aria-label={`Your picture: ${label || 'day one'}`}
                   onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up}
-                  className={`block h-auto max-h-[34dvh] w-auto max-w-full rounded-[var(--radius-md)] border lg:max-h-[64dvh] ${draggable ? 'cursor-grab touch-none' : ''}`} />
+                  className={`block h-auto max-h-[28dvh] w-auto max-w-full rounded-[var(--radius-md)] border lg:max-h-[64dvh] ${draggable ? 'cursor-grab touch-none' : ''}`} />
                 {/* Over the canvas: clear to the pointer, each photo takes the arrow keys. */}
                 {frames.map((f) => {
                   const { w, h } = SIZES[size]

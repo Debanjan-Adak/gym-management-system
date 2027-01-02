@@ -81,17 +81,20 @@ export function statBoxes(n: number, b: Box): Box[] {
   ]
 }
 
+/** From the gym's baseline to the first name's, as on the Stats picture. */
+const NAME_STEP = TYPE.name * 1.25
+
 /** A one-idea poster: the room for its drawing, and the baselines under or beside it. */
 export function posterBoxes(size: Size) {
   const { w, top, bottom } = SIZES[size]
   if (isWide(size)) {
     // The words hold the left column; the drawing has the rest.
-    return { art: { x: PANEL, y: top, w: w - PANEL - MARGIN, h: bottom - top }, who: top + TYPE.name, line: bottom - 240, words: PANEL - 2 * MARGIN }
+    return { art: { x: PANEL, y: top, w: w - PANEL - MARGIN, h: bottom - top }, who: top + TYPE.name, name: top + TYPE.name + NAME_STEP, line: bottom - 240, words: PANEL - 2 * MARGIN }
   }
-  // From the foot up: who and markr., then a wider gap, the line, and the number over it.
+  // From the foot up: the gym with the first name under it (markr. beside), a wider gap, the line, and the number over it.
   const line = bottom - TYPE.name - 2 * GROUP
   const y = top + GROUP
-  return { art: { x: MARGIN, y, w: w - 2 * MARGIN, h: line - TYPE.poster[0] - 2 * GROUP - y }, who: bottom, line, words: w - 2 * MARGIN }
+  return { art: { x: MARGIN, y, w: w - 2 * MARGIN, h: line - TYPE.poster[0] - 2 * GROUP - y }, who: bottom - NAME_STEP, name: bottom, line, words: w - 2 * MARGIN }
 }
 
 /** The photo designs: where the photos go (one or two) and where the open figures go. */
