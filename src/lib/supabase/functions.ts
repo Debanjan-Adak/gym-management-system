@@ -1,3 +1,4 @@
+import { plain } from '../plain-error'
 import { UNAVAILABLE } from '../trouble'
 import { keptSession, supabase } from './client'
 import { LOGIN_ENDED, markLoginEnded, sessionGone } from './loginEnded'
@@ -23,7 +24,9 @@ export async function callFunction<T = unknown>(name: string, { method = 'POST',
         body: body === undefined ? undefined : JSON.stringify(body),
       })
       if (res.status >= 500) return fail(res.status, UNAVAILABLE)
-      return { status: res.status, data: (await res.json().catch(() => ({}))) as T }
+      const data = await res.json().catch(() => ({}))
+      if (data.error) data.error = plain(data.error, 'Something went wrong. Try again.')
+      return { status: res.status, data: data as T }
     } catch {
       return noAnswer()
     }
@@ -32,7 +35,7 @@ export async function callFunction<T = unknown>(name: string, { method = 'POST',
   if (!asUser) return send(key)
   const { data } = await supabase.auth.getSession()
   // No session but a kept login: offline with an expired token, not logged out.
-  if (!data.session) return keptSession() ? noAnswer() : fail(401, 'Not signed in')
+  if (!data.session) return keptSession() ? noAnswer() : fail(401, LOGIN_ENDED)
   const first = await send(data.session.access_token)
   if (first.status !== 401) return first
   // The session may have ended elsewhere, or the token is stale: renew once and ask once more.

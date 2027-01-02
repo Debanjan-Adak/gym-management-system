@@ -1,8 +1,16 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
+import { useAuth } from '@/features/auth/AuthProvider'
 import { supabase } from './client'
 
 let counter = 0
+
+/** True while the login's token is good. The app opens on a kept login whose token may have run out; a subscription made before it is
+ *  renewed goes out as a stranger and the server refuses it. */
+export function useLiveLogin() {
+  const { session } = useAuth()
+  return (session?.expires_at ?? 0) * 1000 > Date.now()
+}
 
 /**
  * Re-fetches a query whenever a table changes (RLS still decides which rows we hear about).
@@ -13,11 +21,12 @@ let counter = 0
  */
 export function useRealtimeInvalidate(opts: { table: string; filter?: string; queryKey: readonly unknown[]; enabled?: boolean }) {
   const queryClient = useQueryClient()
-  const { table, filter, enabled = true } = opts
+  const { table, filter } = opts
+  const live = useLiveLogin() && opts.enabled !== false
   const keyJson = JSON.stringify(opts.queryKey)
 
   useEffect(() => {
-    if (!enabled) return
+    if (!live) return
     const queryKey = JSON.parse(keyJson) as unknown[]
     const channel = supabase
       .channel(`rt-${table}-${++counter}`)
@@ -28,7 +37,7 @@ export function useRealtimeInvalidate(opts: { table: string; filter?: string; qu
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [queryClient, table, filter, keyJson, enabled])
+  }, [queryClient, table, filter, keyJson, live])
 }
 
 export type RowChange = { eventType: 'INSERT' | 'UPDATE' | 'DELETE'; new: Record<string, unknown>; old: Record<string, unknown> }
@@ -42,10 +51,11 @@ export function useRealtimeEvents(opts: { table: string; filter?: string; enable
   useEffect(() => {
     handler.current = onChange
   })
-  const { table, filter, enabled = true } = opts
+  const { table, filter } = opts
+  const live = useLiveLogin() && opts.enabled !== false
 
   useEffect(() => {
-    if (!enabled) return
+    if (!live) return
     const channel = supabase
       .channel(`rt-${table}-${++counter}`)
       .on('postgres_changes', { event: '*', schema: 'public', table, ...(filter ? { filter } : {}) }, (payload) => {
@@ -55,5 +65,5 @@ export function useRealtimeEvents(opts: { table: string; filter?: string; enable
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [table, filter, enabled])
+  }, [table, filter, live])
 }

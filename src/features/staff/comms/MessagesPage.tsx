@@ -1,7 +1,9 @@
-import { Cake, ChatText, Check, Checks, Confetti, FlagBanner, Flame, FlowerLotus, FlowerTulip, HandHeart, HandsPraying, HandWaving, HourglassMedium, MoonStars, Palette, PencilSimple, Plus, Receipt, Sun, TreeEvergreen, UsersThree, WhatsappLogo, XCircle, type Icon } from '@phosphor-icons/react'
+import { Cake, ChatText, Check, Checks, Confetti, FlagBanner, Flame, FlowerLotus, FlowerTulip, HandHeart, HandsPraying, HandWaving, HourglassMedium, MoonStars, Palette, PencilSimple, Plus, Receipt, Sun, TreeEvergreen, WhatsappLogo, XCircle, type Icon } from '@phosphor-icons/react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useRef, useState } from 'react'
+import { useLocation } from 'react-router'
 import { PageHead, Row, RowGroup } from '@/components/kit'
+import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Avatar, Pager, usePaged } from '@/components/shared/ListCard'
 import { SearchField, STICKY_PAGE, STICKY_SHEET } from '@/components/shared/SearchField'
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
@@ -67,7 +69,9 @@ export default function MessagesPage() {
   const [opened, setOpened] = useState<Set<string>>(new Set())
   const [all, setAll] = useState(false)
   const [q, setQ] = useState('')
-  const dues = useDues(null).data
+  // A trainer sends the gym's messages; the words and who owes money are for the owner and front desk.
+  const trainer = useLocation().pathname.startsWith('/trainer')
+  const dues = useDues(null, !trainer).data
   const owed = useMemo(() => {
     const by = new Map<string, number>()
     for (const d of dues ?? []) by.set(d.member_user_id, (by.get(d.member_user_id) ?? 0) + Number(d.balance))
@@ -79,10 +83,10 @@ export default function MessagesPage() {
   const reached = (t: Item) => (directory.data ?? []).filter((m) => (t.audience === 'owing' ? owed.has(m.user_id) : isFor(t.audience, m, today)))
   const typed = q.trim().toLowerCase()
   const hit = (t: Item) => `${t.label} ${t.body}`.toLowerCase().includes(typed)
-  const reminders = ['due', 'ending', 'expired', 'birthday', 'miss-you'].map((id) => fromBuiltin(REMINDERS.find((t) => t.key === id)!, rows))
+  const reminders = [...(trainer ? [] : ['due']), 'ending', 'expired', 'birthday', 'miss-you'].map((id) => fromBuiltin(REMINDERS.find((t) => t.key === id)!, rows))
   const wishes = [...WISHES].sort((a, b) => ((WISH_LOOK[a.key].month - now + 12) % 12) - ((WISH_LOOK[b.key].month - now + 12) % 12)).map((b) => fromBuiltin(b, rows))
   const own: Item[] = rows.filter((r) => !r.key).map((r) => ({ id: r.id, key: null, label: r.name, audience: 'any', kind: r.kind, body: r.body, saved: r }))
-  const added = [fromBuiltin(WELCOME, rows), fromBuiltin(BILL, rows)]
+  const added = [fromBuiltin(WELCOME, rows), ...(trainer ? [] : [fromBuiltin(BILL, rows)])]
   const item = open && (open.id === 'new' ? BLANK : [...reminders, ...wishes, ...own, ...added].find((t) => t.id === open.id))
   const editing = !!open?.edit
   // The bill message only goes out with a bill, so it opens straight in the editor.
@@ -101,7 +105,7 @@ export default function MessagesPage() {
 
   return (
     <>
-      <PageHead title="Messages" actions={[{ label: 'New message', Icon: Plus, onClick: () => setOpen({ id: 'new', edit: true }) }]} />
+      <PageHead title="Messages" actions={trainer ? [] : [{ label: 'New message', Icon: Plus, onClick: () => setOpen({ id: 'new', edit: true }) }]} />
       <div className={`${STICKY_PAGE} -mt-2 mb-2`}><SearchField value={q} onChange={setQ} label="Search messages" className="lg:w-96" /></div>
       {directory.isLoadingError && <p role="alert" className="mb-4 text-base">Couldn’t load members. <button onClick={() => directory.refetch()} className="min-h-11 underline">Try again</button></p>}
       {templates.isLoadingError && <p role="alert" className="mb-4 text-base">Couldn’t load your messages. <button onClick={() => templates.refetch()} className="min-h-11 underline">Try again</button></p>}
@@ -132,7 +136,7 @@ export default function MessagesPage() {
       <Sheet open={!!item} onClose={() => setOpen(null)} size={editing ? 'lg' : 'xl'}
         title={!item ? 'Message' : item.id === 'new' ? 'New message' : editing ? `Edit ${item.label.toLowerCase()}` : item.label}
         onBack={item && editing && item.id !== 'new' && item.key !== 'bill' ? () => setOpen({ id: item.id, edit: false }) : undefined}
-        actions={item && !editing && templates.data ? <button type="button" onClick={() => setOpen({ id: item.id, edit: true })} className={btn('secondary', 'sm')}><PencilSimple weight="fill" aria-hidden="true" />Edit</button> : undefined}>
+        actions={item && !editing && !trainer && templates.data ? <button type="button" onClick={() => setOpen({ id: item.id, edit: true })} className={btn('secondary', 'sm')}><PencilSimple weight="fill" aria-hidden="true" />Edit</button> : undefined}>
         {item && (editing
           ? <Editor key={item.id} item={item} gym={gym} onDone={() => setOpen(item.id === 'new' || item.key === 'bill' ? null : { id: item.id, edit: false })} onGone={() => setOpen(null)} />
           : <Send key={item.id} item={item} people={reached(item)} everyone={directory.data ?? []} owed={owed} opened={opened} onOpened={(key) => setOpened((o) => new Set(o).add(key))} />)}
@@ -221,6 +225,7 @@ function Send({ item, people, everyone, owed, opened, onOpened }: { item: Item; 
   const gym = useGymName()
   const [q, setQ] = useState('')
   const [picked, setPicked] = useState<DirectoryRow | null>(null)
+  const [to, setTo] = useState<'each' | 'group'>('each')
   const message = useRef<HTMLDivElement>(null)
   const key = (m: DirectoryRow) => `${item.id}:${m.user_id}`
   const canReach = people.filter((m) => normalizeIndianPhone(m.phone))
@@ -251,7 +256,21 @@ function Send({ item, people, everyone, owed, opened, onOpened }: { item: Item; 
   }
   // Sent: on to the next person.
   const send = (m: DirectoryRow) => { openWhatsApp(waHref(m.phone, text)!); onOpened(key(m)); setPicked(left.find((x) => x.user_id !== m.user_id) ?? null) }
+  // Only a message that fits everyone has the choice: who it goes to first, then exactly what they will read.
+  const choice = group && <FilterTabs label="Send to" value={to} onChange={setTo} tabs={[{ id: 'each', label: 'One by one' }, { id: 'group', label: 'Group' }]} />
+  if (group && to === 'group') return (
+    <div className="flex max-w-xl flex-col gap-4">
+      {choice}
+      <Bubble text={group} />
+      {/* No number: WhatsApp asks which chat or group. */}
+      <button type="button" onClick={() => openWhatsApp(waShare(group))} className={btn('primary', 'cta', 'w-full')}>
+        <WhatsappLogo weight="fill" aria-hidden="true" />Pick a group
+      </button>
+    </div>
+  )
   return (
+    <div className="flex flex-col gap-4">
+    {choice}
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2 lg:items-start">
       <div ref={message} className="flex scroll-mt-4 flex-col gap-2 lg:sticky lg:top-0 lg:order-last">
         {next && <p role="status" className="text-base font-bold">To {name(next)}</p>}
@@ -260,12 +279,6 @@ function Send({ item, people, everyone, owed, opened, onOpened }: { item: Item; 
         {next && (
           <button type="button" disabled={written.missing.length > 0} onClick={() => send(next)} className={btn('primary', 'cta', 'w-full')}>
             <WhatsappLogo weight="fill" aria-hidden="true" />Send to {first(next)}
-          </button>
-        )}
-        {/* No number: WhatsApp asks which chat or group. */}
-        {group && (
-          <button type="button" onClick={() => openWhatsApp(waShare(group))} className={btn('secondary', 'cta', 'w-full')}>
-            <UsersThree weight="fill" aria-hidden="true" />Share to a group
           </button>
         )}
         {done > 0 && (
@@ -289,6 +302,7 @@ function Send({ item, people, everyone, owed, opened, onOpened }: { item: Item; 
         {rows.length === 0 && <p className="kit-tone-ink kit-card rounded-[var(--radius-md)] p-4 text-base">{typed ? 'No one matches' : 'No one needs this message now'}</p>}
         <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
       </div>
+    </div>
     </div>
   )
 }

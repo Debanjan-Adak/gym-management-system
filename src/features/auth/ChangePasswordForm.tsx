@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { Field, primaryBtn } from '@/components/shared/Field'
+import { passwordProblem } from '@/lib/plain-error'
 import { supabase } from '@/lib/supabase/client'
 import { shake } from '@/lib/motion'
 import { toast } from '@/lib/toast'
@@ -33,7 +34,7 @@ export function ChangePasswordForm({ onDone }: { onDone: () => void }) {
   const onSubmit = async (v: Values) => {
     setServerError(null)
     const { error } = await supabase.auth.updateUser({ password: v.next, current_password: v.current })
-    if (error) { shake(form.current); return setServerError(error.message) } // show the server's own wording
+    if (error) { shake(form.current); return setServerError(passwordProblem(error)) }
     resetForm()
     toast({ tone: 'done', title: 'Password updated' })
     onDone()

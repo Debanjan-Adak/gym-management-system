@@ -1,3 +1,4 @@
+import { passwordProblem } from '@/lib/plain-error'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -49,7 +50,7 @@ export default function ResetPasswordPage() {
   const onSubmit = async ({ password }: Values) => {
     setServerError(null)
     const { error } = await supabase.auth.updateUser({ password })
-    if (error) { shake(form.current); return setServerError(error.message) } // surface the server policy message
+    if (error) { shake(form.current); return setServerError(passwordProblem(error)) }
     leaving() // every device, on purpose: the password changed
     await supabase.auth.signOut()
     toast({ tone: 'done', title: 'Password saved', body: 'Log in with it.' })

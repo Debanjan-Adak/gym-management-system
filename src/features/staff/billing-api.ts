@@ -261,8 +261,10 @@ export function useUpdateInvoiceDetails() {
 }
 
 // ---- Reports ----
-export function useDues(kind: DueKind | null) {
+/** Owner and front desk only: the server refuses a trainer, so their screens pass `allowed` false. */
+export function useDues(kind: DueKind | null, allowed = true) {
   return useQuery({
+    enabled: allowed,
     queryKey: ['billing', 'dues', kind],
     queryFn: async () => {
       const { data, error } = await supabase.rpc('staff_dues', kind ? { p_kind: kind } : {})
