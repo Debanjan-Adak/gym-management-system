@@ -20,6 +20,9 @@ export function useMemberPanel(desk = false) {
   // Kept while the panel slides out.
   const [shown, setShown] = useState(id)
   if (id && id !== shown) setShown(id)
+  // Arrived with a member already open (a link, reload, Back from the full page): it does not slide in.
+  const [still, setStill] = useState(!!id)
+  if (still && !id) setStill(false)
   // The panel is headed by the member's name, told by the member's page once it has it.
   const [name, setName] = useState<string | null>(null)
 
@@ -42,6 +45,7 @@ export function useMemberPanel(desk = false) {
   const element = id && !wide ? <Navigate to={`${pathname}/${id}`} replace /> : (
     <Sheet
       open={!!id}
+      still={still}
       onClose={close}
       title={name || 'Member'}
       size="panel"

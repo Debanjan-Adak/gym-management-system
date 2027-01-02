@@ -20,7 +20,7 @@ const setBehindInert = (on: boolean) => {
  *  Escape, the scrim and the close button close it; focus goes to the close button and back to where it came from.
  *  size="page" fills the phone and comes in from the side, with a back arrow, for a task of several steps; a window on PC.
  *  size="panel" is a tall panel on the right (PC), below the other sheets so they, and row menus, open over it. */
-export function Sheet({ open, onClose, title, children, footer, size = 'md', actions, onBack, wrapTitle }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; size?: 'md' | 'lg' | 'xl' | 'panel' | 'page'; actions?: ReactNode; /** Shows a back arrow before the title: a step inside this window, back to its first view. */ onBack?: () => void; /** The title is a question to be read in full: it wraps instead of being cut. */ wrapTitle?: boolean }) {
+export function Sheet({ open, onClose, title, children, footer, size = 'md', actions, onBack, wrapTitle, still }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; size?: 'md' | 'lg' | 'xl' | 'panel' | 'page'; actions?: ReactNode; /** Shows a back arrow before the title: a step inside this window, back to its first view. */ onBack?: () => void; /** The title is a question to be read in full: it wraps instead of being cut. */ wrapTitle?: boolean; /** A panel that was open on arrival: shown at rest, with no slide. */ still?: boolean }) {
   const close = useRef<HTMLButtonElement>(null)
   const backButton = useRef<HTMLButtonElement>(null)
   const dialog = useRef<HTMLDivElement>(null)
@@ -110,15 +110,16 @@ export function Sheet({ open, onClose, title, children, footer, size = 'md', act
   // React passes events from here on to whatever opened the window. A press in it must never also press the card or row, or send the form, behind it.
   return createPortal(
     <div className="contents" onClick={(e) => e.stopPropagation()} onSubmit={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation() }}>
-      <div aria-hidden="true" onClick={onClose} data-closing={closing || undefined} className={`sheet-scrim fixed inset-0 ${panel ? 'z-[45]' : 'z-[60]'} bg-black/60`} />
+      <div aria-hidden="true" onClick={onClose} data-closing={closing || undefined} className={`sheet-scrim fixed inset-0 ${panel ? 'sheet-panel z-[45]' : 'z-[60]'} bg-black/60`} data-still={still || undefined} />
       <div
         ref={dialog}
         role="dialog"
         aria-modal="true"
         aria-label={title}
         data-closing={closing || undefined}
+        data-still={still || undefined}
         inert={closing}
-        className={panel ? 'sheet fixed inset-y-0 right-0 z-[46] flex w-full max-w-[min(64rem,calc(100%-4rem))] flex-col overflow-hidden rounded-l-[var(--radius-lg)] border-l bg-background' : `sheet fixed inset-x-0 bottom-0 z-[61] flex flex-col overflow-hidden bg-background ${page ? 'sheet-page max-lg:top-0 max-lg:pt-[env(safe-area-inset-top)] lg:max-h-[88dvh] lg:border' : 'max-h-[88dvh] rounded-t-[var(--radius-lg)] border border-b-0'} lg:inset-x-auto lg:bottom-auto lg:left-1/2 lg:top-1/2 lg:w-full ${size === 'xl' ? 'lg:max-w-5xl' : size === 'lg' || page ? 'lg:max-w-2xl' : 'lg:max-w-md'} lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-[var(--radius-lg)] lg:border-b`}
+        className={panel ? 'sheet sheet-panel fixed inset-y-0 right-0 z-[46] flex w-full max-w-[min(64rem,calc(100%-4rem))] flex-col overflow-hidden rounded-l-[var(--radius-lg)] border-l bg-background' : `sheet fixed inset-x-0 bottom-0 z-[61] flex flex-col overflow-hidden bg-background ${page ? 'sheet-page max-lg:top-0 max-lg:pt-[env(safe-area-inset-top)] lg:max-h-[88dvh] lg:border' : 'max-h-[88dvh] rounded-t-[var(--radius-lg)] border border-b-0'} lg:inset-x-auto lg:bottom-auto lg:left-1/2 lg:top-1/2 lg:w-full ${size === 'xl' ? 'lg:max-w-5xl' : size === 'lg' || page ? 'lg:max-w-2xl' : 'lg:max-w-md'} lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-[var(--radius-lg)] lg:border-b`}
       >
         <div {...grip} className={`relative flex items-center gap-3 border-b px-4 py-3 ${panel || page ? '' : 'max-lg:touch-none max-lg:pt-4'}`}>
           {!panel && !page && <span aria-hidden="true" className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-foreground/30 lg:hidden" />}

@@ -459,6 +459,18 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
   .sheet { animation: sheet-fade var(--dur-sheet) var(--ease-out) both; }
   .sheet[data-closing] { animation: sheet-fade-out var(--dur-sheet-out) var(--ease-out) forwards; }
 }
+/* The side panel on PC (a member over the list) slides in from the side it sits on, and back out. A transition, not
+   keyframes: closed or reopened half way, it turns round from where it is instead of jumping. */
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .sheet.sheet-panel, .sheet.sheet-panel[data-closing] { animation: none; transition: transform var(--dur-sheet) var(--ease-out); }
+  .sheet-scrim.sheet-panel, .sheet-scrim.sheet-panel[data-closing] { animation: none; transition: opacity var(--dur-sheet) var(--ease-out); }
+  .sheet.sheet-panel[data-closing] { transform: translateX(100%); transition-duration: var(--dur-sheet-out); }
+  .sheet-scrim.sheet-panel[data-closing] { opacity: 0; transition-duration: var(--dur-sheet-out); }
+  @starting-style {
+    .sheet.sheet-panel:not([data-still]) { transform: translateX(100%); }
+    .sheet-scrim.sheet-panel:not([data-still]) { opacity: 0; }
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .sheet, .sheet-scrim, .sheet[data-closing], .sheet-scrim[data-closing] { animation: none; }
 }
