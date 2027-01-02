@@ -24,6 +24,8 @@ export function SearchField({ value, onChange, label, placeholder = label, class
         type="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        // Escape empties a filled search first, and only then reaches the window it is in.
+        onKeyDown={(e) => { if (e.key === 'Escape' && value) { e.preventDefault(); e.stopPropagation(); onChange('') } }}
         placeholder={placeholder}
         aria-label={label}
         className="peer h-12 w-full rounded-full border border-[var(--border-strong)] bg-background pl-9 pr-4 text-base text-foreground transition-colors placeholder:text-muted-foreground hover:bg-foreground/5 focus:border-foreground"

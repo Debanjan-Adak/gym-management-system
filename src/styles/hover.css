@@ -74,6 +74,8 @@
 /* Outside the layers, as the rules they answer are. */
 @media (hover: hover) and (pointer: fine) {
   /* A row in a panel lights in its own shape; the panel's rows have no fill or corners of their own. */
+  /* A list row answers at once; only leaving it eases. */
+  li:has(> .row-link:hover), li:has(> div > div > .row-link:hover), li.kit-card:has(> .kit-row:hover) { transition-duration: 0s; }
   .kit-panel li.kit-card > .kit-row:hover { border-radius: var(--radius-md); background-color: color-mix(in srgb, var(--kit-fg, var(--text)) 8%, transparent); }
   /* A grey card that is a button steps toward the text colour in both themes. Brighter would fade to white on the light one. */
   button.kit-press.kit-tone-ink:not(.kit-round):hover { filter: none; background-color: color-mix(in srgb, var(--kit-bg), var(--kit-fg) 8%); }

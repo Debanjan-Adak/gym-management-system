@@ -14,6 +14,8 @@ const onlyTopActive = () => stack.forEach((d, i) => { d.inert = i < stack.length
 const setBehindInert = (on: boolean) => {
   const root = document.getElementById('root')
   if (root) root.inert = on
+  // With a mouse, the page behind does not scroll under the wheel (its scrollbar's room is already kept, in index.css).
+  if (window.matchMedia?.('(pointer: fine)').matches) document.documentElement.style.overflow = on ? 'hidden' : ''
 }
 
 /** A details panel: slides up from the bottom on phones, a centred card on PC (the .sheet styles in index.css).

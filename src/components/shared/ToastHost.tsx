@@ -2,6 +2,7 @@ import { SignIn, SignOut, Warning, X } from '@phosphor-icons/react'
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { calm, cssMs } from '@/lib/motion'
 import { TickMark } from './TickMark'
+import './inputs'
 import './tooltip'
 import { useToasts, type Toast } from '@/lib/toast'
 

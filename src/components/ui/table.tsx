@@ -45,7 +45,7 @@ const TableRow = React.forwardRef<HTMLTableRowElement, React.HTMLAttributes<HTML
     <tr
       ref={ref}
       className={cn(
-        "group/row transition-colors data-[state=selected]:bg-muted",
+        "group/row data-[state=selected]:bg-muted",
         className,
       )}
       {...props}
@@ -76,7 +76,7 @@ const TableCell = React.forwardRef<
   <td
     ref={ref}
     className={cn(
-      "h-14 bg-foreground/[0.05] px-4 py-4 align-middle tabular-nums first:rounded-l-[12px] last:rounded-r-[12px] group-hover/row:bg-foreground/[0.09] group-hover/row:transition-colors [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-0.5",
+      "h-14 bg-foreground/[0.05] px-4 py-4 align-middle tabular-nums first:rounded-l-[12px] last:rounded-r-[12px] group-hover/row:bg-foreground/[0.09] group-data-[state=selected]/row:bg-accent/15 [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-0.5",
       className,
     )}
     {...props}

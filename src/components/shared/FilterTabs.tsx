@@ -40,7 +40,7 @@ export function FilterTabs<T extends string>({
       {pill && (
         <span
           aria-hidden="true"
-          className={`absolute left-0 top-0 -z-10 ${segPill} motion-reduce:transition-none ${pill.moved ? 'transition-[transform,width,height] duration-[var(--dur-press)] ease-[var(--ease-in-out)]' : ''}`}
+          className={`absolute left-0 top-0 -z-10 ${segPill} motion-reduce:transition-none [[role=tablist]:has(:focus-visible)>&]:!transition-none ${pill.moved ? 'transition-[transform,width,height] duration-[var(--dur-press)] ease-[var(--ease-in-out)]' : ''}`}
           style={{ width: pill.w, height: pill.h, transform: `translate(${pill.x}px, ${pill.y}px)` }}
         />
       )}

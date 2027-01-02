@@ -2,6 +2,7 @@ import { CalendarBlank, CaretLeft, CaretRight } from '@phosphor-icons/react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { useBackLayer } from '@/lib/backStack'
+import { swallowClick } from './menuKeys'
 
 // The app's date fields: a field-styled button that opens the calendar of the OpenDesigner date-range-picker
 // (src/styles/odl.css, .odl-date-range-picker), in place of the browser's own date pop-up. Values are 'YYYY-MM-DD'.
@@ -61,7 +62,9 @@ function usePopover(trigger: RefObject<HTMLButtonElement | null>, panel: RefObje
   useEffect(() => {
     if (!open) return
     const down = (e: PointerEvent) => {
-      if (!panel.current?.contains(e.target as Node) && !trigger.current?.contains(e.target as Node)) setOpen(false)
+      if (panel.current?.contains(e.target as Node) || trigger.current?.contains(e.target as Node)) return
+      swallowClick(e)
+      setOpen(false)
     }
     document.addEventListener('pointerdown', down)
     window.addEventListener('scroll', place, true)
