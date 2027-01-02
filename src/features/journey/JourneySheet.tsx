@@ -1,5 +1,6 @@
 import { ArrowsClockwise, DownloadSimple, ImageSquare, ShareNetwork, Trash } from '@phosphor-icons/react'
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent, type PointerEvent } from 'react'
+import { FilterTabs } from '@/components/shared/FilterTabs'
 import { btn, segItem, segPill, segTrack } from '@/components/shared/styles'
 import { useUnsaved, Window } from '@/components/shared/Window'
 import { Spinner } from '@/components/ui/spinner'
@@ -19,6 +20,7 @@ export type Moment = { hero: 'streak' } | { record: Figure }
 const FORMATS: Size[] = ['3:4', '9:16', '16:9']
 const DESIGNS: [Design, string][] = [['stats', 'Stats'], ['photo', 'Photo'], ['compare', 'Before and now'], ['streak', 'Streak']]
 const SLOTS: Record<Design, Which[]> = { stats: [], streak: [], photo: ['now'], compare: ['before', 'now'] }
+type Tab = 'design' | 'photo' | 'stats'
 const FILE = 'markr-journey.png'
 /** The words that travel with the picture. */
 const shareText = (gym: string) => (gym ? `My journey at ${gym}` : 'My journey')
@@ -52,6 +54,7 @@ function Studio({ moment, open, onClose }: { moment?: Moment; open: boolean; onC
   const record = moment && 'record' in moment ? moment.record : null
   const [chosen, setDesign] = useState<Design>('stats')
   const [size, setSize] = useState<Size>('3:4')
+  const [chosenTab, setTab] = useState<Tab>('design')
   // Null until the member picks: then three good ones.
   const [picked, setPicked] = useState<string[] | null>(null)
   const [photos, setPhotos] = useState<Partial<Record<Which, Held>>>({})
@@ -181,8 +184,16 @@ function Studio({ moment, open, onClose }: { moment?: Moment; open: boolean; onC
   }
   const save = () => made && saveFile(made, FILE)
   const busy = !made && !reason
+  // Only what this design takes gets a tab; one that goes away falls back to Design.
+  const tabs: { id: Tab; label: string }[] = [
+    { id: 'design', label: 'Design' },
+    ...(slots.length ? [{ id: 'photo' as const, label: slots.length > 1 ? 'Photos' : 'Photo' }] : []),
+    ...(limit > 0 && all.length ? [{ id: 'stats' as const, label: 'Stats' }] : []),
+  ]
+  const tab = tabs.some((t) => t.id === chosenTab) ? chosenTab : 'design'
   const footer = (
     <div className="flex w-full flex-col gap-2">
+      {problem && <p role="alert" className="text-center text-base text-[var(--danger)]">{problem}</p>}
       {reason && <p id="journey-reason" className="text-center text-base">{reason}</p>}
       <div className="flex gap-2">
         <button type="button" disabled={!made} aria-describedby={reason ? 'journey-reason' : undefined} onClick={canShare ? share : save}
@@ -212,102 +223,101 @@ function Studio({ moment, open, onClose }: { moment?: Moment; open: boolean; onC
       ) : (
         <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start lg:gap-8">
           {/* Stays in view while the choices under it scroll. */}
-          <div className="sticky -top-4 z-10 -mx-4 -mt-4 flex flex-col items-center gap-2 bg-background px-4 py-2 lg:top-0 lg:m-0 lg:p-0">
-            {!source.ready && <p role="status" className="flex h-[45dvh] items-center gap-2 text-base"><Spinner />Drawing your picture…</p>}
-            <div className={`relative ${source.ready ? '' : 'hidden'}`}>
-              <canvas ref={setEl} width={SIZES[size].w} height={SIZES[size].h} role="img" aria-label={`Your picture: ${label || 'day one'}`}
-                onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up}
-                className={`block h-auto ${draggable && !moved ? 'max-h-[38dvh]' : 'max-h-[43dvh]'} w-auto max-w-full rounded-[var(--radius-md)] border lg:max-h-[64dvh] ${draggable ? 'cursor-grab touch-none' : ''}`} />
-              {/* Over the canvas: clear to the pointer, each photo takes the arrow keys. */}
-              {frames.map((f) => {
-                const { w, h } = SIZES[size]
-                const at = { left: `${(f.x / w) * 100}%`, top: `${(f.y / h) * 100}%`, width: `${(f.w / w) * 100}%`, height: `${(f.h / h) * 100}%` }
-                return (
-                  <button key={f.which} type="button" onKeyDown={(e) => nudge(f.which, e)} aria-label={`Move ${f.which} photo with the arrow keys`} style={at}
-                    className="pointer-events-none absolute focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-[var(--focus)]" />
-                )
-              })}
-            </div>
-            {draggable && !moved && <p className="text-base text-muted-foreground">Drag or pinch the photo to fit.</p>}
-          </div>
-          <div className="flex min-w-0 flex-col gap-6">
-            <div role="radiogroup" aria-label="Aspect ratio" className={segTrack}>
-              {FORMATS.map((v) => (
-                <button key={v} type="button" role="radio" aria-checked={size === v} onClick={() => setSize(v)}
-                  className={`${segItem(size === v)} ${size === v ? segPill : ''}`}>{v}</button>
-              ))}
-            </div>
-            <section className="flex flex-col gap-2">
-              <h3 className="text-base font-bold">Design</h3>
-              <div role="radiogroup" aria-label="Design" className="grid grid-cols-4 items-start gap-2">
-                {designs.map(([d, words]) => (
-                  <button key={d} type="button" role="radio" aria-checked={design === d} onClick={() => setDesign(d)} className="flex min-w-0 flex-col items-center gap-1 !bg-transparent">
-                    <span className={`block w-full rounded-[var(--radius-md)] border-2 p-1 ${design === d ? 'border-accent' : 'border-transparent'}`}>
-                      {source.ready && <Thumb journey={journeys[d]} size={size} />}
-                    </span>
-                    <span className={`text-base leading-5 ${design === d ? 'font-bold' : 'text-muted-foreground'}`}>{words}</span>
-                  </button>
-                ))}
+          <div className="sticky -top-4 z-10 -mx-4 -mt-4 flex flex-col items-center bg-background px-4 py-2 lg:top-0 lg:m-0 lg:p-0">
+            {/* One height on a phone for every ratio, so the tabs under it do not move. */}
+            <div className="flex h-[34dvh] items-center justify-center lg:h-auto">
+              {!source.ready && <p role="status" className="flex items-center gap-2 text-base"><Spinner />Drawing your picture…</p>}
+              <div className={`relative ${source.ready ? '' : 'hidden'}`}>
+                <canvas ref={setEl} width={SIZES[size].w} height={SIZES[size].h} role="img" aria-label={`Your picture: ${label || 'day one'}`}
+                  onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up}
+                  className={`block h-auto max-h-[34dvh] w-auto max-w-full rounded-[var(--radius-md)] border lg:max-h-[64dvh] ${draggable ? 'cursor-grab touch-none' : ''}`} />
+                {/* Over the canvas: clear to the pointer, each photo takes the arrow keys. */}
+                {frames.map((f) => {
+                  const { w, h } = SIZES[size]
+                  const at = { left: `${(f.x / w) * 100}%`, top: `${(f.y / h) * 100}%`, width: `${(f.w / w) * 100}%`, height: `${(f.h / h) * 100}%` }
+                  return (
+                    <button key={f.which} type="button" onKeyDown={(e) => nudge(f.which, e)} aria-label={`Move ${f.which} photo with the arrow keys`} style={at}
+                      className="pointer-events-none absolute focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-[var(--focus)]" />
+                  )
+                })}
               </div>
-            </section>
-            {slots.length > 0 && (
-              <section className="flex flex-col gap-2">
-                <h3 className="text-base font-bold">{slots.length > 1 ? 'Photos' : 'Photo'}</h3>
-                <div className="grid grid-cols-2 gap-2">
-                  {slots.map((which) => {
-                    const p = photos[which]
-                    const name = slots.length > 1 ? (which === 'before' ? 'Before' : 'Now') : 'Photo'
-                    return p ? (
-                      <div key={which} className="flex min-w-0 flex-col gap-2 rounded-[var(--radius-md)] bg-secondary p-2">
-                        <PhotoThumb img={p.img} name={name} />
-                        <div className="flex items-center justify-between gap-2">
+            </div>
+          </div>
+          <div className="flex min-w-0 flex-col gap-4">
+            {tabs.length > 1 && <FilterTabs tabs={tabs} value={tab} onChange={setTab} label="Picture options" />}
+            <div role="tabpanel" aria-label={tabs.find((t) => t.id === tab)!.label} className="flex flex-col gap-4">
+              {tab === 'design' && (
+                <>
+                  <div role="radiogroup" aria-label="Design" className="grid grid-cols-4 items-start gap-2">
+                    {designs.map(([d, words]) => (
+                      <button key={d} type="button" role="radio" aria-checked={design === d} onClick={() => setDesign(d)} className="flex min-w-0 flex-col items-center gap-1 !bg-transparent">
+                        <span className={`block w-full rounded-[var(--radius-md)] border-2 p-1 ${design === d ? 'border-accent' : 'border-transparent'}`}>
+                          {source.ready && <Thumb journey={journeys[d]} size={size} />}
+                        </span>
+                        <span className={`text-base leading-5 ${design === d ? 'font-bold' : 'text-muted-foreground'}`}>{words}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <div role="radiogroup" aria-label="Aspect ratio" className={segTrack}>
+                    {FORMATS.map((v) => (
+                      <button key={v} type="button" role="radio" aria-checked={size === v} onClick={() => setSize(v)}
+                        className={`${segItem(size === v)} ${size === v ? segPill : ''}`}>{v}</button>
+                    ))}
+                  </div>
+                </>
+              )}
+              {tab === 'photo' && (
+                <div className="flex flex-col gap-2">
+                  <div className={slots.length > 1 && !photos.before && !photos.now ? 'grid grid-cols-2 gap-2' : 'flex flex-col gap-2'}>
+                    {slots.map((which) => {
+                      const p = photos[which]
+                      const name = slots.length > 1 ? (which === 'before' ? 'Before' : 'Now') : 'Photo'
+                      return p ? (
+                        <div key={which} className="flex min-w-0 items-center gap-2 rounded-[var(--radius-md)] bg-secondary p-2">
+                          <PhotoThumb img={p.img} name={name} />
+                          <input type="range" min={1} max={MAX_ZOOM} step={0.01} value={p.view.zoom} aria-label={`Zoom ${name.toLowerCase()}`}
+                            onChange={(e) => move(which, (v) => ({ ...v, zoom: Number(e.target.value) }))} className="h-11 min-w-0 flex-1 accent-[var(--accent)]" />
                           <label className={btn('quiet', 'icon', PICK)}>
                             {reading === which ? <Spinner /> : <ArrowsClockwise weight="bold" aria-hidden="true" />}
                             <span className="sr-only">Change {name.toLowerCase()}</span>
                             <PhotoInput which={which} busy={!!reading} onPick={add} />
                           </label>
-                          {slots.length > 1 && <span className="text-base font-bold">{name}</span>}
                           <button type="button" onClick={() => remove(which)} aria-label={`Remove ${name.toLowerCase()}`} className={btn('quiet', 'icon')}><Trash weight="fill" aria-hidden="true" /></button>
                         </div>
-                        <input type="range" min={1} max={MAX_ZOOM} step={0.01} value={p.view.zoom} aria-label={`Zoom ${name.toLowerCase()}`}
-                          onChange={(e) => move(which, (v) => ({ ...v, zoom: Number(e.target.value) }))} className="h-11 w-full min-w-0 accent-[var(--accent)]" />
-                      </div>
-                    ) : (
-                      <label key={which} className={`flex min-h-24 flex-col items-center justify-center gap-2 rounded-[var(--radius-md)] bg-secondary p-2 text-base font-bold ${PICK}`}>
-                        {reading === which ? <Spinner /> : <ImageSquare size={24} weight="fill" aria-hidden="true" />}
-                        {slots.length > 1 ? `Add ${which}` : 'Add photo'}
-                        <PhotoInput which={which} busy={!!reading} onPick={add} />
-                      </label>
-                    )
-                  })}
+                      ) : (
+                        <label key={which} className={`flex min-h-16 items-center justify-center gap-2 rounded-[var(--radius-md)] bg-secondary p-2 text-base font-bold ${PICK}`}>
+                          {reading === which ? <Spinner /> : <ImageSquare size={24} weight="fill" aria-hidden="true" />}
+                          {slots.length > 1 ? `Add ${which}` : 'Add photo'}
+                          <PhotoInput which={which} busy={!!reading} onPick={add} />
+                        </label>
+                      )
+                    })}
+                  </div>
+                  {second && <p className="text-base">{second}</p>}
+                  {!second && draggable && !moved && <p className="text-base">Drag or pinch the photo to fit.</p>}
+                  <p className="text-base text-muted-foreground">Photos stay on your phone.</p>
                 </div>
-                {second && <p className="text-base">{second}</p>}
-                <p className="text-base text-muted-foreground">Photos stay on your phone.</p>
-              </section>
-            )}
-            {problem && <p role="alert" className="text-base text-[var(--danger)]">{problem}</p>}
-            {limit > 0 && all.length > 0 && (
-              <section className="flex flex-col gap-2">
-                <div className="flex items-baseline justify-between gap-2">
-                  <h3 className="text-base font-bold">Stats</h3>
-                  <p aria-live="polite" className="text-base text-muted-foreground">
-                    {on.length} of {Math.min(limit, all.length)}{on.length >= limit && all.length > limit ? '. Take one off to add another.' : ''}
+              )}
+              {tab === 'stats' && (
+                <div className="flex flex-col gap-2">
+                  <p aria-live="polite" className="text-base text-muted-foreground empty:hidden">
+                    {on.length >= limit && all.length > limit ? `${limit} picked. Take one off to add another.` : ''}
                   </p>
+                  <div role="group" aria-label="Stats" className="flex flex-wrap gap-2">
+                    {all.map((f) => {
+                      const i = on.findIndex((o) => o.id === f.id)
+                      return (
+                        <button key={f.id} type="button" aria-pressed={i >= 0} disabled={i < 0 && on.length >= limit}
+                          onClick={() => setPicked(togglePick(on.map((o) => o.id), f.id, limit))}
+                          className={btn(i >= 0 ? 'primary' : 'secondary', 'sm', '!h-auto !min-h-11 !shrink !whitespace-normal !px-3 text-left')}>
+                          {said(f)}
+                        </button>
+                      )
+                    })}
+                  </div>
                 </div>
-                <div role="group" aria-label="Stats" className="flex flex-wrap gap-2">
-                  {all.map((f) => {
-                    const i = on.findIndex((o) => o.id === f.id)
-                    return (
-                      <button key={f.id} type="button" aria-pressed={i >= 0} disabled={i < 0 && on.length >= limit}
-                        onClick={() => setPicked(togglePick(on.map((o) => o.id), f.id, limit))}
-                        className={btn(i >= 0 ? 'primary' : 'secondary', 'sm', '!shrink !whitespace-normal text-left')}>
-                        {said(f)}
-                      </button>
-                    )
-                  })}
-                </div>
-              </section>
-            )}
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -322,7 +332,7 @@ function PhotoThumb({ img, name }: { img: ImageBitmap; name: string }) {
     const c = cropRect(img.width, img.height, 320, 320, START)
     ref.current?.getContext('2d')?.drawImage(img, c.sx, c.sy, c.sw, c.sh, 0, 0, 320, 320)
   }, [img])
-  return <canvas ref={ref} width={320} height={320} role="img" aria-label={name} className="block aspect-square h-auto w-full rounded-[var(--radius-sm)]" />
+  return <canvas ref={ref} width={320} height={320} role="img" aria-label={name} className="block size-12 shrink-0 rounded-[var(--radius-sm)]" />
 }
 
 /** The picture screen: from Progress, Profile, a new streak day and a new record. Mounted only while open. */

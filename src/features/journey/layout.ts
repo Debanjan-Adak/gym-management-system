@@ -5,9 +5,12 @@ export type Design = 'stats' | 'photo' | 'compare' | 'streak'
 export type Box = { x: number; y: number; w: number; h: number }
 
 export const MARGIN = 64
+/** Between tiles. */
 export const GAP = 24
+/** Between the header, the middle and markr.: always more than inside a group. */
+export const GROUP = 48
 export const ICON = 144
-export const WORDMARK = 72
+export const WORDMARK = 48
 // A 9:16 story keeps its top 250 and bottom 340 px clear: the apps lay their own buttons there.
 export const SIZES: Record<Size, { w: number; h: number; top: number; bottom: number }> = {
   '3:4': { w: 1080, h: 1440, top: 64, bottom: 1376 },
@@ -24,8 +27,8 @@ export const isWide = (size: Size) => SIZES[size].w > SIZES[size].h
 /** Between the header line and markr.: the room for tiles and figures. */
 export function area(size: Size): Box {
   const { w, top, bottom } = SIZES[size]
-  const y = top + ICON + 32
-  return { x: MARGIN, y, w: w - 2 * MARGIN, h: bottom - WORDMARK - GAP - y }
+  const y = top + ICON + GROUP
+  return { x: MARGIN, y, w: w - 2 * MARGIN, h: bottom - WORDMARK - GROUP - y }
 }
 
 /** `n` equal parts of `len` with a gap between, whole pixels, ending exactly at the far edge. */
@@ -46,9 +49,9 @@ export function statBoxes(n: number, b: Box): Box[] {
   const wide = b.w > b.h
   // The others: columns and rows. Five do not make equal columns, so they are five rows.
   const [cols, rows] = ({
-    2: [1, 1], 3: wide ? [1, 2] : [2, 1], 4: wide ? [1, 3] : [3, 1], 5: [2, 2], 6: [1, 5],
+    2: [1, 1], 3: wide ? [1, 2] : [2, 1], 4: [1, 3], 5: [2, 2], 6: [1, 5],
   } as Record<number, [number, number]>)[n]
-  const share = wide ? (n < 5 ? 0.55 : 0.5) : ({ 2: 0.62, 3: 0.56, 4: 0.6, 5: 0.42, 6: 0.34 } as Record<number, number>)[n]
+  const share = wide ? (n < 5 ? 0.55 : 0.5) : ({ 2: 0.6, 3: 0.56, 4: 0.52, 5: 0.46, 6: 0.38 } as Record<number, number>)[n]
   const hero = Math.round((wide ? b.w : b.h) * share)
   const rest = wide ? { ...b, x: b.x + hero + GAP, w: b.w - hero - GAP } : { ...b, y: b.y + hero + GAP, h: b.h - hero - GAP }
   return [
@@ -67,5 +70,5 @@ export function photoBoxes(size: Size, photos: 1 | 2, stats: number): { frames: 
   }
   if (photos === 1) return { frames: [{ x: 0, y: 0, w, h }], words: a }
   const tall = stats ? 360 : 0
-  return { frames: row({ ...a, h: a.h - (stats ? tall + GAP : 0) }, 2), words: { ...a, y: a.y + a.h - tall, h: tall } }
+  return { frames: row({ ...a, h: a.h - (stats ? tall + GROUP : 0) }, 2), words: { ...a, y: a.y + a.h - tall, h: tall } }
 }
