@@ -6,7 +6,8 @@ import { supabase } from '@/lib/supabase/client'
 // push_tapped and push_choices. Then this is just `supabase`.
 export const pushDb = supabase as unknown as SupabaseClient
 
-const KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined
+// A key pasted from a wrapped line carries a line break, and the browser then refuses it.
+const KEY = (import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined)?.replace(/\s/g, '')
 /** Who turned alerts on here. */
 const OWNER = 'push.user'
 
