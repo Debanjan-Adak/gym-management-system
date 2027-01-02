@@ -10,7 +10,6 @@ import {
 } from './staff-api'
 import { addDays, todayIst } from '@/features/owner/ist'
 import { buttonRow, Field, SelectField } from '@/components/shared/Field'
-import { Spinner } from '@/components/ui/spinner'
 import { openNewBill } from './windows'
 import { cardSub, isLive } from './plan-card'
 import { btn as btnCls } from '@/components/shared/styles'
@@ -46,7 +45,7 @@ export function FreezeSheet({ id, open, onClose }: { id: string; open: boolean; 
         <Field label="Reason (optional)" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
         {freeze.error && <p role="alert" className="text-base text-[var(--danger)]">{actionError(freeze.error, "That didn't work. Try again.")}</p>}
         <div className={buttonRow}>
-          <button type="submit" disabled={freeze.isPending} className={btnCls('primary', 'lg', 'lg:w-fit')}>{freeze.isPending ? <><Spinner />Freezing…</> : 'Freeze'}</button>
+          <button aria-busy={freeze.isPending} type="submit" disabled={freeze.isPending} className={btnCls('primary', 'lg', 'lg:w-fit')}>{freeze.isPending ? 'Freezing…' : 'Freeze'}</button>
           <button type="button" onClick={onClose} className={btnCls('secondary', 'lg', 'lg:w-fit')}>Back</button>
         </div>
       </form>
@@ -96,7 +95,7 @@ export function SubSheets({ sub, resumesOn, mode, onClose, cancel }: { sub: Sub;
           <Field label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
           {cancel.error && <p role="alert" className="text-base text-[var(--danger)]">{actionError(cancel.error, "That didn't work. Try again.")}</p>}
           <div className={buttonRow}>
-            <button type="submit" disabled={cancel.isPending} className={btnCls('dangerSolid', 'lg', 'lg:w-fit')}>{cancel.isPending ? <><Spinner />Cancelling…</> : 'Cancel membership'}</button>
+            <button aria-busy={cancel.isPending} type="submit" disabled={cancel.isPending} className={btnCls('dangerSolid', 'lg', 'lg:w-fit')}>{cancel.isPending ? 'Cancelling…' : 'Cancel membership'}</button>
             <button type="button" onClick={onClose} className={btnCls('secondary', 'lg', 'lg:w-fit')}>Keep it</button>
           </div>
         </form>

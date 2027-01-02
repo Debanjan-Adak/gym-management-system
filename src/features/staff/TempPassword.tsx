@@ -59,7 +59,7 @@ export function TempPassword({ userId, name, asking, onAsking }: { userId: strin
               try { await navigator.clipboard.writeText(password ?? ''); setCopied(true) } catch { setCopied(false) }
             }}
           >
-            {copied ? 'Copied' : 'Copy'}
+            <span className="grid [&>*]:col-start-1 [&>*]:row-start-1"><span className={copied ? 'invisible' : ''}>Copy</span><span className={copied ? '' : 'invisible'}>Copied</span></span>
           </button>
         }
       >

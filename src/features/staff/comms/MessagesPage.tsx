@@ -266,7 +266,7 @@ function Send({ item, people, directory, trainer, owed, opened, onOpened }: { it
     !reachable(m) ? 'No phone number'
     : item.audience === 'owing' && owed.has(m.user_id) ? <span className="text-destructive">Owes {formatINR(owed.get(m.user_id)!)}</span>
     : item.audience === 'ending' && m.sub_end ? `Ends ${endDate(m.sub_end)}`
-    : item.audience === 'expired' && m.sub_end ? `Ended ${endDate(m.sub_end)}` : (m.phone ?? '')
+    : item.audience === 'expired' && m.sub_end ? `Ended ${endDate(m.sub_end)}` : (m.phone?.replace(/^\+91\s*/, '') ?? '')
   const pick = (t: To) => {
     setTo(t)
     // On a phone the message sits above the list: bring it back into view, so the change is seen.

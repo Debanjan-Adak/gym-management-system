@@ -23,7 +23,6 @@ import { YogaTile } from './YogaClasses'
 import { WelcomeCardButton } from './WelcomeCard'
 import { Photo } from '@/components/shared/Photo'
 import { actionError, useMemberSubscriptions } from './staff-api'
-import { Spinner } from '@/components/ui/spinner'
 import { btn } from '@/components/shared/styles'
 
 type Details = { fullName: string | null; phone: string | null; dob: string | null; avatarPath: string | null }
@@ -109,7 +108,7 @@ function DetailsForm({ memberId, details, onDone, inSheet = false }: { memberId:
       {photoError && <p role="alert" className="text-base text-[var(--danger)]">{photoError}</p>}
       {error && <p role="alert" className="text-base text-[var(--danger)]">{error}</p>}
       <div className={buttonRow}>
-        <button type="submit" disabled={busy || !card} className={primaryBtn}>{busy ? <><Spinner />Saving…</> : 'Save'}</button>
+        <button aria-busy={busy} type="submit" disabled={busy || !card} className={primaryBtn}>{busy ? 'Saving…' : 'Save'}</button>
         <button type="button" onClick={onDone} className={btn('secondary', 'lg')}>Cancel</button>
       </div>
     </form>
@@ -182,7 +181,7 @@ export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: Re
         <span className={quietContact}>
           <ContactIcons phone={member.phone} name={member.full_name} text={text} />
           <SmsIcon phone={member.phone} />
-          <button type="button" onClick={() => setEditing(true)} aria-haspopup="dialog" aria-label="Edit details" title="Edit details" className="kit-press grid size-11 shrink-0 place-items-center rounded-full hover:!bg-foreground/20 lg:size-12">
+          <button type="button" onClick={() => setEditing(true)} aria-haspopup="dialog" aria-label="Edit details" className="kit-press grid size-11 shrink-0 place-items-center rounded-full hover:!bg-foreground/20 lg:size-12">
             <PencilSimple size={24} weight="fill" aria-hidden="true" />
           </button>
         </span>
@@ -201,7 +200,7 @@ function SmsIcon({ phone }: { phone: string | null | undefined }) {
   const href = smsHref([phone])
   const cls = 'grid size-11 shrink-0 place-items-center rounded-full bg-white text-black max-[359px]:size-10 lg:size-12'
   return href
-    ? <a href={href} aria-label="SMS" title="SMS" className={cls}><ChatText size={24} weight="fill" aria-hidden="true" /></a>
+    ? <a href={href} aria-label="SMS" className={cls}><ChatText size={24} weight="fill" aria-hidden="true" /></a>
     : <button type="button" aria-label="SMS: no number saved" onClick={() => toast({ tone: 'info', title: 'No phone number saved', body: "Add a number to their details first." })} className={cls}><ChatText size={24} weight="fill" aria-hidden="true" /></button>
 }
 
@@ -236,7 +235,7 @@ function CopyButton({ text, what }: { text: string; what: string }) {
   const Icon = copied ? Check : Copy
   return (
     <button
-      type="button" aria-label={copied ? `${what} copied` : `Copy ${what}`} title={copied ? 'Copied' : 'Copy'}
+      type="button" aria-label={copied ? `${what} copied` : `Copy ${what}`}
       onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true), () => toast({ tone: 'bad', title: 'Couldn’t copy' }))}
       className={`kit-press grid size-11 shrink-0 place-items-center rounded-full hover:bg-foreground/10 ${copied ? 'text-[var(--success)]' : 'text-muted-foreground'}`}
     >
@@ -251,7 +250,7 @@ export function MemberFacts({ member }: { member: DirectoryRow }) {
   const card = useGenderAddress(member.user_id).data
   const since = memberSince(useMemberSubscriptions(member.user_id).data, useJoinedOn(member.user_id).data)
   const facts: { label: string; Icon: IconType; value: ReactNode; copy?: string }[] = [
-    ...(member.phone ? [{ label: 'Phone', Icon: Phone, value: member.phone, copy: member.phone }] : []),
+    ...(member.phone ? [{ label: 'Phone', Icon: Phone, value: member.phone.replace(/^\+91\s*/, ''), copy: member.phone }] : []),
     ...(member.email ? [{ label: 'Email', Icon: Envelope, value: breakable(member.email), copy: member.email }] : []),
     ...(member.date_of_birth ? [{ label: 'Birthday', Icon: Cake, value: formatDate(`${member.date_of_birth}T00:00:00+05:30`) }] : []),
     ...(card?.gender ? [{ label: 'Gender', Icon: User, value: GENDER_LABEL[card.gender] }] : []),
@@ -266,7 +265,7 @@ export function MemberFacts({ member }: { member: DirectoryRow }) {
         <li key={label} className="flex items-center gap-2">
           <Icon size={24} weight="fill" className="shrink-0" aria-hidden="true" />
           <span className="min-w-0 flex-1">
-            <span className="block text-sm leading-5 text-muted-foreground">{label}</span>
+            <span className="block text-base leading-6 text-muted-foreground">{label}</span>
             <span className="block text-base font-bold leading-6 [overflow-wrap:anywhere]">{value}</span>
           </span>
           {copy && <CopyButton text={copy} what={label.toLowerCase()} />}

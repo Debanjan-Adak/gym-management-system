@@ -130,7 +130,7 @@ export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onCl
             <div className="min-w-0 flex-1">
               <p className="truncate font-semibold">{picked.full_name}</p>
               <p className="truncate text-base text-muted-foreground">
-                {[wide && picked.phone, picked.sub_plan ? `${picked.sub_plan} · ends ${shortDate(picked.sub_end)}` : wide ? 'no plan yet' : 'No plan yet'].filter(Boolean).join(' · ')}
+                {[wide && picked.phone.replace(/^\+91\s*/, ''), picked.sub_plan ? `${picked.sub_plan} · ends ${shortDate(picked.sub_end)}` : wide ? 'no plan yet' : 'No plan yet'].filter(Boolean).join(' · ')}
               </p>
             </div>
             {wide && picked.sub_plan && <RowTag tone={STATUS_TONE[picked.sub_status] ?? 'neutral'}>{STATUS_LABEL[picked.sub_status] ?? picked.sub_status}</RowTag>}

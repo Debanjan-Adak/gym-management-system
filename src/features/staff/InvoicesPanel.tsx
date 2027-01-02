@@ -15,7 +15,6 @@ import { billState, isPartPaid, leftWords } from './bill-lines'
 import type { PaymentMethod } from './staff-api'
 import { billError } from './renewal'
 import { buttonRow, Field, SelectField } from '@/components/shared/Field'
-import { Spinner } from '@/components/ui/spinner'
 import { btn as btnCls } from '@/components/shared/styles'
 
 const dateOf = (d: string) => shortDate(d)
@@ -72,7 +71,7 @@ export function BillForm({ bill, mode, onClose, onPaid }: { bill: BillWithLines;
             <Field label="Reference or UTR (optional)" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={100} />
             {dupWarn && <p role="alert" className="text-base text-[var(--danger)]">A payment of {formatINR(amt)} by the same method was recorded on this bill in the last 10 minutes. Save again only if this is a separate payment.</p>}
             <div className={buttonRow}>
-              <button type="submit" disabled={!valid || pay.isPending || checking} className={btnCls('primary', 'lg', 'lg:w-fit')}>{pay.isPending || checking ? <><Spinner />{pay.isPaused ? 'Waiting for connection…' : 'Saving…'}</> : dupWarn ? 'Save anyway' : 'Save payment'}</button>
+              <button aria-busy={pay.isPending || checking} type="submit" disabled={!valid || pay.isPending || checking} className={btnCls('primary', 'lg', 'lg:w-fit')}>{pay.isPending || checking ? <>{pay.isPaused ? 'Waiting for connection…' : 'Saving…'}</> : dupWarn ? 'Save anyway' : 'Save payment'}</button>
               <button type="button" onClick={onClose} className={btnCls('secondary', 'lg', 'lg:w-fit')}>Back</button>
             </div>
           </form>
@@ -88,7 +87,7 @@ export function BillForm({ bill, mode, onClose, onPaid }: { bill: BillWithLines;
             <p className="text-base">Void this bill? The plan it started is cancelled. You can reopen the bill later.</p>
             <Field label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
             <div className={buttonRow}>
-              <button type="submit" disabled={voidIt.isPending} className={btnCls('dangerSolid', 'lg', 'lg:w-fit')}>{voidIt.isPending ? <><Spinner />Voiding…</> : 'Void bill'}</button>
+              <button aria-busy={voidIt.isPending} type="submit" disabled={voidIt.isPending} className={btnCls('dangerSolid', 'lg', 'lg:w-fit')}>{voidIt.isPending ? 'Voiding…' : 'Void bill'}</button>
               <button type="button" onClick={onClose} className={btnCls('secondary', 'lg', 'lg:w-fit')}>Keep it</button>
             </div>
           </form>
@@ -97,7 +96,7 @@ export function BillForm({ bill, mode, onClose, onPaid }: { bill: BillWithLines;
           <div className="flex flex-col gap-2">
             <p className="text-base">Reopen this bill? It goes back to due, and a plan the void cancelled comes back.</p>
             <div className={buttonRow}>
-              <button type="button" disabled={reopen.isPending} onClick={() => reopen.mutate(bill.id, { onSuccess: onClose })} className={btnCls('primary', 'lg', 'lg:w-fit')}>{reopen.isPending ? <><Spinner />Reopening…</> : 'Reopen bill'}</button>
+              <button aria-busy={reopen.isPending} type="button" disabled={reopen.isPending} onClick={() => reopen.mutate(bill.id, { onSuccess: onClose })} className={btnCls('primary', 'lg', 'lg:w-fit')}>{reopen.isPending ? 'Reopening…' : 'Reopen bill'}</button>
               <button type="button" onClick={onClose} className={btnCls('secondary', 'lg', 'lg:w-fit')}>Back</button>
             </div>
           </div>
@@ -110,7 +109,7 @@ export function BillForm({ bill, mode, onClose, onPaid }: { bill: BillWithLines;
             <Field label="Pay by" type="date" value={dueOn} min={bill.issued_on} onChange={(e) => setDueOn(e.target.value)} />
             <Field label="Note (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} />
             <div className={buttonRow}>
-              <button type="submit" disabled={!dueOn || edit.isPending} className={btnCls('primary', 'lg', 'lg:w-fit')}>{edit.isPending ? <><Spinner />{edit.isPaused ? 'Waiting for connection…' : 'Saving…'}</> : 'Save changes'}</button>
+              <button aria-busy={edit.isPending} type="submit" disabled={!dueOn || edit.isPending} className={btnCls('primary', 'lg', 'lg:w-fit')}>{edit.isPending ? <>{edit.isPaused ? 'Waiting for connection…' : 'Saving…'}</> : 'Save changes'}</button>
               <button type="button" onClick={onClose} className={btnCls('secondary', 'lg', 'lg:w-fit')}>Back</button>
             </div>
           </form>
@@ -121,7 +120,7 @@ export function BillForm({ bill, mode, onClose, onPaid }: { bill: BillWithLines;
   )
 }
 
-const MODE_TITLE: Record<BillMode, string> = { pay: 'Record payment', void: 'Void bill', edit: 'Edit bill', reopen: 'Reopen bill' }
+const MODE_TITLE: Record<BillMode, string> = { pay: 'Add payment', void: 'Void bill', edit: 'Edit bill', reopen: 'Reopen bill' }
 
 function BillRow({ b, owner, printBase }: { b: BillWithLines; owner: boolean; printBase: string }) {
   const navigate = useNavigate()
@@ -141,7 +140,7 @@ function BillRow({ b, owner, printBase }: { b: BillWithLines; owner: boolean; pr
           <RowMenu label={`Actions for bill ${b.invoice_number}`}>
             {(close) => (
               <>
-                {b.status === 'DUE' && <MenuItem onClick={() => { close(); setMode('pay') }}>Record payment</MenuItem>}
+                {b.status === 'DUE' && <MenuItem onClick={() => { close(); setMode('pay') }}>Add payment</MenuItem>}
                 {b.status !== 'VOID' && <MenuItem onClick={() => { close(); setMode('send') }}>Send bill</MenuItem>}
                 <MenuItem onClick={() => { close(); print() }}>Print</MenuItem>
                 {canVoid && <MenuItem danger onClick={() => { close(); setMode('void') }}>Void</MenuItem>}
@@ -154,7 +153,7 @@ function BillRow({ b, owner, printBase }: { b: BillWithLines; owner: boolean; pr
         <div className="flex flex-col gap-4 text-base">
           <BillPreview bill={b} />
           {b.status === 'VOID' && b.void_reason && <p className="text-muted-foreground">Voided: {b.void_reason}</p>}
-          {b.status === 'DUE' && <button type="button" onClick={() => setMode('pay')} className={btnCls('primary', 'lg')}>Record payment</button>}
+          {b.status === 'DUE' && <button type="button" onClick={() => setMode('pay')} className={btnCls('primary', 'lg')}>Add payment</button>}
           <div className={buttonRow}>
             {b.status !== 'VOID' && <SendBillButton bill={b} look={b.status === 'DUE' ? 'secondary' : 'primary'} />}
             <button type="button" onClick={print} className={btnCls('secondary', 'lg')}>Print</button>

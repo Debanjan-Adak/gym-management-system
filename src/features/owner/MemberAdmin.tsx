@@ -6,7 +6,6 @@ import { useArchiveMember, useGroupActions, useGroups, useRestoreMember, useSetB
 import { buttonRow, Field } from '@/components/shared/Field'
 import { Plus, X } from '@phosphor-icons/react'
 import { toast } from '@/lib/toast'
-import { Spinner } from '@/components/ui/spinner'
 import { btn } from '@/components/shared/styles'
 
 /** Owner-only state for block, delete (two steps) and restore. The menu sits in the page header, the panel below it. */
@@ -47,13 +46,13 @@ export function MemberAdminPanel({ a }: { a: Admin }) {
               <>
                 <p className="font-semibold">Last check: delete {member.full_name ?? 'this member'}?</p>
                 <div className="mt-4 flex flex-wrap gap-2">
-                  <button
+                  <button aria-busy={archive.isPending}
                     type="button"
                     disabled={archive.isPending}
                     onClick={() => archive.mutate({ id: member.user_id, reason }, { onSuccess: () => navigate('/owner/members', { replace: true }) })}
                     className={btn('dangerSolid', 'lg')}
                   >
-                    {archive.isPending ? <><Spinner />Deleting…</> : 'Delete member'}
+                    {archive.isPending ? 'Deleting…' : 'Delete member'}
                   </button>
                   <button type="button" onClick={() => setStep(0)} className={btn('secondary', 'lg')}>Keep member</button>
                 </div>

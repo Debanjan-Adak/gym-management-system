@@ -10,7 +10,8 @@ import { billError } from './renewal'
 import { countWords, lineNote } from './bill-lines'
 import { todayIst } from '@/features/owner/ist'
 import { Field, SelectField } from '@/components/shared/Field'
-import { Spinner } from '@/components/ui/spinner'
+import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
+import { useUnsaved } from '@/components/shared/Window'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { useWide } from '@/lib/useWide'
 import { DateInput } from '@/components/shared/DateInput'
@@ -86,6 +87,12 @@ export function InvoiceForm({ memberId, owner, onClose, onSaved, noPlan, renewin
     const last = plans.data.find((p) => p.name === lastPlan)
     if (last) setRows((rs) => (rs.length === 1 && rs[0].kind === 'MEMBERSHIP' && !rs[0].pick ? [{ ...rs[0], pick: last.id }] : rs))
   }, [renewing, lastPlan, plans.data])
+  // Only what a person typed or picked counts: the plan filled in for a renewal and today's date do not.
+  const filled = (renewing && plans.data?.find((p) => p.name === lastPlan)?.id) || ''
+  const dirty = !!(notes || payNow || reference || otherType || rows.length > 1) || dueOn !== todayIst() || method !== 'CASH' || paid !== 'none'
+    || rows.some((r) => r.kind !== (noPlan ? 'SERVICE' : 'MEMBERSHIP') || !!(r.desc || r.price || r.dValue) || r.qty !== '1' || (r.pick !== '' && r.pick !== filled))
+  useUnsaved(dirty)
+  const [leaving, setLeaving] = useState(false)
   const [key, setKey] = useState(() => crypto.randomUUID()) // one key per bill, so a double tap cannot bill twice
 
   const set = (id: string, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch } : r)))
@@ -319,10 +326,10 @@ export function InvoiceForm({ memberId, owner, onClose, onSaved, noPlan, renewin
       {create.isError && <p role="alert" className="text-base text-[var(--danger)]">{billError(create.error, "Couldn't save the bill. Try again.")}</p>}
       {wide ? (
       <div className="flex flex-wrap items-center gap-3 [&>button]:max-lg:flex-1">
-        <button type="submit" disabled={!allReady || !payValid || create.isPending} className={btnCls('primary', 'lg', 'lg:w-fit')}>
-          {create.isPending ? <><Spinner />{create.isPaused ? 'Waiting for connection…' : 'Saving…'}</> : 'Save bill'}
+        <button aria-busy={create.isPending} type="submit" disabled={!allReady || !payValid || create.isPending} className={btnCls('primary', 'lg', 'lg:w-fit')}>
+          {create.isPending ? <>{create.isPaused ? 'Waiting for connection…' : 'Saving…'}</> : 'Save bill'}
         </button>
-        <button type="button" onClick={onClose} className={btnCls('quiet', 'lg', 'lg:w-fit')}>Close</button>
+        <button type="button" onClick={() => (dirty ? setLeaving(true) : onClose())} className={btnCls('quiet', 'lg', 'lg:w-fit')}>Close</button>
         {todo && <p role="status" className="text-base font-bold text-[var(--warning)]">{todo}</p>}
       </div>
       ) : (
@@ -330,9 +337,10 @@ export function InvoiceForm({ memberId, owner, onClose, onSaved, noPlan, renewin
         <div className="sticky bottom-[calc(-1*max(1.5rem,env(safe-area-inset-bottom)))] z-10 -mx-4 -mb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-3 border-t bg-background px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
           {todo && <p role="status" className="text-base font-bold text-[var(--warning)]">{todo}</p>}
           <p className="flex items-baseline justify-between text-base font-bold">Total<span className="money text-2xl font-black tabular-nums">{formatINR(totals.total)}</span></p>
-          <button type="submit" disabled={!allReady || !payValid || create.isPending} className={btnCls('primary', 'lg', 'w-full')}>{create.isPending ? <><Spinner />Saving…</> : 'Save bill'}</button>
+          <button aria-busy={create.isPending} type="submit" disabled={!allReady || !payValid || create.isPending} className={btnCls('primary', 'lg', 'w-full')}>{create.isPending ? 'Saving…' : 'Save bill'}</button>
         </div>
       )}
+      <ConfirmSheet open={leaving} title="Leave without saving?" body="Your changes will be lost." confirmLabel="Leave" danger onConfirm={() => { setLeaving(false); onClose() }} onClose={() => setLeaving(false)} />
     </form>
   )
 }

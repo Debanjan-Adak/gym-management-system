@@ -7,7 +7,6 @@ import { formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
 import { actionError, useInitiateRefund, useMemberPayments, useVerifyRefund } from './staff-api'
 import { buttonRow, Field } from '@/components/shared/Field'
-import { Spinner } from '@/components/ui/spinner'
 import { btn } from '@/components/shared/styles'
 
 const STATUS: Record<string, string> = { SUCCESS: 'Paid', PENDING: 'Pending', FAILED: 'Failed' }
@@ -35,8 +34,8 @@ function RefundForm({ pay, left, onClose }: { pay: Pay; left: number; onClose: (
       <Field label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
       <p className="text-base text-muted-foreground">Up to {formatINR(left)}. The owner confirms it before it counts.</p>
       <div className={buttonRow}>
-        <button type="submit" disabled={!valid || initiate.isPending} className={btn('primary', 'lg')}>
-          {initiate.isPending ? <><Spinner />{initiate.isPaused ? 'Waiting for connection…' : 'Sending…'}</> : 'Request refund'}
+        <button aria-busy={initiate.isPending} type="submit" disabled={!valid || initiate.isPending} className={btn('primary', 'lg')}>
+          {initiate.isPending ? <>{initiate.isPaused ? 'Waiting for connection…' : 'Sending…'}</> : 'Request refund'}
         </button>
         <button type="button" onClick={onClose} className={btn('secondary', 'lg')}>Back</button>
       </div>

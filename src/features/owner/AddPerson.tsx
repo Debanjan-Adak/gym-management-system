@@ -6,7 +6,6 @@ import { Field } from '@/components/shared/Field'
 import { Sheet } from '@/components/shared/Sheet'
 import { useUnsaved, Window } from '@/components/shared/Window'
 import { btn } from '@/components/shared/styles'
-import { Spinner } from '@/components/ui/spinner'
 import { appUrl } from '@/lib/app-url'
 import { openWhatsApp, waHref } from '@/lib/contact'
 import { callFunction } from '@/lib/supabase/functions'
@@ -53,6 +52,8 @@ function StaffLogin({ role, onClose, onBack }: { role: Role; onClose: () => void
   const [error, setError] = useState<string | null>(null)
   const [password, setPassword] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+  const [sent, setSent] = useState(false)
+  const [leaving, setLeaving] = useState(false)
   const errors = staffFormErrors(form)
   const shown = tried ? errors : {}
   const email = form.email.trim().toLowerCase()
@@ -72,17 +73,21 @@ function StaffLogin({ role, onClose, onBack }: { role: Role; onClose: () => void
   if (password) {
     const wa = waHref(form.phone, loginMessage({ name: form.full_name, gym, url: `${appUrl}/login`, email, password }))
     return (
-      <Sheet open onClose={onClose} title="Login made" footer={
+      <>
+      {/* Shown once: closing before it is copied or sent asks first. */}
+      <Sheet open onClose={() => (copied || sent ? onClose() : setLeaving(true))} title="Login made" footer={
         <>
           <button type="button" className={btn('secondary', 'lg')} onClick={async () => {
             try { await navigator.clipboard.writeText(password); setCopied(true) } catch { setCopied(false) }
-          }}>{copied ? 'Copied' : 'Copy password'}</button>
-          {wa && <button type="button" className={btn('primary', 'lg')} onClick={() => openWhatsApp(wa)}><WhatsappLogo weight="fill" aria-hidden="true" />Send on WhatsApp</button>}
+          }}><span className="grid [&>*]:col-start-1 [&>*]:row-start-1"><span className={copied ? 'invisible' : ''}>Copy password</span><span className={copied ? '' : 'invisible'}>Copied</span></span></button>
+          {wa && <button type="button" className={btn('primary', 'lg')} onClick={() => { setSent(true); openWhatsApp(wa) }}><WhatsappLogo weight="fill" aria-hidden="true" />Send on WhatsApp</button>}
         </>
       }>
         <p className="text-base">{form.full_name.trim()} signs in with {email}. This password is shown only once, and they must choose their own at first sign-in.</p>
         <p className="mt-4 select-all rounded-[var(--radius-lg)] bg-[var(--surface-2)] p-4 text-center font-mono text-2xl font-bold tabular-nums">{password}</p>
       </Sheet>
+      <ConfirmSheet open={leaving} title="Close without the password?" body="It cannot be shown again. Copy it or send it first." confirmLabel="Close" danger onConfirm={onClose} onClose={() => setLeaving(false)} />
+      </>
     )
   }
   const field = (key: keyof StaffForm) => ({ value: form[key], error: shown[key], onChange: (e: { target: { value: string } }) => { setError(null); setForm((f) => ({ ...f, [key]: e.target.value })) } })
@@ -102,7 +107,7 @@ function StaffLogin({ role, onClose, onBack }: { role: Role; onClose: () => void
           <Field label="Email" type="email" autoComplete="off" {...field('email')} />
           <Field label="Mobile number" type="tel" inputMode="numeric" autoComplete="off" {...field('phone')} />
           {error && <p role="alert" className="text-base text-[var(--danger)]">{error}</p>}
-          <button type="submit" disabled={busy} className={btn('primary', 'cta', 'w-full')}>{busy ? <><Spinner />Adding…</> : title}</button>
+          <button aria-busy={busy} type="submit" disabled={busy} className={btn('primary', 'cta', 'w-full')}>{busy ? 'Adding…' : title}</button>
         </form>
       </Window>
       <ConfirmSheet open={asking} title={`Make ${form.full_name.trim()} an owner?`} body="They can do everything you can, including money, staff and passwords." confirmLabel="Make owner"

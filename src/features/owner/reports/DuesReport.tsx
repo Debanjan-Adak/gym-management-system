@@ -77,6 +77,7 @@ export default function DuesPage() {
   const head = (key: SortKey, label: string, right?: boolean) => (
     <SortHead label={label} right={right} sorted={sort.key === key && (sort.desc ? 'desc' : 'asc')} onClick={() => setSort((s) => ({ key, desc: s.key === key && !s.desc }))} />
   )
+  const ariaSort = (key: SortKey) => (sort.key !== key ? 'none' : sort.desc ? 'descending' : 'ascending')
   const cols = ([['phone', 'Phone'], ['what', renewing ? 'Plan' : 'For'], ['date', renewing ? 'Ends' : 'Pay by'], ['state', 'State']] as const)
   const on = (id: string) => !hidden.includes(id)
 
@@ -125,12 +126,12 @@ export default function DuesPage() {
                   <caption className="sr-only">{TITLE[view]}</caption>
                   <TableHeader>
                     <TableRow className={`${HEAD_ROW} hover:bg-transparent`}>
-                      <TableHead className="h-11 whitespace-nowrap">{head('name', 'Member')}</TableHead>
+                      <TableHead aria-sort={ariaSort('name')} className="h-11 whitespace-nowrap">{head('name', 'Member')}</TableHead>
                       {on('phone') && <TableHead className="h-11 whitespace-nowrap max-xl:hidden">Phone</TableHead>}
                       {on('what') && <TableHead className="h-11 whitespace-nowrap">{renewing ? 'Plan' : 'For'}</TableHead>}
-                      {on('date') && <TableHead className="h-11 whitespace-nowrap">{head('date', renewing ? 'Ends' : 'Pay by')}</TableHead>}
+                      {on('date') && <TableHead aria-sort={ariaSort('date')} className="h-11 whitespace-nowrap">{head('date', renewing ? 'Ends' : 'Pay by')}</TableHead>}
                       {on('state') && <TableHead className="h-11 whitespace-nowrap">State</TableHead>}
-                      {!renewing && <TableHead className="h-11 whitespace-nowrap"><div className="flex justify-end">{head('left', 'To pay', true)}</div></TableHead>}
+                      {!renewing && <TableHead aria-sort={ariaSort('left')} className="h-11 whitespace-nowrap"><div className="flex justify-end">{head('left', 'To pay', true)}</div></TableHead>}
                       <TableHead className="h-11 whitespace-nowrap"><span className="sr-only">Remind</span></TableHead>
                     </TableRow>
                   </TableHeader>

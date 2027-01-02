@@ -84,7 +84,7 @@ function BillWindow({ b, owner, base, onClose }: { b: Row; owner: boolean; base:
   )
   const footer = !mode && !paid && (
     <div className="flex w-full flex-col gap-2 sm:flex-row-reverse">
-      {due && <button type="button" onClick={() => setMode('pay')} className={btn('primary', 'cta', 'sm:flex-1')}><CurrencyInr weight="bold" aria-hidden="true" />Record payment</button>}
+      {due && <button type="button" onClick={() => setMode('pay')} className={btn('primary', 'cta', 'sm:flex-1')}><CurrencyInr weight="bold" aria-hidden="true" />Add payment</button>}
       {b.status !== 'VOID' && <SendBillButton bill={b} look={due ? 'secondary' : 'primary'} className="sm:flex-1" />}
     </div>
   )
@@ -108,7 +108,7 @@ function BillWindow({ b, owner, base, onClose }: { b: Row; owner: boolean; base:
     </Sheet>
   )
 }
-const MODE_TITLE: Record<BillMode, string> = { pay: 'Record payment', edit: 'Change pay-by date', void: 'Void bill', reopen: 'Reopen bill' }
+const MODE_TITLE: Record<BillMode, string> = { pay: 'Add payment', edit: 'Change pay-by date', void: 'Void bill', reopen: 'Reopen bill' }
 
 /** Every bill in one table, with one search box for anything about the bill or its member. A bill and a new bill each open in their own window on this page. Shared by owner and front desk. */
 export default function BillsPage() {
@@ -256,7 +256,7 @@ export default function BillsPage() {
                     {table.getHeaderGroups().map((g) => (
                       <TableRow key={g.id} className={`${HEAD_ROW} hover:bg-transparent`}>
                         {g.headers.map((h) => (
-                          <TableHead key={h.id} className={`h-11 whitespace-nowrap ${hide(h.column.id)}`}>
+                          <TableHead key={h.id} aria-sort={h.column.getCanSort() ? ({ asc: 'ascending', desc: 'descending', false: 'none' } as const)[`${h.column.getIsSorted()}`] : undefined} className={`h-11 whitespace-nowrap ${hide(h.column.id)}`}>
                             {h.isPlaceholder ? null : flexRender(h.column.columnDef.header, h.getContext())}
                           </TableHead>
                         ))}
