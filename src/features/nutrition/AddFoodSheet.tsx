@@ -27,9 +27,11 @@ const round1 = (n: number) => Math.round(n * 10) / 10
 
 type Item = { key: number; asked?: string; food: Food | null; alts: Food[]; qty: string; unit: UnitId }
 
+/** A comma is a decimal point on many phones. */
+const amount = (qty: string) => Number(qty.replace(',', '.'))
 const gramsOf = (i: Item) => {
   const per = unitsFor(i.food).find((u) => u.id === i.unit) ?? unitsFor(i.food)[0]
-  return round1(Number(i.qty) * per.g)
+  return round1(amount(i.qty) * per.g)
 }
 const valid = (i: Item) => !!i.food && Number.isFinite(gramsOf(i)) && gramsOf(i) > 0 && gramsOf(i) <= 3000
 const kc = (n: number) => Math.round(n).toLocaleString('en-IN')
@@ -74,7 +76,7 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
   const choose = (f: Food) => {
     setItems((a) => {
       const same = a.find((i) => i.food?.id === f.id)
-      return same ? a.map((i) => (i === same ? { ...i, qty: String(round1(Number(i.qty) + STEP[i.unit])) } : i)) : [fromFood(f), ...a]
+      return same ? a.map((i) => (i === same ? { ...i, qty: String(round1(amount(i.qty) + STEP[i.unit])) } : i)) : [fromFood(f), ...a]
     })
     setText(''); setActive(0); input.current?.blur()
   }
@@ -101,9 +103,11 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
   }
 
   const ready = items.filter(valid)
+  // A found food with an amount that can't be added: nothing goes until it is put right, so none is left behind.
+  const wrong = items.some((i) => i.food && !valid(i))
   const total = ready.reduce((t, i) => add(t, nutrientsOf(i.food!, gramsOf(i))), ZERO)
   const submit = () => {
-    if (ready.length === 0 || pending) return
+    if (ready.length === 0 || wrong || pending) return
     const rows = ready.map((i) => ({ meal, food_id: i.food!.id, grams: gramsOf(i) }))
     const onSuccess = () => {
       toast({ tone: 'done', title: `Added to ${MEALS.find((m) => m.id === meal)!.label.toLowerCase()}`, body: `${kc(total.kcal)} kcal` })
@@ -119,8 +123,8 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
         <span className="dot-num text-4xl"><Digits text={kc(total.kcal)} /><span className="unit">kcal</span></span>
         <span className="text-base text-muted-foreground">Protein {Math.round(total.protein_g)}, carbs {Math.round(total.carbs_g)}, fat {Math.round(total.fat_g)} g</span>
       </p>
-      <button type="button" onClick={submit} disabled={ready.length === 0 || pending} className={btn('primary', 'cta', 'w-full')}>
-        {pending ? <><Spinner />Adding…</> : ready.length === 0 ? 'Set an amount' : <><Plus size={20} weight="bold" aria-hidden="true" />Add {ready.length} {ready.length === 1 ? 'food' : 'foods'}</>}
+      <button type="button" onClick={submit} disabled={ready.length === 0 || wrong || pending} className={btn('primary', 'cta', 'w-full')}>
+        {pending ? <><Spinner />Adding…</> : wrong ? 'Check the amount' : ready.length === 0 ? 'Set an amount' : <><Plus size={20} weight="bold" aria-hidden="true" />Add {ready.length} {ready.length === 1 ? 'food' : 'foods'}</>}
       </button>
     </div>
   )
@@ -232,7 +236,7 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
                   </li>
                 )
               }
-              const setQty = (q: number) => patch(i.key, { qty: String(Math.max(step, round1(q))) })
+              const setQty = (q: number) => patch(i.key, { qty: String(Math.max(step, round1(q || 0))) })
               const setUnit = (u: UnitId) => {
                 const per = units.find((x) => x.id === u)!.g
                 patch(i.key, { unit: u, qty: String(Math.max(STEP[u], Math.round((gramsOf(i) / per) / STEP[u]) * STEP[u])) })
@@ -245,12 +249,13 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
                     {remove}
                   </div>
                   <div className="flex items-center gap-2">
-                    <button type="button" aria-label={`Less ${i.food.name}`} onClick={() => setQty(Number(i.qty) - step)} className={btn('secondary', 'icon')}><Minus size={18} weight="bold" aria-hidden="true" /></button>
-                    <input aria-label={`Amount of ${i.food.name}`} inputMode="decimal" value={i.qty} onChange={(e) => patch(i.key, { qty: e.target.value })}
-                      className="h-11 w-16 shrink-0 rounded-full border border-[var(--border-strong)] bg-background px-2 text-center text-base tabular-nums text-foreground focus:border-foreground" />
-                    <button type="button" aria-label={`More ${i.food.name}`} onClick={() => setQty(Number(i.qty) + step)} className={btn('secondary', 'icon')}><Plus size={18} weight="bold" aria-hidden="true" /></button>
+                    <button type="button" aria-label={`Less ${i.food.name}`} onClick={() => setQty(amount(i.qty) - step)} className={btn('secondary', 'icon')}><Minus size={18} weight="bold" aria-hidden="true" /></button>
+                    <input aria-label={`Amount of ${i.food.name}`} aria-invalid={!n} inputMode="decimal" value={i.qty} onChange={(e) => patch(i.key, { qty: e.target.value })}
+                      className="h-11 w-16 shrink-0 rounded-full border border-[var(--border-strong)] bg-background px-2 text-center text-base tabular-nums text-foreground focus:border-foreground aria-[invalid=true]:border-[var(--danger)]" />
+                    <button type="button" aria-label={`More ${i.food.name}`} onClick={() => setQty(amount(i.qty) + step)} className={btn('secondary', 'icon')}><Plus size={18} weight="bold" aria-hidden="true" /></button>
                   </div>
-                  <div role="radiogroup" aria-label={`Unit for ${i.food.name}`} className="flex gap-2 overflow-x-auto">
+                  {!n && <p role="alert" className="text-base text-[var(--danger)]">{gramsOf(i) > 3000 ? 'Too much. Up to 3,000 g.' : 'Enter an amount.'}</p>}
+                  <div role="radiogroup" aria-label={`Unit for ${i.food.name}`} className="flex flex-wrap gap-2">
                       {units.map((u) => (
                         <button key={u.id} type="button" role="radio" aria-checked={i.unit === u.id} onClick={() => setUnit(u.id)}
                           className={`h-11 max-w-28 shrink-0 truncate rounded-full px-3 text-base font-bold ${i.unit === u.id ? 'bg-accent text-accent-foreground' : 'border border-[var(--border-strong)] text-foreground'}`}>

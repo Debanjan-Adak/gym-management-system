@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { plain } from '@/lib/plain-error'
 import { supabase } from '@/lib/supabase/client'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useDebounced } from '@/lib/useDebounced'
@@ -127,7 +128,7 @@ export function useFoodFinder() {
         const res = (error as { context?: Response }).context
         if (res?.status === 429) throw new Error('No meal searches left today.')
       }
-      if (error || !data?.success) throw new Error(data?.error ?? 'Couldn’t search. Try again.')
+      if (error || !data?.success) throw new Error(plain(data?.error, 'Couldn’t search. Try again.'))
       return data.items as Found[]
     },
   })

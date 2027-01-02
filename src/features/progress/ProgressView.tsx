@@ -4,7 +4,7 @@ import { Block } from '@/components/kit/Block'
 import { PageHead } from '@/components/kit/PageHead'
 import type { RoundAction } from '@/components/kit/RoundButton'
 import { RowGroup } from '@/components/kit/RowGroup'
-import { Sheet } from '@/components/shared/Sheet'
+import { Window } from '@/components/shared/Window'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useHealthProfile } from '@/features/health/health-api'
 import { JourneySheet } from '@/features/journey/JourneySheet'
@@ -85,9 +85,9 @@ function Body({ memberId, canAdd, self, rows, goal, head, actions }: { memberId:
         )}
       </div>
       {canAdd && (
-        <Sheet open={adding} onClose={() => setAdding(false)} title="Add measurements">
+        <Window open={adding} onClose={() => setAdding(false)} title="Add measurements">
           <MeasurementForm memberId={memberId} self={self} rows={rows} onDone={() => setAdding(false)} />
-        </Sheet>
+        </Window>
       )}
     </>
   )

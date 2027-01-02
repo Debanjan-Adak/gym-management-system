@@ -2,7 +2,7 @@ import { ChartLineUp, Flag, Plus, Barbell } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Block } from '@/components/kit/Block'
 import { RowGroup, Row } from '@/components/kit/RowGroup'
-import { Sheet } from '@/components/shared/Sheet'
+import { Window } from '@/components/shared/Window'
 import { btn } from '@/components/shared/styles'
 import { useHealthProfile } from '../health/health-api'
 import { MeasureLine } from '../progress/MeasureLine'
@@ -40,9 +40,9 @@ export function WeightTab({ userId }: { userId: string }) {
         {!goal && <Row title="Set a goal weight" icon={Flag} to="/member/profile" />}
         <Row title="All measurements" icon={ChartLineUp} to="/member/progress" />
       </RowGroup>
-      <Sheet open={adding} onClose={() => setAdding(false)} title="Add measurements">
+      <Window open={adding} onClose={() => setAdding(false)} title="Add measurements">
         <MeasurementForm memberId={userId} self rows={measurements.data} onDone={() => setAdding(false)} />
-      </Sheet>
+      </Window>
     </div>
   )
 }

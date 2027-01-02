@@ -3,7 +3,9 @@ import { useWide } from '@/lib/useWide'
 import { useEffect, useRef, useState } from 'react'
 import { primaryBtn } from '@/components/shared/Field'
 import { Sheet } from '@/components/shared/Sheet'
+import { useUnsaved, Window } from '@/components/shared/Window'
 import { toast } from '@/lib/toast'
+import { calm } from '@/lib/motion'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { TILE_LABEL } from '@/components/shared/StatTile'
 import { HealthFields } from './HealthFields'
@@ -38,7 +40,7 @@ function BmiTile({ row }: { row: HealthRow }) {
       <p className={TILE_LABEL}>BMI</p>
       <div className="mt-3 flex items-end justify-between gap-3">
         <span className="dot-num text-[3.5rem] leading-none lg:text-[4.5rem]">{bmi}</span>
-        <span className="pb-1 text-right text-sm font-semibold">{band.label}<br /><span className="font-normal opacity-80">{Number(row.height_cm)} cm · {Number(row.weight_kg)} kg</span></span>
+        <span className="pb-1 text-right text-base font-semibold">{band.label}<br /><span className="font-normal opacity-80">{Number(row.height_cm)} cm · {Number(row.weight_kg)} kg</span></span>
       </div>
       {/* Bands 18.5 / 25 / 30 on the 15 to 35 scale; the dot is this member. */}
       <div aria-hidden="true" className="relative mt-4 flex h-2 overflow-visible rounded-full">
@@ -52,39 +54,45 @@ function BmiTile({ row }: { row: HealthRow }) {
   )
 }
 
+/** Answers changed but not saved: the window asks before it drops them. */
+function Dirty({ on }: { on: boolean }) { useUnsaved(on); return null }
+
 function EditSheet({ memberId, mode, row, sectionId, onClose }: { memberId: string; mode: Mode; row: HealthRow; sectionId: SectionId; onClose: () => void }) {
   const s = SECTIONS.find((x) => x.id === sectionId)!
   const groups = GROUPS.filter((g) => g.section === sectionId)
   const [values, setValues] = useState<FormValues>(() => rowToValues(row, s.questions))
+  const [first] = useState(() => JSON.stringify(values))
   const [errors, setErrors] = useState<Record<string, string>>({})
   const save = useSaveHealth(memberId, mode.self)
   const submit = () => {
     const e = validate(s.questions, values)
     setErrors(e)
-    if (Object.keys(e).length) return
-    save.mutate({ data: toPayload(s.questions, values) }, { onSuccess: onClose })
+    const bad = Object.keys(e)[0]
+    if (bad) return void requestAnimationFrame(() => (document.getElementById(`edit-${sectionId}-${bad}`) ?? document.getElementById(`edit-${sectionId}-${bad}-l`))?.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }))
+    save.mutate({ data: toPayload(s.questions, values) }, { onSuccess: () => { toast({ tone: 'done', title: 'Answers saved' }); onClose() } })
   }
   return (
-    <Sheet
+    <Window
       open
       onClose={onClose}
       title={s.title}
       footer={
         <>
-          {save.isError && <p role="alert" className="mr-auto self-center text-sm text-[var(--danger)]">Couldn’t save. Try again.</p>}
+          {save.isError && <p role="alert" className="mr-auto self-center text-base text-[var(--danger)]">Couldn’t save. Try again.</p>}
           <button type="button" onClick={submit} disabled={save.isPending} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : 'Save answers'}</button>
         </>
       }
     >
+      <Dirty on={JSON.stringify(values) !== first} />
       <div className="flex flex-col gap-4">
         {groups.map((g) => (
           <section key={g.title} aria-label={g.title} className={groups.length > 1 ? 'kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4' : ''}>
-            {groups.length > 1 && <h3 className="mb-4 text-lg font-extrabold">{g.title}</h3>}
+            {groups.length > 1 && g.title !== s.title && <h3 className="mb-4 text-lg font-extrabold">{g.title}</h3>}
             <HealthFields idPrefix={`edit-${sectionId}`} questions={groupQuestions(g)} values={values} errors={errors} onChange={(k, v) => { setValues((p) => ({ ...p, [k]: v })); setErrors((e) => clearError(e, k)) }} />
           </section>
         ))}
       </div>
-    </Sheet>
+    </Window>
   )
 }
 
@@ -176,7 +184,7 @@ export function Declaration({ checked, onChange, error }: { checked: boolean; on
         <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} aria-invalid={error} aria-describedby={error ? 'declaration-err' : undefined} className="mt-1 size-6 shrink-0 accent-[var(--accent)]" />
         <span>{DECLARATION}</span>
       </label>
-      {error && <p id="declaration-err" role="alert" className="text-sm text-[var(--danger)]">Tick the declaration to continue</p>}
+      {error && <p id="declaration-err" role="alert" className="text-base text-[var(--danger)]">Tick the declaration to continue</p>}
     </div>
   )
 }

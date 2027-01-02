@@ -20,13 +20,13 @@ function Label({ id, q }: { id: string; q: Question }) {
   return (
     <div className="flex flex-col gap-1">
       <span id={id} className="text-base font-bold">{q.label}</span>
-      {q.hint && <span className="text-sm text-muted-foreground">{q.hint}</span>}
+      {q.hint && <span className="text-base text-muted-foreground">{q.hint}</span>}
     </div>
   )
 }
 
 function Err({ id, text }: { id: string; text?: string }) {
-  return text ? <p id={id} role="alert" className="text-sm text-[var(--danger)]">{text}</p> : null
+  return text ? <p id={id} role="alert" className="text-base text-[var(--danger)]">{text}</p> : null
 }
 
 /** One-of chips with radio semantics. */
@@ -73,7 +73,7 @@ export function HealthFields({ questions, values, errors, onChange, idPrefix = '
               <div key={q.key} className="flex flex-col gap-2">
                 <label htmlFor={id} className="flex flex-col gap-1">
                   <span className="text-base font-bold">{q.label}</span>
-                  {q.hint && <span className="text-sm text-muted-foreground">{q.hint}</span>}
+                  {q.hint && <span className="text-base text-muted-foreground">{q.hint}</span>}
                 </label>
                 <div className="relative">
                   <input
@@ -89,7 +89,7 @@ export function HealthFields({ questions, values, errors, onChange, idPrefix = '
                     onChange={(e) => onChange(q.key, e.target.value)}
                     className="h-12 w-full rounded-full border border-[var(--border-strong)] bg-background pl-4 pr-20 text-base tabular-nums text-foreground transition-[border-color,background-color] duration-[var(--dur-fast)] hover:bg-foreground/5 focus:border-foreground"
                   />
-                  <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-sm text-muted-foreground">{q.unit}</span>
+                  <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-base text-muted-foreground">{q.unit}</span>
                 </div>
                 <Err id={errId} text={err} />
               </div>
