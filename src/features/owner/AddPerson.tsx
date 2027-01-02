@@ -20,14 +20,14 @@ const tile = 'kit-tone-ink kit-card kit-press flex min-h-24 flex-col items-start
 
 /** Anyone the owner can add, from one place. A member or trainer fills in their own details from a link; reception and owners get a login here.
  *  Mount it only while open: the password lives in this component's state and nowhere else. */
-export function AddPersonSheet({ onClose }: { onClose: () => void }) {
+export function AddPersonSheet({ onClose, staff }: { onClose: () => void; /** From the staff pages: no member tile, and the window is named for the button. */ staff?: boolean }) {
   const [role, setRole] = useState<Role | null>(null)
   const byLink = (kind: 'MEMBER' | 'TRAINER') => { onClose(); openRegister(kind) }
   if (role) return <StaffLogin role={role} onClose={onClose} onBack={() => setRole(null)} />
   return (
-    <Sheet open onClose={onClose} title="Add person">
-      <div className="grid grid-cols-2 gap-2">
-        <button type="button" className={tile} onClick={() => byLink('MEMBER')}><User size={32} weight="fill" aria-hidden="true" />Member</button>
+    <Sheet open onClose={onClose} title={staff ? 'Add staff' : 'Add person'}>
+      <div className={`grid gap-2 ${staff ? 'grid-cols-3' : 'grid-cols-2'}`}>
+        {!staff && <button type="button" className={tile} onClick={() => byLink('MEMBER')}><User size={32} weight="fill" aria-hidden="true" />Member</button>}
         <button type="button" className={tile} onClick={() => byLink('TRAINER')}><Barbell size={32} weight="fill" aria-hidden="true" />Trainer</button>
         <button type="button" className={tile} onClick={() => setRole('RECEPTIONIST')}><Desk size={32} weight="fill" aria-hidden="true" />Receptionist</button>
         <button type="button" className={tile} onClick={() => setRole('OWNER')}><Crown size={32} weight="fill" aria-hidden="true" />Owner</button>

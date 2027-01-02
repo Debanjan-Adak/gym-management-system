@@ -1,7 +1,6 @@
 import { useGymProfile } from '@/features/public/api'
 import { hello } from '../staff/comms/wa-text'
-import { SearchField, STICKY_PAGE } from '@/components/shared/SearchField'
-import { FilePdf, Fingerprint, Clock, Check, Phone, Plus, WhatsappLogo } from '@phosphor-icons/react'
+import { FilePdf, Fingerprint, Clock, Check, Phone, Plus, UserPlus, WhatsappLogo } from '@phosphor-icons/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { CheckField, Field, primaryBtn } from '@/components/shared/Field'
@@ -12,7 +11,7 @@ import { QueryList } from '@/components/shared/QueryState'
 import { useUnsaved, Window } from '@/components/shared/Window'
 import { toast } from '@/lib/toast'
 import { Unavailable } from '@/components/shared/Unavailable'
-import { SkeletonCard } from '@/components/shared/Skeleton'
+import { SkeletonCard, TableSkeleton } from '@/components/shared/Skeleton'
 import { formatINR } from '@/lib/format'
 import { isoWeekday, useClosedWeekdays } from '@/features/public/api'
 import { useDirectory, useStaff, useTrainerStats } from './api'
@@ -35,7 +34,8 @@ import {
   scansByDay, useAllShifts, useShifts, useStaffDays, useStaffScans, type PayrollRow, type StaffDay, type StaffScan,
 } from './staff-api'
 import { Spinner } from '@/components/ui/spinner'
-import { btn, tagCls } from '@/components/shared/styles'
+import { btn, floatingBtn, tagCls } from '@/components/shared/styles'
+import { DataToolbar } from '@/components/shared/DataTable'
 import { TempPassword } from '../staff/TempPassword'
 import { useGymName } from '../staff/comms/useGymName'
 import { AddPersonSheet } from './AddPerson'
@@ -64,8 +64,8 @@ export function MonthSwitch({ month, onChange, className }: { month: string; onC
 }
 
 /** The month alone in a pill ("Dec 2026"), where there is no room for the arrows. */
-function MonthPill({ month, onChange }: { month: string; onChange: (m: string) => void }) {
-  return <MonthInput value={month} max={monthOf()} display={new Date(`${month}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' })} onPick={onChange} className="h-12 shrink-0 rounded-full bg-secondary px-3 text-base font-semibold" />
+function MonthPill({ month, onChange, className = 'h-12' }: { month: string; onChange: (m: string) => void; /** Its height: 44px among a toolbar's filters. */ className?: string }) {
+  return <MonthInput value={month} max={monthOf()} display={new Date(`${month}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' })} onPick={onChange} className={`${className} shrink-0 rounded-full bg-secondary px-3 text-base font-semibold`} />
 }
 
 function useMonthParam() {
@@ -238,6 +238,7 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
   const fit = figures.reduce((a, b) => (b.length > a.length ? b : a))
   const [adding, setAdding] = useState(false)
   const addPerson = () => setAdding(true)
+  const calendar = view === 'log' && people.length > 0 ? <CalendarButton label="Pick another day" value={day.date} max={day.today} onPick={day.setDate} /> : undefined
 
   const team: TeamRow[] = found.map((s) => {
     const p = directory.data?.get(s.user_id)
@@ -265,11 +266,14 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
 
   return (
     <>
+      {/* As on Members: the title line, the tiles, the toolbar, the heading, the list. On a PC the calendar sits before
+          the tabs, so picking Attendance does not move them. */}
       <PageHead title={role ? 'Receptionists' : 'Team'}
-        calendar={view === 'log' && people.length > 0 ? <CalendarButton label="Pick another day" value={day.date} max={day.today} onPick={day.setDate} /> : undefined}
-        actions={[{ label: 'Add person', Icon: Plus, onClick: addPerson }]}
+        calendar={wide ? undefined : calendar}
         tabs={
-          <div className="flex items-center gap-2 lg:flex-wrap">
+          /* No taller than the title, so the page starts where Trainers does. */
+          <div className="flex min-w-0 items-center gap-2 max-lg:w-full lg:-my-1">
+            {wide && calendar}
             <div className="min-w-0 max-w-full max-lg:flex-1">
               <FilterTabs label="Team views" value={view} onChange={setView} tabs={[
                 { id: 'staff', label: 'Staff', count: people.length },
@@ -278,14 +282,11 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
                 { id: 'log', label: 'Attendance' },
               ]} />
             </div>
-            {/* Only pay goes by month: Today is today, and shifts are the same every week. */}
-            {view === 'staff' && (wide ? <MonthSwitch month={month} onChange={setMonth} /> : <MonthPill month={month} onChange={setMonth} />)}
           </div>
         } />
-      {adding && <AddPersonSheet onClose={() => setAdding(false)} />}
+      {adding && <AddPersonSheet staff onClose={() => setAdding(false)} />}
+      {!wide && <button type="button" data-floating onClick={addPerson} className={floatingBtn}><UserPlus weight="fill" aria-hidden="true" />Add staff</button>}
 
-      {/* A phone gets the one figure the month comes down to; each person's cut is on their row and page. */}
-      {view === 'staff' && !wide && <Block tone="money" size="wide" className="mb-4" label="To pay" figure={money(toPay)} loading={payroll.isPending} />}
       {view === 'staff' && wide && (
         <div className={`mb-4 grid grid-cols-2 gap-2 ${role ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
           <Block tone="money" className={role ? 'col-span-2 lg:col-span-1' : ''} label="To pay" figure={money(toPay)} fit={fit} loading={payroll.isPending} />
@@ -294,6 +295,15 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
           {!role && <Block tone="yellow" label="Trainers, 30 days" figure={figures[3]} fit={fit} loading={trainerStats.isPending} />}
         </div>
       )}
+      {/* Only pay goes by month: Today is today, and shifts are the same every week. Full month with arrows where it fits on the line. */}
+      {view === 'staff' && (
+        <DataToolbar search={q} onSearch={setQ} placeholder={role ? 'Search receptionists' : 'Search the team'}
+          filters={wide ? <><div className="max-xl:hidden"><MonthSwitch month={month} onChange={setMonth} /></div><div className="xl:hidden"><MonthPill month={month} onChange={setMonth} className="h-11" /></div></> : <MonthPill month={month} onChange={setMonth} className="h-11" />}
+          action={wide ? <button type="button" onClick={addPerson} className={btn('primary', 'lg')}><Plus weight="bold" aria-hidden="true" />Add staff</button> : undefined}
+        />
+      )}
+      {/* A phone gets the one figure the month comes down to; each person's cut is on their row and page. */}
+      {view === 'staff' && !wide && <Block tone="money" size="wide" className="mb-4" label="To pay" figure={money(toPay)} loading={payroll.isPending} />}
 
       {view === 'today' && (people.length > 0 ? <StaffToday people={people} names={names} /> : <p className="text-base text-muted-foreground">Nobody to show yet</p>)}
       {view === 'shifts' && (people.length > 0 ? <ShiftRoster people={people} names={names} /> : <p className="text-base text-muted-foreground">Nobody to show yet</p>)}
@@ -307,12 +317,12 @@ export function TeamPage({ role }: { role?: 'RECEPTIONIST' } = {}) {
       {correcting && <DaySheet userId={correcting.userId} day={correcting.day} onClose={() => setCorrecting(null)} />}
       {view === 'staff' && (
         <>
-          <h2 className="mb-2 text-lg font-extrabold max-lg:hidden">{role ? 'Receptionists' : 'Staff and pay'} <span className="ml-2 tabular-nums text-muted-foreground">{staff.data ? found.length : ''}</span></h2>
-          {/* A handful of people is read, not searched. */}
-          <div className={`${STICKY_PAGE} -mt-2 mb-2 flex items-center justify-between gap-2 ${people.length > 7 ? '' : 'max-lg:hidden'}`}>
-            <SearchField value={q} onChange={setQ} label={role ? 'Search receptionists' : 'Search the team'} className="min-w-0 max-lg:flex-1 lg:w-80" />
-          </div>
-          <QueryList query={staff} emptyTitle={role ? 'No receptionists' : 'No staff accounts'}>
+          {wide && (
+            <div className="flex min-h-12 items-center justify-between gap-2">
+              <h2 className="text-lg font-extrabold">{role ? 'Receptionists' : 'Staff and pay'} <span className="ml-2 tabular-nums text-muted-foreground" aria-live="polite">{staff.data ? found.length : ''}</span></h2>
+            </div>
+          )}
+          <QueryList skeleton={wide ? <TableSkeleton toolbar={false} cols={6} /> : undefined} query={staff} emptyTitle={role ? 'No receptionists' : 'No staff accounts'}>
             {() => <TeamList title={role ? 'Receptionists' : 'Staff'} rows={team} wide={wide} month={month} />}
           </QueryList>
         </>
@@ -1043,7 +1053,8 @@ export function StaffDetailPage() {
         <Avatar zoom big={wide} name={name} path={person?.avatar_path} />
         <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
           <h1 className="max-w-full break-words text-xl font-black leading-7 lg:text-2xl lg:leading-8">{name}</h1>
-          <p className="flex flex-wrap items-center gap-2">
+          {/* The tags come with the staff list: their line is held so the tabs do not drop. */}
+          <p className="flex min-h-6 flex-wrap items-center gap-2">
             {roles.map((r) => <RowTag key={r} tone="info">{roleName(r)}</RowTag>)}
           </p>
         </div>

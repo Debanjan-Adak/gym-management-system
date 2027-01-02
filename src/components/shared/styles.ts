@@ -69,3 +69,6 @@ export const segPill = 'rounded-full bg-accent'
 /** Text tabs: 2px underline. Selected = bold text with the accent underline. */
 export const underlineTab = (on: boolean) =>
   `flex h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 text-base transition-colors active:transform-none ${on ? 'border-accent font-bold text-foreground' : 'border-transparent font-medium text-muted-foreground hover:border-[var(--border-strong)] hover:text-foreground'}`
+
+/** The phone list's one add button, floating above the bottom bar (with `data-floating`). */
+export const floatingBtn = btn('primary', 'lg', 'fixed bottom-[calc(max(env(safe-area-inset-bottom),min(1rem,16px))+min(5.5rem,88px))] right-[min(1rem,16px)] z-30 !h-[min(3rem,56px)] !px-[min(1.5rem,24px)] !text-[length:min(1rem,22px)] shadow-lg shadow-black/40')

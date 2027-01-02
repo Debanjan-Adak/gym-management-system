@@ -107,7 +107,7 @@ export function TeamList({ title, rows, wide, month }: { title: string; rows: Te
                   <TableCell className={`${CELL} max-xl:hidden`}>{r.roles}</TableCell>
                   <TableCell className={`${CELL} max-xl:hidden`}>
                     <span className="block">{r.issues ?? (r.salary == null ? '\u2013' : 'No late days')}</span>
-                    {(r.cut > 0 || r.brought != null) && <span className="block text-sm text-muted-foreground">{r.cut > 0 && <><span className="money">{formatINR(r.cut)}</span> cut</>}{r.cut > 0 && r.brought != null && ' \u00b7 '}{r.brought != null && <>brought in <span className="money">{formatINR(r.brought)}</span></>}</span>}
+                    {(r.cut > 0 || r.brought != null) && <span className="block text-sm text-muted-foreground">{r.cut > 0 && <><span className="text-[var(--danger)] tabular-nums">{formatINR(r.cut)}</span> cut</>}{r.cut > 0 && r.brought != null && ' \u00b7 '}{r.brought != null && <>brought in <span className="money">{formatINR(r.brought)}</span></>}</span>}
                   </TableCell>
                   <TableCell className={`${CELL} whitespace-nowrap text-right money max-xl:hidden`}>{money(r.salary)}</TableCell>
                   <TableCell className={`${CELL} whitespace-nowrap text-right font-bold money`}>{money(r.net)}</TableCell>

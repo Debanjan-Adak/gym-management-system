@@ -6,7 +6,7 @@ import { dialable } from '@/components/shared/ContactIcons'
 import { Avatar, Pager, usePaged } from '@/components/shared/ListCard'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { Sheet } from '@/components/shared/Sheet'
-import { btn, tagCls } from '@/components/shared/styles'
+import { floatingBtn, tagCls } from '@/components/shared/styles'
 import { waHref, localPhone } from '@/lib/contact'
 import { formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
@@ -107,7 +107,7 @@ export function MemberCards({ rows, ids, inside, gym, selection, owner = false }
       </ul>
       <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
       {!selection.selecting && (
-        <button type="button" data-guide="add-member" data-floating onClick={() => openRegister('MEMBER')} className={btn('primary', 'lg', 'fixed bottom-[calc(max(env(safe-area-inset-bottom),min(1rem,16px))+min(5.5rem,88px))] right-[min(1rem,16px)] z-30 !h-[min(3rem,56px)] !px-[min(1.5rem,24px)] !text-[length:min(1rem,22px)] shadow-lg shadow-black/40')}>
+        <button type="button" data-guide="add-member" data-floating onClick={() => openRegister('MEMBER')} className={floatingBtn}>
           <UserPlus weight="fill" aria-hidden="true" />Add member
         </button>
       )}
