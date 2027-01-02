@@ -2,7 +2,7 @@ import { NoValue } from '@/components/shared/NoValue'
 import type { CSSProperties } from 'react'
 import { isMoney } from '@/lib/format'
 import { useWide } from '@/lib/useWide'
-import { pillBars, shownLabels } from './geometry'
+import { pillBars, shownLabels, type Bar } from './geometry'
 import { usePick } from './usePick'
 
 export type PillBarsProps = {
@@ -41,19 +41,18 @@ export function PillBars({ data, caption, format = String, highlight, size = 'md
   const lost = (v: number | null | undefined) => v != null && v < 0
   const values = data.map((d) => (lost(d.value) ? 0 : d.value))
   const at = (tags ? undefined : pick.over) ?? highlight ?? values.reduce<number>((last, v, i) => (v == null ? last : i), -1)
-  // A PC column is wide enough for its label; on a phone the first and last labels stay inside the card.
-  const under = (i: number) => (wide || tags ? 'left-1/2 -translate-x-1/2' : edge(i))
   const { base, bars } = pillBars(values)
   const shown = tags ?? shownLabels(data.length, at).map(Number)
+  // 4px over the bar as it is drawn: a loss is 1.5rem tall, a zero 4px, and no bar is under 8px.
+  const above = (b: Bar, i: number) => `calc(${base}% + ${lost(data[i].value) ? '1.5rem' : b.kind === 'up' ? `max(8px, ${b.height}%)` : '4px'} + 4px)`
   const text = (v: number | null | undefined) => (v == null ? 'no data' : format(v))
-  const edge = (i: number) => (data.length > 2 && i === 0 ? 'left-0' : data.length > 2 && i === data.length - 1 ? 'right-0' : 'left-1/2 -translate-x-1/2')
   return (
-    <figure aria-label={caption} className="relative m-0 min-w-0" {...pick.chart}>
+    // A size container, so a bubble or label can tell how near the chart's edge it is.
+    <figure aria-label={caption} className="@container relative m-0 min-w-0" style={{ '--n': data.length } as CSSProperties} {...pick.chart}>
       <div aria-hidden={!onPick || undefined} className={`flex flex-col gap-2 ${room}`}>
         <div className={`flex items-stretch gap-1 ${height}`}>
           {bars.map((b, i) => {
             const on = i === at && b.kind !== 'none'
-            const top = b.kind === 'up' ? b.bottom + b.height : base
             return (
               <div key={i} {...(!tags && pick.column(i))} className="kit-col relative min-w-0 flex-1" style={{ '--i': i } as CSSProperties}>
                 {onPick && <button type="button" aria-label={`${data[i].label}: ${text(data[i].value)}`} onClick={(e) => { e.stopPropagation(); onPick(i) }}
@@ -68,15 +67,15 @@ export function PillBars({ data, caption, format = String, highlight, size = 'md
                 {lost(data[i].value) && <span className={`kit-bar kit-bar-down absolute inset-x-0 mx-auto h-6 max-w-12 rounded-full ${on ? 'kit-bar-on !bg-transparent' : ''}`} style={{ bottom: `${base}%` }} />}
                 {b.kind === 'zero' && !lost(data[i].value) && <span className={`kit-bar absolute inset-x-0 mx-auto h-1 max-w-12 rounded-full ${on ? 'kit-bar-on' : ''}`} style={{ bottom: `${base}%` } as CSSProperties} />}
                 {tags && !!data[i].value && <span className={`absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-sm tabular-nums leading-5 ${isMoney(text(data[i].value)) ? 'money' : ''} ${on ? 'font-bold' : ''}`} style={{ bottom: `max(8px, ${b.height}%)` }}>{text(data[i].value)}</span>}
-                {!tags && on && (wide || pick.over != null) && <span key={at} className={`kit-bubble absolute z-10 mb-1 whitespace-nowrap rounded-full px-2 text-sm font-bold leading-6 ${edge(i)}`} style={{ bottom: lost(data[i].value) ? `calc(${top}% + 1.5rem)` : `${top}%` }}>{text(data[i].value)}</span>}
+                {!tags && on && (wide || pick.over != null) && <span key={at} className="kit-bubble kit-over absolute z-10 whitespace-nowrap rounded-full px-2 text-sm font-bold leading-6" style={{ bottom: above(b, i) }}>{text(data[i].value)}</span>}
               </div>
             )
           })}
         </div>
         <div aria-hidden="true" className={`flex gap-1 ${tags?.includes(2) ? 'h-10' : 'h-5'}`}>
           {data.map((d, i) => (
-            <span key={i} className="relative min-w-0 flex-1">
-              {shown[i] > 0 && <span className={`absolute whitespace-nowrap text-sm leading-5 ${shown[i] === 2 ? 'top-5' : ''} ${i === at ? 'font-bold' : ''} ${under(i)}`}>{d.label}</span>}
+            <span key={i} className="relative min-w-0 flex-1" style={{ '--i': i } as CSSProperties}>
+              {shown[i] > 0 && <span className={`absolute whitespace-nowrap text-sm leading-5 ${shown[i] === 2 ? 'top-5' : ''} ${i === at ? 'font-bold' : ''} kit-over`}>{d.label}</span>}
             </span>
           ))}
         </div>

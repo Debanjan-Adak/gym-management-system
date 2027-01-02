@@ -129,14 +129,16 @@ export function ArrivalVoteCard() {
   const shown = saved ? display(saved) : null
 
   return (
-    <div className="min-w-0 [&>*]:h-full">
+    <div className={`min-w-0 [&>*]:h-full ${shown ? '' : '[&_.kit-icon]:size-10'}`}>
       <Block
         tone={tone} onOpen={() => setOpen(true)}
         label={shown ? 'Coming at' : 'Coming today?'}
         icon={Clock}
         figure={shown?.clock}
         unit={shown?.meridiem}
-        note={shown ? 'Change' : 'Pick a time'}
+        // No time yet: a plain tile with the big clock, 40px like those on More (set on the wrapper).
+        note={shown ? 'Change' : undefined}
+        spoken={shown ? undefined : 'Pick a time'}
       />
       <ArrivalSheet open={open} onClose={() => setOpen(false)} saved={saved} voteId={vote?.id} />
     </div>

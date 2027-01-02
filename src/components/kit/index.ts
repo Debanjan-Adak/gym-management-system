@@ -1,5 +1,6 @@
 // The building blocks every screen is made of. See each component's JSDoc.
 export { Block, type BlockProps } from './Block'
+export { OpenArrow } from './OpenArrow'
 export { PageHead, type PageHeadProps } from './PageHead'
 export { PillBars, type PillBarsProps } from './PillBars'
 export { DotColumns, type DotColumnsProps } from './DotColumns'
