@@ -137,10 +137,10 @@ function Payments({ range, label }: { range: Range; label: string }) {
             <TableBody>
               {paged.rows.map((p) => (
                 <TableRow key={p.id} tabIndex={0} onClick={() => setOpen(p)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(p) } }} className="cursor-pointer">
-                  <TableCell><span className="flex items-center gap-3"><Avatar name={name(p.member_user_id)} /><b className="font-semibold">{name(p.member_user_id)}</b></span></TableCell>
-                  <TableCell className="text-muted-foreground">{shortDate(p.paid_at ?? p.created_at)} · {shortAgo(p.paid_at ?? p.created_at)}</TableCell>
+                  <TableCell><span className="flex items-center gap-3"><Avatar name={name(p.member_user_id)} /><b className="whitespace-nowrap font-semibold">{name(p.member_user_id)}</b></span></TableCell>
+                  <TableCell className="whitespace-nowrap text-muted-foreground">{shortDate(p.paid_at ?? p.created_at)} · {shortAgo(p.paid_at ?? p.created_at)}</TableCell>
                   <TableCell>{METHOD[p.payment_method] ?? p.payment_method}</TableCell>
-                  <TableCell className="money text-right font-semibold tabular-nums">{formatINR(p.amount)}</TableCell>
+                  <TableCell className={`text-right font-semibold tabular-nums ${p.status === 'SUCCESS' ? 'money' : ''}`}>{formatINR(p.amount)}</TableCell>
                   <TableCell><StatusDot s={p.status} /></TableCell>
                   <TableCell className="w-16 text-right" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
                     <RowMenu label={`Actions for ${name(p.member_user_id)}'s payment`}>
@@ -165,7 +165,7 @@ function Payments({ range, label }: { range: Range; label: string }) {
         <RowGroup title="Transactions" count={shown.length} empty={none}>
           {paged.rows.map((p) => (
             <Row key={p.id} onClick={() => setOpen(p)} avatar={<Avatar name={name(p.member_user_id)} />} title={name(p.member_user_id)}
-              line={<><span className="money">{formatINR(p.amount)}</span> · {shortDate(p.paid_at ?? p.created_at)}</>}
+              line={<><span className={p.status === 'SUCCESS' ? 'money' : undefined}>{formatINR(p.amount)}</span> · {shortDate(p.paid_at ?? p.created_at)}</>}
               status={{ label: STATUS[p.status] ?? p.status, tone: p.status === 'SUCCESS' ? 'good' : p.status === 'PENDING' ? 'warn' : 'bad' }} />
           ))}
         </RowGroup>
@@ -175,8 +175,8 @@ function Payments({ range, label }: { range: Range; label: string }) {
       <Sheet open={!!open} onClose={() => setOpen(null)} title="Payment">
         {open && (
           <dl className="grid gap-4">
-            <div><dt className="sr-only">Amount</dt><dd className="money text-4xl font-black tabular-nums">{formatINR(open.amount)}</dd></div>
-            <div className="flex items-center gap-3"><Avatar name={name(open.member_user_id)} /><div><dt className="sr-only">Member</dt><dd className="font-bold">{name(open.member_user_id)}</dd><dd className="text-sm text-muted-foreground">{shortDate(open.paid_at ?? open.created_at)} · {shortAgo(open.paid_at ?? open.created_at)}</dd></div></div>
+            <div><dt className="sr-only">Amount</dt><dd className={`text-4xl font-black tabular-nums ${open.status === 'SUCCESS' ? 'money' : ''}`}>{formatINR(open.amount)}</dd></div>
+            <div className="flex items-center gap-3"><Avatar name={name(open.member_user_id)} /><div><dt className="sr-only">Member</dt><dd className="font-bold">{name(open.member_user_id)}</dd><dd className="text-base text-muted-foreground">{shortDate(open.paid_at ?? open.created_at)} · {shortAgo(open.paid_at ?? open.created_at)}</dd></div></div>
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-[var(--radius-md)] bg-secondary p-3"><dt className="text-base text-muted-foreground">Method</dt><dd className="mt-1 font-semibold">{METHOD[open.payment_method] ?? open.payment_method}</dd></div>
               <div className="rounded-[var(--radius-md)] bg-secondary p-3"><dt className="text-base text-muted-foreground">Status</dt><dd className="mt-1"><StatusDot s={open.status} /></dd></div>

@@ -2,6 +2,7 @@ import { CurrencyInr } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Row, RowGroup } from '@/components/kit'
+import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
 import { Avatar, Pager, RowTag, usePaged } from '@/components/shared/ListCard'
 import { btn } from '@/components/shared/styles'
 import { FilterPick } from '@/components/shared/FilterChips'
@@ -17,6 +18,7 @@ import { BillForm } from './InvoicesPanel'
 import { blockWords, renewalBlock, type Block } from './renewal'
 import { useMemberSubscriptions } from './staff-api'
 import { formatINR } from '@/lib/format'
+import { localPhone } from '@/lib/contact'
 import { classLabel, useMemberDirectory, type DirectoryRow } from './members-api'
 import { BillPreview } from './BillPreview'
 import { InvoiceForm, type BillDraft } from './InvoiceForm'
@@ -73,6 +75,8 @@ export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onCl
   const bills = useMemberInvoices(picked?.user_id)
   const [gate, setGate] = useState<{ id: string; block: Block | null } | null>(null)
   const [other, setOther] = useState(false)
+  const [halfMade, setHalfMade] = useState(false)
+  const [changing, setChanging] = useState(false)
   if (picked && gate?.id !== picked.user_id && !subs.isFetching && !bills.isFetching && !subs.isPending && !bills.isPending) {
     // A failed read lets the form through: the database still refuses.
     setGate({ id: picked.user_id, block: renewalBlock(subs.data ?? [], bills.data ?? []) })
@@ -130,11 +134,11 @@ export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onCl
             <div className="min-w-0 flex-1">
               <p className="truncate font-semibold">{picked.full_name}</p>
               <p className="truncate text-base text-muted-foreground">
-                {[wide && picked.phone.replace(/^\+91\s*/, ''), picked.sub_plan ? `${picked.sub_plan} · ends ${shortDate(picked.sub_end)}` : wide ? 'no plan yet' : 'No plan yet'].filter(Boolean).join(' · ')}
+                {[wide && localPhone(picked.phone), picked.sub_plan ? `${picked.sub_plan} · ends ${shortDate(picked.sub_end)}` : wide ? 'no plan yet' : 'No plan yet'].filter(Boolean).join(' · ')}
               </p>
             </div>
             {wide && picked.sub_plan && <RowTag tone={STATUS_TONE[picked.sub_status] ?? 'neutral'}>{STATUS_LABEL[picked.sub_status] ?? picked.sub_status}</RowTag>}
-            {!memberId && <button type="button" onClick={() => setPicked(null)} className={btn('secondary', 'sm')}>Change</button>}
+            {!memberId && <button type="button" onClick={() => (halfMade ? setChanging(true) : setPicked(null))} className={btn('secondary', 'sm')}>Change</button>}
           </div>
 
           {wide && <div className="self-start">{billKind}</div>}
@@ -152,7 +156,9 @@ export function NewBillFlow({ owner, onClose, memberId }: { owner: boolean; onCl
             onClose={onClose}
             onSaved={setSaved}
             onDraft={setDraft}
+            onDirty={setHalfMade}
           />}
+          <ConfirmSheet open={changing} title="Drop this bill?" body="What you typed for it will be lost." confirmLabel="Change member" danger onConfirm={() => { setChanging(false); setPicked(null) }} onClose={() => setChanging(false)} />
         </PreviewLayout>
       )}
     </div>

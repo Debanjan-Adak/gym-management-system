@@ -27,6 +27,7 @@ import { BillForm, type BillMode } from './InvoicesPanel'
 import { openNewBill } from './windows'
 import { classLabel, useMemberDirectory, type DirectoryRow } from './members-api'
 import { btn } from '@/components/shared/styles'
+import { localPhone } from '@/lib/contact'
 import { useWide } from '../owner/MemberPanel'
 import { CELL, HEAD_ROW, TABLE_CARD } from '../owner/table-parts'
 
@@ -196,13 +197,13 @@ export default function BillsPage() {
             <Avatar name={b.name} />
             <span className="min-w-0">
               <span className="block truncate font-bold">{b.name}</span>
-              <span className="block truncate text-sm text-muted-foreground">{b.email || b.phone}</span>
+              <span className="block truncate text-base text-muted-foreground">{b.email || localPhone(b.phone)}</span>
             </span>
           </span>
         )
-      case 'phone': return b.phone ? <span className="tabular-nums">{b.phone}</span> : <span className="text-muted-foreground">Not saved</span>
-      case 'planEnd': return b.planEnd ? <span className="block"><span className="tabular-nums">{shortDate(b.planEnd)}</span><span className="block truncate text-sm text-muted-foreground">{b.plan}</span></span> : <span className="text-muted-foreground">No plan</span>
-      case 'issued_on': return <span className="block"><span className="whitespace-nowrap font-mono text-sm">{b.invoice_number}</span><span className="block text-sm text-muted-foreground tabular-nums">{shortDate(b.issued_on)}</span></span>
+      case 'phone': return b.phone ? <span className="tabular-nums">{localPhone(b.phone)}</span> : <span className="text-muted-foreground">Not saved</span>
+      case 'planEnd': return b.planEnd ? <span className="block"><span className="tabular-nums">{shortDate(b.planEnd)}</span><span className="block truncate text-base text-muted-foreground">{b.plan}</span></span> : <span className="text-muted-foreground">No plan</span>
+      case 'issued_on': return <span className="block"><span className="whitespace-nowrap font-mono text-base">{b.invoice_number}</span><span className="block text-base text-muted-foreground tabular-nums">{shortDate(b.issued_on)}</span></span>
       case 'status': return <BillStateTag status={b.status} label={stateText(b)} />
       case 'total': return <span className={`block text-right ${b.status === 'VOID' ? 'text-muted-foreground [&>.amount]:text-muted-foreground' : ''}`}><Amount owed={b.status === 'DUE'} value={formatINR(Number(b.total))} /></span>
       default: return <BillActions b={b} onOpen={() => openBill(b.id)} />
@@ -289,7 +290,7 @@ export default function BillsPage() {
                     key={b.id}
                     avatar={<Avatar name={b.name} />}
                     title={b.name}
-                    line={<><span className={b.status === 'DUE' ? 'text-destructive' : 'money'}>{formatINR(b.status === 'DUE' ? left(b) : Number(b.total))}</span> · {shortDate(b.issued_on)}</>}
+                    line={<><span className={b.status === 'DUE' ? 'text-destructive' : b.status === 'VOID' ? undefined : 'money'}>{formatINR(b.status === 'DUE' ? left(b) : Number(b.total))}</span> · {shortDate(b.issued_on)}</>}
                     status={{ label: pillText(b), tone: b.status === 'PAID' ? 'good' : b.status === 'DUE' ? 'warn' : 'neutral' }}
                     onClick={() => openBill(b.id)}
                   />

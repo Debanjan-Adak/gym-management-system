@@ -10,6 +10,9 @@ export function normalizeIndianPhone(input: string | null | undefined): string |
   return `+91${digits}`
 }
 
+/** A number as read on screen: the +91 every Indian number starts with is left off. */
+export const localPhone = (phone: string) => phone.replace(/^\+91\s*/, '')
+
 export function telHref(phone: string | null | undefined): string | null {
   const p = normalizeIndianPhone(phone)
   return p ? `tel:${p}` : null

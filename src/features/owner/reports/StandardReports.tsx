@@ -38,7 +38,7 @@ export function DailyReport() {
       <Loading q={q}>
         {() =>
           !r ? (
-            <p className="text-sm text-muted-foreground">Nothing for this day.</p>
+            <p className="text-base text-muted-foreground">Nothing for this day.</p>
           ) : (
             <>
               <div className="mb-4 grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">

@@ -12,6 +12,7 @@ import { btn, tagCls } from '@/components/shared/styles'
 import { downloadCsv } from '@/lib/csv'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { shortDate } from '@/lib/short'
+import { localPhone } from '@/lib/contact'
 import { SelectionBar, type useSelection } from '../staff/AddToGroup'
 import { classLabel, idLabel, type DirectoryRow } from '../staff/members-api'
 import { formatMinutes } from './ist'
@@ -111,7 +112,7 @@ export function MembersTable({ onOpen, selection, rows, stats, inside, fingerIds
                       </Link>
                     </TableCell>
                   )}
-                  {show('phone') && <TableCell className={`${CELL} tabular-nums max-xl:hidden`}>{m.phone ? <a href={`tel:${m.phone}`} className="inline-flex h-11 items-center hover:underline">{m.phone.replace(/^\+91\s*/, '')}</a> : <span className="text-muted-foreground">Not saved</span>}</TableCell>}
+                  {show('phone') && <TableCell className={`${CELL} tabular-nums max-xl:hidden`}>{m.phone ? <a href={`tel:${m.phone}`} className="inline-flex h-11 items-center hover:underline">{localPhone(m.phone)}</a> : <span className="text-muted-foreground">Not saved</span>}</TableCell>}
                   {show('plan') && <TableCell className={CELL}>{m.sub_plan ?? <span className="text-muted-foreground">No plan</span>}</TableCell>}
                   {show('ends') && <TableCell className={`${CELL} whitespace-nowrap tabular-nums`}>{m.sub_end ? shortDate(m.sub_end) : <NoValue />}</TableCell>}
                   {show('seen') && <TableCell className={`${CELL} whitespace-nowrap text-muted-foreground max-xl:hidden`}>{st?.last_visit ? ago(st.last_visit) : 'Not yet'}</TableCell>}

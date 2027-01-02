@@ -39,7 +39,7 @@ export type BillDraft = {
 /** Make a bill for a member: membership, PT, services (and, for the owner, any other item), each with its own ₹ or % discount.
  *  The tax preview follows the billing settings. A payment can be recorded now, in full or in part, or later.
  *  A phone shows the item and whether it is paid; discount, date, note and the kind of bill open on tap. */
-export function InvoiceForm({ memberId, owner, onClose, onSaved, noPlan, renewing, lastPlan, billKind, onDraft }: {
+export function InvoiceForm({ memberId, owner, onClose, onSaved, noPlan, renewing, lastPlan, billKind, onDraft, onDirty }: {
   memberId: string; owner: boolean; onClose: () => void
   /** Called with the new bill's id. */
   onSaved: (billId: string) => void
@@ -53,6 +53,8 @@ export function InvoiceForm({ memberId, owner, onClose, onSaved, noPlan, renewin
   billKind?: ReactNode
   /** Called with the lines and totals as they change. */
   onDraft?: (d: BillDraft) => void
+  /** Told whether anything has been typed or picked, so the caller can ask before dropping it. */
+  onDirty?: (dirty: boolean) => void
 }) {
   const plans = useActivePlans()
   const services = useServicePlans(true)
@@ -92,6 +94,10 @@ export function InvoiceForm({ memberId, owner, onClose, onSaved, noPlan, renewin
   const dirty = !!(notes || payNow || reference || otherType || rows.length > 1) || dueOn !== todayIst() || method !== 'CASH' || paid !== 'none'
     || rows.some((r) => r.kind !== (noPlan ? 'SERVICE' : 'MEMBERSHIP') || !!(r.desc || r.price || r.dValue) || r.qty !== '1' || (r.pick !== '' && r.pick !== filled))
   useUnsaved(dirty)
+  useEffect(() => {
+    onDirty?.(dirty)
+    return () => onDirty?.(false)
+  }, [dirty, onDirty])
   const [leaving, setLeaving] = useState(false)
   const [key, setKey] = useState(() => crypto.randomUUID()) // one key per bill, so a double tap cannot bill twice
 

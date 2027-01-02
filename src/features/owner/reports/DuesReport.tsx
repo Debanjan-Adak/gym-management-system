@@ -21,6 +21,7 @@ import { downloadCsv } from '@/lib/csv'
 import { formatDate, formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
 import { useWide } from '@/lib/useWide'
+import { localPhone } from '@/lib/contact'
 import { CELL, HEAD_ROW, TABLE_CARD } from '../table-parts'
 import { inView, lateText, leftText, matches, sortRows, type SortKey, type View } from './dues-list'
 
@@ -141,9 +142,9 @@ export default function DuesPage() {
                         <TableCell className={CELL}>
                           <button type="button" aria-label={l.openLabel} className="flex min-h-11 w-full min-w-0 items-center gap-3 text-left"><Avatar name={l.name} /><span className="max-w-64 truncate font-bold">{l.name}</span></button>
                         </TableCell>
-                        {on('phone') && <TableCell className={`${CELL} max-xl:hidden`}>{l.phone ? <span className="tabular-nums">{l.phone}</span> : <span className="text-muted-foreground">Not saved</span>}</TableCell>}
+                        {on('phone') && <TableCell className={`${CELL} max-xl:hidden`}>{l.phone ? <span className="tabular-nums">{localPhone(l.phone)}</span> : <span className="text-muted-foreground">Not saved</span>}</TableCell>}
                         {on('what') && <TableCell className={CELL}>{l.what}</TableCell>}
-                        {on('date') && <TableCell className={CELL}><span className="block whitespace-nowrap tabular-nums">{shortDate(l.date)}</span><span className="block whitespace-nowrap font-mono text-sm text-muted-foreground">{l.bill}</span></TableCell>}
+                        {on('date') && <TableCell className={CELL}><span className="block whitespace-nowrap tabular-nums">{shortDate(l.date)}</span><span className="block whitespace-nowrap font-mono text-base text-muted-foreground">{l.bill}</span></TableCell>}
                         {on('state') && <TableCell className={CELL}><span className={tagCls(l.tone)}>{l.state}</span></TableCell>}
                         {!renewing && <TableCell className={`${CELL} w-28`}><span className="block text-right text-lg font-extrabold tabular-nums text-destructive">{formatINR(l.left)}</span></TableCell>}
                         <TableCell className={`${CELL} w-16`}><span className="flex justify-end">{remind(l)}</span></TableCell>

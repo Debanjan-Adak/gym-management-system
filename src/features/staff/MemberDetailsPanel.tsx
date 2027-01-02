@@ -10,7 +10,7 @@ import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { useUnsaved, Window } from '@/components/shared/Window'
-import { normalizeIndianPhone, smsHref } from '@/lib/contact'
+import { normalizeIndianPhone, smsHref, localPhone } from '@/lib/contact'
 import { ContactIcons } from '@/components/shared/ContactIcons'
 import { MemberStatusTag } from '@/components/shared/StatusTag'
 import { toast } from '@/lib/toast'
@@ -250,7 +250,7 @@ export function MemberFacts({ member }: { member: DirectoryRow }) {
   const card = useGenderAddress(member.user_id).data
   const since = memberSince(useMemberSubscriptions(member.user_id).data, useJoinedOn(member.user_id).data)
   const facts: { label: string; Icon: IconType; value: ReactNode; copy?: string }[] = [
-    ...(member.phone ? [{ label: 'Phone', Icon: Phone, value: member.phone.replace(/^\+91\s*/, ''), copy: member.phone }] : []),
+    ...(member.phone ? [{ label: 'Phone', Icon: Phone, value: localPhone(member.phone), copy: member.phone }] : []),
     ...(member.email ? [{ label: 'Email', Icon: Envelope, value: breakable(member.email), copy: member.email }] : []),
     ...(member.date_of_birth ? [{ label: 'Birthday', Icon: Cake, value: formatDate(`${member.date_of_birth}T00:00:00+05:30`) }] : []),
     ...(card?.gender ? [{ label: 'Gender', Icon: User, value: GENDER_LABEL[card.gender] }] : []),

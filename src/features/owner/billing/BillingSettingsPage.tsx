@@ -6,7 +6,6 @@ import { PageHead } from '@/components/kit'
 import { CheckField, Field, primaryBtn, TextAreaField } from '@/components/shared/Field'
 import { FormSkeleton } from '@/components/shared/Skeleton'
 import { useBillingSettings, useSaveBillingSettings, type BillingSettings } from '@/features/staff/billing-api'
-import { Spinner } from '@/components/ui/spinner'
 
 const text = (max: number) => z.string().trim().max(max, `Keep it under ${max} characters`)
 const schema = z.object({
@@ -51,7 +50,7 @@ function SettingsForm({ initial, nextNumber }: { initial: Values; nextNumber: st
         <TextAreaField label="Top note (optional)" maxLength={500} error={e.invoice_header?.message} {...register('invoice_header')} />
         <TextAreaField label="Bottom note (optional)" maxLength={500} error={e.invoice_footer?.message} {...register('invoice_footer')} />
         <Field label="Bill number starts with" maxLength={10} autoCapitalize="characters" error={e.invoice_prefix?.message} {...register('invoice_prefix')} />
-        <p className="-mt-2 text-sm text-muted-foreground">Next bill number: <span className="font-medium tabular-nums text-foreground">{nextNumber}</span></p>
+        <p className="-mt-2 text-base text-muted-foreground">Next bill number: <span className="font-medium tabular-nums text-foreground">{nextNumber}</span></p>
       </section>
 
       <section className={card}>
@@ -72,9 +71,9 @@ function SettingsForm({ initial, nextNumber }: { initial: Values; nextNumber: st
         <CheckField label="Monthly PT bills" {...register('auto_pt_invoices')} />
       </section>
 
-      {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn’t save. Try again.</p>}
-      {save.isSuccess && !formState.isDirty && <p role="status" className="text-sm text-[var(--success)]">Saved.</p>}
-      <button type="submit" disabled={save.isPending} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : 'Save settings'}</button>
+      {save.isError && <p role="alert" className="text-base text-[var(--danger)]">Couldn’t save. Try again.</p>}
+      {save.isSuccess && !formState.isDirty && <p role="status" className="text-base text-[var(--success)]">Saved.</p>}
+      <button type="submit" aria-busy={save.isPending} disabled={save.isPending} className={primaryBtn}>{save.isPending ? 'Saving…' : 'Save settings'}</button>
     </form>
   )
 }

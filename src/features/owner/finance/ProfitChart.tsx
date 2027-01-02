@@ -5,7 +5,6 @@ import { Dropdown } from '@/components/shared/Dropdown'
 import { formatINR } from '@/lib/format'
 import { toast } from '@/lib/toast'
 import { useFinanceMonthly, useSetFinanceTarget } from '../finance-api'
-import { Spinner } from '@/components/ui/spinner'
 import { btn } from '@/components/shared/styles'
 
 type Month = NonNullable<ReturnType<typeof useFinanceMonthly>['data']>[number]
@@ -66,7 +65,7 @@ export function TargetForm({ month, current, onSaved }: { month: string; current
         if (valid) save.mutate({ month, amount: n }, { onSuccess: onSaved, onError: failed })
       }}
     >
-      <label htmlFor="target" className="text-base text-muted-foreground">Monthly goal from {monthLong(month)}</label>
+      <label htmlFor="target" className="text-base font-bold">Monthly goal from {monthLong(month)}</label>
       <div className="flex gap-2">
         <div className="relative min-w-0 flex-1">
           <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">₹</span>
@@ -74,8 +73,8 @@ export function TargetForm({ month, current, onSaved }: { month: string; current
         </div>
         {/* Save shows only once there is something new to save; no dimmed button sitting there. */}
         {valid && n !== current && (
-          <button type="submit" disabled={save.isPending} className={btn('primary', 'lg', 'shrink-0')}>
-            {save.isPending ? <><Spinner />Saving…</> : 'Save goal'}
+          <button type="submit" aria-busy={save.isPending} disabled={save.isPending} className={btn('primary', 'lg', 'shrink-0')}>
+            {save.isPending ? 'Saving…' : 'Save goal'}
           </button>
         )}
         {current !== null && n === current && (

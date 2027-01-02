@@ -8,7 +8,7 @@ import { SearchField, STICKY_PAGE, STICKY_SHEET } from '@/components/shared/Sear
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
 import { Field } from '@/components/shared/Field'
 import { Sheet } from '@/components/shared/Sheet'
-import { normalizeIndianPhone, openWhatsApp, waHref, waShare } from '@/lib/contact'
+import { normalizeIndianPhone, openWhatsApp, waHref, waShare, localPhone } from '@/lib/contact'
 import { formatDate, formatINR } from '@/lib/format'
 import { todayIst } from '../../owner/ist'
 import { useDues } from '../billing-api'
@@ -266,7 +266,7 @@ function Send({ item, people, directory, trainer, owed, opened, onOpened }: { it
     !reachable(m) ? 'No phone number'
     : item.audience === 'owing' && owed.has(m.user_id) ? <span className="text-destructive">Owes {formatINR(owed.get(m.user_id)!)}</span>
     : item.audience === 'ending' && m.sub_end ? `Ends ${endDate(m.sub_end)}`
-    : item.audience === 'expired' && m.sub_end ? `Ended ${endDate(m.sub_end)}` : (m.phone?.replace(/^\+91\s*/, '') ?? '')
+    : item.audience === 'expired' && m.sub_end ? `Ended ${endDate(m.sub_end)}` : (m.phone ? localPhone(m.phone) : '')
   const pick = (t: To) => {
     setTo(t)
     // On a phone the message sits above the list: bring it back into view, so the change is seen.

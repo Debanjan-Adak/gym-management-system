@@ -24,6 +24,7 @@ import { ACCOUNT, ApproveMember, FINGER, KIND, REVIEW, useFingers } from './regi
 import { buttonRow, Field } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
 import { btn, btn as btnCls } from '@/components/shared/styles'
+import { localPhone } from '@/lib/contact'
 
 const box = 'kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4'
 /** A step's name, with how far along it is at the other end. */
@@ -76,7 +77,7 @@ function Registration({ id }: { id: string | undefined }) {
   const done = approved && r.provisioning_status === 'COMPLETED' && !!r.auth_user_id
   const steps = member ? 4 : 2
   const facts = [
-    { k: 'Mobile', v: r.phone ?? <NoValue /> },
+    { k: 'Mobile', v: r.phone ? localPhone(r.phone) : <NoValue /> },
     { k: 'Sent', v: formatDate(r.submitted_at) },
     { k: 'Email', v: r.email ?? <NoValue />, wide: true },
     ...(member ? [

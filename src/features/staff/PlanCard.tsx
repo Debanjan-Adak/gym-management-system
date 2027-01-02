@@ -110,7 +110,7 @@ export function PlanCard({ memberId, canSell, shown }: { memberId: string; canSe
       {failed && <p role="alert" className="text-base text-[var(--danger)]">{actionError(failed, "That didn't work. Try again.")}</p>}
       {(collect || renew || send || freeze || resume) && (
         <div className="flex flex-col gap-2 @lg:flex-row @lg:flex-wrap">
-          {collect && <button type="button" onClick={() => setPaying(true)} className={btn('primary', 'lg', 'w-full @lg:w-auto')}><CreditCard size={20} weight="fill" aria-hidden="true" />Collect {formatINR(Number(toPay.total) - Number(toPay.amount_paid))}</button>}
+          {collect && <button type="button" onClick={() => setPaying(true)} className={btn('primary', 'lg', 'w-full @lg:w-auto')}><CreditCard size={20} weight="fill" aria-hidden="true" />Add payment</button>}
           {renew && <button type="button" onClick={() => openNewBill(memberId)} className={btn('primary', 'lg', 'w-full @lg:w-auto')}><Receipt size={20} weight="fill" aria-hidden="true" />Renew plan</button>}
           {(send || freeze || resume) && (
             <div role="group" aria-label="Plan actions" className="flex flex-wrap gap-2 *:flex-auto @lg:*:flex-none">

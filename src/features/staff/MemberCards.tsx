@@ -7,7 +7,7 @@ import { Avatar, Pager, usePaged } from '@/components/shared/ListCard'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { Sheet } from '@/components/shared/Sheet'
 import { btn, tagCls } from '@/components/shared/styles'
-import { waHref } from '@/lib/contact'
+import { waHref, localPhone } from '@/lib/contact'
 import { formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
 import { toast } from '@/lib/toast'
@@ -86,7 +86,7 @@ export function MemberCards({ rows, ids, inside, gym, selection, owner = false }
                   </div>
                   <dl className="mt-2 grid grid-cols-[2fr_3fr] gap-x-2 gap-y-3 max-[359px]:grid-cols-[minmax(0,1fr)_auto]">
                     {fact('ID', ids?.get(m.user_id)?.join(', ') ?? 'None')}
-                    {fact('Mobile', m.phone?.replace(/^\+91\s*/, '') ?? 'Not saved')}
+                    {fact('Mobile', m.phone ? localPhone(m.phone) : 'Not saved')}
                     {fact('Plan ends', m.sub_end ? shortDate(m.sub_end) : 'No plan', m.member_class === 'ACTIVE' ? 'text-[var(--success)]' : m.sub_end ? 'text-[var(--danger)]' : '')}
                     {fact('Due', dues ? formatINR(due) : '…', due > 0 ? 'text-[var(--danger)]' : 'money')}
                   </dl>
