@@ -50,7 +50,7 @@ export function DailyReport() {
                   ['Expenses', formatINR(r.expenses)],
                   ['Refunds', formatINR(r.refunds)],
                 ] as const).map(([label, value]) => (
-                  <Block key={label} tone={isMoney(value) ? 'money' : 'ink'} label={label} figure={value} fit={dayFit(r)} />
+                  <Block key={label} tone="ink" owed={isMoney(value)} label={label} figure={value} fit={dayFit(r)} />
                 ))}
               </div>
               <CsvButton onClick={() => downloadCsv(`daily-${r.day}.csv`, [
@@ -80,13 +80,13 @@ export function CollectionReport() {
     { key: 'm', label: 'Method', csv: (r) => METHOD[r.payment_method] ?? r.payment_method },
     { key: 'n', label: 'Payments', csv: (r) => r.payments, num: true },
     { key: 'c', label: 'Collected (INR)', csv: (r) => r.collected, show: (r) => formatINR(r.collected), num: true },
-    { key: 'r', label: 'Refunded (INR)', csv: (r) => r.refunded, show: (r) => formatINR(r.refunded), num: true },
+    { key: 'r', label: 'Refunded (INR)', csv: (r) => r.refunded, show: (r) => formatINR(r.refunded), num: true, owed: true },
     { key: 't', label: 'Net (INR)', csv: (r) => r.net, show: (r) => formatINR(r.net), num: true },
   ]
   const payCols: Column<P>[] = [
     { key: 'w', label: 'Member', csv: (p) => name(p.member_user_id) },
     { key: 'd', label: 'Date', csv: (p) => (p.paid_at ?? p.created_at).slice(0, 10), show: (p) => formatDate(p.paid_at ?? p.created_at) },
-    { key: 'a', label: 'Amount (INR)', csv: (p) => p.amount, show: (p) => formatINR(Number(p.amount)), num: true },
+    { key: 'a', label: 'Amount (INR)', csv: (p) => p.amount, show: (p) => (p.status === 'SUCCESS' ? formatINR(Number(p.amount)) : <span>{formatINR(Number(p.amount))}</span>), num: true },
     { key: 'm', label: 'Method', csv: (p) => METHOD[p.payment_method] ?? p.payment_method },
     { key: 's', label: 'Status', csv: (p) => p.status, show: (p) => ({ SUCCESS: 'Paid', PENDING: 'Pending', FAILED: 'Failed' })[p.status as string] ?? p.status },
     { key: 'r', label: 'Reference', csv: (p) => p.provider_reference },
@@ -150,16 +150,17 @@ export function RevenueReport() {
   type R = NonNullable<typeof q.data>[number]
   const cols: Column<R>[] = [
     { key: 'm', label: 'Month', csv: (r) => r.month.slice(0, 7), show: (r) => monthLong(r.month) },
-    { key: 'c', label: 'Collected (INR)', csv: (r) => r.collected, show: (r) => formatINR(r.collected), num: true },
-    { key: 'r', label: 'Refunds (INR)', csv: (r) => r.refunds, show: (r) => formatINR(r.refunds), num: true },
-    { key: 'e', label: 'Expenses (INR)', csv: (r) => r.expenses, show: (r) => formatINR(r.expenses), num: true },
-    { key: 'n', label: 'Net (INR)', csv: (r) => r.net, show: (r) => formatINR(r.net), num: true },
-    { key: 't', label: 'Target (INR)', csv: (r) => r.target, show: (r) => (r.target === null ? '–' : formatINR(r.target)), num: true },
+    { key: 'c', label: 'Collected (INR)', csv: (r) => r.collected, show: (r) => formatINR(r.collected), num: true, brief: 'line' },
+    { key: 'r', label: 'Refunds (INR)', csv: (r) => r.refunds, show: (r) => formatINR(r.refunds), num: true, owed: true },
+    { key: 'e', label: 'Expenses (INR)', csv: (r) => r.expenses, show: (r) => formatINR(r.expenses), num: true, owed: true },
+    { key: 'n', label: 'Net (INR)', csv: (r) => r.net, show: (r) => formatINR(r.net), num: true, brief: 'end' },
+    // A goal, not money that came in: handed on as a span so it is not green.
+    { key: 't', label: 'Target (INR)', csv: (r) => r.target, show: (r) => (r.target === null ? '–' : <span>{formatINR(r.target)}</span>), num: true },
   ]
   return (
     <>
       <ReportControls>
-        <FilterTabs label="Months" value={months} onChange={setMonths} tabs={[{ id: '6', label: '6 months' }, { id: '12', label: '12 months' }, { id: '24', label: '24 months' }]} />
+        <FilterTabs label="Months" value={months} onChange={setMonths} tabs={[{ id: '6', label: '6 months' }, { id: '12', label: '1 year' }, { id: '24', label: '2 years' }]} />
       </ReportControls>
       <div className="mb-4 flex flex-col gap-[var(--tile-gap)]">
         <ProfitChart months={Number(months)} />

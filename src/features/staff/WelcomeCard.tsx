@@ -13,7 +13,6 @@ import { GENDER_LABEL } from './GenderAddressFields'
 import { memberSince } from '@/features/member/card/member-since'
 import { useFingerprintIds, useGenderAddress, useJoinedOn, useMemberDirectory } from './members-api'
 import { useMemberSubscriptions } from './staff-api'
-import { Spinner } from '@/components/ui/spinner'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 
 /** A new member's card with a welcome message, sent to their WhatsApp: the picture is saved and their own chat opens with the
@@ -79,9 +78,9 @@ export function WelcomeCard({ memberId }: { memberId: string }) {
       {draw ? <HoloCard draw={draw} label={`Member card for ${data.name ?? 'member'}`} />
         : <SkeletonCard className="mx-auto aspect-[1012/638] w-full max-w-md rounded-[var(--radius-lg)]" />}
       {!member?.phone && member && <p className="text-base text-muted-foreground">No mobile number saved, so WhatsApp can't open their chat. Share the picture yourself.</p>}
-      <button type="button" disabled={!ready || state === 'busy'} onClick={send} className={`${primaryBtn} inline-flex items-center justify-center gap-2`}>
+      <button type="button" aria-busy={state === 'busy'} disabled={!ready || state === 'busy'} onClick={send} className={`${primaryBtn} inline-flex items-center justify-center gap-2`}>
         <WhatsappLogo size={20} weight="bold" aria-hidden="true" />
-        {state === 'busy' ? <><Spinner />Preparing…</> : member && !waHref(member.phone) ? 'Share the card' : 'Send on WhatsApp'}
+        {state === 'busy' ? 'Preparing…' : member && !waHref(member.phone) ? 'Share the card' : 'Send on WhatsApp'}
       </button>
       {state === 'downloaded' && <p role="status" className="text-base text-muted-foreground">The card is saved on this device. Attach it in the chat that opened.</p>}
       {state === 'error' && <p role="alert" className="text-base text-[var(--danger)]">Couldn't make the picture. Try again.</p>}
@@ -95,7 +94,7 @@ export function WelcomeCardButton({ memberId, className = '' }: { memberId: stri
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog"
-        className={`inline-flex h-12 items-center justify-center gap-2 rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10 ${className}`}>
+        className={`inline-flex h-12 items-center justify-center gap-2 rounded-full border px-4 text-base font-semibold hover:bg-foreground/10 ${className}`}>
         <IdentificationCard size={18} weight="bold" aria-hidden="true" />
         Welcome card
       </button>

@@ -129,7 +129,7 @@ export default function DuesPage() {
                     <TableRow className={`${HEAD_ROW} hover:bg-transparent`}>
                       <TableHead aria-sort={ariaSort('name')} className="h-11 whitespace-nowrap">{head('name', 'Member')}</TableHead>
                       {on('phone') && <TableHead className="h-11 whitespace-nowrap max-xl:hidden">Phone</TableHead>}
-                      {on('what') && <TableHead className="h-11 whitespace-nowrap">{renewing ? 'Plan' : 'For'}</TableHead>}
+                      {on('what') && <TableHead className="h-11 whitespace-nowrap max-xl:hidden">{renewing ? 'Plan' : 'For'}</TableHead>}
                       {on('date') && <TableHead aria-sort={ariaSort('date')} className="h-11 whitespace-nowrap">{head('date', renewing ? 'Ends' : 'Pay by')}</TableHead>}
                       {on('state') && <TableHead className="h-11 whitespace-nowrap">State</TableHead>}
                       {!renewing && <TableHead aria-sort={ariaSort('left')} className="h-11 whitespace-nowrap"><div className="flex justify-end">{head('left', 'To pay', true)}</div></TableHead>}
@@ -139,11 +139,11 @@ export default function DuesPage() {
                   <TableBody>
                     {shown.map((l) => (
                       <TableRow key={l.id} onClick={l.open} className="group/row cursor-pointer">
-                        <TableCell className={CELL}>
-                          <button type="button" aria-label={l.openLabel} className="flex min-h-11 w-full min-w-0 items-center gap-3 text-left"><Avatar name={l.name} /><span className="max-w-64 truncate font-bold">{l.name}</span></button>
+                        <TableCell className={`${CELL} max-xl:w-full max-xl:max-w-0`}>
+                          <button type="button" aria-label={l.openLabel} className="flex min-h-11 w-full min-w-0 items-center gap-3 text-left"><Avatar name={l.name} /><span className="min-w-0 max-w-64"><span className="block truncate font-bold">{l.name}</span>{on('what') && <span className="block truncate text-base text-muted-foreground xl:hidden">{l.what}</span>}</span></button>
                         </TableCell>
                         {on('phone') && <TableCell className={`${CELL} max-xl:hidden`}>{l.phone ? <span className="tabular-nums">{localPhone(l.phone)}</span> : <span className="text-muted-foreground">Not saved</span>}</TableCell>}
-                        {on('what') && <TableCell className={CELL}>{l.what}</TableCell>}
+                        {on('what') && <TableCell className={`${CELL} max-xl:hidden`}>{l.what}</TableCell>}
                         {on('date') && <TableCell className={CELL}><span className="block whitespace-nowrap tabular-nums">{shortDate(l.date)}</span><span className="block whitespace-nowrap font-mono text-base text-muted-foreground">{l.bill}</span></TableCell>}
                         {on('state') && <TableCell className={CELL}><span className={tagCls(l.tone)}>{l.state}</span></TableCell>}
                         {!renewing && <TableCell className={`${CELL} w-28`}><span className="block text-right text-lg font-extrabold tabular-nums text-destructive">{formatINR(l.left)}</span></TableCell>}

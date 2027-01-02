@@ -12,7 +12,7 @@ import { isMoney } from '@/lib/format'
 export type Column<T> = { key: string; label: string; csv: (r: T) => string | number | null | undefined; show?: (r: T) => ReactNode; num?: boolean
   /** On a phone's one-line row: `line` goes under the name, `end` is the figure on the right. Without any, the second column is the line and the last number the figure. */
   brief?: 'line' | 'end'
-  /** Money still owed: danger text. Any other rupee figure is green. */
+  /** Money owed or paid out: danger text. Any other rupee figure is green, unless it is below zero. */
   owed?: boolean
   /** Only in the opened row and the CSV, on every screen. */
   detail?: boolean }
@@ -38,7 +38,7 @@ export function ReportTable<T>({ title, columns, rows, filename, empty = 'Nothin
   const [open, setOpen] = useState<T | null>(null)
   const cell = (c: Column<T>, r: T) => {
     const v = (c.show ? c.show(r) : c.csv(r)) ?? ''
-    return typeof v === 'string' && isMoney(v) ? <span className={c.owed ? 'text-destructive' : 'money'}>{v}</span> : v
+    return typeof v === 'string' && isMoney(v) ? <span className={c.owed || v.startsWith('-') ? 'text-destructive' : 'money'}>{v}</span> : v
   }
   const rest = columns.slice(1)
   const picked = rest.some((c) => c.brief)

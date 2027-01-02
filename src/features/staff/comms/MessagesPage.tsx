@@ -7,7 +7,7 @@ import { Avatar, Pager, usePaged } from '@/components/shared/ListCard'
 import { SearchField, STICKY_PAGE, STICKY_SHEET } from '@/components/shared/SearchField'
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
 import { Field } from '@/components/shared/Field'
-import { Sheet } from '@/components/shared/Sheet'
+import { useUnsaved, Window } from '@/components/shared/Window'
 import { normalizeIndianPhone, openWhatsApp, waHref, waShare, localPhone } from '@/lib/contact'
 import { formatDate, formatINR } from '@/lib/format'
 import { todayIst } from '../../owner/ist'
@@ -132,14 +132,14 @@ export default function MessagesPage() {
       )}
       {shownOwn.length + shownReminders.length + shownWishes.length + shownAdded.length === 0 && <p className="kit-tone-ink kit-card rounded-[var(--radius-md)] p-4 text-base">No message matches</p>}
 
-      <Sheet open={!!item} onClose={() => setOpen(null)} size={editing ? 'lg' : 'xl'}
+      <Window open={!!item} onClose={() => setOpen(null)} size={editing ? 'lg' : 'xl'}
         title={!item ? 'Message' : item.id === 'new' ? 'New message' : editing ? `Edit ${item.label.toLowerCase()}` : item.label}
         onBack={item && editing && item.id !== 'new' && item.key !== 'bill' ? () => setOpen({ id: item.id, edit: false }) : undefined}
         actions={item && !editing && !trainer && templates.data ? <button type="button" onClick={() => setOpen({ id: item.id, edit: true })} className={btn('secondary', 'sm')}><PencilSimple weight="fill" aria-hidden="true" />Edit</button> : undefined}>
         {item && (editing
           ? <Editor key={item.id} item={item} gym={gym} onDone={() => setOpen(item.id === 'new' || item.key === 'bill' ? null : { id: item.id, edit: false })} onGone={() => setOpen(null)} />
           : <Send key={item.id} item={item} people={reached(item)} directory={directory} trainer={trainer} owed={owed} opened={opened} onOpened={(key) => setOpened((o) => new Set(o).add(key))} />)}
-      </Sheet>
+      </Window>
     </>
   )
 }
@@ -171,6 +171,7 @@ function Editor({ item, gym, onDone, onGone }: { item: Item; gym: string; onDone
   const [body, setBody] = useState(item.body)
   const [asking, setAsking] = useState(false)
   const builtin = !!item.key
+  useUnsaved(body !== item.body || (!builtin && name !== item.label))
   const refresh = () => qc.invalidateQueries({ queryKey: templatesQuery.queryKey })
   const save = useMutation({
     mutationFn: () => saveTemplate({ id: item.saved?.id, key: item.key, name: builtin ? `Built-in: ${item.key}` : name.trim(), kind: item.kind, body: body.trim() }),
@@ -201,7 +202,7 @@ function Editor({ item, gym, onDone, onGone }: { item: Item; gym: string; onDone
     <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); if (!wrong) save.mutate() }}>
       {!builtin && <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />}
       <label className="flex flex-col gap-2 text-base">
-        Message
+        <span className="font-bold">Message</span>
         <textarea ref={area} value={body} onChange={(e) => setBody(e.target.value)} maxLength={MAX_BODY} rows={5}
           className="w-full rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-background p-4 text-base focus:border-foreground" />
       </label>
@@ -211,7 +212,7 @@ function Editor({ item, gym, onDone, onGone }: { item: Item; gym: string; onDone
       {body.trim() && <Bubble text={sample} />}
       {body !== item.body && wrong && <p role="alert" className="text-base text-[var(--danger)]">{wrong}</p>}
       {save.isError && <p role="alert" className="text-base text-[var(--danger)]">{(save.error as { code?: string }).code === '23505' ? 'That name is taken.' : 'Couldn’t save. Try again.'}</p>}
-      <button type="submit" disabled={!!wrong || save.isPending} className={btn('primary', 'cta', 'w-full')}>{save.isPending ? 'Saving…' : 'Save message'}</button>
+      <button type="submit" aria-busy={save.isPending} disabled={!!wrong || save.isPending} className={btn('primary', 'cta', 'w-full')}>{save.isPending ? 'Saving…' : 'Save message'}</button>
       {item.saved && <button type="button" onClick={() => setAsking(true)} className={btn(builtin ? 'quiet' : 'danger', 'lg', 'mt-4')}>{builtin ? 'Use the original text' : 'Delete message'}</button>}
       <ConfirmSheet open={asking} title={builtin ? 'Go back to the original text?' : `Delete ${item.label}?`} body={builtin ? 'Your wording is removed.' : undefined}
         confirmLabel={builtin ? 'Use original' : 'Delete'} danger={!builtin} pending={remove.isPending} onConfirm={() => remove.mutate()} onClose={() => setAsking(false)} />

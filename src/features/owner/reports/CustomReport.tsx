@@ -85,11 +85,13 @@ export function CustomReport() {
     key: c.key,
     label: c.label,
     num: c.num,
+    owed: dataset === 'expenses' && c.money,
     csv: (r) => r[c.key],
     show: (r) => {
       const v = r[c.key]
       if (v === null || v === undefined) return ''
-      if (c.money) return formatINR(Number(v))
+      // A pending or failed payment is not money in, so not green.
+      if (c.money) return dataset === 'payments' && r.status !== 'SUCCESS' ? <span>{formatINR(Number(v))}</span> : formatINR(Number(v))
       if (c.key === 'method' || c.key === 'status') return WORD[String(v)] ?? String(v)
       if (c.date) return formatDate(`${v}T00:00:00+05:30`)
       return String(v)
