@@ -26,7 +26,7 @@ export function PostPhoto({ src, zoom, alt = '', children }: { src: string; zoom
     <div
       onLoadCapture={measure}
       onErrorCapture={() => setFailed(true)}
-      className="relative overflow-hidden rounded-[var(--radius-md)] bg-secondary [--tall:min(24rem,70dvh)]"
+      className="relative overflow-hidden rounded-[var(--radius-md)] bg-secondary [--tall:min(24rem,70dvh)] lg:mx-auto lg:[--tall:min(36rem,75dvh)]"
       style={{ aspectRatio: ratio, width: size ? `min(100%, ${size.w}px, calc(var(--tall) * ${ratio}))` : `min(100%, calc(var(--tall) * ${ratio}))` }}
     >
       <Photo zoom={zoom} src={src} alt={alt} loading="lazy" className="absolute inset-0 size-full object-cover object-top" />

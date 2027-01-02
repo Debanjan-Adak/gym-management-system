@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { touchFirst } from '@/lib/focusField'
 import { Field } from '@/components/shared/Field'
+import { useUnsaved } from '@/components/shared/Window'
 import { Choice, formFoot } from '@/components/shared/FormParts'
 import { btn } from '@/components/shared/styles'
 import { IMAGE_ACCEPT, imageErrorMessage, prepareImageFile } from '@/lib/image'
@@ -31,7 +32,7 @@ const STAYS: { value: Stay; label: string }[] = [
 
 /** Write a post. The card is the post: it takes the colour of its kind, and the headline, message and photo are written straight onto it.
  *  Who sees it and how long it stays are already set, so a notice needs only a title. Only the gym team posts. */
-export function PostComposer({ onDone }: { onDone: () => void }) {
+export function PostComposer({ onDone, initialPhoto }: { onDone: () => void; /** Picked before the window opened. */ initialPhoto?: File }) {
   const create = useCreatePost()
   const [type, setType] = useState<PostType>('ANNOUNCEMENT')
   const [audience, setAudience] = useState<Audience>('ALL')
@@ -52,6 +53,9 @@ export function PostComposer({ onDone }: { onDone: () => void }) {
       setPhotoError(imageErrorMessage(e))
     }
   }
+  // Goes through the same checks and resizing as a photo picked in here.
+  useEffect(() => { if (initialPhoto) void pickImage(initialPhoto) }, [initialPhoto])
+  useUnsaved(formState.isDirty || !!image)
   const preview = useMemo(() => (image ? URL.createObjectURL(image) : null), [image])
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview) }, [preview])
 
@@ -126,12 +130,12 @@ export function PostComposer({ onDone }: { onDone: () => void }) {
   )
 }
 
-/** A camera or gallery button. */
-function PhotoPick({ label, Icon, capture, onFile, className = '' }: { label: string; Icon: typeof Camera; capture?: 'environment'; onFile: (f: File) => void; className?: string }) {
+/** A camera or gallery button. The label opens the picker in the same tap; cancelling it does nothing. */
+export function PhotoPick({ label, Icon, capture, onFile, className = '', iconOnly }: { label: string; Icon: typeof Camera; capture?: 'environment'; onFile: (f: File) => void; className?: string; /** The bare icon, as in the new post bar. */ iconOnly?: boolean }) {
   return (
-    <label className={`ui-btn flex h-11 w-fit cursor-pointer items-center gap-2 rounded-full bg-black/10 px-4 text-base font-bold focus-within:ring-2 focus-within:ring-black ${className}`}>
-      <Icon size={20} weight="fill" aria-hidden="true" />{label}
-      <input type="file" accept={IMAGE_ACCEPT} capture={capture} className="sr-only" onChange={(e) => {
+    <label title={iconOnly ? label : undefined} className={`ui-btn flex h-11 cursor-pointer items-center justify-center rounded-full focus-within:ring-2 ${iconOnly ? 'w-11 shrink-0 hover:bg-foreground/10 focus-within:ring-ring' : 'w-fit gap-2 bg-black/10 px-4 text-base font-bold focus-within:ring-black'} ${className}`}>
+      <Icon size={iconOnly ? 24 : 20} weight="fill" aria-hidden="true" />{iconOnly ? null : label}
+      <input type="file" accept={IMAGE_ACCEPT} capture={capture} aria-label={label} className="sr-only" onChange={(e) => {
         const f = e.target.files?.[0]
         e.target.value = ''
         if (f) onFile(f)
