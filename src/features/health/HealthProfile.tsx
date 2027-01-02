@@ -177,6 +177,21 @@ export function FirstFillSheet({ memberId, onClose }: { memberId: string; onClos
   )
 }
 
+/** The member's own health form, opened where they are: the first fill, or the one section asked for. */
+export function HealthWindow({ memberId, section, onClose }: { memberId: string; section: SectionId; onClose: () => void }) {
+  const q = useHealthProfile(memberId)
+  if (q.isPending) return null
+  if (q.isLoadingError) return <Sheet open onClose={onClose} title="Health profile"><p role="alert" className="text-base">Couldn’t load. Try again.</p></Sheet>
+  return <Answer memberId={memberId} section={section} row={q.data} onClose={onClose} />
+}
+
+function Answer({ memberId, section, row, onClose }: { memberId: string; section: SectionId; row: HealthRow | null; onClose: () => void }) {
+  // Which of the two is decided on opening: the first save makes a row while its window is still up.
+  const [filled] = useState(!!row)
+  return filled && row ? <EditSheet memberId={memberId} mode={{ self: true, canEditTests: false }} row={row} sectionId={section} onClose={onClose} />
+    : <FirstFillSheet memberId={memberId} onClose={onClose} />
+}
+
 export function Declaration({ checked, onChange, error }: { checked: boolean; onChange: (v: boolean) => void; error?: boolean }) {
   return (
     <div className="flex flex-col gap-2">

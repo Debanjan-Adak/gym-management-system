@@ -34,8 +34,8 @@ const MEAL_TONES = ['orange', 'blue', 'brown', 'ink'] as const
 
 /** One day: the date, calories left, the add button and the meals. Tap a meal for its foods (an empty one adds), or its + to add.
  *  Remove a food with its button, or swipe it right. */
-function DayView({ day, today, target, loading, onAdd, onPick }: {
-  day: string; today: string; onPick: (d: string) => void; target: Target | null; loading: boolean; onAdd: (m: Meal | null) => void
+function DayView({ day, today, target, missing, loading, onAdd, onPick }: {
+  day: string; today: string; onPick: (d: string) => void; target: Target | null; missing: string[]; loading: boolean; onAdd: (m: Meal | null) => void
 }) {
   const log = useDayLog(day)
   const { remove } = useLogActions(day)
@@ -78,7 +78,7 @@ function DayView({ day, today, target, loading, onAdd, onPick }: {
             <button type="button" onClick={() => log.refetch()} className={btn('secondary', 'lg')}>Try again</button>
           </section>
         ) : (
-          <CaloriesLeft key={day} eaten={total} target={target} targetLoading={loading} loading={busy} />
+          <CaloriesLeft key={day} eaten={total} target={target} missing={missing} targetLoading={loading} loading={busy} />
         )}
         <button type="button" aria-haspopup="dialog" onClick={() => onAdd(null)} className={btn('primary', 'cta', 'w-full')}><Plus size={20} weight="bold" aria-hidden="true" />Add food</button>
       </div>
@@ -144,7 +144,7 @@ export default function NutritionPage() {
         tabs={<UnderlineTabs label="Nutrition" value={tab} tabs={[...TABS]} onChange={(id) => setParams(id === 'food' ? {} : { tab: id })} />}
       />
 
-      {tab === 'food' && <DayView day={day} today={today} onPick={setDay} target={target} loading={t.isPending} onAdd={(m) => { setPreset(m); setAdding(true) }} />}
+      {tab === 'food' && <DayView day={day} today={today} onPick={setDay} target={target} missing={t.data?.missing ?? []} loading={t.isPending} onAdd={(m) => { setPreset(m); setAdding(true) }} />}
       {tab === 'progress' && (
         <div className="flex flex-col gap-6">
           <Averages day={day} today={today} week={stripDays(day, today, firstDay(today))} />

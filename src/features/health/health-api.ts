@@ -29,6 +29,7 @@ export function useSaveHealth(memberId: string | undefined, self: boolean) {
       })
       if (error) throw error
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['health', memberId] }),
+    // The calorie target is worked out from these answers too.
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['health', memberId] }), qc.invalidateQueries({ queryKey: ['nutrition', 'target'] })]),
   })
 }

@@ -78,11 +78,21 @@ export function useShareTransformation() {
 
 export function useSetShareTransformation() {
   const qc = useQueryClient()
+  const userId = useAuth().session?.user.id
+  const key = ['progress', 'share', userId]
   return useMutation({
+    // One after another, so quick taps end where the last one left the switch.
+    scope: { id: 'share-transformation' },
     mutationFn: async (on: boolean) => {
       const { error } = await supabase.rpc('set_share_transformation', { p_on: on })
       if (error) throw error
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['progress', 'share'] }),
+    // The switch moves at once and goes back if the save fails.
+    onMutate: async (on) => {
+      await qc.cancelQueries({ queryKey: key })
+      qc.setQueryData(key, on)
+    },
+    onError: (_e, on) => { qc.setQueryData(key, !on) },
+    onSettled: () => qc.invalidateQueries({ queryKey: key }),
   })
 }

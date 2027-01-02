@@ -3,7 +3,6 @@ import { lazy, Suspense, useState } from 'react'
 import { Block } from '@/components/kit'
 import { formatDuration } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
-import { AddFoodSheet } from '../nutrition/AddFoodSheet'
 import { addDays } from '../owner/ist'
 import { AddRecords } from './AddRecords'
 import { useUserId, useYoga } from './api'
@@ -76,17 +75,13 @@ export function HealthSlide() {
 }
 
 /** Calories left to today's goal, with the way to log food. */
-export function FoodSlide() {
+export function FoodSlide({ onAdd }: { /** The window is kept outside the card, which leaves Home once the goal is reached. */ onAdd: () => void }) {
   const { left, goal } = useCaloriesLeft()
-  const [adding, setAdding] = useState(false)
   const { yoga } = useYoga()
   if (left === null || !goal) return null
   return (
-    <>
-      <Block tone={yoga ? 'yellow' : 'blue'} size="hero" icon={ForkKnife} label="Calorie goal" onOpen={() => setAdding(true)} className="kit-stack"
-        figure={left.toLocaleString('en-IN')} unit="left" note={`of ${goal.toLocaleString('en-IN')} kcal`} visual={<SlideButton>Add food</SlideButton>} />
-      <AddFoodSheet open={adding} onClose={() => setAdding(false)} day={todayIST()} />
-    </>
+    <Block tone={yoga ? 'yellow' : 'blue'} size="hero" icon={ForkKnife} label="Calorie goal" onOpen={onAdd} className="kit-stack"
+      figure={left.toLocaleString('en-IN')} unit="left" note={`of ${goal.toLocaleString('en-IN')} kcal`} visual={<SlideButton>Add food</SlideButton>} />
   )
 }
 

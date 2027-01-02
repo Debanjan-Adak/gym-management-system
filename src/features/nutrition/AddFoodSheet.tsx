@@ -196,8 +196,8 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
                 className={`flex min-h-[4.5rem] cursor-pointer items-center justify-between gap-3 rounded-[var(--radius-md)] px-4 py-3 text-base ${i === active ? 'lg:bg-foreground/15 max-lg:bg-[var(--tile-ink)]' : 'bg-[var(--tile-ink)]'}`}
               >
                 <span className="min-w-0">
-                  <span className="block truncate font-bold leading-6">{f.name}</span>
-                  <span className="block truncate leading-6 tabular-nums text-muted-foreground">{portion(f)}</span>
+                  <span className="line-clamp-2 break-words font-bold leading-6">{f.name}</span>
+                  <span className="block leading-6 tabular-nums text-muted-foreground">{portion(f)}</span>
                 </span>
                 <Plus size={24} weight="bold" aria-hidden="true" className="shrink-0 text-accent" />
               </li>
@@ -212,8 +212,8 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
               {recent.data.map((f) => (
                 <li key={f.id} className="max-w-full">
                   {/* mousedown would take the focus, grow the meals and move this button from under the finger. */}
-                  <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => choose(f)} className="kit-press flex min-h-12 max-w-full items-center gap-2 rounded-full bg-[var(--tile-ink)] px-4 text-base font-bold text-foreground">
-                    <span className="min-w-0 truncate">{f.name}</span><Plus size={20} weight="bold" aria-hidden="true" className="shrink-0 text-muted-foreground" />
+                  <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => choose(f)} className="kit-press flex min-h-12 max-w-full items-center gap-2 rounded-full bg-[var(--tile-ink)] px-4 py-2 text-base font-bold text-foreground">
+                    <span className="line-clamp-2 min-w-0 break-words text-left">{f.name}</span><Plus size={20} weight="bold" aria-hidden="true" className="shrink-0 text-muted-foreground" />
                   </button>
                 </li>
               ))}
@@ -244,7 +244,7 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
               return (
                 <li key={i.key} className="kit-tone-ink kit-card kit-enter flex flex-col gap-3 rounded-[var(--radius-lg)] p-4">
                   <div className="flex items-center gap-2">
-                    <p className="min-w-0 flex-1 truncate pl-1 text-base font-bold">{i.food.name}</p>
+                    <p className="line-clamp-2 min-w-0 flex-1 break-words pl-1 text-base font-bold">{i.food.name}</p>
                     <p className="dot-num shrink-0 text-2xl">{n ? kc(n.kcal) : <NoValue />}<span className="unit">kcal</span></p>
                     {remove}
                   </div>
@@ -267,7 +267,7 @@ export function AddFoodSheet({ open, onClose, day, preset }: { open: boolean; on
                     <div className="flex gap-2 overflow-x-auto" aria-label={`Other matches for ${i.asked ?? i.food.name}`}>
                       {i.alts.filter((a) => a.id !== i.food!.id).map((a) => (
                         <button key={a.id} type="button" onClick={() => patch(i.key, { food: a, alts: [i.food!, ...i.alts.filter((x) => x.id !== a.id)], unit: 'g', qty: String(gramsOf(i)) })}
-                          className="h-11 max-w-48 shrink-0 truncate rounded-full border border-[var(--border-strong)] px-4 text-base text-foreground">{a.name}</button>
+                          className="min-h-11 max-w-48 shrink-0 rounded-full border border-[var(--border-strong)] px-4 py-1 text-base leading-5 text-foreground"><span className="line-clamp-2 break-words">{a.name}</span></button>
                       ))}
                     </div>
                   )}

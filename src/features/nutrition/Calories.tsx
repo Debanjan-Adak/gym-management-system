@@ -5,6 +5,8 @@ import { PillBars } from '@/components/kit/PillBars'
 import { Digits, DotText } from '@/components/shared/Figure'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { btn } from '@/components/shared/styles'
+import { HealthWindow } from '../health/HealthProfile'
+import { useUserId } from '../member/api'
 import { MeasureLine } from '../progress/MeasureLine'
 import { dots, fmt, kc, shift } from './days'
 import { MACROS } from './ring'
@@ -47,7 +49,9 @@ function MacroBar({ eaten, target }: { eaten: Nutrients; target: number | null }
 }
 
 /** The chosen day, bare on the page: what is left of the target, the bar and its key. */
-export function CaloriesLeft({ eaten, target, targetLoading, loading }: { eaten: Nutrients; target: Target | null; targetLoading: boolean; loading: boolean }) {
+export function CaloriesLeft({ eaten, target, missing, targetLoading, loading }: { eaten: Nutrients; target: Target | null; /** What the target still needs. */ missing: string[]; targetLoading: boolean; loading: boolean }) {
+  const userId = useUserId()
+  const [answering, setAnswering] = useState(false)
   if (loading) {
     return (
       <div role="status" aria-busy="true" aria-label="Loading calories" className="flex flex-col gap-2">
@@ -64,12 +68,18 @@ export function CaloriesLeft({ eaten, target, targetLoading, loading }: { eaten:
         <p className="dot-num whitespace-nowrap" style={dots(kc(target ? Math.abs(left) : eaten.kcal), '3.5rem', '4.5rem')}><DotText value={kc(target ? Math.abs(left) : eaten.kcal)} /><span className="unit !text-2xl tracking-normal">kcal</span></p>
       </div>
       <p className="sr-only">{target ? `${kc(eaten.kcal)} of ${kc(target.kcal)} kcal eaten` : 'eaten'}</p>
-      {!target && !targetLoading && <Link to="/member/profile" className="flex min-h-11 items-center self-start text-base font-bold underline">Finish your health profile</Link>}
+      {/* Height and weight are on the health form, opened here. The birthday is kept with the member's own details. */}
+      {!target && !targetLoading && (missing.some((m) => m !== 'date of birth')
+        ? <button type="button" aria-haspopup="dialog" onClick={() => setAnswering(true)} className={ASK}>Finish your health profile</button>
+        : missing.length > 0 && <Link to="/member/profile?open=birthday" className={ASK}>Add your birthday</Link>)}
+      {answering && <HealthWindow memberId={userId} section="body" onClose={() => setAnswering(false)} />}
       <MacroBar eaten={eaten} target={target?.kcal ?? null} />
       <div className="mt-2"><Macros grams={eaten} /></div>
     </section>
   )
 }
+
+const ASK = 'flex min-h-11 items-center self-start text-base font-bold underline'
 
 const METRICS = [{ id: 'kcal', label: 'Calories' }, { id: 'protein_g', label: 'Protein' }] as const
 type Metric = (typeof METRICS)[number]['id']

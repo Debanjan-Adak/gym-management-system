@@ -17,7 +17,7 @@ export function ShareToggle() {
           role="switch"
           aria-checked={on}
           checked={on}
-          disabled={query.isPending || set.isPending}
+          disabled={query.isPending}
           onChange={(e) => set.mutate(e.target.checked)}
           className="relative h-7 w-12 shrink-0 cursor-pointer appearance-none rounded-full bg-[var(--border-strong)] transition-colors duration-[var(--dur-fast)] checked:bg-accent disabled:opacity-50 before:absolute before:left-1 before:top-1 before:size-5 before:rounded-full before:bg-foreground before:transition-transform before:duration-[var(--dur-fast)] checked:before:translate-x-5 motion-reduce:before:transition-none"
         />

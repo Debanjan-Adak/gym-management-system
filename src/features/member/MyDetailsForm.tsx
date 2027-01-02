@@ -1,7 +1,7 @@
 import { ArrowRight, ChatCircle, ChatTeardropText, DownloadSimple, Fire, Footprints, Heartbeat, IdentificationCard, PaintBrush, PencilSimple, Plus, ShareNetwork, Trophy, UserGear } from '@phosphor-icons/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { touchFirst } from '@/lib/focusField'
 import { Block } from '@/components/kit/Block'
 import { PageHead } from '@/components/kit/PageHead'
@@ -213,6 +213,7 @@ function ProfileTop({ tabs, onJourney, children }: { tabs?: ReactNode; onJourney
  *  saved through set_my_details (profiles has no direct update); name, email and phone are changed at the front desk. */
 export function MyDetailsForm({ name, email, phone, health, account, foot }: { name: string | null; email: string | null; phone: string | null; health: ReactNode; account: ReactNode; /** Last on the page: log out. */ foot: ReactNode }) {
   const [open, setOpen] = useState<'details' | 'health' | 'account' | null>(null)
+  const [params] = useSearchParams()
   const wide = useWide()
   const feedback = useFeedback()
   const [tab, setTab] = useState<'numbers' | 'settings'>('numbers')
@@ -247,7 +248,8 @@ export function MyDetailsForm({ name, email, phone, health, account, foot }: { n
   const [editingCard, setEditingCard] = useState(false)
   const [sharing, setSharing] = useState(false)
   const [address, setAddress] = useState('')
-  const [editingDob, setEditingDob] = useState(false)
+  // Nutrition sends a member here for a missing birthday: its window opens at once.
+  const [editingDob, setEditingDob] = useState(() => params.get('open') === 'birthday')
   const [dob, setDob] = useState('')
   const currentDob = mine.data?.date_of_birth ?? ''
 

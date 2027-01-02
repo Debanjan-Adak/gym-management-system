@@ -14,6 +14,7 @@ import { MeasurementForm } from './MeasurementForm'
 import { PARAMS, shortDay, useMeasurements, type Measurement, type ParamKey } from './progress-api'
 import { btn } from '@/components/shared/styles'
 import { calm } from '@/lib/motion'
+import { touchFirst } from '@/lib/focusField'
 import { useWide } from '@/lib/useWide'
 
 function series(rows: Measurement[]) {
@@ -60,7 +61,7 @@ function Body({ memberId, canAdd, self, rows, goal, head, actions }: { memberId:
               // Beside each other where there is room: the measurement, then its readings.
               <div className="grid items-start gap-[var(--tile-gap)] [&>*]:min-w-0 @3xl:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
                 <div className="flex flex-col gap-2">
-                  {have.length > 1 && <button type="button" autoFocus onClick={() => show(null)} className={btn('secondary', 'lg', 'self-start')}><ArrowLeft size={20} weight="bold" aria-hidden="true" />All measurements</button>}
+                  {have.length > 1 && <button type="button" autoFocus={!touchFirst()} onClick={() => show(null)} className={btn('secondary', 'lg', 'self-start')}><ArrowLeft size={20} weight="bold" aria-hidden="true" />All measurements</button>}
                   <div className="kit-tone-ink kit-card rounded-[var(--radius-lg)] px-4 py-2">
                     <MeasureLine label={s.label} unit={s.unit} points={s.points} goal={s.key === 'weight_kg' ? goal : null} />
                   </div>
