@@ -63,7 +63,7 @@ function liftCircle(circle: HTMLElement) {
 function isGestureSafe(target: EventTarget | null): boolean {
   let el = target instanceof Element ? target : null
   while (el && el !== document.body) {
-    if (el.matches('input, textarea, select, [contenteditable], [data-no-swipe], [data-swipe-tabs], [role=dialog]')) return false
+    if (el.matches('input, textarea, select, [contenteditable], [data-no-swipe], [data-swipe-tabs], [data-swipe-row], [role=dialog]')) return false
     const style = getComputedStyle(el)
     if ((style.overflowX === 'auto' || style.overflowX === 'scroll') && el.scrollWidth > el.clientWidth) return false
     el = el.parentElement
