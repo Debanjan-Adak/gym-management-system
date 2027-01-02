@@ -4,6 +4,7 @@ import WheelPicker, { type WheelColumn } from '@/components/ui/wheel-picker'
 import { Sheet } from '@/components/shared/Sheet'
 import { useEffect, useState } from 'react'
 import { useSetVote, useTodayVote } from './api'
+import { toast } from '@/lib/toast'
 import { Spinner } from '@/components/ui/spinner'
 import { btn } from '@/components/shared/styles'
 
@@ -70,7 +71,12 @@ function ArrivalSheet({ open, onClose, saved, voteId }: { open: boolean; onClose
   if (!open) return null
 
   const save = (status: 'PLANNED' | 'CANCELLED', t: string) =>
-    setVote.mutate({ existingId: voteId, status, time: t }, { onSuccess: onClose })
+    setVote.mutate({ existingId: voteId, status, time: t }, {
+      onSuccess: () => {
+        toast({ tone: 'done', title: status === 'PLANNED' ? 'Time saved' : 'Marked as not coming', body: status === 'PLANNED' ? `Coming at ${shown.clock} ${shown.meridiem}` : undefined })
+        onClose()
+      },
+    })
 
   const hhmm = fromMin(time)
   const shown = display(hhmm)
@@ -129,7 +135,7 @@ export function ArrivalVoteCard() {
   const shown = saved ? display(saved) : null
 
   return (
-    <div className={`min-w-0 [&>*]:h-full ${shown ? '' : '[&_.kit-icon]:size-10'}`}>
+    <div className={`min-w-0 [&>*]:h-full ${shown ? 'max-[359px]:[&_.dot-num]:flex-nowrap max-[359px]:[&_.kit-unit]:ml-1' : '[&_.kit-icon]:size-10'}`}>
       <Block
         tone={tone} onOpen={() => setOpen(true)}
         label={shown ? 'Coming at' : 'Coming today?'}

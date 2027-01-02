@@ -68,6 +68,7 @@ function Respond({ id, onFill = false }: { id: string; onFill?: boolean }) {
   const respond = useRespond()
   const [disputing, setDisputing] = useState(false)
   const [comment, setComment] = useState('')
+  const [short, setShort] = useState(false)
   return (
     <div className="flex flex-col gap-2">
       {!disputing ? (
@@ -82,12 +83,18 @@ function Respond({ id, onFill = false }: { id: string; onFill?: boolean }) {
           className="flex flex-col gap-2"
           onSubmit={(e) => {
             e.preventDefault()
-            if (comment.trim().length >= 3) respond.mutate({ id, response: 'DISPUTED', comment: comment.trim() })
+            const said = comment.trim()
+            setShort(said.length < 3)
+            if (said.length >= 3 && !respond.isPending) respond.mutate({ id, response: 'DISPUTED', comment: said })
           }}
         >
-          <input aria-label="What was different" placeholder="What was different?" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={300} className={`h-12 w-full rounded-full border px-4 text-base ${onFill ? 'border-transparent bg-white text-black placeholder:text-black/60' : 'border-[var(--border-strong)] bg-background'}`} />
+          <label className="flex flex-col gap-1 text-base font-semibold">
+            What was different?
+            <input value={comment} onChange={(e) => { setComment(e.target.value); setShort(false) }} maxLength={300} enterKeyHint="send" autoComplete="off" aria-invalid={short} className={`h-12 w-full rounded-full border px-4 text-base font-normal ${onFill ? 'border-transparent bg-white text-black' : 'border-[var(--border-strong)] bg-background'}`} />
+          </label>
+          {short && <p role="alert" className={`text-base ${onFill ? 'font-bold' : 'text-[var(--danger)]'}`}>Write a few words first.</p>}
           <div className={row}>
-            <button type="submit" disabled={comment.trim().length < 3 || respond.isPending} className={main}>Send reply</button>
+            <button type="submit" disabled={respond.isPending} className={main}>{respond.isPending ? <><Spinner />Sending…</> : 'Send reply'}</button>
             <button type="button" onClick={() => setDisputing(false)} className={quiet}>Back</button>
           </div>
         </form>
@@ -115,11 +122,11 @@ function WorkoutRow({ w }: { w: Workout }) {
   const response = w.workout_confirmations[0]?.response
   const n = w.workout_exercises.length
   return (
-    <ListRow className="kit-tone-ink kit-card !rounded-[var(--radius-md)] !bg-[var(--kit-bg)] !p-0" swipe={response ? undefined : { label: 'Done', side: 'right', onAction: () => respond.mutate({ id: w.id, response: 'CONFIRMED', comment: '' }) }}>
+    <ListRow className="kit-tone-ink kit-card !rounded-[var(--radius-md)] !bg-[var(--kit-bg)] !p-0" swipe={response ? undefined : { label: 'Done', side: 'right', onAction: () => respond.mutate({ id: w.id, response: 'CONFIRMED', comment: '' }, { onError: () => toast({ tone: 'bad', title: 'Couldn’t save. Try again.' }) }) }}>
       <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex min-h-[4.5rem] w-full items-center gap-3 rounded-[inherit] px-4 py-3 text-left">
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-base font-bold leading-6">{w.title ?? 'Workout'}</span>
-          <span className="kit-note block truncate text-base leading-6">{shortDate(w.session_date)}, {n} {n === 1 ? 'exercise' : 'exercises'}</span>
+          <span className="block break-words text-base font-bold leading-6">{w.title ?? 'Workout'}</span>
+          <span className="kit-note block text-base leading-6">{shortDate(w.session_date)}, <span className="whitespace-nowrap">{n} {n === 1 ? 'exercise' : 'exercises'}</span></span>
         </span>
         <RowTag tone={response === 'CONFIRMED' ? 'good' : 'warn'}>{response === 'CONFIRMED' ? 'Done' : response === 'DISPUTED' ? 'Disputed' : 'To do'}</RowTag>
         <CaretDown size={20} weight="bold" aria-hidden="true" className={`kit-note shrink-0 transition-transform duration-[var(--dur-fast)] ${open ? 'rotate-180' : ''}`} />
