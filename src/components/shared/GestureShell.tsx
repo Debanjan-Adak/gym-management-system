@@ -42,9 +42,10 @@ type Strip = {
 }
 
 /** Animations a page plays when it opens are skipped to their end: a neighbour stands still while it moves, and the page a swipe
- *  arrives on has already been seen. */
+ *  arrives on has already been seen. One that follows a scroll (the Home card's pages) has no end to skip to: finished, it
+ *  would stay at its last size, small. */
 function finishEntrances(el: Element) {
-  for (const a of el.getAnimations({ subtree: true })) if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish()
+  for (const a of el.getAnimations({ subtree: true })) if (a.timeline === document.timeline && a.effect?.getComputedTiming().endTime !== Infinity) a.finish()
 }
 
 /** A neighbour's page, drawn again only when the app around it changes. */
