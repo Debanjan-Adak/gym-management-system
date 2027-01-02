@@ -61,7 +61,7 @@ export function Block({ tone = 'ink', size = 'small', label, icon, figure, unit,
   // A small tile's number is as big as its own digits allow; only a long one shrinks.
   const ems = short ? figureEms(short.figure, short.unit || unit) : figureEms(widest, unit)
   // A small block with nothing but its name is a menu tile: the icon sits large at the bottom left.
-  const bigIcon = Icon && shownFigure === undefined && !visual
+  const bigIcon = Icon && shownFigure === undefined && !visual && !note
   const open = !loading && (to || onOpen)
   const name = [label, figure, unit].filter(Boolean).join(' ')
   const cls = `kit-block kit-tone-${tone} kit-block-${size} relative flex min-w-0 flex-col gap-3 rounded-[var(--radius-lg)] p-4 ${open ? 'kit-openable' : ''} ${loading ? 'skeleton tile-loading' : ''} ${className}`
@@ -82,10 +82,7 @@ export function Block({ tone = 'ink', size = 'small', label, icon, figure, unit,
         {open && !action && !picker && !badge && <ArrowUpRight size={12} weight="bold" viewBox="52 52 152 152" className="kit-go shrink-0 max-lg:hidden" aria-hidden="true" />}
       </div>
       {bigIcon ? (
-        <div className="mt-auto">
-          {note && <p className="kit-note mb-2 line-clamp-2 text-base leading-6">{note}</p>}
-          <Icon size={48} weight="fill" className="kit-icon -ml-1" aria-hidden="true" />
-        </div>
+        <Icon size={48} weight="fill" className="kit-icon -ml-1 mt-auto" aria-hidden="true" />
       ) : (
         <div className="kit-body mt-auto">
           <div className="kit-split">
