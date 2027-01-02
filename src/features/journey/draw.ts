@@ -3,12 +3,12 @@ import { text } from '@/features/member/card/drawCard'
 import { cropRect, type View } from './crop'
 import type { Figure } from './figures'
 import { ICON_INK, ICON_PATHS } from './icons'
-import { area, GAP, GROUP, ICON, isWide, MARGIN, photoBoxes, SIZES, statBoxes, type Box, type Design, type Size } from './layout'
+import { area, GAP, GROUP, ICON, isWide, MARGIN, photoBoxes, SIZES, statBoxes, TYPE, type Box, type Design, type Size } from './layout'
 
 // The shared picture, drawn on a canvas: the same pixels are the preview, the thumbnail and the file.
 // It is made like a screen of the app: rounded flat tiles, ink on pastel, dot figures, bare filled icons, near-black ground.
 // Every figure reads the same way: its icon and name on one line, the number under them, all from one left edge.
-// In the photo designs the figures stand open in white, large, with air around them, over or beside the photo.
+// All type comes from TYPE. On a photo the figures stand open in white, with air around them; without one they are tiles.
 // The colours do not follow the light or dark app; the orange tile turns lavender in yoga mode.
 
 export type Which = 'before' | 'now'
@@ -31,8 +31,9 @@ export type Journey = {
 /** Where a photo is on the picture. */
 export type Frame = Box & { which: Which }
 
-type Ink = { black: string; white: string; ink: string; hero: string; tones: string[]; body: string; dot: string }
-type Pen = { ctx: CanvasRenderingContext2D; c: Ink }
+type Ink = { black: string; white: string; ink: string; hero: string; empty: string; tones: string[]; body: string; dot: string }
+/** `thumb` is a small preview: words too small to read there are left out. */
+type Pen = { ctx: CanvasRenderingContext2D; c: Ink; thumb: boolean }
 
 function colours(): Ink {
   const css = getComputedStyle(document.documentElement)
@@ -41,8 +42,8 @@ function colours(): Ink {
   // In yoga the large tile is lavender, so its near twin gives way to white.
   const lilac = yoga ? v('--status-fg') : v('--ref-lilac')
   return {
-    black: v('--tabs-bg'), white: v('--status-fg'), ink: v('--occ-fg'), hero: v('--ref-orange'),
-    tones: [v('--ref-yellow'), v('--ref-blue'), v('--ref-pink'), lilac, v('--ref-brown')],
+    black: v('--tabs-bg'), white: v('--status-fg'), ink: v('--occ-fg'), hero: v('--ref-orange'), empty: v('--status-neutral'),
+    tones: [lilac, v('--ref-pink'), v('--ref-yellow'), v('--ref-blue'), v('--ref-brown')],
     body: v('--font-body'), dot: v('--font-dot'),
   }
 }
@@ -71,103 +72,102 @@ function glyph(p: Pen, name: keyof typeof ICON_PATHS, x: number, y: number, size
   p.ctx.restore()
 }
 
-/** The words on up to two lines, at the largest size that holds them whole. A lift too long for that is "Best lift". */
-function wrap(p: Pen, names: string[], maxW: number, max: number, size: number, min: number) {
-  for (const name of names) {
-    for (let px = size; px >= min; px -= 2) {
-      const rows: string[] = []
-      for (const word of name.split(' ')) {
-        const joined = rows.length ? `${rows[rows.length - 1]} ${word}` : word
-        if (rows.length && widthOf(p, joined, body(p, px)) <= maxW) rows[rows.length - 1] = joined
-        else rows.push(word)
-      }
-      if (rows.length <= max && rows.every((r) => widthOf(p, r, body(p, px)) <= maxW)) return { px, rows }
-    }
+/** The words on up to `max` lines at `px`, or nothing when they do not fit whole. */
+function wrap(p: Pen, name: string, maxW: number, max: number, font: string) {
+  const rows: string[] = []
+  for (const word of name.split(/\s+/)) {
+    const joined = rows.length ? `${rows[rows.length - 1]} ${word}` : word
+    if (rows.length && widthOf(p, joined, font) <= maxW) rows[rows.length - 1] = joined
+    else rows.push(word)
   }
-  return { px: min, rows: [names[names.length - 1]] }
+  return rows.length <= max && rows.every((r) => widthOf(p, r, font) <= maxW) ? rows : null
 }
-const namesOf = (f: Figure) => (f.kind === 'lift' ? [f.label, 'Best lift'] : [f.label])
+const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+/** A lift too long to show whole is "Best lift". */
+const namesOf = (f: Figure) => (f.kind === 'lift' ? [f.label, 'Best lift'] : [f.label]).map(sentence)
 
 /** Inside a tile: from its edge to the ink, and from the name to the number. */
 const PAD = 48
 const UNDER = 24
-const RADIUS = 56
-/** The two name sizes: the large figure's and everyone else's. */
-const LEAD = 64
-const NAME = 44
+const RADIUS = 72
+/** A tile one line high is a row of the app, less round than a tile. */
+const ROW_RADIUS = 48
+/** The bare icon beside a name, and the room between them. */
+const MARK = 60
+const BESIDE = 16
+const inkOf = (name: keyof typeof ICON_PATHS) => ((ICON_INK[name][1] - ICON_INK[name][0]) / 256) * MARK
 
-/** A figure's size: digits in the dot font, its unit small beside them. */
-const unitPx = (px: number) => Math.max(36, Math.round(px * 0.2))
-const unitGap = (px: number) => px * 0.04 + 8
+type Label = { px: number; rows: string[]; h: number }
+/** Every name on a picture at one size: a long one takes two lines first, and if one must shrink they all do. */
+function labelsOf(p: Pen, asks: { f: Figure; w: number; max?: number }[]): Label[] {
+  const room = (f: Figure, w: number) => w - inkOf(f.kind) - BESIDE
+  const px = Math.min(TYPE.label[0], ...asks.map(({ f, w, max = 2 }) =>
+    TYPE.label.find((s) => wrap(p, namesOf(f)[0], room(f, w), max, body(p, s))) ?? TYPE.label[0]))
+  return asks.map(({ f, w, max = 2 }) => {
+    const names = namesOf(f)
+    const rows = names.map((n) => wrap(p, n, room(f, w), max, body(p, px))).find(Boolean) ?? [names[names.length - 1]]
+    // From the top of the capitals to the last baseline.
+    return { px, rows, h: Math.round(px * (0.74 + (rows.length - 1) * 1.25)) }
+  })
+}
+/** Icon and name: the icon's ink starts at `x` and is centred on the name, whose capitals start at `y`. */
+function head(p: Pen, name: keyof typeof ICON_PATHS, l: Label, x: number, y: number, color: string, mark = color) {
+  if (p.thumb) return
+  glyph(p, name, x - (ICON_INK[name][0] / 256) * MARK, y + l.h / 2 - MARK / 2, MARK, mark)
+  const words = x + inkOf(name) + BESIDE
+  l.rows.forEach((r, i) => text(p.ctx, r, words, y + l.px * (0.74 + i * 1.25), { font: body(p, l.px), color }))
+}
+
+/** From a number's last dot to its unit. */
+const UNIT_GAP = 16
 function figureWidth(p: Pen, f: Figure, px: number) {
-  return widthOf(p, f.value, dots(p, px)) + (f.unit ? unitGap(px) + widthOf(p, f.unit, body(p, unitPx(px))) : 0)
+  return widthOf(p, f.value, dots(p, px)) + (f.unit ? UNIT_GAP + widthOf(p, f.unit, body(p, TYPE.unit)) : 0)
 }
-/** The largest size up to `cap` at which the figure fits `w` by `h`. A dot figure stands about 0.72 of its size above the baseline. */
-function sizeFor(p: Pen, f: Figure, w: number, h: number, cap: number) {
-  let px = Math.min(cap, Math.floor(h / 0.72))
-  while (px > 40 && figureWidth(p, f, px) > w) px -= 4
-  return px
+/** The largest step up to `cap` at which every figure fits `w` by `h`. A dot figure stands about 0.72 of its size above the baseline. */
+function sizeFor(p: Pen, figures: Figure[], w: number, h: number, cap = TYPE.number[0]) {
+  const fits = (px: number) => px <= cap && px * 0.72 <= h && figures.every((f) => figureWidth(p, f, px) <= w)
+  return TYPE.number.find(fits) ?? TYPE.number[TYPE.number.length - 1]
 }
-/** The number with its ink starting at `x`, its unit on the same baseline. */
+/** The number with its ink starting at `x`, its unit close beside it on the same baseline. */
 function figure(p: Pen, f: Figure, x: number, base: number, px: number, color = p.c.ink) {
   p.ctx.font = dots(p, px)
   const m = p.ctx.measureText(f.value)
   const at = x + (m.actualBoundingBoxLeft ?? 0)
   text(p.ctx, f.value, at, base, { font: dots(p, px), color })
-  if (f.unit) text(p.ctx, f.unit, at + m.width + unitGap(px), base, { font: body(p, unitPx(px)), color })
+  if (f.unit) text(p.ctx, f.unit, at + (m.actualBoundingBoxRight ?? m.width) + UNIT_GAP, base, { font: body(p, TYPE.unit), color })
 }
 
-const iconPx = (px: number) => Math.round(px * 1.25)
-/** The name's lines beside a `px` icon, and the height they take from the top of the capitals. */
-function headOf(p: Pen, f: Figure, w: number, px: number, max = 2) {
-  const l = wrap(p, namesOf(f), w - iconPx(px) - 16, max, px, 30)
-  return { ...l, h: Math.round(l.px * (0.74 + (l.rows.length - 1) * 1.15)) }
-}
-/** Icon and name: the icon's ink starts at `x` and sits level with the first line, whose capitals start at `y`. */
-function head(p: Pen, name: keyof typeof ICON_PATHS, l: { px: number; rows: string[] }, x: number, y: number, color: string, mark = color) {
-  const size = iconPx(l.px)
-  const [from, to] = ICON_INK[name]
-  glyph(p, name, x - (from / 256) * size, y + l.px * 0.37 - size / 2, size, mark)
-  const words = x + ((to - from) / 256) * size + 20
-  l.rows.forEach((r, i) => text(p.ctx, r, words, y + l.px * (0.74 + i * 1.15), { font: body(p, l.px), color }))
-}
-
-type Shape = { row: boolean; pad: number; l: ReturnType<typeof headOf>; figW: number; figH: number }
-function shapeOf(p: Pen, b: Box, f: Figure, hero: boolean): Shape {
-  // A small tile gives its room to the number, not to the padding.
-  const low = b.h < 240
-  const pad = b.w < 400 || (!low && b.h < 320) ? 32 : PAD
-  const inner = b.w - 2 * pad
-  // A low tile is one line: name on the left, number on the right.
-  if (low) {
-    const figW = inner * 0.42
-    return { row: true, pad, l: headOf(p, f, inner - figW - 24, NAME, b.h >= 120 ? 2 : 1), figW, figH: b.h - 40 }
-  }
-  const l = headOf(p, f, inner, hero && b.h >= 400 ? LEAD : NAME)
-  return { row: false, pad, l, figW: inner, figH: b.h - 2 * pad - l.h - UNDER }
-}
-
-/** One stat: its icon and name at the top, the number at the foot, as the app's tiles are laid out. */
-function tile(p: Pen, b: Box, f: Figure, color: string, s: Shape, px: number) {
-  fill(p, b, RADIUS, color)
-  const x = b.x + s.pad
-  if (s.row) {
-    const mid = b.y + b.h / 2
-    head(p, f.kind, s.l, x, mid - s.l.h / 2, p.c.ink)
-    figure(p, f, b.x + b.w - s.pad - figureWidth(p, f, px), mid + px * 0.36, px)
-    return
-  }
-  head(p, f.kind, s.l, x, b.y + s.pad, p.c.ink)
-  figure(p, f, x, b.y + b.h - s.pad, px)
-}
-
-/** The hero and its equals; the equals share one number size, well under the hero's. */
+/**
+ * The hero and its equals, as the app's tiles are laid out: the name at the top, the number at the foot.
+ * The equals share one number size. A low tile is one line: the name on the left, the number on the right.
+ */
 function statTiles(p: Pen, boxes: Box[], figures: Figure[]) {
-  const shapes = boxes.map((b, i) => shapeOf(p, b, figures[i], i === 0))
-  const size = (i: number, cap: number) => sizeFor(p, figures[i], shapes[i].figW, shapes[i].figH, cap)
-  const lead = size(0, 900)
-  const shared = Math.min(...boxes.slice(1).map((_, i) => size(i + 1, Math.min(224, Math.round(lead * 0.6)))))
-  boxes.forEach((b, i) => tile(p, b, figures[i], i ? p.c.tones[(i - 1) % p.c.tones.length] : p.c.hero, shapes[i], i ? shared : lead))
+  const low = boxes.map((b) => b.h < 240)
+  const inner = boxes.map((b) => b.w - 2 * PAD)
+  // A short tile gives its room to the number, not to the padding.
+  const padY = boxes.map((b) => (b.h < 320 ? 32 : PAD))
+  // Row numbers are settled first, so each name gets the rest of its line.
+  const oneLine = boxes.map((b, i) => (low[i] ? sizeFor(p, [figures[i]], inner[i] / 2, b.h - 48, TYPE.others) : 0))
+  const labels = labelsOf(p, boxes.map((b, i) => ({
+    f: figures[i],
+    w: low[i] ? inner[i] - figureWidth(p, figures[i], oneLine[i]) - UNDER : inner[i],
+    max: low[i] && b.h < 140 ? 1 : 2,
+  })))
+  const size = (i: number, cap?: number) => (low[i] ? oneLine[i] : sizeFor(p, [figures[i]], inner[i], boxes[i].h - 2 * padY[i] - labels[i].h - UNDER, cap))
+  const lead = size(0)
+  const shared = Math.min(...boxes.slice(1).map((_, i) => size(i + 1, TYPE.others)))
+  boxes.forEach((b, i) => {
+    const [f, l, px] = [figures[i], labels[i], i ? shared : lead]
+    fill(p, b, low[i] ? ROW_RADIUS : RADIUS, i ? p.c.tones[(i - 1) % p.c.tones.length] : p.c.hero)
+    if (low[i]) {
+      const mid = b.y + b.h / 2
+      head(p, f.kind, l, b.x + PAD, mid - l.h / 2, p.c.ink)
+      figure(p, f, b.x + b.w - PAD - figureWidth(p, f, px), mid + px * 0.36, px)
+    } else {
+      head(p, f.kind, l, b.x + PAD, b.y + padY[i], p.c.ink)
+      figure(p, f, b.x + PAD, b.y + b.h - padY[i], px)
+    }
+  })
 }
 
 // Which ground each logo sits on, worked out once.
@@ -214,44 +214,43 @@ function clip(p: Pen, s: string, maxW: number, font: string) {
   return `${cut.trimEnd()}…`
 }
 
-/** The gym's name on up to two lines: the largest size that holds it whole, else the smallest with an ellipsis. */
+/** The gym's name: large on one line, else smaller on up to two, else cut with an ellipsis. */
 function nameRows(p: Pen, name: string, maxW: number) {
-  for (let px = 52; ; px -= 4) {
-    const font = body(p, px, 900)
-    const rows: string[] = []
-    for (const word of name.split(/\s+/)) {
-      const joined = rows.length ? `${rows[rows.length - 1]} ${word}` : word
-      if (rows.length && widthOf(p, joined, font) <= maxW) rows[rows.length - 1] = joined
-      else rows.push(word)
-    }
-    if (rows.length <= 2 && rows.every((r) => widthOf(p, r, font) <= maxW)) return { px, rows }
-    if (px <= 40) {
-      const two = rows.length > 2 ? [rows[0], rows.slice(1).join(' ')] : rows
-      return { px, rows: two.map((r) => clip(p, r, maxW, font)) }
-    }
-  }
+  const [big, small] = TYPE.gym
+  const one = wrap(p, name, maxW, 1, body(p, big, 900))
+  if (one) return { px: big, rows: one }
+  const font = body(p, small, 900)
+  const two = wrap(p, name, maxW, 2, font)
+  if (two) return { px: small, rows: two }
+  const words = name.split(/\s+/)
+  let first = words.length - 1
+  while (first > 1 && widthOf(p, words.slice(0, first).join(' '), font) > maxW) first--
+  return { px: small, rows: [words.slice(0, first || 1).join(' '), words.slice(first || 1).join(' ')].filter(Boolean).map((r) => clip(p, r, maxW, font)) }
 }
-
 /** Gym icon and name with the member's first name under it, ending by `right`. */
 function header(p: Pen, d: Journey, size: Size, right: number) {
   const { top } = SIZES[size]
   gymIcon(p, d.icon, MARGIN, top)
+  if (p.thumb) return
   const x = MARGIN + (d.icon ? ICON + 24 : 0)
   const main = d.gym || d.name
   if (!main) return
   const sub = d.gym ? d.name : ''
   const { px, rows } = nameRows(p, main, right - x)
   const step = px * 1.15
+  const under = TYPE.name * 1.25
   // Centred on the icon by what is seen: from the first capitals to the last baseline.
-  const first = top + (ICON - px * 0.72 - (rows.length - 1) * step - (sub ? 52 : 0)) / 2 + px * 0.72
+  const first = top + (ICON - px * 0.72 - (rows.length - 1) * step - (sub ? under : 0)) / 2 + px * 0.72
   rows.forEach((r, i) => text(p.ctx, r, x, first + i * step, { font: body(p, px, 900), color: p.c.white }))
-  if (sub) text(p.ctx, clip(p, sub, right - x, body(p, 36, 500)), x, first + (rows.length - 1) * step + 52, { font: body(p, 36, 500), color: p.c.white })
+  const font = body(p, TYPE.name, 500)
+  if (sub) text(p.ctx, clip(p, sub, right - x, font), x, first + (rows.length - 1) * step + under, { font, color: p.c.white })
 }
 
 /** markr. at the foot: in the right corner, or under the words when a photo has the right side. */
 function wordmark(p: Pen, size: Size, left = false) {
   const { w, bottom } = SIZES[size]
-  drawMarkr(p.ctx, left ? MARGIN : w - MARGIN, bottom, 64, left ? 'left' : 'right', p.c.white)
+  if (p.thumb) return
+  drawMarkr(p.ctx, left ? MARGIN : w - MARGIN, bottom, TYPE.gym[0], left ? 'left' : 'right', p.c.white)
 }
 
 /** The header across the whole picture and markr. at the foot, for the pictures without photos. */
@@ -271,17 +270,26 @@ function photoIn(p: Pen, ph: Photo, b: Box, r: number) {
   p.ctx.restore()
 }
 
+/** Where a photo will go, on a small preview only: a plain area with a picture icon, `at` of the way down it. */
+function emptyPhoto(p: Pen, b: Box, r: number, at = 0.5) {
+  fill(p, b, r, p.c.empty)
+  const px = Math.min(b.w, b.h) * 0.5
+  glyph(p, 'picture', b.x + (b.w - px) / 2, b.y + b.h * at - px / 2, px, p.c.white)
+}
+
 /** A small white pill naming a photo, from `x`, or ending there. */
 const PILL = 80
 function pill(p: Pen, words: string, x: number, y: number, end = false) {
-  const w = widthOf(p, words, body(p, 44)) + 64
+  if (p.thumb) return
+  const font = body(p, TYPE.name)
+  const w = widthOf(p, words, font) + 64
   const left = end ? x - w : x
   fill(p, { x: left, y, w, h: PILL }, PILL / 2, p.c.white)
-  text(p.ctx, words, left + w / 2, y + 55, { font: body(p, 44), color: p.c.ink, align: 'center' })
+  text(p.ctx, words, left + w / 2, y + 57, { font, color: p.c.ink, align: 'center' })
 }
 
-/** Large open figures: the first one huge, the rest side by side under it. A low or very wide box has the rest beside the first: one of them, or two stacked. */
-function openFigures(p: Pen, b: Box, figures: Figure[], anchor: 'foot' | 'middle', cap: number, color: string) {
+/** Open figures on or beside a photo: the first one large, the rest side by side under it. A low or very wide box has the rest beside the first: one of them, or two stacked. */
+function openFigures(p: Pen, b: Box, figures: Figure[], anchor: 'foot' | 'middle') {
   const [first, ...others] = figures
   const n = others.length
   const low = b.h < 500
@@ -289,23 +297,22 @@ function openFigures(p: Pen, b: Box, figures: Figure[], anchor: 'foot' | 'middle
   const line = n === 1 && !stacked && low
   const heroW = stacked ? Math.round(b.w * (low ? 0.46 : 0.55)) : line ? Math.round(b.w * 0.55) : b.w
   const colW = stacked ? b.w - heroW - GROUP : line ? (b.w - heroW - GROUP * n) / n : (b.w - GROUP * (n - 1)) / n
+  const [l, ...heads] = labelsOf(p, figures.map((f, i) => ({ f, w: i ? colW : heroW })))
   // The others share one name height and one number size, so their lines match across.
-  const heads = others.map((f) => headOf(p, f, colW, NAME))
-  const words = Math.max(0, ...heads.map((l) => l.h))
+  const words = Math.max(0, ...heads.map((h) => h.h))
   const room = stacked ? (b.h - GROUP * (n - 1)) / n - words - UNDER : b.h - words - UNDER
-  const px = Math.min(...others.map((f) => sizeFor(p, f, colW, room, Math.round(cap * 0.4))))
+  const px = sizeFor(p, others, colW, room, TYPE.others)
   const each = n ? words + UNDER + Math.ceil(px * 0.72) : 0
   const restH = stacked ? each * n + GROUP * (n - 1) : each
   const under = n && !stacked && !line ? restH + GROUP : 0
-  const l = headOf(p, first, heroW, LEAD)
-  const big = sizeFor(p, first, heroW, b.h - under - l.h - UNDER, cap)
+  const big = sizeFor(p, [first], heroW, b.h - under - l.h - UNDER)
   const heroH = l.h + UNDER + Math.ceil(big * 0.72)
   const total = under ? heroH + under : Math.max(heroH, restH)
   const foot = anchor === 'foot' ? b.y + b.h : b.y + Math.round((b.h + total) / 2)
   // Side by side, the large number and the last of the others stand on one baseline.
   const heroFoot = foot - under
   head(p, first.kind, l, b.x, heroFoot - heroH, p.c.white, p.c.hero)
-  figure(p, first, b.x, heroFoot, big, color)
+  figure(p, first, b.x, heroFoot, big, p.c.white)
   others.forEach((f, i) => {
     const x = stacked ? b.x + heroW + GROUP : b.x + (line ? heroW + GROUP : 0) + i * (colW + GROUP)
     const y = stacked ? foot - restH + i * (each + GROUP) : foot - each
@@ -323,15 +330,7 @@ function shade(p: Pen, w: number, from: number, to: number, stops: [number, stri
 }
 
 function dayOne(p: Pen, b: Box, color: string) {
-  text(p.ctx, 'Day one', b.x + b.w / 2, b.y + b.h / 2 + 48, { font: body(p, 144, 900), color, align: 'center' })
-}
-
-/** No photo: the figures alone, huge, are the picture. */
-function bare(p: Pen, d: Journey, size: Size) {
-  const a = area(size)
-  if (d.figures.length) openFigures(p, a, d.figures, 'middle', isWide(size) ? 640 : 720, p.c.hero)
-  else dayOne(p, a, p.c.hero)
-  frameLine(p, d, size)
+  text(p.ctx, 'Day one', b.x + b.w / 2, b.y + b.h / 2 + TYPE.others * 0.36, { font: body(p, TYPE.others, 900), color, align: 'center' })
 }
 
 /** One photo: it fills the picture, or its right side when wide, with the words over or beside it. */
@@ -348,7 +347,7 @@ function onePhoto(p: Pen, d: Journey, size: Size, which: Which, ph: Photo): Fram
     shade(p, w, 0, head, [[0, 'd9'], [(top + ICON) / head, '99'], [1, '00']])
     shade(p, w, words.y + words.h - (d.figures.length ? 680 : 240), h, [[0, '00'], [0.35, 'b3'], [1, 'f2']])
   }
-  if (d.figures.length) openFigures(p, words, d.figures, wide ? 'middle' : 'foot', 400, p.c.white)
+  if (d.figures.length) openFigures(p, words, d.figures, wide ? 'middle' : 'foot')
   header(p, d, size, wide ? frame.x - MARGIN : w - MARGIN - (named ? 232 : 0))
   wordmark(p, size, wide)
   if (named) pill(p, which === 'before' ? 'Before' : 'Now', wide ? frame.x + 32 : w - MARGIN, wide ? SIZES[size].bottom - PILL : top + (ICON - PILL) / 2, !wide)
@@ -358,13 +357,22 @@ function onePhoto(p: Pen, d: Journey, size: Size, which: Which, ph: Photo): Fram
 function photoDesign(p: Pen, d: Journey, size: Size): Frame[] {
   const ph = d.photos.now
   if (ph) return onePhoto(p, d, size, 'now', ph)
-  bare(p, d, size)
+  if (p.thumb) {
+    const { frames: [frame], words } = photoBoxes(size, 1, d.figures.length)
+    emptyPhoto(p, frame, 0, isWide(size) ? 0.5 : 0.36)
+    if (d.figures.length) openFigures(p, words, d.figures, isWide(size) ? 'middle' : 'foot')
+    header(p, d, size, SIZES[size].w - MARGIN)
+    return []
+  }
+  // No photo: the same tiles as the Stats design.
+  statsDesign(p, d, size)
   return []
 }
 
 function compareDesign(p: Pen, d: Journey, size: Size): Frame[] {
   const { before, now } = d.photos
-  if (!before || !now) {
+  // A preview always shows both places, so it never looks like the Photo design.
+  if ((!before || !now) && !p.thumb) {
     if (before) return onePhoto(p, d, size, 'before', before)
     return photoDesign(p, d, size)
   }
@@ -372,11 +380,13 @@ function compareDesign(p: Pen, d: Journey, size: Size): Frame[] {
   const wide = isWide(size)
   const out = (['before', 'now'] as const).map((which, i): Frame => {
     const b = frames[i]
-    photoIn(p, i ? now : before, b, RADIUS)
+    const ph = d.photos[which]
+    if (ph) photoIn(p, ph, b, RADIUS)
+    else emptyPhoto(p, b, RADIUS)
     pill(p, which === 'before' ? 'Before' : 'Now', b.x + 32, b.y + b.h - PILL - 32)
     return { ...b, which }
   })
-  if (d.figures.length) openFigures(p, words, d.figures, wide ? 'middle' : 'foot', wide ? 360 : 440, p.c.white)
+  if (d.figures.length) openFigures(p, words, d.figures, wide ? 'middle' : 'foot')
   header(p, d, size, wide ? frames[0].x - MARGIN : SIZES[size].w - MARGIN)
   wordmark(p, size, wide)
   return out
@@ -391,19 +401,17 @@ function streakDesign(p: Pen, d: Journey, size: Size) {
   const half = (a.w - GAP) / 2
   const weekH = 400
   const top = wide ? { ...a, w: half } : { ...a, h: a.h - weekH - GAP }
-  if (f) {
-    const s = shapeOf(p, top, f, true)
-    tile(p, top, f, p.c.hero, s, sizeFor(p, f, s.figW, s.figH, 900))
-  }
+  if (f) statTiles(p, [top], [f])
   const b = wide ? { ...a, x: a.x + half + GAP, w: half } : { ...a, y: a.y + top.h + GAP, h: weekH }
   fill(p, b, RADIUS, p.c.tones[0])
   const weekend = d.week.some((x) => x.short)
-  const title = { px: wide ? LEAD : NAME, rows: [weekend ? 'Weekend classes' : 'This week'] }
+  const px = TYPE.label[0]
+  const title = { px, rows: [weekend ? 'Weekend classes' : 'This week'], h: Math.round(px * 0.74) }
   head(p, 'month', title, b.x + PAD, b.y + PAD, p.c.ink)
   const slot = (b.w - 2 * PAD) / Math.max(1, d.week.length)
   const r = Math.min(72, slot / 2 - 8)
   // The days and their letters, centred in what is left under the title.
-  const over = PAD + title.px * 0.74
+  const over = PAD + title.h
   const y = b.y + over + (b.h - over - PAD - (2 * r + 64)) / 2 + r
   d.week.forEach((day, i) => {
     // The first and last circles touch the padding, level with the title's edge.
@@ -422,7 +430,8 @@ function streakDesign(p: Pen, d: Journey, size: Size) {
       p.ctx.stroke()
     }
     p.ctx.restore()
-    text(p.ctx, day.short ?? day.day.charAt(0), x, y + r + 64, { font: body(p, NAME), color: p.c.ink, align: 'center' })
+    if (p.thumb) return
+    text(p.ctx, day.short ?? day.day.charAt(0), x, y + r + 64, { font: body(p, px), color: p.c.ink, align: 'center' })
   })
   frameLine(p, d, size)
 }
@@ -431,20 +440,26 @@ function statsDesign(p: Pen, d: Journey, size: Size) {
   const a = area(size)
   if (d.figures.length) statTiles(p, statBoxes(d.figures.length, a), d.figures)
   else {
-    fill(p, a, RADIUS, p.c.hero)
-    dayOne(p, a, p.c.ink)
+    const [b] = statBoxes(0, a)
+    fill(p, b, RADIUS, p.c.hero)
+    dayOne(p, b, p.c.ink)
   }
   frameLine(p, d, size)
 }
 
-/** Draws the picture, `scale` of its full size, and returns where the photos are in full-size pixels. */
-export function drawJourney(canvas: HTMLCanvasElement, d: Journey, size: Size, scale = 1): Frame[] {
+/**
+ * Draws the picture, `scale` of its full size, and returns where the photos are in full-size pixels.
+ * A `preview` without all its photos shows its design as a shape, with the places for them left empty.
+ */
+export function drawJourney(canvas: HTMLCanvasElement, d: Journey, size: Size, scale = 1, preview = false): Frame[] {
   const { w, h } = SIZES[size]
   const [cw, ch] = [Math.round(w * scale), Math.round(h * scale)]
   if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch }
   const ctx = canvas.getContext('2d')
   if (!ctx) return []
-  const p: Pen = { ctx, c: colours() }
+  const { before, now } = d.photos
+  const complete = d.design === 'photo' ? !!now : d.design === 'compare' && !!before && !!now
+  const p: Pen = { ctx, c: colours(), thumb: preview && !complete }
   ctx.save()
   ctx.scale(scale, scale)
   ctx.fillStyle = p.c.black

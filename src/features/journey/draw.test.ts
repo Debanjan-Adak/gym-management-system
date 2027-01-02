@@ -2,11 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { START } from './crop'
 import { drawJourney, type Journey } from './draw'
 import type { Figure, FigureKind } from './figures'
-import { PANEL, SIZES, type Design, type Size } from './layout'
+import { PANEL, SIZES, TYPE, type Design, type Size } from './layout'
 
 // A stand-in canvas that records the words drawn and where. Its letters are wider than the real fonts'
 // (Satoshi runs near 0.58 of the size, the dot font near 0.65), so what fits here fits on a phone.
-let drawn: { s: string; x: number; y: number; left: number; right: number; px: number }[] = []
+let drawn: { s: string; x: number; y: number; left: number; right: number; px: number; font: string }[] = []
 function canvas() {
   let font = '10px x'
   let align = 'left'
@@ -18,7 +18,7 @@ function canvas() {
       if (key === 'fillText') return (s: string, x: number, y: number) => {
         const w = widthOf(s)
         const left = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x
-        drawn.push({ s, x, y, left, right: left + w, px: Number(/([\d.]+)px/.exec(font)![1]) })
+        drawn.push({ s, x, y, left, right: left + w, px: Number(/([\d.]+)px/.exec(font)![1]), font })
       }
       if (key === 'createLinearGradient') return () => ({ addColorStop: () => undefined })
       return key in held ? held[key] : () => undefined
@@ -78,6 +78,24 @@ describe('the shared picture', () => {
       for (const word of ['markr', 'Iron Den', 'Diya']) expect(drawn.filter((t) => t.s === word), `${at} ${word}`).toHaveLength(1)
     }
   })
+  it('uses only the sizes in the scale, one for every stat name and one for the other numbers', () => {
+    const scale: number[] = [...TYPE.gym, TYPE.name, TYPE.unit, ...TYPE.label, ...TYPE.number]
+    const values = stats.map((s) => s.value)
+    for (const [size, d] of cases) {
+      const at = `${size} ${d.design} ${d.figures.length} ${Object.keys(d.photos).join('+')}`
+      const t = said(d, size)
+      for (const x of t) expect(scale, `${at} ${x.s}`).toContain(x.px)
+      // Stat names are the 700 words that are not a unit or a pill.
+      const names = t.filter((x) => x.font.startsWith('700') && !['kg', 'weeks', 'min', 'Before', 'Now'].includes(x.s))
+      if (d.design !== 'streak') expect(new Set(names.map((x) => x.px)).size, at).toBeLessThanOrEqual(1)
+      const others = values.slice(1, d.figures.length).map((v) => t.find((x) => x.s === v && x.font.includes('dot'))?.px).filter(Boolean)
+      expect(new Set(others).size, at).toBeLessThanOrEqual(1)
+    }
+  })
+  it('writes stat names in sentence case', () => {
+    const words = said(journey('stats', 4), '3:4').map((t) => t.s).join(' ')
+    for (const name of ['Visits', 'Hours', 'Since']) expect(words).toContain(name)
+  })
   it('keeps the words off the photos when wide', () => {
     for (const d of [journey('photo', 3, { now: photo }), journey('compare', 3, { before: photo, now: photo })]) {
       for (const t of said(d, '16:9').filter((t) => t.s !== 'Before' && t.s !== 'Now')) expect(t.right, t.s).toBeLessThanOrEqual(PANEL - 64)
@@ -122,6 +140,18 @@ describe('the shared picture', () => {
   it('has something true to say with no figures yet', () => {
     expect(said(journey('stats', 0), '3:4').map((t) => t.s)).toContain('Day one')
     expect(said(journey('photo', 0), '16:9').map((t) => t.s)).toContain('Day one')
+  })
+  it('leaves small words off a preview, and keeps the real picture once the photos are in', () => {
+    const preview = (d: Journey) => {
+      drawn = []
+      drawJourney(canvas(), d, '3:4', 0.2, true)
+      return drawn.map((t) => t.s)
+    }
+    for (const design of ['stats', 'photo', 'compare'] as Design[]) {
+      expect(preview(journey(design, 3))).toEqual(['102.5', 'kg', '1480', '2210'])
+    }
+    expect(preview(journey('compare', 3, { before: photo, now: photo }))).toContain('Before')
+    expect(preview(journey('photo', 3, { now: photo }))).toContain('Iron Den')
   })
   it('draws a small copy at the size asked for', () => {
     const c = canvas()

@@ -38,7 +38,7 @@ function Thumb({ journey, size }: { journey: Journey; size: Size }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     // After the large picture, so a drag stays smooth.
-    const wait = setTimeout(() => ref.current && drawJourney(ref.current, journey, size, 0.2), 80)
+    const wait = setTimeout(() => ref.current && drawJourney(ref.current, journey, size, 0.2, true), 80)
     return () => clearTimeout(wait)
   }, [journey, size])
   return <canvas ref={ref} aria-hidden="true" width={SIZES[size].w / 5} height={SIZES[size].h / 5} className="mx-auto block h-auto max-h-24 w-auto max-w-full rounded-[var(--radius-sm)] border" />

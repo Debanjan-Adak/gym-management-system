@@ -11,6 +11,21 @@ export const GAP = 24
 export const GROUP = 48
 export const ICON = 144
 export const WORDMARK = 48
+/**
+ * Every size of type on a picture: the design system's phone sizes, three times over.
+ * `gym`, `label` and `number` step down only when the words or digits would not fit.
+ */
+export const TYPE = {
+  /** Satoshi 900, and markr. The smaller one is for a name on two lines. */
+  gym: [60, 48],
+  /** The member's first name (500), a stat's name and its unit (700). */
+  name: 48,
+  unit: 48,
+  label: [48, 40],
+  /** Dot figures: the large one starts at the first, the others at `others`. */
+  number: [288, 240, 192, 168, 144, 120, 96],
+  others: 168,
+}
 // A 9:16 story keeps its top 250 and bottom 340 px clear: the apps lay their own buttons there.
 export const SIZES: Record<Size, { w: number; h: number; top: number; bottom: number }> = {
   '3:4': { w: 1080, h: 1440, top: 64, bottom: 1376 },
@@ -45,13 +60,17 @@ export const row = (b: Box, n: number): Box[] => split(b.x, b.w, n).map(([x, w])
 
 /** The hero first and the rest equal, filling the box exactly: the hero on top, or on the left of a wide box. */
 export function statBoxes(n: number, b: Box): Box[] {
-  if (n <= 1) return [b]
   const wide = b.w > b.h
+  // A lone stat is one card about as tall as the app's large tile, in the middle of a tall picture.
+  if (n <= 1) {
+    const h = wide ? b.h : Math.round(b.w * 0.75)
+    return [{ ...b, y: b.y + Math.round((b.h - h) / 2), h }]
+  }
   // The others: columns and rows. Five do not make equal columns, so they are five rows.
   const [cols, rows] = ({
     2: [1, 1], 3: wide ? [1, 2] : [2, 1], 4: [1, 3], 5: [2, 2], 6: [1, 5],
   } as Record<number, [number, number]>)[n]
-  const share = wide ? (n < 5 ? 0.55 : 0.5) : ({ 2: 0.6, 3: 0.56, 4: 0.52, 5: 0.46, 6: 0.38 } as Record<number, number>)[n]
+  const share = wide ? (n < 5 ? 0.55 : 0.5) : ({ 2: 0.6, 3: 0.56, 4: 0.52, 5: 0.4, 6: 0.38 } as Record<number, number>)[n]
   const hero = Math.round((wide ? b.w : b.h) * share)
   const rest = wide ? { ...b, x: b.x + hero + GAP, w: b.w - hero - GAP } : { ...b, y: b.y + hero + GAP, h: b.h - hero - GAP }
   return [
@@ -69,6 +88,6 @@ export function photoBoxes(size: Size, photos: 1 | 2, stats: number): { frames: 
     return { frames, words: { ...a, w: PANEL - 2 * MARGIN } }
   }
   if (photos === 1) return { frames: [{ x: 0, y: 0, w, h }], words: a }
-  const tall = stats ? 360 : 0
+  const tall = !stats ? 0 : stats < 3 ? 288 : 432
   return { frames: row({ ...a, h: a.h - (stats ? tall + GROUP : 0) }, 2), words: { ...a, y: a.y + a.h - tall, h: tall } }
 }
