@@ -57,7 +57,8 @@ export function FilterTabs<T extends string>({
             className={`${segItem(on)} ${tabs.length > 3 ? 'max-sm:gap-1 max-sm:px-1' : ''} sm:flex-none ${on && !pill ? 'bg-accent' : ''}`}
           >
             <span className="truncate">{t.label}</span>
-            {t.count !== undefined && <span className="tabular-nums leading-none">{t.count}</span>}
+            {/* Two digits wide from the start, so the 0 shown while loading and the real count take the same room. */}
+            {t.count !== undefined && <span className="min-w-[2ch] text-center tabular-nums leading-none">{t.count}</span>}
             {!!t.waiting && <span className={`${countBadge} ${tabs.length > 3 ? 'max-sm:px-1' : ''} ${on ? '!bg-black !text-white' : ''}`}>{t.waiting}<span className="sr-only"> waiting</span></span>}
           </button>
         )

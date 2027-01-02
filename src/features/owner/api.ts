@@ -533,6 +533,7 @@ export type Grain = 'day' | 'week' | 'month' | 'year'
 export function useVisitStats(days = 30) {
   return useQuery({
     queryKey: ['owner', 'visit-stats', days],
+    placeholderData: (prev) => prev, // the last answer stays while the next one loads
     queryFn: async () => {
       const { data, error } = await supabase.rpc('owner_visit_stats', { p_days: days })
       if (error) throw error
@@ -544,6 +545,7 @@ export function useVisitStats(days = 30) {
 export function useRevenueSeries(grain: Grain, periods = 12) {
   return useQuery({
     queryKey: ['owner', 'revenue-series', grain, periods],
+    placeholderData: (prev) => prev, // the last answer stays while the next one loads
     queryFn: async () => {
       const { data, error } = await supabase.rpc('owner_revenue_series', { p_grain: grain, p_periods: periods })
       if (error) throw error
@@ -555,6 +557,7 @@ export function useRevenueSeries(grain: Grain, periods = 12) {
 export function useMovement(grain: Grain, periods = 12) {
   return useQuery({
     queryKey: ['owner', 'movement', grain, periods],
+    placeholderData: (prev) => prev, // the last answer stays while the next one loads
     queryFn: async () => {
       const { data, error } = await supabase.rpc('owner_membership_movement', { p_grain: grain, p_periods: periods })
       if (error) throw error
@@ -566,6 +569,7 @@ export function useMovement(grain: Grain, periods = 12) {
 export function useTrainerStats(days = 30) {
   return useQuery({
     queryKey: ['owner', 'trainer-stats', days],
+    placeholderData: (prev) => prev, // the last answer stays while the next one loads
     queryFn: async () => {
       const { data, error } = await supabase.rpc('owner_trainer_stats', { p_days: days })
       if (error) throw error

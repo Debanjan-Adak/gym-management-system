@@ -96,8 +96,9 @@ export default function EquipmentPage() {
             ))}
           </div>}
 
-          {/* What needs fixing comes first: above the machines on a phone, beside them on PC. */}
-          <div className={`grid gap-6 lg:items-start lg:gap-4 [&>*]:min-w-0 ${problems.length ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]' : ''}`}>
+          {/* What needs fixing comes first: above the machines on a phone, beside them on PC. It is not known before the
+              answer whether there is any, so the search and the list wait too and are never pushed down. */}
+          {query.isPending ? <SkeletonCard className="h-96 rounded-[var(--radius-lg)]" /> : <div className={`grid gap-6 lg:items-start lg:gap-4 [&>*]:min-w-0 ${problems.length ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]' : ''}`}>
             {problems.length > 0 && (
               <RowGroup title="To fix" count={problems.length} className="lg:col-start-2 lg:row-start-1">
                 {problems.map((i) => (
@@ -115,8 +116,7 @@ export default function EquipmentPage() {
               />
               <section aria-label="Equipment list">
                 <h2 className="mb-2 text-lg font-extrabold">{show === 'all' ? 'All equipment' : show === 'problems' ? 'With a problem' : EQUIPMENT_STATUS[show]}{query.data && <span className="kit-note ml-2 tabular-nums">{shown.length}</span>}</h2>
-                {query.isPending ? <SkeletonCard className="h-64 rounded-[var(--radius-lg)]" />
-                  : shown.length === 0 ? <p className="kit-tone-ink kit-card rounded-[var(--radius-md)] p-4 text-base">{items.length === 0 ? 'No equipment added yet' : 'Nothing matches'}</p>
+                {shown.length === 0 ? <p className="kit-tone-ink kit-card rounded-[var(--radius-md)] p-4 text-base">{items.length === 0 ? 'No equipment added yet' : 'Nothing matches'}</p>
                   : (
                     <ul className={`grid grid-cols-2 gap-2 ${problems.length ? '' : 'lg:grid-cols-3 xl:grid-cols-4'}`}>
                       {paged.rows.map((e) => (
@@ -139,7 +139,7 @@ export default function EquipmentPage() {
               </section>
               <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
             </div>
-          </div>
+          </div>}
         </>
       )}
 

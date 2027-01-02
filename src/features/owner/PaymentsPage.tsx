@@ -52,7 +52,7 @@ function Accounts({ range, search }: { range: Range; search: string }) {
         <Block tone={data && data.net < 0 ? undefined : 'lilac'} owed={!!data && data.net < 0} icon={ChartLineUp} label={data && data.net < 0 ? 'Loss' : 'Profit'} figure={net} fit={fit} loading={isPending} note="After expenses" />
         <Block tone="yellow" icon={Target} label="Goal" loading={monthly.isPending} figure={target ? `${Math.round(((cur?.collected ?? 0) / target) * 100)}%` : '–'}
           note={target ? `of ${goal.figure}${goal.unit ?? ''}` : 'Set a goal'} onOpen={monthly.data ? () => setEditing(true) : undefined} />
-        <Block tone="money" icon={Money} label="Revenue" figure={revenue} fit={fit} loading={isPending} note={data ? `${data.payments} ${data.payments === 1 ? 'payment' : 'payments'}` : undefined} />
+        <Block tone="money" icon={Money} label="Revenue" figure={revenue} fit={fit} loading={isPending} note={data ? `${data.payments} ${data.payments === 1 ? 'payment' : 'payments'}` : '\u00a0'} />
         <Block tone="pink" icon={Receipt} label="Expenses" figure={expenses} fit={fit} loading={isPending} note="See all" to={`/owner/expenses${search}`} />
       </div>
       <Sheet open={editing} onClose={() => setEditing(false)} title="Monthly goal">

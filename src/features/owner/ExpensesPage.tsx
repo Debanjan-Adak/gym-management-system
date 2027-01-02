@@ -38,6 +38,8 @@ export default function ExpensesPage() {
   // Salaries or Equipment can be picked from its tile even when the pie has folded it into "Everything else".
   const only = slice ? (e: ExpenseRow) => inSlice(e, slice) : picked && rows.some((e) => nameOf(e) === picked) ? (e: ExpenseRow) => nameOf(e) === picked : undefined
 
+  // The usual month has spending, so the pie's place is held while it loads.
+  const withPie = isPending || slices.length > 0
   const total = data ? formatINR(sum(data)) : '–'
   const biggest = slices[0]
   const salaries = spentOn(rows, SALARY)
@@ -50,15 +52,16 @@ export default function ExpensesPage() {
     <>
       <PageHead title="Expenses" avatar={<PeriodMenu period={period} />} />
       <PeriodDates period={period} />
-      <div className={`mb-6 grid gap-[var(--tile-gap)] ${slices.length ? 'lg:grid-cols-2' : ''}`}>
-        <div className={`grid auto-rows-fr grid-cols-2 gap-[var(--tile-gap)] ${slices.length ? '' : 'lg:grid-cols-4'}`}>
-          <Block className={SAME_SIZE} tone="pink" icon={Receipt} label="Total spent" figure={total} loading={isPending} note={data && earlier.data && before ? change(sum(data), sum(earlier.data)) : undefined} />
+      <div className={`mb-6 grid gap-[var(--tile-gap)] ${withPie ? 'lg:grid-cols-2' : ''}`}>
+        <div className={`grid auto-rows-fr grid-cols-2 gap-[var(--tile-gap)] ${withPie ? '' : 'lg:grid-cols-4'}`}>
+          <Block className={SAME_SIZE} tone="pink" icon={Receipt} label="Total spent" figure={total} loading={isPending} note={data && earlier.data ? (before ? change(sum(data), sum(earlier.data)) : undefined) : '\u00a0'} />
           <Block tone="yellow" icon={TrendUp} label="Biggest cost" loading={isPending} {...(biggest ? tile(biggest.label) : {})}
             // A name is not a figure: body font, two lines at most, so a long category never spills out of its tile.
             visual={<><p className="line-clamp-2 break-words text-2xl font-black leading-7">{biggest?.label ?? '–'}</p>{biggest && <p className="money mt-2 text-base leading-6">{formatINR(biggest.value)}</p>}</>} />
-          <Block tone="lilac" icon={Money} label="Salaries" figure={money(salaries.value)} loading={isPending} note={data ? `${salaries.share}% of total` : undefined} {...tile(SALARY)} />
-          <Block tone="blue" icon={Wrench} label="Equipment" figure={money(equipment.value)} loading={isPending} note={data ? `${equipment.share}% of total` : undefined} {...tile('Equipment')} />
+          <Block tone="lilac" icon={Money} label="Salaries" figure={money(salaries.value)} loading={isPending} note={data ? `${salaries.share}% of total` : '\u00a0'} {...tile(SALARY)} />
+          <Block tone="blue" icon={Wrench} label="Equipment" figure={money(equipment.value)} loading={isPending} note={data ? `${equipment.share}% of total` : '\u00a0'} {...tile('Equipment')} />
         </div>
+        {isPending && <div aria-hidden="true" className="skeleton min-h-64 rounded-[var(--radius-lg)] lg:min-h-0" />}
         {slices.length > 0 && <ExpensePie slices={slices} picked={slice?.label ?? null} onPick={setPicked} />}
       </div>
       <ExpensesList range={period.range} label={period.label} only={only} title={only ? picked! : undefined} />

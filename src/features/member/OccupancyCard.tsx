@@ -30,7 +30,7 @@ export function OccupancyCard({ size = 'wide', to, action }: CardProps) {
   const wide = size === 'wide'
   const name = wide ? 'Right now' : 'In the gym'
 
-  if (isPending) return <Block tone="pink" size={size} icon={wide ? undefined : UsersThree} label={name} loading />
+  if (isPending) return <Block tone="pink" size={size} icon={wide ? undefined : UsersThree} label={name} loading note={'\u00a0'} visual={wide ? <SplitBar label="Gym capacity used" segments={[]} total={1} legend={false} /> : undefined} />
   if (isError || !data) return <Block tone="pink" size={size} icon={wide ? undefined : UsersThree} label={name} figure="–" note="Couldn’t load" action={{ label: 'Try again', Icon: ArrowClockwise, onClick: () => void refetch() }} />
 
   const updated = `Updated ${timeFmt.format(new Date(data.updated_at))}`

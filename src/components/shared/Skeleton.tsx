@@ -18,38 +18,27 @@ export function SkeletonCard({ className = 'h-24 rounded-[var(--radius-lg)]', la
   )
 }
 
-/** One list row in outline, sized like ListItem: 44px round avatar, a name line with a tag on the right, a date line. */
-export function RowCardSkeleton({ i = 0 }: { i?: number }) {
-  return (
-    <li aria-hidden="true" className="flex gap-3 py-4">
-      <Block className="size-11 shrink-0 rounded-full" i={i} />
-      <div className="flex min-w-0 flex-1 flex-col gap-3 pt-1">
-        <div className="flex items-center justify-between gap-2">
-          <Block className="h-4 w-40 max-w-[60%] rounded-md" i={i} />
-          <Block className="h-6 w-16 shrink-0 rounded-full" i={i + 1} />
-        </div>
-        <Block className="h-3 w-32 max-w-full rounded-md" i={i + 1} />
-      </div>
-    </li>
-  )
-}
-
-/** A list in outline: the same single card with dashed dividers as ListCard, optionally with its title row. */
+/** A list in outline: separate cards with the same boxes as a kit Row (and RowGroup's own loading rows), so the real
+ *  rows land where these were. `header` adds its title row. */
 export function ListSkeleton({ rows = 4, label = 'Loading', header = false }: { rows?: number; label?: string; header?: boolean }) {
   return (
-    <div role="status" aria-busy="true" aria-label={label} className="rounded-[var(--radius-lg)] border bg-card px-4 lg:px-6">
+    <div role="status" aria-busy="true" aria-label={label}>
       {header && (
-        <div aria-hidden="true" className="flex min-h-10 items-center justify-between border-b border-dashed border-border pb-4 pt-4">
-          <div className="space-y-2">
-            <Block className="h-4 w-28 rounded-md" />
-            <Block className="h-3 w-36 rounded-md" i={1} />
-          </div>
-          <Block className="size-10 rounded-full" />
+        <div aria-hidden="true" className="flex min-h-12 items-center justify-between gap-3">
+          <Block className="h-6 w-28 rounded-full" />
+          <Block className="size-12 rounded-full" />
         </div>
       )}
-      <ul className="divide-y divide-dashed divide-border">
+      <ul aria-hidden="true" className="flex flex-col gap-2">
         {Array.from({ length: rows }, (_, i) => (
-          <RowCardSkeleton key={i} i={i} />
+          <li key={i} className="kit-tone-ink kit-card flex min-h-[4.5rem] items-center gap-3 rounded-[var(--radius-md)] px-4 py-3">
+            <Block className="size-11 shrink-0 rounded-full" i={i} />
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+              <Block className="h-4 w-40 max-w-full rounded-full" i={i} />
+              <Block className="h-4 w-24 rounded-full" i={i + 1} />
+            </div>
+            <Block className="h-7 w-16 shrink-0 rounded-full" i={i + 1} />
+          </li>
         ))}
       </ul>
     </div>

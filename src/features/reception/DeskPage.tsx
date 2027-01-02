@@ -219,7 +219,7 @@ function TopTiles({ desk, loading, today }: { desk: Desk | undefined; loading: b
       <QuickTile onClick={() => openRegister('MEMBER')} label="Add member" icon={UserPlus} tone={TONE.refOrange} />
       <QuickTile onClick={() => openNewBill()} label="Take payment" icon={CurrencyInr} tone={TONE.refYellow} />
       <Block tone="blue" icon={UsersThree} label="In the gym" figure={desk?.occupancy != null ? String(desk.occupancy) : '–'} loading={loading} />
-      <Block tone="money" label="Paid today" figure={paid.data ? formatINR(paid.data.reduce((sum, r) => sum + Number(r.net), 0)) : '–'} note={cash ? `Cash ${formatINR(Number(cash.net))}` : undefined} loading={paid.isPending} to="/reception/payments" />
+      <Block tone="money" label="Paid today" figure={paid.data ? formatINR(paid.data.reduce((sum, r) => sum + Number(r.net), 0)) : '–'} note={cash ? `Cash ${formatINR(Number(cash.net))}` : paid.isPending ? '\u00a0' : undefined} loading={paid.isPending} to="/reception/payments" />
     </div>
   )
 }

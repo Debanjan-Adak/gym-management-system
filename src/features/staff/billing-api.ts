@@ -277,6 +277,7 @@ export function useDues(kind: DueKind | null, allowed = true) {
 export function useRenewalsDue(days = 15) {
   return useQuery({
     queryKey: ['billing', 'renewals', days],
+    placeholderData: (prev) => prev,
     queryFn: async () => {
       const { data, error } = await supabase.rpc('staff_renewals_due', { p_days: days })
       if (error) throw error
@@ -289,6 +290,7 @@ export function useRenewalsDue(days = 15) {
 export function useRecentlyEnded(days = 7) {
   return useQuery({
     queryKey: ['billing', 'renewals', 'ended', days],
+    placeholderData: (prev) => prev,
     queryFn: async () => {
       const today = todayIst()
       const { data: ended, error } = await supabase.from('subscriptions').select('member_user_id, plan_name_snapshot, end_date')

@@ -17,7 +17,7 @@ export function ComingHours({ bare, noTotal, yoga, onOpen }: { bare?: boolean; /
       <Block
         size="wide" icon={UsersThree} label="Coming today" onOpen={onOpen} loading={isPending && !bare}
         figure={bare || noTotal || (data && !hours.length) ? undefined : data ? String(total) : '–'}
-        note={data ? (bare && hours.length ? undefined : note) : isError ? 'Couldn’t load' : undefined}
+        note={data ? (bare && hours.length ? undefined : note) : isError ? 'Couldn’t load' : '\u00a0'}
         visual={data && hours.length > 0 ? (
           <div className="kit-grow"><PillBars caption="Coming today by hour" data={hours} highlight={busiest} tags={tags} /></div>
         ) : data ? (

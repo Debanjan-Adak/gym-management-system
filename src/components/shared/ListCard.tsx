@@ -35,7 +35,8 @@ export function Pager({ page, pages, total, size, onPage }: { page: number; page
   if (pages <= 1) return null
   const from = page * size + 1
   const to = Math.min(total, from + size - 1)
-  const pageBtn = btn('secondary', 'lg', 'gap-1')
+  // Tight sides on a phone, or Next sticks out of a card with its own padding.
+  const pageBtn = btn('secondary', 'lg', 'shrink-0 gap-1 max-lg:!px-3')
   return (
     <nav aria-label="Pages" className="flex items-center justify-between gap-2 pt-3">
       <button type="button" onClick={() => onPage(page - 1)} disabled={page === 0} className={pageBtn}>

@@ -23,7 +23,7 @@ export type BlockProps = {
   figure?: string
   /** Small word after the figure: "days left", "/ 30". */
   unit?: string
-  /** One short line. */
+  /** One short line. While loading, pass a blank one ('\u00a0') if a line will surely come, so the card already has its height. */
   note?: ReactNode
   /** Words read out with the name of a link or button block, but not shown. */
   spoken?: string
@@ -101,7 +101,7 @@ export function Block({ tone = 'ink', size = 'small', label, icon, figure, unit,
                     </p>
                   </div>
                 )}
-                {(note || loading) && <p className="kit-note mt-2 line-clamp-2 text-base leading-6">{note ?? '\u00a0'}</p>}
+                {note && <p className="kit-note mt-2 line-clamp-2 text-base leading-6">{note}</p>}
               </div>
             )}
             {visual && <div className="kit-visual min-w-0">{visual}</div>}

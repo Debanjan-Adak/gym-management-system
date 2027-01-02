@@ -162,6 +162,22 @@ const breakable = (text: string) => (
 /** Round contact buttons in the card's own tint, so the orange button is the only loud one. */
 const quietContact = 'contents [&_a]:!bg-foreground/10 [&_a]:!text-foreground [&_a]:!shadow-none [&_a:hover]:!bg-foreground/20 [&_button]:!bg-foreground/10 [&_button]:!text-foreground [&_button]:!shadow-none'
 
+/** The header's own boxes, empty, so the tabs under it stay where they are. */
+export function MemberHeaderSkeleton() {
+  return (
+    <div role="status" aria-busy="true" aria-label="Loading member" className="kit-tone-ink kit-card flex flex-col gap-4 rounded-[var(--radius-lg)] p-4 @2xl:flex-row @2xl:items-center">
+      <div className="flex min-w-0 flex-1 items-center gap-4">
+        <span className="skeleton size-[4.875rem] shrink-0 rounded-full" />
+        <div className="flex min-w-0 flex-col items-start gap-2">
+          <span className="skeleton h-8 w-40 rounded-full" />
+          <span className="skeleton h-8 w-16 rounded-full" />
+        </div>
+      </div>
+      <span className="skeleton h-12 w-60 max-w-full shrink-0 rounded-full" />
+    </div>
+  )
+}
+
 /** Who the member is, first on their page: photo, name, status, and the contact buttons, Edit and `menu` (the "..." button). */
 export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: ReactNode }) {
   const [editing, setEditing] = useState(false)

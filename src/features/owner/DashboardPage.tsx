@@ -109,12 +109,12 @@ function SmallFigures() {
   const fit = [collected, owed].reduce((a, b) => (b.length > a.length ? b : a))
   return (
     <>
-      <Block tone="money" icon={Money} label="Paid today" to="/owner/payments" loading={today.isPending} figure={collected} fit={fit} note={today.isLoadingError ? 'Couldn’t load' : wide && t ? (t.payments ? `${t.payments} ${t.payments === 1 ? 'payment' : 'payments'}` : 'No payments yet') : undefined} />
-      <Block tone="yellow" label="To collect" to="/owner/dues" loading={dues.isPending} figure={owed} fit={fit} note={dues.isLoadingError ? 'Couldn’t load' : wide && dues.data ? (owing ? `${owing} ${owing === 1 ? 'member' : 'members'}${late ? `, ${late} late` : ''}` : 'Nobody owes') : undefined} />
+      <Block tone="money" icon={Money} label="Paid today" to="/owner/payments" loading={today.isPending} figure={collected} fit={fit} note={today.isLoadingError ? 'Couldn’t load' : wide && !t ? '\u00a0' : wide && t ? (t.payments ? `${t.payments} ${t.payments === 1 ? 'payment' : 'payments'}` : 'No payments yet') : undefined} />
+      <Block tone="yellow" label="To collect" to="/owner/dues" loading={dues.isPending} figure={owed} fit={fit} note={dues.isLoadingError ? 'Couldn’t load' : wide && !dues.data ? '\u00a0' : wide && dues.data ? (owing ? `${owing} ${owing === 1 ? 'member' : 'members'}${late ? `, ${late} late` : ''}` : 'Nobody owes') : undefined} />
       <Block tone="lilac" icon={Fingerprint} label="Inside now" to="/owner/attendance" loading={overview.isPending} figure={inside} unit={o?.capacity ? `/ ${o.capacity}` : undefined}
-        note={wide && t ? `${t.visits} ${t.visits === 1 ? 'visit' : 'visits'} today` : undefined} />
+        note={wide ? (t ? `${t.visits} ${t.visits === 1 ? 'visit' : 'visits'} today` : today.isPending ? '\u00a0' : undefined) : undefined} />
       <Block tone="pink" icon={IdentificationCard} label="Members" to="/owner/members" loading={overview.isPending} figure={active}
-        note={wide && o?.expiring != null ? (o.expiring ? `${o.expiring} ${o.expiring === 1 ? 'plan ends' : 'plans end'} this week` : 'No plan ends this week') : undefined} />
+        note={wide ? (o?.expiring != null ? (o.expiring ? `${o.expiring} ${o.expiring === 1 ? 'plan ends' : 'plans end'} this week` : 'No plan ends this week') : overview.isPending ? '\u00a0' : undefined) : undefined} />
     </>
   )
 }
@@ -152,7 +152,7 @@ function BirthdayTile() {
     <>
       <Block tone="pink" size="wide" icon={Cake} label="Birthdays today" className="!col-span-2" loading={birthdays.isPending}
         figure={birthdays.data ? String(born.length) : dash}
-        note={birthdays.isLoadingError ? 'Couldn’t load' : born.length === 0 ? 'Nobody today' : born.length === 1 ? first : `${first} +${born.length - 1}`}
+        note={birthdays.isPending ? '\u00a0' : birthdays.isLoadingError ? 'Couldn’t load' : born.length === 0 ? 'Nobody today' : born.length === 1 ? first : `${first} +${born.length - 1}`}
         onOpen={born.length ? () => setOpen(true) : undefined} />
       <BirthdaySheet open={open} onClose={() => setOpen(false)} />
     </>

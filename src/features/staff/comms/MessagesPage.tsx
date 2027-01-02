@@ -109,6 +109,8 @@ export default function MessagesPage() {
       {directory.isLoadingError && <p role="alert" className="mb-4 text-base">Couldn’t load members. <button onClick={() => directory.refetch()} className="min-h-11 underline">Try again</button></p>}
       {templates.isLoadingError && <p role="alert" className="mb-4 text-base">Couldn’t load your messages. <button onClick={() => templates.refetch()} className="min-h-11 underline">Try again</button></p>}
 
+      {/* The gym's own messages come first, so the lists wait for the saved ones rather than being pushed down by them. */}
+      {templates.isPending ? <RowGroup title="Reminders" loading skeletonRows={5} /> : <>
       {shownOwn.length > 0 && (
         <RowGroup title="Your messages" className={`mb-6 ${grid}`}>
           {shownOwn.map((t) => line(t, ChatText, 'blue', t.body))}
@@ -131,6 +133,7 @@ export default function MessagesPage() {
         </RowGroup>
       )}
       {shownOwn.length + shownReminders.length + shownWishes.length + shownAdded.length === 0 && <p className="kit-tone-ink kit-card rounded-[var(--radius-md)] p-4 text-base">No message matches</p>}
+      </>}
 
       <Window open={!!item} onClose={() => setOpen(null)} size={editing ? 'lg' : 'xl'}
         title={!item ? 'Message' : item.id === 'new' ? 'New message' : editing ? `Edit ${item.label.toLowerCase()}` : item.label}
