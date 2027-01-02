@@ -3,6 +3,7 @@ import { Camera, Image, X } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
+import { touchFirst } from '@/lib/focusField'
 import { Field } from '@/components/shared/Field'
 import { Choice, formFoot } from '@/components/shared/FormParts'
 import { btn } from '@/components/shared/styles'
@@ -85,7 +86,7 @@ export function PostComposer({ kind = 'ANNOUNCEMENT', onDone }: { kind?: PostTyp
         <label className="flex flex-col gap-1 text-base font-bold">
           Title (required)
           {/* The side padding keeps a heavy first or last letter (W, S) clear of the box, which cuts what hangs over. */}
-          <textarea rows={1} dir="auto" autoFocus maxLength={120} aria-invalid={!!formState.errors.title} aria-required placeholder={k.headline}
+          <textarea rows={1} dir="auto" autoFocus={!touchFirst()} maxLength={120} aria-invalid={!!formState.errors.title} aria-required placeholder={k.headline}
             className={`${write} field-sizing-content px-1 text-2xl! font-black leading-8`} {...register('title')} />
         </label>
         <textarea rows={3} dir="auto" maxLength={2000} aria-label="Message (optional)" placeholder="Say more (optional)" className={`${write} field-sizing-content min-h-24 px-1 text-base leading-6`} {...register('body')} />

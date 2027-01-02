@@ -7,6 +7,7 @@ import { SearchField, STICKY_SHEET } from '@/components/shared/SearchField'
 import { btn, segItem, segTrack } from '@/components/shared/styles'
 import { useUnsaved, Window } from '@/components/shared/Window'
 import { Spinner } from '@/components/ui/spinner'
+import { focusField, touchFirst } from '@/lib/focusField'
 import { buzz, calm, DUR, EASE_OUT } from '@/lib/motion'
 import { toast } from '@/lib/toast'
 import { usePresence } from '@/lib/usePresence'
@@ -122,7 +123,7 @@ function Records({ open, onClose, only: asked }: { open: boolean; onClose: () =>
     clear(OWN)
     const fold = document.getElementById(`rec-${OWN}`) as HTMLDetailsElement
     fold.open = true
-    fold.querySelector<HTMLInputElement>('input[type="number"]')?.focus()
+    focusField(fold.querySelector<HTMLInputElement>('input[type="number"]'))
   }
   const row = (e: Item, prefix = 'rec') => (
     <Drop key={e.key} id={`${prefix}-${e.key}`} title={e.name} typed={typed(drafts[e.key]) ? typedOf(e) : undefined} best={bestOf(e)}>
@@ -131,7 +132,7 @@ function Records({ open, onClose, only: asked }: { open: boolean; onClose: () =>
   )
   return (
     <Window open={open} size="page" onClose={onClose} title={only ? only.name : 'Add a record'}
-      footer={<button type="submit" form="records" disabled={addMany.isPending || (!only && filled.length === 0)} className={btn('primary', 'cta', 'w-full')}>{addMany.isPending ? <><Spinner />Saving…</> : filled.length > 1 ? `Save ${filled.length} records` : !only && filled.length === 0 ? 'Fill in an exercise' : 'Save record'}</button>}>
+      footer={(only || filled.length > 0) && <button type="submit" form="records" disabled={addMany.isPending} className={btn('primary', 'cta', 'w-full')}>{addMany.isPending ? <><Spinner />Saving…</> : filled.length > 1 ? `Save ${filled.length} records` : 'Save record'}</button>}>
       <Dirty on={filled.length > 0} />
       <form id="records" noValidate onKeyDown={enter} onSubmit={(e) => { e.preventDefault(); if (!addMany.isPending) save() }} className="flex flex-col gap-6">
         {only ? (
@@ -141,7 +142,8 @@ function Records({ open, onClose, only: asked }: { open: boolean; onClose: () =>
           </div>
         ) : (
           <>
-          <div className={`${STICKY_SHEET} -my-2`}><SearchField value={query} onChange={(q) => { setQuery(q); document.getElementById('records')?.scrollIntoView({ block: 'start' }) }} label="Search exercises" /></div>
+          {/* While numbers are typed on a phone the search makes way: with the keyboard up it would cover the labels. */}
+          <div className={`${STICKY_SHEET} -my-2 max-lg:[#records:has(details_input:focus)_&]:static`}><SearchField value={query} onChange={(q) => { setQuery(q); document.getElementById('records')?.scrollIntoView({ block: 'start' }) }} label="Search exercises" /></div>
           <div className="flex flex-col gap-6">
             {exercises.isPending && <p role="status" className="flex items-center gap-2 text-base text-muted-foreground"><Spinner />Loading exercises…</p>}
             {exercises.isLoadingError && <div role="alert" className="flex flex-col items-start gap-2"><p className="text-base">Couldn’t load the exercises.</p><button type="button" onClick={() => exercises.refetch()} className={btn('secondary', 'lg')}>Try again</button></div>}
@@ -180,7 +182,7 @@ function Records({ open, onClose, only: asked }: { open: boolean; onClose: () =>
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section data-mark={title} className="flex flex-col gap-2">
+    <section className="flex flex-col gap-2">
       <h3 className="text-lg font-extrabold leading-6">{title}</h3>
       {children}
     </section>
@@ -191,14 +193,16 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function Drop({ id, title, typed, best, children }: { id: string; title: string; typed?: string; best?: string; children: ReactNode }) {
   return (
     <details id={id} role="group" aria-label={title} className="group kit-drop kit-tone-ink kit-card rounded-[var(--radius-lg)]">
-      {/* Opened here and not by the browser, so the field can take the cursor within the tap. Code that opens a row for an error skips this. */}
+      {/* Opened here and not by the browser, so with a mouse the field can take the cursor within the click. Code that opens a row for an error skips this. */}
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2 rounded-[var(--radius-lg)] px-4 py-2 active:bg-[color-mix(in_srgb,var(--text)_8%,transparent)] [&::-webkit-details-marker]:hidden"
         onClick={(e) => {
           const row = e.currentTarget.parentElement as HTMLDetailsElement
           if (row.open) return
           e.preventDefault()
           row.open = true
-          row.querySelector('input')?.focus()
+          focusField(row.querySelector('input'))
+          // No cursor on a phone, so nothing else brings fields that opened under the edge into view.
+          if (touchFirst()) setTimeout(() => row.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }), 250)
         }}>
         <span className="min-w-0 flex-1 break-words">
           <span className="block text-base font-bold">{title}</span>

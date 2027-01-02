@@ -2,6 +2,7 @@ import { ArrowRight, ChatCircle, ChatTeardropText, DownloadSimple, Fire, Heartbe
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { touchFirst } from '@/lib/focusField'
 import { Block } from '@/components/kit/Block'
 import { PageHead } from '@/components/kit/PageHead'
 import { RoundButton, type RoundAction } from '@/components/kit/RoundButton'
@@ -310,7 +311,7 @@ export function MyDetailsForm({ name, email, phone, health, account, foot }: { n
             saveCard.mutate(address, { onSuccess: () => setEditingCard(false) })
           }}
         >
-          <TextAreaField label="Address" name="my-address" rows={3} maxLength={300} value={address} onChange={(e) => setAddress(e.target.value)} autoFocus />
+          <TextAreaField label="Address" name="my-address" rows={3} maxLength={300} value={address} onChange={(e) => setAddress(e.target.value)} autoFocus={!touchFirst()} />
           <div className={buttonRow}>
             <button type="submit" disabled={saveCard.isPending} className={primaryBtn}>{saveCard.isPending ? <><Spinner />Saving…</> : 'Save details'}</button>
             <button type="button" onClick={() => setEditingCard(false)} className={btn('secondary', 'lg')}>Cancel</button>

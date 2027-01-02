@@ -2,6 +2,7 @@ import { ArrowLeft, X } from '@phosphor-icons/react'
 import { useEffect, useRef, type ReactNode, type TouchEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useBackLayer } from '@/lib/backStack'
+import { touchFirst } from '@/lib/focusField'
 import { usePresence } from '@/lib/usePresence'
 
 // Sheets (and nested ones) are portalled to <body>, outside #root. While any is open the page behind is inert, so Tab
@@ -60,7 +61,7 @@ export function Sheet({ open, onClose, title, children, footer, size = 'md', act
       for (const n of changes.flatMap((c) => [...c.addedNodes])) if (n instanceof HTMLElement && n.matches('[role=alert]')) n.scrollIntoView({ block: 'nearest' })
     })
     errors.observe(self, { childList: true, subtree: true })
-    return () => { openSheets--; if (openSheets === 0) setBehindInert(false); stack.splice(stack.indexOf(self), 1); onlyTopActive(); document.removeEventListener('keydown', esc); document.removeEventListener('focusin', lift); errors.disconnect(); back?.focus?.() }
+    return () => { openSheets--; if (openSheets === 0) setBehindInert(false); stack.splice(stack.indexOf(self), 1); onlyTopActive(); document.removeEventListener('keydown', esc); document.removeEventListener('focusin', lift); errors.disconnect(); if (!(touchFirst() && back?.matches('input, textarea'))) back?.focus?.() }
   }, [open, panel])
   // iPhones lay the keyboard over the page instead of shrinking it, which hides the lower half of a sheet: keep the sheet in the part still seen.
   useEffect(() => {
