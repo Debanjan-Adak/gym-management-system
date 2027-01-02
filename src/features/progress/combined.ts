@@ -15,6 +15,14 @@ export const valueAt = (points: Reading[], date: string): Reading | undefined =>
 /** Every date with a reading, once, oldest first. */
 export const allDates = (series: Reading[][]) => [...new Set(series.flatMap((s) => s.map((p) => p.date)))].sort()
 
+/** A smooth line through the points. Flat handles halfway between two readings: the curve never dips past a value nobody measured. */
+export const smoothPath = (xy: (readonly [number, number])[]) => xy.reduce((d, [x, y], i) => {
+  if (i === 0) return `M${x} ${y}`
+  const [x0, y0] = xy[i - 1]
+  const mid = (x0 + x) / 2
+  return `${d} C${mid} ${y0} ${mid} ${y} ${x} ${y}`
+}, '')
+
 /** Moves label heights apart to at least `gap`, keeping their order, between `min` and `max`. */
 export function spread(ys: number[], gap: number, min: number, max: number) {
   const order = ys.map((_, i) => i).sort((a, b) => ys[a] - ys[b])
