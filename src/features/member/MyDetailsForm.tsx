@@ -5,9 +5,10 @@ import { Link, useNavigate } from 'react-router'
 import { touchFirst } from '@/lib/focusField'
 import { Block } from '@/components/kit/Block'
 import { PageHead } from '@/components/kit/PageHead'
-import { RoundButton, type RoundAction } from '@/components/kit/RoundButton'
+import { RoundButton } from '@/components/kit/RoundButton'
 import { Row, RowGroup } from '@/components/kit/RowGroup'
 import { SplitBar } from '@/components/kit/SplitBar'
+import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Avatar } from '@/components/shared/ListCard'
 import { Sheet } from '@/components/shared/Sheet'
 import { Field, TextAreaField, primaryBtn, buttonRow } from '@/components/shared/Field'
@@ -140,34 +141,25 @@ function Strip({ yoga }: { yoga: boolean }) {
   )
 }
 
-/** The page title and the member card. On a phone the card's buttons sit in the title row; on a PC they are named, under the card.
- *  A fragment, so the title row stays at the top for the whole page. */
-function useCardParts() {
-  const wide = useWide()
+/** The member card with its two buttons under it. A phone that can share has Share, which also saves the picture; otherwise Download. */
+function MyCard() {
   const card = useMemberCard()
   const file = useCardFile(card)
   const [designing, setDesigning] = useState(false)
-  const actions: RoundAction[] = [
-    { label: 'Design your card', Icon: PaintBrush, weight: 'fill', disabled: !card.ready, onClick: () => setDesigning(true) },
-    { label: 'Download card', Icon: DownloadSimple, busy: file.busy === 'download', disabled: !!file.busy || !card.ready, onClick: () => void file.download() },
-  ]
-  if (file.canShare) actions.push({ label: 'Share card', Icon: ShareNetwork, busy: file.busy === 'share', disabled: !!file.busy || !card.ready, onClick: () => void file.share() })
-  return {
-    title: <PageHead title="Profile" actions={wide ? [] : actions} />,
-    card: (
+  const share = !useWide() && file.canShare
+  return (
       <div className="flex flex-col gap-2">
         {file.failed && <p role="alert" className="text-base text-[var(--danger)]">Couldn’t save the card. Try again.</p>}
         <HoloMemberCard card={card} />
-        {wide && (
-          <div className="grid grid-cols-2 gap-2">
-            <button type="button" disabled={!card.ready} onClick={() => setDesigning(true)} className={btn('secondary', 'cta')}><PaintBrush weight="fill" aria-hidden="true" />Design</button>
-            <button type="button" disabled={!!file.busy || !card.ready} onClick={() => void file.download()} className={btn('secondary', 'cta')}>{file.busy === 'download' ? <Spinner /> : <DownloadSimple weight="bold" aria-hidden="true" />}Download</button>
-          </div>
-        )}
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" disabled={!card.ready} onClick={() => setDesigning(true)} className={btn('secondary', 'cta')}><PaintBrush weight="fill" aria-hidden="true" />Design</button>
+          <button type="button" disabled={!!file.busy || !card.ready} onClick={() => void (share ? file.share() : file.download())} className={btn('secondary', 'cta')}>
+            {file.busy ? <Spinner /> : share ? <ShareNetwork weight="fill" aria-hidden="true" /> : <DownloadSimple weight="bold" aria-hidden="true" />}{share ? 'Share card' : 'Download'}
+          </button>
+        </div>
         <CardStudio card={card} open={designing} onClose={() => setDesigning(false)} />
       </div>
-    ),
-  }
+  )
 }
 
 /** "This is me at this gym": the member card, their numbers, then what the gym holds about them. The birthday is
@@ -176,7 +168,7 @@ export function MyDetailsForm({ name, email, phone, health, account, foot }: { n
   const [open, setOpen] = useState<'details' | 'health' | 'account' | null>(null)
   const wide = useWide()
   const feedback = useFeedback()
-  const parts = useCardParts()
+  const [tab, setTab] = useState<'numbers' | 'settings'>('numbers')
   const userId = useUserId()
   const { yoga } = useYoga()
   const trainer = useMyTrainer().data
@@ -262,7 +254,7 @@ export function MyDetailsForm({ name, email, phone, health, account, foot }: { n
     </RowGroup>
   )
   const settings = (
-    <RowGroup className="kit-panel" title="Settings">
+    <RowGroup className="kit-panel" title="Settings" bare={!wide}>
       {!wide && <Row title="My details" icon={IdentificationCard} onClick={() => setOpen('details')} />}
       <Row title="Health" icon={Heartbeat} onClick={() => setOpen('health')} />
       <Row title="Account" icon={UserGear} onClick={() => setOpen('account')} />
@@ -272,11 +264,11 @@ export function MyDetailsForm({ name, email, phone, health, account, foot }: { n
   )
   return (
     <>
-      {parts.title}
+      <PageHead title="Profile" />
       {wide ? (
         // Left: who you are and what you can change. Right: your numbers, then what the gym holds about you.
         <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start gap-[var(--tile-gap)]">
-          <div className="flex flex-col gap-[var(--tile-gap)]">{parts.card}{journey}{settings}{foot}</div>
+          <div className="flex flex-col gap-[var(--tile-gap)]"><MyCard />{journey}{settings}{foot}</div>
           <div className="flex min-w-0 flex-col gap-[var(--tile-gap)]">
             <Strip yoga={yoga} />
             {body && <div className="grid grid-cols-2 gap-[var(--tile-gap)]">{body}</div>}
@@ -291,7 +283,14 @@ export function MyDetailsForm({ name, email, phone, health, account, foot }: { n
           </div>
         </div>
       ) : (
-        <div className="flex flex-col gap-2">{parts.card}<Strip yoga={yoga} />{journey}{body}{coach}{settings}{foot}</div>
+        // Two tabs, so neither your numbers nor your settings wait at the end of a long page.
+        <div className="flex flex-col gap-6">
+          <MyCard />
+          <FilterTabs label="Profile" value={tab} onChange={setTab} tabs={[{ id: 'numbers', label: 'My numbers' }, { id: 'settings', label: 'Settings' }]} />
+          {tab === 'numbers'
+            ? <><div className="flex flex-col gap-2"><Strip yoga={yoga} />{journey}</div>{body}{coach}</>
+            : <>{settings}{foot}</>}
+        </div>
       )}
       <JourneySheet open={sharing} onClose={() => setSharing(false)} />
       <FeedbackSheet {...feedback.sheet} />

@@ -1,9 +1,12 @@
 import { useEffect, useRef } from 'react'
 import { CARD_H, CARD_W } from './drawCard'
-import { tiltAt } from './tilt'
+import { level, tiltAt, tipAt, type Held } from './tilt'
 import { ARCS } from './welcomeCard'
 
-/** The card picture with its holographic layers: it turns towards the mouse or finger and springs back.
+/** An iPhone hands out its motion only after a yes, which it asks for on a tap. */
+type AskFirst = { requestPermission?: () => Promise<string> }
+
+/** The card picture with its holographic layers: it turns towards the mouse or finger, and as the phone is tipped, and springs back.
  *  Moves write CSS variables from one animation frame loop; React does not re-render. */
 export function HoloCard({ draw, label }: { draw: (canvas: HTMLCanvasElement) => void; label: string }) {
   const box = useRef<HTMLDivElement>(null)
@@ -40,6 +43,7 @@ export function HoloCard({ draw, label }: { draw: (canvas: HTMLCanvasElement) =>
     const run = () => {
       frame ||= requestAnimationFrame(step)
     }
+    let touched = false
     const point = (x: number, y: number) => {
       const r = el.getBoundingClientRect() // the outer box never turns, so this is stable
       const t = tiltAt(x - r.left, y - r.top, r.width, r.height)
@@ -57,22 +61,47 @@ export function HoloCard({ draw, label }: { draw: (canvas: HTMLCanvasElement) =>
       if (e.pointerType !== 'touch') rest()
     }
     // Touch events, passive: they keep coming while the page scrolls, and never block the scroll.
-    const touch = (e: TouchEvent) => point(e.touches[0].clientX, e.touches[0].clientY)
+    const touch = (e: TouchEvent) => {
+      touched = true
+      point(e.touches[0].clientX, e.touches[0].clientY)
+    }
+    const lift = () => {
+      touched = false
+      rest()
+    }
+    // Tipping the phone. A finger on the card wins; small shakes of the hand are left out, so the loop can rest.
+    let flat: Held | null = null
+    const tip = (e: DeviceOrientationEvent) => {
+      if (e.beta === null || e.gamma === null) return // a PC without the sensor sends one empty reading
+      const held = { beta: e.beta, gamma: e.gamma }
+      flat = level(flat, held)
+      if (touched) return
+      const t = tipAt(flat, held)
+      if (Math.abs(t.nx - to.nx) < 0.02 && Math.abs(t.ny - to.ny) < 0.02) return
+      Object.assign(to, { ...t, on: Math.min(1, Math.hypot(t.nx, t.ny) * 2) })
+      run()
+    }
+    const ask = typeof DeviceOrientationEvent === 'undefined' ? undefined : (DeviceOrientationEvent as AskFirst).requestPermission
+    const allow = () => void ask?.call(DeviceOrientationEvent).then((said) => said === 'granted' && window.addEventListener('deviceorientation', tip), () => undefined)
+    if (ask) el.addEventListener('click', allow, { once: true })
+    else window.addEventListener('deviceorientation', tip)
 
     el.addEventListener('pointermove', mouse)
     el.addEventListener('pointerleave', leave)
     el.addEventListener('touchstart', touch, { passive: true })
     el.addEventListener('touchmove', touch, { passive: true })
-    el.addEventListener('touchend', rest)
-    el.addEventListener('touchcancel', rest)
+    el.addEventListener('touchend', lift)
+    el.addEventListener('touchcancel', lift)
     return () => {
       cancelAnimationFrame(frame)
       el.removeEventListener('pointermove', mouse)
       el.removeEventListener('pointerleave', leave)
       el.removeEventListener('touchstart', touch)
       el.removeEventListener('touchmove', touch)
-      el.removeEventListener('touchend', rest)
-      el.removeEventListener('touchcancel', rest)
+      el.removeEventListener('touchend', lift)
+      el.removeEventListener('touchcancel', lift)
+      el.removeEventListener('click', allow)
+      window.removeEventListener('deviceorientation', tip)
     }
   }, [])
 

@@ -10,7 +10,7 @@ const ENOUGH = 0.85
 
 /** Slide the round button to the far end to confirm. Letting go early sends it back. From the keyboard or a screen reader
  *  the button is simply pressed. */
-export function SlideConfirm({ label, busy, disabled, onDone }: { label: string; busy?: boolean; disabled?: boolean; onDone: () => void }) {
+export function SlideConfirm({ label, busy, onDone }: { label: string; busy?: boolean; onDone: () => void }) {
   const track = useRef<HTMLDivElement>(null)
   const from = useRef<number | null>(null)
   const [at, setAt] = useState(0)
@@ -35,14 +35,14 @@ export function SlideConfirm({ label, busy, disabled, onDone }: { label: string;
   const x = busy ? room() : at
   const glide = dragging ? '' : 'transition-[translate] duration-[var(--dur-move)] ease-[var(--ease-out)] motion-reduce:transition-none'
   return (
-    <div ref={track} data-no-swipe className={`relative h-14 w-full select-none overflow-hidden rounded-full bg-secondary ${disabled ? 'opacity-50' : ''}`}>
+    <div ref={track} data-no-swipe className={`relative h-14 w-full select-none overflow-hidden rounded-full bg-secondary`}>
       <span aria-hidden="true" className={`absolute inset-y-0 right-full w-full rounded-full bg-accent ${glide}`} style={{ translate: `${x ? x + THUMB : 0}px` }} />
       <span aria-hidden="true" className="absolute inset-0 grid place-items-center px-12 text-base font-bold" style={{ opacity: Math.max(0, 1 - (x / room() || 0) * 2) }}>{label}</span>
       <button
         type="button"
         aria-label={label}
         aria-busy={busy || undefined}
-        disabled={disabled || busy}
+        disabled={busy}
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}

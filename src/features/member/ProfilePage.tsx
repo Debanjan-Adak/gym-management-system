@@ -34,22 +34,18 @@ export default function ProfilePage() {
   )
 
   return (
-    // Below 360px "Profile" and three 48px buttons do not fit on one line: 44px buttons, closer. On scroll they
-    // keep that size: at 0.8 they would sit too close for a 44px tap area each.
-    <div className="max-[359.98px]:[&_.title-row]:gap-2 max-[359.98px]:[&_.title-row>div]:gap-1 max-[359.98px]:[&_.title-row>div>button]:size-11 max-[359.98px]:[&_.title-row>div>button]:!min-h-11 max-[359.98px]:[&_.title-row>div]:!scale-100">
-      <MyDetailsForm
-        name={data?.full_name ?? null}
-        email={email}
-        phone={data?.phone ?? null}
-        health={session && <HealthProfile memberId={session.user.id} self canEditTests={false} />}
-        foot={<LogOutButton className="max-lg:mt-4" />}
-        account={
-          <div className="flex flex-col gap-4">
-            <ShareToggle />
-            <AccountSettings privacy={false} />
-          </div>
-        }
-      />
-    </div>
+    <MyDetailsForm
+      name={data?.full_name ?? null}
+      email={email}
+      phone={data?.phone ?? null}
+      health={session && <HealthProfile memberId={session.user.id} self canEditTests={false} />}
+      foot={<LogOutButton />}
+      account={
+        <div className="flex flex-col gap-4">
+          <ShareToggle />
+          <AccountSettings privacy={false} />
+        </div>
+      }
+    />
   )
 }

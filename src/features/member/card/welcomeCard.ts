@@ -1,3 +1,4 @@
+import { drawMarkr } from '@/lib/brand'
 import { formatDate } from '@/lib/format'
 import { cardColour } from './cardColour'
 import { CARD_H, CARD_W, loadCardFonts, readTokens, text } from './drawCard'
@@ -180,17 +181,9 @@ export function drawWelcomeCard(canvas: HTMLCanvasElement, d: WelcomeData, img: 
   const state = d.status === 'ACTIVE' && d.end && d.end < new Date(Date.now() + 19_800_000).toISOString().slice(0, 10) ? 'EXPIRED' : d.status
   const status = state && state !== 'ACTIVE' ? (STATUS[state] ?? state) : null
 
-  // Top right: markr. as MarkrWord writes it (the dot font, then the period as one solid circle), and under it the status
-  // when the plan is not running.
+  // Top right: the markr. wordmark, level with the gym's icon, or above the status when the plan is not running.
   const MARK = 84 // 28px on a phone, the dot font's smallest size
-  const period = MARK * 0.17
-  ctx.beginPath()
-  ctx.arc(W - P - period / 2, P + 40 - period / 2, period / 2, 0, Math.PI * 2)
-  ctx.fill()
-  const markFont = `700 ${MARK}px ${t.dot}`
-  write('markr', W - P - period * 1.35, P + 40, markFont, 'right')
-  ctx.font = markFont
-  let markWidth = ctx.measureText('markr').width + period * 1.35
+  let markWidth = drawMarkr(ctx, W - P, img.gym && !status ? P + 92 : P + 40, MARK, 'right', ink)
   if (status) {
     write(status, W - P, P + 94, heavy(LABEL), 'right')
     ctx.font = heavy(LABEL)
@@ -230,7 +223,7 @@ export function drawWelcomeCard(canvas: HTMLCanvasElement, d: WelcomeData, img: 
   // Bottom: member number, gender and date, each under its small label, on one baseline.
   const base = H - P
   const facts: { label: string; value: string }[] = []
-  if (d.memberNo) facts.push({ label: 'ID', value: String(d.memberNo).padStart(4, '0') })
+  if (d.memberNo) facts.push({ label: 'ID', value: String(d.memberNo) })
   if (d.gender) facts.push({ label: 'Gender', value: d.gender })
   const end = day(d.end)
   let x = P

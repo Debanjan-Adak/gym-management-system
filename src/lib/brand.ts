@@ -8,7 +8,7 @@ const css = (name: string) => getComputedStyle(document.documentElement).getProp
 const DOT = 0.17
 const GAP = 0.06
 
-/** Draws "markr." on a canvas: the word in the dot font, the period as one circle. `height` is the font size in px. */
+/** Draws "markr." on a canvas: the word in the dot font, the period as one circle. `height` is the font size in px. Returns its width. */
 export function drawMarkr(ctx: CanvasRenderingContext2D, x: number, y: number, height: number, align: CanvasTextAlign = 'left', color = css('--markr')) {
   ctx.save()
   ctx.font = `900 ${height}px ${css('--font-dot')}`
@@ -23,6 +23,7 @@ export function drawMarkr(ctx: CanvasRenderingContext2D, x: number, y: number, h
   ctx.arc(x0 + total - d / 2, y - d / 2, d / 2, 0, Math.PI * 2)
   ctx.fill()
   ctx.restore()
+  return total
 }
 
 /** The wordmark as a PNG data URL (for the PDF footer), with its width/height ratio. */

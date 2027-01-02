@@ -55,7 +55,8 @@ function Studio({ card, onDone }: { card: Card; onDone: () => void }) {
       </div>
       <div className="flex flex-col gap-2">
         {save.isError && <p role="alert" className="text-base text-[var(--danger)]">Couldn’t save your card. Try again.</p>}
-        <SlideConfirm label={changed ? 'Slide to confirm' : 'Pick a new colour'} busy={save.isPending} disabled={!changed} onDone={() => save.mutate()} />
+        {/* Nothing to confirm while the colour is the one they have; the room stays, so the window keeps its height. */}
+        <div className="min-h-14">{changed && <SlideConfirm label="Slide to confirm" busy={save.isPending} onDone={() => save.mutate()} />}</div>
       </div>
     </div>
   )
