@@ -28,6 +28,8 @@ export type PageHeadProps = {
   actions?: HeadAction[]
   /** A CalendarButton, first of the round buttons, on a page where one date decides what it shows. */
   calendar?: ReactNode
+  /** A "..." menu button, last of the round buttons. */
+  menu?: ReactNode
   /** A person's picture, left of their name, on a page about that person. */
   face?: ReactNode
   /** One short fact under the title, on a page about a person. */
@@ -58,7 +60,7 @@ function MainAction({ label, Icon, to, onClick }: RoundAction) {
  * @example
  * <PageHead title="Members" actions={[{ label: 'Add member', Icon: Plus, onClick: openAdd }]} />
  */
-export function PageHead({ title, actions = [], calendar, face, note, avatar, tabs, loading, cancel }: PageHeadProps) {
+export function PageHead({ title, actions = [], calendar, menu, face, note, avatar, tabs, loading, cancel }: PageHeadProps) {
   // One long word ("Registrations") would break in the middle beside two round buttons.
   const long = title.split(' ').some((w) => w.length > 11)
   const back = useBack()
@@ -72,7 +74,7 @@ export function PageHead({ title, actions = [], calendar, face, note, avatar, ta
   const under = !!back && !wide
   // A long word beside the calendar and the corner button needs a smaller size on the narrowest phones, or it breaks in two.
   const tight = !!calendar && title.length > 8
-  const buttons = (actions.length > 0 || calendar) && (
+  const buttons = (actions.length > 0 || calendar || menu) && (
     <>
       {calendar}
       {actions.map((a) => loading
@@ -82,6 +84,7 @@ export function PageHead({ title, actions = [], calendar, face, note, avatar, ta
           : a.Icon === Plus
           ? <MainAction key={a.label} {...a} />
           : <RoundButton key={a.label} {...a} className={`kit-tone-ink kit-card ${cancel ? 'max-[359px]:size-11' : ''}`} />)}
+      {menu}
     </>
   )
   const controls = wide && !!(tabs || buttons || avatar)

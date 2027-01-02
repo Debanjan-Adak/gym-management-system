@@ -1,6 +1,6 @@
-import { ArrowRight, ChatCircle, ChatTeardropText, DownloadSimple, Fire, Heartbeat, IdentificationCard, ImageSquare, PaintBrush, PencilSimple, Plus, ShareNetwork, Trophy, UserGear } from '@phosphor-icons/react'
+import { ArrowRight, ChatCircle, ChatTeardropText, DownloadSimple, Fire, Footprints, Heartbeat, IdentificationCard, PaintBrush, PencilSimple, Plus, ShareNetwork, Trophy, UserGear } from '@phosphor-icons/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { touchFirst } from '@/lib/focusField'
 import { Block } from '@/components/kit/Block'
@@ -10,16 +10,16 @@ import { Row, RowGroup } from '@/components/kit/RowGroup'
 import { SplitBar } from '@/components/kit/SplitBar'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Avatar } from '@/components/shared/ListCard'
+import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { Sheet } from '@/components/shared/Sheet'
 import { Field, TextAreaField, primaryBtn, buttonRow } from '@/components/shared/Field'
 import { formatDate } from '@/lib/format'
 import { supabase } from '@/lib/supabase/client'
 import { todayIst } from '../owner/ist'
-import { GENDER_LABEL } from '../staff/GenderAddressFields'
 import { JourneySheet } from '../journey/JourneySheet'
 import { actionError } from '../staff/staff-api'
 import { useStreaks } from './ActivityCalendar'
-import { useLeaderboardBoard, useMyProfile, useMySubscriptions, useMyTrainer, useMyVisitTimes, useUserId, useYoga } from './api'
+import { useLeaderboardBoard, useMyTrainer, useMyVisitTimes, useUserId, useYoga } from './api'
 import { visitDate } from './attendance-stats'
 import { todayIST } from './dates'
 import { formatPr, useMyPrs, type ExerciseGroup } from './pr-api'
@@ -27,7 +27,6 @@ import { CardStudio } from './card/CardStudio'
 import { HoloMemberCard } from './card/HoloMemberCard'
 import { useCardFile } from './card/useCardFile'
 import { useMemberCard } from './card/useMemberCard'
-import { memberSince, sinceText } from './card/member-since'
 import { useMyTarget } from '../nutrition/nutrition-api'
 import { goalProgress } from '../progress/goal'
 import { useMeasurements } from '../progress/progress-api'
@@ -36,6 +35,7 @@ import { FeedbackSheet } from '../feedback/FeedbackSheet'
 import { useFeedback } from '../feedback/useFeedback'
 import { Spinner } from '@/components/ui/spinner'
 import { btn } from '@/components/shared/styles'
+import { toast } from '@/lib/toast'
 
 
 /** One line of an ink group with its number on the right. The whole line is the link. */
@@ -141,24 +141,71 @@ function Strip({ yoga }: { yoga: boolean }) {
   )
 }
 
-/** The member card with its two buttons under it. A phone that can share has Share, which also saves the picture; otherwise Download. */
-function MyCard() {
+const GRID = 'grid grid-cols-[18rem_minmax(0,1fr)] items-start gap-6 xl:grid-cols-[26rem_minmax(0,1fr)]'
+const itemIcon = { size: 20, weight: 'fill', 'aria-hidden': true, className: 'mr-3 shrink-0' } as const
+
+/** The page while it loads, in the shape it will have. */
+export function ProfileSkeleton() {
+  const wide = useWide()
+  const card = <Block tone="orange" size="hero" label="Member card" loading />
+  const numbers = <Block tone="yellow" size="wide" label="My numbers" loading />
+  return (
+    <>
+      <PageHead title="Profile" tabs={wide ? <span aria-hidden="true" className="skeleton h-12 w-64 rounded-full" /> : undefined} />
+      {wide ? <div className={GRID}><div className="grid">{card}</div><div className="grid">{numbers}</div></div> : <div className="flex flex-col gap-6">{card}{numbers}</div>}
+    </>
+  )
+}
+
+/** The top of the page and the member card under it. The title row has the journey button and a "..." menu for the card
+ *  (share where it can, download, customize); on a PC the two tabs stand there too. */
+function ProfileTop({ tabs, onJourney, children }: { tabs?: ReactNode; onJourney: () => void; children: (card: ReactNode) => ReactNode }) {
   const card = useMemberCard()
   const file = useCardFile(card)
   const [designing, setDesigning] = useState(false)
-  const share = !useWide() && file.canShare
+  const off = !!file.busy || !card.ready
+  const wide = useWide()
+  // "Card saved" once a download has finished without failing.
+  const was = useRef(file.busy)
+  useEffect(() => {
+    if (was.current === 'download' && !file.busy && !file.failed) toast({ tone: 'done', title: 'Card saved' })
+    was.current = file.busy
+  }, [file.busy, file.failed])
+  // RowMenu closes on a tap, so its button shows the spinner while the picture is made.
+  const menu = (
+    <span title="Card options" aria-busy={!!file.busy} className="kit-tone-ink kit-card relative grid size-12 shrink-0 place-items-center rounded-full [&>button]:text-inherit">
+      <RowMenu label="Card options">
+        {(close) => (
+          <>
+            {file.canShare && <MenuItem disabled={off} onClick={() => { close(); void file.share() }}><ShareNetwork {...itemIcon} />Share</MenuItem>}
+            <MenuItem disabled={off} onClick={() => { close(); void file.download() }}><DownloadSimple {...itemIcon} />Download</MenuItem>
+            <MenuItem disabled={off} onClick={() => { close(); setDesigning(true) }}><PaintBrush {...itemIcon} />Customize</MenuItem>
+          </>
+        )}
+      </RowMenu>
+      {file.busy && <span role="status" aria-label="Preparing card" className="pointer-events-none absolute inset-0 grid place-items-center rounded-full bg-[inherit] text-xl"><Spinner /></span>}
+    </span>
+  )
   return (
-      <div className="flex flex-col gap-2">
-        {file.failed && <p role="alert" className="text-base text-[var(--danger)]">Couldn’t save the card. Try again.</p>}
-        <HoloMemberCard card={card} />
-        <div className="grid grid-cols-2 gap-2">
-          <button type="button" disabled={!card.ready} onClick={() => setDesigning(true)} className={btn('secondary', 'cta')}><PaintBrush weight="fill" aria-hidden="true" />Design</button>
-          <button type="button" disabled={!!file.busy || !card.ready} onClick={() => void (share ? file.share() : file.download())} className={btn('secondary', 'cta')}>
-            {file.busy ? <Spinner /> : share ? <ShareNetwork weight="fill" aria-hidden="true" /> : <DownloadSimple weight="bold" aria-hidden="true" />}{share ? 'Share card' : 'Download'}
-          </button>
-        </div>
-        <CardStudio card={card} open={designing} onClose={() => setDesigning(false)} />
-      </div>
+    <>
+      {/* A PC has room for the journey button's words; a phone has the icon alone. */}
+      <PageHead title="Profile" tabs={tabs} actions={wide ? [] : [{ label: 'Share your journey', Icon: Footprints, weight: 'fill', onClick: onJourney }]}
+        menu={wide ? (
+          <>
+            <button type="button" onClick={onJourney} aria-label="Share your journey" className="ui-btn kit-press kit-tone-ink kit-card inline-flex h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-6 text-base font-bold">
+              <Footprints size={20} weight="fill" aria-hidden="true" /><span className="xl:hidden">Journey</span><span className="hidden xl:inline">Share your journey</span>
+            </button>
+            {menu}
+          </>
+        ) : menu} />
+      {children(
+        <div className="flex flex-col gap-2">
+          <HoloMemberCard card={card} />
+          {file.failed && <p role="alert" className="text-base text-[var(--danger)]">Couldn’t save the card. Try again.</p>}
+          <CardStudio card={card} open={designing} onClose={() => setDesigning(false)} />
+        </div>,
+      )}
+    </>
   )
 }
 
@@ -205,46 +252,38 @@ export function MyDetailsForm({ name, email, phone, health, account, foot }: { n
   const currentDob = mine.data?.date_of_birth ?? ''
 
 
-  const subs = useMySubscriptions()
-  const joinedOn = useMyProfile().data?.created_at
   const openBirthday = () => { setDob(currentDob); save.reset(); setEditingDob(true) }
   const openCard = () => { setAddress(mine.data?.address ?? ''); saveCard.reset(); setEditingCard(true) }
 
-  if (!mine.data && !mine.isLoadingError) return <><PageHead title="Profile" /><Block tone="orange" size="hero" label="Profile" loading /></>
-  const since = memberSince(subs.data, joinedOn)
-  // The card already says the name, the date they joined and the gender; a phone does not repeat them.
-  const fact = (label: string, value: string | null | undefined, onClick?: () => void) => {
+  if (!mine.data && !mine.isLoadingError) return <ProfileSkeleton />
+  // Only what the card does not already say: the name, the date they joined and the gender are on it.
+  const fact = (label: string, value: ReactNode, onClick?: () => void) => {
     const inner = (
       <>
-        <span className="kit-note shrink-0 text-base lg:w-24">{label}</span>
-        <span className="flex min-w-0 flex-1 items-center justify-end gap-2 text-right text-base font-semibold [overflow-wrap:anywhere] lg:justify-start lg:text-left">
-          {value || `Add ${label.toLowerCase()}`}
+        <span className="kit-note shrink-0 text-base">{label}</span>
+        <span className="flex min-w-0 flex-1 items-center justify-end gap-2 text-right text-base font-semibold [overflow-wrap:anywhere] lg:flex-none lg:justify-start lg:text-left">
+          {value || (onClick ? `Add ${label.toLowerCase()}` : 'Not set')}
           {onClick && <PencilSimple size={16} aria-hidden="true" className="kit-note shrink-0" />}
         </span>
       </>
     )
-    const cls = 'flex min-h-11 w-full items-center gap-4 text-left'
-    return <li key={label}>{onClick ? <button type="button" onClick={onClick} className={`kit-row ${cls} -mx-2 !w-[calc(100%+1rem)] rounded-[var(--radius-sm)] px-2`}>{inner}</button> : <div className={cls}>{inner}</div>}</li>
+    // Beside its value on a phone, over it on a PC.
+    const cls = 'flex min-h-11 w-full min-w-0 items-center gap-4 text-left lg:flex-col lg:items-start lg:justify-center lg:gap-0 lg:py-1'
+    return <li key={label} className="min-w-0">{onClick ? <button type="button" onClick={onClick} className={`kit-row ${cls} -mx-2 !w-[calc(100%+1rem)] rounded-[var(--radius-sm)] px-2`}>{inner}</button> : <div className={cls}>{inner}</div>}</li>
   }
   const facts = (
     <>
       {mine.isLoadingError && <p role="alert" className="py-2 text-base">Couldn’t load. Try again.</p>}
-      <ul className="grid gap-1 xl:grid-cols-2 xl:gap-x-8">
-        {wide && name && fact('Name', name)}
-        {phone && fact('Phone', phone)}
-        {email && fact('Email', email)}
+      <ul className="grid gap-1 lg:grid-cols-2 lg:gap-x-4 lg:gap-y-2 xl:gap-x-8">
+        {fact('Phone', phone)}
+        {/* A long address breaks after the @ before anywhere else. */}
+        {fact('Email', email && <span>{email.split('@')[0]}@<wbr />{email.split('@')[1]}</span>)}
         {fact('Birthday', currentDob ? formatDate(`${currentDob}T00:00:00+05:30`) : null, openBirthday)}
         {fact('Address', mine.data?.address, openCard)}
-        {wide && since && fact('Joined', sinceText(since))}
-        {fact('Gender', GENDER_LABEL[mine.data?.gender ?? ''] ?? 'Not set')}
+        {!mine.data?.gender && fact('Gender', 'Not set')}
       </ul>
       <p className="kit-note mt-2 text-base">Anything else wrong? Ask the front desk.</p>
     </>
-  )
-  const journey = (
-    <button type="button" onClick={() => setSharing(true)} className={btn('secondary', 'cta', 'w-full')}>
-      <ImageSquare weight="fill" aria-hidden="true" />Share your journey
-    </button>
   )
   const body = !yoga && <><BodyGroup userId={userId!} /><LiftsGroup /></>
   const coach = !yoga && trainer && (
@@ -262,36 +301,44 @@ export function MyDetailsForm({ name, email, phone, health, account, foot }: { n
       {wide && <Row title="Send feedback" icon={ChatTeardropText} onClick={feedback.show} />}
     </RowGroup>
   )
+  // Two tabs, so neither your numbers nor your settings wait at the end of a long page.
+  const tabs = <FilterTabs label="Profile" value={tab} onChange={setTab} tabs={[{ id: 'numbers', label: 'My numbers' }, { id: 'settings', label: 'Settings' }]} />
+  const panel = tab === 'numbers'
+    ? <><Strip yoga={yoga} />{body && (wide ? <div className="grid gap-6 xl:grid-cols-2">{body}</div> : body)}</>
+    : (
+      <>
+        {wide && (
+          <section aria-label="Details" className="kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4">
+            <div className="mb-2 flex items-center gap-4">
+              {mine.data?.avatar_path && <Avatar name={name} path={mine.data.avatar_path} big zoom />}
+              <h2 className="text-lg font-extrabold leading-6">Details</h2>
+            </div>
+            {facts}
+          </section>
+        )}
+        {settings}
+        {foot}
+      </>
+    )
   return (
     <>
-      <PageHead title="Profile" />
-      {wide ? (
-        // Left: who you are and what you can change. Right: your numbers, then what the gym holds about you.
-        <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start gap-[var(--tile-gap)]">
-          <div className="flex flex-col gap-[var(--tile-gap)]"><MyCard />{journey}{settings}{foot}</div>
-          <div className="flex min-w-0 flex-col gap-[var(--tile-gap)]">
-            <Strip yoga={yoga} />
-            {body && <div className="grid grid-cols-2 gap-[var(--tile-gap)]">{body}</div>}
-            {coach}
-            <section aria-label="Details" className="kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4">
-              <div className="mb-2 flex items-center gap-4">
-                {mine.data?.avatar_path && <Avatar name={name} path={mine.data.avatar_path} big zoom />}
-                <h2 className="text-lg font-extrabold leading-6">Details</h2>
-              </div>
-              {facts}
-            </section>
+      <ProfileTop tabs={wide ? tabs : undefined} onJourney={() => setSharing(true)}>
+        {(card) => wide ? (
+          // Left: the card and who trains you, kept in view. Right: the tab's own things.
+          <div className={GRID}>
+            <div className="sticky top-4 flex flex-col gap-6">{card}{coach}</div>
+            {/* Yoga has only the tiles here: they take the card's height, so the row ends level. */}
+            <div className={`flex min-w-0 flex-col gap-6 ${!body && tab === 'numbers' ? 'self-stretch [&>ul]:grow' : ''}`}>{panel}</div>
           </div>
-        </div>
-      ) : (
-        // Two tabs, so neither your numbers nor your settings wait at the end of a long page.
-        <div className="flex flex-col gap-6">
-          <MyCard />
-          <FilterTabs label="Profile" value={tab} onChange={setTab} tabs={[{ id: 'numbers', label: 'My numbers' }, { id: 'settings', label: 'Settings' }]} />
-          {tab === 'numbers'
-            ? <><div className="flex flex-col gap-2"><Strip yoga={yoga} />{journey}</div>{body}{coach}</>
-            : <>{settings}{foot}</>}
-        </div>
-      )}
+        ) : (
+          <div className="flex flex-col gap-6">
+            {card}
+            {tabs}
+            {panel}
+            {tab === 'numbers' && coach}
+          </div>
+        )}
+      </ProfileTop>
       <JourneySheet open={sharing} onClose={() => setSharing(false)} />
       <FeedbackSheet {...feedback.sheet} />
 
