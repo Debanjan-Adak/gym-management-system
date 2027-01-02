@@ -12,6 +12,7 @@ import { toast } from '@/lib/toast'
 import { TYPE_LABEL, useCreatePost, type Audience, type PostType } from './community-api'
 import { KINDS } from './kinds'
 import { PhotoNotAttached } from './post-send'
+import { PostPhoto } from './PostPhoto'
 import { Spinner } from '@/components/ui/spinner'
 
 const schema = z.object({
@@ -92,12 +93,11 @@ export function PostComposer({ onDone }: { onDone: () => void }) {
         <textarea rows={3} dir="auto" maxLength={2000} aria-label="Message (optional)" placeholder="Say more (optional)" className={`${write} field-sizing-content min-h-24 px-1 text-base leading-6`} {...register('body')} />
         </fieldset>
         {preview ? (
-          <div className="relative">
-            <img src={preview} alt="Chosen photo" className="max-h-64 w-full rounded-[var(--radius-md)] object-cover" />
+          <PostPhoto key={preview} src={preview} alt="Chosen photo">
             <button type="button" aria-label="Remove photo" onClick={() => setImage(null)} className="absolute right-2 top-2 grid size-11 place-items-center rounded-full bg-black text-white">
               <X size={20} weight="bold" aria-hidden="true" />
             </button>
-          </div>
+          </PostPhoto>
         ) : (
           <div className="flex flex-wrap gap-2">
             <PhotoPick label="Take a photo" Icon={Camera} capture="environment" onFile={pickImage} className="lg:hidden" />

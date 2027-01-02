@@ -37,6 +37,19 @@ export const STATUS_LABEL: Record<PostStatus, string> = {
 // Older photos are still in Supabase Storage; new ones are in R2 (src/lib/media.ts).
 const LEGACY_BUCKET = 'post-media'
 
+/** Addresses to show stored photos, by their path. */
+async function photoUrls(stored: (string | null)[]) {
+  const paths = stored.filter((p): p is string => !!p)
+  const urls = new Map<string, string>()
+  for (const p of paths) if (isMediaKey(p)) urls.set(p, mediaUrl(p)!)
+  const legacy = paths.filter((p) => !isMediaKey(p))
+  if (legacy.length > 0) {
+    const { data: signed } = await supabase.storage.from(LEGACY_BUCKET).createSignedUrls(legacy, 3600)
+    for (const s of signed ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl)
+  }
+  return urls
+}
+
 /** The feed the caller may see. list_posts has no media_path, so image paths come from gym_posts (same RLS). */
 export function useFeed() {
   const userId = useUserId()
@@ -53,14 +66,7 @@ export function useFeed() {
         .in('id', posts.map((p) => p.id))
         .not('media_path', 'is', null)
       if (mediaError) throw mediaError
-      const paths = media.map((m) => m.media_path).filter((p): p is string => !!p)
-      const urls = new Map<string, string>()
-      for (const p of paths) if (isMediaKey(p)) urls.set(p, mediaUrl(p)!)
-      const legacy = paths.filter((p) => !isMediaKey(p))
-      if (legacy.length > 0) {
-        const { data: signed } = await supabase.storage.from(LEGACY_BUCKET).createSignedUrls(legacy, 3600)
-        for (const s of signed ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl)
-      }
+      const urls = await photoUrls(media.map((m) => m.media_path))
       const byId = new Map(media.map((m) => [m.id, m.media_path ? urls.get(m.media_path) : undefined]))
       return posts.map((p) => ({ ...p, imageUrl: byId.get(p.id) }))
     },
@@ -80,12 +86,14 @@ export function usePendingPosts(enabled: boolean) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('gym_posts')
-        .select('id, post_type, title, body, created_at')
+        .select('id, post_type, title, body, created_at, media_path')
         .eq('status', 'PENDING_REVIEW')
         .order('created_at')
         .limit(50)
       if (error) throw error
-      return data
+      // The reviewer sees the photo before letting it out.
+      const urls = await photoUrls(data.map((p) => p.media_path))
+      return data.map((p) => ({ ...p, imageUrl: p.media_path ? urls.get(p.media_path) : undefined }))
     },
   })
 }
