@@ -547,17 +547,18 @@ h1.text-4xl { font-size: clamp(1.75rem, 10vw, 2.25rem); }
   .fill-grid > :last-child:nth-child(4n + 3) { grid-column: span 2; }
 }
 
-/* The phone's tab bar is dark frosted glass: what is under it glows through, blurred (11% of the pill's height, --side), and
+/* The phone's tab bar is dark frosted glass: what is under it glows through, blurred (8px, 11% of the pill's height), and
    nothing around it, no rim, outline or shadow (the owner). At 66% the icons keep 3:1
-   over a white page; more black than that hid the glass altogether. Solid where blur is missing or the person asked for less transparency. */
-.tab-glass {
-  --side: calc(var(--tab) + min(1rem, 16px));
-  background: var(--tabs-bg);
-}
+   over a white page; more black than that hid the glass altogether. Solid where blur is missing or the person asked for less transparency.
+   Glass unless the person asked otherwise: Safari does not know that setting, and `not (unknown)` is false, so wrapping the glass
+   in `not (prefers-reduced-transparency)` left an iPhone with a solid bar. Blur in plain px: older Safari ignores var() in it. */
+.tab-glass { background: var(--tabs-bg); }
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  @media not (prefers-reduced-transparency: reduce) {
-    .tab-glass { background: color-mix(in srgb, var(--tabs-bg) 66%, transparent); -webkit-backdrop-filter: blur(calc(var(--side) * 0.11)) saturate(1.8); backdrop-filter: blur(calc(var(--side) * 0.11)) saturate(1.8); }
-  }
+  .tab-glass { background: color-mix(in srgb, var(--tabs-bg) 66%, transparent); -webkit-backdrop-filter: blur(8px) saturate(1.8); backdrop-filter: blur(8px) saturate(1.8); }
+  @media (max-width: 350px) { .tab-glass { -webkit-backdrop-filter: blur(7px) saturate(1.8); backdrop-filter: blur(7px) saturate(1.8); } }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .tab-glass { background: var(--tabs-bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
 /* Under it, from the bar's middle to the screen's edge (--edge): a glass rim. Three layers of blur, each easing in lower than the
@@ -567,17 +568,19 @@ h1.text-4xl { font-size: clamp(1.75rem, 10vw, 2.25rem); }
    transparency, the trace of colour alone. */
 .scroll-edge { --edge: calc(max(env(safe-area-inset-bottom), min(1rem, 16px)) + min(2.25rem, 36px)); height: calc(var(--edge) + 3rem); bottom: -3rem; }
 @media (max-width: 350px) { .scroll-edge { --edge: calc(max(env(safe-area-inset-bottom), min(1rem, 16px)) + min(2rem, 32px)); } }
-.scroll-edge { --edge-blur: 4px; }
-.scroll-bends { --edge-blur: 2.5px; }
 .scroll-edge > * { position: absolute; inset: 0; }
 .scroll-edge::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 8%, transparent) var(--edge)); }
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  @media not (prefers-reduced-transparency: reduce) {
-    .scroll-edge > .scroll-lens { backdrop-filter: url(#edge-lens); }
-    .scroll-edge > i:nth-of-type(1) { -webkit-backdrop-filter: blur(calc(var(--edge-blur) * 0.25)); backdrop-filter: blur(calc(var(--edge-blur) * 0.25)); -webkit-mask-image: linear-gradient(transparent calc(var(--edge) * 0), rgb(0 0 0 / 0.3) calc(var(--edge) * 0.2), #000 calc(var(--edge) * 0.4)); mask-image: linear-gradient(transparent calc(var(--edge) * 0), rgb(0 0 0 / 0.3) calc(var(--edge) * 0.2), #000 calc(var(--edge) * 0.4)); }
-    .scroll-edge > i:nth-of-type(2) { -webkit-backdrop-filter: blur(calc(var(--edge-blur) * 0.5)); backdrop-filter: blur(calc(var(--edge-blur) * 0.5)); -webkit-mask-image: linear-gradient(transparent calc(var(--edge) * 0.2), rgb(0 0 0 / 0.3) calc(var(--edge) * 0.4), #000 calc(var(--edge) * 0.6)); mask-image: linear-gradient(transparent calc(var(--edge) * 0.2), rgb(0 0 0 / 0.3) calc(var(--edge) * 0.4), #000 calc(var(--edge) * 0.6)); }
-    .scroll-edge > i:nth-of-type(3) { -webkit-backdrop-filter: blur(calc(var(--edge-blur) * 1)); backdrop-filter: blur(calc(var(--edge-blur) * 1)); -webkit-mask-image: linear-gradient(transparent calc(var(--edge) * 0.4), rgb(0 0 0 / 0.3) calc(var(--edge) * 0.625), #000 calc(var(--edge) * 0.85)); mask-image: linear-gradient(transparent calc(var(--edge) * 0.4), rgb(0 0 0 / 0.3) calc(var(--edge) * 0.625), #000 calc(var(--edge) * 0.85)); }
-  }
+  .scroll-edge > .scroll-lens { backdrop-filter: url(#edge-lens); }
+  .scroll-edge > i:nth-of-type(1) { -webkit-backdrop-filter: blur(1px); backdrop-filter: blur(1px); -webkit-mask-image: linear-gradient(transparent calc(var(--edge) * 0), rgb(0 0 0 / 0.3) calc(var(--edge) * 0.2), #000 calc(var(--edge) * 0.4)); mask-image: linear-gradient(transparent calc(var(--edge) * 0), rgb(0 0 0 / 0.3) calc(var(--edge) * 0.2), #000 calc(var(--edge) * 0.4)); }
+  .scroll-edge > i:nth-of-type(2) { -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); -webkit-mask-image: linear-gradient(transparent calc(var(--edge) * 0.2), rgb(0 0 0 / 0.3) calc(var(--edge) * 0.4), #000 calc(var(--edge) * 0.6)); mask-image: linear-gradient(transparent calc(var(--edge) * 0.2), rgb(0 0 0 / 0.3) calc(var(--edge) * 0.4), #000 calc(var(--edge) * 0.6)); }
+  .scroll-edge > i:nth-of-type(3) { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); -webkit-mask-image: linear-gradient(transparent calc(var(--edge) * 0.4), rgb(0 0 0 / 0.3) calc(var(--edge) * 0.625), #000 calc(var(--edge) * 0.85)); mask-image: linear-gradient(transparent calc(var(--edge) * 0.4), rgb(0 0 0 / 0.3) calc(var(--edge) * 0.625), #000 calc(var(--edge) * 0.85)); }
+  .scroll-bends > i:nth-of-type(1) { -webkit-backdrop-filter: blur(0.625px); backdrop-filter: blur(0.625px); }
+  .scroll-bends > i:nth-of-type(2) { -webkit-backdrop-filter: blur(1.25px); backdrop-filter: blur(1.25px); }
+  .scroll-bends > i:nth-of-type(3) { -webkit-backdrop-filter: blur(2.5px); backdrop-filter: blur(2.5px); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .scroll-edge > * { display: none; }
 }
 
 /* On a phone, focus (and scrollIntoView) stops clear of the sticky title above and the tab bar and Ask button below. */
