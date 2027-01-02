@@ -1,4 +1,3 @@
-import { Unavailable } from '@/components/shared/Unavailable'
 import { useState } from 'react'
 import { Plus } from '@phosphor-icons/react'
 import { Block, PageHead, Row, RowGroup, type Tone } from '@/components/kit'
@@ -6,16 +5,12 @@ import { useWide } from '@/lib/useWide'
 import { PLAN_ICON } from '@/components/shared/PlanKindIcon'
 import { Window } from '@/components/shared/Window'
 import { Outlet } from 'react-router'
-import { SkeletonCard } from '@/components/shared/Skeleton'
 import { QueryList } from '@/components/shared/QueryState'
 import { AccountPanel } from '@/features/auth/AccountPanel'
 import { formatDays, formatINR } from '@/lib/format'
-import { CapacityForm } from './CapacityForm'
-import { useAllPlans, useGymSettings } from './api'
+import { useAllPlans } from './api'
 import { NewPlanForm } from './PlanEditPage'
-
-/** One group of related settings. */
-const box = 'kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4 lg:max-w-xl'
+import { GymSettings } from './settings/GymSettings'
 
 /** A plan's colour says what it covers; a plan that is off sale is ink. */
 const PLAN_TONES: Record<string, Tone> = { GYM: 'orange', YOGA: 'lilac', GYM_YOGA: 'pink' }
@@ -70,26 +65,10 @@ export function PlansPage() {
 }
 
 export function SettingsPage() {
-  const { data, isPending, isLoadingError: isError, error, refetch } = useGymSettings()
   return (
     <>
       <PageHead title="Gym settings" />
-      {isPending ? (
-        <SkeletonCard className="h-40 rounded-[var(--radius-lg)]" />
-      ) : isError ? (
-        <Unavailable error={error} onRetry={() => void refetch()} />
-      ) : (
-        <section aria-label="Gym" className={box}>
-          <CapacityForm key={data?.max_capacity ?? 'none'} current={data?.max_capacity ?? null}>
-            {data && (
-              <dl className="flex flex-col divide-y divide-foreground/10 text-base">
-                <div className="flex min-h-12 items-center justify-between gap-4"><dt className="kit-note">Time zone</dt><dd className="min-w-0 break-words text-right font-bold">{data.timezone}</dd></div>
-                <div className="flex min-h-12 items-center justify-between gap-4"><dt className="kit-note">Currency</dt><dd className="font-bold">{data.currency_code}</dd></div>
-              </dl>
-            )}
-          </CapacityForm>
-        </section>
-      )}
+      <GymSettings />
     </>
   )
 }
