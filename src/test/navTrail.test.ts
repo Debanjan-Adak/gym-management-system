@@ -108,3 +108,46 @@ describe('the history under the page is the page Back opens', () => {
     expect(mod.backTarget('/member/records')).toBe('/member/more')
   })
 })
+
+describe('swiping along the bottom bar', () => {
+  beforeEach(() => store.clear())
+  const phone = (wide: boolean) => vi.stubGlobal('matchMedia', () => ({ matches: wide }))
+
+  it('finds the page on either side, and none past the ends', async () => {
+    phone(false)
+    const m = await visit(['/member'])
+    expect(m.tabBeside('/member/plan', 1)).toBe('/member/more')
+    expect(m.tabBeside('/member/plan', -1)).toBe('/member')
+    expect(m.tabBeside('/member', -1)).toBeUndefined()
+    expect(m.tabBeside('/member/more', 1)).toBeUndefined()
+  })
+  it('leaves pages that are not in the bar alone', async () => {
+    phone(false)
+    const m = await visit(['/member'])
+    expect(m.tabBeside('/member/plan/bills', 1)).toBeUndefined()
+    expect(m.tabBeside('/member/leaderboard', -1)).toBeUndefined()
+  })
+  it('is for phones only', async () => {
+    phone(true)
+    const m = await visit(['/member'])
+    expect(m.tabBeside('/member/plan', 1)).toBeUndefined()
+  })
+  it('reads a swipe', async () => {
+    const m = await visit([])
+    const swipe = { x: 200, width: 360, dx: -120, dy: 10, ms: 200 }
+    expect(m.swipeStep(swipe, true)).toBe(1)
+    expect(m.swipeStep({ ...swipe, dx: 120 }, true)).toBe(-1)
+    expect(m.swipeStep({ ...swipe, dx: -60 }, true)).toBe(0) // too short
+    expect(m.swipeStep({ ...swipe, dy: 100 }, true)).toBe(0) // mostly up or down
+    expect(m.swipeStep({ ...swipe, ms: 900 }, true)).toBe(0) // too slow
+  })
+  it('leaves the screen edges to the phone on a bar page only', async () => {
+    const m = await visit([])
+    const at = (x: number, onBar: boolean) => m.swipeStep({ x, width: 360, dx: x < 180 ? 120 : -120, dy: 0, ms: 200 }, onBar)
+    expect(at(23, true)).toBe(0)
+    expect(at(337, true)).toBe(0)
+    expect(at(24, true)).toBe(-1)
+    expect(at(336, true)).toBe(1)
+    expect(at(340, false)).toBe(1)
+  })
+})

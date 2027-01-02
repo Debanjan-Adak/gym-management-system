@@ -39,6 +39,20 @@ const tabOf = (pathname: string): Tab | undefined =>
 
 const isTabRoot = (pathname: string) => tabs.some((t) => t.to === pathname)
 
+/** On a phone, the page one place along the bottom bar from this one; undefined at its ends and on any page that is not in the bar. */
+export const tabBeside = (pathname: string, step: 1 | -1): string | undefined => {
+  const at = tabs.findIndex((t) => t.to === pathname)
+  return at < 0 || !onPhone() ? undefined : tabs[at + step]?.to
+}
+
+/** What a finished sideways swipe is: 1 to the left, -1 to the right, 0 no swipe. On a bottom-bar page one that starts at
+ *  the screen's edge belongs to the phone's own back gesture. */
+export function swipeStep({ x, width, dx, dy, ms }: { x: number; width: number; dx: number; dy: number; ms: number }, onBar: boolean): 1 | -1 | 0 {
+  if (Math.abs(dx) < 80 || Math.abs(dx) <= Math.abs(dy) * 1.5 || ms > 600) return 0
+  if (onBar && (x < 24 || x > width - 24)) return 0
+  return dx < 0 ? 1 : -1
+}
+
 const pathOf = (to: string) => to.split('?')[0]
 
 function record(pathname: string, search = '', replaced = false) {

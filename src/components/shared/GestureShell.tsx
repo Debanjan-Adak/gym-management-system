@@ -2,27 +2,29 @@ import { ArrowsClockwise } from '@phosphor-icons/react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { buzz } from '@/lib/motion'
-import { goBack } from './navTrail'
+import { buzz, DUR } from '@/lib/motion'
+import { goBack, swipeStep, tabBeside } from './navTrail'
 
-// Product rule: swipe LEFT goes back, pull DOWN refreshes, and the page stretches under the finger at both ends. (Opposite of the iOS edge-swipe convention;
-// flip BACK_DIRECTION if that ever changes.)
+// Product rule: on a page of the bottom bar, swipe LEFT opens the next one and RIGHT the one before. On any other page swipe LEFT
+// goes back. Pull DOWN refreshes, and the page stretches under the finger at both ends. (Back is the opposite of the iOS edge-swipe
+// convention; flip BACK_DIRECTION if that ever changes.)
 const BACK_DIRECTION: 'left' | 'right' = 'left'
-const SWIPE_MIN_PX = 80
-const SWIPE_MAX_MS = 600
 const PULL_TRIGGER_PX = 64
 const PULL_MAX_PX = 110
 /** How far the page gives for a pull of `d` px: easy at first, then harder. */
-const stretch = (d: number) => (PULL_MAX_PX * d) / (d + 100)
+const stretch = (d: number, max = PULL_MAX_PX) => (max * d) / (d + 100)
+/** The same for a sideways swipe: less where the bottom bar has no page that way. */
+const SIDE_MAX_PX = 48
+const END_MAX_PX = 16
 
 const page = () => document.querySelector<HTMLElement>('[data-page]')
 
 /** Moves the page under the finger, or springs it back. The bars around it stay put. */
-function shift(y: number, spring = false) {
+function shift(y: number, spring = false, x = 0) {
   const el = page()
   if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return
   el.style.transition = spring ? 'translate var(--dur-sheet) var(--ease-out)' : 'none'
-  el.style.translate = y ? `0 ${y}px` : ''
+  el.style.translate = x || y ? `${x}px ${y}px` : ''
 }
 
 /** While a refresh runs the circle's room is real space above the page, not a `translate`: a scroll closes it under the finger
@@ -88,7 +90,11 @@ export function GestureShell({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
   const [pull, setPull] = useState(0)
   const [refreshing, setRefreshing] = useState(false)
-  const start = useRef<{ x: number; y: number; t: number; atTop: boolean; atEnd: boolean; safe: boolean; vertical: boolean; moved?: boolean } | null>(null)
+  const start = useRef<{ x: number; y: number; t: number; atTop: boolean; atEnd: boolean; safe: boolean; vertical: boolean; moved?: boolean; /** This touch may change page along the bottom bar. */ bar: boolean; lock?: 'x' | 'y' } | null>(null)
+  /** The side the next page comes in from after a swipe along the bar: 1 the right, -1 the left. */
+  const enter = useRef<1 | -1 | 0>(0)
+  const { pathname } = useLocation()
+  const path = useRef(pathname)
   const pullRef = useRef(0)
   const busy = useRef(false)
   const circle = useRef<HTMLSpanElement>(null)
@@ -103,17 +109,28 @@ export function GestureShell({ children }: { children: ReactNode }) {
     }
     const onStart = (e: TouchEvent) => {
       // With a window open the page behind takes no gesture, wherever the finger lands.
-      if (e.touches.length !== 1 || document.getElementById('root')?.inert) return (start.current = null)
+      if (e.touches.length !== 1 || document.getElementById('root')?.inert) {
+        if (start.current?.lock === 'x') shift(0, true)
+        return (start.current = null)
+      }
       const t = e.touches[0]
-      start.current = { x: t.clientX, y: t.clientY, t: Date.now(), atTop: window.scrollY <= 0, atEnd: window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1, safe: isGestureSafe(e.target), vertical: canPull(e.target) }
+      const safe = isGestureSafe(e.target)
+      // Only on a page of the bar, away from the screen's edges, and not while a refresh runs.
+      const bar = safe && !busy.current && t.clientX >= 24 && t.clientX <= window.innerWidth - 24 && !!(tabBeside(path.current, 1) ?? tabBeside(path.current, -1))
+      enter.current = 0
+      start.current = { x: t.clientX, y: t.clientY, t: Date.now(), atTop: window.scrollY <= 0, atEnd: window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1, safe, bar, vertical: canPull(e.target) }
     }
 
     const onMove = (e: TouchEvent) => {
       const s = start.current
-      if (!s || !s.vertical || !(s.atTop || s.atEnd) || busy.current) return
+      if (!s) return
       const t = e.touches[0]
       const dy = t.clientY - s.y
       const dx = t.clientX - s.x
+      // The first 10px settle whether this is a swipe along the bar or a scroll; a pull already under way stays a pull.
+      if (s.bar && !s.lock && !s.moved && Math.max(Math.abs(dx), Math.abs(dy)) >= 10) s.lock = Math.abs(dx) > Math.abs(dy) * 1.5 ? 'x' : 'y'
+      if (s.lock === 'x') return shift(0, false, Math.sign(dx) * stretch(Math.abs(dx), tabBeside(path.current, dx < 0 ? 1 : -1) ? SIDE_MAX_PX : END_MAX_PX))
+      if (!s.vertical || !(s.atTop || s.atEnd) || busy.current) return
       // A tap wobbles a few px. Moving the page for that takes the button out from under the finger, so a pull starts at 10px.
       if (!s.moved && (Math.abs(dy) < 10 || Math.abs(dx) >= Math.abs(dy))) return
       s.moved = true
@@ -155,11 +172,17 @@ export function GestureShell({ children }: { children: ReactNode }) {
       }
       release()
 
-      // Swipe back
-      const horizontal = Math.abs(dx) >= SWIPE_MIN_PX && Math.abs(dx) > Math.abs(dy) * 1.5 && Date.now() - s.t <= SWIPE_MAX_MS
-      const rightDirection = BACK_DIRECTION === 'left' ? dx < 0 : dx > 0
-      // Same target as the Back button (see navTrail.ts); null on tab pages, so the swipe never leaves the app.
-      if (horizontal && rightDirection && s.safe) goBack(window.location.pathname, (to) => navigate(to as string))
+      const step = swipeStep({ x: s.x, width: window.innerWidth, dx, dy, ms: Date.now() - s.t }, s.bar)
+      // Along the bottom bar: a pull or a scroll that drifted sideways does not count.
+      if (s.bar) {
+        const to = step && !s.moved && s.lock !== 'y' ? tabBeside(path.current, step) : undefined
+        if (!to) return
+        enter.current = step
+        return void navigate(to)
+      }
+
+      // Swipe back. Same target as the Back button (see navTrail.ts); null on tab pages, so the swipe never leaves the app.
+      if (step === (BACK_DIRECTION === 'left' ? 1 : -1) && s.safe) goBack(path.current, (to) => navigate(to as string))
     }
 
     document.addEventListener('touchstart', onStart, { passive: true })
@@ -178,8 +201,18 @@ export function GestureShell({ children }: { children: ReactNode }) {
     }
   }, [navigate, queryClient])
 
+  // A page reached by swiping along the bar comes in from that side: short, as it happens often.
+  useLayoutEffect(() => {
+    path.current = pathname
+    const from = enter.current
+    enter.current = 0
+    const el = page()
+    if (!from || !el || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    shift(0)
+    el.animate([{ translate: `${from * 24}px 0`, opacity: 0.4 }, { translate: '0 0', opacity: 1 }], { duration: DUR.menu * 1000, easing: getComputedStyle(el).getPropertyValue('--ease-out').trim() || 'ease-out' })
+  }, [pathname])
+
   // Another page during a refresh takes neither the circle nor its room with it; the refresh carries on.
-  const { pathname } = useLocation()
   useLayoutEffect(() => {
     if (!busy.current) return
     const el = page()
