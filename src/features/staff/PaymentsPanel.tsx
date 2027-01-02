@@ -31,9 +31,9 @@ function RefundForm({ pay, left, onClose }: { pay: Pay; left: number; onClose: (
         if (valid) initiate.mutate({ paymentId: pay.id, amount: n, reason: reason.trim(), key }, { onSuccess: () => { setKey(crypto.randomUUID()); onClose() } })
       }}
     >
-      <Field label="Refund amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+      <Field label="Refund amount (₹)" inputMode="decimal" value={amount} error={valid || amount.trim() === '' ? undefined : `Enter an amount up to ${formatINR(left)}.`} onChange={(e) => setAmount(e.target.value)} />
       <Field label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
-      <p className="text-xs text-[var(--text-faint)]">Up to {formatINR(left)}. The owner confirms it before it counts.</p>
+      <p className="text-base text-muted-foreground">Up to {formatINR(left)}. The owner confirms it before it counts.</p>
       <div className={buttonRow}>
         <button type="submit" disabled={!valid || initiate.isPending} className={btn('primary', 'lg')}>
           {initiate.isPending ? <><Spinner />{initiate.isPaused ? 'Waiting for connection…' : 'Sending…'}</> : 'Request refund'}

@@ -16,7 +16,7 @@ import { useWide } from '@/lib/useWide'
 import { DateInput } from '@/components/shared/DateInput'
 import { btn as btnCls } from '@/components/shared/styles'
 
-const small = 'inline-flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50'
+const small = 'inline-flex h-11 items-center gap-2 rounded-full border px-4 text-base font-medium hover:bg-foreground/10 disabled:opacity-50'
 
 
 // Form state for one line. `pick` is the chosen item: a plan id, "svc:<id>" or "tc:<trainer assignment id>".
@@ -224,7 +224,7 @@ export function InvoiceForm({ memberId, owner, onClose, onSaved, noPlan, renewin
               )}
               {(r.kind === 'PERSONAL_TRAINING' || r.kind === 'SERVICE') && (
                 options.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-base text-muted-foreground">
                     {r.kind === 'PERSONAL_TRAINING' ? 'No PT plans yet, and no trainer with a monthly fee for this member.' : 'No services yet.'}{' '}
                     {owner ? 'Add them in PT plans & services.' : 'The owner adds them.'}
                   </p>
@@ -250,14 +250,13 @@ export function InvoiceForm({ memberId, owner, onClose, onSaved, noPlan, renewin
               )}
               {(wide || r.dValue || discounting.includes(r.id)) && <div className={!wide ? 'grid grid-cols-2 gap-3' : r.kind === 'MEMBERSHIP' ? 'grid grid-cols-[minmax(0,1fr)_7rem] gap-3' : 'grid grid-cols-[6rem_minmax(0,1fr)_7rem] gap-3'}>
                 {wide && r.kind !== 'MEMBERSHIP' && <Field label={qtyLabel(r)} inputMode="numeric" value={r.qty} onChange={(e) => set(r.id, { qty: e.target.value })} />}
-                <Field label="Discount" placeholder="None" inputMode="decimal" value={r.dValue} onChange={(e) => set(r.id, { dValue: e.target.value })} />
+                <Field label="Discount" placeholder="None" inputMode="decimal" value={r.dValue} error={p.valid ? undefined : 'Discount is more than the price.'} onChange={(e) => set(r.id, { dValue: e.target.value })} />
                 <SelectField label="Off by" value={r.dKind} onChange={(e) => set(r.id, { dKind: e.target.value as 'FIXED' | 'PERCENT' })}>
                   <option value="FIXED">₹ off</option>
                   <option value="PERCENT">% off</option>
                 </SelectField>
               </div>}
-              {!p.valid && <p role="alert" className="text-base text-[var(--danger)]">The discount cannot be more than the price.</p>}
-              {p.ready && (wide || p.discount > 0 || rows.length > 1) && <p className="text-right text-sm text-muted-foreground">{p.discount > 0 && <>{formatINR(p.gross)} − {formatINR(p.discount)} = </>}<span className="money font-semibold">{formatINR(p.amount)}</span></p>}
+              {p.ready && (wide || p.discount > 0 || rows.length > 1) && <p className="text-right text-base text-muted-foreground">{p.discount > 0 && <>{formatINR(p.gross)} − {formatINR(p.discount)} = </>}<span className="money font-semibold">{formatINR(p.amount)}</span></p>}
             </fieldset>
           )
         })}
@@ -266,7 +265,7 @@ export function InvoiceForm({ memberId, owner, onClose, onSaved, noPlan, renewin
 
       {wide && dateAndNote}
 
-      <dl className={`grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 rounded-[var(--radius-lg)] bg-secondary p-4 text-sm ${onDraft && (wide || (totals.discount === 0 && tax === 0)) ? 'hidden' : ''}`}>
+      <dl className={`grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 rounded-[var(--radius-lg)] bg-secondary p-4 text-base ${onDraft && (wide || (totals.discount === 0 && tax === 0)) ? 'hidden' : ''}`}>
         <dt className="text-muted-foreground">Price</dt><dd className="money text-right">{formatINR(totals.subtotal)}</dd>
         {totals.discount > 0 && (<><dt className="text-muted-foreground">Discount</dt><dd className="text-right">− {formatINR(totals.discount)}</dd></>)}
         {tax > 0 && (
@@ -275,7 +274,7 @@ export function InvoiceForm({ memberId, owner, onClose, onSaved, noPlan, renewin
             <dd className="text-right">{inclusive ? '' : '+ '}{formatINR(totals.tax)}</dd>
           </>
         )}
-        <dt className="font-semibold">Total</dt><dd className="money text-right font-dot text-2xl leading-none">{formatINR(totals.total)}</dd>
+        <dt className="font-semibold">Total</dt><dd className="money text-right text-2xl font-black leading-none tabular-nums">{formatINR(totals.total)}</dd>
       </dl>
 
       {wide && (<section aria-label="Payment" className="flex flex-col gap-3">
@@ -284,26 +283,24 @@ export function InvoiceForm({ memberId, owner, onClose, onSaved, noPlan, renewin
           <button type="button" onClick={() => setPayNow(String(totals.total))} disabled={!allReady} className={btnCls('secondary', 'sm')}>Paid in full</button>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Amount" placeholder={`Up to ${formatINR(totals.total)}`} inputMode="decimal" value={payNow} onChange={(e) => setPayNow(e.target.value)} />
+          <Field label="Amount (₹)" placeholder={`Up to ${formatINR(totals.total)}`} inputMode="decimal" error={payValid ? undefined : 'More than the total.'} value={payNow} onChange={(e) => setPayNow(e.target.value)} />
           <SelectField label="Method" value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
             {METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
           </SelectField>
         </div>
         {pay > 0 && <Field label="Reference or UTR" placeholder="Optional" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={100} />}
-        {!payValid && <p role="alert" className="text-base text-[var(--danger)]">The amount paid cannot be more than the total.</p>}
       </section>)}
 
       {!wide && (
         <section aria-label="Payment" className="flex flex-col gap-3">
           <h3 className={sectionTitle}>Paid now?</h3>
           <FilterTabs label="Paid now" value={paid} onChange={setPaid} tabs={[{ id: 'none', label: 'Not yet' }, { id: 'full', label: 'In full' }, { id: 'part', label: 'Part' }]} />
-          {paid === 'part' && <Field label="Amount" placeholder={`Up to ${formatINR(totals.total)}`} inputMode="decimal" value={payNow} onChange={(e) => setPayNow(e.target.value)} />}
+          {paid === 'part' && <Field label="Amount (₹)" placeholder={`Up to ${formatINR(totals.total)}`} inputMode="decimal" error={payValid ? undefined : 'More than the total.'} value={payNow} onChange={(e) => setPayNow(e.target.value)} />}
           {paid !== 'none' && (
             <SelectField label="Paid by" value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
               {METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
             </SelectField>
           )}
-          {!payValid && <p role="alert" className="text-base text-[var(--danger)]">The amount paid cannot be more than the total.</p>}
         </section>
       )}
 

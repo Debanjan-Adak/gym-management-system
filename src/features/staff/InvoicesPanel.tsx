@@ -5,22 +5,19 @@ import { useNavigate } from 'react-router'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { Sheet } from '@/components/shared/Sheet'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
-import { Select } from '@/components/shared/Select'
 import { formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
 import { METHODS, hasRecentSamePayment, useMemberInvoices, useRecordInvoicePayment, useReopenInvoice, useUpdateInvoiceDetails, useVoidInvoice, type BillWithLines } from './billing-api'
-import { DateInput } from '@/components/shared/DateInput'
 import { openNewBill } from './windows'
 import { BillReady, SendBillButton } from './BillSend'
 import { BillPreview } from './BillPreview'
 import { billState, isPartPaid, leftWords } from './bill-lines'
 import type { PaymentMethod } from './staff-api'
 import { billError } from './renewal'
-import { buttonRow, Field } from '@/components/shared/Field'
+import { buttonRow, Field, SelectField } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
 import { btn as btnCls } from '@/components/shared/styles'
 
-const field = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base transition-[border-color,background-color] duration-[var(--dur-fast)] ease-[var(--ease-in-out)] hover:bg-foreground/5 focus:border-foreground'
 const dateOf = (d: string) => shortDate(d)
 
 /** The open form for one bill (record a payment, or void it). Opened from the row's menu. */
@@ -66,17 +63,13 @@ export function BillForm({ bill, mode, onClose, onPaid }: { bill: BillWithLines;
                 .finally(() => { checkingRef.current = false; setChecking(false) })
             }}
           >
-            <div className="grid grid-cols-2 gap-4">
-              <Field label="Amount" inputMode="decimal" value={amount} onChange={(e) => { setAmount(e.target.value); setDupWarn(false) }} />
-              <label className="flex flex-col gap-2 text-sm">
-                Payment method
-                <Select value={method} onChange={(e) => { setMethod(e.target.value as PaymentMethod); setDupWarn(false) }} className={field}>
-                  {METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
-                </Select>
-              </label>
+            <div className="grid grid-cols-2 items-start gap-4">
+              <Field label="Amount (₹)" inputMode="decimal" value={amount} error={valid ? undefined : `Enter an amount up to ${formatINR(balance)}.`} onChange={(e) => { setAmount(e.target.value); setDupWarn(false) }} />
+              <SelectField label="Paid by" value={method} onChange={(e) => { setMethod(e.target.value as PaymentMethod); setDupWarn(false) }}>
+                {METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+              </SelectField>
             </div>
             <Field label="Reference or UTR (optional)" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={100} />
-            {!valid && <p role="alert" className="text-base text-[var(--danger)]">Enter an amount up to {formatINR(balance)}.</p>}
             {dupWarn && <p role="alert" className="text-base text-[var(--danger)]">A payment of {formatINR(amt)} by the same method was recorded on this bill in the last 10 minutes. Save again only if this is a separate payment.</p>}
             <div className={buttonRow}>
               <button type="submit" disabled={!valid || pay.isPending || checking} className={btnCls('primary', 'lg', 'lg:w-fit')}>{pay.isPending || checking ? <><Spinner />{pay.isPaused ? 'Waiting for connection…' : 'Saving…'}</> : dupWarn ? 'Save anyway' : 'Save payment'}</button>
@@ -114,14 +107,8 @@ export function BillForm({ bill, mode, onClose, onPaid }: { bill: BillWithLines;
             className="flex flex-col gap-4"
             onSubmit={(e) => { e.preventDefault(); edit.mutate({ id: bill.id, dueOn, notes: notes.trim() }, { onSuccess: onClose }) }}
           >
-            <label className="flex flex-col gap-2 text-sm text-muted-foreground">
-              Pay by
-              <DateInput value={dueOn} min={bill.issued_on} onChange={(e) => setDueOn(e.target.value)} className={`${field} text-foreground`} />
-            </label>
-            <label className="flex flex-col gap-2 text-sm text-muted-foreground">
-              Note (optional)
-              <input value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} className={`${field} text-foreground`} />
-            </label>
+            <Field label="Pay by" type="date" value={dueOn} min={bill.issued_on} onChange={(e) => setDueOn(e.target.value)} />
+            <Field label="Note (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} />
             <div className={buttonRow}>
               <button type="submit" disabled={!dueOn || edit.isPending} className={btnCls('primary', 'lg', 'lg:w-fit')}>{edit.isPending ? <><Spinner />{edit.isPaused ? 'Waiting for connection…' : 'Saving…'}</> : 'Save changes'}</button>
               <button type="button" onClick={onClose} className={btnCls('secondary', 'lg', 'lg:w-fit')}>Back</button>
