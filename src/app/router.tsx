@@ -6,6 +6,7 @@ import { NotFoundPage, RouteError } from '@/components/shared/ErrorPages'
 import { Splash } from '@/components/shared/Splash'
 import { OfflineBar } from '@/components/shared/OfflineBar'
 import { ToastHost } from '@/components/shared/ToastHost'
+import { PushBridge } from '@/features/push/PushBridge'
 import { PublicHome, RedirectIfSignedIn, RequireRole } from '@/features/auth/guards'
 import { titleFor } from './page-titles'
 
@@ -16,6 +17,7 @@ const Root = () => {
     <>
       <OfflineBar />
       <ToastHost />
+      <PushBridge />
       <Outlet />
     </>
   )

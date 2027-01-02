@@ -85,6 +85,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // The push part of the worker (public/push-sw.js).
+        importScripts: ['push-sw.js'],
         // App shell only. Supabase API/auth responses are never cached by the service worker.
         globPatterns: ['**/*.{js,css,html,svg,woff2}'],
         globIgnores: ['**/node_modules/**/*', 'share/**'],

@@ -15,6 +15,7 @@ import { buzz } from '@/lib/motion'
 import { useBackCloses } from '@/lib/useBackCloses'
 import { formatDateTime } from '@/lib/format'
 import { useWide } from '@/lib/useWide'
+import { PushSettings } from '@/features/push/PushSettings'
 
 type Note = NonNullable<ReturnType<typeof useNotifications>['data']>[number]
 
@@ -239,6 +240,7 @@ export default function NotificationsPage() {
         </div>
       )}
       <p role="status" className="sr-only">{selecting ? `${count} selected` : ''}</p>
+      {!selecting && <PushSettings />}
       <ConfirmSheet
         open={askDelete && count > 0}
         title={`Delete ${count} ${count === 1 ? 'notification' : 'notifications'}?`}
