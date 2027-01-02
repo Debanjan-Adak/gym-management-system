@@ -15,36 +15,28 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { shortDate as shortDay, shortTime } from '@/lib/short'
 import {
   AUDIENCE_LABEL, TYPE_LABEL, useAddComment, useDeleteComment, useDeletePost, useFeed, useModeratePost, usePendingPosts, usePostComments, useToggleVote,
-  type FeedPost, type PostComment, type PostType,
+  type FeedPost, type PostComment,
 } from './community-api'
-import { KINDS } from './kinds'
 import { PostComposer } from './PostComposer'
 import { buttonRow } from '@/components/shared/Field'
 import { btn } from '@/components/shared/styles'
 
 
-/** The title and the way in to a new post: the bar to write a notice, or one tap on the kind of post. The composer opens in a window. */
+/** The title and the way in to a new post: one bar. The composer opens in a window, and the kind is picked there. */
 function NewPost({ tabs }: { tabs?: ReactNode }) {
   const { session } = useAuth()
-  const [kind, setKind] = useState<PostType | null>(null)
+  const [open, setOpen] = useState(false)
   return (
     <>
       <PageHead title="Community" tabs={tabs} />
-      <Sheet open={kind !== null} onClose={() => setKind(null)} title="New post" size="lg">
-        {kind && <PostComposer kind={kind} onDone={() => setKind(null)} />}
+      <Sheet open={open} onClose={() => setOpen(false)} title="New post" size="lg">
+        {open && <PostComposer onDone={() => setOpen(false)} />}
       </Sheet>
-      <section aria-label="New post" className="mb-6 flex flex-col gap-3 rounded-[var(--radius-lg)] kit-tone-ink kit-card p-3">
-        <button type="button" onClick={() => setKind('ANNOUNCEMENT')} aria-haspopup="dialog" aria-label="New post" className="flex min-h-12 w-full items-center gap-3 rounded-full text-left">
+      <section aria-label="New post" className="mb-6 rounded-[var(--radius-lg)] kit-tone-ink kit-card p-3">
+        <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label="New post" className="flex w-full items-center gap-3 rounded-full text-left [&>.avatar]:size-12">
           <Avatar name={session?.user.email} />
-          <span className="flex min-h-12 min-w-0 flex-1 items-center truncate rounded-full bg-background px-4 text-base text-muted-foreground">What’s on your mind?</span>
+          <span className="flex min-h-12 min-w-0 flex-1 items-center rounded-full bg-background px-4 text-base text-muted-foreground"><span className="truncate">What’s on your mind?</span></span>
         </button>
-        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-          {KINDS.map((k) => (
-            <button key={k.type} type="button" onClick={() => setKind(k.type)} aria-haspopup="dialog" className={`kit-tone-${k.tone} kit-card ui-btn flex min-h-12 items-center gap-2 rounded-full px-4 text-left text-base font-bold`}>
-              <k.Icon size={24} weight="fill" aria-hidden="true" className="shrink-0" />{TYPE_LABEL[k.type]}
-            </button>
-          ))}
-        </div>
       </section>
     </>
   )
@@ -179,7 +171,7 @@ function Feed({ staff, owner }: { staff: boolean; owner: boolean }) {
   const query = useFeed()
   const comments = usePostComments((query.data ?? []).map((p) => p.id))
   return (
-    <QueryList query={query} emptyTitle="No posts yet" emptyHint={staff ? 'Pick a kind above to write the first one.' : undefined}>
+    <QueryList query={query} emptyTitle="No posts yet" emptyHint={staff ? 'Tap the bar above to write the first one.' : undefined}>
       {(rows) => (
         <div className="flex flex-col gap-6">
           {rows.map((p) => <PostItem key={p.id} post={p} staff={staff} owner={owner} comments={comments.data?.get(p.id) ?? []} />)}

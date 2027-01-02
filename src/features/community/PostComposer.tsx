@@ -30,9 +30,9 @@ const STAYS: { value: Stay; label: string }[] = [
 
 /** Write a post. The card is the post: it takes the colour of its kind, and the headline, message and photo are written straight onto it.
  *  Who sees it and how long it stays are already set, so a notice needs only a title. Only the gym team posts. */
-export function PostComposer({ kind = 'ANNOUNCEMENT', onDone }: { kind?: PostType; onDone: () => void }) {
+export function PostComposer({ onDone }: { onDone: () => void }) {
   const create = useCreatePost()
-  const [type, setType] = useState<PostType>(kind)
+  const [type, setType] = useState<PostType>('ANNOUNCEMENT')
   const [audience, setAudience] = useState<Audience>('ALL')
   const [stay, setStay] = useState<Stay>('keep')
   const [until, setUntil] = useState('')
@@ -78,7 +78,7 @@ export function PostComposer({ kind = 'ANNOUNCEMENT', onDone }: { kind?: PostTyp
         <div role="radiogroup" aria-label="Kind of post" className="grid grid-cols-2 gap-2 lg:flex">
           {KINDS.map((x) => (
             <button key={x.type} type="button" role="radio" aria-checked={type === x.type} onClick={() => setType(x.type)}
-              className={`ui-btn flex min-h-11 items-center gap-2 rounded-full px-3 text-left text-base font-bold leading-5 ${type === x.type ? 'bg-black text-white' : 'bg-black/10'}`}>
+              className={`ui-btn flex min-h-16 flex-col items-center justify-center gap-1 whitespace-nowrap rounded-[var(--radius-md)] px-1 text-base font-bold leading-5 lg:min-h-11 lg:flex-row lg:gap-2 lg:rounded-full lg:px-3 ${type === x.type ? 'bg-black text-white' : 'bg-black/10'}`}>
               <x.Icon size={20} weight="fill" aria-hidden="true" className="shrink-0" />{TYPE_LABEL[x.type]}
             </button>
           ))}
