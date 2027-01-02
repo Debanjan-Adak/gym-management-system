@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Block } from '@/components/kit'
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
 import { Field } from '@/components/shared/Field'
-import { Sheet } from '@/components/shared/Sheet'
+import { useUnsaved, Window } from '@/components/shared/Window'
 import { btn } from '@/components/shared/styles'
 import { Unavailable } from '@/components/shared/Unavailable'
 import { Spinner } from '@/components/ui/spinner'
@@ -12,6 +12,9 @@ import { todayIst } from './ist'
 import { MethodField, methodName, type Method } from './MethodField'
 import { exactINR } from './salary'
 import { useSalaryPayment, useSalaryWrites } from './salary-api'
+
+/** Inside a Window, so closing it asks first only after a real change. */
+function Unsaved({ on }: { on: boolean }) { useUnsaved(on); return null }
 
 /** What is left to pay for the month, the payment once made, and the one action for either. */
 export function SalaryPayment({ userId, month, net, loading }: { userId: string; month: string; /** Null without pay rules. */ net: number | null; loading: boolean }) {
@@ -47,19 +50,21 @@ function PaySheet({ userId, month, amount, onClose }: { userId: string; month: s
   const n = Number(value)
   // The database takes whole paise only.
   const valid = value.trim() !== '' && n > 0 && Math.abs(n * 100 - Math.round(n * 100)) < 1e-6 && !!paidOn
+  const wrong = valid || !paidOn ? undefined : value.trim() === '' ? 'Enter the amount' : n > 0 ? 'Use at most two decimals' : 'Enter an amount above zero'
   return (
-    <Sheet open onClose={onClose} title="Mark as paid" footer={
+    <Window open onClose={onClose} title="Mark as paid" footer={
       <button type="button" disabled={!valid || pay.isPending} className={btn('primary', 'lg')}
-        onClick={() => pay.mutate({ userId, month, amount: n, method, paidOn }, { onSuccess: onClose })}>
+        onClick={() => pay.mutate({ userId, month, amount: n, method, paidOn }, { onSuccess: () => { toast({ tone: 'done', title: 'Payment saved' }); onClose() } })}>
         {pay.isPending ? <><Spinner />Saving…</> : 'Save payment'}
       </button>
     }>
+      <Unsaved on={value !== String(amount) || method !== 'CASH' || paidOn !== todayIst()} />
       <div className="flex flex-col gap-6">
-        <Field label="Amount (₹)" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
+        <Field label="Amount (₹)" inputMode="decimal" error={wrong} value={value} onChange={(e) => setValue(e.target.value)} />
         <MethodField value={method} onChange={setMethod} />
         <Field label="Date" type="date" value={paidOn} max={todayIst()} onChange={(e) => setPaidOn(e.target.value)} />
         {pay.isError && <p role="alert" className="text-base text-[var(--danger)]">{(pay.error as { code?: string }).code === '23505' ? 'This month is already marked as paid.' : 'Couldn’t save. Try again.'}</p>}
       </div>
-    </Sheet>
+    </Window>
   )
 }

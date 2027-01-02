@@ -65,6 +65,7 @@ export function ApproveMember({ r, hasPhoto, photoKey }: { r: { id: string; chos
   return (
     <OpensHere><div className="mt-3 flex flex-col gap-3">
       <div role="radiogroup" aria-label="Plan" className="flex flex-col gap-2">
+        <p className="text-base font-bold">Plan</p>
         {active.map((p) => (
           <button key={p.id} type="button" role="radio" aria-checked={planId === p.id} onClick={() => setPlanId(p.id)}
             className="flex min-h-12 items-center justify-between gap-3 rounded-[var(--radius-md)] border px-3 py-2 text-left text-base aria-checked:border-foreground aria-checked:bg-foreground/10">
@@ -74,12 +75,13 @@ export function ApproveMember({ r, hasPhoto, photoKey }: { r: { id: string; chos
         ))}
       </div>
       <div role="radiogroup" aria-label="Paid by" className="flex flex-wrap gap-2">
+        <p className="w-full text-base font-bold">Paid by</p>
         {METHODS.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={method === v} onClick={() => setMethod(v)} className={chip}>{l}</button>)}
       </div>
       {approve.isError && <p role="alert" className="text-base text-[var(--danger)]">{approve.error.message}</p>}
       <div className="flex">
         <button type="button" disabled={!hasPhoto || !planId || !method || approve.isPending} onClick={() => approve.mutate()} className={btnCls('primary', 'lg', 'w-full lg:w-fit')}>
-          {approve.isPending ? <><Spinner />Approving…</> : hasPhoto ? 'Approve and record payment' : 'Take the photo to approve'}
+          {approve.isPending ? <><Spinner />Approving…</> : !hasPhoto ? 'Add the photo to approve' : !planId ? 'Pick a plan' : !method ? 'Pick how they paid' : 'Approve and record payment'}
         </button>
       </div>
     </div></OpensHere>

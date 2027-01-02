@@ -32,7 +32,7 @@ const areas = [
     { to: '/owner/leaderboard', label: 'Leaderboard', Icon: Ranking },
   ] },
   { title: 'Gym', tone: 'yellow', items: [
-    { to: '/owner/settings', label: 'Settings', Icon: Gear },
+    { to: '/owner/settings', label: 'Gym settings', Icon: Gear },
     { to: '/owner/public-profile', label: 'Public profile', Icon: Storefront },
     { to: '/owner/closures', label: 'Holidays', Icon: CalendarX },
     { to: '/owner/equipment', label: 'Equipment', Icon: Wrench },

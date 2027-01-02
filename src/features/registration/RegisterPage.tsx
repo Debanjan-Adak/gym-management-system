@@ -16,7 +16,7 @@ import { useGymProfile, usePlans } from '@/features/public/api'
 import { PlanKindIcon } from '@/components/shared/PlanKindIcon'
 import { formatINR } from '@/lib/format'
 import { emptyValues, signupQuestions, storable, toPayload, validate, type FormValues, type Question, type SectionId } from '@/features/health/health-questions'
-import { CheckCircle } from '@phosphor-icons/react'
+import { CheckCircle, WarningCircle } from '@phosphor-icons/react'
 import { Spinner } from '@/components/ui/spinner'
 import { btn } from '@/components/shared/styles'
 import { pickByKey, tabStop } from '@/lib/roving'
@@ -310,7 +310,7 @@ export default function RegisterPage() {
                     <button key={v} type="button" role="radio" aria-checked={gender === v} tabIndex={v === (gender || 'MALE') ? 0 : -1} onClick={() => { setGender(v); setGenderErr(false) }} className={btn('secondary', 'lg', `px-2 ${PICKED}`)}>{l}</button>
                   ))}
                 </div>
-                {genderErr && <p id="gender-err" role="alert" className="mt-2 text-base text-[var(--danger)]">Pick one</p>}
+                {genderErr && <div className="odl-field"><p id="gender-err" role="alert" className="odl-error"><WarningCircle size={16} aria-hidden="true" /><span>Pick one</span></p></div>}
               </fieldset>
               <TextAreaField label="Address" rows={3} maxLength={300} autoComplete="street-address" error={err.address?.message} {...register('address')} />
             </>
@@ -344,7 +344,7 @@ export default function RegisterPage() {
                     ))}
                 </div>
               )}
-              {planErr && <p id="plan-err" role="alert" className="text-base text-[var(--danger)]">{planErr}</p>}
+              {planErr && <div className="odl-field"><p id="plan-err" role="alert" className="odl-error"><WarningCircle size={16} aria-hidden="true" /><span>{planErr}</span></p></div>}
               <p className="text-base text-muted-foreground">You pay at the front desk.</p>
             </fieldset>
           )}

@@ -8,7 +8,8 @@ import { CheckField, Field, primaryBtn } from '@/components/shared/Field'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Avatar, RowTag, rowActionBtn } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
-import { Sheet } from '@/components/shared/Sheet'
+import { useUnsaved, Window } from '@/components/shared/Window'
+import { toast } from '@/lib/toast'
 import { Unavailable } from '@/components/shared/Unavailable'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { formatINR } from '@/lib/format'
@@ -165,19 +166,19 @@ function ShiftRoster({ people, names }: { people: { user_id: string }[]; names: 
         <table className="w-full min-w-[34rem] border-separate border-spacing-y-1.5 text-sm">
           <thead>
             <tr className="text-left text-muted-foreground">
-              <th scope="col" className="w-48 pb-1 font-semibold">Staff</th>
+              <th scope="col" className="w-40 pb-1 font-semibold xl:w-48">Staff</th>
               {ROSTER_DAYS.map((d, i) => <th key={d} scope="col" className={`pb-1 text-center font-semibold ${i + 1 === today ? 'text-foreground' : ''}`}>{d}</th>)}
             </tr>
           </thead>
           <tbody>
             {people.map((x) => (
               <tr key={x.user_id}>
-                <th scope="row" className="max-w-48 truncate pr-2 text-left font-semibold">{names.get(x.user_id) ?? 'Staff'}</th>
+                <th scope="row" className="max-w-40 truncate pr-2 text-left font-semibold xl:max-w-48">{names.get(x.user_id) ?? 'Staff'}</th>
                 {ROSTER_DAYS.map((d, i) => {
                   const sh = by.get(`${x.user_id}|${i + 1}`)
                   return (
                     <td key={d} className="px-1 text-center">
-                      <span className={`inline-block w-full rounded-full px-2 py-1 text-xs font-bold ${sh ? 'bg-accent text-accent-foreground' : 'bg-foreground/10 text-muted-foreground'}`}>
+                      <span className={`inline-block w-full rounded-full px-1 py-1 text-sm font-bold ${sh ? 'bg-accent text-accent-foreground' : 'bg-foreground/10 text-muted-foreground'}`}>
                         {sh ? shiftName(sh.start_time) : 'Off'}
                       </span>
                     </td>
@@ -343,43 +344,53 @@ export function dayProblems(d: StaffDay) {
   ].filter(Boolean).join(', ')
 }
 
+/** Inside a Window, so closing it asks first only after a real change. */
+function Unsaved({ on }: { on: boolean }) { useUnsaved(on); return null }
+
 /** Correct a day: paid leave, or the real in and out times (e.g. a missed scan). */
 export function DaySheet({ userId, day, onClose }: { userId: string; day: StaffDay; onClose: () => void }) {
   const save = useSetOverride(userId)
   const toTime = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) : '')
-  const [kind, setKind] = useState<'EXCUSED' | 'TIMES'>(day.override_kind === 'EXCUSED' ? 'EXCUSED' : 'TIMES')
-  const [inT, setIn] = useState(toTime(day.first_in) || (day.shift_start?.slice(0, 5) ?? ''))
-  const [outT, setOut] = useState(toTime(day.last_out) || (day.shift_end?.slice(0, 5) ?? ''))
+  const from = {
+    kind: day.override_kind === 'EXCUSED' ? 'EXCUSED' as const : 'TIMES' as const,
+    inT: toTime(day.first_in) || (day.shift_start?.slice(0, 5) ?? ''),
+    outT: toTime(day.last_out) || (day.shift_end?.slice(0, 5) ?? ''),
+  }
+  const [kind, setKind] = useState<'EXCUSED' | 'TIMES'>(from.kind)
+  const [inT, setIn] = useState(from.inT)
+  const [outT, setOut] = useState(from.outT)
   const [note, setNote] = useState(day.override_note ?? '')
   const at = (t: string) => new Date(`${day.work_date}T${t}:00+05:30`).toISOString()
   const bad = kind === 'TIMES' && (!inT || !outT || outT <= inT)
   const title = new Date(`${day.work_date}T00:00:00+05:30`).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
-  const chip = 'min-h-11 flex-1 rounded-full border px-4 text-sm font-semibold aria-checked:border-foreground aria-checked:bg-foreground aria-checked:text-background'
+  const done = () => { toast({ tone: 'done', title: 'Day saved' }); onClose() }
+  const chip = 'min-h-11 flex-1 rounded-full border px-4 text-base font-semibold aria-checked:border-foreground aria-checked:bg-foreground aria-checked:text-background'
   return (
-    <Sheet
+    <Window
       open
       onClose={onClose}
       title={title}
       footer={
         <>
           {day.override_kind && (
-            <button type="button" disabled={save.isPending} onClick={() => save.mutate({ work_date: day.work_date, kind: null }, { onSuccess: onClose })} className={btn('danger', 'lg', 'mr-auto')}>
+            <button type="button" disabled={save.isPending} onClick={() => save.mutate({ work_date: day.work_date, kind: null }, { onSuccess: done })} className={btn('danger', 'lg', 'mr-auto')}>
               Remove correction
             </button>
           )}
-          <button type="button" disabled={bad || save.isPending} onClick={() => save.mutate({ work_date: day.work_date, kind, check_in: kind === 'TIMES' ? at(inT) : null, check_out: kind === 'TIMES' ? at(outT) : null, note }, { onSuccess: onClose })} className={primaryBtn}>
-            {save.isPending ? <><Spinner />Saving…</> : 'Save'}
+          <button type="button" disabled={bad || save.isPending} onClick={() => save.mutate({ work_date: day.work_date, kind, check_in: kind === 'TIMES' ? at(inT) : null, check_out: kind === 'TIMES' ? at(outT) : null, note }, { onSuccess: done })} className={primaryBtn}>
+            {save.isPending ? <><Spinner />Saving…</> : 'Save day'}
           </button>
         </>
       }
     >
+      <Unsaved on={kind !== from.kind || inT !== from.inT || outT !== from.outT || note !== (day.override_note ?? '')} />
       <div className="flex flex-col gap-6">
-        <p className="text-sm text-muted-foreground">
-          Shift {clockOf(day.shift_start)} to {clockOf(day.shift_end)}. Scanned {clock(day.first_in)} to {clock(day.last_out)}.
+        <p className="text-base text-muted-foreground">
+          Shift {clockOf(day.shift_start)} to {clockOf(day.shift_end)}. {!day.first_in ? 'No scans.' : day.last_out ? `Scanned ${clock(day.first_in)} to ${clock(day.last_out)}.` : `Scanned in ${clock(day.first_in)}, no scan out.`}
         </p>
         <div role="radiogroup" aria-label="Correction" className="flex gap-2">
           <button type="button" role="radio" aria-checked={kind === 'TIMES'} onClick={() => setKind('TIMES')} className={chip}>Set the times</button>
-          <button type="button" role="radio" aria-checked={kind === 'EXCUSED'} onClick={() => setKind('EXCUSED')} className={chip}>Excuse (paid leave)</button>
+          <button type="button" role="radio" aria-checked={kind === 'EXCUSED'} onClick={() => setKind('EXCUSED')} className={chip}>Paid leave</button>
         </div>
         {kind === 'TIMES' && (
           <div className="grid grid-cols-2 gap-3">
@@ -388,9 +399,9 @@ export function DaySheet({ userId, day, onClose }: { userId: string; day: StaffD
           </div>
         )}
         <Field label="Note (optional)" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Doctor’s appointment" />
-        {save.isError && <p role="alert" className="text-sm text-[var(--danger)]">Couldn’t save. Try again.</p>}
+        {save.isError && <p role="alert" className="text-base text-[var(--danger)]">Couldn’t save. Try again.</p>}
       </div>
-    </Sheet>
+    </Window>
   )
 }
 
@@ -399,7 +410,7 @@ function ScanPairs({ scans }: { scans: StaffScan[] }) {
   return (
     <ul className="flex flex-wrap gap-2" aria-label="Ins and outs">
       {scans.map((x) => (
-        <li key={x.check_in} className="rounded-full bg-[var(--surface-2)] px-2 py-1 text-xs font-medium tabular-nums">
+        <li key={x.check_in} className="rounded-full bg-[var(--surface-2)] px-2 py-1 text-sm font-medium tabular-nums">
           In {clock(x.check_in)} · {x.check_out ? `out ${clock(x.check_out)}` : x.status === 'MANUALLY_CLOSED' ? 'auto-closed' : 'still in'}
         </li>
       ))}
@@ -664,18 +675,18 @@ function ShiftTab({ userId }: { userId: string }) {
       </div>
     </section>}
     <section aria-label="Times" className="kit-tone-ink kit-card flex flex-col gap-3 rounded-[var(--radius-lg)] p-4">
-        {working.length === 0 && <p className="text-sm text-muted-foreground">Tap the days they work to set their times.</p>}
+        {working.length === 0 && <p className="text-base text-muted-foreground">Tap the days they work to set their times.</p>}
         {working.length > 0 && (
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-x-4">
-              <p className="text-sm font-bold">Times</p>
+              <p className="text-base font-bold">Times</p>
               <CheckField label="Different times each day" checked={perDay} onChange={(e) => { setPerDay(e.target.checked); if (!e.target.checked) setAll({ start: lead.start, end: lead.end, hours: lead.hours }) }} />
             </div>
             {perDay ? (
               <ul className="flex flex-col gap-2">
                 {week.map((d, i) => d.on && !isClosed(i) && (
                   <li key={WEEKDAYS[i]} className={wide ? 'grid grid-cols-[3rem_repeat(3,minmax(0,1fr))] items-end gap-2' : 'grid grid-cols-2 gap-x-2 gap-y-3 border-t border-[var(--border-strong)] py-4 first:border-0 first:pt-0 [&>:last-child]:col-span-2'}>
-                    <span className={wide ? 'pb-3 text-sm font-bold' : 'col-span-2 text-lg font-extrabold leading-6'}>{wide ? WEEKDAYS[i].slice(0, 3) : WEEKDAYS[i]}</span>
+                    <span className={wide ? 'pb-3 text-base font-bold' : 'col-span-2 text-lg font-extrabold leading-6'}>{wide ? WEEKDAYS[i].slice(0, 3) : WEEKDAYS[i]}</span>
                     {timeInputs(d, WEEKDAYS[i], (v) => set(i, v))}
                   </li>
                 ))}
@@ -683,7 +694,7 @@ function ShiftTab({ userId }: { userId: string }) {
             ) : (
               <div className={wide ? 'grid grid-cols-3 gap-2' : 'grid grid-cols-2 gap-x-2 gap-y-4 [&>:last-child]:col-span-2'}>{timeInputs(lead, 'Every day', setAll)}</div>
             )}
-            {firstError && <p role="alert" className="text-sm text-[var(--danger)]">{firstError}</p>}
+            {firstError && <p role="alert" className="text-base text-[var(--danger)]">{firstError}</p>}
           </div>
         )}
         <div className="mt-auto"><SaveBar dirty={dirty} pending={save.isPending} ok={save.isSuccess} failed={save.isError} disabled={errors.some(Boolean)} onSave={submit} label="Save shift" /></div>
@@ -696,7 +707,7 @@ function ShiftTab({ userId }: { userId: string }) {
 function SaveBar({ dirty, pending, ok, failed, disabled, onSave, label }: { dirty: boolean; pending: boolean; ok: boolean; failed: boolean; disabled?: boolean; onSave: () => void; label: string }) {
   return (
     <div className="sticky bottom-[calc(max(env(safe-area-inset-bottom),1rem)+5rem)] z-10 -mx-4 mt-3 flex items-center justify-end gap-3 border-t bg-[var(--tile-ink)] px-4 py-3 lg:static lg:mx-0 lg:border-0 lg:px-0 lg:pb-0">
-      <span aria-live="polite" className="mr-auto text-sm">
+      <span aria-live="polite" className="mr-auto text-base">
         {failed ? <span className="text-[var(--danger)]">Couldn’t save. Try again.</span>
           : pending ? null
           : dirty ? <span className="text-muted-foreground">Unsaved changes</span>
@@ -710,7 +721,7 @@ function SaveBar({ dirty, pending, ok, failed, disabled, onSave, label }: { dirt
 const RULES = [
   { value: 'DAY_PCT', label: '% of that day’s pay' },
   { value: 'MONTH_PCT', label: '% of the monthly salary' },
-  { value: 'FLAT_AFTER_N', label: 'Flat cut after N bad days' },
+  { value: 'FLAT_AFTER_N', label: 'Flat cut after bad days' },
 ] as const
 
 function PayTab({ userId }: { userId: string }) {
@@ -747,7 +758,7 @@ function PayTab({ userId }: { userId: string }) {
     from: !/^\d{4}-\d{2}-\d{2}$/.test(String(f.from)) ? 'Pick a date' : '',
   }
   const invalid = Object.values(err).some(Boolean)
-  const chip = 'min-h-11 rounded-full border px-4 text-sm font-semibold text-left aria-checked:border-foreground aria-checked:bg-foreground aria-checked:text-background'
+  const chip = 'min-h-11 rounded-full border px-4 text-base font-semibold text-left aria-checked:border-foreground aria-checked:bg-foreground aria-checked:text-background'
   const submit = () => {
     if (invalid) return
     save.mutate({
@@ -785,7 +796,7 @@ function PayTab({ userId }: { userId: string }) {
       </div>
 
       <fieldset className="mt-6">
-        <legend className="mb-1 text-sm text-muted-foreground">What makes a bad day</legend>
+        <legend className="mb-1 text-base font-bold">What makes a bad day</legend>
         <div className="grid sm:grid-cols-2">
           <CheckField label="Coming in late" checked={!!f.late} onChange={(e) => set('late', e.target.checked)} />
           <CheckField label="Leaving early" checked={!!f.early} onChange={(e) => set('early', e.target.checked)} />
@@ -795,7 +806,7 @@ function PayTab({ userId }: { userId: string }) {
       </fieldset>
 
       <div className="mt-6 flex flex-col gap-2">
-        <p id="rule-l" className="text-sm text-muted-foreground">How a bad day is cut</p>
+        <p id="rule-l" className="text-base font-bold">How a bad day is cut</p>
         <div role="radiogroup" aria-labelledby="rule-l" className="flex flex-wrap gap-2">
           {RULES.map((r) => (
             <button key={r.value} type="button" role="radio" aria-checked={f.mode === r.value} onClick={() => set('mode', r.value)} className={chip}>{r.label}</button>
@@ -804,12 +815,12 @@ function PayTab({ userId }: { userId: string }) {
       </div>
       <div className="mt-4 grid gap-6 sm:grid-cols-2">
         <Field label="Cut (%)" inputMode="decimal" value={String(f.pct)} onChange={(e) => set('pct', e.target.value)} error={err.pct || undefined} />
-        {f.mode === 'FLAT_AFTER_N' && <Field label="Bad days allowed (N)" inputMode="numeric" value={String(f.n)} onChange={(e) => set('n', e.target.value)} error={err.n || undefined} />}
+        {f.mode === 'FLAT_AFTER_N' && <Field label="Bad days allowed" inputMode="numeric" value={String(f.n)} onChange={(e) => set('n', e.target.value)} error={err.n || undefined} />}
       </div>
 
       {f.absent && (
         <div className="mt-6 flex flex-col gap-2">
-          <p id="abs-l" className="text-sm text-muted-foreground">An absent day</p>
+          <p id="abs-l" className="text-base font-bold">An absent day</p>
           <div role="radiogroup" aria-labelledby="abs-l" className="flex flex-wrap gap-2">
             <button type="button" role="radio" aria-checked={f.absentMode === 'FULL_DAY'} onClick={() => set('absentMode', 'FULL_DAY')} className={chip}>Loses the whole day’s pay</button>
             <button type="button" role="radio" aria-checked={f.absentMode === 'CUT'} onClick={() => set('absentMode', 'CUT')} className={chip}>Counts as a bad day</button>
@@ -817,7 +828,7 @@ function PayTab({ userId }: { userId: string }) {
         </div>
       )}
 
-      {preview && <p className="mt-6 rounded-[var(--radius-md)] bg-[var(--surface-2)] p-3 text-sm">{preview}</p>}
+      {preview && <p className="mt-6 rounded-[var(--radius-md)] bg-[var(--surface-2)] p-3 text-base">{preview}</p>}
       <SaveBar dirty={dirty} pending={save.isPending} ok={save.isSuccess} failed={save.isError} disabled={invalid} onSave={submit} label="Save pay" />
     </section>
   )
@@ -844,7 +855,7 @@ export function PaySlipCard({ slip, days, month, name, phone, cutRows }: { slip:
     ...(cutRows ? cutRows.map((c) => ({
       label: c.date ? slipDay(c.date) : c.reason,
       note: c.date ? c.reason : undefined,
-      value: c.amount === null ? c.without! : money(Math.abs(c.amount)),
+      value: c.amount === null ? c.without! : `${c.amount < 0 ? '+ ' : ''}${money(Math.abs(c.amount))}`,
       cut: c.amount !== null && c.amount > 0,
     })) : [
       ...(Number(slip.absent_cut) > 0 ? [{ label: 'Absent', note: `${slip.absent_days} ${slip.absent_days === 1 ? 'day' : 'days'} × ${money(slip.day_pay)}`, value: money(slip.absent_cut), cut: true }] : []),
@@ -900,9 +911,9 @@ export function PaySlipCard({ slip, days, month, name, phone, cutRows }: { slip:
       <header className="flex items-center justify-between gap-3 border-b p-4 lg:px-6">
         <div className={merged ? 'sr-only' : 'min-w-0'}>
           <h2 id="slip-title" className="text-lg font-extrabold">Pay slip · {monthLabel(month)}</h2>
-          <p className="truncate text-sm text-muted-foreground">{name}</p>
+          <p className="truncate text-base text-muted-foreground">{name}</p>
         </div>
-        {merged && <p aria-hidden="true" className="text-lg font-extrabold">Pay slip</p>}
+        {merged && <p aria-hidden="true" className="whitespace-nowrap text-lg font-extrabold">Pay slip</p>}
         <div className="flex shrink-0 items-center gap-2">
           {chat && <button type="button" onClick={() => openWhatsApp(chat)} aria-label={`Send the pay slip to ${name} on WhatsApp`} className={rowActionBtn}><WhatsappLogo size={20} weight="fill" aria-hidden="true" />Send</button>}
           <button type="button" onClick={() => void download()} disabled={pdf === 'busy'} className={rowActionBtn}>
@@ -911,11 +922,11 @@ export function PaySlipCard({ slip, days, month, name, phone, cutRows }: { slip:
           </button>
         </div>
       </header>
-      {pdf === 'error' && <p role="alert" className="px-4 pt-3 text-sm text-[var(--danger)] lg:px-6">Couldn’t make the PDF. Try again.</p>}
+      {pdf === 'error' && <p role="alert" className="px-4 pt-3 text-base text-[var(--danger)] lg:px-6">Couldn’t make the PDF. Try again.</p>}
 
-      <table className="w-full text-sm">
+      <table className="w-full text-base">
         <thead>
-          <tr className="text-left text-xs font-semibold text-muted-foreground">
+          <tr className="text-left text-sm font-semibold text-muted-foreground">
             <th scope="col" className="px-4 pb-2 pt-4 font-semibold lg:px-6">Item</th>
             <th scope="col" className="px-4 pb-2 pt-4 text-right font-semibold lg:px-6">Amount</th>
           </tr>
@@ -925,7 +936,7 @@ export function PaySlipCard({ slip, days, month, name, phone, cutRows }: { slip:
             <tr key={`${l.label}-${l.note ?? ''}`} className="border-t">
               <th scope="row" className="px-4 py-3 text-left font-medium lg:px-6">
                 {l.label}
-                {l.note && <span className="block text-xs font-normal text-muted-foreground">{l.note}</span>}
+                {l.note && <span className="block text-sm font-normal text-muted-foreground">{l.note}</span>}
               </th>
               <td className={`whitespace-nowrap px-4 py-3 text-right tabular-nums lg:px-6 ${l.cut ? 'text-[var(--danger)]' : l.value.includes('₹') ? 'money' : ''}`}>{l.cut ? `− ${l.value}` : l.value}</td>
             </tr>
@@ -952,9 +963,9 @@ export function PaySlipCard({ slip, days, month, name, phone, cutRows }: { slip:
       </table>
 
       {(slip.working_days === 0 || counted.length > 0) && <div className="border-t p-4 lg:px-6">
-        <h3 className={merged ? 'sr-only' : 'mb-2 text-xs font-semibold text-muted-foreground'}>Attendance</h3>
+        <h3 className={merged ? 'sr-only' : 'mb-2 text-sm font-semibold text-muted-foreground'}>Attendance</h3>
         {slip.working_days === 0 ? (
-          <p className="text-sm text-muted-foreground">No shift days this month.</p>
+          <p className="text-base text-muted-foreground">No shift days this month.</p>
         ) : (
           <dl className="flex flex-col gap-2">
             {counted.map((c) => (
@@ -1021,8 +1032,8 @@ export function StaffDetailPage() {
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        {tel && <a href={tel} aria-label={`Call ${name}`} title="Call" className={round}><Phone size={24} weight="fill" aria-hidden="true" /></a>}
-        {wa && <a href={wa} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${name}`} title="WhatsApp" className={round}><WhatsappLogo size={24} weight="fill" aria-hidden="true" /></a>}
+        {tel && <a href={tel} aria-label={`Call ${name}`} className={round}><Phone size={24} weight="fill" aria-hidden="true" /></a>}
+        {wa && <a href={wa} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${name}`} className={round}><WhatsappLogo size={24} weight="fill" aria-hidden="true" /></a>}
         {!roles.includes('OWNER') && (
           <RowMenu label="Staff actions">
             {(close) => (
@@ -1086,7 +1097,7 @@ export function StaffDetailPage() {
 
   // PC: the person and their pay on the right, the month on the left.
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start">
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] lg:items-start xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
       <div className="flex min-w-0 flex-col gap-2 lg:col-start-2 lg:row-start-1">
         {profile}
         {photoSheet}
@@ -1095,7 +1106,7 @@ export function StaffDetailPage() {
       <div className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1">
         {counts}
         {fingerprint}
-        <div className="max-w-full">
+        <div className="max-w-full max-xl:[&_[role=tab]]:px-2 max-xl:[&_[role=tablist]]:flex-nowrap">
           <FilterTabs label="Staff sections" tabs={tabs} value={tab} onChange={setTab} />
         </div>
         {/* Held tall, so a new month or tab does not move the page while it loads. */}
