@@ -1,15 +1,17 @@
 import { useCallback, useState } from 'react'
-import { ArrowsClockwise, Barbell, Percent, Receipt } from '@phosphor-icons/react'
+import { ArrowsClockwise, Barbell, Clock, Percent, Receipt } from '@phosphor-icons/react'
 import { SkeletonCard } from '@/components/shared/Skeleton'
 import { Unavailable } from '@/components/shared/Unavailable'
 import { useBillingSettings, type BillingSettings } from '@/features/staff/billing-api'
 import { useGymSettings } from '../api'
 import { CapacityForm } from '../CapacityForm'
 import { AutoBillsForm, BillDetailsForm, TaxForm } from './BillForms'
+import { useOpeningHours } from './hours'
+import { HoursForm } from './HoursForm'
 import { LeaveConfirm, LeaveGuard } from './LeaveGuard'
 import { Section } from './Section'
 
-type Id = 'gym' | 'bill' | 'tax' | 'auto'
+type Id = 'gym' | 'hours' | 'bill' | 'tax' | 'auto'
 
 const autoSummary = (s: BillingSettings) => {
   const days = `${s.renewal_invoice_days_before} ${s.renewal_invoice_days_before === 1 ? 'day' : 'days'}`
@@ -18,12 +20,19 @@ const autoSummary = (s: BillingSettings) => {
   return s.auto_pt_invoices ? 'Monthly PT' : 'Off'
 }
 
+/** "06:00" as "6:00 am". */
+const clock = (t: string) => {
+  const h = Number(t.slice(0, 2))
+  return `${h % 12 || 12}:${t.slice(3, 5)} ${h < 12 ? 'am' : 'pm'}`
+}
+
 const loading = <SkeletonCard className="h-[4.5rem] rounded-[var(--radius-lg)]" />
 
-/** Four sections, one open at a time. Each saves only its own settings. */
+/** Five sections, one open at a time. Each saves only its own settings. */
 export function GymSettings() {
   const gym = useGymSettings()
   const billing = useBillingSettings()
+  const hours = useOpeningHours()
   const [open, setOpen] = useState<Id | null>(null)
   const [dirty, setDirty] = useState(false)
   // A section waiting for the answer to "Leave without saving?"; `to: null` only shuts the open one.
@@ -43,6 +52,11 @@ export function GymSettings() {
         <Section {...section('gym')} Icon={Barbell} title="Gym"
           summary={gym.data?.max_capacity == null ? 'Capacity not set' : `${gym.data.max_capacity} ${gym.data.max_capacity === 1 ? 'person' : 'people'}`}>
           <CapacityForm {...form('gym')} settings={gym.data} />
+        </Section>
+      )}
+      {hours.isPending ? loading : hours.isLoadingError || !hours.data ? <Unavailable error={hours.error} onRetry={() => void hours.refetch()} /> : (
+        <Section {...section('hours')} Icon={Clock} title="Opening hours" summary={`${clock(hours.data.opens_at)} to ${clock(hours.data.closes_at)}`}>
+          <HoursForm {...form('hours')} hours={hours.data} />
         </Section>
       )}
       {billing.isPending ? loading : billing.isLoadingError || !b ? <Unavailable error={billing.error} onRetry={() => void billing.refetch()} /> : (

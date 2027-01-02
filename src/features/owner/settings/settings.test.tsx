@@ -3,10 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BillingSettings } from '@/features/staff/billing-api'
 import { CapacityForm } from '../CapacityForm'
 import { AutoBillsForm, BillDetailsForm, TaxForm } from './BillForms'
+import { HoursForm } from './HoursForm'
 import { saveOrAsk } from './submit'
 
 // Each section hands SectionForm what it will send and ask: that is what is looked at here.
 const got = vi.hoisted(() => ({ props: null as never as Record<string, any> }))
+vi.mock('./hours', () => ({ useSaveOpeningHours: () => ({}) }))
 vi.mock('./SectionForm', () => ({ SectionForm: (p: Record<string, unknown>) => { got.props = p; return null } }))
 vi.mock('@/lib/supabase/client', () => ({ supabase: {} }))
 vi.mock('../api', () => ({ useSetCapacity: () => ({}) }))
@@ -29,6 +31,15 @@ describe('each section sends only its own columns', () => {
   it('bill details', () => {
     expect(Object.keys(sent(<BillDetailsForm {...state} settings={settings} />)).sort())
       .toEqual(['billing_address', 'business_name', 'gstin', 'invoice_footer', 'invoice_header', 'invoice_prefix'])
+  })
+  it('opening hours: only the two times', () => {
+    expect(sent(<HoursForm {...state} hours={{ opens_at: '06:00', closes_at: '22:00' }} />)).toEqual({ opens_at: '06:00', closes_at: '22:00' })
+  })
+  it('opening hours: closing before or at opening is refused', () => {
+    const { schema } = drawn(<HoursForm {...state} hours={{ opens_at: '06:00', closes_at: '22:00' }} />)
+    for (const closes_at of ['05:00', '06:00']) {
+      expect(schema.safeParse({ opens_at: '06:00', closes_at }).error.issues[0].message).toBe('Closing must be later than opening')
+    }
   })
   it('tax', () => {
     expect(Object.keys(sent(<TaxForm {...state} settings={settings} />)).sort()).toEqual(['prices_include_tax', 'tax_label', 'tax_percent'])

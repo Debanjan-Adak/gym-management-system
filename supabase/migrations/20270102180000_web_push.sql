@@ -1,5 +1,6 @@
 -- Web push to phones: saved phones, choices, a private queue, the events and nudges that fill it, and the sender's two calls.
--- Additive: new tables, functions and triggers. No existing table, function or policy is changed.
+-- Additive: new tables, functions and triggers. One existing table, public.gym_public_profile, gets two columns
+-- (opens_at, closes_at) that the owner may update. No existing function, policy or grant is changed.
 -- Uses public.user_devices as it is (push_token holds the browser's subscription as JSON).
 --
 -- Before it sends anything: deploy the send-push function and put the same secret in the function's secrets
@@ -24,7 +25,8 @@
 --     private.push_paused(uuid, text), private.push_claim_at(integer, timestamptz), private.push_still_true(uuid, timestamptz),
 --     private.push_open_day(date), private.push_diet(uuid), private.push_protein_left(uuid, timestamptz), private.protein_target_for(numeric, numeric, text[], integer),
 --     private.push_kick();
---   drop table private.push_outbox, private.push_hours, private.push_rank, public.push_choices;
+--   drop table private.push_outbox, private.push_rank, public.push_choices;
+--   alter table public.gym_public_profile drop constraint gym_public_profile_hours, drop column opens_at, drop column closes_at;
 --   drop index public.user_devices_user_active_idx;
 --   delete from public.user_devices;   -- only web push rows are in it
 --   (pg_net can stay; vault secret: delete from vault.secrets where name = 'push_send_secret';)
@@ -76,13 +78,13 @@ create unique index push_outbox_dedupe_idx on private.push_outbox (user_id, dedu
 create index push_outbox_due_idx on private.push_outbox (due_at) where sent_at is null and dropped_at is null;
 create index push_outbox_user_idx on private.push_outbox (user_id, kind, created_at);
 
--- The app stores no opening hours yet. These two times drive the reader alert and the closing line.
-create table private.push_hours (
-  id smallint primary key default 1 check (id = 1),
-  opens time not null default '06:00',
-  closes time not null default '22:00'
-);
-insert into private.push_hours default values;
+-- Opening hours, set by the owner. They drive the reader alert and the closing line. Everyone may already read this
+-- table and only the owner passes its update policy; updates are granted column by column.
+alter table public.gym_public_profile
+  add column opens_at time not null default '06:00',
+  add column closes_at time not null default '22:00',
+  add constraint gym_public_profile_hours check (opens_at < closes_at);
+grant update (opens_at, closes_at) on public.gym_public_profile to authenticated;
 
 -- The yoga board keeps no earlier ranks, so one is noted each time it is looked at.
 create table private.push_rank (
@@ -93,9 +95,8 @@ create table private.push_rank (
 );
 
 alter table private.push_outbox enable row level security;
-alter table private.push_hours enable row level security;
 alter table private.push_rank enable row level security;
-revoke all on private.push_outbox, private.push_hours, private.push_rank from public, anon, authenticated;
+revoke all on private.push_outbox, private.push_rank from public, anon, authenticated;
 
 -- Five reminders of one kind in a row without a tap: that kind stops until one is tapped, or it is switched on again.
 create function private.push_paused(p_user uuid, p_kind text)
@@ -594,9 +595,9 @@ declare
   v_local timestamp := p_now at time zone 'Asia/Kolkata';
   v_day date := (p_now at time zone 'Asia/Kolkata')::date;
   v_time time := (p_now at time zone 'Asia/Kolkata')::time;
-  h private.push_hours; r record; v_visits integer; v_payments integer;
+  h public.gym_public_profile; r record; v_visits integer; v_payments integer;
 begin
-  select * into h from private.push_hours where id = 1;
+  select * into h from public.gym_public_profile where id = 1;
 
   -- A session in the next hour (member) or half hour (trainer). One booked inside that time was just announced.
   for r in
@@ -621,7 +622,7 @@ begin
   end loop;
 
   -- A fingerprint reader silent for 15 minutes in opening hours. The key holds its last signal: once per outage.
-  if private.push_open_day(v_day) and v_time >= h.opens + interval '15 minutes' and v_time < h.closes then
+  if private.push_open_day(v_day) and v_time >= h.opens_at + interval '15 minutes' and v_time < h.closes_at then
     for r in
       select d.id, d.last_heartbeat_at from public.devices d
        where d.status = 'ACTIVE' and d.last_heartbeat_at < p_now - interval '15 minutes'
@@ -633,8 +634,8 @@ begin
     end loop;
   end if;
 
-  -- One line at closing time.
-  if v_time >= h.closes and v_time - h.closes < interval '1 hour' then
+  -- One line at closing time. No later than 23:50: the job runs every 5 minutes and the day ends at midnight.
+  if v_time >= least(h.closes_at, '23:50') and v_time - least(h.closes_at, '23:50') < interval '1 hour' then
     -- Members' visits: trainers and staff on the reader are not counted.
     select count(*) into v_visits from public.attendance_sessions a
      where (a.check_in at time zone 'Asia/Kolkata')::date = v_day

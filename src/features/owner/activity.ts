@@ -144,6 +144,7 @@ const moment = (t: string) => new Date(t).toLocaleString('en-IN', { ...IST, day:
 const rupees = (v: string) => formatINR(Number(v))
 const yes = (v: string) => (v === 'true' ? 'yes' : 'no')
 const word = (v: string) => v.toLowerCase().replaceAll('_', ' ')
+const clockTime = (v: string) => moment(`2000-01-01T${v}+05:30`).split(', ').pop()!
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const weekdays = (v: string) => (JSON.parse(v) as number[]).map((d) => DAYS[d % 7]).join(', ') || 'none'
 
@@ -155,7 +156,7 @@ const FIELDS: Record<string, [label: string, read?: (v: string) => string]> = {
   prices_include_tax: ['Prices include tax', yes], auto_renewal_invoices: ['Renewal bills by themselves', yes], renewal_invoice_days_before: ['Days before renewal'],
   auto_pt_invoices: ['Training bills by themselves', yes], invoice_header: ['Top text'], invoice_footer: ['Bottom text'],
   gym_name: ['Gym name'], address: ['Address'], city: ['City'], state: ['State'], postal_code: ['PIN code'], public_phone: ['Phone'], public_email: ['Email'], website_url: ['Website'],
-  closed_weekdays: ['Closed on', weekdays], logo_path: ['Logo'],
+  closed_weekdays: ['Closed on', weekdays], logo_path: ['Logo'], opens_at: ['Opens', clockTime], closes_at: ['Closes', clockTime],
   category: ['Category'], brand: ['Brand'], model: ['Model'], status: ['State', word], is_public: ['Shown to members', yes], public_description: ['Description'], image_path: ['Picture'],
   closed_on: ['Date', day], reason: ['Reason'],
   monthly_salary: ['Salary', rupees], cut_mode: ['Cut type', word], cut_percent: ['Cut percent'], flat_after_count: ['Cut after days'], grace_minutes: ['Grace minutes'],
