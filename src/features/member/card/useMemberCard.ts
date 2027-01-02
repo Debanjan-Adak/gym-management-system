@@ -54,8 +54,8 @@ export function useMemberCard() {
   const broken = profile.isLoadingError || mine.isLoadingError || subs.isLoadingError
   const refetch = () => { void profile.refetch(); void mine.refetch(); void subs.refetch(); void number.refetch() }
   const draw = useMemo(() => (assets ? (canvas: HTMLCanvasElement) => drawWelcomeCard(canvas, data, assets.img) : null), [data, assets])
-  // The same card in a colour not saved yet, for the card studio.
-  const drawAs = useMemo(() => (assets ? (canvas: HTMLCanvasElement, colour: string) => drawWelcomeCard(canvas, { ...data, colour }, assets.img) : null), [data, assets])
+  // The same card in a colour not saved yet, for the card studio; `preview` draws the small copy.
+  const drawAs = useMemo(() => (assets ? (canvas: HTMLCanvasElement, colour: string, preview?: number) => drawWelcomeCard(canvas, { ...data, colour }, assets.img, preview) : null), [data, assets])
 
   return { data, draw, drawAs, loading, broken, refetch, ready: !!draw && assets?.key === key && !loading && !broken }
 }
