@@ -391,16 +391,12 @@ export default function OwnerDevicesPage() {
     { id: 'settings', label: 'Settings' },
   ]
   const section: Section = !desk && params.get('section') === 'settings' ? 'settings' : 'linked'
+  const picker = <FilterTabs label="Sections" value={section} onChange={(s) => setParams(s === 'linked' ? {} : { section: s }, { replace: true })} tabs={tabs} />
   return (
     <>
-      <PageHead title="Fingerprint readers" />
+      <PageHead title="Fingerprint readers" tabs={wide && !desk ? picker : undefined} actions={wide && !desk && section === 'linked' ? [{ label: 'Link fingerprint', Icon: Plus, onClick: () => setLinking(true) }] : []} />
       <Readers desk={desk} />
-      {!desk && (
-        <div className="mt-6 flex items-center gap-4">
-          <FilterTabs label="Sections" value={section} onChange={(s) => setParams(s === 'linked' ? {} : { section: s }, { replace: true })} tabs={tabs} />
-          {wide && section === 'linked' && <button type="button" onClick={() => setLinking(true)} className={btn('primary', 'lg', 'ml-auto')}><Plus weight="bold" aria-hidden="true" />Link fingerprint</button>}
-        </div>
-      )}
+      {!desk && !wide && <div className="mt-6">{picker}</div>}
       <div className={desk ? 'mt-6' : 'mt-4'}>{section === 'settings' ? <Settings /> : <Linked adding={linking} setAdding={setLinking} inTabs={wide && !desk} />}</div>
     </>
   )

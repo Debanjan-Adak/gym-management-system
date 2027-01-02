@@ -7,7 +7,7 @@ export type Section = { title: string; items: { to: string; label: string; /** T
 /** Pages that are stages or parts of one job share a place: on each of them a row of tabs links its siblings, so the
  *  menu lists the place once. These top tabs are plain text with a 2px underline; tabs inside a page (FilterTabs) are a solid inverse pill. The accent
  *  always means an action, so it is not used to show where you are. Shown only on the listed pages themselves, not on their detail pages. */
-export function SectionTabs({ sections, endRef }: { sections: Section[]; /** The right end of the line, for the page's buttons on a PC. */ endRef?: (el: HTMLElement | null) => void }) {
+export function SectionTabs({ sections, top }: { sections: Section[]; /** The first line of a PC page, level with markr. */ top?: boolean }) {
   const { pathname } = useLocation()
   const wide = useWide()
   const section = sections.find((s) => s.items.some((i) => i.to === pathname))
@@ -17,7 +17,7 @@ export function SectionTabs({ sections, endRef }: { sections: Section[]; /** The
   const full = phone.length > 4
   const here = section.items.find((i) => i.to === pathname)
   return (
-    <nav aria-label={section.title} className={`mb-4 ${here?.wideOnly ? 'max-lg:hidden' : ''} ${endRef ? 'flex min-h-12 flex-wrap items-center gap-x-2 gap-y-2' : ''}`}>
+    <nav aria-label={section.title} className={`mb-4 ${here?.wideOnly ? 'max-lg:hidden' : ''} ${top ? 'flex min-h-12 items-center' : ''}`}>
       <div className={`flex flex-wrap lg:gap-1 ${full ? 'max-lg:justify-between' : 'max-lg:-mx-2 max-lg:gap-x-2'}`}>
         {section.items.map((i) => (
           <NavLink
@@ -27,7 +27,7 @@ export function SectionTabs({ sections, endRef }: { sections: Section[]; /** The
             // On a phone each tab is a step Back can take; on a PC the browser's Back leaves the whole place.
             replace={wide}
             className={({ isActive }) =>
-              `${underlineTab(isActive)} ${full ? 'max-lg:min-w-11 max-lg:justify-center max-lg:px-1' : 'max-lg:px-2'} ${endRef ? 'lg:max-xl:!px-2' : ''} ${i.wideOnly ? 'max-lg:hidden' : ''}`
+              `${underlineTab(isActive)} ${full ? 'max-lg:min-w-11 max-lg:justify-center max-lg:px-1' : 'max-lg:px-2'} ${top ? 'lg:max-xl:!px-2' : ''} ${i.wideOnly ? 'max-lg:hidden' : ''}`
             }
           >
             {i.label}
@@ -36,7 +36,6 @@ export function SectionTabs({ sections, endRef }: { sections: Section[]; /** The
           </NavLink>
         ))}
       </div>
-      {endRef && <div ref={endRef} className="ml-auto flex items-center gap-2 empty:hidden" />}
     </nav>
   )
 }

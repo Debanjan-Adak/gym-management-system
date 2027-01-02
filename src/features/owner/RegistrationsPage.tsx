@@ -177,6 +177,7 @@ type Tab = (typeof TABS)[number]['id']
 /** Getting people in: make a link, they fill in the form on their own phone, then approve what comes back here. */
 export default function RegistrationsPage() {
   const query = useRegistrations()
+  const wide = useWide()
   const fingerFor = useFingers()
   // Trainer applications are the owner's to decide; the front desk sees member registrations only.
   const isOwner = useLocation().pathname.startsWith('/owner')
@@ -195,9 +196,10 @@ export default function RegistrationsPage() {
   const found = all.filter((r) => `${r.full_name} ${r.email ?? ''} ${r.phone ?? ''}`.toLowerCase().includes(needle))
   const waiting = found.filter((r) => r.status === 'PENDING_REVIEW')
   const done = found.filter((r) => r.status !== 'PENDING_REVIEW')
+  const tabs = <FilterTabs<Tab> label="Show" value={tab} onChange={setTab} tabs={TABS.map((t) => ({ ...t, waiting: needs[t.id] }))} />
   return (
     <>
-      <PageHead title="Registrations" />
+      <PageHead title="Registrations" tabs={wide ? tabs : undefined} />
       <Outlet />
       {/* Not a nav: the layout keeps room for the bell beside a page's first nav, which is its row of tabs. */}
       <div role="group" aria-label="Add someone" className="mb-6 grid grid-cols-2 gap-[var(--tile-gap)]">
@@ -208,7 +210,7 @@ export default function RegistrationsPage() {
       </div>
       <div className={`max-lg:contents ${STICKY_PC} lg:mb-2 lg:flex lg:items-center lg:gap-2`}>
         {tab !== 'links' && <div className={`${STICKY_PAGE} -mt-2 lg:contents`}><SearchField value={q} onChange={setQ} label={tab === 'fingers' ? 'Search name or ID' : 'Search name, phone or email'} className="min-w-0 lg:w-80" /></div>}
-        <div className="max-lg:mb-4 lg:contents"><FilterTabs<Tab> label="Show" value={tab} onChange={setTab} tabs={TABS.map((t) => ({ ...t, waiting: needs[t.id] }))} /></div>
+        {!wide && <div className="mb-4">{tabs}</div>}
       </div>
       {tab === 'links' ? <InviteList /> : tab === 'fingers' ? <FingerQueue search={q} /> : (
         <QueryList query={query} emptyTitle="No registrations yet">

@@ -1,7 +1,8 @@
 import { PageHead } from '@/components/kit/PageHead'
 import { Photo } from '@/components/shared/Photo'
 import { Heart, PaperPlaneRight, Trash, UsersThree } from '@phosphor-icons/react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import { useWide } from '@/lib/useWide'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
@@ -23,12 +24,12 @@ import { btn } from '@/components/shared/styles'
 
 
 /** The title and the way in to a new post: the bar to write a notice, or one tap on the kind of post. The composer opens in a window. */
-function NewPost() {
+function NewPost({ tabs }: { tabs?: ReactNode }) {
   const { session } = useAuth()
   const [kind, setKind] = useState<PostType | null>(null)
   return (
     <>
-      <PageHead title="Community" />
+      <PageHead title="Community" tabs={tabs} />
       <Sheet open={kind !== null} onClose={() => setKind(null)} title="New post" size="lg">
         {kind && <PostComposer kind={kind} onDone={() => setKind(null)} />}
       </Sheet>
@@ -231,19 +232,14 @@ function PendingPosts() {
 export function StaffCommunityPage() {
   const { roles } = useAuth()
   const owner = roles.includes('OWNER')
+  const wide = useWide()
   const [tab, setTab] = useState<'feed' | 'review'>('feed')
   const pending = usePendingPosts(true)
+  const tabs = <FilterTabs label="Show" value={tab} onChange={setTab} tabs={[{ id: 'feed', label: 'Live posts' }, { id: 'review', label: 'To review', waiting: pending.data?.length }]} />
   return (
     <>
-      <NewPost />
-      <div className="mb-4">
-        <FilterTabs
-          label="Show"
-          value={tab}
-          onChange={setTab}
-          tabs={[{ id: 'feed', label: 'Live posts' }, { id: 'review', label: 'To review', waiting: pending.data?.length }]}
-        />
-      </div>
+      <NewPost tabs={wide ? tabs : undefined} />
+      {!wide && <div className="mb-4">{tabs}</div>}
       {tab === 'feed' ? <Feed staff owner={owner} /> : <PendingPosts />}
     </>
   )

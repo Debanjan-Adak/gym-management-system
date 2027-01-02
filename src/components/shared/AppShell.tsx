@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { Bell } from '@phosphor-icons/react'
 import { Link, Outlet, useLocation, useNavigationType } from 'react-router'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -119,7 +119,6 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
   const picture = !!accountTo && accountTo !== pathname
   // What sits in the top right corner on a phone; the title row (PageHead) keeps this much free.
   // Capped in px: at large text the round buttons stay their size, so the title keeps its room.
-  const [tabsEnd, setTabsEnd] = useState<HTMLElement | null>(null)
   const room = bell ? (picture ? '[--bell-room:min(7rem,112px)]' : '[--bell-room:min(3.5rem,56px)]') : corner ? '[--bell-room:min(3.5rem,56px)]' : '[--bell-room:0px]'
   const width = narrow ? 'max-w-md' : 'max-w-3xl'
   return (
@@ -173,10 +172,10 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
               </div>
             </div>
           )}
-          <ShellContext value={{ tabs, sections, tabsEnd }}>
+          <ShellContext value={{ tabs, sections }}>
             <BackRow tabs={tabs} />
             {/* On a phone the title comes first and PageHead draws these under it. */}
-            {sections && wide && <SectionTabs sections={sections} endRef={setTabsEnd} />}
+            {sections && wide && <SectionTabs sections={sections} top />}
             <Outlet />
           </ShellContext>
         </main>
