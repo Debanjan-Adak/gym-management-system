@@ -196,9 +196,10 @@ export function usePhotoUrl(path: string | null | undefined) {
 
 // ---- Groups ----
 
-export function useGroups() {
+export function useGroups(enabled = true) {
   return useQuery({
     queryKey: ['staff', 'groups'],
+    enabled,
     queryFn: async () => {
       const { data, error } = await supabase.from('member_groups').select('id, name').order('name')
       if (error) throw error
