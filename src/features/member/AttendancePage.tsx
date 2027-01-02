@@ -61,7 +61,7 @@ export default function AttendancePage() {
               {/* The row's height is kept while there is nothing to say, so the card does not jump. */}
               <div className="flex min-h-8 flex-wrap content-center items-baseline gap-2">
                 <p className="text-xl font-black">{yoga ? 'class' : 'day'} streak</p>
-                {remark && <Trend direction={difference! > 0 ? 'up' : difference! < 0 ? 'down' : 'level'} value={difference === 0 ? 'Same as last month' : `${by} on last month`} label={remark} />}
+                {remark && <Trend direction={difference! > 0 ? 'up' : difference! < 0 ? 'down' : 'level'} value={difference === 0 ? 'Same as last month' : `${by} ${difference! > 0 ? 'more' : 'fewer'} than last month`} label={remark} />}
               </div>
               <WeekDots label={yoga ? 'Last three weekends' : undefined} days={week} loading={loading} />
             </section>

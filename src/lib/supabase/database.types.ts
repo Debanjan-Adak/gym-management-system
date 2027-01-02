@@ -2316,6 +2316,52 @@ export type Database = {
         }
         Relationships: []
       }
+      recurring_expenses: {
+        Row: {
+          active: boolean
+          amount: number
+          category: string
+          created_at: string
+          created_by: string | null
+          expense_ids: string[]
+          id: string
+          next_on: string
+          note: string | null
+          payment_method: Database["public"]["Enums"]["payment_method"] | null
+          start_on: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          amount: number
+          category: string
+          created_at?: string
+          created_by?: string | null
+          expense_ids?: string[]
+          id?: string
+          next_on: string
+          note?: string | null
+          payment_method?: Database["public"]["Enums"]["payment_method"] | null
+          start_on: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          amount?: number
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          expense_ids?: string[]
+          id?: string
+          next_on?: string
+          note?: string | null
+          payment_method?: Database["public"]["Enums"]["payment_method"] | null
+          start_on?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       registration_invitations: {
         Row: {
           created_at: string
@@ -3601,6 +3647,16 @@ export type Database = {
         Args: { p_body: string; p_post_id: string }
         Returns: string
       }
+      add_recurring_expense: {
+        Args: {
+          p_amount: number
+          p_category: string
+          p_incurred_on?: string
+          p_method?: Database["public"]["Enums"]["payment_method"]
+          p_note?: string
+        }
+        Returns: string
+      }
       archive_member: {
         Args: { p_member: string; p_reason?: string }
         Returns: undefined
@@ -4298,6 +4354,7 @@ export type Database = {
         Returns: Json
       }
       reopen_invoice: { Args: { p_invoice_id: string }; Returns: undefined }
+      repeat_expense: { Args: { p_expense_id: string }; Returns: string }
       reserve_fingerprint_id: { Args: { p_token_hash: string }; Returns: Json }
       restore_member: { Args: { p_member: string }; Returns: undefined }
       review_community_request: {
@@ -4569,6 +4626,7 @@ export type Database = {
           user_id: string
         }[]
       }
+      stop_recurring_expense: { Args: { p_id: string }; Returns: undefined }
       submit_registration: {
         Args: {
           p_email: string
