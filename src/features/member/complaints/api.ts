@@ -98,14 +98,25 @@ export function useCreateComplaint() {
   })
 }
 
+export const commentKey = (complaintId: string) => ['complaint-send', complaintId]
+
 export function useAddComment(complaintId: string) {
   const userId = useUserId()
   const queryClient = useQueryClient()
+  const key = ['member', userId, 'complaint', complaintId, 'comments']
+  type Row = { id: string; comment: string; created_by: string; created_at: string }
   return useMutation({
+    mutationKey: commentKey(complaintId),
+    scope: { id: `complaint-send-${complaintId}` },
+    gcTime: Infinity,
+    meta: { ownToast: true },
     mutationFn: async (comment: string) => {
-      const { error } = await supabase.from('complaint_comments').insert({ complaint_id: complaintId, created_by: userId, comment })
+      const { data, error } = await supabase.from('complaint_comments').insert({ complaint_id: complaintId, created_by: userId, comment })
+        .select('id, comment, created_by, created_at').single()
       if (error) throw error
+      return data
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['member', userId, 'complaint', complaintId, 'comments'] }),
+    onSuccess: (row) => { queryClient.setQueryData<Row[]>(key, (old) => (old && !old.some((m) => m.id === row.id) ? [...old, row] : old)) },
+    onSettled: () => { void queryClient.invalidateQueries({ queryKey: key }) },
   })
 }

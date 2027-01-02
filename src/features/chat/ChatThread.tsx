@@ -4,7 +4,8 @@ import { useParams } from 'react-router'
 import { Avatar } from '@/components/shared/ListCard'
 import { ListSkeleton } from '@/components/shared/Skeleton'
 import { useUserId } from '@/features/member/api'
-import { useMarkChatRead, useMessages, useMyChats, useSendMessage } from './chat-api'
+import { useUnsent } from '@/lib/optimistic'
+import { sendKey, useMarkChatRead, useMessages, useMyChats, useSendMessage } from './chat-api'
 
 /** One chat, live. Back to the chat list is the layout's Back button. */
 function ChatThread() {
@@ -15,7 +16,6 @@ function ChatThread() {
   const send = useSendMessage(id)
   const markRead = useMarkChatRead()
   const [text, setText] = useState('')
-  const [error, setError] = useState<string | null>(null)
   const end = useRef<HTMLDivElement>(null)
 
   const chat = chats.data?.find((c) => c.conversation_id === id)
@@ -29,15 +29,13 @@ function ChatThread() {
     end.current?.scrollIntoView({ block: 'nearest' })
   }, [lastId, id, mark])
 
+  // The box empties at once; the words wait under the thread until they have arrived.
   const onSubmit = (e: { preventDefault: () => void }) => {
     e.preventDefault()
     const body = text.trim()
     if (!body) return
-    setError(null)
-    send.mutate(body, {
-      onSuccess: () => setText(''),
-      onError: () => setError('Not sent. Check your internet and try again.'),
-    })
+    send.mutate(body)
+    setText('')
   }
 
   const list = messages.data ?? []
@@ -48,6 +46,11 @@ function ChatThread() {
     !!a && !!b && a.sender_user_id === b.sender_user_id && dayOf(a.created_at) === dayOf(b.created_at)
     && Math.abs(Date.parse(b.created_at) - Date.parse(a.created_at)) < 5 * 60_000
   const name = chat?.other_name ?? 'Chat'
+  // A message that has already come back (the live feed can beat the reply) is not shown a second time.
+  const unsent = useUnsent<string>(sendKey(id)).filter((u) => u.failed || !list.some((m) => m.sender_user_id === userId && m.body === u.vars && Date.parse(m.created_at) >= u.at - 5000))
+  useEffect(() => {
+    if (unsent.length) end.current?.scrollIntoView({ block: 'nearest' })
+  }, [unsent.length])
 
   return (
     <section className="odl-chat-thread" aria-label={`Messages with ${name}`}>
@@ -71,7 +74,7 @@ function ChatThread() {
           </div>
         ) : (
           <div className="odl-log" role="log" aria-label="Conversation" tabIndex={0}>
-            {list.length === 0 && <p className="odl-day">No messages yet. Say hello.</p>}
+            {list.length === 0 && unsent.length === 0 && <p className="odl-day">No messages yet. Say hello.</p>}
             {list.map((m, k) => {
               const prev = list[k - 1]
               const next = list[k + 1]
@@ -95,6 +98,16 @@ function ChatThread() {
                 </div>
               )
             })}
+            {unsent.map((u) => (
+              <div key={u.id} className="odl-row is-out is-gap">
+                <div className="odl-stack">
+                  <p className="odl-msg">{u.vars}</p>
+                  {u.failed
+                    ? <button type="button" onClick={u.again} className="min-h-11 text-base font-bold text-[var(--danger)] underline">Not sent, try again</button>
+                    : <p role="status" className="odl-seen">Sending</p>}
+                </div>
+              </div>
+            ))}
             <div ref={end} />
           </div>
         )}
@@ -117,13 +130,12 @@ function ChatThread() {
               enterKeyHint="send"
               autoComplete="off"
             />
-            <button type="submit" className="odl-send" aria-label="Send" disabled={send.isPending || !text.trim()}>
+            <button type="submit" className="odl-send" aria-label="Send" disabled={!text.trim()}>
               <ArrowUp size={20} weight="bold" aria-hidden="true" />
             </button>
           </form>
         )}
       </div>
-      {error && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">{error}</p>}
     </section>
   )
 }

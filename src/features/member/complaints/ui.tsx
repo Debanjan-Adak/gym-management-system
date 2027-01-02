@@ -4,10 +4,10 @@ import type { ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { ListRow, RowTag, type Tone } from '@/components/shared/ListCard'
-import { Spinner } from '@/components/ui/spinner'
 import { btn } from '@/components/shared/styles'
 import { shortAgo, shortDate } from '@/lib/short'
-import { STATUS_LABEL, useAddComment, useComplaintComments, type Status } from './api'
+import { useUnsent } from '@/lib/optimistic'
+import { commentKey, STATUS_LABEL, useAddComment, useComplaintComments, type Status } from './api'
 
 // Shared by the member and owner complaint screens, so a complaint looks the same to both.
 
@@ -62,6 +62,7 @@ type Values = z.infer<typeof schema>
 export function ComplaintThread({ id, nameOf }: { id: string; nameOf: (userId: string) => string }) {
   const comments = useComplaintComments(id)
   const add = useAddComment(id)
+  const unsent = useUnsent<string>(commentKey(id))
   const { register, handleSubmit, reset, formState } = useForm<Values>({ resolver: zodResolver(schema) })
   return (
     <section aria-labelledby="msgs" className="rounded-[var(--radius-lg)] bg-[var(--surface)] p-3">
@@ -70,7 +71,7 @@ export function ComplaintThread({ id, nameOf }: { id: string; nameOf: (userId: s
         <div className="skeleton h-16 rounded-[1.25rem]" role="status" aria-busy="true" aria-label="Loading messages" />
       ) : comments.isLoadingError ? (
         <p role="alert" className="py-4 text-center text-sm">Couldn't load messages</p>
-      ) : comments.data.length === 0 ? (
+      ) : comments.data.length === 0 && unsent.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted-foreground">No messages yet</p>
       ) : (
         <ul className="flex flex-col gap-2">
@@ -83,9 +84,17 @@ export function ComplaintThread({ id, nameOf }: { id: string; nameOf: (userId: s
               <p className="mt-1 whitespace-pre-wrap text-base">{m.comment}</p>
             </ListRow>
           ))}
+          {unsent.map((u) => (
+            <ListRow key={u.id}>
+              <p className="whitespace-pre-wrap text-base">{u.vars}</p>
+              {u.failed
+                ? <button type="button" onClick={u.again} className="min-h-11 text-base font-bold text-[var(--danger)] underline">Not sent, try again</button>
+                : <p role="status" className="text-base text-[var(--text-muted)]">Sending</p>}
+            </ListRow>
+          ))}
         </ul>
       )}
-      <form onSubmit={handleSubmit((v) => add.mutate(v.comment, { onSuccess: () => reset() }))} className="mt-3" noValidate>
+      <form onSubmit={handleSubmit((v) => { add.mutate(v.comment); reset() })} className="mt-3" noValidate>
         <div className="flex items-end gap-2">
           <label htmlFor="reply" className="sr-only">Message</label>
           <textarea
@@ -97,12 +106,11 @@ export function ComplaintThread({ id, nameOf }: { id: string; nameOf: (userId: s
             className="min-h-12 min-w-0 flex-1 resize-none rounded-[1.5rem] border border-[var(--border-strong)] bg-background px-4 py-3 text-base"
             {...register('comment')}
           />
-          <button type="submit" disabled={add.isPending} aria-label="Send message" className={btn('primary', 'icon', 'shrink-0 size-12')}>
-            {add.isPending ? <Spinner /> : <PaperPlaneRight size={22} weight="fill" aria-hidden="true" />}
+          <button type="submit" aria-label="Send message" className={btn('primary', 'icon', 'shrink-0 size-12')}>
+            <PaperPlaneRight size={22} weight="fill" aria-hidden="true" />
           </button>
         </div>
         {formState.errors.comment && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">{formState.errors.comment.message}</p>}
-        {add.isError && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">Couldn't send. Try again.</p>}
       </form>
     </section>
   )

@@ -12,7 +12,9 @@ export const queryClient = new QueryClient({
     mutations: { networkMode: 'always' },
   },
   mutationCache: new MutationCache({
-    onError: (error) => {
+    onError: (error, _vars, _context, mutation) => {
+      // A save that shows at once says for itself what was not saved (lib/optimistic.ts).
+      if (mutation.meta?.ownToast) return
       const trouble = troubleOf(error, onlineManager.isOnline())
       if (trouble === 'other') return
       // A request that timed out may still have arrived, so it is not called unsaved.

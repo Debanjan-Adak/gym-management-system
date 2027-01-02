@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useUserId } from '@/features/member/api'
+import { optimistic, patch } from '@/lib/optimistic'
 import { supabase } from '@/lib/supabase/client'
 import { useRealtimeInvalidate } from '@/lib/supabase/realtime'
 
@@ -55,28 +56,43 @@ export function useMessages(conversationId: string) {
   return query
 }
 
+export const sendKey = (conversationId: string) => ['chat-send', conversationId]
+export type Message = NonNullable<ReturnType<typeof useMessages>['data']>[number]
+
 export function useSendMessage(conversationId: string) {
   const userId = useUserId()
   const queryClient = useQueryClient()
   return useMutation({
+    mutationKey: sendKey(conversationId),
+    // One after another, so they arrive in the order written. Kept until sent: the words are never lost.
+    scope: { id: `chat-send-${conversationId}` },
+    gcTime: Infinity,
+    meta: { ownToast: true },
     mutationFn: async (body: string) => {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('messages')
         .insert({ conversation_id: conversationId, sender_user_id: userId, message_type: 'TEXT', body })
+        .select('id, sender_user_id, body, created_at, deleted_at')
+        .single()
       if (error) throw error
+      return data
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['chat', userId] }),
+    onSuccess: (row) => {
+      queryClient.setQueryData<Message[]>(['chat', userId, 'thread', conversationId], (old) => (old && !old.some((m) => m.id === row.id) ? [...old, row] : old))
+    },
+    onSettled: () => { void queryClient.invalidateQueries({ queryKey: ['chat', userId] }) },
   })
 }
 
 export function useMarkChatRead() {
   const userId = useUserId()
   const queryClient = useQueryClient()
-  return useMutation({
+  // The unread dot goes as the chat opens.
+  return useMutation(optimistic(queryClient, {
     mutationFn: async (conversationId: string) => {
       const { error } = await supabase.rpc('mark_chat_read', { p_conversation_id: conversationId })
       if (error) throw error
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['chat', userId, 'list'] }),
-  })
+    patches: [patch<ChatRow[], string>(['chat', userId, 'list'], (old, id) => old.map((c) => (c.conversation_id === id ? { ...c, unread_count: 0 } : c)))],
+  }))
 }

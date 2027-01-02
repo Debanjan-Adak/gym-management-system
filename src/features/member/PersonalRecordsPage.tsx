@@ -12,7 +12,6 @@ import { btn } from '@/components/shared/styles'
 import { Spinner } from '@/components/ui/spinner'
 import { todayIst } from '../owner/ist'
 import { useWide } from '@/lib/useWide'
-import { toast } from '@/lib/toast'
 import { AddRecords } from './AddRecords'
 import { shortDate } from './dates'
 import { muscleLists } from './muscles'
@@ -68,7 +67,11 @@ function GoalForm({ g, best, onDone }: { g: ExerciseGroup; best: Pr; onDone: () 
   useUnsaved(`${value}:${sec}` !== first)
   const typed = measure === 'distance_m' ? Math.round((num(value) ?? 0) * 1000) : measure === 'duration_seconds' ? Math.round((num(value) ?? 0) * 60 + (num(sec) ?? 0)) : measure === 'reps' ? Math.round(num(value) ?? 0) : num(value) ?? 0
   const label = { weight_kg: 'Goal (kg)', reps: 'Goal (reps)', distance_m: 'Goal (km)', duration_seconds: 'Minutes' }[measure]
-  const save = (goal: number | null) => setGoal.mutate({ best, goal }, { onSuccess: () => { toast({ tone: 'done', title: goal ? 'Goal set' : 'Goal removed', body: goal ? formatGoal(measure, goal) : undefined }); onDone() } })
+  // Shows at once; a failed save puts the old goal back and offers it again.
+  const save = (goal: number | null) => {
+    setGoal.mutate({ best, goal })
+    onDone()
+  }
   return (
     <form noValidate className="flex flex-col gap-4" onSubmit={(e) => {
       e.preventDefault()
@@ -80,9 +83,8 @@ function GoalForm({ g, best, onDone }: { g: ExerciseGroup; best: Pr; onDone: () 
         <Field label={label} type="number" inputMode={measure === 'weight_kg' || measure === 'distance_m' ? 'decimal' : 'numeric'} min="0" step={measure === 'weight_kg' || measure === 'distance_m' ? 'any' : '1'} value={value} error={problem} onChange={(e) => { setValue(e.target.value); setProblem('') }} />
         {measure === 'duration_seconds' && <Field label="Seconds" type="number" inputMode="numeric" min="0" max="59" step="1" value={sec} onChange={(e) => { setSec(e.target.value); setProblem('') }} />}
       </div>
-      {setGoal.isError && <p role="alert" className="text-base text-[var(--danger)]">Couldn’t save. Try again.</p>}
-      <button type="submit" disabled={setGoal.isPending} className={primaryBtn}>{setGoal.isPending ? <><Spinner />Saving…</> : 'Save goal'}</button>
-      {current && <button type="button" disabled={setGoal.isPending} onClick={() => save(null)} className={btn('secondary', 'lg')}>Remove goal</button>}
+      <button type="submit" className={primaryBtn}>Save goal</button>
+      {current && <button type="button" onClick={() => save(null)} className={btn('secondary', 'lg')}>Remove goal</button>}
     </form>
   )
 }
@@ -153,7 +155,7 @@ export default function PersonalRecordsPage() {
   const [adding, setAdding] = useState(false)
   const [aiming, setAiming] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const closeEdit = () => { setEditing(null); setConfirmDelete(false); actions.edit.reset(); actions.remove.reset() }
+  const closeEdit = () => { setEditing(null); setConfirmDelete(false); actions.remove.reset() }
   const list = query.data ?? []
   const opened = list.find((g) => g.exercise.id === openId)
   const searchable = list.length > SEARCH_OVER
@@ -201,8 +203,8 @@ export default function PersonalRecordsPage() {
       <Window open={!!editing} onClose={closeEdit} title={editing ? `Edit record · ${editing.g.exercise.name}` : ''}>
         {editing && (
           <div className="flex flex-col gap-4">
-            <PrForm unit={editing.g.exercise.unit} initial={editing.pr} busy={actions.edit.isPending} error={actions.edit.isError ? 'Couldn’t save. Try again.' : undefined}
-              onSubmit={(pr) => actions.edit.mutate({ id: editing.pr.id, pr }, { onSuccess: closeEdit })} />
+            <PrForm unit={editing.g.exercise.unit} initial={editing.pr} busy={false}
+              onSubmit={(pr) => { actions.edit.mutate({ id: editing.pr.id, pr }); closeEdit() }} />
             {!confirmDelete ? (
               <button type="button" onClick={() => setConfirmDelete(true)} className={btn('danger', 'sm')}>
                 <Trash size={18} weight="fill" aria-hidden="true" />Delete record
