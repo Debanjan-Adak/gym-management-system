@@ -11,6 +11,7 @@ import { GestureShell } from './GestureShell'
 import { Avatar } from './ListCard'
 import { MarkrBrand } from './MarkrBrand'
 import { NotificationBell } from './NotificationBell'
+import { PageAt } from './pager'
 import { ScrollMarker } from './ScrollMarker'
 import { SectionTabs, type Section } from './SectionTabs'
 import { ShellContext } from './shell-context'
@@ -113,16 +114,54 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
   const { pathname } = useLocation()
   const pageRef = useArriveTogether(pathname)
   const wide = useWide()
-  const bell = (label === 'Owner' ? tabs.slice(0, 1) : tabs).some((t) => t.to === pathname)
-  const corner = !!railAction && !bell
-  // No picture on the page it would open.
-  const picture = !!accountTo && accountTo !== pathname
-  // What sits in the top right corner on a phone; the title row (PageHead) keeps this much free.
-  // Capped in px: at large text the round buttons stay their size, so the title keeps its room.
-  const room = bell ? (picture ? '[--bell-room:min(7rem,112px)]' : '[--bell-room:min(3.5rem,56px)]') : corner ? '[--bell-room:min(3.5rem,56px)]' : '[--bell-room:0px]'
+  /** The top right corner of a page on a phone. A swipe draws it for the neighbouring pages too. */
+  const chrome = (at: string) => {
+    const bell = (label === 'Owner' ? tabs.slice(0, 1) : tabs).some((t) => t.to === at)
+    const corner = !!railAction && !bell
+    // No picture on the page it would open.
+    const picture = !!accountTo && accountTo !== at
+    // What sits there; the title row (PageHead) keeps this much free. Capped in px: at large text the round buttons stay their
+    // size, so the title keeps its room.
+    const room = bell ? (picture ? '[--bell-room:min(7rem,112px)]' : '[--bell-room:min(3.5rem,56px)]') : corner ? '[--bell-room:min(3.5rem,56px)]' : '[--bell-room:0px]'
+    return { bell, corner, picture, room }
+  }
+  const { bell, room } = chrome(pathname)
+  const cornerOf = (at: string) => {
+    const { bell, corner, picture } = chrome(at)
+    if (!bell && !corner) return null
+    return (
+      // The top right corner stays in view with the title row. No height of its own, so it takes no room in the page.
+      <div className="sticky top-[var(--title-top)] z-30 -mt-2 mb-2 flow-root h-0 lg:hidden">
+        <div data-corner className="absolute right-0 top-1 flex gap-2 [[data-page]:has([data-selecting])_&]:hidden max-[399px]:[[data-page]:has([data-worded])_&]:hidden">
+          {bell && <NotificationBell to={notificationsTo} unread={unread} />}
+          {bell && picture && (
+            <Link to={accountTo!} aria-label="Your account" className="kit-press relative grid size-12 place-items-center rounded-full [&>.avatar]:size-12">
+              <Avatar name={name} path={me?.avatar_path} />
+            </Link>
+          )}
+          {corner && (
+            <button type="button" onClick={railAction!.onClick} aria-label={railAction!.name} className="kit-tone-ink kit-card kit-press relative grid size-12 place-items-center rounded-full">
+              {railAction && <railAction.Icon size={24} weight="fill" className="text-accent" aria-hidden="true" />}
+            </button>
+          )}
+        </div>
+      </div>
+    )
+  }
   const width = narrow ? 'max-w-md' : 'max-w-3xl'
+  const mainStyle = { ...pageStyle, '--brand-room': `${headerActions ? 14.5 : 11}rem` } as CSSProperties
+  const mainClass = (own: string) => `${pageClassName} relative outline-none mx-auto min-h-dvh ${width} px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] ${own} lg:max-w-none lg:px-8 lg:pb-16 lg:pt-4`
+  /** A neighbouring bar page as a swipe shows it: the same frame around the same page, at its top. */
+  const peek = (at: string) => (
+    <div data-page data-aged={aged ? '' : undefined} style={mainStyle} className={mainClass(chrome(at).room)}>
+      {cornerOf(at)}
+      <ShellContext value={{ tabs, sections }}>
+        <PageAt path={at} />
+      </ShellContext>
+    </div>
+  )
   return (
-    <GestureShell>
+    <GestureShell peek={peek}>
       {/* The first Tab on a page: past the menu, to the content. Seen only while it has focus. */}
       <a
         href="#main"
@@ -153,25 +192,8 @@ export function AppShell({ label, notificationsTo, accountTo, tabs, rail, more, 
             </div>
           )}
         </MarkrBrand>
-        <main ref={pageRef} id="main" tabIndex={-1} data-page data-aged={aged ? '' : undefined} style={{ ...pageStyle, '--brand-room': `${headerActions ? 14.5 : 11}rem` } as CSSProperties} className={`${pageClassName} relative outline-none mx-auto min-h-dvh ${width} px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] ${room} lg:max-w-none lg:px-8 lg:pb-16 lg:pt-4`}>
-          {(bell || corner) && (
-            // The top right corner stays in view with the title row. No height of its own, so it takes no room in the page.
-            <div className="sticky top-[var(--title-top)] z-30 -mt-2 mb-2 flow-root h-0 lg:hidden">
-              <div data-corner className="absolute right-0 top-1 flex gap-2 [[data-page]:has([data-selecting])_&]:hidden max-[399px]:[[data-page]:has([data-worded])_&]:hidden">
-                {bell && <NotificationBell to={notificationsTo} unread={unread} />}
-                {bell && picture && (
-                  <Link to={accountTo} aria-label="Your account" className="kit-press relative grid size-12 place-items-center rounded-full [&>.avatar]:size-12">
-                    <Avatar name={name} path={me?.avatar_path} />
-                  </Link>
-                )}
-                {corner && (
-                  <button type="button" onClick={railAction.onClick} aria-label={railAction.name} className="kit-tone-ink kit-card kit-press relative grid size-12 place-items-center rounded-full">
-                    <railAction.Icon size={24} weight="fill" className="text-accent" aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
+        <main ref={pageRef} id="main" tabIndex={-1} data-page data-aged={aged ? '' : undefined} style={mainStyle} className={mainClass(room)}>
+          {cornerOf(pathname)}
           <ShellContext value={{ tabs, sections }}>
             <BackRow tabs={tabs} />
             {/* On a phone the title comes first and PageHead draws these under it. */}

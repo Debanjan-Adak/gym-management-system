@@ -11,6 +11,10 @@ export const EASE_IN_OUT = CustomEase.create('markrInOut', '0.77,0,0.175,1')
 /** Seconds. press = --dur-press, menu = --dur-menu-in, sheet = --dur-sheet, move = --dur-move. */
 export const DUR = { press: 0.15, menu: 0.16, sheet: 0.26, move: 0.25 } as const
 
+/** A swipe between the bottom bar's pages (GestureShell). On letting go the strip starts at the finger's speed and settles with
+ *  no bounce: ms = lead * distance / speed, kept between min and max, and `rest` when the finger stood still. */
+export const GLIDE = { min: 100, max: 300, rest: 280, lead: 2.5, /** The two handles' times on the curve: the speed only falls after a flick. */ handles: [0.3, 0.6], /** px/ms from which a release is a flick. */ flick: 0.3, /** px between two pages, as between the Home cards. */ gap: 8 } as const
+
 /** A CSS duration token read as milliseconds (so the JS that waits for an exit and the CSS that plays it can't drift apart). */
 export function cssMs(token: string, fallback = 200) {
   if (typeof document === 'undefined') return fallback

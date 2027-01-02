@@ -132,22 +132,42 @@ describe('swiping along the bottom bar', () => {
     const m = await visit(['/member'])
     expect(m.tabBeside('/member/plan', 1)).toBeUndefined()
   })
-  it('reads a swipe', async () => {
-    const m = await visit([])
-    const swipe = { x: 200, width: 360, dx: -120, dy: 10, ms: 200 }
-    expect(m.swipeStep(swipe, true)).toBe(1)
-    expect(m.swipeStep({ ...swipe, dx: 120 }, true)).toBe(-1)
-    expect(m.swipeStep({ ...swipe, dx: -60 }, true)).toBe(0) // too short
-    expect(m.swipeStep({ ...swipe, dy: 100 }, true)).toBe(0) // mostly up or down
-    expect(m.swipeStep({ ...swipe, ms: 900 }, true)).toBe(0) // too slow
+  it('reaches further along, for quick repeated swipes', async () => {
+    phone(false)
+    const m = await visit(['/member'])
+    expect(m.tabBeside('/member', 2)).toBe('/member/more')
+    expect(m.tabBeside('/member', 3)).toBeUndefined()
   })
-  it('leaves the screen edges to the phone on a bar page only', async () => {
+  it('reads a swipe off the bar', async () => {
     const m = await visit([])
-    const at = (x: number, onBar: boolean) => m.swipeStep({ x, width: 360, dx: x < 180 ? 120 : -120, dy: 0, ms: 200 }, onBar)
-    expect(at(23, true)).toBe(0)
-    expect(at(337, true)).toBe(0)
-    expect(at(24, true)).toBe(-1)
-    expect(at(336, true)).toBe(1)
-    expect(at(340, false)).toBe(1)
+    const swipe = { dx: -120, dy: 10, ms: 200 }
+    expect(m.swipeStep(swipe)).toBe(1)
+    expect(m.swipeStep({ ...swipe, dx: 120 })).toBe(-1)
+    expect(m.swipeStep({ ...swipe, dx: -60 })).toBe(0) // too short
+    expect(m.swipeStep({ ...swipe, dy: 100 })).toBe(0) // mostly up or down
+    expect(m.swipeStep({ ...swipe, ms: 900 })).toBe(0) // too slow
+  })
+  it('settles a slow release by the halfway point', async () => {
+    const m = await visit([])
+    expect(m.settleAt(0.49, 0)).toBe(0)
+    expect(m.settleAt(0.5, 0)).toBe(1)
+    expect(m.settleAt(-0.5, 0)).toBe(-1)
+    expect(m.settleAt(-0.4, 0)).toBe(0)
+    expect(m.settleAt(-0.6, 0)).toBe(-1)
+  })
+  it('settles a flick by its direction', async () => {
+    const m = await visit([])
+    expect(m.settleAt(0.1, 1)).toBe(1)
+    expect(m.settleAt(0.7, -1)).toBe(0) // dragged on, flicked back
+    expect(m.settleAt(-0.1, -1)).toBe(-1)
+    expect(m.settleAt(-0.7, 1)).toBe(0)
+  })
+  it('counts each quick swipe that catches a glide', async () => {
+    const m = await visit([])
+    expect(m.settleAt(0.4, 1, 1)).toBe(2)
+    expect(m.settleAt(1.2, 1, 1)).toBe(2)
+    expect(m.settleAt(0.4, -1, 1)).toBe(0)
+    expect(m.settleAt(1.6, -1, 4)).toBe(3) // still on its way to the fourth page along
+    expect(m.settleAt(-1.6, 1, -4)).toBe(-3)
   })
 })

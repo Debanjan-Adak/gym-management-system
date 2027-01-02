@@ -11,7 +11,10 @@ export function useArriveTogether(page: string) {
   const ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const el = ref.current
-    if (!el || !el.querySelector(LOADING)) return
+    // Reached by a swipe, this page has already been seen beside the last one: nothing on it is hidden again.
+    const seen = el?.dataset.seen !== undefined
+    delete el?.dataset.seen
+    if (!el || seen || !el.querySelector(LOADING)) return
     el.dataset.waiting = ''
     let shown = 0
     const show = () => {

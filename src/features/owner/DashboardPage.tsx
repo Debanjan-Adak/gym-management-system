@@ -1,6 +1,6 @@
 import { Cake, ChartLineUp, ChatCircleText, ClipboardText, Fingerprint, IdentificationCard, Money, UserPlus, Wallet, WhatsappLogo } from '@phosphor-icons/react'
 import { MarkrTile } from './MarkrAnalysis'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { useIsFetching } from '@tanstack/react-query'
 import { Block, PageHead, PillBars, Row } from '@/components/kit'
 import { Trend } from '@/components/shared/Trend'
@@ -220,7 +220,8 @@ export default function OwnerDashboardPage() {
   // outline until the last has answered, so they appear together.
   const fetching = useIsFetching()
   const [ready, setReady] = useState(false)
-  useEffect(() => {
+  // Before the paint: a page whose numbers are already here never shows its outline for a frame (seen at the end of a swipe).
+  useLayoutEffect(() => {
     if (!overview.isPending && fetching === 0) setReady(true)
   }, [overview.isPending, fetching])
   useEffect(() => {
