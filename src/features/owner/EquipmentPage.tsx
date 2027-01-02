@@ -14,6 +14,7 @@ import { equipmentNumbers } from './equipment-picture'
 import { btn } from '@/components/shared/styles'
 import { shortAgo } from '@/lib/short'
 import { toast } from '@/lib/toast'
+import { useWide } from '@/lib/useWide'
 import { useEquipmentAndIssues, useSetEquipmentStatus, useSetIssueStatus } from './api'
 import { EquipmentForm, NEW_EQUIPMENT } from './EquipmentForm'
 import { EQUIPMENT_STATUS, priorityPill, type EquipmentStatus } from './equipment-status'
@@ -34,6 +35,7 @@ export default function EquipmentPage() {
   const [show, setShow] = useState<Show>('all')
   const [q, setQ] = useState('')
   const [category, setCategory] = useState('all')
+  const wide = useWide()
   const adding = params.get('add') === '1'
   const closeAdd = () => setParams({}, { replace: true })
 
@@ -77,14 +79,26 @@ export default function EquipmentPage() {
         <Unavailable error={query.error} onRetry={() => void query.refetch()} />
       ) : (
         <>
-          <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
+          {/* A phone: four short tiles that are also the filters, so the pictures start higher up. */}
+          {!wide && (
+            <div role="group" aria-label="Show" className="mb-6 grid grid-cols-2 gap-2">
+              {tiles.map((t) => (
+                <button key={t.label} type="button" aria-pressed={show === t.show} disabled={query.isPending} onClick={() => setShow(show === t.show ? 'all' : t.show)}
+                  className={`kit-tone-${t.tone} kit-press flex h-14 min-w-0 items-center justify-between gap-2 rounded-[var(--radius-md)] bg-[var(--kit-bg)] px-4 text-base font-bold text-[var(--kit-fg)] aria-pressed:outline-2 aria-pressed:outline-offset-2 aria-pressed:outline-foreground ${query.isPending ? 'skeleton tile-loading' : ''}`}>
+                  {t.label}<span className="dot-num text-[1.75rem]">{t.figure}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {wide && <div className="mb-4 grid grid-cols-4 gap-2">
             {tiles.map((t) => (
               <Block key={t.label} tone={t.tone} label={t.label} figure={t.figure} loading={query.isPending} onOpen={() => setShow(show === t.show ? 'all' : t.show)} />
             ))}
-          </div>
+          </div>}
 
-          {/* What needs fixing comes first: above the machines on a phone, beside them on PC. */}
-          <div className={`grid gap-6 lg:items-start lg:gap-4 [&>*]:min-w-0 ${problems.length ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]' : ''}`}>
+          {/* What needs fixing comes first: above the machines on a phone, beside them on PC. It is not known before the
+              answer whether there is any, so the search and the list wait too and are never pushed down. */}
+          {query.isPending ? <SkeletonCard className="h-96 rounded-[var(--radius-lg)]" /> : <div className={`grid gap-6 lg:items-start lg:gap-4 [&>*]:min-w-0 ${problems.length ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]' : ''}`}>
             {problems.length > 0 && (
               <RowGroup title="To fix" count={problems.length} className="lg:col-start-2 lg:row-start-1">
                 {problems.map((i) => (
@@ -97,13 +111,12 @@ export default function EquipmentPage() {
             <div className="min-w-0 lg:col-start-1 lg:row-start-1">
               <DataToolbar
                 search={q} onSearch={setQ} placeholder="Search equipment"
-                status={{ value: show === 'problems' ? 'all' : show, onChange: (v) => setShow(v as Show), options: [{ value: 'all', label: 'All' }, ...STATES.map((s) => ({ value: s, label: EQUIPMENT_STATUS[s], count: query.data ? count(s) : undefined }))] }}
+                status={!wide ? undefined : { value: show === 'problems' ? 'all' : show, onChange: (v) => setShow(v as Show), options: [{ value: 'all', label: 'All' }, ...STATES.map((s) => ({ value: s, label: EQUIPMENT_STATUS[s], count: query.data ? count(s) : undefined }))] }}
                 filters={categories.length > 1 && <FilterPick label="Category" usual="all" value={category} onChange={setCategory} options={[{ value: 'all', label: 'All categories' }, ...categories.map((c) => ({ value: c, label: c }))]} />}
               />
               <section aria-label="Equipment list">
                 <h2 className="mb-2 text-lg font-extrabold">{show === 'all' ? 'All equipment' : show === 'problems' ? 'With a problem' : EQUIPMENT_STATUS[show]}{query.data && <span className="kit-note ml-2 tabular-nums">{shown.length}</span>}</h2>
-                {query.isPending ? <SkeletonCard className="h-64 rounded-[var(--radius-lg)]" />
-                  : shown.length === 0 ? <p className="kit-tone-ink kit-card rounded-[var(--radius-md)] p-4 text-base">{items.length === 0 ? 'No equipment added yet' : 'Nothing matches'}</p>
+                {shown.length === 0 ? <p className="kit-tone-ink kit-card rounded-[var(--radius-md)] p-4 text-base">{items.length === 0 ? 'No equipment added yet' : 'Nothing matches'}</p>
                   : (
                     <ul className={`grid grid-cols-2 gap-2 ${problems.length ? '' : 'lg:grid-cols-3 xl:grid-cols-4'}`}>
                       {paged.rows.map((e) => (
@@ -126,7 +139,7 @@ export default function EquipmentPage() {
               </section>
               <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
             </div>
-          </div>
+          </div>}
         </>
       )}
 

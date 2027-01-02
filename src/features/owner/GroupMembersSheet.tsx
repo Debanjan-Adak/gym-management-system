@@ -4,13 +4,15 @@ import { Row } from '@/components/kit'
 import { primaryBtn } from '@/components/shared/Field'
 import { Avatar, Pager, usePaged } from '@/components/shared/ListCard'
 import { SearchField, STICKY_PAGE, STICKY_SHEET } from '@/components/shared/SearchField'
-import { Sheet } from '@/components/shared/Sheet'
+import { useUnsaved, Window } from '@/components/shared/Window'
+import { toast } from '@/lib/toast'
 import { ListSkeleton } from '@/components/shared/Skeleton'
 import { btn } from '@/components/shared/styles'
 import { Spinner } from '@/components/ui/spinner'
 import { useFingerprintIds, useGroupActions, useMemberDirectory } from '../staff/members-api'
 import { searchMembers } from '../staff/member-search'
 
+function Unsaved({ on }: { on: boolean }) { useUnsaved(on); return null }
 
 /** Who is in one group: a searchable list of its members, each row opening the member's page, with a Remove button.
  *  "Add members" turns the same place into a search over everyone else, to tick several and add them together.
@@ -131,7 +133,10 @@ export function GroupMembersSheet({ group, onClose, inline }: { group: { id: str
                 <button
                   type="button"
                   disabled={drop.isPending}
-                  onClick={() => drop.mutate({ groupId: group!.id, memberId: m.user_id })}
+                  onClick={() => {
+                    const who = { groupId: group!.id, memberId: m.user_id }
+                    drop.mutate(who, { onSuccess: () => toast({ tone: 'done', title: `Removed from ${group!.name}`, body: m.full_name ?? undefined, action: { label: 'Undo', run: () => add.mutate(who) } }) })
+                  }}
                   aria-label={`Remove ${m.full_name} from ${group!.name}`}
                   className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-foreground/10 disabled:opacity-50"
                 >
@@ -161,8 +166,9 @@ export function GroupMembersSheet({ group, onClose, inline }: { group: { id: str
   }
 
   return (
-    <Sheet open={!!group} onClose={close} title={title} footer={directory.data ? footer : undefined}>
+    <Window open={!!group} onClose={close} title={title} footer={directory.data ? footer : undefined}>
+      <Unsaved on={chosen.length > 0 && !saving} />
       {body}
-    </Sheet>
+    </Window>
   )
 }

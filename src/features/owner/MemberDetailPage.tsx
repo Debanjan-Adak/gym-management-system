@@ -1,19 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useParams, useSearchParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { DotColumns } from '@/components/kit'
+import { Block, DotColumns } from '@/components/kit'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { useSwipeTabs } from '@/lib/useSwipeTabs'
-import { SkeletonCard } from '@/components/shared/Skeleton'
 import { Unavailable } from '@/components/shared/Unavailable'
 import { UnderlineTabs } from '@/components/shared/UnderlineTabs'
-import { PlanCard } from '../staff/PlanCard'
+import { PlanCard, PlanCardSkeleton } from '../staff/PlanCard'
 import { MembershipPanel } from '../staff/MembershipPanel'
 import { PaymentsPanel } from '../staff/PaymentsPanel'
 import { InvoicesPanel } from '../staff/InvoicesPanel'
 import { TrainerPanel } from '../staff/TrainerPanel'
 import { useMemberPayments } from '../staff/staff-api'
-import { MemberFacts, MemberFigures, MemberHeader } from '../staff/MemberDetailsPanel'
+import { MemberFacts, MemberFigures, MemberHeader, MemberHeaderSkeleton } from '../staff/MemberDetailsPanel'
 import { HealthProfile } from '../health/HealthProfile'
 import { classLabel, useMemberDirectory, type DirectoryRow } from '../staff/members-api'
 import { MemberMenu } from './MemberMenu'
@@ -80,7 +79,7 @@ export function MemberDetail({ id, desk = false, onName }: { id: string | undefi
       {!person && (
         <div className="mb-4">
           {!directory.isPending && <h1 className="mb-4 text-3xl font-black lg:text-4xl">Member</h1>}
-          {directory.isPending ? <SkeletonCard className="h-40 rounded-[var(--radius-lg)]" label="Loading member" />
+          {directory.isPending ? <MemberHeaderSkeleton />
             : directory.isLoadingError ? <Unavailable error={directory.error} onRetry={() => void directory.refetch()} />
             : <p className="text-base text-muted-foreground">No member found.</p>}
         </div>
@@ -93,18 +92,20 @@ export function MemberDetail({ id, desk = false, onName }: { id: string | undefi
         </div>
 
         <div {...swipe}>
-      {/* Phone order: plan, tiles, trainer, groups, memberships, details. Wide: details move to the top of the side column. */}
+      {/* Phone order: plan, tiles, trainer, groups, memberships, details. Details stay last: they arrive late, and there they push nothing. */}
       {tab === 'profile' && (
         <div className="grid gap-4 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] @3xl:items-start">
           <div className="flex min-w-0 flex-col gap-4">
             {person && <PlanCard memberId={person.user_id} canSell={canSell} shown={classLabel(person)} />}
+            {/* Their places are held while the person loads, so what is below does not jump down. */}
+            {!person && directory.isPending && <><PlanCardSkeleton /><div className="grid grid-cols-2 gap-2"><Block label="Visits, 90 days" loading /><Block label="Yoga left" loading /></div></>}
             {person && <MemberFigures member={person} visits90={recent.data ? recent.data.length : null} onVisits={() => setTab('visits')} />}
             {id && <TrainerPanel memberId={id} />}
             {person && <MemberGroupChips member={person} />}
           </div>
           <div className="flex min-w-0 flex-col gap-4">
             {id && <MembershipPanel memberId={id} canSell={canSell} />}
-            {person && <div className="empty:hidden @3xl:order-first"><MemberFacts member={person} /></div>}
+            {person && <div className="empty:hidden"><MemberFacts member={person} /></div>}
           </div>
         </div>
       )}

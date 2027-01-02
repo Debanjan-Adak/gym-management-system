@@ -12,6 +12,7 @@ import { btn, tagCls } from '@/components/shared/styles'
 import { downloadCsv } from '@/lib/csv'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { shortDate } from '@/lib/short'
+import { localPhone } from '@/lib/contact'
 import { SelectionBar, type useSelection } from '../staff/AddToGroup'
 import { classLabel, idLabel, type DirectoryRow } from '../staff/members-api'
 import { formatMinutes } from './ist'
@@ -68,15 +69,15 @@ export function MembersTable({ onOpen, selection, rows, stats, inside, fingerIds
   ])
   const flip = (key: Key) => setSort((s) => (s?.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: key === 'name' || key === 'plan' || key === 'status' ? 'asc' : 'desc' }))
   const show = (id: Key | 'phone') => !hidden?.has(id)
-  const Th = ({ k, children, right }: { k: Key; children: string; right?: boolean }) =>
+  const Th = ({ k, children, right, wide }: { k: Key; children: string; right?: boolean; /** Only from 1280px: the table fits a small PC. */ wide?: boolean }) =>
     !show(k) ? null : (
-      <TableHead aria-sort={sort?.key === k ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'} className={`h-11 ${right ? 'text-right' : ''}`}>
+      <TableHead aria-sort={sort?.key === k ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'} className={`h-11 ${right ? 'text-right' : ''} ${wide ? 'max-xl:hidden' : ''}`}>
         <button type="button" onClick={() => flip(k)} className={`inline-flex h-11 w-full min-w-11 items-center gap-2 ${right ? 'justify-end' : ''}`}><SortLabel label={children} sorted={sort?.key === k ? sort.dir : false} /></button>
       </TableHead>
     )
   return (
     <div>
-      <SelectionBar members={chosen} onClear={selection.clear}>
+      <SelectionBar over={csv ? 'title' : 'toolbar'} members={chosen} onClear={selection.clear}>
         {csv && <button type="button" onClick={download} className={btn('secondary', 'md')}><DownloadSimple weight="bold" aria-hidden="true" />Download CSV</button>}
       </SelectionBar>
       <div className={TABLE_CARD}>
@@ -85,9 +86,9 @@ export function MembersTable({ onOpen, selection, rows, stats, inside, fingerIds
           <TableHeader>
             <TableRow className={HEAD_ROW}>
               <TableHead className="h-11 w-11 px-2"><Tick label="Select everyone on this page" checked={pageRows.length > 0 && pageRows.every((m) => picked.has(m.user_id))} onChange={(v) => pick(pageRows.map((m) => m.user_id), v)} /></TableHead>
-              <Th k="name">Member</Th>{show('phone') && <TableHead className="h-11">Phone</TableHead>}
-              <Th k="plan">Plan</Th><Th k="ends">Ends</Th><Th k="seen">Last visit</Th>
-              <Th k="visits" right>Visits</Th><Th k="time" right>Time</Th><Th k="status">Status</Th>
+              <Th k="name">Member</Th>{show('phone') && <TableHead className="h-11 max-xl:hidden">Phone</TableHead>}
+              <Th k="plan">Plan</Th><Th k="ends">Ends</Th><Th k="seen" wide>Last visit</Th>
+              <Th k="visits" right wide>Visits</Th><Th k="time" right wide>Time</Th><Th k="status">Status</Th>
               <TableHead className="h-11 w-16"><span className="sr-only">Actions</span></TableHead>
             </TableRow>
           </TableHeader>
@@ -107,16 +108,16 @@ export function MembersTable({ onOpen, selection, rows, stats, inside, fingerIds
                     <TableCell className={CELL}>
                       <Link to={m.user_id} className="flex items-center gap-3">
                         <Avatar name={name} path={m.avatar_path} />
-                        <span className="min-w-0"><span className="block truncate font-bold">{name}</span><span className="block truncate text-sm text-muted-foreground">{id ?? m.email}</span></span>
+                        <span className="min-w-0"><span className="block truncate font-bold">{name}</span><span className="block truncate text-base text-muted-foreground">{id ?? m.email}</span></span>
                       </Link>
                     </TableCell>
                   )}
-                  {show('phone') && <TableCell className={`${CELL} tabular-nums`}>{m.phone ? <a href={`tel:${m.phone}`} className="inline-flex h-11 items-center hover:underline">{m.phone}</a> : <span className="text-muted-foreground">Not saved</span>}</TableCell>}
+                  {show('phone') && <TableCell className={`${CELL} tabular-nums max-xl:hidden`}>{m.phone ? <a href={`tel:${m.phone}`} className="inline-flex h-11 items-center hover:underline">{localPhone(m.phone)}</a> : <span className="text-muted-foreground">Not saved</span>}</TableCell>}
                   {show('plan') && <TableCell className={CELL}>{m.sub_plan ?? <span className="text-muted-foreground">No plan</span>}</TableCell>}
                   {show('ends') && <TableCell className={`${CELL} whitespace-nowrap tabular-nums`}>{m.sub_end ? shortDate(m.sub_end) : <NoValue />}</TableCell>}
-                  {show('seen') && <TableCell className={`${CELL} whitespace-nowrap text-muted-foreground`}>{st?.last_visit ? ago(st.last_visit) : 'Not yet'}</TableCell>}
-                  {show('visits') && <TableCell className={`${CELL} text-right font-semibold tabular-nums`}>{st?.visits ?? 0}</TableCell>}
-                  {show('time') && <TableCell className={`${CELL} text-right tabular-nums`}>{formatMinutes(st?.total_minutes ?? 0)}</TableCell>}
+                  {show('seen') && <TableCell className={`${CELL} whitespace-nowrap text-muted-foreground max-xl:hidden`}>{st?.last_visit ? ago(st.last_visit) : 'Not yet'}</TableCell>}
+                  {show('visits') && <TableCell className={`${CELL} text-right font-semibold tabular-nums max-xl:hidden`}>{st?.visits ?? 0}</TableCell>}
+                  {show('time') && <TableCell className={`${CELL} text-right tabular-nums max-xl:hidden`}>{formatMinutes(st?.total_minutes ?? 0)}</TableCell>}
                   {show('status') && (
                     <TableCell className={CELL}>
                       {cls === 'Active' && !inside.has(m.user_id) && left != null && left >= 0 && left <= 15

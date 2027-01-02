@@ -3,8 +3,9 @@ import { Block } from '@/components/kit'
 import WheelPicker, { type WheelColumn } from '@/components/ui/wheel-picker'
 import { Sheet } from '@/components/shared/Sheet'
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router'
+import { useOffer } from '@/features/push/offer'
 import { useSetVote, useTodayVote } from './api'
-import { Spinner } from '@/components/ui/spinner'
 import { btn } from '@/components/shared/styles'
 
 const hhmmFmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' })
@@ -64,13 +65,16 @@ function ArrivalSheet({ open, onClose, saved, voteId }: { open: boolean; onClose
     setFirst(f)
     // The saved time is kept when it is still ahead; a passed one starts the wheel at the first open slot.
     if (f != null) setTime(saved && toMin(saved) >= f ? toMin(saved) : suggested(f))
-    setVote.reset()
   }, [open])
 
   if (!open) return null
 
-  const save = (status: 'PLANNED' | 'CANCELLED', t: string) =>
-    setVote.mutate({ existingId: voteId, status, time: t }, { onSuccess: onClose })
+  // Shows on the card at once; a failed save puts the old time back and offers it again.
+  const save = (status: 'PLANNED' | 'CANCELLED', t: string) => {
+    setVote.mutate({ existingId: voteId || undefined, status, time: t })
+    if (status === 'PLANNED') useOffer.getState().ask()
+    onClose()
+  }
 
   const hhmm = fromMin(time)
   const shown = display(hhmm)
@@ -97,18 +101,17 @@ function ArrivalSheet({ open, onClose, saved, voteId }: { open: boolean; onClose
             className="border-0 bg-transparent"
           />
           <div className="flex flex-col gap-2">
-            <button type="button" disabled={setVote.isPending || unchanged} onClick={() => save('PLANNED', hhmm)} className={btn('primary', 'lg')}>
-              {setVote.isPending ? <><Spinner />Saving…</> : unchanged ? 'Pick a new time' : `I’m coming at ${shown.clock} ${shown.meridiem}`}
+            <button type="button" disabled={unchanged} onClick={() => save('PLANNED', hhmm)} className={btn('primary', 'lg')}>
+              {unchanged ? 'Pick a new time' : `I’m coming at ${shown.clock} ${shown.meridiem}`}
             </button>
             {saved && (
-              <button type="button" disabled={setVote.isPending} onClick={() => save('CANCELLED', saved)} className={btn('secondary', 'lg')}>
+              <button type="button" onClick={() => save('CANCELLED', saved)} className={btn('secondary', 'lg')}>
                 I’m not coming
               </button>
             )}
           </div>
         </div>
       )}
-      {setVote.isError && <p role="alert" className="mt-2 text-base text-[var(--danger)]">Couldn’t save. Try again.</p>}
     </Sheet>
   )
 }
@@ -117,6 +120,15 @@ function ArrivalSheet({ open, onClose, saved, voteId }: { open: boolean; onClose
 export function ArrivalVoteCard() {
   const { data: vote, isPending, isLoadingError: isError, refetch } = useTodayVote()
   const [open, setOpen] = useState(false)
+  // A tapped "Are you coming today?" alert opens the picker.
+  const [params, setParams] = useSearchParams()
+  const asked = params.has('vote')
+  useEffect(() => {
+    if (!asked || isPending) return
+    setOpen(true)
+    params.delete('vote')
+    setParams(params, { replace: true })
+  }, [asked, isPending])
 
   // Not green, yellow, orange or red: those say how busy the gym is on the tile beside it.
   const tone = 'lilac'
@@ -129,14 +141,16 @@ export function ArrivalVoteCard() {
   const shown = saved ? display(saved) : null
 
   return (
-    <div className="min-w-0 [&>*]:h-full">
+    <div className={`min-w-0 [&>*]:h-full ${shown ? 'max-[359px]:[&_.dot-num]:flex-nowrap max-[359px]:[&_.kit-unit]:ml-1' : '[&_.kit-icon]:size-10'}`}>
       <Block
         tone={tone} onOpen={() => setOpen(true)}
         label={shown ? 'Coming at' : 'Coming today?'}
         icon={Clock}
         figure={shown?.clock}
         unit={shown?.meridiem}
-        note={shown ? 'Change' : 'Pick a time'}
+        // No time yet: a plain tile with the big clock, 40px like those on More (set on the wrapper).
+        note={shown ? 'Change' : undefined}
+        spoken={shown ? undefined : 'Pick a time'}
       />
       <ArrivalSheet open={open} onClose={() => setOpen(false)} saved={saved} voteId={vote?.id} />
     </div>

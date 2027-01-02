@@ -2,6 +2,7 @@ import { Barbell, CalendarBlank, CalendarPlus, ChatCircle, Phone, WhatsappLogo }
 import { useGymProfile } from '@/features/public/api'
 import { hello } from '../staff/comms/wa-text'
 import { useState } from 'react'
+import { useWide } from '@/lib/useWide'
 import { useNavigate, useParams } from 'react-router'
 import { Block, PageHead, Row, RowGroup } from '@/components/kit'
 import { dialable } from '@/components/shared/ContactIcons'
@@ -38,6 +39,7 @@ export default function ClientDetailPage() {
   const [today] = useState(todayIst)
   const [adding, setAdding] = useState<'session' | 'workout' | null>(null)
   const [view, setView] = useState<View>('overview')
+  const wide = useWide()
   const health = useHealthProfile(memberId ?? '')
   const appts = useAppointments()
   const workouts = useTrainerWorkouts()
@@ -57,9 +59,10 @@ export default function ClientDetailPage() {
   const close = () => setAdding(null)
   const next = splitSessions((appts.data ?? []).filter((a) => a.member_user_id === memberId), Date.now()).upcoming[0]?.rows[0]
   const last = workouts.data?.find((w) => w.member_user_id === memberId)
+  const tabs = <FilterTabs label="Client" value={view} onChange={setView} tabs={[{ id: 'overview', label: 'Overview' }, { id: 'progress', label: 'Progress' }, { id: 'health', label: 'Health' }]} />
   return (
     <>
-      <PageHead title={client.full_name ?? client.email ?? 'Client'} face={<Avatar name={client.full_name ?? client.email} path={client.avatar_path} />} note={GENDER_LABEL[client.gender ?? '']} />
+      <PageHead title={client.full_name ?? client.email ?? 'Client'} face={<Avatar name={client.full_name ?? client.email} path={client.avatar_path} />} note={GENDER_LABEL[client.gender ?? '']} tabs={wide ? tabs : undefined} />
       {adding === 'session' && <OpensHere title="Schedule a session" onClose={close}><ScheduleSessionForm memberId={client.member_user_id} onClose={close} /></OpensHere>}
       {adding === 'workout' && <WorkoutForm memberId={client.member_user_id} onClose={close} />}
       <div role="group" aria-label="Quick actions" className="kit-tone-ink kit-card mb-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,3.25rem),1fr))] rounded-[var(--radius-lg)] p-2 lg:max-w-xl">
@@ -69,7 +72,7 @@ export default function ClientDetailPage() {
         <QuickAction label="Book" Icon={CalendarPlus} onClick={() => setAdding('session')} />
         <QuickAction label="Workout" Icon={Barbell} onClick={() => setAdding('workout')} />
       </div>
-      <div className="mb-4 lg:w-fit"><FilterTabs label="Client" value={view} onChange={setView} tabs={[{ id: 'overview', label: 'Overview' }, { id: 'progress', label: 'Progress' }, { id: 'health', label: 'Health' }]} /></div>
+      {!wide && <div className="mb-4">{tabs}</div>}
       {view === 'overview' && (
         <div className="flex flex-col gap-4">
           {health.data && <HealthNotes row={health.data} />}

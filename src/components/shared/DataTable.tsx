@@ -1,5 +1,5 @@
 import { CaretDown } from '@phosphor-icons/react'
-import { ChevronDown, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, ChevronUp } from 'lucide-react'
+import { ChevronDown, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, ChevronsUpDown, ChevronUp } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -64,8 +64,10 @@ export function ColumnsMenu({ columns }: { columns: { id: string; label: string;
 /** A sortable column header: the name and a chevron showing the direction. */
 export function SortLabel({ label, sorted }: { label: string; sorted: false | 'asc' | 'desc' }) {
   return (
-    <span className="flex h-full items-center gap-2">
+    <span data-tip={sorted ? 'Change the order' : `Sort by ${label}`} className="group/sort relative flex h-full items-center gap-2">
       {label}
+      {/* Out of the flow: pointing at a column says it sorts without moving its name. */}
+      {!sorted && <ChevronsUpDown className="absolute left-full top-1/2 -translate-y-1/2 opacity-0 group-hover/sort:opacity-60 [button:focus-visible_&]:opacity-60" size={14} strokeWidth={2} aria-hidden="true" />}
       {sorted === 'asc' && <ChevronUp className="shrink-0 opacity-60" size={16} strokeWidth={2} aria-hidden="true" />}
       {sorted === 'desc' && <ChevronDown className="shrink-0 opacity-60" size={16} strokeWidth={2} aria-hidden="true" />}
     </span>

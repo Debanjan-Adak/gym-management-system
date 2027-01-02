@@ -35,7 +35,8 @@ export function Pager({ page, pages, total, size, onPage }: { page: number; page
   if (pages <= 1) return null
   const from = page * size + 1
   const to = Math.min(total, from + size - 1)
-  const pageBtn = btn('secondary', 'lg', 'gap-1')
+  // Tight sides on a phone, or Next sticks out of a card with its own padding.
+  const pageBtn = btn('secondary', 'lg', 'shrink-0 gap-1 max-lg:!px-3')
   return (
     <nav aria-label="Pages" className="flex items-center justify-between gap-2 pt-3">
       <button type="button" onClick={() => onPage(page - 1)} disabled={page === 0} className={pageBtn}>
@@ -94,7 +95,7 @@ export function ListCard({ children, empty, title, subtitle, actions, tabs, clas
 /** A small round icon button for a card header (for example "Mark all read" or "Export"). */
 export function IconAction({ label, onClick, disabled, children }: { label: string; onClick: () => void; disabled?: boolean; children: ReactNode }) {
   return (
-    <button type="button" aria-label={label} title={label} onClick={onClick} disabled={disabled} className="grid size-11 place-items-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground disabled:opacity-40">
+    <button type="button" aria-label={label} onClick={onClick} disabled={disabled} className="grid size-11 place-items-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground disabled:opacity-40">
       {children}
     </button>
   )

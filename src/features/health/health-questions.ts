@@ -18,7 +18,7 @@ export type Question =
     | { kind: 'number'; unit: string; min: number; max: number; step?: number; integer?: boolean }
     | { kind: 'bp' }
     | { kind: 'choice'; options: Opt[] }
-    | { kind: 'multi'; options: Opt[]; none?: string }
+    | { kind: 'multi'; options: Opt[]; none?: string; /** Short headings over a long list: heading and the values under it. Display only. */ groups?: [string, string[]][] }
     // A yes/no answer stored as a boolean.
     | { kind: 'yesno' }
     // Yes/no, then the details when yes: stored as text, null = no.
@@ -36,6 +36,12 @@ export const GOALS = opts([
   ['ENDURANCE', 'Endurance'], ['MOBILITY', 'Flexibility and mobility'], ['GENERAL', 'General fitness'],
   ['ATHLETIC', 'Athletic performance'], ['WEIGHT_GAIN', 'Weight gain'],
 ])
+
+const GOAL_GROUPS: [string, string[]][] = [
+  ['Body', ['FAT_LOSS', 'MUSCLE_GAIN', 'RECOMP', 'WEIGHT_GAIN']],
+  ['Strength and stamina', ['STRENGTH', 'ENDURANCE', 'ATHLETIC']],
+  ['Health', ['MOBILITY', 'GENERAL']],
+]
 
 const cm = (key: string, label: string, min: number, max: number): Question => ({ key, label, kind: 'number', unit: 'cm', min, max, step: 0.1, signup: false })
 
@@ -91,7 +97,7 @@ export const SECTIONS: { id: SectionId; title: string; staffOnly?: boolean; ques
     id: 'goals',
     title: 'Fitness goals',
     questions: [
-      { key: 'goals', label: 'What do you want from the gym?', hint: 'Pick all that apply', kind: 'multi', options: GOALS, required: true },
+      { key: 'goals', label: 'What do you want from the gym?', hint: 'Pick all that apply', kind: 'multi', options: GOALS, groups: GOAL_GROUPS, required: true },
       { key: 'target_weight_kg', label: 'Target weight (optional)', kind: 'number', unit: 'kg', min: 20, max: 300, step: 0.1 },
       { key: 'goal_timeline', label: 'By when? (optional)', kind: 'text', max: 100, placeholder: 'e.g. 6 months' },
       { key: 'expectations', label: 'What do you expect from us? (optional)', kind: 'textarea', max: 500 },
@@ -139,7 +145,7 @@ export const signupQuestions = (id: SectionId) => section(id).questions.filter((
 export const GROUPS: { title: string; section: SectionId; keys: string[] }[] = [
   { title: 'About you', section: 'about', keys: ['occupation', 'joining_date', 'trainer_preference', 'training_experience'] },
   { title: 'Emergency contact', section: 'about', keys: ['emergency_name', 'emergency_phone'] },
-  { title: 'Health', section: 'medical', keys: ['medical_conditions', 'medical_other', 'medication', 'allergies', 'under_medical_supervision', 'medical_clearance'] },
+  { title: 'Medical', section: 'medical', keys: ['medical_conditions', 'medical_other', 'medication', 'allergies', 'under_medical_supervision', 'medical_clearance'] },
   { title: 'Injuries', section: 'medical', keys: ['exercise_restrictions', 'previous_surgery', 'injury_history', 'joint_pain'] },
   { title: 'Daily life', section: 'lifestyle', keys: ['sleep_hours', 'sleep_quality', 'water_litres', 'stress', 'activity'] },
   { title: 'Food and habits', section: 'lifestyle', keys: ['diet', 'diet_other', 'smoking', 'alcohol', 'sports'] },

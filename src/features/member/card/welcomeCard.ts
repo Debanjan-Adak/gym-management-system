@@ -1,10 +1,11 @@
+import { drawMarkr } from '@/lib/brand'
 import { formatDate } from '@/lib/format'
 import { cardColour } from './cardColour'
 import { CARD_H, CARD_W, loadCardFonts, readTokens, text } from './drawCard'
 import { sinceText } from './member-since'
 
 // The member's gym card, laid out like a bank card: one flat pastel, large arcs from the bottom right, ink text.
-// The gym's icon (its name only when there is no icon), plan, name, member number, gender, validity, and the markr. mark top right. No photo, no contact details.
+// The gym's icon (its name only when there is no icon), plan, name, member number, gender, validity, and the markr. mark top right, on the first line with them. No photo, no contact details.
 // The same picture is the member's own card and the welcome card staff send.
 
 export type WelcomeData = {
@@ -119,12 +120,14 @@ function clip(ctx: CanvasRenderingContext2D, s: string, maxW: number) {
   return `${chars.join('').trimEnd()}…`
 }
 
-/** The name is the one big line; gym, number, gender and date are one smaller size, with small labels. */
-export function drawWelcomeCard(canvas: HTMLCanvasElement, d: WelcomeData, img: WelcomeImages) {
-  canvas.width = CARD_W
-  canvas.height = CARD_H
+/** The name is the one big line; gym, plan, number, gender and date are one smaller size, with small labels.
+ *  `preview` is the pixel width of a small copy: the small text, which cannot be read there, is drawn as bars. */
+export function drawWelcomeCard(canvas: HTMLCanvasElement, d: WelcomeData, img: WelcomeImages, preview?: number) {
+  canvas.width = preview ?? CARD_W
+  canvas.height = Math.round((canvas.width * CARD_H) / CARD_W)
   const ctx = canvas.getContext('2d')
   if (!ctx) return
+  ctx.scale(canvas.width / CARD_W, canvas.height / CARD_H)
   const t = readTokens()
   const css = getComputedStyle(document.documentElement)
   const v = (name: string) => css.getPropertyValue(name).trim()
@@ -156,8 +159,22 @@ export function drawWelcomeCard(canvas: HTMLCanvasElement, d: WelcomeData, img: 
     ctx.restore()
     return w
   }
-  const write = (s: string, x: number, y: number, font: string, align: CanvasTextAlign = 'left', alpha = 1) =>
-    text(ctx, s, x, y, { font, color: ink, align, alpha })
+  /** A preview's stand-in for a line of small text. */
+  const bar = (x: number, y: number, w: number, alpha = 1) => {
+    ctx.save()
+    ctx.globalAlpha = alpha * 0.55
+    ctx.fillStyle = ink
+    ctx.beginPath()
+    ctx.roundRect(x, y - 34, w, 34, 17)
+    ctx.fill()
+    ctx.restore()
+  }
+  const write = (s: string, x: number, y: number, font: string, align: CanvasTextAlign = 'left', alpha = 1) => {
+    if (!preview) return text(ctx, s, x, y, { font, color: ink, align, alpha })
+    ctx.font = font
+    const w = ctx.measureText(s).width
+    bar(align === 'right' ? x - w : x, y, w, alpha)
+  }
 
   ctx.clearRect(0, 0, W, H)
   ctx.save()
@@ -180,41 +197,37 @@ export function drawWelcomeCard(canvas: HTMLCanvasElement, d: WelcomeData, img: 
   const state = d.status === 'ACTIVE' && d.end && d.end < new Date(Date.now() + 19_800_000).toISOString().slice(0, 10) ? 'EXPIRED' : d.status
   const status = state && state !== 'ACTIVE' ? (STATUS[state] ?? state) : null
 
-  // Top right: markr. as MarkrWord writes it (the dot font, then the period as one solid circle), and under it the status
-  // when the plan is not running.
-  const MARK = 84 // 28px on a phone, the dot font's smallest size
-  const period = MARK * 0.17
-  ctx.beginPath()
-  ctx.arc(W - P - period / 2, P + 40 - period / 2, period / 2, 0, Math.PI * 2)
-  ctx.fill()
-  const markFont = `700 ${MARK}px ${t.dot}`
-  write('markr', W - P - period * 1.35, P + 40, markFont, 'right')
-  ctx.font = markFont
-  let markWidth = ctx.measureText('markr').width + period * 1.35
+  // The header reads as one line: the gym's icon, the plan (the gym's name when there is no icon) and the markr. wordmark,
+  // both texts on one baseline. The status, when the plan is not running, takes the second line under the wordmark.
+  const MARK = 52 // the dot face's "k" (0.70 em) then stands as tall as the capitals of SMALL (0.74 em)
+  const LINE = 54
+  const logo = 132
+  const gx = img.gym ? P + logo + 24 : P
+  const plan = d.plan?.trim() || 'No plan yet'
+  // Drawn off the card, only for its width: the room for the text beside it depends on it.
+  let markWidth = drawMarkr(ctx, 0, -MARK, MARK, 'left', ink)
   if (status) {
-    write(status, W - P, P + 94, heavy(LABEL), 'right')
     ctx.font = heavy(LABEL)
     markWidth = Math.max(markWidth, ctx.measureText(status).width)
   }
   const right = W - P - markWidth - 28
+  ctx.font = heavy(SMALL)
+  const cap = ctx.measureText('H').actualBoundingBoxAscent
+  // Beside the icon the plan takes two lines before anything is cut.
+  const all = img.gym ? wrap(ctx, plan, right - gx) : [clip(ctx, d.gym?.trim() || 'Gym', right - gx)]
+  const lines = all.length > 2 ? [all[0], clip(ctx, all.slice(1).join(' '), right - gx)] : all
+  // Beside the icon, the one or two lines are centred on it.
+  const y = img.gym ? Math.round(P - 2 + logo / 2 + (cap - (lines.length > 1 || status ? LINE : 0)) / 2) : P + 40
 
-  // Top left: the gym's icon with the plan beside it.
-  const logo = 132
   if (img.gym) drawLogo(ctx, img.gym, P, P - 2, logo, ink, img.own)
-  const gx = img.gym ? P + logo + 24 : P
-  const plan = d.plan?.trim() || 'No plan yet'
-  if (img.gym) {
-    // Two lines beside the icon before anything is cut.
-    ctx.font = heavy(LABEL)
-    const all = wrap(ctx, plan, right - gx)
-    const lines = all.length > 2 ? [all[0], clip(ctx, all.slice(1).join(' '), right - gx)] : all
-    lines.forEach((l, i) => write(l, gx, P - 2 + logo / 2 + LABEL * 0.35 + (i - (lines.length - 1) / 2) * 52, heavy(LABEL)))
-  } else {
-    ctx.font = heavy(SMALL)
-    write(clip(ctx, d.gym?.trim() || 'Gym', right - gx), gx, P + 40, heavy(SMALL))
+  lines.forEach((l, i) => write(l, gx, y + i * LINE, heavy(SMALL)))
+  if (!img.gym) {
     ctx.font = plain(LABEL)
-    write(clip(ctx, plan, right - gx), gx, P + 94, plain(LABEL), 'left', 0.8)
+    write(clip(ctx, plan, right - gx), gx, y + LINE, plain(LABEL), 'left', 0.8)
   }
+  if (preview) bar(W - P - markWidth, y, markWidth)
+  else drawMarkr(ctx, W - P, y, MARK, 'right', ink)
+  if (status) write(status, W - P, y + LINE, heavy(LABEL), 'right')
 
   // Middle: the name, the one big line. It steps down a size, then takes two lines, before anything is cut.
   const name = d.name?.trim() || 'Member'
@@ -224,26 +237,29 @@ export function drawWelcomeCard(canvas: HTMLCanvasElement, d: WelcomeData, img: 
   let rows = rowsAt(px)
   if (rows.length > 2) rows = [rows[0], clip(ctx, rows.slice(1).join(' '), wide)]
   const step = Math.round(px * 1.12)
-  rows.forEach((row, i) => write(row, P, 336 - ((rows.length - 1) * step) / 2 + i * step, heavy(px)))
+  // The name reads even in a preview, so it stays text there.
+  rows.forEach((row, i) => text(ctx, row, P, 336 - ((rows.length - 1) * step) / 2 + i * step, { font: heavy(px), color: ink }))
   if (d.since) write(`Member since ${sinceText(d.since)}`, P, 336 + ((rows.length - 1) * step) / 2 + 62, plain(LABEL), 'left', 0.8)
 
   // Bottom: member number, gender and date, each under its small label, on one baseline.
   const base = H - P
   const facts: { label: string; value: string }[] = []
-  if (d.memberNo) facts.push({ label: 'ID', value: String(d.memberNo).padStart(4, '0') })
+  if (d.memberNo) facts.push({ label: 'ID', value: String(d.memberNo) })
   if (d.gender) facts.push({ label: 'Gender', value: d.gender })
   const end = day(d.end)
   let x = P
   for (const f of facts) {
     write(f.label, x, base - SMALL - 8, plain(LABEL), 'left', 0.78)
-    figures(f.value, SMALL, { x, y: base })
+    if (preview) bar(x, base, figures(f.value, SMALL))
+    else figures(f.value, SMALL, { x, y: base })
     ctx.font = plain(LABEL)
     x += Math.max(figures(f.value, SMALL), ctx.measureText(f.label).width) + 56
   }
   if (end) {
     const left = W - P - figures(end, SMALL)
     write('Valid till', left, base - SMALL - 8, plain(LABEL), 'left', 0.78)
-    figures(end, SMALL, { x: left, y: base })
+    if (preview) bar(left, base, W - P - left)
+    else figures(end, SMALL, { x: left, y: base })
   }
   ctx.restore()
 }

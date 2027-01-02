@@ -39,6 +39,29 @@ const tabOf = (pathname: string): Tab | undefined =>
 
 const isTabRoot = (pathname: string) => tabs.some((t) => t.to === pathname)
 
+/** On a phone, the page `step` places along the bottom bar from this one; undefined past its ends and on any page not in the bar. */
+export const tabBeside = (pathname: string, step: number): string | undefined => {
+  const at = tabs.findIndex((t) => t.to === pathname)
+  return at < 0 || !onPhone() ? undefined : tabs[at + step]?.to
+}
+
+/** What a finished sideways swipe on a page outside the bar is: 1 to the left, -1 to the right, 0 no swipe. */
+export function swipeStep({ dx, dy, ms }: { dx: number; dy: number; ms: number }): 1 | -1 | 0 {
+  if (Math.abs(dx) < 80 || Math.abs(dx) <= Math.abs(dy) * 1.5 || ms > 600) return 0
+  return dx < 0 ? 1 : -1
+}
+
+/** Which page a released strip of bar pages settles on, counted from the page on screen (1 the next, -1 the one before). `pos` is
+ *  how far along the strip it stands, in pages; `flick` the direction of a quick release, 0 for a slow one, where the halfway point
+ *  decides. `heading`: the finger caught a glide on its way there. A flick that way counts one page further, and while the strip
+ *  still trails that page by more than one, a flick back counts one page less: every quick swipe counts. */
+export function settleAt(pos: number, flick: 1 | -1 | 0, heading?: number): number {
+  if (!flick) return Math.sign(pos) * Math.round(Math.abs(pos)) || 0
+  if (heading !== undefined && (heading - pos) * -flick > 1) return heading + flick || 0
+  if (flick > 0) return Math.max(Math.floor(pos) + 1, heading === undefined ? -Infinity : heading + 1) || 0
+  return Math.min(Math.ceil(pos) - 1, heading === undefined ? Infinity : heading - 1) || 0
+}
+
 const pathOf = (to: string) => to.split('?')[0]
 
 function record(pathname: string, search = '', replaced = false) {

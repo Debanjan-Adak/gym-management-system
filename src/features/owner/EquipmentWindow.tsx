@@ -12,6 +12,7 @@ import { FormSkeleton } from '@/components/shared/Skeleton'
 import { useCloseToList, useUnsaved, Window } from '@/components/shared/Window'
 import { changed } from '@/lib/changed'
 import { btn, tagCls } from '@/components/shared/styles'
+import { toast } from '@/lib/toast'
 import { Spinner } from '@/components/ui/spinner'
 import { equipmentImageUrl } from '@/features/public/api'
 import { photoCredit } from '@/features/public/photo-credits'
@@ -171,9 +172,9 @@ function CostView({ equipmentId, cost, onDone }: { equipmentId: string; cost?: C
       ev.preventDefault()
       if (!valid) return
       const v = { kind, amount: n, date, note: note.trim() }
-      save.mutate({ id: cost?.id, ...v, method: method || undefined }, { onSuccess: onDone })
+      save.mutate({ id: cost?.id, ...v, method: method || undefined }, { onSuccess: () => { toast({ tone: 'done', title: 'Cost saved' }); onDone() } })
     }}>
-      <Field label="Amount (₹)" inputMode="decimal" value={amount} onChange={(ev) => setAmount(ev.target.value)} />
+      <Field label="Amount (₹)" inputMode="decimal" value={amount} onChange={(ev) => setAmount(ev.target.value)} error={amount.trim() && !(Number.isFinite(n) && n >= 0) ? 'Enter an amount' : undefined} />
       <Choice label="What it was for" value={kind} options={options(COST_KINDS)} onChange={setKind} />
       <Field label="Date" type="date" value={date} max={todayStr()} onChange={(ev) => setDate(ev.target.value)} />
       <MethodField value={method} onChange={setPicked} />
@@ -198,7 +199,7 @@ function ReportForm({ equipmentId, name, onDone }: { equipmentId: string; name: 
     <form className="flex flex-col gap-6" noValidate onSubmit={(ev) => {
       ev.preventDefault()
       setTried(true)
-      if (!bad) report.mutate({ equipment_id: equipmentId, title: title.trim(), description: description.trim(), priority }, { onSuccess: onDone })
+      if (!bad) report.mutate({ equipment_id: equipmentId, title: title.trim(), description: description.trim(), priority }, { onSuccess: () => { toast({ tone: 'done', title: 'Problem reported' }); onDone() } })
     }}>
       <p className="text-base text-muted-foreground">{name}</p>
       <Field label="What is wrong" maxLength={120} placeholder="Cable frayed near the pulley" value={title} onChange={(ev) => setTitle(ev.target.value)} error={tried && bad ? 'Write a few words' : undefined} />
@@ -233,6 +234,7 @@ function IssueView({ issue, name, onDone }: { issue: Issue; name: string; onDone
     try {
       if (costChanged) await setCost.mutateAsync({ issueId: issue.id, cost: n })
       if (status !== stood) await setStatus.mutateAsync({ id: issue.id, status })
+      toast({ tone: 'done', title: 'Saved' })
       onDone()
     } catch {
       setFailed(true)

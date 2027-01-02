@@ -51,12 +51,12 @@ function Actions({ r, finger }: { r: Reg; finger?: Finger }) {
 
   return (
     <div className="flex shrink-0 items-center justify-end gap-2">
-      {wa && <a href={wa} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${r.full_name}`} title="WhatsApp" className="kit-press grid size-11 shrink-0 place-items-center rounded-full hover:bg-foreground/10 max-lg:hidden"><WhatsappLogo size={28} weight="fill" aria-hidden="true" /></a>}
+      {wa && <a href={wa} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${r.full_name}`} className="kit-press grid size-11 shrink-0 place-items-center rounded-full hover:bg-foreground/10 max-lg:hidden"><WhatsappLogo size={28} weight="fill" aria-hidden="true" /></a>}
       {r.status === 'PENDING_REVIEW' && (
         <>
           {/* One way to approve, from here or from Invites: the one-screen page (details, plan, fingerprint, account, welcome card). */}
           <Link to={`${base}/registrations/${r.id}`} aria-label={`Approve ${r.full_name}`} className={btn('primary', 'sm')}>Approve</Link>
-          <button type="button" aria-label={`Reject ${r.full_name}`} title="Reject" onClick={() => setRejecting(true)} className={btn('secondary', 'icon')}>
+          <button type="button" aria-label={`Reject ${r.full_name}`} onClick={() => setRejecting(true)} className={btn('secondary', 'icon')}>
             <X weight="bold" aria-hidden="true" />
           </button>
         </>
@@ -72,7 +72,7 @@ function Actions({ r, finger }: { r: Reg; finger?: Finger }) {
           {link.isPending ? <><Spinner />Linking…</> : 'Link fingerprint'}
         </button>
       )}
-      {failed && <p role="alert" className="text-sm text-[var(--danger)]">That didn't work. Try again.</p>}
+      {failed && <p role="alert" className="text-base text-[var(--danger)]">That didn't work. Try again.</p>}
       <Sheet open={rejecting} onClose={() => setRejecting(false)} title={`Reject ${r.full_name}`}>
         <form
           className="flex flex-col gap-6"
@@ -82,7 +82,7 @@ function Actions({ r, finger }: { r: Reg; finger?: Finger }) {
           }}
         >
           <Field label="Reason (the applicant is not told)" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} />
-          {decide.isError && <p role="alert" className="text-sm text-[var(--danger)]">That didn't work. Try again.</p>}
+          {decide.isError && <p role="alert" className="text-base text-[var(--danger)]">That didn't work. Try again.</p>}
           <div className={buttonRow}>
             <button type="submit" disabled={decide.isPending || reason.trim().length < 3} className={btn('dangerSolid', 'lg')}>
               {decide.isPending ? <><Spinner />Rejecting…</> : 'Reject'}
@@ -138,8 +138,8 @@ function Requests({ title, rows, fingerFor, empty }: { title: string; rows: Reg[
           <Table className="table-fixed">
             <TableHeader>
               <TableRow className={`${HEAD_ROW} hover:bg-transparent`}>
-                <TableHead className="w-[24%]">Name</TableHead>
-                <TableHead className="w-24">Sent</TableHead>
+                <TableHead className="w-[32%] xl:w-[24%]">Name</TableHead>
+                <TableHead className="w-24 max-xl:hidden">Sent</TableHead>
                 <TableHead>Progress</TableHead>
                 <TableHead className="w-[12%]">Status</TableHead>
                 <TableHead className="w-56"><span className="sr-only">Actions</span></TableHead>
@@ -155,7 +155,7 @@ function Requests({ title, rows, fingerFor, empty }: { title: string; rows: Reg[
                     <TableCell className={CELL}>
                       <Link to={r.id} className="flex min-h-11 min-w-0 items-center gap-3"><Avatar name={r.full_name} /><b className="truncate font-semibold">{r.full_name}</b></Link>
                     </TableCell>
-                    <TableCell className={`${CELL} whitespace-nowrap text-muted-foreground`}>{shortDate(r.submitted_at)}</TableCell>
+                    <TableCell className={`${CELL} whitespace-nowrap text-muted-foreground max-xl:hidden`}>{shortDate(r.submitted_at)}</TableCell>
                     <TableCell className={`${CELL} truncate text-muted-foreground`} title={detail}>{detail || <NoValue />}</TableCell>
                     <TableCell className={CELL}><span className={tagCls(state.tone)}>{state.label}</span></TableCell>
                     <TableCell className={CELL}><Actions r={r} finger={finger} /></TableCell>
@@ -177,6 +177,7 @@ type Tab = (typeof TABS)[number]['id']
 /** Getting people in: make a link, they fill in the form on their own phone, then approve what comes back here. */
 export default function RegistrationsPage() {
   const query = useRegistrations()
+  const wide = useWide()
   const fingerFor = useFingers()
   // Trainer applications are the owner's to decide; the front desk sees member registrations only.
   const isOwner = useLocation().pathname.startsWith('/owner')
@@ -195,9 +196,10 @@ export default function RegistrationsPage() {
   const found = all.filter((r) => `${r.full_name} ${r.email ?? ''} ${r.phone ?? ''}`.toLowerCase().includes(needle))
   const waiting = found.filter((r) => r.status === 'PENDING_REVIEW')
   const done = found.filter((r) => r.status !== 'PENDING_REVIEW')
+  const tabs = <FilterTabs<Tab> label="Show" value={tab} onChange={setTab} tabs={TABS.map((t) => ({ ...t, waiting: needs[t.id] }))} />
   return (
     <>
-      <PageHead title="Registrations" />
+      <PageHead title="Registrations" tabs={wide ? tabs : undefined} />
       <Outlet />
       {/* Not a nav: the layout keeps room for the bell beside a page's first nav, which is its row of tabs. */}
       <div role="group" aria-label="Add someone" className="mb-6 grid grid-cols-2 gap-[var(--tile-gap)]">
@@ -208,7 +210,8 @@ export default function RegistrationsPage() {
       </div>
       <div className={`max-lg:contents ${STICKY_PC} lg:mb-2 lg:flex lg:items-center lg:gap-2`}>
         {tab !== 'links' && <div className={`${STICKY_PAGE} -mt-2 lg:contents`}><SearchField value={q} onChange={setQ} label={tab === 'fingers' ? 'Search name or ID' : 'Search name, phone or email'} className="min-w-0 lg:w-80" /></div>}
-        <div className="max-lg:mb-4 lg:contents"><FilterTabs<Tab> label="Show" value={tab} onChange={setTab} tabs={TABS.map((t) => ({ ...t, waiting: needs[t.id] }))} /></div>
+        {/* Four tabs stay on one line: the smallest phones give up the space around the words. */}
+        {!wide && <div className="mb-4 max-sm:[&_[role=tablist]]:flex-nowrap max-[359px]:[&_[role=tab]]:px-0 max-[359px]:[&_[role=tab]>.rounded-full]:min-w-5 max-[359px]:[&_[role=tab]>.rounded-full]:px-1">{tabs}</div>}
       </div>
       {tab === 'links' ? <InviteList /> : tab === 'fingers' ? <FingerQueue search={q} /> : (
         <QueryList query={query} emptyTitle="No registrations yet">

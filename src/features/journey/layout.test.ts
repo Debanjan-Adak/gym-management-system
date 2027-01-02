@@ -25,7 +25,7 @@ describe.each(['3:4', '9:16', '16:9'] as Size[])('%s', (size) => {
     expect(a.y + a.h).toBeLessThan(bottom)
     expect(a.x + a.w).toBe(w - MARGIN)
   })
-  it.each([1, 2, 3, 4, 5, 6])('%i stats fill the area with equal gaps and no hole', (n) => {
+  it.each([2, 3, 4, 5, 6])('%i stats fill the area with equal gaps and no hole', (n) => {
     const boxes = statBoxes(n, a)
     expect(boxes).toHaveLength(n)
     boxes.forEach((b, i) => {
@@ -42,6 +42,14 @@ describe.each(['3:4', '9:16', '16:9'] as Size[])('%s', (size) => {
       expect(Math.abs(b.w - boxes[1].w)).toBeLessThanOrEqual(1)
       expect(Math.abs(b.h - boxes[1].h)).toBeLessThanOrEqual(1)
     }
+  })
+  it('sets a lone stat as one card in the middle of the area', () => {
+    const [b, ...rest] = statBoxes(1, a)
+    expect(rest).toEqual([])
+    expect(inside(b, a)).toBe(true)
+    expect([b.x, b.w]).toEqual([a.x, a.w])
+    expect(Math.abs(b.y - a.y - (a.y + a.h - b.y - b.h))).toBeLessThanOrEqual(1)
+    expect(b.h).toBe(wide ? a.h : Math.round(a.w * 0.75))
   })
   it('gives one photo the whole picture, or its own side when wide', () => {
     const { frames, words } = photoBoxes(size, 1, 3)

@@ -1,3 +1,4 @@
+import { plain } from '@/lib/plain-error'
 import { ArrowCounterClockwise, ArrowRight, ArrowUp, CalendarX, CaretDown, ChartBar, FilePdf, HandPointing, Receipt, Sparkle, Stop, UserMinus, WhatsappLogo, X, type Icon } from '@phosphor-icons/react'
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -195,7 +196,7 @@ export function MarkrChat() {
       })
       if (!res.ok || !res.body || !res.headers.get('content-type')?.startsWith('text/plain')) {
         const j = await res.json().catch(() => ({}))
-        throw new Error(j.error ?? 'No answer came back. Try again.')
+        throw new Error(plain(j.error, 'No answer came back. Try again.'))
       }
       const reader = res.body.getReader()
       const dec = new TextDecoder()
@@ -220,7 +221,7 @@ export function MarkrChat() {
     } catch (e) {
       if (ctrl.signal.aborted) return header ? patch(id, { state: 'done' }) : patch(id, { state: 'failed', error: 'Stopped' })
       const offline = e instanceof TypeError
-      patch(id, { state: 'failed', error: offline ? 'No connection. Check the internet and try again.' : e instanceof Error ? e.message : 'No answer came back. Try again.' })
+      patch(id, { state: 'failed', error: offline ? 'No connection. Check the internet and try again.' : e instanceof Error ? plain(e.message, 'No answer came back. Try again.') : 'No answer came back. Try again.' })
     }
   }
   const retry = (t: Turn) => { setTurns((all) => all.filter((x) => x.id !== t.id)); void ask(t.sent ?? t.q, t.pick ? { pick: t.pick, label: t.q } : undefined) }

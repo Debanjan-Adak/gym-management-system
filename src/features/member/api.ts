@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { lastYoga, modeFor, useMode } from '@/lib/mode'
+import { optimistic, patch } from '@/lib/optimistic'
 import { supabase } from '@/lib/supabase/client'
 import { fetchAll } from '@/lib/supabase/fetchAll'
 import { useRealtimeInvalidate } from '@/lib/supabase/realtime'
@@ -112,22 +113,31 @@ export function useTodayVote() {
   })
 }
 
+type Vote = { id: string; expected_at: string | null; status: string }
 export function useSetVote() {
   const userId = useUserId()
   const queryClient = useQueryClient()
-  return useMutation({
+  const at = (time: string) => `${todayIST()}T${time}:00+05:30`
+  return useMutation(optimistic(queryClient, {
     // Not an upsert: the INSERT policy only allows PLANNED, and an upsert is checked as an insert.
     // Insert the first vote of the day; afterwards update the same row (cancel / change time).
     mutationFn: async (input: { existingId?: string; status: 'PLANNED' | 'CANCELLED'; time: string }) => {
       const arrival_date = todayIST()
-      const expected_at = `${arrival_date}T${input.time}:00+05:30`
-      const { error } = input.existingId
-        ? await supabase.from('arrival_votes').update({ status: input.status, expected_at }).eq('id', input.existingId).eq('member_user_id', userId)
-        : await supabase.from('arrival_votes').insert({ member_user_id: userId, arrival_date, status: 'PLANNED', expected_at })
+      const change = () => supabase.from('arrival_votes').update({ status: input.status, expected_at: at(input.time) }).eq('member_user_id', userId)
+      let { error } = input.existingId
+        ? await change().eq('id', input.existingId)
+        // Not coming, and no row known yet: change today's if there is one, never add a planned visit.
+        : input.status === 'CANCELLED' ? await change().eq('arrival_date', arrival_date)
+        : await supabase.from('arrival_votes').insert({ member_user_id: userId, arrival_date, status: 'PLANNED', expected_at: at(input.time) })
+      // A second tap before the first row's id was known: the row is there now, so it is changed instead.
+      if (error?.code === '23505') ({ error } = await change().eq('arrival_date', arrival_date))
       if (error) throw error
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['member', userId, 'arrival-vote'] }),
-  })
+    patches: [patch<Vote | null, { existingId?: string; status: string; time: string }>(['member', userId, 'arrival-vote', todayIST()],
+      (old, v) => ({ id: old?.id ?? v.existingId ?? '', status: v.status, expected_at: at(v.time) }))],
+    failed: 'Your time was not saved',
+    also: [['member', userId, 'arrival-vote'], ['expected-arrivals']],
+  }))
 }
 
 // ---- Notifications (own inbox; Realtime keeps it fresh) ----
@@ -200,7 +210,12 @@ export function useDeleteNotification() {
       queryClient.setQueryData<{ id: string }[]>(key, (old) => old?.filter((n) => n.id !== id))
       return { before }
     },
-    onError: (_e, _id, ctx) => { if (ctx?.before) queryClient.setQueryData(key, ctx.before) },
+    // Its own message below, so a lost connection is not said twice.
+    meta: { ownToast: true },
+    onError: (_e, _id, ctx) => {
+      if (ctx?.before) queryClient.setQueryData(key, ctx.before)
+      toast({ tone: 'bad', title: "Couldn't delete", body: 'Try again in a moment.' })
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
   })
 }

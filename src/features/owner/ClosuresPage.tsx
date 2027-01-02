@@ -8,6 +8,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { DateRangeInput } from '@/components/shared/DateInput'
 import { DateNav } from '@/components/shared/DateNav'
 import { Sheet } from '@/components/shared/Sheet'
+import { useUnsaved, Window } from '@/components/shared/Window'
 import { openWhatsApp, waShare } from '@/lib/contact'
 import { shortDate } from '@/lib/short'
 import { toast } from '@/lib/toast'
@@ -75,6 +76,7 @@ function AddHoliday({ onDone }: { onDone: (from: string) => void }) {
   const [range, setRange] = useState({ from: todayIst(), to: todayIst() })
   const [reason, setReason] = useState('')
   const { mark } = useClosureActions()
+  useUnsaved(!!reason.trim() || range.from !== todayIst() || range.to !== todayIst())
   const dates: string[] = []
   for (let d = range.from; d <= range.to; d = addDays(d, 1)) dates.push(d)
   return (
@@ -139,9 +141,9 @@ export default function ClosuresPage() {
   return (
     <>
       <PageHead title="Holidays" actions={[{ label: 'Add holiday', Icon: Plus, onClick: () => { clear(); setAdding(true) } }]} />
-      <Sheet open={adding} onClose={() => setAdding(false)} title="Add holiday">
+      <Window open={adding} onClose={() => setAdding(false)} title="Add holiday">
         <AddHoliday onDone={(d) => { setAdding(false); setYm({ y: Number(d.slice(0, 4)), m: Number(d.slice(5, 7)) - 1 }) }} />
-      </Sheet>
+      </Window>
 
       {/* The month comes first; the closed days of that month sit beside it on PC and under it on a phone. */}
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-4">

@@ -15,6 +15,7 @@ import { buzz } from '@/lib/motion'
 import { useBackCloses } from '@/lib/useBackCloses'
 import { formatDateTime } from '@/lib/format'
 import { useWide } from '@/lib/useWide'
+import { PushSettings } from '@/features/push/PushSettings'
 
 type Note = NonNullable<ReturnType<typeof useNotifications>['data']>[number]
 
@@ -139,7 +140,7 @@ function NoteRow({ n, picked, onHold, onToggle, onRead }: { n: Note; picked: Set
         </div>
         {/* A PC cannot swipe with a mouse easily: the same delete, in view. Its press must not start a hold or a pull. */}
         {!selecting && (
-          <button type="button" aria-label={`Delete: ${n.title}`} title="Delete" onPointerDown={(e) => e.stopPropagation()} onClick={() => remove.mutate(n.id)}
+          <button type="button" aria-label={`Delete: ${n.title}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => remove.mutate(n.id)}
             className="relative z-10 hidden size-12 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-[var(--danger)] lg:grid">
             <Trash size={20} weight="fill" aria-hidden="true" />
           </button>
@@ -239,6 +240,7 @@ export default function NotificationsPage() {
         </div>
       )}
       <p role="status" className="sr-only">{selecting ? `${count} selected` : ''}</p>
+      {!selecting && <PushSettings />}
       <ConfirmSheet
         open={askDelete && count > 0}
         title={`Delete ${count} ${count === 1 ? 'notification' : 'notifications'}?`}

@@ -26,7 +26,7 @@ export function ExpensePie({ slices, picked, onPick }: { slices: Slice[]; picked
               className={`kit-press flex min-h-11 w-full items-center gap-2 rounded-[var(--radius-md)] px-2 text-left text-base aria-pressed:bg-foreground/10 ${dim(s.label)}`}>
               <span aria-hidden="true" className="size-4 shrink-0 rounded-full" style={{ background: FILL[i] }} />
               <span className="min-w-0 flex-1 break-words">{s.label}</span>
-              <span className="money font-bold tabular-nums">{formatINR(s.value)}</span>
+              <span className="font-bold tabular-nums text-destructive">{formatINR(s.value)}</span>
               <span className="w-12 text-right tabular-nums">{share[i]}%</span>
             </button>
           </li>

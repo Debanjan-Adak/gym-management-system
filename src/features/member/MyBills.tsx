@@ -35,7 +35,7 @@ export function MyBills() {
     <>
       <RowGroup
         title="Bills"
-        count={paged.total || undefined}
+        bare
         loading={bills.isPending}
         empty={bills.isLoadingError ? 'Couldn’t load your bills. Try again.' : 'No bills yet.'}
         action={bills.isLoadingError ? { label: 'Try again', Icon: ArrowClockwise, onClick: () => void bills.refetch() } : undefined}

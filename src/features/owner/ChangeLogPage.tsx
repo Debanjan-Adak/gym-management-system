@@ -5,6 +5,7 @@ import { SelectField } from '@/components/shared/Field'
 import { Avatar } from '@/components/shared/ListCard'
 import { btn } from '@/components/shared/styles'
 import { Unavailable } from '@/components/shared/Unavailable'
+import { Spinner } from '@/components/ui/spinner'
 import { shortTime } from '@/lib/short'
 import { supabase } from '@/lib/supabase/client'
 import { details, sentence } from './activity'
@@ -64,7 +65,7 @@ export default function ChangeLogPage() {
                 ))}
               </RowGroup>
             ))}
-            {log.hasNextPage && <button type="button" disabled={log.isFetchingNextPage} onClick={() => void log.fetchNextPage()} className={btn('secondary', 'lg', 'self-center')}>{log.isFetchingNextPage ? 'Loading…' : 'Load more'}</button>}
+            {log.hasNextPage && <button type="button" disabled={log.isFetchingNextPage} onClick={() => void log.fetchNextPage()} className={btn('secondary', 'lg', 'self-center')}>{log.isFetchingNextPage ? <><Spinner />Loading…</> : 'Load more'}</button>}
             {log.isFetchNextPageError && <p role="alert" className="text-center text-base text-[var(--danger)]">Couldn’t load more. Try again.</p>}
           </div>
         )}

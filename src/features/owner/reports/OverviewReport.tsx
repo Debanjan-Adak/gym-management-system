@@ -86,10 +86,10 @@ export function OverviewReport() {
   return (
     <div className="flex flex-col gap-[var(--tile-gap)]">
       <div className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-4">
-        <Block tone="money" icon={Money} label="Collected" figure={collected} fit={fit} loading={money.isPending} note={cur ? since(cur.collected, prev?.collected, { plain: shortINR }) : undefined} />
-        <Block tone={cur && cur.net < 0 ? undefined : 'lilac'} owed={!!cur && cur.net < 0} label={cur && cur.net < 0 ? 'Loss' : 'Profit'} figure={net} fit={fit} loading={money.isPending} note={cur ? since(cur.net, prev?.net, { plain: shortINR }) : undefined} />
-        <Block tone="pink" label="New plans" figure={joined} fit={fit} loading={admissions.isPending} note={aCur ? since(aCur.first_memberships, aPrev?.first_memberships) : undefined} />
-        <Block tone="yellow" label="Stayed" figure={stayed} fit={fit} loading={retention.isPending} note={rCur?.retention_rate != null ? since(rCur.retention_rate, rPrev?.retention_rate, { unit: 'pp' }) : undefined} />
+        <Block tone="money" icon={Money} label="Collected" figure={collected} fit={fit} loading={money.isPending} note={cur ? since(cur.collected, prev?.collected, { plain: shortINR }) : '\u00a0'} />
+        <Block tone={cur && cur.net < 0 ? undefined : 'lilac'} owed={!!cur && cur.net < 0} label={cur && cur.net < 0 ? 'Loss' : 'Profit'} figure={net} fit={fit} loading={money.isPending} note={cur ? since(cur.net, prev?.net, { plain: shortINR }) : '\u00a0'} />
+        <Block tone="pink" label="New plans" figure={joined} fit={fit} loading={admissions.isPending} note={aCur ? since(aCur.first_memberships, aPrev?.first_memberships) : '\u00a0'} />
+        <Block tone="yellow" label="Stayed" figure={stayed} fit={fit} loading={retention.isPending} note={rCur?.retention_rate != null ? since(rCur.retention_rate, rPrev?.retention_rate, { unit: 'pp' }) : retention.isPending ? '\u00a0' : undefined} />
       </div>
 
       {/* One row of equal cards: three across on a wide PC, the method card over the other two below that. */}
@@ -107,10 +107,10 @@ export function OverviewReport() {
           <>
             <Block className={SAME_SIZE} label="Best day" loading={payments.isPending} figure={bestDay} fit={bestFit}
               note={!paid ? 'No payments yet' : wide ? formatINR(Math.max(...when.day)) : undefined}
-              visual={paid && wide ? <DotColumns caption="Money taken by weekday this month" data={DAYS.map((label, i) => ({ label, value: when.day[i] }))} highlight={top(when.day)} /> : undefined} />
+              visual={payments.isPending && wide ? <div className="h-[11.75rem]" /> : paid && wide ? <DotColumns caption="Money taken by weekday this month" data={DAYS.map((label, i) => ({ label, value: when.day[i] }))} highlight={top(when.day)} /> : undefined} />
             <Block className={SAME_SIZE} label="Best time" loading={payments.isPending} figure={bestTime} fit={bestFit}
               note={!paid ? 'No payments yet' : wide ? formatINR(Math.max(...when.time)) : undefined}
-              visual={paid && wide ? <DotColumns caption="Money taken by time of day this month" data={TIMES.map((label, i) => ({ label, value: when.time[i] }))} highlight={top(when.time)} /> : undefined} />
+              visual={payments.isPending && wide ? <div className="h-[11.75rem]" /> : paid && wide ? <DotColumns caption="Money taken by time of day this month" data={TIMES.map((label, i) => ({ label, value: when.time[i] }))} highlight={top(when.time)} /> : undefined} />
           </>
         )}
       </div>

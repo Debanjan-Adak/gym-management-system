@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { plain } from '@/lib/plain-error'
 import { supabase } from '@/lib/supabase/client'
 import type { Database } from '@/lib/supabase/database.types'
 
@@ -10,7 +11,7 @@ export type PaymentMethod = Database['public']['Enums']['payment_method']
 /** The database words some failures in a friendly way; anything else becomes a plain message. */
 export function actionError(e: unknown, fallback: string) {
   const err = e as { code?: string; message?: string } | null
-  return (err?.code === '22023' || err?.code === 'P0001') && err.message ? err.message : fallback
+  return (err?.code === '22023' || err?.code === 'P0001') ? plain(err.message, fallback) : fallback
 }
 
 export function useMemberSubscriptions(memberId: string | undefined) {

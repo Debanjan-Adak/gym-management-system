@@ -5,6 +5,7 @@ import { useBackLayer } from '@/lib/backStack'
 import { buzz } from '@/lib/motion'
 import { stepIndex } from '@/lib/roving'
 import { usePresence } from '@/lib/usePresence'
+import { swallowClick, typeAhead } from './menuKeys'
 
 const HOLD_MS = 450
 
@@ -24,7 +25,8 @@ export function RowMenu({ label, note, children }: { label: string; note?: strin
   const keys = (e: ReactKeyboardEvent) => {
     if (e.key === 'Tab') { e.preventDefault(); close(); return }
     const items = [...menu.current!.querySelectorAll<HTMLElement>('[role=menuitem]:not([disabled])')]
-    const to = stepIndex(e.key, items.indexOf(document.activeElement as HTMLElement), items.length, ['ArrowUp', 'ArrowDown', 'Home', 'End'])
+    const at = items.indexOf(document.activeElement as HTMLElement)
+    const to = stepIndex(e.key, at, items.length, ['ArrowUp', 'ArrowDown', 'Home', 'End']) ?? typeAhead(e, items.map((i) => i.textContent ?? ''), at)
     if (to === null) return
     e.preventDefault()
     items[to].focus()
@@ -95,7 +97,7 @@ export function RowMenu({ label, note, children }: { label: string; note?: strin
     menu.current?.querySelector<HTMLElement>('[role=menuitem]:not([disabled])')?.focus({ preventScroll: true })
     // Follow the button when the page scrolls, instead of closing (a phone may still be settling after a swipe).
     const follow = () => (atPoint.current ? close() : setPos(place()))
-    const away = (e: MouseEvent) => { if (!menu.current?.contains(e.target as Node) && !button.current?.contains(e.target as Node)) close() }
+    const away = (e: MouseEvent) => { if (!menu.current?.contains(e.target as Node) && !button.current?.contains(e.target as Node)) { swallowClick(e); close() } }
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); close(); button.current?.focus() } }
     document.addEventListener('mousedown', away)
     document.addEventListener('keydown', esc, true) // before a window under it hears the same Escape

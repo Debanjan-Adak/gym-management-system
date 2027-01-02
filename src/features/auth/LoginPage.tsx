@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Eye, EyeSlash, WarningCircle } from '@phosphor-icons/react'
 import { useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link } from 'react-router'
@@ -26,7 +25,6 @@ export default function LoginPage() {
   const [failed, setFailed] = useState<string | null>(null)
   // The server did not answer: not a wrong password.
   const [trouble, setTrouble] = useState<unknown>(null)
-  const [show, setShow] = useState(false)
   const [entered, setEntered] = useState(false)
   // Set only once the form is valid: react-hook-form's isSubmitting is already true while it checks the fields.
   const [sending, setSending] = useState(false)
@@ -74,38 +72,8 @@ export default function LoginPage() {
         <form onSubmit={handleSubmit(onSubmit, () => shake(fields.current))} className="flex flex-col gap-6" noValidate>
             {loginEnded() && !failed && <p role="status" className="text-base font-semibold">{LOGIN_ENDED}</p>}
             <div ref={fields} className="flex flex-col gap-6">
-            <Field label="Email" type="email" autoComplete="email" inputMode="email" aria-invalid={!!failed || !!formState.errors.email} error={formState.errors.email?.message} {...register('email', { onChange: typing })} />
-            <div className="odl-field">
-              <label htmlFor="login-password" className="odl-lab">
-                <span className="odl-name">Password</span>
-                <span className="relative block">
-                  <input
-                    id="login-password"
-                    type={show ? 'text' : 'password'}
-                    autoComplete="current-password"
-                    aria-invalid={!!failed || !!formState.errors.password}
-                    aria-describedby={formState.errors.password ? 'login-password-err' : undefined}
-                    className="odl-input w-full !pr-14"
-                    {...register('password', { onChange: typing })}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShow((s) => !s)}
-                    aria-label={show ? 'Hide password' : 'Show password'}
-                    aria-pressed={show}
-                    className="absolute inset-y-0 right-0 grid w-12 place-items-center text-muted-foreground"
-                  >
-                    {show ? <EyeSlash key="hide" size={20} className="kit-swap" aria-hidden="true" /> : <Eye key="show" size={20} className="kit-swap" aria-hidden="true" />}
-                  </button>
-                </span>
-              </label>
-              {formState.errors.password && (
-                <p id="login-password-err" role="alert" className="odl-error">
-                  <WarningCircle size={16} aria-hidden="true" />
-                  <span>{formState.errors.password.message}</span>
-                </p>
-              )}
-            </div>
+            <Field label="Email" type="email" autoComplete="username" inputMode="email" aria-invalid={!!failed || !!formState.errors.email} error={formState.errors.email?.message} {...register('email', { onChange: typing })} />
+            <Field label="Password" id="login-password" type="password" autoComplete="current-password" aria-invalid={!!failed || !!formState.errors.password} error={formState.errors.password?.message} {...register('password', { onChange: typing })} />
             </div>
             {failed && <p role="alert" className="error-in text-base text-[var(--danger)]">{failed}</p>}
             {!!trouble && <Unavailable error={trouble} onRetry={() => void handleSubmit(onSubmit)()} />}

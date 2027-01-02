@@ -7,11 +7,11 @@ import { Row } from '@/components/kit/RowGroup'
 import { RowTag } from '@/components/shared/ListCard'
 import { SearchField, STICKY_PAGE } from '@/components/shared/SearchField'
 import { Sheet } from '@/components/shared/Sheet'
+import { useUnsaved, Window } from '@/components/shared/Window'
 import { btn } from '@/components/shared/styles'
 import { Spinner } from '@/components/ui/spinner'
 import { todayIst } from '../owner/ist'
 import { useWide } from '@/lib/useWide'
-import { toast } from '@/lib/toast'
 import { AddRecords } from './AddRecords'
 import { shortDate } from './dates'
 import { muscleLists } from './muscles'
@@ -35,6 +35,7 @@ function PrForm({ unit, initial, busy, error, onSubmit }: { unit: Unit; initial:
   const [draft, setDraft] = useState(() => draftOf(initial))
   const [date, setDate] = useState(initial.achieved_on)
   const [problem, setProblem] = useState('')
+  useUnsaved(date !== initial.achieved_on || JSON.stringify(draft) !== JSON.stringify(draftOf(initial)))
   const submit = (e: FormEvent) => {
     e.preventDefault()
     const pr = readDraft(unit, draft, date)
@@ -42,10 +43,11 @@ function PrForm({ unit, initial, busy, error, onSubmit }: { unit: Unit; initial:
     if (typeof pr !== 'string') onSubmit(pr)
   }
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
+    <form noValidate onSubmit={submit} className="flex flex-col gap-4">
       <RecordFields unit={unit} name="edit" value={draft} onChange={setDraft} />
+      {problem && <p role="alert" className="text-base text-[var(--danger)]">{problem}</p>}
       <Field label="Date" type="date" max={todayIst()} value={date} onChange={(e) => setDate(e.target.value)} />
-      {(problem || error) && <p role="alert" className="text-base text-[var(--danger)]">{problem || error}</p>}
+      {error && <p role="alert" className="text-base text-[var(--danger)]">{error}</p>}
       <button type="submit" disabled={busy} className={primaryBtn}>{busy ? <><Spinner />Saving…</> : 'Save changes'}</button>
     </form>
   )
@@ -61,23 +63,28 @@ function GoalForm({ g, best, onDone }: { g: ExerciseGroup; best: Pr; onDone: () 
   const [value, setValue] = useState(start === null ? '' : String(measure === 'distance_m' ? start / 1000 : measure === 'duration_seconds' ? Math.floor(start / 60) : start))
   const [sec, setSec] = useState(start !== null && measure === 'duration_seconds' ? String(start % 60) : '')
   const [problem, setProblem] = useState('')
-  const typed = measure === 'distance_m' ? Math.round((num(value) ?? 0) * 1000) : measure === 'duration_seconds' ? (num(value) ?? 0) * 60 + (num(sec) ?? 0) : num(value) ?? 0
+  const [first] = useState(() => `${value}:${sec}`)
+  useUnsaved(`${value}:${sec}` !== first)
+  const typed = measure === 'distance_m' ? Math.round((num(value) ?? 0) * 1000) : measure === 'duration_seconds' ? Math.round((num(value) ?? 0) * 60 + (num(sec) ?? 0)) : measure === 'reps' ? Math.round(num(value) ?? 0) : num(value) ?? 0
   const label = { weight_kg: 'Goal (kg)', reps: 'Goal (reps)', distance_m: 'Goal (km)', duration_seconds: 'Minutes' }[measure]
-  const save = (goal: number | null) => setGoal.mutate({ best, goal }, { onSuccess: () => { toast({ tone: 'done', title: goal ? 'Goal set' : 'Goal removed', body: goal ? formatGoal(measure, goal) : undefined }); onDone() } })
+  // Shows at once; a failed save puts the old goal back and offers it again.
+  const save = (goal: number | null) => {
+    setGoal.mutate({ best, goal })
+    onDone()
+  }
   return (
-    <form className="flex flex-col gap-4" onSubmit={(e) => {
+    <form noValidate className="flex flex-col gap-4" onSubmit={(e) => {
       e.preventDefault()
       if (!(typed > now)) return setProblem(`Pick more than your best, ${formatGoal(measure, now)}.`)
       setProblem(''); save(typed)
     }}>
       <p className="text-base text-muted-foreground">Your best is {formatGoal(measure, now)}</p>
       <div className={measure === 'duration_seconds' ? 'grid grid-cols-2 gap-4' : ''}>
-        <Field label={label} type="number" inputMode={measure === 'weight_kg' || measure === 'distance_m' ? 'decimal' : 'numeric'} min="0" step={measure === 'weight_kg' ? '0.5' : measure === 'distance_m' ? '0.01' : '1'} value={value} onChange={(e) => setValue(e.target.value)} />
-        {measure === 'duration_seconds' && <Field label="Seconds" type="number" inputMode="numeric" min="0" max="59" step="1" value={sec} onChange={(e) => setSec(e.target.value)} />}
+        <Field label={label} type="number" inputMode={measure === 'weight_kg' || measure === 'distance_m' ? 'decimal' : 'numeric'} min="0" step={measure === 'weight_kg' || measure === 'distance_m' ? 'any' : '1'} value={value} error={problem} onChange={(e) => { setValue(e.target.value); setProblem('') }} />
+        {measure === 'duration_seconds' && <Field label="Seconds" type="number" inputMode="numeric" min="0" max="59" step="1" value={sec} onChange={(e) => { setSec(e.target.value); setProblem('') }} />}
       </div>
-      {(problem || setGoal.isError) && <p role="alert" className="text-base text-[var(--danger)]">{problem || 'Couldn’t save. Try again.'}</p>}
-      <button type="submit" disabled={setGoal.isPending} className={primaryBtn}>{setGoal.isPending ? <><Spinner />Saving…</> : 'Save goal'}</button>
-      {current && <button type="button" disabled={setGoal.isPending} onClick={() => save(null)} className={btn('secondary', 'lg')}>Remove goal</button>}
+      <button type="submit" className={primaryBtn}>Save goal</button>
+      {current && <button type="button" onClick={() => save(null)} className={btn('secondary', 'lg')}>Remove goal</button>}
     </form>
   )
 }
@@ -107,7 +114,7 @@ function ExerciseDetail({ g, onGoal, onLog, onEdit }: { g: ExerciseGroup; onGoal
         </ul>
       )}
       <button type="button" onClick={onLog} className={btn('primary', 'cta', 'w-full')}>
-        <Plus size={20} weight="bold" aria-hidden="true" />Add record
+        <Plus size={20} weight="bold" aria-hidden="true" />Add a record
       </button>
     </div>
   )
@@ -148,7 +155,7 @@ export default function PersonalRecordsPage() {
   const [adding, setAdding] = useState(false)
   const [aiming, setAiming] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const closeEdit = () => { setEditing(null); setConfirmDelete(false) }
+  const closeEdit = () => { setEditing(null); setConfirmDelete(false); actions.remove.reset() }
   const list = query.data ?? []
   const opened = list.find((g) => g.exercise.id === openId)
   const searchable = list.length > SEARCH_OVER
@@ -187,17 +194,17 @@ export default function PersonalRecordsPage() {
       <Sheet open={!!opened} onClose={() => setOpenId(null)} title={opened?.exercise.name ?? ''}>
         {opened && <ExerciseDetail g={opened} onGoal={() => setAiming(true)} onLog={() => setLogging(opened)} onEdit={(pr) => setEditing({ g: opened, pr })} />}
       </Sheet>
-      <Sheet open={aiming && !!opened?.best} onClose={() => setAiming(false)} title={opened ? `Goal · ${opened.exercise.name}` : ''}>
+      <Window open={aiming && !!opened?.best} onClose={() => setAiming(false)} title={opened ? `Goal · ${opened.exercise.name}` : ''}>
         {opened?.best && <GoalForm g={opened} best={opened.best} onDone={() => setAiming(false)} />}
-      </Sheet>
+      </Window>
       <AddRecords open={adding} onClose={() => setAdding(false)} />
       <AddRecords open={!!logging} onClose={() => setLogging(null)}
         only={logging ? { name: logging.exercise.name, muscle_group: logging.exercise.muscle_group, unit: logging.exercise.unit, exercise_id: logging.exercise.id } : undefined} />
-      <Sheet open={!!editing} onClose={closeEdit} title={editing ? `Edit record · ${editing.g.exercise.name}` : ''}>
+      <Window open={!!editing} onClose={closeEdit} title={editing ? `Edit record · ${editing.g.exercise.name}` : ''}>
         {editing && (
           <div className="flex flex-col gap-4">
-            <PrForm unit={editing.g.exercise.unit} initial={editing.pr} busy={actions.edit.isPending} error={actions.edit.isError ? 'Couldn’t save. Try again.' : undefined}
-              onSubmit={(pr) => actions.edit.mutate({ id: editing.pr.id, pr }, { onSuccess: closeEdit })} />
+            <PrForm unit={editing.g.exercise.unit} initial={editing.pr} busy={false}
+              onSubmit={(pr) => { actions.edit.mutate({ id: editing.pr.id, pr }); closeEdit() }} />
             {!confirmDelete ? (
               <button type="button" onClick={() => setConfirmDelete(true)} className={btn('danger', 'sm')}>
                 <Trash size={18} weight="fill" aria-hidden="true" />Delete record
@@ -207,9 +214,10 @@ export default function PersonalRecordsPage() {
                 {actions.remove.isPending ? <><Spinner />Deleting…</> : 'Tap again to delete'}
               </button>
             )}
+            {actions.remove.isError && <p role="alert" className="text-base text-[var(--danger)]">Couldn’t delete. Try again.</p>}
           </div>
         )}
-      </Sheet>
+      </Window>
     </div>
   )
 }

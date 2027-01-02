@@ -3,7 +3,9 @@ import { Camera, Image, X } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
+import { touchFirst } from '@/lib/focusField'
 import { Field } from '@/components/shared/Field'
+import { useUnsaved } from '@/components/shared/Window'
 import { Choice, formFoot } from '@/components/shared/FormParts'
 import { btn } from '@/components/shared/styles'
 import { IMAGE_ACCEPT, imageErrorMessage, prepareImageFile } from '@/lib/image'
@@ -11,6 +13,7 @@ import { toast } from '@/lib/toast'
 import { TYPE_LABEL, useCreatePost, type Audience, type PostType } from './community-api'
 import { KINDS } from './kinds'
 import { PhotoNotAttached } from './post-send'
+import { PostPhoto } from './PostPhoto'
 import { Spinner } from '@/components/ui/spinner'
 
 const schema = z.object({
@@ -29,9 +32,9 @@ const STAYS: { value: Stay; label: string }[] = [
 
 /** Write a post. The card is the post: it takes the colour of its kind, and the headline, message and photo are written straight onto it.
  *  Who sees it and how long it stays are already set, so a notice needs only a title. Only the gym team posts. */
-export function PostComposer({ kind = 'ANNOUNCEMENT', onDone }: { kind?: PostType; onDone: () => void }) {
+export function PostComposer({ onDone, initialPhoto }: { onDone: () => void; /** Picked before the window opened. */ initialPhoto?: File }) {
   const create = useCreatePost()
-  const [type, setType] = useState<PostType>(kind)
+  const [type, setType] = useState<PostType>('ANNOUNCEMENT')
   const [audience, setAudience] = useState<Audience>('ALL')
   const [stay, setStay] = useState<Stay>('keep')
   const [until, setUntil] = useState('')
@@ -50,6 +53,9 @@ export function PostComposer({ kind = 'ANNOUNCEMENT', onDone }: { kind?: PostTyp
       setPhotoError(imageErrorMessage(e))
     }
   }
+  // Goes through the same checks and resizing as a photo picked in here.
+  useEffect(() => { if (initialPhoto) void pickImage(initialPhoto) }, [initialPhoto])
+  useUnsaved(formState.isDirty || !!image)
   const preview = useMemo(() => (image ? URL.createObjectURL(image) : null), [image])
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview) }, [preview])
 
@@ -77,7 +83,7 @@ export function PostComposer({ kind = 'ANNOUNCEMENT', onDone }: { kind?: PostTyp
         <div role="radiogroup" aria-label="Kind of post" className="grid grid-cols-2 gap-2 lg:flex">
           {KINDS.map((x) => (
             <button key={x.type} type="button" role="radio" aria-checked={type === x.type} onClick={() => setType(x.type)}
-              className={`ui-btn flex min-h-11 items-center gap-2 rounded-full px-3 text-left text-base font-bold leading-5 ${type === x.type ? 'bg-black text-white' : 'bg-black/10'}`}>
+              className={`ui-btn flex min-h-16 flex-col items-center justify-center gap-1 whitespace-nowrap rounded-[var(--radius-md)] px-1 text-base font-bold leading-5 lg:min-h-11 lg:flex-row lg:gap-2 lg:rounded-full lg:px-3 ${type === x.type ? 'bg-black text-white' : 'bg-black/10'}`}>
               <x.Icon size={20} weight="fill" aria-hidden="true" className="shrink-0" />{TYPE_LABEL[x.type]}
             </button>
           ))}
@@ -85,18 +91,17 @@ export function PostComposer({ kind = 'ANNOUNCEMENT', onDone }: { kind?: PostTyp
         <label className="flex flex-col gap-1 text-base font-bold">
           Title (required)
           {/* The side padding keeps a heavy first or last letter (W, S) clear of the box, which cuts what hangs over. */}
-          <textarea rows={1} dir="auto" autoFocus maxLength={120} aria-invalid={!!formState.errors.title} aria-required placeholder={k.headline}
+          <textarea rows={1} dir="auto" autoFocus={!touchFirst()} maxLength={120} aria-invalid={!!formState.errors.title} aria-required placeholder={k.headline}
             className={`${write} field-sizing-content px-1 text-2xl! font-black leading-8`} {...register('title')} />
         </label>
         <textarea rows={3} dir="auto" maxLength={2000} aria-label="Message (optional)" placeholder="Say more (optional)" className={`${write} field-sizing-content min-h-24 px-1 text-base leading-6`} {...register('body')} />
         </fieldset>
         {preview ? (
-          <div className="relative">
-            <img src={preview} alt="Chosen photo" className="max-h-64 w-full rounded-[var(--radius-md)] object-cover" />
+          <PostPhoto key={preview} src={preview} alt="Chosen photo">
             <button type="button" aria-label="Remove photo" onClick={() => setImage(null)} className="absolute right-2 top-2 grid size-11 place-items-center rounded-full bg-black text-white">
               <X size={20} weight="bold" aria-hidden="true" />
             </button>
-          </div>
+          </PostPhoto>
         ) : (
           <div className="flex flex-wrap gap-2">
             <PhotoPick label="Take a photo" Icon={Camera} capture="environment" onFile={pickImage} className="lg:hidden" />
@@ -125,12 +130,12 @@ export function PostComposer({ kind = 'ANNOUNCEMENT', onDone }: { kind?: PostTyp
   )
 }
 
-/** A camera or gallery button. */
-function PhotoPick({ label, Icon, capture, onFile, className = '' }: { label: string; Icon: typeof Camera; capture?: 'environment'; onFile: (f: File) => void; className?: string }) {
+/** A camera or gallery button. The label opens the picker in the same tap; cancelling it does nothing. */
+export function PhotoPick({ label, Icon, capture, onFile, className = '', iconOnly }: { label: string; Icon: typeof Camera; capture?: 'environment'; onFile: (f: File) => void; className?: string; /** The bare icon, as in the new post bar. */ iconOnly?: boolean }) {
   return (
-    <label className={`ui-btn flex h-11 w-fit cursor-pointer items-center gap-2 rounded-full bg-black/10 px-4 text-base font-bold focus-within:ring-2 focus-within:ring-black ${className}`}>
-      <Icon size={20} weight="fill" aria-hidden="true" />{label}
-      <input type="file" accept={IMAGE_ACCEPT} capture={capture} className="sr-only" onChange={(e) => {
+    <label title={iconOnly ? label : undefined} className={`ui-btn flex h-11 cursor-pointer items-center justify-center rounded-full focus-within:ring-2 ${iconOnly ? 'w-11 shrink-0 hover:bg-foreground/10 focus-within:ring-ring' : 'w-fit gap-2 bg-black/10 px-4 text-base font-bold focus-within:ring-black'} ${className}`}>
+      <Icon size={iconOnly ? 24 : 20} weight="fill" aria-hidden="true" />{iconOnly ? null : label}
+      <input type="file" accept={IMAGE_ACCEPT} capture={capture} aria-label={label} className="sr-only" onChange={(e) => {
         const f = e.target.files?.[0]
         e.target.value = ''
         if (f) onFile(f)

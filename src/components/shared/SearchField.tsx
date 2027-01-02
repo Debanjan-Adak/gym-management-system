@@ -24,10 +24,14 @@ export function SearchField({ value, onChange, label, placeholder = label, class
         type="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        // Escape empties a filled search first, and only then reaches the window it is in.
+        onKeyDown={(e) => { if (e.key === 'Escape' && value) { e.preventDefault(); e.stopPropagation(); onChange('') } }}
         placeholder={placeholder}
         aria-label={label}
-        className="h-12 w-full rounded-full border border-[var(--border-strong)] bg-background pl-9 pr-4 text-base text-foreground transition-colors placeholder:text-muted-foreground hover:bg-foreground/5 focus:border-foreground"
+        className="peer h-12 w-full rounded-full border border-[var(--border-strong)] bg-background pl-9 pr-4 text-base text-foreground transition-colors placeholder:text-muted-foreground hover:bg-foreground/5 focus:border-foreground"
       />
+      {/* "/" comes here (AppShell), from a page only: not from inside a window. */}
+      {!value && <kbd aria-hidden="true" className="pointer-events-none absolute right-4 top-1/2 hidden -translate-y-1/2 font-sans text-base text-muted-foreground peer-focus:!hidden lg:pointer-fine:[[data-page]_&]:block">/</kbd>}
     </label>
   )
 }

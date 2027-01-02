@@ -57,7 +57,14 @@ export function TrainerHome() {
   const first = me?.full_name?.trim().split(/\s+/)[0] ?? ''
   const title = first ? `Hi ${first}` : 'Hi'
   // Not known yet which home this is: neither is shown, so the wrong one never flashes.
-  if (loading && !onlyYoga) return <><PageHead title={title} /><div className="skeleton h-64 rounded-[var(--radius-lg)]" /></>
+  if (loading && !onlyYoga) return (
+    <>
+      <PageHead title={title} />
+      {/* The two buttons and the top card of the usual home, so neither drops when it arrives. */}
+      <div className="skeleton mb-4 h-12 rounded-full lg:hidden" />
+      <div className="skeleton h-72 rounded-[var(--radius-lg)] lg:w-7/12" />
+    </>
+  )
   if (!onlyYoga) return <GymHome title={title} teachesYoga={teachesYoga} />
   return (
     <>
@@ -110,9 +117,9 @@ function GymHome({ title, teachesYoga }: { title: string; teachesYoga: boolean }
       <div className="grid grid-cols-1 gap-2 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-7"><TrainerCards onBook={() => setAdding('session')} /></div>
         <div className="grid grid-cols-2 gap-2 lg:col-span-5">
-          <Block tone="lilac" icon={CalendarCheck} label="Left today" to="/trainer/schedule" loading={appts.isPending} figure={appts.data ? String(left) : '–'} note={appts.data ? `of ${day.length} ${day.length === 1 ? 'session' : 'sessions'}` : undefined} />
+          <Block tone="lilac" icon={CalendarCheck} label="Left today" to="/trainer/schedule" loading={appts.isPending} figure={appts.data ? String(left) : '–'} note={appts.data ? `of ${day.length} ${day.length === 1 ? 'session' : 'sessions'}` : '\u00a0'} />
           <Block tone="yellow" icon={ChatCircle} label="Unread" to="/trainer/chat" loading={chats.isPending} figure={count(unreadChats)} note={unreadChats === 1 ? 'chat' : 'chats'} />
-          <Block tone="pink" icon={Users} label="Clients" to="/trainer/clients" loading={clients.isPending} figure={count(clients.data?.length)} note={clientsIn == null ? undefined : `${clientsIn} in now`} />
+          <Block tone="pink" icon={Users} label="Clients" to="/trainer/clients" loading={clients.isPending} figure={count(clients.data?.length)} note={clientsIn != null ? `${clientsIn} in now` : clients.isPending ? '\u00a0' : undefined} />
           <InGym />
         </div>
         {teachesYoga && <div className="min-w-0 lg:col-span-12"><ClassPlan /></div>}

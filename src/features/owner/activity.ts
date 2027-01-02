@@ -5,7 +5,7 @@ type Row = Database['public']['Functions']['owner_activity_log']['Returns'][numb
 // The names can be missing: the generated type does not say so.
 export type Entry = Pick<Row, 'action' | 'metadata'> & { actor_name: string | null; target_name: string | null }
 
-type Say = (t: { /** The person or thing, or a word for it. */ who: string; name: string | null; money: string }) => string
+type Say = (t: { /** The person or thing, or a word for it. */ who: string; name: string | null; money: string; /** An expense's type. */ category: string; /** How often it repeats; older entries do not say. */ every: string }) => string
 
 const person = (words: string): Say => ({ who }) => words.replace('{}', who)
 const thing = (verb: string, noun: string): Say => ({ name }) => `${verb} ${noun}${name ? ` "${name}"` : ''}`
@@ -56,6 +56,8 @@ export const ACTIONS: Record<string, Say> = {
   expense_added: ({ name, money }) => `added an expense${name ? ` for ${name}` : ''}${money ? `, ${money}` : ''}`,
   expense_updated: thing('changed', 'the expense'),
   expense_deleted: thing('deleted', 'the expense'),
+  recurring_expense_set: ({ category, money, every }) => `set ${category ? `the expense "${category}"` : 'an expense'} to repeat every ${every === 'WEEK' ? 'week' : 'month'}${money ? `, ${money}` : ''}`,
+  recurring_expense_stopped: ({ category }) => `stopped repeating ${category ? `the expense "${category}"` : 'an expense'}`,
   finance_target_set: plain('set the monthly goal'),
 
   trainer_assigned: person('gave {} a trainer'),
@@ -142,6 +144,7 @@ const moment = (t: string) => new Date(t).toLocaleString('en-IN', { ...IST, day:
 const rupees = (v: string) => formatINR(Number(v))
 const yes = (v: string) => (v === 'true' ? 'yes' : 'no')
 const word = (v: string) => v.toLowerCase().replaceAll('_', ' ')
+const clockTime = (v: string) => moment(`2000-01-01T${v}+05:30`).split(', ').pop()!
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const weekdays = (v: string) => (JSON.parse(v) as number[]).map((d) => DAYS[d % 7]).join(', ') || 'none'
 
@@ -153,7 +156,7 @@ const FIELDS: Record<string, [label: string, read?: (v: string) => string]> = {
   prices_include_tax: ['Prices include tax', yes], auto_renewal_invoices: ['Renewal bills by themselves', yes], renewal_invoice_days_before: ['Days before renewal'],
   auto_pt_invoices: ['Training bills by themselves', yes], invoice_header: ['Top text'], invoice_footer: ['Bottom text'],
   gym_name: ['Gym name'], address: ['Address'], city: ['City'], state: ['State'], postal_code: ['PIN code'], public_phone: ['Phone'], public_email: ['Email'], website_url: ['Website'],
-  closed_weekdays: ['Closed on', weekdays], logo_path: ['Logo'],
+  closed_weekdays: ['Closed on', weekdays], logo_path: ['Logo'], opens_at: ['Opens', clockTime], closes_at: ['Closes', clockTime],
   category: ['Category'], brand: ['Brand'], model: ['Model'], status: ['State', word], is_public: ['Shown to members', yes], public_description: ['Description'], image_path: ['Picture'],
   closed_on: ['Date', day], reason: ['Reason'],
   monthly_salary: ['Salary', rupees], cut_mode: ['Cut type', word], cut_percent: ['Cut percent'], flat_after_count: ['Cut after days'], grace_minutes: ['Grace minutes'],
@@ -191,6 +194,6 @@ export function sentence(e: Entry) {
   const named = e.target_name?.trim() || (typeof meta.name === 'string' ? meta.name.trim() : '')
   const amount = Number(meta.amount)
   const say = ACTIONS[e.action]
-  const rest = say ? say({ who: e.target_name?.trim() || 'someone', name: named || null, money: amount > 0 ? formatINR(amount) : '' }) : 'made a change'
+  const rest = say ? say({ who: e.target_name?.trim() || 'someone', name: named || null, money: amount > 0 ? formatINR(amount) : '', category: typeof meta.category === 'string' ? meta.category.trim() : '', every: typeof meta.every === 'string' ? meta.every : '' }) : 'made a change'
   return `${e.actor_name?.trim() || 'Someone'} ${rest}`
 }

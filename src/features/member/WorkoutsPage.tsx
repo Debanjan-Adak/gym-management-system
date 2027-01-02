@@ -10,6 +10,7 @@ import { WeekDots } from '@/components/kit/WeekDots'
 import { ListRow, Pager, RowTag, usePaged } from '@/components/shared/ListCard'
 import { SectionTabs } from '@/components/shared/SectionTabs'
 import { StatTile, TILE, TILE_LABEL, TONE } from '@/components/shared/StatTile'
+import { optimistic, patch } from '@/lib/optimistic'
 import { supabase } from '@/lib/supabase/client'
 import { useMyAttendanceRange, useMyTrainer, useUserId, useYoga } from './api'
 import { addDays, istParts, mondayOf, todayIst } from '../owner/ist'
@@ -42,20 +43,38 @@ function useMyWorkouts() {
   })
 }
 
-function useRespond() {
+const answerKey = (userId: string) => ['member', userId, 'workouts']
+
+/** "Done": the workout moves to done at once, here, on Home and in the numbers on the menu. */
+function useDone() {
+  const userId = useUserId()
+  const qc = useQueryClient()
+  type W = { id: string; workout_confirmations: { response: string; member_comment?: string | null; responded_at?: string }[] }
+  const mark = (old: W[], id: string) => old.map((w) => (w.id === id ? { ...w, workout_confirmations: [{ response: 'CONFIRMED', member_comment: null, responded_at: new Date().toISOString() }] } : w))
+  return useMutation(optimistic(qc, {
+    // complete_workout checks the workout is yours and stamps the time.
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.rpc('complete_workout', { p_session: id })
+      if (error) throw error
+      toast({ tone: 'done', title: 'Workout done' })
+    },
+    patches: [patch<W[], string>(answerKey(userId), mark), patch<W[], string>([...answerKey(userId), 'home'], mark), patch<number, string>([...answerKey(userId), 'to-answer'], (n) => Math.max(0, n - 1))],
+    failed: 'Your workout was not marked done',
+  }))
+}
+
+/** "Not right": goes to the trainer, so it counts only once the server has it. */
+function useDispute() {
   const userId = useUserId()
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async ({ id, response, comment }: { id: string; response: 'CONFIRMED' | 'DISPUTED'; comment: string }) => {
-      // "I did this" goes through complete_workout (checks the workout is yours, stamps the time); a dispute carries a comment.
-      const { error } = response === 'CONFIRMED'
-        ? await supabase.rpc('complete_workout', { p_session: id })
-        : await supabase.from('workout_confirmations').insert({ workout_session_id: id, member_user_id: userId, response, member_comment: comment || null })
+    mutationFn: async ({ id, comment }: { id: string; comment: string }) => {
+      const { error } = await supabase.from('workout_confirmations').insert({ workout_session_id: id, member_user_id: userId, response: 'DISPUTED', member_comment: comment || null })
       if (error) throw error
     },
-    onSuccess: (_, { response }) => {
-      toast({ tone: 'done', title: response === 'CONFIRMED' ? 'Workout done' : 'Reply sent' })
-      return qc.invalidateQueries({ queryKey: ['member', userId, 'workouts'] })
+    onSuccess: () => {
+      toast({ tone: 'done', title: 'Reply sent' })
+      return qc.invalidateQueries({ queryKey: answerKey(userId) })
     },
   })
 }
@@ -65,15 +84,17 @@ function Respond({ id, onFill = false }: { id: string; onFill?: boolean }) {
   const main = btn('primary', onFill ? 'md' : 'sm', onFill ? '!bg-[var(--occ-fg)] !text-white' : '')
   const quiet = btn('secondary', onFill ? 'md' : 'sm', onFill ? '!border-transparent !bg-white !text-black hover:!bg-white/90' : '')
   const row = onFill ? 'grid grid-cols-2 gap-2' : buttonRow
-  const respond = useRespond()
+  const done = useDone()
+  const respond = useDispute()
   const [disputing, setDisputing] = useState(false)
   const [comment, setComment] = useState('')
+  const [short, setShort] = useState(false)
   return (
     <div className="flex flex-col gap-2">
       {!disputing ? (
         <div className={row}>
-          <button type="button" disabled={respond.isPending} onClick={() => respond.mutate({ id, response: 'CONFIRMED', comment: '' })} className={main}>
-            {respond.isPending ? <><Spinner />Saving…</> : 'Done'}
+          <button type="button" onClick={() => done.mutate(id)} className={main}>
+            Done
           </button>
           <button type="button" onClick={() => setDisputing(true)} className={quiet}>Not right</button>
         </div>
@@ -82,12 +103,18 @@ function Respond({ id, onFill = false }: { id: string; onFill?: boolean }) {
           className="flex flex-col gap-2"
           onSubmit={(e) => {
             e.preventDefault()
-            if (comment.trim().length >= 3) respond.mutate({ id, response: 'DISPUTED', comment: comment.trim() })
+            const said = comment.trim()
+            setShort(said.length < 3)
+            if (said.length >= 3 && !respond.isPending) respond.mutate({ id, comment: said })
           }}
         >
-          <input aria-label="What was different" placeholder="What was different?" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={300} className={`h-12 w-full rounded-full border px-4 text-base ${onFill ? 'border-transparent bg-white text-black placeholder:text-black/60' : 'border-[var(--border-strong)] bg-background'}`} />
+          <label className="flex flex-col gap-1 text-base font-semibold">
+            What was different?
+            <input value={comment} onChange={(e) => { setComment(e.target.value); setShort(false) }} maxLength={300} enterKeyHint="send" autoComplete="off" aria-invalid={short} className={`h-12 w-full rounded-full border px-4 text-base font-normal ${onFill ? 'border-transparent bg-white text-black' : 'border-[var(--border-strong)] bg-background'}`} />
+          </label>
+          {short && <p role="alert" className={`text-base ${onFill ? 'font-bold' : 'text-[var(--danger)]'}`}>Write a few words first.</p>}
           <div className={row}>
-            <button type="submit" disabled={comment.trim().length < 3 || respond.isPending} className={main}>Send reply</button>
+            <button type="submit" disabled={respond.isPending} className={main}>{respond.isPending ? <><Spinner />Sending…</> : 'Send reply'}</button>
             <button type="button" onClick={() => setDisputing(false)} className={quiet}>Back</button>
           </div>
         </form>
@@ -110,16 +137,16 @@ export type Workout = NonNullable<ReturnType<typeof useMyWorkouts>['data']>[numb
 /** One workout: name, date and exercise count on a line; tap to see the exercises, notes and the confirm buttons. */
 function WorkoutRow({ w }: { w: Workout }) {
   const [open, setOpen] = useState(false)
-  const respond = useRespond()
+  const done = useDone()
   const trainer = useMyTrainer().data?.display_name
   const response = w.workout_confirmations[0]?.response
   const n = w.workout_exercises.length
   return (
-    <ListRow className="kit-tone-ink kit-card !rounded-[var(--radius-md)] !bg-[var(--kit-bg)] !p-0" swipe={response ? undefined : { label: 'Done', side: 'right', onAction: () => respond.mutate({ id: w.id, response: 'CONFIRMED', comment: '' }) }}>
+    <ListRow className="kit-tone-ink kit-card !rounded-[var(--radius-md)] !bg-[var(--kit-bg)] !p-0" swipe={response ? undefined : { label: 'Done', side: 'right', onAction: () => done.mutate(w.id) }}>
       <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex min-h-[4.5rem] w-full items-center gap-3 rounded-[inherit] px-4 py-3 text-left">
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-base font-bold leading-6">{w.title ?? 'Workout'}</span>
-          <span className="kit-note block truncate text-base leading-6">{shortDate(w.session_date)}, {n} {n === 1 ? 'exercise' : 'exercises'}</span>
+          <span className="block break-words text-base font-bold leading-6">{w.title ?? 'Workout'}</span>
+          <span className="kit-note block text-base leading-6">{shortDate(w.session_date)}, <span className="whitespace-nowrap">{n} {n === 1 ? 'exercise' : 'exercises'}</span></span>
         </span>
         <RowTag tone={response === 'CONFIRMED' ? 'good' : 'warn'}>{response === 'CONFIRMED' ? 'Done' : response === 'DISPUTED' ? 'Disputed' : 'To do'}</RowTag>
         <CaretDown size={20} weight="bold" aria-hidden="true" className={`kit-note shrink-0 transition-transform duration-[var(--dur-fast)] ${open ? 'rotate-180' : ''}`} />

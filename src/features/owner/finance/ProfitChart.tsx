@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { ChartBar } from '@phosphor-icons/react'
 import { Block, PillBars } from '@/components/kit'
+import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
 import { Dropdown } from '@/components/shared/Dropdown'
 import { formatINR } from '@/lib/format'
 import { toast } from '@/lib/toast'
 import { useFinanceMonthly, useSetFinanceTarget } from '../finance-api'
-import { Spinner } from '@/components/ui/spinner'
 import { btn } from '@/components/shared/styles'
 
 type Month = NonNullable<ReturnType<typeof useFinanceMonthly>['data']>[number]
@@ -55,10 +55,12 @@ export function stats(rows: Month[], thisMonth: string) {
 export function TargetForm({ month, current, onSaved }: { month: string; current: number | null; onSaved: () => void }) {
   const save = useSetFinanceTarget()
   const [value, setValue] = useState(current === null ? '' : String(current))
+  const [removing, setRemoving] = useState(false)
   const n = Number(value)
   const valid = value.trim() !== '' && Number.isFinite(n) && n >= 0
   const failed = () => toast({ tone: 'bad', title: 'Couldn’t save the goal', body: 'Try again.' })
   return (
+    <>
     <form
       className="flex flex-col gap-2"
       onSubmit={(e) => {
@@ -66,7 +68,7 @@ export function TargetForm({ month, current, onSaved }: { month: string; current
         if (valid) save.mutate({ month, amount: n }, { onSuccess: onSaved, onError: failed })
       }}
     >
-      <label htmlFor="target" className="text-base text-muted-foreground">Monthly goal from {monthLong(month)}</label>
+      <label htmlFor="target" className="text-base font-bold">Monthly goal from {monthLong(month)}</label>
       <div className="flex gap-2">
         <div className="relative min-w-0 flex-1">
           <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">₹</span>
@@ -74,17 +76,20 @@ export function TargetForm({ month, current, onSaved }: { month: string; current
         </div>
         {/* Save shows only once there is something new to save; no dimmed button sitting there. */}
         {valid && n !== current && (
-          <button type="submit" disabled={save.isPending} className={btn('primary', 'lg', 'shrink-0')}>
-            {save.isPending ? <><Spinner />Saving…</> : 'Save goal'}
+          <button type="submit" aria-busy={save.isPending} disabled={save.isPending} className={btn('primary', 'lg', 'shrink-0')}>
+            {save.isPending ? 'Saving…' : 'Save goal'}
           </button>
         )}
         {current !== null && n === current && (
-          <button type="button" disabled={save.isPending} onClick={() => save.mutate({ month, amount: null }, { onSuccess: () => { setValue(''); onSaved() }, onError: failed })} className={btn('secondary', 'lg', 'shrink-0')}>
+          <button type="button" disabled={save.isPending} onClick={() => setRemoving(true)} className={btn('secondary', 'lg', 'shrink-0')}>
             Remove
           </button>
         )}
       </div>
     </form>
+    <ConfirmSheet open={removing} title="Remove the goal?" body={`The monthly goal from ${monthLong(month)} is cleared.`} confirmLabel="Remove" danger pending={save.isPending}
+      onConfirm={() => save.mutate({ month, amount: null }, { onSuccess: () => { setRemoving(false); setValue(''); onSaved() }, onError: () => { setRemoving(false); failed() } })} onClose={() => setRemoving(false)} />
+    </>
   )
 }
 

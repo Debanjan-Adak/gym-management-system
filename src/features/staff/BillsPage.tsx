@@ -27,6 +27,7 @@ import { BillForm, type BillMode } from './InvoicesPanel'
 import { openNewBill } from './windows'
 import { classLabel, useMemberDirectory, type DirectoryRow } from './members-api'
 import { btn } from '@/components/shared/styles'
+import { localPhone } from '@/lib/contact'
 import { useWide } from '../owner/MemberPanel'
 import { CELL, HEAD_ROW, TABLE_CARD } from '../owner/table-parts'
 
@@ -84,7 +85,7 @@ function BillWindow({ b, owner, base, onClose }: { b: Row; owner: boolean; base:
   )
   const footer = !mode && !paid && (
     <div className="flex w-full flex-col gap-2 sm:flex-row-reverse">
-      {due && <button type="button" onClick={() => setMode('pay')} className={btn('primary', 'cta', 'sm:flex-1')}><CurrencyInr weight="bold" aria-hidden="true" />Record payment</button>}
+      {due && <button type="button" onClick={() => setMode('pay')} className={btn('primary', 'cta', 'sm:flex-1')}><CurrencyInr weight="bold" aria-hidden="true" />Add payment</button>}
       {b.status !== 'VOID' && <SendBillButton bill={b} look={due ? 'secondary' : 'primary'} className="sm:flex-1" />}
     </div>
   )
@@ -108,7 +109,7 @@ function BillWindow({ b, owner, base, onClose }: { b: Row; owner: boolean; base:
     </Sheet>
   )
 }
-const MODE_TITLE: Record<BillMode, string> = { pay: 'Record payment', edit: 'Change pay-by date', void: 'Void bill', reopen: 'Reopen bill' }
+const MODE_TITLE: Record<BillMode, string> = { pay: 'Add payment', edit: 'Change pay-by date', void: 'Void bill', reopen: 'Reopen bill' }
 
 /** Every bill in one table, with one search box for anything about the bill or its member. A bill and a new bill each open in their own window on this page. Shared by owner and front desk. */
 export default function BillsPage() {
@@ -196,13 +197,13 @@ export default function BillsPage() {
             <Avatar name={b.name} />
             <span className="min-w-0">
               <span className="block truncate font-bold">{b.name}</span>
-              <span className="block truncate text-sm text-muted-foreground">{b.email || b.phone}</span>
+              <span className="block truncate text-base text-muted-foreground">{b.email || localPhone(b.phone)}</span>
             </span>
           </span>
         )
-      case 'phone': return b.phone ? <span className="tabular-nums">{b.phone}</span> : <span className="text-muted-foreground">Not saved</span>
-      case 'planEnd': return b.planEnd ? <span className="block"><span className="tabular-nums">{shortDate(b.planEnd)}</span><span className="block truncate text-sm text-muted-foreground">{b.plan}</span></span> : <span className="text-muted-foreground">No plan</span>
-      case 'issued_on': return <span className="block"><span className="whitespace-nowrap font-mono text-sm">{b.invoice_number}</span><span className="block text-sm text-muted-foreground tabular-nums">{shortDate(b.issued_on)}</span></span>
+      case 'phone': return b.phone ? <span className="tabular-nums">{localPhone(b.phone)}</span> : <span className="text-muted-foreground">Not saved</span>
+      case 'planEnd': return b.planEnd ? <span className="block"><span className="tabular-nums">{shortDate(b.planEnd)}</span><span className="block truncate text-base text-muted-foreground">{b.plan}</span></span> : <span className="text-muted-foreground">No plan</span>
+      case 'issued_on': return <span className="block"><span className="whitespace-nowrap font-mono text-base">{b.invoice_number}</span><span className="block text-base text-muted-foreground tabular-nums">{shortDate(b.issued_on)}</span></span>
       case 'status': return <BillStateTag status={b.status} label={stateText(b)} />
       case 'total': return <span className={`block text-right ${b.status === 'VOID' ? 'text-muted-foreground [&>.amount]:text-muted-foreground' : ''}`}><Amount owed={b.status === 'DUE'} value={formatINR(Number(b.total))} /></span>
       default: return <BillActions b={b} onOpen={() => openBill(b.id)} />
@@ -256,7 +257,7 @@ export default function BillsPage() {
                     {table.getHeaderGroups().map((g) => (
                       <TableRow key={g.id} className={`${HEAD_ROW} hover:bg-transparent`}>
                         {g.headers.map((h) => (
-                          <TableHead key={h.id} className={`h-11 whitespace-nowrap ${hide(h.column.id)}`}>
+                          <TableHead key={h.id} aria-sort={h.column.getCanSort() ? ({ asc: 'ascending', desc: 'descending', false: 'none' } as const)[`${h.column.getIsSorted()}`] : undefined} className={`h-11 whitespace-nowrap ${hide(h.column.id)}`}>
                             {h.isPlaceholder ? null : flexRender(h.column.columnDef.header, h.getContext())}
                           </TableHead>
                         ))}
@@ -289,7 +290,7 @@ export default function BillsPage() {
                     key={b.id}
                     avatar={<Avatar name={b.name} />}
                     title={b.name}
-                    line={<><span className={b.status === 'DUE' ? 'text-destructive' : 'money'}>{formatINR(b.status === 'DUE' ? left(b) : Number(b.total))}</span> · {shortDate(b.issued_on)}</>}
+                    line={<><span className={b.status === 'DUE' ? 'text-destructive' : b.status === 'VOID' ? undefined : 'money'}>{formatINR(b.status === 'DUE' ? left(b) : Number(b.total))}</span> · {shortDate(b.issued_on)}</>}
                     status={{ label: pillText(b), tone: b.status === 'PAID' ? 'good' : b.status === 'DUE' ? 'warn' : 'neutral' }}
                     onClick={() => openBill(b.id)}
                   />

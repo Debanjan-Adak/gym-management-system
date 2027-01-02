@@ -31,13 +31,13 @@ export default function ForgotPasswordPage() {
       ) : (
         <form ref={form} onSubmit={handleSubmit(onSubmit, () => shake(form.current))} className="flex flex-col gap-6" noValidate>
           <Field label="Email" type="email" autoComplete="email" inputMode="email" error={formState.errors.email?.message} {...register('email')} />
-          {result && <p role="alert" className="text-sm text-[var(--danger)]">{RESET_MESSAGES[result]}</p>}
+          {result && <p role="alert" className="text-base text-[var(--danger)]">{RESET_MESSAGES[result]}</p>}
           <button type="submit" disabled={formState.isSubmitting} className={primaryBtn}>
             {formState.isSubmitting ? <><Spinner />Sending…</> : 'Send reset link'}
           </button>
         </form>
       )}
-      <Link to="/login" className="inline-flex min-h-12 items-center text-sm text-muted-foreground underline">Back to log in</Link>
+      <Link to="/login" className="inline-flex min-h-12 items-center text-base text-muted-foreground underline">Back to log in</Link>
     </main>
   )
 }

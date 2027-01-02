@@ -1,7 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { gymIconUrl, useGymProfile } from '@/features/public/api'
-import { useStreaks, useWeekDays } from '@/features/member/ActivityCalendar'
+import { gymIconUrl, isoWeekday, useClosedWeekdays, useGymProfile } from '@/features/public/api'
+import { useClosures } from '@/features/owner/closures-api'
+import { addDays } from '@/features/owner/ist'
+import { useStreaks } from '@/features/member/ActivityCalendar'
 import { useMyProfile, useMyVisitTimes, useUserId, useYoga } from '@/features/member/api'
 import { visitDate } from '@/features/member/attendance-stats'
 import { loadWelcomeAssets } from '@/features/member/card/welcomeCard'
@@ -10,6 +12,7 @@ import { useMyPrs } from '@/features/member/pr-api'
 import { useMeasurements } from '@/features/progress/progress-api'
 import { supabase } from '@/lib/supabase/client'
 import { journeyFigures, liftsOf } from './figures'
+import { artFrom } from './posters'
 
 /** The member's own first day on a plan. Asked for on its own: the plan list only holds the newest few. */
 function useJoinedOn() {
@@ -37,7 +40,11 @@ export function useJourney() {
   const { yoga } = useYoga()
   const days = new Set((visits.data ?? []).map((v) => visitDate(v.check_in)))
   const { current, max, pending } = useStreaks(days)
-  const week = useWeekDays(days)
+  // The same closed days the streak count steps over.
+  const weekly = useClosedWeekdays()
+  const today = todayIST()
+  const holidays = useClosures(addDays(today, -400), today).data
+  const closed = (d: string) => weekly.has(isoWeekday(d)) || !!holidays?.has(d) || (yoga ? isoWeekday(d) <= 5 : isoWeekday(d) >= 6)
 
   const url = gymIconUrl(gym.data)
   const [assets, setAssets] = useState<{ url: string | null; icon: HTMLImageElement | null } | null>(null)
@@ -53,12 +60,14 @@ export function useJourney() {
   const data = {
     figures: ready
       ? journeyFigures({
-        today: todayIST(), since: joined.data ?? null, visits: visits.data ?? [], streak: current, best: max, yoga,
+        today, since: joined.data ?? null, visits: visits.data ?? [], streak: current, best: max, yoga,
         lifts: yoga ? [] : liftsOf(prs.data ?? []),
         weights: (body.data ?? []).flatMap((r) => (r.weight_kg == null ? [] : [Number(r.weight_kg)])),
       })
       : [],
-    week: week.map(({ day, short, state }) => ({ day, short, state })),
+    // Every exercise with a best weight, for a window opened on one.
+    lifts: yoga ? [] : liftsOf(prs.data ?? [], Infinity),
+    art: artFrom({ visits: ready ? visits.data ?? [] : [], today, streak: current, closed }),
   }
   // Held steady between renders, or the picture would be drawn again on every one.
   const key = JSON.stringify(data)

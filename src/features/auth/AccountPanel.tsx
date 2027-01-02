@@ -1,9 +1,9 @@
 import { ChatTeardropText, Key, ShieldCheck } from '@phosphor-icons/react'
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 import { Row, RowGroup } from '@/components/kit'
 import { Avatar } from '@/components/shared/ListCard'
-import { Sheet } from '@/components/shared/Sheet'
+import { Window } from '@/components/shared/Window'
 import { ThemeSwitch } from '@/components/shared/ThemeSwitch'
 import { FeedbackSheet } from '@/features/feedback/FeedbackSheet'
 import { useFeedback } from '@/features/feedback/useFeedback'
@@ -34,7 +34,10 @@ export function AccountPanel() {
           <Avatar big zoom name={me?.full_name} path={me?.avatar_path} />
           <div className="min-w-0 flex-1">
             <p className="line-clamp-2 text-xl font-extrabold leading-6">{me?.full_name}</p>
-            <p className="kit-note mt-1 text-base leading-5 [overflow-wrap:anywhere]">{session?.user.email}</p>
+            <p className="kit-note mt-1 text-base leading-5 [overflow-wrap:anywhere]">
+              {/* A narrow phone breaks a long address after the @ before it breaks inside a word. */}
+              {session?.user.email?.split('@').map((part, i) => <Fragment key={i}>{i > 0 && <>@<wbr /></>}{part}</Fragment>)}
+            </p>
           </div>
         </section>
         <ThemeSwitch />
@@ -47,9 +50,9 @@ export function AccountPanel() {
         </RowGroup>
         <LogOutButton />
       </div>
-      <Sheet open={changing} onClose={() => setChanging(false)} title="Change password">
+      <Window open={changing} onClose={() => setChanging(false)} title="Change password">
         {changing && <ChangePasswordForm onDone={() => setChanging(false)} />}
-      </Sheet>
+      </Window>
       <FeedbackSheet {...feedback.sheet} />
     </div>
   )

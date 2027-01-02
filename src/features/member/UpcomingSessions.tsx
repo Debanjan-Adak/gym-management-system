@@ -40,7 +40,7 @@ export function UpcomingSessions() {
         const news = sessionNews(notices, s)
         // The tag takes room on a phone, so the time then is the start alone, never cut.
         const time = news ? shortTime(s.starts_at) : timeRange(s.starts_at, s.ends_at).replace('–', 'to')
-        return <Row key={s.id} icon={CalendarBlank} title="Training" line={`${day}, ${time}`} status={news} />
+        return <Row key={s.id} icon={CalendarBlank} title="Training" line={<span className="whitespace-normal">{day}, <span className="whitespace-nowrap">{time}</span></span>} status={news} />
       })}
     </RowGroup>
   )

@@ -3,13 +3,10 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { actionError } from '../staff/staff-api'
 import { useArchiveMember, useGroupActions, useGroups, useRestoreMember, useSetBlocked, type DirectoryRow } from '../staff/members-api'
-import { buttonRow } from '@/components/shared/Field'
+import { buttonRow, Field } from '@/components/shared/Field'
 import { Plus, X } from '@phosphor-icons/react'
 import { toast } from '@/lib/toast'
-import { Spinner } from '@/components/ui/spinner'
 import { btn } from '@/components/shared/styles'
-
-const outline = 'inline-flex h-12 items-center gap-2 rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10 disabled:opacity-50'
 
 /** Owner-only state for block, delete (two steps) and restore. The menu sits in the page header, the panel below it. */
 export function useMemberAdmin(member: DirectoryRow) {
@@ -31,40 +28,40 @@ export function MemberAdminPanel({ a }: { a: Admin }) {
   return (
     <>
       {deleted && <p className="mb-4 rounded-[var(--radius-lg)] border border-[var(--danger)] bg-card p-4 font-semibold">Deleted. They can’t log in.</p>}
-      {blocked && <p className="mb-4 text-sm font-semibold text-[var(--danger)]">Blocked. They can’t log in or enter.</p>}
+      {blocked && <p className="mb-4 text-base font-semibold text-[var(--danger)]">Blocked. They can’t log in or enter.</p>}
       {step > 0 && !deleted && (
         <OpensHere title="Delete member" onClose={() => setStep(0)}>
           <div className="mb-4 rounded-[var(--radius-lg)] border border-[var(--danger)] bg-card p-4">
             {step === 1 ? (
               <>
                 <p className="font-semibold">Delete this member?</p>
-                <p className="mt-1 text-sm text-muted-foreground">They can’t log in. You can restore them later.</p>
-                <input aria-label="Reason (optional)" placeholder="Reason (optional)" value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} className="mt-3 h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base" />
-                <div className={`mt-3 ${buttonRow}`}>
-                  <button type="button" onClick={() => setStep(2)} className={btn('dangerSolid', 'lg')}>Yes, continue</button>
-                  <button type="button" onClick={() => setStep(0)} className={outline}>Keep</button>
+                <p className="mt-2 text-base text-muted-foreground">They can’t log in. You can restore them later.</p>
+                <div className="mt-4"><Field label="Reason (optional)" value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} /></div>
+                <div className={`mt-4 ${buttonRow}`}>
+                  <button type="button" onClick={() => setStep(2)} className={btn('dangerSolid', 'lg')}>Continue to delete</button>
+                  <button type="button" onClick={() => setStep(0)} className={btn('secondary', 'lg')}>Keep member</button>
                 </div>
               </>
             ) : (
               <>
                 <p className="font-semibold">Last check: delete {member.full_name ?? 'this member'}?</p>
-                <div className="mt-3 flex gap-2">
-                  <button
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button aria-busy={archive.isPending}
                     type="button"
                     disabled={archive.isPending}
                     onClick={() => archive.mutate({ id: member.user_id, reason }, { onSuccess: () => navigate('/owner/members', { replace: true }) })}
                     className={btn('dangerSolid', 'lg')}
                   >
-                    {archive.isPending ? <><Spinner />Deleting…</> : 'Delete member'}
+                    {archive.isPending ? 'Deleting…' : 'Delete member'}
                   </button>
-                  <button type="button" onClick={() => setStep(0)} className={outline}>Cancel</button>
+                  <button type="button" onClick={() => setStep(0)} className={btn('secondary', 'lg')}>Keep member</button>
                 </div>
               </>
             )}
           </div>
         </OpensHere>
       )}
-      {err && <p role="alert" className="mb-4 text-sm text-[var(--danger)]">{actionError(err, "That didn't work. Try again.")}</p>}
+      {err && <p role="alert" className="mb-4 text-base text-[var(--danger)]">{actionError(err, "That didn't work. Try again.")}</p>}
     </>
   )
 }

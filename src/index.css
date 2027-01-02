@@ -333,6 +333,19 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
 .digit-in { display: inline-block; animation: digit-in 340ms cubic-bezier(0.33, 1, 0.68, 1); }
 @keyframes digit-in { from { opacity: 0; transform: translateY(calc(0.6em * var(--roll, 1))); filter: blur(0.1em); } }
 @media (prefers-reduced-motion: reduce) { .tick-draw { animation: none; } .error-in, .odl-field .odl-error { animation-name: row-fade; } .digit-in { animation-name: row-fade; } }
+/* The one tooltip (components/shared/tooltip.ts). */
+.tip { position: fixed; z-index: 90; pointer-events: none; width: max-content; max-width: calc(100vw - 16px); padding: 4px 8px; border-radius: var(--radius-sm); background: var(--text); color: var(--bg); font-size: 1rem; font-weight: 600; line-height: 1.5; animation: row-fade var(--dur-press) var(--ease-out); }
+.tip[data-now] { animation: none; }
+/* A busy button still busy after 300ms: a small spinner in its right padding, so its words and width hold still. */
+.ui-btn[aria-busy='true'] { position: relative; }
+.ui-btn[aria-busy='true']::after { content: ''; position: absolute; right: 6px; top: calc(50% - 6px); width: 12px; height: 12px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 9999px; animation: busy-spin 700ms linear infinite, row-fade var(--dur-press) 300ms backwards; }
+/* The small buttons have 16px of padding: a smaller ring, clear of their words. */
+.ui-btn.px-4[aria-busy='true']::after { right: 3px; top: calc(50% - 5px); width: 10px; height: 10px; }
+/* A round button has no padding to spare: the ring goes round its icon. */
+.ui-btn.size-11[aria-busy='true']::after { inset: 4px; width: auto; height: auto; }
+@keyframes busy-spin { to { rotate: 1turn; } }
+/* Reduced motion: the same ring, breathing instead of turning. */
+@media (prefers-reduced-motion: reduce) { .ui-btn[aria-busy='true']::after { animation: row-fade 700ms ease-in-out 300ms infinite alternate both; } }
 .toast-in { animation: toast-in var(--dur-fast) var(--ease-out) both; }
 .toast-in[data-closing] { animation: toast-out var(--dur-toast-out) var(--ease-out) forwards; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) {
@@ -459,6 +472,18 @@ li:has(> .row-link:active), li:has(> div > div > .row-link:active) { background-
   .sheet { animation: sheet-fade var(--dur-sheet) var(--ease-out) both; }
   .sheet[data-closing] { animation: sheet-fade-out var(--dur-sheet-out) var(--ease-out) forwards; }
 }
+/* The side panel on PC (a member over the list) slides in from the side it sits on, and back out. A transition, not
+   keyframes: closed or reopened half way, it turns round from where it is instead of jumping. */
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .sheet.sheet-panel, .sheet.sheet-panel[data-closing] { animation: none; transition: transform var(--dur-sheet) var(--ease-out); }
+  .sheet-scrim.sheet-panel, .sheet-scrim.sheet-panel[data-closing] { animation: none; transition: opacity var(--dur-sheet) var(--ease-out); }
+  .sheet.sheet-panel[data-closing] { transform: translateX(100%); transition-duration: var(--dur-sheet-out); }
+  .sheet-scrim.sheet-panel[data-closing] { opacity: 0; transition-duration: var(--dur-sheet-out); }
+  @starting-style {
+    .sheet.sheet-panel:not([data-still]) { transform: translateX(100%); }
+    .sheet-scrim.sheet-panel:not([data-still]) { opacity: 0; }
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .sheet, .sheet-scrim, .sheet[data-closing], .sheet-scrim[data-closing] { animation: none; }
 }
@@ -535,17 +560,18 @@ h1.text-4xl { font-size: clamp(1.75rem, 10vw, 2.25rem); }
   .fill-grid > :last-child:nth-child(4n + 3) { grid-column: span 2; }
 }
 
-/* The phone's tab bar is dark frosted glass: what is under it glows through, blurred (11% of the pill's height, --side), and
+/* The phone's tab bar is dark frosted glass: what is under it glows through, blurred (8px, 11% of the pill's height), and
    nothing around it, no rim, outline or shadow (the owner). At 66% the icons keep 3:1
-   over a white page; more black than that hid the glass altogether. Solid where blur is missing or the person asked for less transparency. */
-.tab-glass {
-  --side: calc(var(--tab) + min(1rem, 16px));
-  background: var(--tabs-bg);
-}
+   over a white page; more black than that hid the glass altogether. Solid where blur is missing or the person asked for less transparency.
+   Glass unless the person asked otherwise: Safari does not know that setting, and `not (unknown)` is false, so wrapping the glass
+   in `not (prefers-reduced-transparency)` left an iPhone with a solid bar. Blur in plain px: older Safari ignores var() in it. */
+.tab-glass { background: var(--tabs-bg); }
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  @media not (prefers-reduced-transparency: reduce) {
-    .tab-glass { background: color-mix(in srgb, var(--tabs-bg) 66%, transparent); -webkit-backdrop-filter: blur(calc(var(--side) * 0.11)) saturate(1.8); backdrop-filter: blur(calc(var(--side) * 0.11)) saturate(1.8); }
-  }
+  .tab-glass { background: color-mix(in srgb, var(--tabs-bg) 66%, transparent); -webkit-backdrop-filter: blur(8px) saturate(1.8); backdrop-filter: blur(8px) saturate(1.8); }
+  @media (max-width: 350px) { .tab-glass { -webkit-backdrop-filter: blur(7px) saturate(1.8); backdrop-filter: blur(7px) saturate(1.8); } }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .tab-glass { background: var(--tabs-bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
 /* Under it, from the bar's middle to the screen's edge (--edge): a glass rim. Three layers of blur, each easing in lower than the
@@ -555,17 +581,19 @@ h1.text-4xl { font-size: clamp(1.75rem, 10vw, 2.25rem); }
    transparency, the trace of colour alone. */
 .scroll-edge { --edge: calc(max(env(safe-area-inset-bottom), min(1rem, 16px)) + min(2.25rem, 36px)); height: calc(var(--edge) + 3rem); bottom: -3rem; }
 @media (max-width: 350px) { .scroll-edge { --edge: calc(max(env(safe-area-inset-bottom), min(1rem, 16px)) + min(2rem, 32px)); } }
-.scroll-edge { --edge-blur: 4px; }
-.scroll-bends { --edge-blur: 2.5px; }
 .scroll-edge > * { position: absolute; inset: 0; }
 .scroll-edge::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 8%, transparent) var(--edge)); }
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  @media not (prefers-reduced-transparency: reduce) {
-    .scroll-edge > .scroll-lens { backdrop-filter: url(#edge-lens); }
-    .scroll-edge > i:nth-of-type(1) { -webkit-backdrop-filter: blur(calc(var(--edge-blur) * 0.25)); backdrop-filter: blur(calc(var(--edge-blur) * 0.25)); -webkit-mask-image: linear-gradient(transparent calc(var(--edge) * 0), rgb(0 0 0 / 0.3) calc(var(--edge) * 0.2), #000 calc(var(--edge) * 0.4)); mask-image: linear-gradient(transparent calc(var(--edge) * 0), rgb(0 0 0 / 0.3) calc(var(--edge) * 0.2), #000 calc(var(--edge) * 0.4)); }
-    .scroll-edge > i:nth-of-type(2) { -webkit-backdrop-filter: blur(calc(var(--edge-blur) * 0.5)); backdrop-filter: blur(calc(var(--edge-blur) * 0.5)); -webkit-mask-image: linear-gradient(transparent calc(var(--edge) * 0.2), rgb(0 0 0 / 0.3) calc(var(--edge) * 0.4), #000 calc(var(--edge) * 0.6)); mask-image: linear-gradient(transparent calc(var(--edge) * 0.2), rgb(0 0 0 / 0.3) calc(var(--edge) * 0.4), #000 calc(var(--edge) * 0.6)); }
-    .scroll-edge > i:nth-of-type(3) { -webkit-backdrop-filter: blur(calc(var(--edge-blur) * 1)); backdrop-filter: blur(calc(var(--edge-blur) * 1)); -webkit-mask-image: linear-gradient(transparent calc(var(--edge) * 0.4), rgb(0 0 0 / 0.3) calc(var(--edge) * 0.625), #000 calc(var(--edge) * 0.85)); mask-image: linear-gradient(transparent calc(var(--edge) * 0.4), rgb(0 0 0 / 0.3) calc(var(--edge) * 0.625), #000 calc(var(--edge) * 0.85)); }
-  }
+  .scroll-edge > .scroll-lens { backdrop-filter: url(#edge-lens); }
+  .scroll-edge > i:nth-of-type(1) { -webkit-backdrop-filter: blur(1px); backdrop-filter: blur(1px); -webkit-mask-image: linear-gradient(transparent calc(var(--edge) * 0), rgb(0 0 0 / 0.3) calc(var(--edge) * 0.2), #000 calc(var(--edge) * 0.4)); mask-image: linear-gradient(transparent calc(var(--edge) * 0), rgb(0 0 0 / 0.3) calc(var(--edge) * 0.2), #000 calc(var(--edge) * 0.4)); }
+  .scroll-edge > i:nth-of-type(2) { -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); -webkit-mask-image: linear-gradient(transparent calc(var(--edge) * 0.2), rgb(0 0 0 / 0.3) calc(var(--edge) * 0.4), #000 calc(var(--edge) * 0.6)); mask-image: linear-gradient(transparent calc(var(--edge) * 0.2), rgb(0 0 0 / 0.3) calc(var(--edge) * 0.4), #000 calc(var(--edge) * 0.6)); }
+  .scroll-edge > i:nth-of-type(3) { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); -webkit-mask-image: linear-gradient(transparent calc(var(--edge) * 0.4), rgb(0 0 0 / 0.3) calc(var(--edge) * 0.625), #000 calc(var(--edge) * 0.85)); mask-image: linear-gradient(transparent calc(var(--edge) * 0.4), rgb(0 0 0 / 0.3) calc(var(--edge) * 0.625), #000 calc(var(--edge) * 0.85)); }
+  .scroll-bends > i:nth-of-type(1) { -webkit-backdrop-filter: blur(0.625px); backdrop-filter: blur(0.625px); }
+  .scroll-bends > i:nth-of-type(2) { -webkit-backdrop-filter: blur(1.25px); backdrop-filter: blur(1.25px); }
+  .scroll-bends > i:nth-of-type(3) { -webkit-backdrop-filter: blur(2.5px); backdrop-filter: blur(2.5px); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .scroll-edge > * { display: none; }
 }
 
 /* On a phone, focus (and scrollIntoView) stops clear of the sticky title above and the tab bar and Ask button below. */
@@ -646,10 +674,12 @@ h1.text-4xl { font-size: clamp(1.75rem, 10vw, 2.25rem); }
 @media (prefers-reduced-motion: reduce) { .title-text, .title-note, :is(.title-row, .back-row) > *, [data-corner] { transition: none !important; } }
 
 /* PC: markr. with the person's picture (and the bell for owner and reception) sits at the right end of the page's first row, so that row
-   keeps room for it: the section tabs, else the title. A page that starts with neither starts below it. */
+   keeps room for it: the section tabs, else the title. Nothing else stands beside it: a title with controls goes on the line below,
+   and so does a page that starts with neither. */
 @media (min-width: 1024px) {
   [data-page] > nav, [data-page] > h1, [data-page] > * > h1, [data-page] > div:has(> h1), [data-page] > * > div:has(> h1), [data-page] .title-row { padding-right: var(--brand-room); }
-  [data-page] > nav ~ *, [data-page]:not(:has(.title-row)) > [data-back='detail'] ~ * { --brand-room: 0px; }
+  [data-page] > nav ~ *, [data-page]:not(:has(.title-row)) > [data-back='detail'] ~ *, [data-page] [data-controls] { --brand-room: 0px; }
+  [data-page]:not(:has(> nav)) [data-controls] { padding-top: 4rem; }
   [data-page]:not(:has(> nav, h1, > [data-back='detail'])) { padding-top: 5rem; }
 }
 

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { optimistic, patch } from '@/lib/optimistic'
 import { supabase } from '@/lib/supabase/client'
 import { useUserId } from './api'
 
@@ -72,6 +73,13 @@ export function useExercises() {
 
 export type PrInput = { weight_kg: number | null; reps: number | null; duration_seconds: number | null; distance_m: number | null; achieved_on: string; note: string | null }
 
+/** The records with the picked ones changed, and each exercise's best worked out again. */
+const changeIn = (groups: ExerciseGroup[], is: (p: Pr) => boolean, to: (p: Pr) => Pr) => groups.map((g) => {
+  if (!g.prs.some(is)) return g
+  const prs = g.prs.map((p) => (is(p) ? to(p) : p))
+  return { ...g, prs, best: prs.reduce((a, b) => (score(g.exercise.unit, b) > score(g.exercise.unit, a) ? b : a)) }
+})
+
 export function usePrActions() {
   const userId = useUserId()
   const qc = useQueryClient()
@@ -97,15 +105,18 @@ export function usePrActions() {
       },
       onSuccess: () => { void done() },
     }),
-    edit: useMutation({
+    // A changed record and a new goal show at once.
+    edit: useMutation(optimistic(qc, {
       mutationFn: async ({ id, pr }: { id: string; pr: PrInput }) => {
         const { error } = await supabase.from('exercise_prs').update(pr).eq('id', id).eq('member_user_id', userId)
         if (error) throw error
       },
-      onSuccess: done,
-    }),
+      patches: [patch<ExerciseGroup[], { id: string; pr: PrInput }>(['member', userId, 'prs'], (old, v) => changeIn(old, (p) => p.id === v.id, (p) => ({ ...p, ...v.pr })))],
+      failed: 'Your record was not saved',
+      also: [['member', userId, 'exercises']],
+    })),
     /** One goal for each exercise, kept on its best record. Null takes it away. */
-    setGoal: useMutation({
+    setGoal: useMutation(optimistic(qc, {
       mutationFn: async ({ best, goal }: { best: Pr; goal: number | null }) => {
         const mine = () => supabase.from('exercise_prs')
         const { error } = await mine().update({ goal }).eq('id', best.id).eq('member_user_id', userId)
@@ -113,8 +124,9 @@ export function usePrActions() {
         const { error: e2 } = await mine().update({ goal: null }).eq('exercise_id', best.exercise_id).eq('member_user_id', userId).neq('id', best.id).not('goal', 'is', null)
         if (e2) throw e2
       },
-      onSuccess: done,
-    }),
+      patches: [patch<ExerciseGroup[], { best: Pr; goal: number | null }>(['member', userId, 'prs'], (old, v) => changeIn(old, (p) => p.exercise_id === v.best.exercise_id, (p) => ({ ...p, goal: p.id === v.best.id ? v.goal : null })))],
+      failed: 'Your goal was not saved',
+    })),
     remove: useMutation({
       mutationFn: async (id: string) => {
         const { error } = await supabase.from('exercise_prs').delete().eq('id', id).eq('member_user_id', userId)

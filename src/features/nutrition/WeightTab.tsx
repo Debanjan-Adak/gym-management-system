@@ -2,9 +2,10 @@ import { ChartLineUp, Flag, Plus, Barbell } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Block } from '@/components/kit/Block'
 import { RowGroup, Row } from '@/components/kit/RowGroup'
-import { Sheet } from '@/components/shared/Sheet'
+import { Window } from '@/components/shared/Window'
 import { btn } from '@/components/shared/styles'
 import { useHealthProfile } from '../health/health-api'
+import { HealthWindow } from '../health/HealthProfile'
 import { MeasureLine } from '../progress/MeasureLine'
 import { MeasurementForm } from '../progress/MeasurementForm'
 import { useMeasurements } from '../progress/progress-api'
@@ -14,6 +15,7 @@ export function WeightTab({ userId }: { userId: string }) {
   const measurements = useMeasurements(userId)
   const health = useHealthProfile(userId)
   const [adding, setAdding] = useState(false)
+  const [aiming, setAiming] = useState(false)
 
   if (measurements.isPending || health.isPending) return <Block tone="orange" size="hero" label="Body weight" loading />
   if (measurements.isLoadingError || health.isLoadingError) {
@@ -37,12 +39,13 @@ export function WeightTab({ userId }: { userId: string }) {
           action={{ label: 'Add weight', Icon: Plus, onClick: () => setAdding(true) }} />
       )}
       <RowGroup title="More">
-        {!goal && <Row title="Set a goal weight" icon={Flag} to="/member/profile" />}
+        {!goal && <Row title="Set a goal weight" icon={Flag} onClick={() => setAiming(true)} />}
         <Row title="All measurements" icon={ChartLineUp} to="/member/progress" />
       </RowGroup>
-      <Sheet open={adding} onClose={() => setAdding(false)} title="Add measurements">
+      <Window open={adding} onClose={() => setAdding(false)} title="Add measurements">
         <MeasurementForm memberId={userId} self rows={measurements.data} onDone={() => setAdding(false)} />
-      </Sheet>
+      </Window>
+      {aiming && <HealthWindow memberId={userId} section="goals" onClose={() => setAiming(false)} />}
     </div>
   )
 }

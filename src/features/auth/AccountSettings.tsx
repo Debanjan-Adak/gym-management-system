@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useLocation } from 'react-router'
 import { Row } from '@/components/kit'
 import { RowLink } from '@/components/shared/RowLink'
-import { Sheet } from '@/components/shared/Sheet'
+import { Window } from '@/components/shared/Window'
 import { ThemeSwitch } from '@/components/shared/ThemeSwitch'
 import { ChangePasswordForm } from './ChangePasswordForm'
 
@@ -15,9 +15,9 @@ export function AccountSettings({ privacy = true }: { privacy?: boolean }) {
     <div className="flex flex-col gap-8">
       <ThemeSwitch />
       <ul><Row icon={Key} title="Change password" onClick={() => setChanging(true)} /></ul>
-      <Sheet open={changing} onClose={() => setChanging(false)} title="Change password">
+      <Window open={changing} onClose={() => setChanging(false)} title="Change password">
         {changing && <ChangePasswordForm onDone={() => setChanging(false)} />}
-      </Sheet>
+      </Window>
       {privacy && <PrivacyLink />}
     </div>
   )

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
 import { DotText } from '@/components/shared/Figure'
 import { buzz } from '@/lib/motion'
+import { smoothPath } from './combined'
 import { goalProgress, signed } from './goal'
 import { shortDay } from './progress-api'
 
@@ -49,13 +50,7 @@ export function MeasureLine({ label, unit, points, goal, swipes, best, note: not
     PAD + ((times[i] - times[0]) / (times[end] - times[0] || 1)) * (width - PAD * 2),
     high === low ? HEIGHT / 2 : PAD + ((high - p.value) / (high - low)) * (HEIGHT - PAD * 2),
   ] as const)
-  // Flat handles halfway between two readings: the curve never dips past a value nobody measured.
-  const line = xy.reduce((d, [x, y], i) => {
-    if (i === 0) return `M${x} ${y}`
-    const [x0, y0] = xy[i - 1]
-    const mid = (x0 + x) / 2
-    return `${d} C${mid} ${y0} ${mid} ${y} ${x} ${y}`
-  }, '')
+  const line = smoothPath(xy)
 
   const pick = (i: number) => {
     if (i === at) return

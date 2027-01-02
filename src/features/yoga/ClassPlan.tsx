@@ -3,7 +3,6 @@ import { TextAreaField } from '@/components/shared/Field'
 import { btn } from '@/components/shared/styles'
 import { useUnsaved, Window } from '@/components/shared/Window'
 import { todayIST } from '@/features/member/dates'
-import { Spinner } from '@/components/ui/spinner'
 import { classDay, useSetAgenda, useYogaWeekend } from './yoga-api'
 
 type Day = NonNullable<ReturnType<typeof useYogaWeekend>['data']>[number]
@@ -16,14 +15,13 @@ function AgendaForm({ day, onClose }: { day: Day; onClose: () => void }) {
   const dirty = text.trim() !== saved
   useUnsaved(dirty)
   return (
-    <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); save.mutate({ date: day.class_date, agenda: text }, { onSuccess: onClose }) }}>
+    <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); save.mutate({ date: day.class_date, agenda: text }); onClose() }}>
       <div className="flex flex-col gap-1">
         <TextAreaField id="agenda" label="Agenda (optional)" maxLength={MAX} value={text} onChange={(e) => setText(e.target.value)} />
         <p className="text-base text-muted-foreground tabular-nums">{MAX - text.length} characters left</p>
       </div>
-      {save.isError && <p role="alert" className="text-base text-[var(--danger)]">Couldn’t save. Try again.</p>}
-      <button type="submit" disabled={!dirty || save.isPending} className={btn('primary', 'lg')}>
-        {save.isPending ? <><Spinner />Saving…</> : 'Save'}
+      <button type="submit" disabled={!dirty} className={btn('primary', 'lg')}>
+        Save
       </button>
     </form>
   )

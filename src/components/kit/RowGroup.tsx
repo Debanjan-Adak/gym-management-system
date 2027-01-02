@@ -17,6 +17,8 @@ export type RowGroupProps = {
   /** Placeholder rows while loading. */
   skeletonRows?: number
   className?: string
+  /** Under a tab that already says the title: the heading shows only when it carries an action. */
+  bare?: boolean
   /** What the scroll marker says while this group is beside it, for a list that can run long. */
   mark?: string
 }
@@ -30,17 +32,17 @@ export type RowGroupProps = {
  *   {bills.map((b) => <Row key={b.id} title={b.name} line={b.date} status={{ label: 'Paid', tone: 'good' }} to={`/owner/payments/${b.id}`} />)}
  * </RowGroup>
  */
-export function RowGroup({ title, count, action, children, empty = 'Nothing here yet.', loading, skeletonRows = 3, className = '', mark }: RowGroupProps) {
+export function RowGroup({ title, count, action, children, empty = 'Nothing here yet.', loading, skeletonRows = 3, className = '', bare, mark }: RowGroupProps) {
   const none = Children.toArray(children).length === 0
   return (
     <section data-mark={mark} aria-label={title} aria-busy={loading || undefined} className={className}>
-      <div className="flex min-h-12 items-center justify-between gap-3">
+      {(!bare || action) && <div className="flex min-h-12 items-center justify-between gap-3">
         <h2 className="min-w-0 break-words text-lg font-extrabold leading-6">
           {title}
           {count != null && !loading && <span className="kit-note ml-2 font-bold tabular-nums">{count}</span>}
         </h2>
         {action && <RoundButton {...action} />}
-      </div>
+      </div>}
       {loading ? (
         <ul aria-hidden="true" className="mt-2 flex flex-col gap-2">
           {Array.from({ length: skeletonRows }, (_, i) => (
@@ -94,10 +96,12 @@ export function Row({ title, wrap, line, avatar, icon: Icon, status, to, onClick
     <>
       {avatar ?? (Icon && <Icon size={28} weight="fill" className="kit-icon shrink-0" aria-hidden="true" />)}
       <span className="min-w-0 flex-1">
-        <span className={`${wrap ? 'line-clamp-2' : 'block truncate'} text-base font-[600] leading-6`}>{title}</span>
-        {line && <span className="kit-note block truncate text-base leading-6">{line}</span>}
+        <span className={`${wrap ? 'line-clamp-2' : 'block truncate max-[359px]:line-clamp-2 max-[359px]:whitespace-normal'} break-words text-base font-[600] leading-6`}>{title}</span>
+        {line && <span className="kit-note block truncate text-base leading-6 max-[359px]:line-clamp-2 max-[359px]:whitespace-normal">{line}</span>}
+        {/* Too narrow for the pill beside the words: it goes under them. */}
+        {status && <span className={`${tagCls(status.tone)} mt-1 min-[360px]:hidden`}>{status.label}</span>}
       </span>
-      {status && <span className={tagCls(status.tone)}>{status.label}</span>}
+      {status && <span className={`${tagCls(status.tone)} max-[359px]:hidden`}>{status.label}</span>}
       {(to || onClick) && !status && !menu && <CaretRight size={20} weight="bold" className="kit-note kit-chevron shrink-0" aria-hidden="true" />}
     </>
   )

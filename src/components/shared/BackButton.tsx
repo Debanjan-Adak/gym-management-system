@@ -26,7 +26,6 @@ export function BackArrow({ on }: { on: 'phone' | 'detail' }) {
       type="button"
       onClick={() => goBack(pathname, (to) => navigate(to as string))}
       aria-label="Back"
-      title="Back"
       className={`-ml-3 grid size-12 shrink-0 place-items-center rounded-full transition-colors duration-[var(--dur-fast)] hover:bg-foreground/10 ${on === 'detail' ? '' : 'lg:hidden'}`}
     >
       <ArrowLeft size={24} weight="bold" aria-hidden="true" />

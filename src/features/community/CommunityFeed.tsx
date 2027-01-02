@@ -1,11 +1,11 @@
 import { PageHead } from '@/components/kit/PageHead'
-import { Photo } from '@/components/shared/Photo'
-import { Heart, PaperPlaneRight, Trash, UsersThree } from '@phosphor-icons/react'
-import { useState } from 'react'
+import { ChatCircle, Heart, Image, PaperPlaneRight, Trash, UsersThree } from '@phosphor-icons/react'
+import { useState, type ReactNode } from 'react'
+import { useWide } from '@/lib/useWide'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { Avatar, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
-import { Sheet } from '@/components/shared/Sheet'
+import { Window } from '@/components/shared/Window'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 
 import { QueryList } from '@/components/shared/QueryState'
@@ -14,46 +14,47 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { shortDate as shortDay, shortTime } from '@/lib/short'
 import {
   AUDIENCE_LABEL, TYPE_LABEL, useAddComment, useDeleteComment, useDeletePost, useFeed, useModeratePost, usePendingPosts, usePostComments, useToggleVote,
-  type FeedPost, type PostComment, type PostType,
+  type FeedPost, type PostComment,
 } from './community-api'
-import { KINDS } from './kinds'
-import { PostComposer } from './PostComposer'
+import { PhotoPick, PostComposer } from './PostComposer'
+import { PostPhoto } from './PostPhoto'
 import { buttonRow } from '@/components/shared/Field'
 import { btn } from '@/components/shared/styles'
 
 
-/** The title and the way in to a new post: the bar to write a notice, or one tap on the kind of post. The composer opens in a window. */
-function NewPost() {
+/** The middle column the page's blocks share, so their edges line up. On a PC a post's comments stand beside it:
+ *  `pair` is those two tracks. */
+const column = 'mx-auto w-full max-w-xl lg:max-w-[56rem] xl:max-w-[62rem]'
+const pair = 'lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]'
+
+/** The title and the way in to a new post: one bar, with a photo button that goes straight to the picker. The composer
+ *  opens in a window, and the kind is picked there. */
+function NewPost({ tabs }: { tabs?: ReactNode }) {
   const { session } = useAuth()
-  const [kind, setKind] = useState<PostType | null>(null)
+  const [open, setOpen] = useState(false)
+  const [photo, setPhoto] = useState<File>()
+  const close = () => { setOpen(false); setPhoto(undefined) }
   return (
     <>
-      <PageHead title="Community" />
-      <Sheet open={kind !== null} onClose={() => setKind(null)} title="New post" size="lg">
-        {kind && <PostComposer kind={kind} onDone={() => setKind(null)} />}
-      </Sheet>
-      <section aria-label="New post" className="mb-6 flex flex-col gap-3 rounded-[var(--radius-lg)] kit-tone-ink kit-card p-3">
-        <button type="button" onClick={() => setKind('ANNOUNCEMENT')} aria-haspopup="dialog" aria-label="New post" className="flex min-h-12 w-full items-center gap-3 rounded-full text-left">
+      <PageHead title="Community" tabs={tabs} />
+      <Window open={open} onClose={close} title="New post" size="lg">
+        {open && <PostComposer initialPhoto={photo} onDone={close} />}
+      </Window>
+      <section aria-label="New post" className={`${column} mb-6 flex items-center gap-2 rounded-[var(--radius-lg)] kit-tone-ink kit-card p-3`}>
+        <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label="New post" className="flex min-w-0 flex-1 items-center gap-2 rounded-full text-left sm:gap-3 [&>.avatar]:size-12 max-[22rem]:[&>.avatar]:hidden">
           <Avatar name={session?.user.email} />
-          <span className="flex min-h-12 min-w-0 flex-1 items-center truncate rounded-full bg-background px-4 text-base text-muted-foreground">What’s on your mind?</span>
+          <span className="flex min-h-12 min-w-0 flex-1 items-center rounded-full bg-background px-3 text-base text-muted-foreground sm:px-4"><span className="truncate">What’s on your mind?</span></span>
         </button>
-        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-          {KINDS.map((k) => (
-            <button key={k.type} type="button" onClick={() => setKind(k.type)} aria-haspopup="dialog" className={`kit-tone-${k.tone} kit-card ui-btn flex min-h-12 items-center gap-2 rounded-full px-4 text-left text-base font-bold`}>
-              <k.Icon size={24} weight="fill" aria-hidden="true" className="shrink-0" />{TYPE_LABEL[k.type]}
-            </button>
-          ))}
-        </div>
+        <PhotoPick iconOnly label="Add a photo" Icon={Image} onFile={(f) => { setPhoto(f); setOpen(true) }} />
       </section>
     </>
   )
 }
 
-/** The conversation beside a post: every comment, newest at the bottom, and one box to add yours. Your own comment can be removed; the front desk can remove any. */
-function Comments({ postId, comments, staff }: { postId: string; comments: PostComment[]; staff: boolean }) {
+/** The conversation under a post (beside it on a PC): every comment, newest at the bottom, and one box to add yours. Your own comment can be removed; the front desk can remove any. */
+function Comments({ postId, comments, staff, text, setText }: { postId: string; comments: PostComment[]; staff: boolean; text: string; setText: (v: string) => void }) {
   const add = useAddComment()
   const remove = useDeleteComment()
-  const [text, setText] = useState('')
   const [asking, setAsking] = useState<PostComment | null>(null)
   const send = () => {
     const body = text.trim()
@@ -61,10 +62,11 @@ function Comments({ postId, comments, staff }: { postId: string; comments: PostC
     add.mutate({ postId, body }, { onSuccess: () => setText('') })
   }
   return (
-    <section aria-label="Comments" className="flex min-h-0 flex-col border-t lg:border-l lg:border-t-0">
+    <section aria-label="Comments" className="flex flex-col border-t lg:flex-1 lg:border-l lg:border-t-0">
       <ConfirmSheet open={!!asking} title="Delete this comment?" body="It is deleted for good and cannot be brought back." confirmLabel="Delete comment" danger pending={remove.isPending} onConfirm={() => { if (asking) remove.mutate(asking.id); setAsking(null) }} onClose={() => setAsking(null)} />
-      <h3 className="px-4 py-3 text-sm font-bold sm:px-4">{comments.length === 0 ? 'Comments' : `Comments · ${comments.length}`}</h3>
-      <ul className="flex max-h-72 min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-3 sm:px-4 lg:max-h-none">
+      <h3 className="hidden px-4 pt-4 text-sm font-bold lg:block">{comments.length === 0 ? 'Comments' : `Comments · ${comments.length}`}</h3>
+      {/* On a PC a long list takes the post's height and scrolls; it never makes the card taller than a few comments. */}
+      <ul className={`flex max-h-72 flex-col gap-3 overflow-y-auto px-4 py-3 sm:px-6 lg:max-h-none lg:flex-1 lg:px-4 ${comments.length === 0 ? '' : comments.length < 3 ? 'lg:min-h-40 lg:[contain:size]' : 'lg:min-h-64 lg:[contain:size]'}`}>
         {comments.length === 0 && <li className="text-sm text-muted-foreground">No comments yet. Say something.</li>}
         {comments.map((c) => (
           <li key={c.id} className="flex items-start gap-3">
@@ -81,7 +83,7 @@ function Comments({ postId, comments, staff }: { postId: string; comments: PostC
           </li>
         ))}
       </ul>
-      <form onSubmit={(e) => { e.preventDefault(); send() }} className="flex items-center gap-2 border-t p-3 sm:px-4">
+      <form onSubmit={(e) => { e.preventDefault(); send() }} className="flex items-center gap-2 border-t p-3 sm:px-6 lg:px-4">
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -94,35 +96,39 @@ function Comments({ postId, comments, staff }: { postId: string; comments: PostC
           <PaperPlaneRight size={18} weight="bold" aria-hidden="true" />
         </button>
       </form>
-      {add.isError && <p role="alert" className="px-4 pb-3 text-sm text-[var(--danger)]">The comment did not post. Try again.</p>}
+      {add.isError && <p role="alert" className="px-4 pb-3 text-sm text-[var(--danger)] sm:px-6 lg:px-4">The comment did not post. Try again.</p>}
     </section>
   )
 }
 
-/** A post reads like a short blog entry: the photo whole (never cropped, its own blur fills the frame), then
- *  type and date, a headline, and the full text with Read more past six lines. */
+/** A post reads like a short blog entry: who and when, a headline, the text with Read more past six lines, then
+ *  the photo in its own shape. Comments stand beside it on a PC; on a phone they open under it. */
 function PostItem({ post, staff, owner, comments }: { post: FeedPost; staff: boolean; owner: boolean; comments: PostComment[] }) {
   const vote = useToggleVote()
   const moderate = useModeratePost()
   const remove = useDeletePost()
   const [more, setMore] = useState(false)
   const [askDelete, setAskDelete] = useState(false)
+  const wide = useWide()
+  const [talk, setTalk] = useState(false)
+  const [draft, setDraft] = useState('')
   const team = post.author_label === 'Gym team'
   const when = post.published_at ?? ''
   const long = (post.body?.length ?? 0) > 320 || (post.body?.split('\n').length ?? 0) > 6
   const extra = [staff ? AUDIENCE_LABEL[post.audience] : null, post.expires_at ? `Disappears ${shortDay(post.expires_at)}, ${shortTime(post.expires_at)}` : null].filter(Boolean).join(' · ')
   return (
-    <article data-mark={when ? shortDay(when) : undefined} className="grid overflow-hidden rounded-[var(--radius-lg)] kit-tone-ink kit-card lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <article data-mark={when ? shortDay(when) : undefined} className={`${pair} overflow-hidden rounded-[var(--radius-lg)] kit-tone-ink kit-card`}>
      <ConfirmSheet open={askDelete} title="Delete this post?" body="It is deleted for good and cannot be brought back." confirmLabel="Delete post" danger pending={remove.isPending} onConfirm={() => { remove.mutate(post.id); setAskDelete(false) }} onClose={() => setAskDelete(false)} />
      <div className="min-w-0">
       <div className="flex items-center gap-3 p-4 pb-2 sm:px-6">
         <Avatar name={post.author_label} />
-        <div className="min-w-0 flex-1">
-          <p className="flex min-w-0 items-center gap-2">
-            <span className="truncate font-bold">{post.author_label}</span>
+        <div className="@container min-w-0 flex-1">
+          <p className="truncate font-bold">{post.author_label}</p>
+          {/* The name has its own line. The kind sits by the date, or under it where the two do not fit. */}
+          <div className="flex flex-col items-start text-sm text-muted-foreground @min-[16rem]:min-h-8 @min-[16rem]:flex-row @min-[16rem]:items-center @min-[16rem]:gap-2">
+            <span>{when ? formatAgo(when) : ''}</span>
             {!team && <RowTag>{TYPE_LABEL[post.post_type]}</RowTag>}
-          </p>
-          <p className="text-sm text-muted-foreground">{when ? formatAgo(when) : ''}</p>
+          </div>
         </div>
         {staff && (
           <RowMenu label={`Actions for ${post.title}`}>
@@ -148,13 +154,8 @@ function PostItem({ post, staff, owner, comments }: { post: FeedPost; staff: boo
           </>
         )}
       </div>
-      {post.imageUrl && (
-        <div className="relative aspect-[16/10] overflow-hidden bg-secondary">
-          <img src={post.imageUrl} alt="" aria-hidden="true" loading="lazy" decoding="async" className="absolute inset-0 size-full scale-110 object-cover opacity-50 blur-2xl" />
-          <Photo zoom src={post.imageUrl} alt="" loading="lazy" className="relative size-full object-contain" />
-        </div>
-      )}
-      <div className="px-4 pb-3 sm:px-6">
+      {post.imageUrl && <div className="px-4 pb-2 sm:px-6"><PostPhoto zoom src={post.imageUrl} /></div>}
+      <div className="flex flex-wrap items-center gap-x-2 px-4 pb-3 sm:px-6">
         <button
           type="button"
           disabled={staff}
@@ -166,10 +167,16 @@ function PostItem({ post, staff, owner, comments }: { post: FeedPost; staff: boo
           <Heart key={String(post.i_voted)} size={22} weight={post.i_voted ? 'fill' : 'regular'} aria-hidden="true" className={post.i_voted ? 'heart-pop text-[var(--danger)]' : ''} />
           <span className="tabular-nums">{post.vote_count}</span>
         </button>
+        {!wide && (
+          <button type="button" aria-expanded={talk} onClick={() => setTalk((t) => !t)} className={btn('quiet', 'sm')}>
+            <ChatCircle size={22} weight={talk ? 'fill' : 'regular'} aria-hidden="true" />
+            <span className="tabular-nums">{comments.length === 0 ? 'Comment' : comments.length === 1 ? '1 comment' : `${comments.length} comments`}</span>
+          </button>
+        )}
+        {extra && <p className="w-full text-sm text-muted-foreground sm:ml-auto sm:w-auto">{extra}</p>}
       </div>
-      {extra && <p className="px-4 py-3 text-sm text-muted-foreground sm:px-6">{extra}</p>}
      </div>
-      <Comments postId={post.id} comments={comments} staff={staff} />
+      {(wide || talk) && <div className="flex min-w-0 flex-col"><Comments postId={post.id} comments={comments} staff={staff} text={draft} setText={setDraft} /></div>}
     </article>
   )
 }
@@ -178,13 +185,15 @@ function Feed({ staff, owner }: { staff: boolean; owner: boolean }) {
   const query = useFeed()
   const comments = usePostComments((query.data ?? []).map((p) => p.id))
   return (
-    <QueryList query={query} emptyTitle="No posts yet" emptyHint={staff ? 'Pick a kind above to write the first one.' : undefined}>
+    <div className={column}>
+    <QueryList query={query} emptyTitle="No posts yet" emptyHint={staff ? 'Tap the bar above to write the first one.' : undefined}>
       {(rows) => (
         <div className="flex flex-col gap-6">
           {rows.map((p) => <PostItem key={p.id} post={p} staff={staff} owner={owner} comments={comments.data?.get(p.id) ?? []} />)}
         </div>
       )}
     </QueryList>
+    </div>
   )
 }
 
@@ -193,7 +202,7 @@ function PendingPosts() {
   const moderate = useModeratePost()
   const [asking, setAsking] = useState<{ id: string; action: 'approve' | 'reject' } | null>(null)
   return (
-    <>
+    <div className={column}>
     <ConfirmSheet open={!!asking} title={asking?.action === 'approve' ? 'Publish this post?' : 'Reject this post?'} body="The person who wrote it gets a notification." confirmLabel={asking?.action === 'approve' ? 'Approve' : 'Reject'} danger={asking?.action === 'reject'} pending={moderate.isPending} onConfirm={() => { if (asking) moderate.mutate(asking); setAsking(null) }} onClose={() => setAsking(null)} />
     <QueryList query={query} emptyTitle="Nothing waiting for review">
       {(rows) => (
@@ -203,11 +212,11 @@ function PendingPosts() {
               key={p.id}
               avatar={<Avatar><UsersThree size={22} /></Avatar>}
               title={p.title}
-              tag={<RowTag>{TYPE_LABEL[p.post_type]}</RowTag>}
-              meta={`${shortDay(p.created_at)}, ${shortTime(p.created_at)}`}
+              meta={<span className="flex flex-wrap items-center gap-x-2 gap-y-1"><span>{shortDay(p.created_at)}, {shortTime(p.created_at)}</span><RowTag>{TYPE_LABEL[p.post_type]}</RowTag></span>}
               below={
                 <>
                   {p.body && <p className="line-clamp-4 whitespace-pre-wrap text-sm text-muted-foreground">{p.body}</p>}
+                  {p.imageUrl && <PostPhoto zoom src={p.imageUrl} />}
                   <div className={buttonRow}>
                     <button disabled={moderate.isPending} onClick={() => setAsking({ id: p.id, action: 'approve' })} className={btn('primary', 'lg', 'w-fit')}>
                       Approve
@@ -223,7 +232,7 @@ function PendingPosts() {
         </ListCard>
       )}
     </QueryList>
-    </>
+    </div>
   )
 }
 
@@ -231,19 +240,14 @@ function PendingPosts() {
 export function StaffCommunityPage() {
   const { roles } = useAuth()
   const owner = roles.includes('OWNER')
+  const wide = useWide()
   const [tab, setTab] = useState<'feed' | 'review'>('feed')
   const pending = usePendingPosts(true)
+  const tabs = <FilterTabs label="Show" value={tab} onChange={setTab} tabs={[{ id: 'feed', label: 'Live posts' }, { id: 'review', label: 'To review', waiting: pending.data?.length }]} />
   return (
     <>
-      <NewPost />
-      <div className="mb-4">
-        <FilterTabs
-          label="Show"
-          value={tab}
-          onChange={setTab}
-          tabs={[{ id: 'feed', label: 'Live posts' }, { id: 'review', label: 'To review', waiting: pending.data?.length }]}
-        />
-      </div>
+      <NewPost tabs={wide ? tabs : undefined} />
+      {!wide && <div className="mb-4">{tabs}</div>}
       {tab === 'feed' ? <Feed staff owner={owner} /> : <PendingPosts />}
     </>
   )

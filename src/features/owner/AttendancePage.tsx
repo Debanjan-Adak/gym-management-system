@@ -186,7 +186,7 @@ function Sessions() {
     <>
       <Toolbar
         f={f} title={rangeTitle('Visits', f)} count={query.data ? rows.length : undefined} searchLabel="Search by name" extra={EXTRA} onExport={exportCsv} exportDisabled={rows.length === 0}
-        secondary={<><Pick f={f} k="who" label="Who" opts={WHO} def="all" /><Pick f={f} k="status" label="Status" opts={STATUS} def="all" pills={wide} /><Pick f={f} k="sort" label="Sort" opts={SORT} def="newest" /></>}
+        secondary={<><Pick f={f} k="who" label="Who" opts={WHO} def="all" /><Pick f={f} k="status" label="Status" opts={STATUS} def="all" pills={wide} />{wide && <Pick f={f} k="sort" label="Sort" opts={SORT} def="newest" />}</>}
       />
       <PersonSheet userId={person} base="/owner/members" onClose={() => setPerson(null)} />
       <QueryList skeleton={wide ? <TableSkeleton toolbar={false} cols={4} /> : <RowGroup title={rangeTitle('Visits', f)} loading skeletonRows={5} />} query={{ ...query, data: query.data ? rows : undefined } as typeof query} emptyTitle="No visits match" emptyHint="Try a wider date range.">
@@ -256,7 +256,7 @@ function VisitRows({ list, nameOf, roleOf, onPerson }: ListProps) {
 
 /** Check in, a line with the time inside on it, check out. */
 function InOut({ s }: { s: Visit }) {
-  const line = <span aria-hidden="true" className="h-px min-w-4 flex-1 bg-foreground/30" />
+  const line = <span aria-hidden="true" className="h-px min-w-4 flex-1 bg-foreground/30 max-xl:hidden" />
   return (
     <span className="flex w-full max-w-md items-center gap-2 whitespace-nowrap tabular-nums">
       <span className="w-24"><At way="in" time={shortTime(s.check_in)} /></span>
@@ -279,7 +279,7 @@ function VisitsTable({ list, nameOf, roleOf, onPerson }: ListProps) {
         <Table className="border-spacing-y-0">
           <caption className="sr-only">Visits</caption>
           <TableHeader>
-            <TableRow className={HEAD_ROW}><TableHead className="h-11">Name</TableHead><TableHead className="h-11">Role</TableHead><TableHead className="h-11">Check in and out</TableHead><TableHead className="h-11">Date</TableHead><TableHead className="h-11">Status</TableHead></TableRow>
+            <TableRow className={HEAD_ROW}><TableHead className="h-11">Name</TableHead><TableHead className="h-11 max-xl:hidden">Role</TableHead><TableHead className="h-11">Check in and out</TableHead><TableHead className="h-11 max-xl:hidden">Date</TableHead><TableHead className="h-11">Status</TableHead></TableRow>
           </TableHeader>
           <TableBody>
             {list.slice(at * size, at * size + size).map((s) => {
@@ -288,7 +288,7 @@ function VisitsTable({ list, nameOf, roleOf, onPerson }: ListProps) {
               const who = (
                 <>
                   <Avatar name={name} />
-                  <span className="min-w-0"><span className="block truncate font-bold">{name}</span></span>
+                  <span className="min-w-0"><span className="block truncate font-bold">{name}</span><span className="kit-note block truncate text-sm xl:hidden">{[shortDay(s.check_in), roleOf(s.member_user_id)].filter(Boolean).join(' · ')}</span></span>
                 </>
               )
               return (
@@ -297,9 +297,9 @@ function VisitsTable({ list, nameOf, roleOf, onPerson }: ListProps) {
                     {s.check_out ? <span className="flex min-w-0 items-center gap-3">{who}</span>
                       : <button type="button" onClick={() => onPerson(s.member_user_id)} className="flex min-h-11 min-w-0 items-center gap-3 text-left">{who}<CaretRight size={16} weight="bold" className="shrink-0 text-muted-foreground" aria-hidden="true" /></button>}
                   </TableCell>
-                  <TableCell className={CELL}>{roleOf(s.member_user_id) ? <RoleTags roles={roleOf(s.member_user_id)!} /> : 'Member'}</TableCell>
-                  <TableCell className={`${CELL} w-2/5`}><InOut s={s} /></TableCell>
-                  <TableCell className={`${CELL} tabular-nums`}>{shortDay(s.check_in)}</TableCell>
+                  <TableCell className={`${CELL} max-xl:hidden`}>{roleOf(s.member_user_id) ? <RoleTags roles={roleOf(s.member_user_id)!} /> : 'Member'}</TableCell>
+                  <TableCell className={`${CELL} xl:w-2/5`}><InOut s={s} /></TableCell>
+                  <TableCell className={`${CELL} whitespace-nowrap tabular-nums max-xl:hidden`}>{shortDay(s.check_in)}</TableCell>
                   <TableCell className={CELL}><span className={tagCls(state.tone)}>{state.label}</span></TableCell>
                 </TableRow>
               )

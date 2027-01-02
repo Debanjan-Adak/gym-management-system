@@ -120,6 +120,10 @@
   .kit-bar-down { background-color: transparent; border: 2px solid color-mix(in srgb, var(--kit-fg, var(--text)) 60%, transparent); }
   .kit-bar-on { background-color: var(--kit-mark, var(--accent)); border-color: var(--kit-mark, var(--accent)); }
   .kit-bubble { background-color: var(--kit-mark, var(--accent)); color: var(--kit-mark-fg, var(--accent-fg)); }
+  /* A bar's bubble and label (PillBars): centred on the column. --c is that centre, from the chart's left edge (--i the
+     column, --n how many, 0.25rem the gap). Near an end they may reach 12px past the chart into the card's 16px
+     padding, and move inward only by what would go further. */
+  .kit-over { left: 50%; --c: calc((100cqw - (var(--n) - 1) * 0.25rem) / var(--n) * (var(--i) + 0.5) + var(--i) * 0.25rem); translate: max(-0.75rem - var(--c), min(-50%, 100cqw + 0.75rem - var(--c) - 100%)); }
 
   .kit-dot { background-color: var(--kit-mark, var(--accent)); }
   .kit-dot-soft { background-color: color-mix(in srgb, var(--kit-mark, var(--accent)) 55%, transparent); }
@@ -156,9 +160,8 @@
   .kit-press:not(:disabled):active, .kit-openable:has(> .kit-cover:active) { transform: scale(0.98); }
   .kit-openable, .kit-press { transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-press) var(--ease-out), filter var(--dur-press) var(--ease-out); }
   .kit-row:active { filter: brightness(1.3); }
-  /* The diagonal arrow: orange on ink cards, the card's own ink on coloured ones; level with the label icon. */
-  .kit-tone-ink .kit-go { color: var(--visit); }
-  .kit-block .kit-go { margin-top: 8px; }
+  /* The corner arrow (OpenArrow): a circle in the card's text colour with the arrow in the card's own. */
+  .kit-go { display: grid; place-items: center; flex-shrink: 0; width: 2rem; height: 2rem; margin: -2px -2px -2px 0; border-radius: 9999px; background-color: var(--kit-fg); color: var(--kit-bg); }
   .kit-bar, .kit-dot, .kit-dot-soft, .kit-seg { transition: background-color var(--dur-press) var(--ease-out), opacity var(--dur-press) var(--ease-out); }
   .kit-bar { transform-origin: bottom; }
   .kit-bar-down { transform-origin: top; }
@@ -232,7 +235,7 @@
 /* Small text and icons on the washed dark or grey cards need a step more contrast. */
 [data-page][data-aged] { --text-faint: var(--text-muted); }
 :root:not([data-theme='light']) [data-page][data-aged] .kit-tone-ink { --danger: #ff9a9a; }
-[data-theme='light'] [data-page][data-aged] .kit-tone-ink :is(.kit-go, .text-accent) { color: #7a3600; }
+[data-theme='light'] [data-page][data-aged] .kit-tone-ink .text-accent { color: #7a3600; }
 
 /* The main buttons that end a form in a window stay in view while the form scrolls (the Sheet's body is .sheet-body).
    Only the row that ends a form (an error may follow it), so rows inside lists never stack up. The wide shadow, clipped to

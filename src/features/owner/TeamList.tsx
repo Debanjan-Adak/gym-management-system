@@ -48,9 +48,9 @@ export function TeamList({ title, rows, wide, month }: { title: string; rows: Te
       <RowGroup title={title} count={rows.length} empty="Nobody matches">
         {rows.map((r) => (
           <Row key={r.user_id} to={r.to} avatar={<Avatar name={r.name} path={r.photo} />} title={r.name}
-            line={<span className="flex min-w-0 items-center gap-2">
+            line={<span className="flex min-w-0 flex-wrap items-center gap-x-2">
               <span className={tagCls(r.status.tone)}>{r.status.label}</span>
-              {r.net != null && <span className="money truncate tabular-nums">{formatINR(r.net)}</span>}
+              {r.net != null && <span className="money whitespace-nowrap tabular-nums">{formatINR(r.net)}</span>}
             </span>}
             menu={<RowMenu label={`Actions for ${r.name}`}>{(close) => passwordItem(r, close)}</RowMenu>} />
         ))}
@@ -82,8 +82,8 @@ export function TeamList({ title, rows, wide, month }: { title: string; rows: Te
           <TableHeader>
             <TableRow className={HEAD_ROW}>
               <TableHead className="w-11 px-2"><Tick label="Select everyone on this page" checked={pageRows.length > 0 && pageRows.every((r) => picked.has(r.user_id))} onChange={(v) => pick(pageRows.map((r) => r.user_id), v)} /></TableHead>
-              <TableHead>Employee name</TableHead><TableHead>Role</TableHead><TableHead>This month</TableHead>
-              <TableHead className="text-right">Salary</TableHead><TableHead className="text-right">To pay</TableHead>
+              <TableHead>Employee name</TableHead><TableHead className="max-xl:hidden">Role</TableHead><TableHead className="max-xl:hidden">This month</TableHead>
+              <TableHead className="text-right max-xl:hidden">Salary</TableHead><TableHead className="text-right">To pay</TableHead>
               <TableHead>Status</TableHead><TableHead>Action</TableHead>
             </TableRow>
           </TableHeader>
@@ -96,18 +96,20 @@ export function TeamList({ title, rows, wide, month }: { title: string; rows: Te
                   <TableCell className={CELL}>
                     <Link to={r.to} className="flex min-w-0 items-center gap-3">
                       <Avatar name={r.name} path={r.photo} />
-                      <span className="min-w-0 max-w-56">
+                      <span className="min-w-0 max-w-40 xl:max-w-56">
                         <span className="block truncate font-bold">{r.name}</span>
-                        <span className="block truncate text-sm text-muted-foreground">{r.email ?? r.roles}</span>
+                        {/* The Role column needs a wide screen: below it the role sits under the name. */}
+                        <span className="block truncate text-sm text-muted-foreground xl:hidden">{r.roles}</span>
+                        <span className="block truncate text-sm text-muted-foreground max-xl:hidden">{r.email ?? r.roles}</span>
                       </span>
                     </Link>
                   </TableCell>
-                  <TableCell className={CELL}>{r.roles}</TableCell>
-                  <TableCell className={CELL}>
+                  <TableCell className={`${CELL} max-xl:hidden`}>{r.roles}</TableCell>
+                  <TableCell className={`${CELL} max-xl:hidden`}>
                     <span className="block">{r.issues ?? (r.salary == null ? '\u2013' : 'No late days')}</span>
-                    {(r.cut > 0 || r.brought != null) && <span className="block text-sm text-muted-foreground">{r.cut > 0 && <><span className="money">{formatINR(r.cut)}</span> cut</>}{r.cut > 0 && r.brought != null && ' \u00b7 '}{r.brought != null && <>brought in <span className="money">{formatINR(r.brought)}</span></>}</span>}
+                    {(r.cut > 0 || r.brought != null) && <span className="block text-sm text-muted-foreground">{r.cut > 0 && <><span className="text-[var(--danger)] tabular-nums">{formatINR(r.cut)}</span> cut</>}{r.cut > 0 && r.brought != null && ' \u00b7 '}{r.brought != null && <>brought in <span className="money">{formatINR(r.brought)}</span></>}</span>}
                   </TableCell>
-                  <TableCell className={`${CELL} whitespace-nowrap text-right money`}>{money(r.salary)}</TableCell>
+                  <TableCell className={`${CELL} whitespace-nowrap text-right money max-xl:hidden`}>{money(r.salary)}</TableCell>
                   <TableCell className={`${CELL} whitespace-nowrap text-right font-bold money`}>{money(r.net)}</TableCell>
                   <TableCell className={CELL}><span className={tagCls(r.status.tone)}>{r.status.label}</span></TableCell>
                   <TableCell className={CELL}>

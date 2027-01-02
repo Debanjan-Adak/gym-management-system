@@ -10,13 +10,14 @@ import { billError } from './renewal'
 import { countWords, lineNote } from './bill-lines'
 import { todayIst } from '@/features/owner/ist'
 import { Field, SelectField } from '@/components/shared/Field'
-import { Spinner } from '@/components/ui/spinner'
+import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
+import { useUnsaved } from '@/components/shared/Window'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { useWide } from '@/lib/useWide'
 import { DateInput } from '@/components/shared/DateInput'
 import { btn as btnCls } from '@/components/shared/styles'
 
-const small = 'inline-flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50'
+const small = 'inline-flex h-11 items-center gap-2 rounded-full border px-4 text-base font-medium hover:bg-foreground/10 disabled:opacity-50'
 
 
 // Form state for one line. `pick` is the chosen item: a plan id, "svc:<id>" or "tc:<trainer assignment id>".
@@ -38,7 +39,7 @@ export type BillDraft = {
 /** Make a bill for a member: membership, PT, services (and, for the owner, any other item), each with its own ₹ or % discount.
  *  The tax preview follows the billing settings. A payment can be recorded now, in full or in part, or later.
  *  A phone shows the item and whether it is paid; discount, date, note and the kind of bill open on tap. */
-export function InvoiceForm({ memberId, owner, onClose, onSaved, noPlan, renewing, lastPlan, billKind, onDraft }: {
+export function InvoiceForm({ memberId, owner, onClose, onSaved, noPlan, renewing, lastPlan, billKind, onDraft, onDirty }: {
   memberId: string; owner: boolean; onClose: () => void
   /** Called with the new bill's id. */
   onSaved: (billId: string) => void
@@ -52,6 +53,8 @@ export function InvoiceForm({ memberId, owner, onClose, onSaved, noPlan, renewin
   billKind?: ReactNode
   /** Called with the lines and totals as they change. */
   onDraft?: (d: BillDraft) => void
+  /** Told whether anything has been typed or picked, so the caller can ask before dropping it. */
+  onDirty?: (dirty: boolean) => void
 }) {
   const plans = useActivePlans()
   const services = useServicePlans(true)
@@ -86,6 +89,16 @@ export function InvoiceForm({ memberId, owner, onClose, onSaved, noPlan, renewin
     const last = plans.data.find((p) => p.name === lastPlan)
     if (last) setRows((rs) => (rs.length === 1 && rs[0].kind === 'MEMBERSHIP' && !rs[0].pick ? [{ ...rs[0], pick: last.id }] : rs))
   }, [renewing, lastPlan, plans.data])
+  // Only what a person typed or picked counts: the plan filled in for a renewal and today's date do not.
+  const filled = (renewing && plans.data?.find((p) => p.name === lastPlan)?.id) || ''
+  const dirty = !!(notes || payNow || reference || otherType || rows.length > 1) || dueOn !== todayIst() || method !== 'CASH' || paid !== 'none'
+    || rows.some((r) => r.kind !== (noPlan ? 'SERVICE' : 'MEMBERSHIP') || !!(r.desc || r.price || r.dValue) || r.qty !== '1' || (r.pick !== '' && r.pick !== filled))
+  useUnsaved(dirty)
+  useEffect(() => {
+    onDirty?.(dirty)
+    return () => onDirty?.(false)
+  }, [dirty, onDirty])
+  const [leaving, setLeaving] = useState(false)
   const [key, setKey] = useState(() => crypto.randomUUID()) // one key per bill, so a double tap cannot bill twice
 
   const set = (id: string, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch } : r)))
@@ -224,7 +237,7 @@ export function InvoiceForm({ memberId, owner, onClose, onSaved, noPlan, renewin
               )}
               {(r.kind === 'PERSONAL_TRAINING' || r.kind === 'SERVICE') && (
                 options.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-base text-muted-foreground">
                     {r.kind === 'PERSONAL_TRAINING' ? 'No PT plans yet, and no trainer with a monthly fee for this member.' : 'No services yet.'}{' '}
                     {owner ? 'Add them in PT plans & services.' : 'The owner adds them.'}
                   </p>
@@ -250,14 +263,13 @@ export function InvoiceForm({ memberId, owner, onClose, onSaved, noPlan, renewin
               )}
               {(wide || r.dValue || discounting.includes(r.id)) && <div className={!wide ? 'grid grid-cols-2 gap-3' : r.kind === 'MEMBERSHIP' ? 'grid grid-cols-[minmax(0,1fr)_7rem] gap-3' : 'grid grid-cols-[6rem_minmax(0,1fr)_7rem] gap-3'}>
                 {wide && r.kind !== 'MEMBERSHIP' && <Field label={qtyLabel(r)} inputMode="numeric" value={r.qty} onChange={(e) => set(r.id, { qty: e.target.value })} />}
-                <Field label="Discount" placeholder="None" inputMode="decimal" value={r.dValue} onChange={(e) => set(r.id, { dValue: e.target.value })} />
+                <Field label="Discount" placeholder="None" inputMode="decimal" value={r.dValue} error={p.valid ? undefined : 'Discount is more than the price.'} onChange={(e) => set(r.id, { dValue: e.target.value })} />
                 <SelectField label="Off by" value={r.dKind} onChange={(e) => set(r.id, { dKind: e.target.value as 'FIXED' | 'PERCENT' })}>
                   <option value="FIXED">₹ off</option>
                   <option value="PERCENT">% off</option>
                 </SelectField>
               </div>}
-              {!p.valid && <p role="alert" className="text-base text-[var(--danger)]">The discount cannot be more than the price.</p>}
-              {p.ready && (wide || p.discount > 0 || rows.length > 1) && <p className="text-right text-sm text-muted-foreground">{p.discount > 0 && <>{formatINR(p.gross)} − {formatINR(p.discount)} = </>}<span className="money font-semibold">{formatINR(p.amount)}</span></p>}
+              {p.ready && (wide || p.discount > 0 || rows.length > 1) && <p className="text-right text-base text-muted-foreground">{p.discount > 0 && <>{formatINR(p.gross)} − {formatINR(p.discount)} = </>}<span className="money font-semibold">{formatINR(p.amount)}</span></p>}
             </fieldset>
           )
         })}
@@ -266,7 +278,7 @@ export function InvoiceForm({ memberId, owner, onClose, onSaved, noPlan, renewin
 
       {wide && dateAndNote}
 
-      <dl className={`grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 rounded-[var(--radius-lg)] bg-secondary p-4 text-sm ${onDraft && (wide || (totals.discount === 0 && tax === 0)) ? 'hidden' : ''}`}>
+      <dl className={`grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 rounded-[var(--radius-lg)] bg-secondary p-4 text-base ${onDraft && (wide || (totals.discount === 0 && tax === 0)) ? 'hidden' : ''}`}>
         <dt className="text-muted-foreground">Price</dt><dd className="money text-right">{formatINR(totals.subtotal)}</dd>
         {totals.discount > 0 && (<><dt className="text-muted-foreground">Discount</dt><dd className="text-right">− {formatINR(totals.discount)}</dd></>)}
         {tax > 0 && (
@@ -275,7 +287,7 @@ export function InvoiceForm({ memberId, owner, onClose, onSaved, noPlan, renewin
             <dd className="text-right">{inclusive ? '' : '+ '}{formatINR(totals.tax)}</dd>
           </>
         )}
-        <dt className="font-semibold">Total</dt><dd className="money text-right font-dot text-2xl leading-none">{formatINR(totals.total)}</dd>
+        <dt className="font-semibold">Total</dt><dd className="money text-right text-2xl font-black leading-none tabular-nums">{formatINR(totals.total)}</dd>
       </dl>
 
       {wide && (<section aria-label="Payment" className="flex flex-col gap-3">
@@ -284,26 +296,24 @@ export function InvoiceForm({ memberId, owner, onClose, onSaved, noPlan, renewin
           <button type="button" onClick={() => setPayNow(String(totals.total))} disabled={!allReady} className={btnCls('secondary', 'sm')}>Paid in full</button>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Amount" placeholder={`Up to ${formatINR(totals.total)}`} inputMode="decimal" value={payNow} onChange={(e) => setPayNow(e.target.value)} />
+          <Field label="Amount (₹)" placeholder={`Up to ${formatINR(totals.total)}`} inputMode="decimal" error={payValid ? undefined : 'More than the total.'} value={payNow} onChange={(e) => setPayNow(e.target.value)} />
           <SelectField label="Method" value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
             {METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
           </SelectField>
         </div>
         {pay > 0 && <Field label="Reference or UTR" placeholder="Optional" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={100} />}
-        {!payValid && <p role="alert" className="text-base text-[var(--danger)]">The amount paid cannot be more than the total.</p>}
       </section>)}
 
       {!wide && (
         <section aria-label="Payment" className="flex flex-col gap-3">
           <h3 className={sectionTitle}>Paid now?</h3>
           <FilterTabs label="Paid now" value={paid} onChange={setPaid} tabs={[{ id: 'none', label: 'Not yet' }, { id: 'full', label: 'In full' }, { id: 'part', label: 'Part' }]} />
-          {paid === 'part' && <Field label="Amount" placeholder={`Up to ${formatINR(totals.total)}`} inputMode="decimal" value={payNow} onChange={(e) => setPayNow(e.target.value)} />}
+          {paid === 'part' && <Field label="Amount (₹)" placeholder={`Up to ${formatINR(totals.total)}`} inputMode="decimal" error={payValid ? undefined : 'More than the total.'} value={payNow} onChange={(e) => setPayNow(e.target.value)} />}
           {paid !== 'none' && (
             <SelectField label="Paid by" value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
               {METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
             </SelectField>
           )}
-          {!payValid && <p role="alert" className="text-base text-[var(--danger)]">The amount paid cannot be more than the total.</p>}
         </section>
       )}
 
@@ -322,10 +332,10 @@ export function InvoiceForm({ memberId, owner, onClose, onSaved, noPlan, renewin
       {create.isError && <p role="alert" className="text-base text-[var(--danger)]">{billError(create.error, "Couldn't save the bill. Try again.")}</p>}
       {wide ? (
       <div className="flex flex-wrap items-center gap-3 [&>button]:max-lg:flex-1">
-        <button type="submit" disabled={!allReady || !payValid || create.isPending} className={btnCls('primary', 'lg', 'lg:w-fit')}>
-          {create.isPending ? <><Spinner />{create.isPaused ? 'Waiting for connection…' : 'Saving…'}</> : 'Save bill'}
+        <button aria-busy={create.isPending} type="submit" disabled={!allReady || !payValid || create.isPending} className={btnCls('primary', 'lg', 'lg:w-fit')}>
+          {create.isPending ? <>{create.isPaused ? 'Waiting for connection…' : 'Saving…'}</> : 'Save bill'}
         </button>
-        <button type="button" onClick={onClose} className={btnCls('quiet', 'lg', 'lg:w-fit')}>Close</button>
+        <button type="button" onClick={() => (dirty ? setLeaving(true) : onClose())} className={btnCls('quiet', 'lg', 'lg:w-fit')}>Close</button>
         {todo && <p role="status" className="text-base font-bold text-[var(--warning)]">{todo}</p>}
       </div>
       ) : (
@@ -333,9 +343,10 @@ export function InvoiceForm({ memberId, owner, onClose, onSaved, noPlan, renewin
         <div className="sticky bottom-[calc(-1*max(1.5rem,env(safe-area-inset-bottom)))] z-10 -mx-4 -mb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-3 border-t bg-background px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
           {todo && <p role="status" className="text-base font-bold text-[var(--warning)]">{todo}</p>}
           <p className="flex items-baseline justify-between text-base font-bold">Total<span className="money text-2xl font-black tabular-nums">{formatINR(totals.total)}</span></p>
-          <button type="submit" disabled={!allReady || !payValid || create.isPending} className={btnCls('primary', 'lg', 'w-full')}>{create.isPending ? <><Spinner />Saving…</> : 'Save bill'}</button>
+          <button aria-busy={create.isPending} type="submit" disabled={!allReady || !payValid || create.isPending} className={btnCls('primary', 'lg', 'w-full')}>{create.isPending ? 'Saving…' : 'Save bill'}</button>
         </div>
       )}
+      <ConfirmSheet open={leaving} title="Leave without saving?" body="Your changes will be lost." confirmLabel="Leave" danger onConfirm={() => { setLeaving(false); onClose() }} onClose={() => setLeaving(false)} />
     </form>
   )
 }

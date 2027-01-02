@@ -7,6 +7,7 @@ import { Field, primaryBtn } from '@/components/shared/Field'
 import { btn } from '@/components/shared/styles'
 import { Spinner } from '@/components/ui/spinner'
 import { shake } from '@/lib/motion'
+import { passwordProblem } from '@/lib/plain-error'
 import { supabase } from '@/lib/supabase/client'
 import { rememberTyped, typedPassword } from '@/lib/supabase/passwordRpc'
 import { toast } from '@/lib/toast'
@@ -35,7 +36,7 @@ export function OwnPasswordStep() {
     if (error) {
       shake(form.current)
       if (/current password/i.test(error.message)) setKnown(false)
-      return setServerError(error.message)
+      return setServerError(passwordProblem(error))
     }
     rememberTyped('')
     toast({ tone: 'done', title: 'Password saved' })

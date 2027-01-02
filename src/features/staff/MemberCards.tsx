@@ -6,8 +6,8 @@ import { dialable } from '@/components/shared/ContactIcons'
 import { Avatar, Pager, usePaged } from '@/components/shared/ListCard'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { Sheet } from '@/components/shared/Sheet'
-import { btn, tagCls } from '@/components/shared/styles'
-import { waHref } from '@/lib/contact'
+import { floatingBtn, tagCls } from '@/components/shared/styles'
+import { waHref, localPhone } from '@/lib/contact'
 import { formatINR } from '@/lib/format'
 import { shortDate } from '@/lib/short'
 import { toast } from '@/lib/toast'
@@ -65,8 +65,8 @@ export function MemberCards({ rows, ids, inside, gym, selection, owner = false }
           )
           return (
             <li key={m.user_id} className="kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4">
-              <div className="flex gap-4">
-                <Link to={m.user_id} aria-hidden="true" tabIndex={-1} className="self-start [&>.avatar]:size-20 [&>.avatar]:text-3xl"><Avatar name={name} path={m.avatar_path} /></Link>
+              <div className="flex gap-4 max-[359px]:gap-3">
+                <Link to={m.user_id} aria-hidden="true" tabIndex={-1} className="self-start [&>.avatar]:size-20 [&>.avatar]:text-3xl max-[359px]:[&>.avatar]:size-12 max-[359px]:[&>.avatar]:text-base"><Avatar name={name} path={m.avatar_path} /></Link>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start gap-2">
                     <Link to={m.user_id} className="min-h-11 min-w-0 flex-1 text-xl font-extrabold leading-7">
@@ -84,15 +84,15 @@ export function MemberCards({ rows, ids, inside, gym, selection, owner = false }
                       </RowMenu>
                     </div>
                   </div>
-                  <dl className="mt-2 grid grid-cols-[2fr_3fr] gap-x-2 gap-y-3">
+                  <dl className="mt-2 grid grid-cols-[2fr_3fr] gap-x-2 gap-y-3 max-[359px]:grid-cols-[minmax(0,1fr)_auto]">
                     {fact('ID', ids?.get(m.user_id)?.join(', ') ?? 'None')}
-                    {fact('Mobile', m.phone?.replace(/^\+91\s*/, '') ?? 'Not saved')}
+                    {fact('Mobile', m.phone ? localPhone(m.phone) : 'Not saved')}
                     {fact('Plan ends', m.sub_end ? shortDate(m.sub_end) : 'No plan', m.member_class === 'ACTIVE' ? 'text-[var(--success)]' : m.sub_end ? 'text-[var(--danger)]' : '')}
                     {fact('Due', dues ? formatINR(due) : '…', due > 0 ? 'text-[var(--danger)]' : 'money')}
                   </dl>
                 </div>
               </div>
-              <div role="group" aria-label={`Quick actions for ${name}`} className="-mx-2 -mb-2 mt-4 flex justify-between border-t border-[var(--border-strong)] pt-2">
+              <div role="group" aria-label={`Quick actions for ${name}`} className="-mx-2 -mb-2 mt-4 flex justify-between border-t border-[var(--border-strong)] pt-2 max-[359px]:grid max-[359px]:grid-cols-3">
                 <QuickAction label="ID card" Icon={IdentificationCard} onClick={() => setCard(m.user_id)} />
                 <QuickAction label="Call" Icon={Phone} href={num ? `tel:${num}` : undefined} onClick={noPhone} />
                 <QuickAction label="WhatsApp" Icon={WhatsappLogo} colour="#25D366" href={wa ?? undefined} onClick={noPhone} />
@@ -107,7 +107,7 @@ export function MemberCards({ rows, ids, inside, gym, selection, owner = false }
       </ul>
       <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
       {!selection.selecting && (
-        <button type="button" data-guide="add-member" onClick={() => openRegister('MEMBER')} className={btn('primary', 'lg', 'fixed bottom-[calc(max(env(safe-area-inset-bottom),min(1rem,16px))+min(5.5rem,88px))] right-[min(1rem,16px)] z-30 !h-[min(3rem,56px)] !px-[min(1.5rem,24px)] !text-[length:min(1rem,22px)] shadow-lg shadow-black/40')}>
+        <button type="button" data-guide="add-member" data-floating onClick={() => openRegister('MEMBER')} className={floatingBtn}>
           <UserPlus weight="fill" aria-hidden="true" />Add member
         </button>
       )}

@@ -4,8 +4,8 @@ import { useState } from 'react'
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
 import { Field } from '@/components/shared/Field'
 import { Sheet } from '@/components/shared/Sheet'
+import { useUnsaved, Window } from '@/components/shared/Window'
 import { btn } from '@/components/shared/styles'
-import { Spinner } from '@/components/ui/spinner'
 import { appUrl } from '@/lib/app-url'
 import { openWhatsApp, waHref } from '@/lib/contact'
 import { callFunction } from '@/lib/supabase/functions'
@@ -20,20 +20,26 @@ const tile = 'kit-tone-ink kit-card kit-press flex min-h-24 flex-col items-start
 
 /** Anyone the owner can add, from one place. A member or trainer fills in their own details from a link; reception and owners get a login here.
  *  Mount it only while open: the password lives in this component's state and nowhere else. */
-export function AddPersonSheet({ onClose }: { onClose: () => void }) {
+export function AddPersonSheet({ onClose, staff }: { onClose: () => void; /** From the staff pages: no member tile, and the window is named for the button. */ staff?: boolean }) {
   const [role, setRole] = useState<Role | null>(null)
   const byLink = (kind: 'MEMBER' | 'TRAINER') => { onClose(); openRegister(kind) }
   if (role) return <StaffLogin role={role} onClose={onClose} onBack={() => setRole(null)} />
   return (
-    <Sheet open onClose={onClose} title="Add person">
-      <div className="grid grid-cols-2 gap-2">
-        <button type="button" className={tile} onClick={() => byLink('MEMBER')}><User size={32} weight="fill" aria-hidden="true" />Member</button>
+    <Sheet open onClose={onClose} title={staff ? 'Add staff' : 'Add person'}>
+      <div className={`grid gap-2 ${staff ? 'grid-cols-3' : 'grid-cols-2'}`}>
+        {!staff && <button type="button" className={tile} onClick={() => byLink('MEMBER')}><User size={32} weight="fill" aria-hidden="true" />Member</button>}
         <button type="button" className={tile} onClick={() => byLink('TRAINER')}><Barbell size={32} weight="fill" aria-hidden="true" />Trainer</button>
         <button type="button" className={tile} onClick={() => setRole('RECEPTIONIST')}><Desk size={32} weight="fill" aria-hidden="true" />Receptionist</button>
         <button type="button" className={tile} onClick={() => setRole('OWNER')}><Crown size={32} weight="fill" aria-hidden="true" />Owner</button>
       </div>
     </Sheet>
   )
+}
+
+/** Tells the window around it that something is typed. */
+function Unsaved({ dirty }: { dirty: boolean }) {
+  useUnsaved(dirty)
+  return null
 }
 
 function StaffLogin({ role, onClose, onBack }: { role: Role; onClose: () => void; onBack: () => void }) {
@@ -46,6 +52,8 @@ function StaffLogin({ role, onClose, onBack }: { role: Role; onClose: () => void
   const [error, setError] = useState<string | null>(null)
   const [password, setPassword] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+  const [sent, setSent] = useState(false)
+  const [leaving, setLeaving] = useState(false)
   const errors = staffFormErrors(form)
   const shown = tried ? errors : {}
   const email = form.email.trim().toLowerCase()
@@ -65,24 +73,29 @@ function StaffLogin({ role, onClose, onBack }: { role: Role; onClose: () => void
   if (password) {
     const wa = waHref(form.phone, loginMessage({ name: form.full_name, gym, url: `${appUrl}/login`, email, password }))
     return (
-      <Sheet open onClose={onClose} title="Login made" footer={
+      <>
+      {/* Shown once: closing before it is copied or sent asks first. */}
+      <Sheet open onClose={() => (copied || sent ? onClose() : setLeaving(true))} title="Login made" footer={
         <>
           <button type="button" className={btn('secondary', 'lg')} onClick={async () => {
             try { await navigator.clipboard.writeText(password); setCopied(true) } catch { setCopied(false) }
-          }}>{copied ? 'Copied' : 'Copy password'}</button>
-          {wa && <button type="button" className={btn('primary', 'lg')} onClick={() => openWhatsApp(wa)}><WhatsappLogo weight="fill" aria-hidden="true" />Send on WhatsApp</button>}
+          }}><span className="grid [&>*]:col-start-1 [&>*]:row-start-1"><span className={copied ? 'invisible' : ''}>Copy password</span><span className={copied ? '' : 'invisible'}>Copied</span></span></button>
+          {wa && <button type="button" className={btn('primary', 'lg')} onClick={() => { setSent(true); openWhatsApp(wa) }}><WhatsappLogo weight="fill" aria-hidden="true" />Send on WhatsApp</button>}
         </>
       }>
         <p className="text-base">{form.full_name.trim()} signs in with {email}. This password is shown only once, and they must choose their own at first sign-in.</p>
         <p className="mt-4 select-all rounded-[var(--radius-lg)] bg-[var(--surface-2)] p-4 text-center font-mono text-2xl font-bold tabular-nums">{password}</p>
       </Sheet>
+      <ConfirmSheet open={leaving} title="Close without the password?" body="It cannot be shown again. Copy it or send it first." confirmLabel="Close" danger onConfirm={onClose} onClose={() => setLeaving(false)} />
+      </>
     )
   }
   const field = (key: keyof StaffForm) => ({ value: form[key], error: shown[key], onChange: (e: { target: { value: string } }) => { setError(null); setForm((f) => ({ ...f, [key]: e.target.value })) } })
   const title = role === 'OWNER' ? 'Add owner' : 'Add receptionist'
   return (
     <>
-      <Sheet open onClose={onClose} onBack={onBack} title={title}>
+      <Window open onClose={onClose} onBack={onBack} title={title}>
+        <Unsaved dirty={Object.values(form).some((v) => v.trim() !== '')} />
         <form noValidate className="flex flex-col gap-6" onSubmit={(e) => {
           e.preventDefault()
           setTried(true)
@@ -94,9 +107,9 @@ function StaffLogin({ role, onClose, onBack }: { role: Role; onClose: () => void
           <Field label="Email" type="email" autoComplete="off" {...field('email')} />
           <Field label="Mobile number" type="tel" inputMode="numeric" autoComplete="off" {...field('phone')} />
           {error && <p role="alert" className="text-base text-[var(--danger)]">{error}</p>}
-          <button type="submit" disabled={busy} className={btn('primary', 'cta', 'w-full')}>{busy ? <><Spinner />Adding…</> : title}</button>
+          <button aria-busy={busy} type="submit" disabled={busy} className={btn('primary', 'cta', 'w-full')}>{busy ? 'Adding…' : title}</button>
         </form>
-      </Sheet>
+      </Window>
       <ConfirmSheet open={asking} title={`Make ${form.full_name.trim()} an owner?`} body="They can do everything you can, including money, staff and passwords." confirmLabel="Make owner"
         onConfirm={() => void create()} onClose={() => setAsking(false)} />
     </>

@@ -11,7 +11,6 @@ import { FormSkeleton } from '@/components/shared/Skeleton'
 import { useCloseToList, useUnsaved, Window } from '@/components/shared/Window'
 import { changed } from '@/lib/changed'
 import { useSaveServicePlan, useServicePlan } from '@/features/staff/billing-api'
-import { Spinner } from '@/components/ui/spinner'
 
 const schema = z.object({
   kind: z.enum(['PERSONAL_TRAINING', 'SERVICE']),
@@ -61,7 +60,7 @@ function ServiceForm({ id, initial, onDone }: { id?: string; initial: Values; on
       </div>
       <div className={formFoot}>
       {save.isError && <p role="alert" className="text-base text-[var(--danger)]">Couldn’t save. Try again.</p>}
-      <button type="submit" disabled={save.isPending || (!!id && !dirty)} className={btn('primary', 'cta', 'w-full')}>{save.isPending ? <><Spinner />Saving…</> : id ? 'Save changes' : 'Create plan'}</button>
+      <button type="submit" aria-busy={save.isPending} disabled={save.isPending || (!!id && !dirty)} className={btn('primary', 'cta', 'w-full')}>{save.isPending ? 'Saving…' : id ? 'Save changes' : 'Create plan'}</button>
       </div>
     </form>
   )

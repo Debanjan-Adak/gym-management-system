@@ -14,8 +14,9 @@ import { blank, layout, PAGE, underTitle, type Cell, type Table } from './markr-
 
 export type { Table }
 
-/** Money is green; money still owed is in the danger colour. */
-const moneyText = (column: string, v: Cell) => (!isMoney(v) ? '' : column === 'Balance' || column === 'Unpaid' ? (v === '₹0' ? '' : 'text-[var(--danger)]') : 'text-[var(--money-text)]')
+/** Money in is green. Money owed, paid out or below zero is in the danger colour. */
+const OUT = /balance|unpaid|owed|expense|refund|spent|salar|cost/i
+const moneyText = (column: string, v: Cell) => (!isMoney(v) ? '' : OUT.test(column) || String(v).startsWith('-') ? (v === '₹0' ? '' : 'text-[var(--danger)]') : 'text-[var(--money-text)]')
 /** The headline of a list: its total in rupees when the title carries one, else how many there are. */
 function headline(t: Table) {
   const money = /₹[\d,.]+/.exec(t.title)?.[0]
@@ -29,7 +30,7 @@ const Head = ({ t }: { t: Table }) => {
   return (
     <div className="flex items-end justify-between gap-4">
       <h3 className="min-w-0 text-base font-bold leading-6">{h.name}{h.note && <span className="kit-note block font-normal">{h.note}</span>}</h3>
-      <p className={`shrink-0 text-2xl font-extrabold leading-8 tabular-nums ${moneyText(t.id === 'dues' ? 'Balance' : 'Amount', h.figure)}`}>{h.figure}</p>
+      <p className={`shrink-0 text-2xl font-extrabold leading-8 tabular-nums ${moneyText(t.id === 'dues' ? 'Balance' : /expense/.test(t.id) ? 'Expense' : 'Amount', h.figure)}`}>{h.figure}</p>
     </div>
   )
 }
@@ -52,7 +53,7 @@ function Figures({ t }: { t: Table }) {
       <details className={`group ${card} !p-0`}>
         <summary className="flex min-h-12 cursor-pointer list-none items-center px-4 text-base font-bold [&::-webkit-details-marker]:hidden"><span className="group-open:hidden">More figures</span><span className="hidden group-open:inline">Fewer figures</span></summary>
         <dl className="divide-y divide-[var(--border-strong)] px-4 pb-2">
-          {rest.map((r) => <div key={String(r[0])} className="flex min-h-12 items-center justify-between gap-4 text-base"><dt className="kit-note">{r[0]}</dt><dd className={`font-bold tabular-nums ${moneyText('Amount', r[1])}`}>{r[1]}</dd></div>)}
+          {rest.map((r) => <div key={String(r[0])} className="flex min-h-12 items-center justify-between gap-4 text-base"><dt className="kit-note">{r[0]}</dt><dd className={`font-bold tabular-nums ${moneyText(String(r[0]), r[1])}`}>{r[1]}</dd></div>)}
         </dl>
       </details>
     </div>
@@ -118,7 +119,7 @@ function List({ t, text }: { t: Table; text?: (r: Cell[]) => string }) {
                   <span className={`block text-base font-bold leading-6 ${l.wraps ? '[overflow-wrap:anywhere]' : 'truncate'}`}>{r[l.title] ?? '–'}</span>
                   {underTitle(t, r).map((line, n) => <span key={n} className={`kit-note block text-base leading-6 ${l.wraps ? '[overflow-wrap:anywhere]' : 'truncate'}`}>{line}</span>)}
                 </span>
-                {l.figure >= 0 && <span className={`shrink-0 text-right text-base font-bold tabular-nums ${moneyText(t.columns[l.figure], r[l.figure])}`}>{t.columns[l.figure] === 'Days left' && !blank(r[l.figure]) ? (Number(r[l.figure]) > 0 ? `${Number(r[l.figure]) + 1} days` : Number(r[l.figure]) < 0 ? 'Ended' : 'Today') : (r[l.figure] ?? '–')}</span>}
+                {l.figure >= 0 && <span className={`shrink-0 text-right text-base font-bold tabular-nums ${moneyText(/expense/.test(t.id) ? 'Expense' : t.columns[l.figure], r[l.figure])}`}>{t.columns[l.figure] === 'Days left' && !blank(r[l.figure]) ? (Number(r[l.figure]) > 0 ? `${Number(r[l.figure]) + 1} days` : Number(r[l.figure]) < 0 ? 'Ended' : 'Today') : (r[l.figure] ?? '–')}</span>}
                 {wa && <a href={wa} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${r[l.title] ?? 'this person'}`} className="-mr-2 grid size-12 shrink-0 place-items-center rounded-full hover:bg-foreground/10"><WhatsappLogo size={24} weight="fill" color="#25D366" aria-hidden="true" /></a>}
               </li>
             )

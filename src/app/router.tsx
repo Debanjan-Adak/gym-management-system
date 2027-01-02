@@ -1,11 +1,12 @@
 import { useEffect } from 'react'
-import { createBrowserRouter, Navigate, Outlet, useLocation } from 'react-router'
+import { createBrowserRouter, matchRoutes, Navigate, Outlet, useLocation, type RouteObject } from 'react-router'
 import { installBackStack } from '@/lib/backStack'
 import { followTrailOnBack } from '@/components/shared/navTrail'
 import { NotFoundPage, RouteError } from '@/components/shared/ErrorPages'
 import { Splash } from '@/components/shared/Splash'
 import { OfflineBar } from '@/components/shared/OfflineBar'
 import { ToastHost } from '@/components/shared/ToastHost'
+import { PushBridge } from '@/features/push/PushBridge'
 import { PublicHome, RedirectIfSignedIn, RequireRole } from '@/features/auth/guards'
 import { titleFor } from './page-titles'
 
@@ -16,6 +17,7 @@ const Root = () => {
     <>
       <OfflineBar />
       <ToastHost />
+      <PushBridge />
       <Outlet />
     </>
   )
@@ -199,3 +201,11 @@ export const router = createBrowserRouter([
     ],
   },
 ])
+
+/** A link pointed at, focused or pressed fetches its page's code ahead of the tap (the code only, no data). */
+function warm(e: Event) {
+  const to = (e.target as Element | null)?.closest?.('a[href^="/"]')?.getAttribute('href')
+  if (!to) return
+  for (const { route } of matchRoutes(router.routes as RouteObject[], to.split('?')[0]) ?? []) if (typeof route.lazy === 'function') void route.lazy().catch(() => {})
+}
+if (typeof document !== 'undefined') for (const type of ['pointerover', 'pointerdown', 'focusin']) document.addEventListener(type, warm, { passive: true })

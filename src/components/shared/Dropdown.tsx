@@ -3,6 +3,7 @@ import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type 
 import { createPortal } from 'react-dom'
 import { useBackLayer } from '@/lib/backStack'
 import { usePresence } from '@/lib/usePresence'
+import { swallowClick, typeAhead } from './menuKeys'
 import { useMenuPosition } from './menuPosition'
 
 export type Option<T extends string> = { value: T; label: string; /** Heading above it; options of one group come one after another. */ group?: string }
@@ -39,13 +40,17 @@ export function Dropdown<T extends string>({
 
   useEffect(() => {
     if (!open) return
-    const away = (e: MouseEvent) => !box.current?.contains(e.target as Node) && !list.current?.contains(e.target as Node) && setOpen(false)
+    const away = (e: MouseEvent) => {
+      if (box.current?.contains(e.target as Node) || list.current?.contains(e.target as Node)) return
+      swallowClick(e)
+      setOpen(false)
+    }
     const shut = () => setOpen(false)
     // The page scrolling moves the trigger away, so close. The list scrolling its own options must not.
     const scrolled = (e: Event) => { if (!list.current?.contains(e.target as Node)) setOpen(false) }
-    const esc = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); trigger.current?.focus() } }
+    const esc = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); trigger.current?.focus() } }
     document.addEventListener('mousedown', away)
-    document.addEventListener('keydown', esc)
+    document.addEventListener('keydown', esc, true) // before a window under it hears the same Escape
     // A fixed list would drift from its trigger on scroll or resize, so it closes instead.
     window.addEventListener('scroll', scrolled, true)
     window.addEventListener('resize', shut)
@@ -53,7 +58,7 @@ export function Dropdown<T extends string>({
       window.removeEventListener('scroll', scrolled, true)
       window.removeEventListener('resize', shut)
       document.removeEventListener('mousedown', away)
-      document.removeEventListener('keydown', esc)
+      document.removeEventListener('keydown', esc, true)
     }
   }, [open])
 
@@ -63,6 +68,8 @@ export function Dropdown<T extends string>({
 
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Tab') { setOpen(false); return }
+    const found = typeAhead(e, options.map((o) => o.label), open ? active : options.findIndex((o) => o.value === value))
+    if (found !== null) { if (!open) setOpen(true); setByKey(true); setActive(found); return }
     const last = options.length - 1
     const move: Record<string, number> = { ArrowDown: active + 1, ArrowUp: active - 1, Home: 0, End: last }
     if (e.key in move) {

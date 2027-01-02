@@ -153,7 +153,7 @@ export function AttendanceDay({ people, date, tiles = true, onCorrect }: {
                     <TableRow className={HEAD_ROW}>
                       <TableHead className="w-11 px-2"><Tick label={`Select all ${rows.length}`} checked={chosen.length === rows.length && rows.length > 0} mixed={chosen.length > 0 && chosen.length < rows.length}
                         onChange={(on) => setPicked(new Set(on ? rows.map((r) => r.user_id) : []))} /></TableHead>
-                      <TableHead>Employee name</TableHead><TableHead>Role</TableHead><TableHead>Clock-in &amp; Out</TableHead><TableHead>Overtime</TableHead><TableHead>Status</TableHead><TableHead>Action</TableHead>
+                      <TableHead>Employee name</TableHead><TableHead className="max-xl:hidden">Role</TableHead><TableHead>Clock-in &amp; Out</TableHead><TableHead className="max-xl:hidden">Overtime</TableHead><TableHead>Status</TableHead><TableHead>Action</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -163,15 +163,15 @@ export function AttendanceDay({ people, date, tiles = true, onCorrect }: {
                         <TableCell className={CELL}>
                           <span className="flex min-w-0 items-center gap-3">
                             <Avatar name={r.name} />
-                            <span className="min-w-0 max-w-48">
+                            <span className="min-w-0 max-w-32 xl:max-w-48">
                               <span className="block truncate font-bold">{r.name}</span>
                               <span className="block truncate text-sm text-muted-foreground">{r.email ?? r.phone}</span>
                             </span>
                           </span>
                         </TableCell>
-                        <TableCell className={CELL}><RoleTags roles={r.roles} /></TableCell>
+                        <TableCell className={`${CELL} max-xl:hidden`}><RoleTags roles={r.roles} /></TableCell>
                         <TableCell className={CELL}><InOut j={r.j} /></TableCell>
-                        <TableCell className={`${CELL} whitespace-nowrap`}>{r.j.overtime ? hm(r.j.overtime) : <NoValue />}</TableCell>
+                        <TableCell className={`${CELL} whitespace-nowrap max-xl:hidden`}>{r.j.overtime ? hm(r.j.overtime) : <NoValue />}</TableCell>
                         <TableCell className={CELL}><RowTag tone={r.j.tone}>{r.j.label}</RowTag></TableCell>
                         <TableCell className={CELL}>
                           <RowMenu label={`Actions for ${r.name}`}>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useWide } from '@/lib/useWide'
 import { useSearchParams } from 'react-router'
 import { PageHead } from '@/components/kit'
 import { CalendarButton } from '@/components/shared/CalendarButton'
@@ -27,15 +28,17 @@ export default function ReportsPage() {
   // Changing report clears the other report's range and filters.
   const [slot, setSlot] = useState<HTMLDivElement | null>(null)
   const day = useDayParam()
+  const wide = useWide()
+  // The chosen report's own controls (day, period, months): left of the report's name on a PC. Empty takes no room.
+  const controls = <div ref={setSlot} className="flex flex-wrap items-center gap-3 empty:hidden max-lg:mb-4 lg:justify-end [&>*]:mb-0" />
   return (
     <>
-      <PageHead title="Reports" calendar={report === 'daily' ? <CalendarButton label="Pick another day" value={day.date} max={day.today} onPick={day.setDate} /> : undefined} avatar={
+      <PageHead title="Reports" calendar={report === 'daily' ? <CalendarButton label="Pick another day" value={day.date} max={day.today} onPick={day.setDate} /> : undefined} tabs={wide ? controls : undefined} avatar={
         <div className="kit-press flex h-12 items-center rounded-full bg-accent px-3 text-accent-foreground">
           <Dropdown label="Report" align="right" value={report} options={OPTIONS} onChange={(r) => setParams({ report: r }, { replace: true })} />
         </div>
       } />
-      {/* The chosen report's own controls (day, period, months). Empty takes no room. */}
-      <div ref={setSlot} className="mb-4 flex flex-wrap items-center gap-3 empty:hidden [&>*]:mb-0" />
+      {!wide && controls}
       <ControlsSlot.Provider value={slot}>
       {report === 'overview' && <OverviewReport />}
       {report === 'daily' && <DailyReport />}

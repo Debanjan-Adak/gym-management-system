@@ -15,6 +15,7 @@ import { uploadEquipmentImage } from './media-api'
 import { Spinner } from '@/components/ui/spinner'
 import { EQUIPMENT_STATUS, type EquipmentStatus } from './equipment-status'
 import { btn } from '@/components/shared/styles'
+import { toast } from '@/lib/toast'
 
 const schema = z.object({
   name: z.string().trim().min(2, 'Add a name').max(100, 'Keep it under 100 characters'),
@@ -100,7 +101,7 @@ export function EquipmentForm({ id, initial, imagePath, onDone }: { id?: string;
     }
     save.mutate(
       { name: v.name, category: nz(v.category), brand: nz(v.brand), model: nz(v.model), public_description: nz(v.public_description), status: v.status, is_public: v.is_public, image_path },
-      { onSuccess: onDone },
+      { onSuccess: () => { toast({ tone: 'done', title: id ? 'Saved' : 'Equipment added' }); onDone() } },
     )
   }
   const busy = uploading || save.isPending

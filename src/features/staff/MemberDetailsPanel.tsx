@@ -9,8 +9,8 @@ import { Field, primaryBtn, buttonRow } from '@/components/shared/Field'
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { OpensHere } from '@/components/shared/OpensHere'
-import { Sheet } from '@/components/shared/Sheet'
-import { normalizeIndianPhone, smsHref } from '@/lib/contact'
+import { useUnsaved, Window } from '@/components/shared/Window'
+import { normalizeIndianPhone, smsHref, localPhone } from '@/lib/contact'
 import { ContactIcons } from '@/components/shared/ContactIcons'
 import { MemberStatusTag } from '@/components/shared/StatusTag'
 import { toast } from '@/lib/toast'
@@ -23,7 +23,6 @@ import { YogaTile } from './YogaClasses'
 import { WelcomeCardButton } from './WelcomeCard'
 import { Photo } from '@/components/shared/Photo'
 import { actionError, useMemberSubscriptions } from './staff-api'
-import { Spinner } from '@/components/ui/spinner'
 import { btn } from '@/components/shared/styles'
 
 type Details = { fullName: string | null; phone: string | null; dob: string | null; avatarPath: string | null }
@@ -57,6 +56,8 @@ function DetailsForm({ memberId, details, onDone, inSheet = false }: { memberId:
   const [dob, setDob] = useState(details.dob ?? '')
   const [file, setFile] = useState<File | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [wrong, setWrong] = useState<{ name?: string; phone?: string }>({})
+  useUnsaved(pickedGender !== null || typedAddress !== null || !!file || name !== (details.fullName ?? '') || phone !== (details.phone?.replace(/^\+91/, '') ?? '') || dob !== (details.dob ?? ''))
   const [busy, setBusy] = useState(false)
   const [photoError, setPhotoError] = useState<string | null>(null)
   const pickPhoto = async (f: File) => {
@@ -71,8 +72,9 @@ function DetailsForm({ memberId, details, onDone, inSheet = false }: { memberId:
 
   const submit = async (confirmed = false) => {
     const normal = normalizeIndianPhone(phone)
-    if (name.trim().length < 2) return setError('Enter the full name')
-    if (!normal) return setError('Enter a 10-digit mobile number')
+    const bad = { name: name.trim().length < 2 ? 'Enter the full name' : undefined, phone: normal ? undefined : 'Enter a 10-digit mobile number' }
+    setWrong(bad)
+    if (bad.name || !normal) return
     setError(null)
     const corrected = isOwner && !!card?.gender && gender !== card.gender
     if (corrected && !confirmed) return setAsking(true)
@@ -92,21 +94,21 @@ function DetailsForm({ memberId, details, onDone, inSheet = false }: { memberId:
   }
 
   const form = (
-    <form className={`flex flex-col gap-3 ${inSheet ? '' : 'mt-4 max-w-md'}`} onSubmit={(e) => { e.preventDefault(); void submit() }} noValidate>
-      <Field label="Full name" name="m-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
-      <Field label="Mobile number (10 digits)" name="m-phone" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+    <form className={`flex flex-col gap-4 ${inSheet ? '' : 'mt-4 max-w-md'}`} onSubmit={(e) => { e.preventDefault(); void submit() }} noValidate>
+      <Field label="Full name" name="m-name" value={name} error={wrong.name} onChange={(e) => { setName(e.target.value); setWrong((w) => ({ ...w, name: undefined })) }} autoComplete="off" />
+      <Field label="Mobile number (10 digits)" name="m-phone" type="tel" inputMode="tel" autoComplete="off" value={phone} error={wrong.phone} onChange={(e) => { setPhone(e.target.value); setWrong((w) => ({ ...w, phone: undefined })) }} />
       <Field label="Date of birth (optional)" name="m-dob" type="date" max={todayIst()} value={dob} onChange={(e) => setDob(e.target.value)} />
       <GenderAddressFields gender={gender} address={address} onGender={setGender} onAddress={setAddress} locked={!isOwner && !!card?.gender} />
       <ConfirmSheet open={asking} title={`Change gender to ${GENDER_LABEL[gender]}?`} confirmLabel="Change gender" onConfirm={() => { setAsking(false); void submit(true) }} onClose={() => setAsking(false)} />
-      <label className="inline-flex h-12 w-fit cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-semibold hover:bg-foreground/10">
-        <Camera size={18} aria-hidden="true" />
-        {file ? file.name : details.avatarPath ? 'Change photo' : 'Add photo'}
+      <label className={btn('secondary', 'lg', 'w-fit max-w-full cursor-pointer')}>
+        <Camera size={20} weight="fill" aria-hidden="true" />
+        <span className="min-w-0 truncate">{file ? file.name : details.avatarPath ? 'Change photo' : 'Add photo'}</span>
         <input type="file" accept={IMAGE_ACCEPT} className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void pickPhoto(f) }} />
       </label>
       {photoError && <p role="alert" className="text-base text-[var(--danger)]">{photoError}</p>}
       {error && <p role="alert" className="text-base text-[var(--danger)]">{error}</p>}
       <div className={buttonRow}>
-        <button type="submit" disabled={busy || !card} className={primaryBtn}>{busy ? <><Spinner />Saving…</> : 'Save'}</button>
+        <button aria-busy={busy} type="submit" disabled={busy || !card} className={primaryBtn}>{busy ? 'Saving…' : 'Save'}</button>
         <button type="button" onClick={onDone} className={btn('secondary', 'lg')}>Cancel</button>
       </div>
     </form>
@@ -160,6 +162,22 @@ const breakable = (text: string) => (
 /** Round contact buttons in the card's own tint, so the orange button is the only loud one. */
 const quietContact = 'contents [&_a]:!bg-foreground/10 [&_a]:!text-foreground [&_a]:!shadow-none [&_a:hover]:!bg-foreground/20 [&_button]:!bg-foreground/10 [&_button]:!text-foreground [&_button]:!shadow-none'
 
+/** The header's own boxes, empty, so the tabs under it stay where they are. */
+export function MemberHeaderSkeleton() {
+  return (
+    <div role="status" aria-busy="true" aria-label="Loading member" className="kit-tone-ink kit-card flex flex-col gap-4 rounded-[var(--radius-lg)] p-4 @2xl:flex-row @2xl:items-center">
+      <div className="flex min-w-0 flex-1 items-center gap-4">
+        <span className="skeleton size-[4.875rem] shrink-0 rounded-full" />
+        <div className="flex min-w-0 flex-col items-start gap-2">
+          <span className="skeleton h-8 w-40 rounded-full" />
+          <span className="skeleton h-8 w-16 rounded-full" />
+        </div>
+      </div>
+      <span className="skeleton h-12 w-60 max-w-full shrink-0 rounded-full" />
+    </div>
+  )
+}
+
 /** Who the member is, first on their page: photo, name, status, and the contact buttons, Edit and `menu` (the "..." button). */
 export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: ReactNode }) {
   const [editing, setEditing] = useState(false)
@@ -179,7 +197,7 @@ export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: Re
         <span className={quietContact}>
           <ContactIcons phone={member.phone} name={member.full_name} text={text} />
           <SmsIcon phone={member.phone} />
-          <button type="button" onClick={() => setEditing(true)} aria-haspopup="dialog" aria-label="Edit details" title="Edit details" className="kit-press grid size-11 shrink-0 place-items-center rounded-full hover:!bg-foreground/20 lg:size-12">
+          <button type="button" onClick={() => setEditing(true)} aria-haspopup="dialog" aria-label="Edit details" className="kit-press grid size-11 shrink-0 place-items-center rounded-full hover:!bg-foreground/20 lg:size-12">
             <PencilSimple size={24} weight="fill" aria-hidden="true" />
           </button>
         </span>
@@ -187,9 +205,9 @@ export function MemberHeader({ member, menu }: { member: DirectoryRow; menu?: Re
       </div>
 
       {/* Editing opens over the page in a sheet (bottom on phones, centred on PC), so the page does not jump. */}
-      <Sheet open={editing} onClose={() => setEditing(false)} title="Edit details">
+      <Window open={editing} onClose={() => setEditing(false)} title="Edit details">
         <DetailsForm memberId={member.user_id} details={detailsOf(member)} onDone={() => setEditing(false)} inSheet />
-      </Sheet>
+      </Window>
     </section>
   )
 }
@@ -198,7 +216,7 @@ function SmsIcon({ phone }: { phone: string | null | undefined }) {
   const href = smsHref([phone])
   const cls = 'grid size-11 shrink-0 place-items-center rounded-full bg-white text-black max-[359px]:size-10 lg:size-12'
   return href
-    ? <a href={href} aria-label="SMS" title="SMS" className={cls}><ChatText size={24} weight="fill" aria-hidden="true" /></a>
+    ? <a href={href} aria-label="SMS" className={cls}><ChatText size={24} weight="fill" aria-hidden="true" /></a>
     : <button type="button" aria-label="SMS: no number saved" onClick={() => toast({ tone: 'info', title: 'No phone number saved', body: "Add a number to their details first." })} className={cls}><ChatText size={24} weight="fill" aria-hidden="true" /></button>
 }
 
@@ -233,7 +251,7 @@ function CopyButton({ text, what }: { text: string; what: string }) {
   const Icon = copied ? Check : Copy
   return (
     <button
-      type="button" aria-label={copied ? `${what} copied` : `Copy ${what}`} title={copied ? 'Copied' : 'Copy'}
+      type="button" aria-label={copied ? `${what} copied` : `Copy ${what}`}
       onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true), () => toast({ tone: 'bad', title: 'Couldn’t copy' }))}
       className={`kit-press grid size-11 shrink-0 place-items-center rounded-full hover:bg-foreground/10 ${copied ? 'text-[var(--success)]' : 'text-muted-foreground'}`}
     >
@@ -248,7 +266,7 @@ export function MemberFacts({ member }: { member: DirectoryRow }) {
   const card = useGenderAddress(member.user_id).data
   const since = memberSince(useMemberSubscriptions(member.user_id).data, useJoinedOn(member.user_id).data)
   const facts: { label: string; Icon: IconType; value: ReactNode; copy?: string }[] = [
-    ...(member.phone ? [{ label: 'Phone', Icon: Phone, value: member.phone, copy: member.phone }] : []),
+    ...(member.phone ? [{ label: 'Phone', Icon: Phone, value: localPhone(member.phone), copy: member.phone }] : []),
     ...(member.email ? [{ label: 'Email', Icon: Envelope, value: breakable(member.email), copy: member.email }] : []),
     ...(member.date_of_birth ? [{ label: 'Birthday', Icon: Cake, value: formatDate(`${member.date_of_birth}T00:00:00+05:30`) }] : []),
     ...(card?.gender ? [{ label: 'Gender', Icon: User, value: GENDER_LABEL[card.gender] }] : []),
@@ -263,7 +281,7 @@ export function MemberFacts({ member }: { member: DirectoryRow }) {
         <li key={label} className="flex items-center gap-2">
           <Icon size={24} weight="fill" className="shrink-0" aria-hidden="true" />
           <span className="min-w-0 flex-1">
-            <span className="block text-sm leading-5 text-muted-foreground">{label}</span>
+            <span className="block text-base leading-6 text-muted-foreground">{label}</span>
             <span className="block text-base font-bold leading-6 [overflow-wrap:anywhere]">{value}</span>
           </span>
           {copy && <CopyButton text={copy} what={label.toLowerCase()} />}

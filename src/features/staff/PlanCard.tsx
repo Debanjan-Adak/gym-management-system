@@ -19,6 +19,11 @@ import { openNewBill } from './windows'
 
 const day = (d: string) => Date.parse(`${d}T00:00:00Z`) / 86_400_000
 
+/** As tall as the usual card (name, dates, money and buttons), narrow and wide. */
+export function PlanCardSkeleton() {
+  return <div className="@container"><div aria-busy="true" aria-label="Loading plan" className="skeleton h-[20.5rem] rounded-[var(--radius-lg)] @lg:h-[17rem]" /></div>
+}
+
 /** The plan a member is on: its name, how far through it they are, one money statement and the jobs that go with it.
  *  One orange button: taking the money while any is due, renewing after that. `shown` is the person card's status word,
  *  so the card does not say it a second time. */
@@ -34,7 +39,7 @@ export function PlanCard({ memberId, canSell, shown }: { memberId: string; canSe
   const sub = cardSub(subs.data ?? [])
   const freezes = useOpenFreezes(sub?.status === 'FROZEN' ? [sub.id] : [])
 
-  if (subs.isPending) return <div aria-busy="true" aria-label="Loading plan" className="skeleton h-56 rounded-[var(--radius-lg)]" />
+  if (subs.isPending) return <PlanCardSkeleton />
   if (subs.isLoadingError) return <p role="alert" className="kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4 text-base">Couldn&apos;t load the plan. <button type="button" onClick={() => subs.refetch()} className="min-h-11 underline">Try again</button></p>
 
   const { bill, due, others, toPay } = planMoney(bills.data ?? [], sub?.id)
@@ -97,7 +102,7 @@ export function PlanCard({ memberId, canSell, shown }: { memberId: string; canSe
         </p>
         {resume && resumesOn && <p className="kit-note text-base">Resumes {shortDate(resumesOn)}</p>}
       </div>
-      {bills.isPending && <div aria-busy="true" aria-label="Loading money" className="skeleton h-8 w-40 rounded-full" />}
+      {bills.isPending && <div aria-busy="true" aria-label="Loading money" className="skeleton h-16 w-40 rounded-[var(--radius-md)]" />}
       {money?.kind === 'owed' && (
         <div>
           <p className="dot-num text-4xl text-destructive"><span className="sr-only">Owed </span>{formatINR(money.amount)}</p>
@@ -110,7 +115,7 @@ export function PlanCard({ memberId, canSell, shown }: { memberId: string; canSe
       {failed && <p role="alert" className="text-base text-[var(--danger)]">{actionError(failed, "That didn't work. Try again.")}</p>}
       {(collect || renew || send || freeze || resume) && (
         <div className="flex flex-col gap-2 @lg:flex-row @lg:flex-wrap">
-          {collect && <button type="button" onClick={() => setPaying(true)} className={btn('primary', 'lg', 'w-full @lg:w-auto')}><CreditCard size={20} weight="fill" aria-hidden="true" />Collect {formatINR(Number(toPay.total) - Number(toPay.amount_paid))}</button>}
+          {collect && <button type="button" onClick={() => setPaying(true)} className={btn('primary', 'lg', 'w-full @lg:w-auto')}><CreditCard size={20} weight="fill" aria-hidden="true" />Add payment</button>}
           {renew && <button type="button" onClick={() => openNewBill(memberId)} className={btn('primary', 'lg', 'w-full @lg:w-auto')}><Receipt size={20} weight="fill" aria-hidden="true" />Renew plan</button>}
           {(send || freeze || resume) && (
             <div role="group" aria-label="Plan actions" className="flex flex-wrap gap-2 *:flex-auto @lg:*:flex-none">

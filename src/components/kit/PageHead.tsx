@@ -1,6 +1,5 @@
 import { Plus, X } from '@phosphor-icons/react'
 import { useContext, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
 import { Link } from 'react-router'
 import { BackArrow, useBack } from '@/components/shared/BackButton'
 import { SectionTabs } from '@/components/shared/SectionTabs'
@@ -29,13 +28,15 @@ export type PageHeadProps = {
   actions?: HeadAction[]
   /** A CalendarButton, first of the round buttons, on a page where one date decides what it shows. */
   calendar?: ReactNode
+  /** A "..." menu button, last of the round buttons. */
+  menu?: ReactNode
   /** A person's picture, left of their name, on a page about that person. */
   face?: ReactNode
   /** One short fact under the title, on a page about a person. */
   note?: string
   /** Usually <Avatar name={...} path={...} />, or a Link around it. */
   avatar?: ReactNode
-  /** A tab strip, on its own line under the title. */
+  /** A tab strip: under the title on a phone, right of it on a PC. */
   tabs?: ReactNode
   /** While loading, the actions are held as blank circles. The title is real. */
   loading?: boolean
@@ -51,14 +52,15 @@ function MainAction({ label, Icon, to, onClick }: RoundAction) {
 }
 
 /**
- * The top of a page: a back arrow (not on a main tab), the title, and on a phone its buttons right on the same line. On a PC the title
- * stands alone: the buttons go right of the tabs, the page's own or else the section's above the title, and with no tabs on the line under it. A long title wraps; the buttons stay put. On a phone the row stays at the top and the title shrinks as the page scrolls. Make it the first element
+ * The top of a page: a back arrow (not on a main tab), the title, and on a phone its buttons right on the same line. On a PC the
+ * tabs and buttons are at the right end of the title's own line. markr., the bell and the person's picture have nothing beside them, so a title with
+ * controls stands on the line under theirs. A long title wraps; the buttons stay put. On a phone the row stays at the top and the title shrinks as the page scrolls. Make it the first element
  * of the page, in a container as tall as the page. The row keeps room for the notification bell.
  *
  * @example
  * <PageHead title="Members" actions={[{ label: 'Add member', Icon: Plus, onClick: openAdd }]} />
  */
-export function PageHead({ title, actions = [], calendar, face, note, avatar, tabs, loading, cancel }: PageHeadProps) {
+export function PageHead({ title, actions = [], calendar, menu, face, note, avatar, tabs, loading, cancel }: PageHeadProps) {
   // One long word ("Registrations") would break in the middle beside two round buttons.
   const long = title.split(' ').some((w) => w.length > 11)
   const back = useBack()
@@ -72,7 +74,7 @@ export function PageHead({ title, actions = [], calendar, face, note, avatar, ta
   const under = !!back && !wide
   // A long word beside the calendar and the corner button needs a smaller size on the narrowest phones, or it breaks in two.
   const tight = !!calendar && title.length > 8
-  const buttons = (actions.length > 0 || calendar) && (
+  const buttons = (actions.length > 0 || calendar || menu) && (
     <>
       {calendar}
       {actions.map((a) => loading
@@ -82,22 +84,29 @@ export function PageHead({ title, actions = [], calendar, face, note, avatar, ta
           : a.Icon === Plus
           ? <MainAction key={a.label} {...a} />
           : <RoundButton key={a.label} {...a} className={`kit-tone-ink kit-card ${cancel ? 'max-[359px]:size-11' : ''}`} />)}
+      {menu}
     </>
   )
-  const right = wide && (buttons || avatar) ? <>{buttons}{avatar}</> : null
-  const atSection = !tabs && shell?.tabsEnd
+  const controls = wide && !!(tabs || buttons || avatar)
   return (
-    <header className="max-lg:contents lg:mb-4 lg:flex lg:flex-col lg:gap-4">
+    <header data-controls={controls ? '' : undefined} className="max-lg:contents lg:mb-4">
       <TitleBar>
-      <div data-selecting={cancel ? '' : undefined} data-worded={worded ? '' : undefined} className={`title-row flex items-start gap-3 ${cancel ? 'max-[399px]:gap-2' : worded ? 'min-[400px]:max-lg:pr-[var(--bell-room,0px)]' : 'max-lg:pr-[var(--bell-room,0px)]'}`}>
-        {cancel && <span className="-mr-2 flex shrink-0"><button type="button" onClick={cancel.onClick} aria-label={cancel.label} title={cancel.label} className="-ml-3 grid size-12 shrink-0 place-items-center rounded-full hover:bg-foreground/10 max-[359px]:size-11"><X size={24} weight="bold" aria-hidden="true" /></button></span>}
+      <div data-selecting={cancel ? '' : undefined} data-worded={worded ? '' : undefined} className={`title-row flex items-start gap-3 lg:flex-wrap ${cancel ? 'max-[399px]:gap-2' : worded ? 'min-[400px]:max-lg:pr-[var(--bell-room,0px)]' : 'max-lg:pr-[var(--bell-room,0px)]'}`}>
+        {cancel && <span className="-mr-2 flex shrink-0"><button type="button" onClick={cancel.onClick} aria-label={cancel.label} className="-ml-3 grid size-12 shrink-0 place-items-center rounded-full hover:bg-foreground/10 max-[359px]:size-11"><X size={24} weight="bold" aria-hidden="true" /></button></span>}
         {!cancel && back && <span className={`-mr-2 flex shrink-0 ${back === 'phone' ? 'lg:hidden' : ''}`}><BackArrow on={back} /></span>}
         {face && <span className="flex min-h-12 shrink-0 items-center">{face}</span>}
-        <h1 className={`flex min-h-12 min-w-0 flex-1 flex-col justify-center break-words font-extrabold leading-none ${size} ${tight ? 'title-tight max-[359px]:text-xl' : ''}`}><span className="title-text">{title}</span>{note && <span className="title-note mt-1 text-base font-semibold leading-6 tracking-normal text-muted-foreground">{note}</span>}</h1>
+        <h1 className={`flex min-h-12 min-w-0 flex-1 lg:flex-auto flex-col justify-center break-words font-extrabold leading-none ${size} ${tight ? 'title-tight max-[359px]:text-xl' : ''}`}><span className="title-text">{title}</span>{note && <span className="title-note mt-1 text-base font-semibold leading-6 tracking-normal text-muted-foreground">{note}</span>}</h1>
         {!wide && (buttons || (avatar && !under)) && (
           <div className="flex min-h-12 shrink-0 items-center gap-2">
             {buttons}
             {!under && avatar}
+          </div>
+        )}
+        {controls && (
+          <div className="ml-auto flex min-h-12 min-w-0 flex-wrap items-center justify-end gap-2 [&_nav]:mb-0">
+            {tabs}
+            {buttons}
+            {avatar}
           </div>
         )}
       </div>
@@ -105,13 +114,7 @@ export function PageHead({ title, actions = [], calendar, face, note, avatar, ta
       <p className="title-summary lg:hidden" />
       {sections && !wide && <SectionTabs sections={sections} />}
       {under && avatar && <div className="mb-4 flex">{avatar}</div>}
-      {right && atSection && createPortal(right, atSection)}
-      {(tabs || (right && !atSection)) && (
-        <div className="flex min-w-0 items-center gap-4 max-lg:mb-4">
-          {tabs && <div className="min-w-0 flex-1">{tabs}</div>}
-          {right && !atSection && <div className="ml-auto flex min-h-12 shrink-0 items-center gap-2">{right}</div>}
-        </div>
-      )}
+      {tabs && !wide && <div className="mb-4 min-w-0">{tabs}</div>}
     </header>
   )
 }

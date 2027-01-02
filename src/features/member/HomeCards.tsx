@@ -1,9 +1,9 @@
 import { Barbell, CalendarX, CheckCircle, ForkKnife, Heartbeat, Medal, Scales, SignIn } from '@phosphor-icons/react'
-import { lazy, Suspense, useState } from 'react'
+import { useState } from 'react'
 import { Block } from '@/components/kit'
+import { draftStarted } from '../health/health-next'
 import { formatDuration } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
-import { AddFoodSheet } from '../nutrition/AddFoodSheet'
 import { addDays } from '../owner/ist'
 import { AddRecords } from './AddRecords'
 import { useUserId, useYoga } from './api'
@@ -17,8 +17,6 @@ import { useCaloriesLeft, useNextClosure, useToday, useWeightGoal } from './useH
 // The Home cards that come and go with what is happening. Each says one thing and has one button.
 // One colour for each kind, so two cards in a row never match: today green, closed yellow, plan orange, health pink, goals blue,
 // community brown.
-
-const FirstFillSheet = lazy(async () => ({ default: (await import('../health/HealthProfile')).FirstFillSheet }))
 
 const range = (from: string, to: string | null) => timeRange(from, to).replace('–', 'to')
 
@@ -63,30 +61,23 @@ export function ClosedSlide({ to: link = '/member/attendance', button = 'See cal
   )
 }
 
-/** The health form, still empty. It opens here, over Home. */
-export function HealthSlide() {
+/** The health form, still empty. It opens over Home. */
+export function HealthSlide({ onOpen }: { /** The window is kept outside the card, which leaves Home once the form is saved. */ onOpen: () => void }) {
   const userId = useUserId()
-  const [open, setOpen] = useState(false)
   return (
-    <>
-      <Block tone="pink" size="hero" icon={Heartbeat} label="Health" onOpen={() => setOpen(true)} visual={<SlideWords button="Fill in">Finish your health form</SlideWords>} />
-      {open && <Suspense fallback={null}><FirstFillSheet memberId={userId} onClose={() => setOpen(false)} /></Suspense>}
-    </>
+    <Block tone="pink" size="hero" icon={Heartbeat} label="Health form" onOpen={onOpen}
+      visual={<SlideWords line="And help your trainer plan safely." button={draftStarted(userId) ? 'Continue' : 'Fill in'}>Get your calorie goal</SlideWords>} />
   )
 }
 
 /** Calories left to today's goal, with the way to log food. */
-export function FoodSlide() {
+export function FoodSlide({ onAdd }: { /** The window is kept outside the card, which leaves Home once the goal is reached. */ onAdd: () => void }) {
   const { left, goal } = useCaloriesLeft()
-  const [adding, setAdding] = useState(false)
   const { yoga } = useYoga()
   if (left === null || !goal) return null
   return (
-    <>
-      <Block tone={yoga ? 'yellow' : 'blue'} size="hero" icon={ForkKnife} label="Calorie goal" onOpen={() => setAdding(true)} className="kit-stack"
-        figure={left.toLocaleString('en-IN')} unit="left" note={`of ${goal.toLocaleString('en-IN')} kcal`} visual={<SlideButton>Add food</SlideButton>} />
-      <AddFoodSheet open={adding} onClose={() => setAdding(false)} day={todayIST()} />
-    </>
+    <Block tone={yoga ? 'yellow' : 'blue'} size="hero" icon={ForkKnife} label="Calorie goal" onOpen={onAdd} className="kit-stack"
+      figure={left.toLocaleString('en-IN')} unit="left" note={`of ${goal.toLocaleString('en-IN')} kcal`} visual={<SlideButton>Add food</SlideButton>} />
   )
 }
 

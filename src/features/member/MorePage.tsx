@@ -75,7 +75,7 @@ export default function MorePage() {
       )}
       {/* PC: tiles on the left, the account beside them. */}
       <div className="lg:grid lg:grid-cols-2 lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-8">
-      <ul className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-3">
+      <ul className="grid grid-cols-2 gap-[var(--tile-gap)] lg:grid-cols-2 xl:grid-cols-3">
         {shown.map((item, i) => (
           <li key={item.to}>
             <Link to={item.to} className={`kit-tone-${tones[i]} kit-card kit-press flex h-28 w-full flex-col justify-between gap-2 rounded-[var(--radius-lg)] p-4`}>

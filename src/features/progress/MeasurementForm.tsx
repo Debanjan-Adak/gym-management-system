@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { primaryBtn } from '@/components/shared/Field'
+import { Field, primaryBtn } from '@/components/shared/Field'
+import { useUnsaved } from '@/components/shared/Window'
+import { toast } from '@/lib/toast'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { mondayOf, todayIst } from '@/features/owner/ist'
 import { actionError } from '@/features/staff/staff-api'
 import { PARAMS, TAPE, useLogMeasurement, type Measurement, type MeasurementInput, type ParamKey } from './progress-api'
 import { Spinner } from '@/components/ui/spinner'
-
-const input = 'h-12 w-full rounded-full border border-[var(--border-strong)] bg-background px-4 text-base text-foreground transition-[border-color,background-color] duration-[var(--dur-fast)] ease-[var(--ease-in-out)] placeholder:text-[var(--text-faint)] hover:bg-foreground/5 focus:border-foreground disabled:opacity-50'
 
 const empty = () => Object.fromEntries(PARAMS.map((p) => [p.key, ''])) as Record<ParamKey, string>
 
@@ -16,7 +16,9 @@ export function MeasurementForm({ memberId, self, rows, onDone }: { memberId: st
   const log = useLogMeasurement(memberId)
   const uid = useAuth().session?.user.id
   const [values, setValues] = useState(empty)
-  const [saved, setSaved] = useState(false)
+  // A range message waits until the field is left: "1" on the way to "18" is not wrong yet.
+  const [left, setLeft] = useState<Partial<Record<ParamKey, boolean>>>({})
+  useUnsaved(Object.values(values).some((v) => v.trim() !== ''))
 
   const today = todayIst()
   const mine = self ? rows.filter((r) => r.recorded_by === uid) : []
@@ -40,9 +42,9 @@ export function MeasurementForm({ memberId, self, rows, onDone }: { memberId: st
       className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault()
-        if (!ready) return
-        setSaved(false)
-        log.mutate({ self, values: parsed }, { onSuccess: () => { setValues(empty()); setSaved(true); onDone?.() } })
+        // A save pressed with a value out of range says which, even if the field was never left.
+        if (!ready) return setLeft(Object.fromEntries(bad.map((k) => [k, true])))
+        log.mutate({ self, values: parsed }, { onSuccess: () => { setValues(empty()); setLeft({}); toast({ tone: 'done', title: 'Measurements saved' }); onDone?.() } })
       }}
     >
       {self && (weightLocked || tapeLocked) && (
@@ -51,31 +53,25 @@ export function MeasurementForm({ memberId, self, rows, onDone }: { memberId: st
           {tapeLocked && 'Tape done this month.'}
         </p>
       )}
-      <div className="grid grid-cols-2 gap-3">
-        {PARAMS.map((p) => {
-          const id = `m-${p.key}`
-          const isBad = bad.includes(p.key)
-          return (
-            <div key={p.key} className={`flex flex-col gap-2 ${p.key === 'weight_kg' ? 'col-span-2' : ''}`}>
-              <label htmlFor={id} className="text-base text-muted-foreground">{p.label} ({p.unit})</label>
-              <input
-                id={id}
-                inputMode="decimal"
-                placeholder={p.unit}
-                disabled={locked(p.key)}
-                value={values[p.key]}
-                aria-invalid={isBad}
-                onChange={(e) => setValues((v) => ({ ...v, [p.key]: e.target.value }))}
-                className={input}
-              />
-              {isBad && <p role="alert" className="text-base text-[var(--danger)]">Between {p.min} and {p.max}</p>}
-            </div>
-          )
-        })}
+      <div className="grid grid-cols-2 items-start gap-4">
+        {PARAMS.map((p) => (
+          <div key={p.key} className={p.key === 'weight_kg' ? 'col-span-2' : ''}>
+            <Field
+              id={`m-${p.key}`}
+              label={`${p.label} (${p.unit})`}
+              inputMode="decimal"
+              autoComplete="off"
+              disabled={locked(p.key)}
+              value={values[p.key]}
+              error={left[p.key] && bad.includes(p.key) ? `Between ${p.min} and ${p.max}` : undefined}
+              onChange={(e) => { setValues((v) => ({ ...v, [p.key]: e.target.value })); setLeft((l) => ({ ...l, [p.key]: false })) }}
+              onBlur={() => setLeft((l) => ({ ...l, [p.key]: true }))}
+            />
+          </div>
+        ))}
       </div>
       {log.isError && <p role="alert" className="text-base text-[var(--danger)]">{actionError(log.error, 'Couldn’t save. Try again.')}</p>}
-      {saved && !log.isError && <p className="text-base text-[var(--success)]">Saved</p>}
-      <button type="submit" disabled={!ready || log.isPending} className={primaryBtn}>{log.isPending ? <><Spinner />Saving…</> : 'Save measurements'}</button>
+      <button type="submit" disabled={(!ready && !bad.length) || log.isPending} className={primaryBtn}>{log.isPending ? <><Spinner />Saving…</> : 'Save measurements'}</button>
     </form>
   )
 }

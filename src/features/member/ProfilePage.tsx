@@ -1,4 +1,3 @@
-import { Block } from '@/components/kit/Block'
 import { PageHead } from '@/components/kit/PageHead'
 import { LogOutButton } from '@/features/auth/LogOutButton'
 import { btn } from '@/components/shared/styles'
@@ -6,23 +5,17 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { AccountSettings } from '@/features/auth/AccountSettings'
 import { HealthProfile } from '@/features/health/HealthProfile'
 import { ShareToggle } from '@/features/progress/ShareToggle'
+import { useWide } from '@/lib/useWide'
 import { useMyProfile } from './api'
-import { MyDetailsForm } from './MyDetailsForm'
+import { MyDetailsForm, ProfileSkeleton } from './MyDetailsForm'
 
 export default function ProfilePage() {
   const { data, isPending, isLoadingError: isError, refetch } = useMyProfile()
   const { session } = useAuth()
+  const wide = useWide()
   const email = data?.email ?? session?.user.email ?? null
 
-  if (isPending) return (
-    <>
-      <PageHead title="Profile" />
-      <div className="flex max-w-xl flex-col gap-2">
-        <Block tone="orange" size="hero" label="Profile" loading />
-        <Block tone="yellow" size="wide" label="Membership" loading />
-      </div>
-    </>
-  )
+  if (isPending) return <ProfileSkeleton />
   if (isError) return (
     <>
       <PageHead title="Profile" />
@@ -34,22 +27,18 @@ export default function ProfilePage() {
   )
 
   return (
-    // Below 360px "Profile" and three 48px buttons do not fit on one line: 44px buttons, closer. On scroll they
-    // keep that size: at 0.8 they would sit too close for a 44px tap area each.
-    <div className="max-[359.98px]:[&_.title-row]:gap-2 max-[359.98px]:[&_.title-row>div]:gap-1 max-[359.98px]:[&_.title-row>div>button]:size-11 max-[359.98px]:[&_.title-row>div>button]:!min-h-11 max-[359.98px]:[&_.title-row>div]:!scale-100">
-      <MyDetailsForm
-        name={data?.full_name ?? null}
-        email={email}
-        phone={data?.phone ?? null}
-        health={session && <HealthProfile memberId={session.user.id} self canEditTests={false} />}
-        foot={<LogOutButton className="max-lg:mt-4" />}
-        account={
-          <div className="flex flex-col gap-4">
-            <ShareToggle />
-            <AccountSettings privacy={false} />
-          </div>
-        }
-      />
-    </div>
+    <MyDetailsForm
+      name={data?.full_name ?? null}
+      email={email}
+      phone={data?.phone ?? null}
+      health={session && <HealthProfile memberId={session.user.id} self canEditTests={false} />}
+      foot={<LogOutButton quiet={wide} />}
+      account={
+        <div className="flex flex-col gap-4">
+          <ShareToggle />
+          <AccountSettings privacy={false} />
+        </div>
+      }
+    />
   )
 }

@@ -1,17 +1,18 @@
 import { Cake, ChatText, Check, Checks, Confetti, FlagBanner, Flame, FlowerLotus, FlowerTulip, HandHeart, HandsPraying, HandWaving, HourglassMedium, MoonStars, Palette, PencilSimple, Plus, Receipt, Sun, TreeEvergreen, UsersThree, WhatsappLogo, XCircle, type Icon } from '@phosphor-icons/react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useRef, useState } from 'react'
+import { useLocation } from 'react-router'
 import { PageHead, Row, RowGroup } from '@/components/kit'
 import { Avatar, Pager, usePaged } from '@/components/shared/ListCard'
 import { SearchField, STICKY_PAGE, STICKY_SHEET } from '@/components/shared/SearchField'
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
 import { Field } from '@/components/shared/Field'
-import { Sheet } from '@/components/shared/Sheet'
-import { normalizeIndianPhone, openWhatsApp, waHref, waShare } from '@/lib/contact'
+import { useUnsaved, Window } from '@/components/shared/Window'
+import { normalizeIndianPhone, openWhatsApp, waHref, waShare, localPhone } from '@/lib/contact'
 import { formatDate, formatINR } from '@/lib/format'
 import { todayIst } from '../../owner/ist'
 import { useDues } from '../billing-api'
-import { useMemberDirectory, type DirectoryRow } from '../members-api'
+import { useGroups, useMemberDirectory, type DirectoryRow } from '../members-api'
 import { toast } from '@/lib/toast'
 import {
   BILL, bodyError, deleteTemplate, fill, groupText, MAX_BODY, PLACEHOLDERS, REMINDERS, saveTemplate, signed, templatesQuery, useTemplates, WELCOME, WISHES,
@@ -20,7 +21,7 @@ import {
 import { useGymName } from './useGymName'
 import { btn } from '@/components/shared/styles'
 
-// Pick a message, then go through the people it is for, one person at a time. Every send opens their own WhatsApp chat with the
+// Pick a message, then who gets it: a person or a group, from one list. People are gone through one at a time. Every send opens their own WhatsApp chat with the
 // text typed; the person sending taps send there. Nothing is sent by the app itself. Owner and front desk can change the words.
 
 const daysLeft = (end: string, today: string) => Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000)
@@ -67,7 +68,9 @@ export default function MessagesPage() {
   const [opened, setOpened] = useState<Set<string>>(new Set())
   const [all, setAll] = useState(false)
   const [q, setQ] = useState('')
-  const dues = useDues(null).data
+  // A trainer sends the gym's messages; the words and who owes money are for the owner and front desk.
+  const trainer = useLocation().pathname.startsWith('/trainer')
+  const dues = useDues(null, !trainer).data
   const owed = useMemo(() => {
     const by = new Map<string, number>()
     for (const d of dues ?? []) by.set(d.member_user_id, (by.get(d.member_user_id) ?? 0) + Number(d.balance))
@@ -79,10 +82,10 @@ export default function MessagesPage() {
   const reached = (t: Item) => (directory.data ?? []).filter((m) => (t.audience === 'owing' ? owed.has(m.user_id) : isFor(t.audience, m, today)))
   const typed = q.trim().toLowerCase()
   const hit = (t: Item) => `${t.label} ${t.body}`.toLowerCase().includes(typed)
-  const reminders = ['due', 'ending', 'expired', 'birthday', 'miss-you'].map((id) => fromBuiltin(REMINDERS.find((t) => t.key === id)!, rows))
+  const reminders = [...(trainer ? [] : ['due']), 'ending', 'expired', 'birthday', 'miss-you'].map((id) => fromBuiltin(REMINDERS.find((t) => t.key === id)!, rows))
   const wishes = [...WISHES].sort((a, b) => ((WISH_LOOK[a.key].month - now + 12) % 12) - ((WISH_LOOK[b.key].month - now + 12) % 12)).map((b) => fromBuiltin(b, rows))
   const own: Item[] = rows.filter((r) => !r.key).map((r) => ({ id: r.id, key: null, label: r.name, audience: 'any', kind: r.kind, body: r.body, saved: r }))
-  const added = [fromBuiltin(WELCOME, rows), fromBuiltin(BILL, rows)]
+  const added = [fromBuiltin(WELCOME, rows), ...(trainer ? [] : [fromBuiltin(BILL, rows)])]
   const item = open && (open.id === 'new' ? BLANK : [...reminders, ...wishes, ...own, ...added].find((t) => t.id === open.id))
   const editing = !!open?.edit
   // The bill message only goes out with a bill, so it opens straight in the editor.
@@ -101,11 +104,13 @@ export default function MessagesPage() {
 
   return (
     <>
-      <PageHead title="Messages" actions={[{ label: 'New message', Icon: Plus, onClick: () => setOpen({ id: 'new', edit: true }) }]} />
+      <PageHead title="Messages" actions={trainer ? [] : [{ label: 'New message', Icon: Plus, onClick: () => setOpen({ id: 'new', edit: true }) }]} />
       <div className={`${STICKY_PAGE} -mt-2 mb-2`}><SearchField value={q} onChange={setQ} label="Search messages" className="lg:w-96" /></div>
       {directory.isLoadingError && <p role="alert" className="mb-4 text-base">Couldn’t load members. <button onClick={() => directory.refetch()} className="min-h-11 underline">Try again</button></p>}
       {templates.isLoadingError && <p role="alert" className="mb-4 text-base">Couldn’t load your messages. <button onClick={() => templates.refetch()} className="min-h-11 underline">Try again</button></p>}
 
+      {/* The gym's own messages come first, so the lists wait for the saved ones rather than being pushed down by them. */}
+      {templates.isPending ? <RowGroup title="Reminders" loading skeletonRows={5} /> : <>
       {shownOwn.length > 0 && (
         <RowGroup title="Your messages" className={`mb-6 ${grid}`}>
           {shownOwn.map((t) => line(t, ChatText, 'blue', t.body))}
@@ -128,15 +133,16 @@ export default function MessagesPage() {
         </RowGroup>
       )}
       {shownOwn.length + shownReminders.length + shownWishes.length + shownAdded.length === 0 && <p className="kit-tone-ink kit-card rounded-[var(--radius-md)] p-4 text-base">No message matches</p>}
+      </>}
 
-      <Sheet open={!!item} onClose={() => setOpen(null)} size={editing ? 'lg' : 'xl'}
+      <Window open={!!item} onClose={() => setOpen(null)} size={editing ? 'lg' : 'xl'}
         title={!item ? 'Message' : item.id === 'new' ? 'New message' : editing ? `Edit ${item.label.toLowerCase()}` : item.label}
         onBack={item && editing && item.id !== 'new' && item.key !== 'bill' ? () => setOpen({ id: item.id, edit: false }) : undefined}
-        actions={item && !editing && templates.data ? <button type="button" onClick={() => setOpen({ id: item.id, edit: true })} className={btn('secondary', 'sm')}><PencilSimple weight="fill" aria-hidden="true" />Edit</button> : undefined}>
+        actions={item && !editing && !trainer && templates.data ? <button type="button" onClick={() => setOpen({ id: item.id, edit: true })} className={btn('secondary', 'sm')}><PencilSimple weight="fill" aria-hidden="true" />Edit</button> : undefined}>
         {item && (editing
           ? <Editor key={item.id} item={item} gym={gym} onDone={() => setOpen(item.id === 'new' || item.key === 'bill' ? null : { id: item.id, edit: false })} onGone={() => setOpen(null)} />
-          : <Send key={item.id} item={item} people={reached(item)} everyone={directory.data ?? []} owed={owed} opened={opened} onOpened={(key) => setOpened((o) => new Set(o).add(key))} />)}
-      </Sheet>
+          : <Send key={item.id} item={item} people={reached(item)} directory={directory} trainer={trainer} owed={owed} opened={opened} onOpened={(key) => setOpened((o) => new Set(o).add(key))} />)}
+      </Window>
     </>
   )
 }
@@ -168,6 +174,7 @@ function Editor({ item, gym, onDone, onGone }: { item: Item; gym: string; onDone
   const [body, setBody] = useState(item.body)
   const [asking, setAsking] = useState(false)
   const builtin = !!item.key
+  useUnsaved(body !== item.body || (!builtin && name !== item.label))
   const refresh = () => qc.invalidateQueries({ queryKey: templatesQuery.queryKey })
   const save = useMutation({
     mutationFn: () => saveTemplate({ id: item.saved?.id, key: item.key, name: builtin ? `Built-in: ${item.key}` : name.trim(), kind: item.kind, body: body.trim() }),
@@ -198,7 +205,7 @@ function Editor({ item, gym, onDone, onGone }: { item: Item; gym: string; onDone
     <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); if (!wrong) save.mutate() }}>
       {!builtin && <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />}
       <label className="flex flex-col gap-2 text-base">
-        Message
+        <span className="font-bold">Message</span>
         <textarea ref={area} value={body} onChange={(e) => setBody(e.target.value)} maxLength={MAX_BODY} rows={5}
           className="w-full rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-background p-4 text-base focus:border-foreground" />
       </label>
@@ -208,7 +215,7 @@ function Editor({ item, gym, onDone, onGone }: { item: Item; gym: string; onDone
       {body.trim() && <Bubble text={sample} />}
       {body !== item.body && wrong && <p role="alert" className="text-base text-[var(--danger)]">{wrong}</p>}
       {save.isError && <p role="alert" className="text-base text-[var(--danger)]">{(save.error as { code?: string }).code === '23505' ? 'That name is taken.' : 'Couldn’t save. Try again.'}</p>}
-      <button type="submit" disabled={!!wrong || save.isPending} className={btn('primary', 'cta', 'w-full')}>{save.isPending ? 'Saving…' : 'Save message'}</button>
+      <button type="submit" aria-busy={save.isPending} disabled={!!wrong || save.isPending} className={btn('primary', 'cta', 'w-full')}>{save.isPending ? 'Saving…' : 'Save message'}</button>
       {item.saved && <button type="button" onClick={() => setAsking(true)} className={btn(builtin ? 'quiet' : 'danger', 'lg', 'mt-4')}>{builtin ? 'Use the original text' : 'Delete message'}</button>}
       <ConfirmSheet open={asking} title={builtin ? 'Go back to the original text?' : `Delete ${item.label}?`} body={builtin ? 'Your wording is removed.' : undefined}
         confirmLabel={builtin ? 'Use original' : 'Delete'} danger={!builtin} pending={remove.isPending} onConfirm={() => remove.mutate()} onClose={() => setAsking(false)} />
@@ -216,77 +223,138 @@ function Editor({ item, gym, onDone, onGone }: { item: Item; gym: string; onDone
   )
 }
 
-/** One person at a time: their message as WhatsApp shows it, the button that opens their chat, and the list to pick from. */
-function Send({ item, people, everyone, owed, opened, onOpened }: { item: Item; people: DirectoryRow[]; everyone: DirectoryRow[]; owed: Map<string, number>; opened: Set<string>; onOpened: (key: string) => void }) {
+/** Who the message goes to: a person, a member group from the gym, or a group chat in WhatsApp. */
+type To = { kind: 'person'; m: DirectoryRow } | { kind: 'group'; id: string } | { kind: 'whatsapp' }
+
+/** Their message as WhatsApp shows it, the button that opens the chat, and one list of groups and people to pick from. */
+function Send({ item, people, directory, trainer, owed, opened, onOpened }: { item: Item; people: DirectoryRow[]; directory: ReturnType<typeof useMemberDirectory>; trainer: boolean; owed: Map<string, number>; opened: Set<string>; onOpened: (key: string) => void }) {
   const gym = useGymName()
+  // Member groups are the owner's and front desk's.
+  const groups = useGroups(!trainer)
+  const everyone = directory.data ?? []
   const [q, setQ] = useState('')
-  const [picked, setPicked] = useState<DirectoryRow | null>(null)
+  const [to, setTo] = useState<To | null>(null)
   const message = useRef<HTMLDivElement>(null)
   const key = (m: DirectoryRow) => `${item.id}:${m.user_id}`
-  const canReach = people.filter((m) => normalizeIndianPhone(m.phone))
-  const left = canReach.filter((m) => !opened.has(key(m)))
-  const done = canReach.length - left.length
-  // Nobody picked: the first person not messaged yet.
-  const next = picked ?? left[0] ?? null
-  const written = fill(item.body, {
-    name: next?.full_name?.split(' ')[0], plan: next?.sub_plan, end_date: endDate(next?.sub_end ?? null), gym,
-    amount: next && owed.has(next.user_id) ? formatINR(owed.get(next.user_id)!) : undefined,
+  const reachable = (m: DirectoryRow) => !!normalizeIndianPhone(m.phone)
+  const write = (m: DirectoryRow | null) => fill(item.body, {
+    name: m?.full_name?.split(' ')[0], plan: m?.sub_plan, end_date: endDate(m?.sub_end ?? null), gym,
+    amount: m && owed.has(m.user_id) ? formatINR(owed.get(m.user_id)!) : undefined,
   })
+  const membersOf = (id: string) => everyone.filter((m) => m.group_ids.includes(id))
+  const group = to?.kind === 'group' ? groups.data?.find((g) => g.id === to.id) : undefined
+  const members = group ? membersOf(group.id) : []
+  // A group is its members, each in their own chat. Without a phone number, or a value the message needs, they are left out.
+  const withPhone = members.filter(reachable)
+  const ready = withPhone.filter((m) => write(m).missing.length === 0)
+  const noPhone = members.length - withPhone.length
+  const noValue = withPhone.length - ready.length
+  const lacking = [...new Set(withPhone.flatMap((m) => write(m).missing))].map((p) => FIELD[p].lacks).join(' or ')
+  const queue = group ? ready : people.filter(reachable)
+  const left = queue.filter((m) => !opened.has(key(m)))
+  const done = queue.length - left.length
+  // Nobody picked: the first person not messaged yet.
+  const next = (to?.kind === 'person' ? to.m : left[0]) ?? null
+  const shown = next ?? (group ? ready[0] : null) ?? null
+  const written = write(shown)
   const text = signed(written.text, gym)
-  const group = groupText(item, gym)
+  // Only a message that fits everyone can go to a WhatsApp group chat.
+  const shared = groupText(item, gym)
+  const chat = to?.kind === 'whatsapp' ? shared : null
   const typed = q.trim().toLowerCase()
   const rows = typed ? everyone.filter((m) => `${m.full_name ?? ''} ${m.phone ?? ''}`.toLowerCase().includes(typed)) : people
   const paged = usePaged(rows)
   const name = (m: DirectoryRow) => m.full_name ?? m.phone ?? 'Member'
   const first = (m: DirectoryRow) => name(m).split(' ')[0]
   const line = (m: DirectoryRow) =>
-    !normalizeIndianPhone(m.phone) ? 'No phone number'
+    !reachable(m) ? 'No phone number'
     : item.audience === 'owing' && owed.has(m.user_id) ? <span className="text-destructive">Owes {formatINR(owed.get(m.user_id)!)}</span>
     : item.audience === 'ending' && m.sub_end ? `Ends ${endDate(m.sub_end)}`
-    : item.audience === 'expired' && m.sub_end ? `Ended ${endDate(m.sub_end)}` : (m.phone ?? '')
-  const pick = (m: DirectoryRow) => {
-    setPicked(m)
+    : item.audience === 'expired' && m.sub_end ? `Ended ${endDate(m.sub_end)}` : (m.phone ? localPhone(m.phone) : '')
+  const pick = (t: To) => {
+    setTo(t)
     // On a phone the message sits above the list: bring it back into view, so the change is seen.
     message.current?.scrollIntoView({ block: 'nearest' })
   }
-  // Sent: on to the next person.
-  const send = (m: DirectoryRow) => { openWhatsApp(waHref(m.phone, text)!); onOpened(key(m)); setPicked(left.find((x) => x.user_id !== m.user_id) ?? null) }
+  // Sent: on to the next person. A group stays picked until it is done.
+  const send = (m: DirectoryRow) => {
+    openWhatsApp(waHref(m.phone, text)!)
+    onOpened(key(m))
+    if (group) return
+    const after = left.find((x) => x.user_id !== m.user_id)
+    setTo(after ? { kind: 'person', m: after } : null)
+  }
+
+  const groupRows = (groups.data ?? []).filter((g) => g.name.toLowerCase().includes(typed))
+  const chatRow = !!shared && 'whatsapp group'.includes(typed)
+  const noGroups = !typed && !trainer && groups.data?.length === 0
+  const groupSection = chatRow || groupRows.length > 0 || (!trainer && !typed)
+  const picked = { label: 'Picked', tone: 'info' } as const
+  const count = (n: number) => (n === 1 ? '1 member' : `${n} members`)
+  const note = 'kit-tone-ink kit-card rounded-[var(--radius-md)] p-4 text-base'
+  const heading = 'text-base font-bold'
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2 lg:items-start">
       <div ref={message} className="flex scroll-mt-4 flex-col gap-2 lg:sticky lg:top-0 lg:order-last">
-        {next && <p role="status" className="text-base font-bold">To {name(next)}</p>}
-        <Bubble text={next ? text : item.body} />
-        {next && written.missing.length > 0 && <p role="alert" className="text-base text-[var(--danger)]">{first(next)} has no {written.missing.map((p) => FIELD[p].lacks).join(' or ')}.</p>}
-        {next && (
+        {(chat || group || next) && <p role="status" className="text-base font-bold [overflow-wrap:anywhere]">To {chat ? 'a WhatsApp group' : group ? group.name : name(next!)}</p>}
+        {chat && <p className="text-base text-muted-foreground">WhatsApp asks which group. Everyone in it gets this.</p>}
+        {group && (
+          <p className="text-base text-muted-foreground">
+            {members.length === 0 ? 'No one is in this group yet.'
+              : withPhone.length === 0 ? 'No one in this group has a phone number.'
+              : ready.length === 0 ? `No one in this group has ${/^[aeiou]/.test(lacking) ? 'an' : 'a'} ${lacking}.`
+              : `${ready.length === 1 ? '1 person gets' : `${ready.length} people get`} this, each in their own chat.`}
+            {ready.length > 0 && noPhone > 0 && ` Left out, no phone number: ${noPhone}.`}
+            {ready.length > 0 && noValue > 0 && ` Left out, no ${lacking}: ${noValue}.`}
+          </p>
+        )}
+        {(!group || shown) && <Bubble text={chat ?? (shown ? text : item.body)} />}
+        {!chat && !group && next && written.missing.length > 0 && <p role="alert" className="text-base text-[var(--danger)]">{first(next)} has no {written.missing.map((p) => FIELD[p].lacks).join(' or ')}.</p>}
+        {chat ? (
+          // No number: WhatsApp asks which chat or group.
+          <button type="button" onClick={() => openWhatsApp(waShare(chat))} className={btn('primary', 'cta', 'w-full')}>
+            <WhatsappLogo weight="fill" aria-hidden="true" />Pick a group
+          </button>
+        ) : next && (
           <button type="button" disabled={written.missing.length > 0} onClick={() => send(next)} className={btn('primary', 'cta', 'w-full')}>
             <WhatsappLogo weight="fill" aria-hidden="true" />Send to {first(next)}
           </button>
         )}
-        {/* No number: WhatsApp asks which chat or group. */}
-        {group && (
-          <button type="button" onClick={() => openWhatsApp(waShare(group))} className={btn('secondary', 'cta', 'w-full')}>
-            <UsersThree weight="fill" aria-hidden="true" />Share to a group
-          </button>
-        )}
-        {done > 0 && (
+        {!chat && done > 0 && (
           <div className="mt-2">
-            <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-foreground/15"><div className="h-full origin-left rounded-full bg-[var(--success)] transition-transform duration-[var(--dur-move)]" style={{ transform: `scaleX(${done / canReach.length})` }} /></div>
-            <p role="status" className="mt-2 text-base font-bold">{done === canReach.length ? `All ${done} opened in WhatsApp` : `${done} of ${canReach.length} opened in WhatsApp`}</p>
+            <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-foreground/15"><div className="h-full origin-left rounded-full bg-[var(--success)] transition-transform duration-[var(--dur-move)]" style={{ transform: `scaleX(${done / queue.length})` }} /></div>
+            <p role="status" className="mt-2 text-base font-bold">{done === queue.length ? `All ${done} opened in WhatsApp` : `${done} of ${queue.length} opened in WhatsApp`}</p>
           </div>
         )}
       </div>
 
       <div className="flex flex-col gap-2">
-        <div className={`${STICKY_SHEET} -my-2`}><SearchField value={q} onChange={setQ} label="Search any member by name or phone" placeholder="Search any member" /></div>
+        <div className={`${STICKY_SHEET} -my-2`}><SearchField value={q} onChange={setQ} label={trainer ? 'Search any member by name or phone' : 'Search groups and people'} placeholder={trainer ? 'Search any member' : 'Search groups and people'} /></div>
+        {groupSection && (
+          <div className="mb-4 flex flex-col gap-2">
+            <h3 className={heading}>Groups</h3>
+            <ul className="flex flex-col gap-2">
+              {chatRow && <Row avatar={<Avatar><WhatsappLogo size={24} weight="fill" aria-hidden="true" /></Avatar>} title="WhatsApp group" line="Same words to all"
+                status={chat ? picked : undefined} onClick={() => pick({ kind: 'whatsapp' })} />}
+              {groupRows.map((g) => <Row key={g.id} avatar={<Avatar><UsersThree size={24} weight="fill" aria-hidden="true" /></Avatar>} title={g.name} line={directory.data ? count(membersOf(g.id).length) : '…'}
+                status={group?.id === g.id ? picked : undefined} onClick={() => pick({ kind: 'group', id: g.id })} />)}
+            </ul>
+            {!trainer && groups.isLoading && <p className={note}>Loading groups…</p>}
+            {groups.isLoadingError && <p role="alert" className={note}>Couldn’t load the groups. <button type="button" onClick={() => groups.refetch()} className="min-h-11 underline">Try again</button></p>}
+            {noGroups && <p className={note}>No member groups yet. In Members, select people and add them to a group.</p>}
+          </div>
+        )}
+        {groupSection && rows.length > 0 && <h3 className={heading}>People</h3>}
         <ul className="flex flex-col gap-2">
           {paged.rows.map((m) => {
             const was = opened.has(key(m))
-            const phone = !!normalizeIndianPhone(m.phone)
             return <Row key={m.user_id} avatar={was ? <Avatar><Check size={24} weight="bold" aria-hidden="true" /></Avatar> : <Avatar name={m.full_name} />} title={name(m)} line={line(m)}
-              status={next?.user_id === m.user_id ? { label: 'Picked', tone: 'info' } : was ? { label: 'Opened', tone: 'good' } : undefined} onClick={phone ? () => pick(m) : undefined} />
+              status={!chat && !group && next?.user_id === m.user_id ? picked : was ? { label: 'Opened', tone: 'good' } : undefined} onClick={reachable(m) ? () => pick({ kind: 'person', m }) : undefined} />
           })}
         </ul>
-        {rows.length === 0 && <p className="kit-tone-ink kit-card rounded-[var(--radius-md)] p-4 text-base">{typed ? 'No one matches' : 'No one needs this message now'}</p>}
+        {directory.isLoading ? <p className={note}>Loading people…</p>
+          : directory.isLoadingError ? <p role="alert" className={note}>Couldn’t load members. <button type="button" onClick={() => directory.refetch()} className="min-h-11 underline">Try again</button></p>
+          : rows.length === 0 && !(typed && (chatRow || groupRows.length > 0)) && <p className={note}>{typed ? 'No one matches' : 'No one needs this message now'}</p>}
         <Pager page={paged.page} pages={paged.pages} total={paged.total} size={paged.size} onPage={paged.setPage} />
       </div>
     </div>

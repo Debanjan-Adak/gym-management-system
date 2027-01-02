@@ -1,6 +1,7 @@
 import type { Icon } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, useLocation } from 'react-router'
+import { useAim } from './pager'
 import { inPlace } from './SideNav'
 
 export type Tab = { to: string; label: string; Icon: Icon; also?: string[]; /** Things waiting there. Hidden at 0. */ count?: number }
@@ -87,7 +88,10 @@ export function BottomTabs({ tabs, label, className = 'max-w-3xl' }: { tabs: Tab
   const own = tabs.findIndex((t) => inPlace(pathname, t.to, t === more ? undefined : t.also))
   const [held, setHeld] = useState(tabs.length - 1)
   if (own >= 0 && own !== held) setHeld(own)
-  const active = own >= 0 ? own : held
+  // A swipe already on its way to a page marks it before the address changes.
+  const aim = useAim()
+  const aimed = tabs.findIndex((t) => t.to === aim)
+  const active = aimed >= 0 ? aimed : own >= 0 ? own : held
 
   return (
     <>

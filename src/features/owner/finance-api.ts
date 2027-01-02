@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase/client'
 import type { Database } from '@/lib/supabase/database.types'
 import { fetchAll } from '@/lib/supabase/fetchAll'
 import { addDays, istStart } from './ist'
+import type { Every, Step } from './finance/recurring'
 
 // Owner money and report reads. The database functions refuse anyone who is not an active owner;
 // nothing here is a security boundary. All dates are Indian dates ('YYYY-MM-DD').
@@ -176,37 +177,69 @@ function useRefreshFinance() {
   return () => queryClient.invalidateQueries({ queryKey: ['owner'] })
 }
 
-export function useAddExpense() {
-  const refresh = useRefreshFinance()
-  return useMutation({
-    mutationFn: async (v: ExpenseInput) => {
-      const { error } = await supabase.rpc('add_expense', { p_category: v.category, p_amount: v.amount, p_incurred_on: v.date, p_note: v.note, p_method: v.method })
+/** The series that are on, found by any of their expenses. */
+export function useRecurringExpenses() {
+  return useQuery({
+    queryKey: ['owner', 'recurring-expenses'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('recurring_expenses').select('id, next_on, expense_ids, every').eq('active', true)
       if (error) throw error
+      return new Map(data.flatMap((s) => {
+        const series: Series = { id: s.id, next_on: s.next_on, every: s.every === 'WEEK' ? 'WEEK' : 'MONTH' }
+        return s.expense_ids.map((id) => [id, series] as const)
+      }))
     },
-    onSuccess: refresh,
   })
 }
+export type Series = { id: string; next_on: string; every: Every }
 
-export function useUpdateExpense() {
-  const refresh = useRefreshFinance()
-  return useMutation({
-    mutationFn: async ({ id, ...v }: ExpenseInput & { id: string }) => {
-      const { error } = await supabase.rpc('update_expense', { p_expense_id: id, p_category: v.category, p_amount: v.amount, p_incurred_on: v.date, p_note: v.note, p_method: v.method })
-      if (error) throw error
-    },
-    onSuccess: refresh,
-  })
+const expenseArgs = (v: ExpenseInput) => ({ p_category: v.category, p_amount: v.amount, p_incurred_on: v.date, p_note: v.note, p_method: v.method })
+
+/** With `repeats` the expense and its series are made in one call, so one never lands without the other. */
+export async function addExpense({ repeats, ...v }: ExpenseInput & { repeats?: Every }) {
+  const { error } = repeats
+    ? await supabase.rpc('add_recurring_expense', { ...expenseArgs(v), p_every: repeats })
+    : await supabase.rpc('add_expense', expenseArgs(v))
+  if (error) throw error
+}
+
+export function useAddExpense() {
+  return useMutation({ mutationFn: addExpense, onSuccess: useRefreshFinance() })
+}
+
+export type ExpenseSave = { id: string; seriesId?: string; v: ExpenseInput; every: Every; steps: Step[] }
+export type SaveError = Error & { step: Step; expenseSaved: boolean }
+
+/** Runs the steps in order and stops at the first that fails, saying which and whether the expense itself went in. */
+export async function saveExpense({ id, seriesId, v, every, steps }: ExpenseSave) {
+  let expenseSaved = false
+  for (const step of steps) {
+    const { error } = step === 'expense' ? await supabase.rpc('update_expense', { p_expense_id: id, ...expenseArgs(v) })
+      : step === 'stop' ? await supabase.rpc('stop_recurring_expense', { p_id: seriesId! })
+      // Turning it on, changing how often and giving the coming ones the new details are one call. Without p_every it keeps how often.
+      : await supabase.rpc('repeat_expense', { p_expense_id: id, p_every: step === 'coming' ? undefined : every })
+    if (error) throw Object.assign(new Error(error.message), { step, expenseSaved })
+    if (step === 'expense') expenseSaved = true
+  }
+}
+
+export function useSaveExpense() {
+  // Also after a failure: part of it may have been saved.
+  return useMutation({ mutationFn: saveExpense, onSettled: useRefreshFinance() })
+}
+
+/** Deletes an expense, first stopping its series when asked: a deleted expense no longer leads to it in the list. */
+export async function deleteExpense({ id, stopId }: { id: string; stopId?: string }) {
+  if (stopId) {
+    const { error } = await supabase.rpc('stop_recurring_expense', { p_id: stopId })
+    if (error) throw Object.assign(new Error(error.message), { stopped: false })
+  }
+  const { error } = await supabase.rpc('delete_expense', { p_expense_id: id })
+  if (error) throw Object.assign(new Error(error.message), { stopped: !!stopId })
 }
 
 export function useDeleteExpense() {
-  const refresh = useRefreshFinance()
-  return useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.rpc('delete_expense', { p_expense_id: id })
-      if (error) throw error
-    },
-    onSuccess: refresh,
-  })
+  return useMutation({ mutationFn: deleteExpense, onSettled: useRefreshFinance() })
 }
 
 /** Sets the revenue target from this month on (it carries forward until changed). `null` removes it. */

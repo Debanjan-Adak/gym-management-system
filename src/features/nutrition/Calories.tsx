@@ -1,21 +1,18 @@
 import { ChartBar } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
 import { PillBars } from '@/components/kit/PillBars'
 import { Digits, DotText } from '@/components/shared/Figure'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { btn } from '@/components/shared/styles'
+import { draftStarted } from '../health/health-next'
+import { HealthWindow } from '../health/HealthProfile'
+import { useUserId } from '../member/api'
+import { BirthdayWindow } from '../member/BirthdayForm'
 import { MeasureLine } from '../progress/MeasureLine'
 import { dots, fmt, kc, shift } from './days'
+import { MACROS } from './ring'
 import { rollingAverage } from './rolling'
 import { add, nutrientsOf, useRangeLog, ZERO, type Nutrients, type Target } from './nutrition-api'
-
-/** The three macros and their colours in the calorie bar. */
-const MACROS = [
-  { key: 'protein_g', name: 'Protein', tone: 'lilac', perGram: 4 },
-  { key: 'carbs_g', name: 'Carbs', tone: 'pink', perGram: 4 },
-  { key: 'fat_g', name: 'Fat', tone: 'yellow', perGram: 9 },
-] as const
 
 /** Protein, carbs and fat in grams, three across and plain on the page. The dots are the calorie bar's key. */
 export function Macros({ grams }: { grams: Pick<Nutrients, (typeof MACROS)[number]['key']> }) {
@@ -53,7 +50,9 @@ function MacroBar({ eaten, target }: { eaten: Nutrients; target: number | null }
 }
 
 /** The chosen day, bare on the page: what is left of the target, the bar and its key. */
-export function CaloriesLeft({ eaten, target, targetLoading, loading }: { eaten: Nutrients; target: Target | null; targetLoading: boolean; loading: boolean }) {
+export function CaloriesLeft({ eaten, target, missing, targetLoading, loading }: { eaten: Nutrients; target: Target | null; /** What the target still needs. */ missing: string[]; targetLoading: boolean; loading: boolean }) {
+  const userId = useUserId()
+  const [answering, setAnswering] = useState<'health' | 'birthday' | null>(null)
   if (loading) {
     return (
       <div role="status" aria-busy="true" aria-label="Loading calories" className="flex flex-col gap-2">
@@ -70,12 +69,19 @@ export function CaloriesLeft({ eaten, target, targetLoading, loading }: { eaten:
         <p className="dot-num whitespace-nowrap" style={dots(kc(target ? Math.abs(left) : eaten.kcal), '3.5rem', '4.5rem')}><DotText value={kc(target ? Math.abs(left) : eaten.kcal)} /><span className="unit !text-2xl tracking-normal">kcal</span></p>
       </div>
       <p className="sr-only">{target ? `${kc(eaten.kcal)} of ${kc(target.kcal)} kcal eaten` : 'eaten'}</p>
-      {!target && !targetLoading && <Link to="/member/profile" className="flex min-h-11 items-center self-start text-base font-bold underline">Finish your health profile</Link>}
+      {/* Height and weight are on the health form. The birthday is kept with the member's own details. Both open here. */}
+      {!target && !targetLoading && (missing.some((m) => m !== 'date of birth')
+        ? <button type="button" aria-haspopup="dialog" onClick={() => setAnswering('health')} className={ASK}>{draftStarted(userId) ? 'Continue your health form' : 'Fill in your health form for a goal'}</button>
+        : missing.length > 0 && <button type="button" aria-haspopup="dialog" onClick={() => setAnswering('birthday')} className={ASK}>Add your birthday for a goal</button>)}
+      {answering === 'health' && <HealthWindow memberId={userId} section="body" onClose={() => setAnswering(null)} />}
+      {answering === 'birthday' && <BirthdayWindow userId={userId} onClose={() => setAnswering(null)} />}
       <MacroBar eaten={eaten} target={target?.kcal ?? null} />
       <div className="mt-2"><Macros grams={eaten} /></div>
     </section>
   )
 }
+
+const ASK = 'flex min-h-11 items-center self-start text-base font-bold underline'
 
 const METRICS = [{ id: 'kcal', label: 'Calories' }, { id: 'protein_g', label: 'Protein' }] as const
 type Metric = (typeof METRICS)[number]['id']

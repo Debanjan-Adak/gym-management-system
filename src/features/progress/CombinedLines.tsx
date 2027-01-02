@@ -1,24 +1,24 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { Block } from '@/components/kit/Block'
-import { DotText } from '@/components/shared/Figure'
+import type { Tone } from '@/components/kit/types'
 import { buzz } from '@/lib/motion'
-import { allDates, percentSince, spread, valueAt, type Reading } from './combined'
+import { allDates, percentSince, smoothPath, spread, valueAt, type Reading } from './combined'
 import { goalProgress } from './goal'
 import { shortDay, type ParamKey } from './progress-api'
 
-const TOP = 12
-/** Room for the percent on the left and the names at the line ends on the right. */
-const LEFT = 52
-const RIGHT = 72
+/** Room for the dots at the line ends. */
+const PAD = 12
+/** Room for the names at the line ends on the right. */
+const RIGHT = 80
 
-/** Each measurement keeps its own colour, whichever others have readings. */
-const LOOK: Record<ParamKey, { short: string; color: string }> = {
-  weight_kg: { short: 'Weight', color: 'var(--series-1)' },
-  bicep_cm: { short: 'Bicep', color: 'var(--series-2)' },
-  leg_cm: { short: 'Thigh', color: 'var(--series-3)' },
-  mid_abs_cm: { short: 'Abs', color: 'var(--series-4)' },
-  waist_cm: { short: 'Waist', color: 'var(--series-5)' },
-  chest_cm: { short: 'Chest', color: 'var(--series-6)' },
+/** Each measurement keeps its own colour, whichever others have readings: its line, its name on the graph and its tile. */
+const LOOK: Record<ParamKey, { short: string; tone: Tone; line: string }> = {
+  weight_kg: { short: 'Weight', tone: 'blue', line: 'var(--series-1)' },
+  bicep_cm: { short: 'Bicep', tone: 'orange', line: 'var(--series-2)' },
+  leg_cm: { short: 'Thigh', tone: 'lilac', line: 'var(--series-3)' },
+  mid_abs_cm: { short: 'Abs', tone: 'yellow', line: 'var(--series-4)' },
+  waist_cm: { short: 'Waist', tone: 'pink', line: 'var(--series-5)' },
+  chest_cm: { short: 'Chest', tone: 'brown', line: 'var(--series-6)' },
 }
 
 const pctText = (n: number) => {
@@ -27,8 +27,8 @@ const pctText = (n: number) => {
 }
 
 /** All measurements on one graph, as percent change since each one's first reading (kg and cm cannot share a scale).
- *  A finger or the mouse along it picks a date and the key below shows each real value. The key opens one measurement.
- *  Weight leads on its own card, in its line's blue. `children`: the page's buttons, beside the graph where there is room. */
+ *  A finger or the mouse along it picks a date and the tiles below show each real value. A tile opens its measurement.
+ *  Weight leads on its own, larger tile. `children`: the page's buttons, beside the graph where there is room. */
 export function CombinedLines({ series, goal, onPick, children }: {
   goal: number | null; children?: ReactNode
   series: { key: ParamKey; label: string; unit: string; points: Reading[] }[]; onPick: (key: ParamKey) => void
@@ -57,12 +57,12 @@ export function CombinedLines({ series, goal, onPick, children }: {
 
   const t0 = Date.parse(dates[0])
   const span = Date.parse(dates[end]) - t0 || 1
-  const x = (d: string) => LEFT + ((Date.parse(d) - t0) / span) * Math.max(0, width - LEFT - RIGHT)
+  const x = (d: string) => PAD + ((Date.parse(d) - t0) / span) * Math.max(0, width - PAD - RIGHT)
   const all = lines.flatMap((l) => l.pct.map((p) => p.pct))
   const high = Math.max(0, ...all)
   const low = Math.min(0, ...all)
-  const y = (v: number) => (high === low ? HEIGHT / 2 : TOP + ((high - v) / (high - low)) * (HEIGHT - TOP * 2))
-  const labelY = spread(lines.map((l) => y(l.pct[l.pct.length - 1].pct)), 20, TOP, HEIGHT - TOP)
+  const y = (v: number) => (high === low ? HEIGHT / 2 : PAD + ((high - v) / (high - low)) * (HEIGHT - PAD * 2))
+  const labelY = spread(lines.map((l) => y(l.pct[l.pct.length - 1].pct)), 28, PAD, HEIGHT - PAD)
 
   const pick = (i: number) => {
     if (i === at) return
@@ -108,27 +108,33 @@ export function CombinedLines({ series, goal, onPick, children }: {
           <div ref={box} data-no-swipe role="slider" tabIndex={0} aria-label="All measurements by date" aria-valuemin={0} aria-valuemax={end} aria-valuenow={at}
             aria-valuetext={`${shortDay(date)}, ${spoken}`}
             onClick={near} onPointerDown={near} onPointerMove={near} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setPicked(null) }} onKeyDown={onKey}
-            className="cursor-crosshair touch-pan-y select-none rounded-[var(--radius-md)]" style={{ height: HEIGHT }}>
+            className="relative cursor-crosshair touch-pan-y select-none rounded-[var(--radius-md)]" style={{ height: HEIGHT }}>
             {width > 0 && (
-              <svg width={width} height={HEIGHT} aria-hidden="true" className="block overflow-visible text-base">
-                <line x1={LEFT} x2={width - RIGHT} y1={y(0)} y2={y(0)} stroke="var(--chart-guide)" strokeDasharray="4 4" />
-                {[high, 0, low].filter((v, i) => i === 1 || Math.abs(y(v) - y(0)) >= 20).map((v) => (
-                  <text key={v} x={0} y={y(v)} dominantBaseline="central" fill="var(--text-muted)">{pctText(v)}</text>
-                ))}
-                {picked !== null && <line x1={x(date)} x2={x(date)} y1={0} y2={HEIGHT} stroke="var(--chart-grid)" />}
+              <>
+                <svg width={width} height={HEIGHT} aria-hidden="true" className="block overflow-visible" fill="none" strokeLinecap="round" strokeLinejoin="round">
+                  {picked !== null && <line x1={x(date)} x2={x(date)} y1={PAD} y2={HEIGHT - PAD} stroke="var(--text)" strokeOpacity={0.12} strokeWidth={24} />}
+                  {/* Where every line started. */}
+                  <path d={`M${PAD} ${y(0)} H${width - RIGHT}`} stroke="var(--text)" strokeOpacity={0.28} strokeWidth={3} strokeDasharray="0 8" />
+                  {lines.map((l) => {
+                    const last = l.pct[l.pct.length - 1]
+                    const on = picked === null ? last : l.pct.findLast((p) => p.date === date)
+                    return (
+                      <g key={l.key} stroke={LOOK[l.key].line}>
+                        {/* Dots carry the last reading on to today's end of the graph. */}
+                        {last.date !== dates[end] && <path d={`M${x(last.date)} ${y(last.pct)} H${width - RIGHT}`} strokeWidth={3} strokeDasharray="0 8" className="chart-fade" />}
+                        <path d={smoothPath(l.pct.map((p) => [x(p.date), y(p.pct)]))} strokeWidth={4} pathLength={1} className="chart-draw" />
+                        {on && <circle cx={x(on.date)} cy={y(on.pct)} r={6} fill={LOOK[l.key].line} stroke="none" />}
+                      </g>
+                    )
+                  })}
+                </svg>
                 {lines.map((l, n) => (
-                  <g key={l.key} style={{ color: LOOK[l.key].color }}>
-                    <path d={l.pct.map((p, i) => `${i ? 'L' : 'M'}${x(p.date)} ${y(p.pct)}`).join(' ')} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" pathLength={1} className="chart-draw" />
-                    {l.pct.map((p, i) => (i === l.pct.length - 1 || l.pct.length < 12) && <circle key={i} cx={x(p.date)} cy={y(p.pct)} r={4} fill="currentColor" />)}
-                    {picked !== null && l.pct.filter((p) => p.date === date).map((p, i) => <circle key={i} cx={x(p.date)} cy={y(p.pct)} r={6} fill="currentColor" />)}
-                    <circle cx={width - RIGHT + 12} cy={labelY[n]} r={4} fill="currentColor" />
-                    <text x={width - RIGHT + 20} y={labelY[n]} dominantBaseline="central" fill="var(--text)">{LOOK[l.key].short}</text>
-                  </g>
+                  <span key={l.key} aria-hidden="true" className={`kit-tone-${LOOK[l.key].tone} kit-block absolute right-0 -translate-y-1/2 rounded-full px-2 text-sm font-bold leading-6`} style={{ top: labelY[n] }}>{LOOK[l.key].short}</span>
                 ))}
-              </svg>
+              </>
             )}
           </div>
-          <p aria-hidden="true" className="mt-2 flex justify-between text-base text-muted-foreground" style={{ paddingLeft: LEFT, paddingRight: RIGHT }}><span>{shortDay(dates[0])}</span><span>{shortDay(dates[end])}</span></p>
+          <p aria-hidden="true" className="mt-2 flex justify-between text-base text-muted-foreground" style={{ paddingRight: RIGHT }}><span>{shortDay(dates[0])}</span><span>{shortDay(dates[end])}</span></p>
         </div>
       )}
         </div>
@@ -149,13 +155,7 @@ export function CombinedLines({ series, goal, onPick, children }: {
             const v = valueAt(s.points, date)
             return (
               <li key={s.key} className="min-w-0 @max-3xl:last:odd:col-span-2">
-                <button type="button" onClick={() => onPick(s.key)} className="kit-tone-ink kit-card kit-press flex w-full flex-col rounded-[var(--radius-lg)] p-4 text-left">
-                  <span className="flex min-h-6 items-center gap-2 text-base font-bold leading-5">
-                    <span aria-hidden="true" className="size-3 shrink-0 rounded-full" style={{ background: LOOK[s.key].color }} />{s.label}
-                  </span>
-                  <span className="block pt-4"><span className="dot-num whitespace-nowrap text-[2.25rem] leading-none"><DotText value={v ? String(v.value) : '–'} />{v && <span className="unit">{s.unit}</span>}</span></span>
-                  <span className="kit-note mt-2 text-base leading-6 tabular-nums">{under(s)}</span>
-                </button>
+                <Block tone={LOOK[s.key].tone} label={s.label} onOpen={() => onPick(s.key)} className="h-full" figure={v ? String(v.value) : '–'} unit={v && s.unit} note={under(s)} />
               </li>
             )
           })}

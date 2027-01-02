@@ -1,6 +1,7 @@
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
+import { useUnsaved, Window } from '@/components/shared/Window'
+import { toast } from '@/lib/toast'
 import { SearchField, STICKY_PAGE } from '@/components/shared/SearchField'
-import { Sheet } from '@/components/shared/Sheet'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -74,13 +75,14 @@ function RegisterForm({ onDone, onSecret }: { onDone: () => void; onSecret: (sho
   const [created, setCreated] = useState<{ device_identifier: string; secret: string } | null>(null)
   const [copied, setCopied] = useState(false)
   const { register, handleSubmit, reset, formState } = useForm<RegisterValues>({ resolver: zodResolver(registerSchema) })
+  useUnsaved(formState.isDirty)
 
   if (created) {
     return (
       <div role="status" className="rounded-[var(--radius-lg)] border-2 border-dashed border-[var(--border-strong)] bg-tile-sand p-4 text-tile-sand-fg">
         <p className="font-semibold">Secret for {created.device_identifier}</p>
         <p className="mt-1 text-base">Shown once. Copy it now.</p>
-        <p className="mt-2 break-all rounded-md bg-black/10 p-2 font-mono text-xs">{created.secret}</p>
+        <p className="mt-2 break-all rounded-md bg-black/10 p-2 font-mono text-sm">{created.secret}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <button
             type="button"
@@ -91,6 +93,7 @@ function RegisterForm({ onDone, onSecret }: { onDone: () => void; onSecret: (sho
                 setCopied(true)
               } catch {
                 setCopied(false)
+                toast({ tone: 'bad', title: 'Couldn’t copy. Select it and copy.' })
               }
             }}
           >
@@ -185,7 +188,7 @@ function Readers({ desk }: { desk: boolean }) {
   const done = () => { setSecret(false); setAdding(false) }
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      <Sheet open={adding} onClose={() => { if (!secret) done() }} title="Add a reader"><RegisterForm onDone={done} onSecret={setSecret} /></Sheet>
+      <Window open={adding} onClose={() => { if (!secret) done() }} title="Add a reader"><RegisterForm onDone={done} onSecret={setSecret} /></Window>
       <RowGroup title="Readers" count={live.length} action={desk ? undefined : { label: 'Add a reader', Icon: Plus, onClick: () => setAdding(true) }} empty={desk ? 'No reader yet. The owner adds readers.' : 'No readers yet'}>
         {live.map(row)}
       </RowGroup>
@@ -216,10 +219,11 @@ function LinkForm({ onDone }: { onDone: () => void }) {
   const setMapping = useSetMapping()
   const only = devices.data?.length === 1 ? devices.data[0].id : ''
   const { register, handleSubmit, reset, formState } = useForm<MapValues>({ resolver: zodResolver(mapSchema), defaultValues: { deviceId: only } })
+  useUnsaved(formState.isDirty)
   const activeMembers = (members.data ?? []).filter((m) => m.status === 'ACTIVE')
   return (
     <form
-      onSubmit={handleSubmit((v) => setMapping.mutate(v, { onSuccess: () => { reset({ deviceId: v.deviceId, identifier: '', memberId: '' }); onDone() } }))}
+      onSubmit={handleSubmit((v) => setMapping.mutate(v, { onSuccess: () => { toast({ tone: 'done', title: 'Fingerprint linked' }); reset({ deviceId: v.deviceId, identifier: '', memberId: '' }); onDone() } }))}
       className="flex flex-col gap-4"
       noValidate
     >
@@ -265,7 +269,7 @@ function Linked({ adding, setAdding, inTabs }: { adding: boolean; setAdding: (v:
   return (
     <div className="flex flex-col gap-3">
       <ConfirmSheet open={!!unlink} title={`Unlink fingerprint ${unlink?.ident ?? ''}?`} body={`Taps from ${unlink?.name ?? 'this person'} stop working until it is linked again.`} confirmLabel="Unlink fingerprint" danger pending={revoke.isPending} onConfirm={() => { if (unlink) revoke.mutate(unlink.id); setUnlink(null) }} onClose={() => setUnlink(null)} />
-      <Sheet open={adding} onClose={() => setAdding(false)} title="Link a fingerprint"><LinkForm onDone={() => setAdding(false)} /></Sheet>
+      <Window open={adding} onClose={() => setAdding(false)} title="Link a fingerprint"><LinkForm onDone={() => setAdding(false)} /></Window>
       <h2 className="text-lg font-extrabold max-lg:hidden">Linked fingerprints <span className="ml-2 tabular-nums text-muted-foreground">{active.length}</span></h2>
       <div className={`${STICKY_PAGE} -my-2 flex items-center gap-2`}>
         <SearchField value={q} onChange={setQ} label="Name or ID" className="min-w-0 max-lg:flex-1 lg:mr-auto lg:w-80" />
@@ -391,16 +395,12 @@ export default function OwnerDevicesPage() {
     { id: 'settings', label: 'Settings' },
   ]
   const section: Section = !desk && params.get('section') === 'settings' ? 'settings' : 'linked'
+  const picker = <FilterTabs label="Sections" value={section} onChange={(s) => setParams(s === 'linked' ? {} : { section: s }, { replace: true })} tabs={tabs} />
   return (
     <>
-      <PageHead title="Fingerprint readers" />
+      <PageHead title="Fingerprint readers" tabs={wide && !desk ? picker : undefined} actions={wide && !desk && section === 'linked' ? [{ label: 'Link fingerprint', Icon: Plus, onClick: () => setLinking(true) }] : []} />
       <Readers desk={desk} />
-      {!desk && (
-        <div className="mt-6 flex items-center gap-4">
-          <FilterTabs label="Sections" value={section} onChange={(s) => setParams(s === 'linked' ? {} : { section: s }, { replace: true })} tabs={tabs} />
-          {wide && section === 'linked' && <button type="button" onClick={() => setLinking(true)} className={btn('primary', 'lg', 'ml-auto')}><Plus weight="bold" aria-hidden="true" />Link fingerprint</button>}
-        </div>
-      )}
+      {!desk && !wide && <div className="mt-6">{picker}</div>}
       <div className={desk ? 'mt-6' : 'mt-4'}>{section === 'settings' ? <Settings /> : <Linked adding={linking} setAdding={setLinking} inTabs={wide && !desk} />}</div>
     </>
   )

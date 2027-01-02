@@ -4,7 +4,7 @@ import { PageHead } from '@/components/kit/PageHead'
 import { Field, primaryBtn } from '@/components/shared/Field'
 import { Amount, CompactRow, ListCard, RowTag } from '@/components/shared/ListCard'
 import { QueryList } from '@/components/shared/QueryState'
-import { Sheet } from '@/components/shared/Sheet'
+import { useUnsaved, Window } from '@/components/shared/Window'
 import { useAllFoods, useLoadStarterFoods, useSaveFood, type Food } from './nutrition-api'
 import { Spinner } from '@/components/ui/spinner'
 
@@ -13,12 +13,17 @@ import { Spinner } from '@/components/ui/spinner'
 const NUM = ['kcal', 'protein_g', 'carbs_g', 'fat_g', 'fibre_g'] as const
 const LABEL: Record<(typeof NUM)[number], string> = { kcal: 'Calories (kcal)', protein_g: 'Protein (g)', carbs_g: 'Carbs (g)', fat_g: 'Fat (g)', fibre_g: 'Fibre (g)' }
 
+/** Typed but not saved: the window asks before it drops it. */
+function Dirty({ on }: { on: boolean }) { useUnsaved(on); return null }
+
 function FoodSheet({ food, onClose }: { food: Food | null; onClose: () => void }) {
   const save = useSaveFood()
   const [name, setName] = useState(food?.name ?? '')
   const [aliases, setAliases] = useState((food?.aliases ?? []).join(', '))
   const [vals, setVals] = useState<Record<string, string>>(() => Object.fromEntries(NUM.map((k) => [k, food?.[k] == null ? '' : String(food[k])])))
   const [active, setActive] = useState(food?.is_active ?? true)
+  const [first] = useState(() => JSON.stringify([name, aliases, vals, active]))
+  const [tried, setTried] = useState(false)
   const max = (k: string) => (k === 'kcal' ? 900 : 100)
   const errs: Record<string, string> = {}
   if (name.trim().length < 1) errs.name = 'Enter a name'
@@ -30,6 +35,7 @@ function FoodSheet({ food, onClose }: { food: Food | null; onClose: () => void }
   }
   const bad = Object.keys(errs).length > 0
   const submit = () => {
+    setTried(true)
     if (bad) return
     const num = (k: string) => (vals[k].trim() === '' ? 0 : Number(vals[k]))
     save.mutate({
@@ -42,27 +48,28 @@ function FoodSheet({ food, onClose }: { food: Food | null; onClose: () => void }
     }, { onSuccess: onClose })
   }
   return (
-    <Sheet open onClose={onClose} title={food ? 'Edit food' : 'Add food'} footer={
+    <Window open onClose={onClose} title={food ? 'Edit food' : 'Add food'} footer={
       <>
-        {save.isError && <p role="alert" className="mr-auto self-center text-sm text-[var(--danger)]">Couldn’t save. Is the name already used?</p>}
-        <button type="button" onClick={submit} disabled={bad || save.isPending} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : 'Save food'}</button>
+        {save.isError && <p role="alert" className="mr-auto self-center text-base text-[var(--danger)]">Couldn’t save. Is the name already used?</p>}
+        <button type="button" onClick={submit} disabled={save.isPending} className={primaryBtn}>{save.isPending ? <><Spinner />Saving…</> : 'Save food'}</button>
       </>
     }>
+      <Dirty on={JSON.stringify([name, aliases, vals, active]) !== first} />
       <div className="flex flex-col gap-4">
-        <Field label="Name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} error={name && errs.name ? errs.name : undefined} />
+        <Field label="Name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} error={tried || name ? errs.name : undefined} />
         <Field label="Other names, comma separated" maxLength={300} placeholder="e.g. chapati, phulka" value={aliases} onChange={(e) => setAliases(e.target.value)} />
-        <p className="text-sm font-semibold">Per 100 g</p>
+        <p className="text-base font-semibold">Per 100 g</p>
         <div className="grid grid-cols-2 gap-3">
           {NUM.map((k) => (
-            <Field key={k} label={LABEL[k]} inputMode="decimal" value={vals[k]} onChange={(e) => setVals((p) => ({ ...p, [k]: e.target.value }))} error={vals[k] && errs[k] ? errs[k] : undefined} />
+            <Field key={k} label={LABEL[k]} inputMode="decimal" value={vals[k]} onChange={(e) => setVals((p) => ({ ...p, [k]: e.target.value }))} error={tried || vals[k] ? errs[k] : undefined} />
           ))}
         </div>
-        <label className="flex min-h-12 items-center gap-3 text-sm">
+        <label className="flex min-h-12 items-center gap-3 text-base">
           <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} className="size-6 accent-[var(--accent)]" />
           Members can pick it
         </label>
       </div>
-    </Sheet>
+    </Window>
   )
 }
 

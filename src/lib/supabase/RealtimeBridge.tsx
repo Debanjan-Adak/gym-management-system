@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { supabase } from './client'
+import { useLiveLogin } from './realtime'
 
 const MONEY = ['owner', 'staff', 'member', 'billing']
 
@@ -70,9 +71,10 @@ export function RealtimeBridge() {
   const { session, roles } = useAuth()
   const userId = session?.user.id
   const rolesKey = roles.join(',')
+  const live = useLiveLogin()
 
   useEffect(() => {
-    if (!userId || !rolesKey) return // roles still loading
+    if (!userId || !rolesKey || !live) return // roles still loading
     const memberOnly = rolesKey === 'MEMBER'
     const pending = new Set<string>()
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -100,7 +102,7 @@ export function RealtimeBridge() {
       if (timer) clearTimeout(timer)
       supabase.removeChannel(channel)
     }
-  }, [queryClient, userId, rolesKey])
+  }, [queryClient, userId, rolesKey, live])
 
   return null
 }

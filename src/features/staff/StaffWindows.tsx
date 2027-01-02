@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { FormSkeleton } from '@/components/shared/Skeleton'
-import { Sheet } from '@/components/shared/Sheet'
+import { Window } from '@/components/shared/Window'
 import { useTemplates } from './comms/templates'
 import { InviteWindow } from './invite'
 import { useMemberDirectory } from './members-api'
@@ -22,8 +22,8 @@ export function StaffWindows({ owner = false }: { owner?: boolean }) {
 function BillFor({ owner, memberId }: { owner: boolean; memberId?: string }) {
   const member = useMemberDirectory().data?.find((m) => m.user_id === memberId)
   return (
-    <Sheet open onClose={close} title={!member ? 'New bill' : member.sub_plan ? 'Renew plan' : 'Sell a plan'} size="xl">
+    <Window open onClose={close} title={!member ? 'New bill' : member.sub_plan ? 'Renew plan' : 'Sell a plan'} size="xl">
       <Suspense fallback={<FormSkeleton fields={4} title={false} />}><NewBillFlow owner={owner} onClose={close} memberId={memberId} /></Suspense>
-    </Sheet>
+    </Window>
   )
 }

@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { BOARD_LIMIT, useUserId } from '@/features/member/api'
 import { addDays } from '@/features/owner/ist'
 import { lastYoga, teaching } from '@/lib/mode'
+import { optimistic, patch } from '@/lib/optimistic'
 import { supabase } from '@/lib/supabase/client'
 import { toast } from '@/lib/toast'
 
@@ -29,14 +30,18 @@ export function useYogaWeekend() {
 }
 
 export function useSetAgenda() {
+  const userId = useUserId()
   const queryClient = useQueryClient()
-  return useMutation({
+  type Day = { class_date: string; agenda: string | null }
+  return useMutation(optimistic(queryClient, {
     mutationFn: async (input: { date: string; agenda: string }) => {
       const { error } = await supabase.rpc('set_yoga_agenda', { p_date: input.date, p_agenda: input.agenda })
       if (error) throw error
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['yoga'] }),
-  })
+    patches: [patch<Day[], { date: string; agenda: string }>(['yoga', 'weekend', userId], (old, v) => old.map((d) => (d.class_date === v.date ? { ...d, agenda: v.agenda.trim() || null } : d)))],
+    failed: 'The agenda was not saved',
+    also: [['yoga']],
+  }))
 }
 
 type Vote = { id: string; arrival_date: string; status: 'PLANNED' | 'CANCELLED' }

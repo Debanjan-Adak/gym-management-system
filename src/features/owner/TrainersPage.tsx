@@ -1,5 +1,6 @@
-import { SearchField, STICKY_PAGE } from '@/components/shared/SearchField'
-import { ArrowsClockwise, Barbell, CaretDown, Footprints, IdentificationCard, Plus, UserMinus, Wallet, type Icon } from '@phosphor-icons/react'
+import { DataToolbar } from '@/components/shared/DataTable'
+import { floatingBtn } from '@/components/shared/styles'
+import { ArrowsClockwise, Barbell, CaretDown, Footprints, IdentificationCard, Plus, UserMinus, UserPlus, Wallet, type Icon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
 import { Dropdown } from '@/components/shared/Dropdown'
@@ -8,6 +9,7 @@ import { Block, PageHead, Row, RowGroup } from '@/components/kit'
 import { OpensHere } from '@/components/shared/OpensHere'
 import { MenuItem, RowMenu } from '@/components/shared/RowMenu'
 import { shortDate } from '@/lib/short'
+import { useWide } from '@/lib/useWide'
 import { QueryList } from '@/components/shared/QueryState'
 import { formatINR } from '@/lib/format'
 import { useDirectory, useMembers, useTrainerStats } from './api'
@@ -228,43 +230,53 @@ export default function TrainersPage() {
   const query = useTrainerStats(Number(period))
   const [q, setQ] = useState('')
   const [adding, setAdding] = useState(false)
+  const wide = useWide()
+  const rows = query.data
+  const total = (f: (t: Trainer) => number) => (rows ?? []).reduce((n, t) => n + f(t), 0)
+  const share = rows ? formatINR(total((t) => Number(t.owner_cut))) : '–'
+  const theirs = rows ? formatINR(total((t) => Number(t.trainer_pay))) : '–'
+  const fit = share.length > theirs.length ? share : theirs
+  const shown = (rows ?? []).filter((t) => t.display_name.toLowerCase().includes(q.trim().toLowerCase()))
+  const tiles = (
+    <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-3">
+      <Block tone="orange" className="col-span-2 lg:col-span-1" label="Clients" figure={rows ? String(total((t) => t.active_clients)) : '–'} fit={fit} loading={query.isPending} />
+      <Block tone="money" label="Your share" figure={share} fit={fit} loading={query.isPending} />
+      <Block tone="money" label="Trainer share" figure={theirs} fit={fit} loading={query.isPending} />
+    </div>
+  )
   return (
     <>
-      <PageHead title="Trainers" actions={[{ label: 'Add person', Icon: Plus, onClick: () => setAdding(true) }]} />
-      {adding && <AddPersonSheet onClose={() => setAdding(false)} />}
-      <QueryList query={query} emptyTitle="No trainers yet" emptyHint="Tap + to add one.">
-        {(rows) => {
-          const total = (f: (t: Trainer) => number) => rows.reduce((n, t) => n + f(t), 0)
-          const share = formatINR(total((t) => Number(t.owner_cut)))
-          const theirs = formatINR(total((t) => Number(t.trainer_pay)))
-          const fit = share.length > theirs.length ? share : theirs
-          const shown = rows.filter((t) => t.display_name.toLowerCase().includes(q.trim().toLowerCase()))
-          return (
-            <>
-              <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-3">
-                <Block tone="orange" className="col-span-2 lg:col-span-1" label="Clients" figure={String(total((t) => t.active_clients))} fit={fit} />
-                <Block tone="money" label="Your share" figure={share} fit={fit} />
-                <Block tone="money" label="Trainer share" figure={theirs} fit={fit} />
-              </div>
-              <div className={`${STICKY_PAGE} -mt-2 mb-2 flex flex-wrap items-center gap-2`}>
-                <SearchField value={q} onChange={setQ} label="Search trainers" className="min-w-0 flex-1 lg:max-w-80" />
-                <Dropdown label="Period" value={period} options={[...PERIODS]} onChange={setPeriod} />
-              </div>
-              {/* One row per trainer; their figures, cut and clients open on their Team page. */}
-              <RowGroup title="Trainers" count={shown.length} empty="No trainer matches">
-                {shown.map((t) => (
-                  <Row
-                    key={t.trainer_user_id}
-                    to={`/owner/team/${t.trainer_user_id}?tab=clients`}
-                    avatar={<Avatar name={t.display_name} />}
-                    title={t.display_name}
-                    line={<><span className="money">{formatINR(Number(t.owner_cut))}</span> yours · {t.active_clients} {t.active_clients === 1 ? 'client' : 'clients'}<span className="max-lg:hidden"> · {t.client_visits} visits</span></>}
-                  />
-                ))}
-              </RowGroup>
-            </>
-          )
-        }}
+      <PageHead title="Trainers" />
+      {adding && <AddPersonSheet staff onClose={() => setAdding(false)} />}
+      {!wide && <button type="button" data-floating onClick={() => setAdding(true)} className={floatingBtn}><UserPlus weight="fill" aria-hidden="true" />Add staff</button>}
+      {wide && tiles}
+      <DataToolbar search={q} onSearch={setQ} placeholder="Search trainers"
+        filters={<Dropdown label="Period" value={period} options={[...PERIODS]} onChange={setPeriod} />}
+        action={wide ? <button type="button" onClick={() => setAdding(true)} className={btnCls('primary', 'lg')}><Plus weight="bold" aria-hidden="true" />Add staff</button> : undefined}
+      />
+      {!wide && tiles}
+      {wide && (
+        <div className="flex min-h-12 items-center justify-between gap-2">
+          <h2 className="text-lg font-extrabold">Trainers <span className="ml-2 tabular-nums text-muted-foreground" aria-live="polite">{rows ? shown.length : ''}</span></h2>
+        </div>
+      )}
+      <QueryList query={query} emptyTitle="No trainers yet" emptyHint={wide ? 'Choose Add staff to add one.' : 'Tap Add staff to add one.'}>
+        {() => (
+          // One row per trainer; their figures, cut and clients open on their Team page.
+          <div className="pb-16 lg:pb-0">
+            <RowGroup title="Trainers" bare={wide} count={shown.length} empty="No trainer matches">
+              {shown.map((t) => (
+                <Row
+                  key={t.trainer_user_id}
+                  to={`/owner/team/${t.trainer_user_id}?tab=clients`}
+                  avatar={<Avatar name={t.display_name} />}
+                  title={t.display_name}
+                  line={<><span className="money">{formatINR(Number(t.owner_cut))}</span> yours · {t.active_clients} {t.active_clients === 1 ? 'client' : 'clients'}<span className="max-lg:hidden"> · {t.client_visits} visits</span></>}
+                />
+              ))}
+            </RowGroup>
+          </div>
+        )}
       </QueryList>
     </>
   )

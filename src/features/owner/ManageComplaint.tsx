@@ -9,6 +9,7 @@ import { useUnsaved } from '@/components/shared/Window'
 import { toast } from '@/lib/toast'
 import { buttonRow } from '@/components/shared/Field'
 import { ConfirmSheet } from '@/components/shared/ConfirmSheet'
+import { pickByKey, tabStop } from '@/lib/roving'
 import { Spinner } from '@/components/ui/spinner'
 import { btn } from '@/components/shared/styles'
 
@@ -45,11 +46,11 @@ export function ManageComplaint({ id, status, visibility }: { id: string; status
     <section aria-labelledby="manage" className="kit-tone-ink kit-card flex flex-col gap-4 rounded-[var(--radius-lg)] p-4">
       <div>
         <h2 id="manage" className="mb-2 text-lg font-extrabold leading-6">Status</h2>
-        <div role="radiogroup" aria-labelledby="manage" className="flex flex-wrap gap-2">
+        <div role="radiogroup" aria-labelledby="manage" onKeyDown={pickByKey} className="flex flex-wrap gap-2">
           {statuses.map((s) => {
             const on = s === picked
             return (
-              <button key={s} type="button" role="radio" aria-checked={on} disabled={saving} onClick={() => setPicked(s)}
+              <button key={s} type="button" role="radio" aria-checked={on} tabIndex={s === tabStop(statuses, picked) ? 0 : -1} disabled={saving} onClick={() => setPicked(s)}
                 className={`kit-press inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-base font-bold ${on ? `${FILL[s]} text-[var(--status-fg)]` : 'bg-foreground/10'}`}>
                 {STATUS_LABEL[s]}
               </button>
@@ -86,7 +87,11 @@ export function ManageComplaint({ id, status, visibility }: { id: string; status
         body="The member who wrote it gets a notification."
         confirmLabel={sharing === 'share' ? 'Share' : 'Keep private'}
         pending={review.isPending}
-        onConfirm={() => { review.mutate(sharing === 'share'); setSharing(null) }}
+        onConfirm={() => {
+          const share = sharing === 'share'
+          review.mutate(share, { onSuccess: () => toast({ tone: 'done', title: share ? 'Shared with members' : 'Kept private' }) })
+          setSharing(null)
+        }}
         onClose={() => setSharing(null)}
       />
 

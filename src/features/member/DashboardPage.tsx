@@ -1,10 +1,10 @@
 import { SlidePager } from '@/components/shared/SlidePager'
 import { FoodCard } from './FoodCard'
-import { ArrowClockwise, ArrowUpRight, Barbell, Fire, ShareNetwork, UsersThree } from '@phosphor-icons/react'
+import { ArrowClockwise, Barbell, Fire, ShareNetwork, UsersThree } from '@phosphor-icons/react'
 import { useQuery } from '@tanstack/react-query'
 import { useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
-import { Block, PageHead, Row, RowGroup, WeekDots } from '@/components/kit'
+import { Block, PageHead, Row, RowGroup, WeekDots, OpenArrow } from '@/components/kit'
 import { Digits } from '@/components/shared/Figure'
 import { btn } from '@/components/shared/styles'
 import { formatAgo } from '@/lib/format'
@@ -66,8 +66,7 @@ function WeekCard() {
               // One span, so the row's gap stays where it is. "day streak" moves once at most: with the roll, when 9 becomes 10.
               <span><Digits text={String(count)} /> {unit}</span>
             ) : title}
-            {/* The viewBox is cut to the drawing, so the arrow ends at the card's padding. */}
-            <ArrowUpRight size={14} weight="bold" viewBox="52 52 152 152" className="kit-go ml-auto mr-[3.4px] shrink-0" aria-hidden="true" />
+            <OpenArrow className="ml-auto" />
           </p>
           <WeekDots label={yoga ? 'Last three weekends' : undefined} days={week} loading={loading} arrive={playing} />
           {/* Above the link that covers the card. */}

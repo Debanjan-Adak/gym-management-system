@@ -5,7 +5,7 @@ import { NoValue } from '@/components/shared/NoValue'
 import { Camera } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router'
-import { useCloseToList, Window } from '@/components/shared/Window'
+import { useCloseToList, useUnsaved, Window } from '@/components/shared/Window'
 import { RowTag } from '@/components/shared/ListCard'
 import { ListSkeleton } from '@/components/shared/Skeleton'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -21,12 +21,21 @@ import { useWide } from '@/lib/useWide'
 import { Unavailable } from '@/components/shared/Unavailable'
 import { useAllPlans, useCreateAccount, useDecideRegistration, useLinkFingerprintNow, useRegistration } from './api'
 import { ACCOUNT, ApproveMember, FINGER, KIND, REVIEW, useFingers } from './registration-parts'
-import { buttonRow } from '@/components/shared/Field'
+import { buttonRow, Field } from '@/components/shared/Field'
 import { Spinner } from '@/components/ui/spinner'
 import { btn, btn as btnCls } from '@/components/shared/styles'
+import { localPhone } from '@/lib/contact'
 
 const box = 'kit-tone-ink kit-card rounded-[var(--radius-lg)] p-4'
-const stepTitle = 'mb-3 text-lg font-extrabold'
+/** A step's name, with how far along it is at the other end. */
+function StepTitle({ children, at, of }: { children: string; at: number; of: number }) {
+  return (
+    <div className="mb-3 flex items-baseline justify-between gap-3">
+      <h2 className="min-w-0 text-lg font-extrabold">{children}</h2>
+      <span className="shrink-0 text-base text-muted-foreground">Step {at} of {of}</span>
+    </div>
+  )
+}
 
 /** One new registration on one screen, top to bottom: their details, approve with plan and payment, fingerprint,
  *  account, then the welcome card to send. Owner and front desk (the server lets only the owner decide trainers). */
@@ -47,6 +56,8 @@ function Registration({ id }: { id: string | undefined }) {
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
   const photo = useApprovalPhoto(id ?? '')
+  // Closing asks first only when a photo or a reason would be lost.
+  useUnsaved(q.data?.status === 'PENDING_REVIEW' && (!!photo.url || (rejecting && !!reason.trim())))
   // Live: the row changes when it is approved and when the account is made. The fingerprint state refreshes
   // every 10 seconds (its queue table sends no realtime events to the browser).
   useRealtimeInvalidate({ table: 'registration_requests', filter: id ? `id=eq.${id}` : undefined, queryKey: ['owner', 'registration', id], enabled: !!id })
@@ -64,8 +75,9 @@ function Registration({ id }: { id: string | undefined }) {
   const canDecide = member || isOwner
   const approved = r.status === 'APPROVED'
   const done = approved && r.provisioning_status === 'COMPLETED' && !!r.auth_user_id
+  const steps = member ? 4 : 2
   const facts = [
-    { k: 'Mobile', v: r.phone ?? <NoValue /> },
+    { k: 'Mobile', v: r.phone ? localPhone(r.phone) : <NoValue /> },
     { k: 'Sent', v: formatDate(r.submitted_at) },
     { k: 'Email', v: r.email ?? <NoValue />, wide: true },
     ...(member ? [
@@ -84,7 +96,7 @@ function Registration({ id }: { id: string | undefined }) {
 
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start [&>*]:min-w-0">
         <section aria-label="Their details" className={box}>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-base">
             {facts.map((f) => (
               <div key={f.k} className={`min-w-0 ${'wide' in f ? 'col-span-2' : ''}`}>
                 <dt className="text-muted-foreground">{f.k}</dt>
@@ -102,19 +114,19 @@ function Registration({ id }: { id: string | undefined }) {
 
         <div className="flex flex-col gap-4">
           {pending && !canDecide && (
-            <section className={box}><p className="text-sm">Waiting for the owner to approve this trainer.</p></section>
+            <section className={box}><p className="text-base">Waiting for the owner to approve this trainer.</p></section>
           )}
 
           {pending && canDecide && member && !rejecting && (
             <section aria-label="Photo" className={box}>
-              <h2 className={stepTitle}>1. Photo</h2>
+              <StepTitle at={1} of={steps}>Photo</StepTitle>
               <ApprovalPhoto photo={photo} />
             </section>
           )}
 
           {pending && canDecide && (
             <section aria-label="Approve" className={box}>
-              <h2 className={stepTitle}>{member ? '2. Approve' : '1. Approve'}</h2>
+              <StepTitle at={member ? 2 : 1} of={steps}>Approve</StepTitle>
               {member && !rejecting && <ApproveMember r={r} hasPhoto={!!photo.url} photoKey={photo.key} />}
               {!member && !rejecting && (
                 <button type="button" disabled={decide.isPending} onClick={() => decide.mutate({ id: r.id, decision: 'APPROVE' })} className={btnCls('primary', 'lg', 'w-full lg:w-fit')}>
@@ -125,8 +137,7 @@ function Registration({ id }: { id: string | undefined }) {
                 <button type="button" onClick={() => setRejecting(true)} className={btnCls('secondary', 'lg', 'mt-2 w-full lg:w-fit')}>Reject</button>
               ) : (
                 <div className="flex flex-col gap-2">
-                  <label htmlFor="why" className="text-sm text-muted-foreground">Reason (the applicant is not told)</label>
-                  <input id="why" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} className="h-12 rounded-full border border-[var(--border-strong)] bg-background px-4 text-base" />
+                  <Field label="Reason (the applicant is not told)" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} />
                   <div className={buttonRow}>
                     <button type="button" disabled={decide.isPending || reason.trim().length < 3}
                       onClick={() => decide.mutate({ id: r.id, decision: 'REJECT', reason: reason.trim() }, { onSuccess: () => { photo.discard(); setRejecting(false) } })}
@@ -135,18 +146,18 @@ function Registration({ id }: { id: string | undefined }) {
                   </div>
                 </div>
               )}
-              {decide.isError && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">{decide.error.message}</p>}
+              {decide.isError && <p role="alert" className="mt-2 text-base text-[var(--danger)]">{decide.error.message}</p>}
             </section>
           )}
 
           {r.status === 'REJECTED' && (
-            <section className={box}><p className="text-sm">Rejected{r.rejection_reason ? `: ${r.rejection_reason}` : ''}</p></section>
+            <section className={box}><p className="text-base">Rejected{r.rejection_reason ? `: ${r.rejection_reason}` : ''}</p></section>
           )}
 
           {approved && (
             <section aria-label="Fingerprint and account" className={box}>
-              <h2 className={stepTitle}>{member ? '3' : '2'}. Fingerprint and account</h2>
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+              <StepTitle at={member ? 3 : 2} of={steps}>Fingerprint and account</StepTitle>
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-base">
                 <div>
                   <dt className="text-muted-foreground">Fingerprint</dt>
                   <dd className="font-semibold">{finger ? `${FINGER[finger.status] ?? finger.status}${finger.fingerprint_id != null ? ` · ID ${finger.fingerprint_id}` : ''}` : 'Waiting for the reader'}</dd>
@@ -166,13 +177,13 @@ function Registration({ id }: { id: string | undefined }) {
                   {link.isPending ? <><Spinner />Linking…</> : 'Link fingerprint now'}
                 </button>
               )}
-              {(createAccount.isError || link.isError) && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">That didn't work. Try again.</p>}
+              {(createAccount.isError || link.isError) && <p role="alert" className="mt-2 text-base text-[var(--danger)]">That didn't work. Try again.</p>}
             </section>
           )}
 
           {done && member && (
             <section aria-label="Welcome card" className={box}>
-              <h2 className={stepTitle}>4. Send the welcome card</h2>
+              <StepTitle at={4} of={steps}>Welcome card</StepTitle>
               <WelcomeCard memberId={r.auth_user_id!} />
             </section>
           )}

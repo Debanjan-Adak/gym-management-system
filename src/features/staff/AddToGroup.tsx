@@ -34,11 +34,11 @@ export function PickRow({ name, line, on, onChange }: { name: string; line: stri
 }
 
 /** Stays in view while people are ticked: how many, and the one thing ticking is for. */
-export function SelectionBar({ members, onClear, children }: { members: DirectoryRow[]; onClear: () => void; children?: ReactNode }) {
+export function SelectionBar({ members, onClear, children, over }: { members: DirectoryRow[]; onClear: () => void; children?: ReactNode; /** Above a table: lies over the title row or the toolbar just above it, so the rows never move under the pointer. */ over?: 'title' | 'toolbar' }) {
   const [open, setOpen] = useState(false)
   if (members.length === 0) return null
-  return (
-    <div role="group" aria-label="Selected members" className="kit-tone-ink kit-card sticky top-[calc(var(--title-h,0px)+4rem)] lg:top-[7.5rem] z-20 mb-4 flex flex-wrap items-center gap-2 rounded-[var(--radius-lg)] p-2 pl-4">
+  const bar = (
+    <div role="group" aria-label="Selected members" className={`kit-tone-ink kit-card flex flex-wrap items-center gap-2 rounded-[var(--radius-lg)] pl-4 ${over ? `absolute -inset-x-2 min-h-12 pr-2 ${over === 'toolbar' ? 'bottom-4' : 'bottom-0'}` : 'sticky top-[calc(var(--title-h,0px)+4rem)] lg:top-[7.5rem] z-20 mb-4 p-2 pl-4'}`}>
       <p className="mr-auto text-base font-bold tabular-nums" aria-live="polite">{members.length} selected</p>
       <button type="button" onClick={onClear} className={btn('quiet', 'md')}>Clear</button>
       {children}
@@ -46,6 +46,8 @@ export function SelectionBar({ members, onClear, children }: { members: Director
       {open && <AddToGroup members={members} onClose={() => setOpen(false)} onDone={() => { setOpen(false); onClear() }} />}
     </div>
   )
+  // A line of no height that stays under the top bar: the bar stands on it.
+  return over ? <div className="sticky top-[10.5rem] z-20 h-0">{bar}</div> : bar
 }
 
 /** Tap a group and everyone ticked is in it. People already there are left as they are. A new group can be made in the same step. */

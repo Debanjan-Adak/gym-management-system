@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { openSaved, wipeSaved } from '@/lib/offline/saved'
+import { leaveThisPhone } from '@/features/push/push'
 import { keptSession, supabase } from '@/lib/supabase/client'
 import { passwordIsTemporary } from '@/lib/supabase/passwordRpc'
 import { clearLoginEnded, signedOut, signOutHere } from '@/lib/supabase/loginEnded'
@@ -108,6 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       temporaryPassword: temporary.data === true,
       retry: () => void refetch(),
       signOut: async () => {
+        await leaveThisPhone() // while the session can still remove this device's row
         await wipeSaved()
         await signOutHere()
         await wipeSaved()

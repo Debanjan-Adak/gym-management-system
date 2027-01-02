@@ -1,3 +1,4 @@
+import { WarningCircle } from '@phosphor-icons/react'
 import { Field, TextAreaField } from '@/components/shared/Field'
 import type { FormValues, Question } from './health-questions'
 import { pickByKey, tabStop } from '@/lib/roving'
@@ -20,13 +21,17 @@ function Label({ id, q }: { id: string; q: Question }) {
   return (
     <div className="flex flex-col gap-1">
       <span id={id} className="text-base font-bold">{q.label}</span>
-      {q.hint && <span className="text-sm text-muted-foreground">{q.hint}</span>}
+      {q.hint && <span className="text-base text-muted-foreground">{q.hint}</span>}
     </div>
   )
 }
 
 function Err({ id, text }: { id: string; text?: string }) {
-  return text ? <p id={id} role="alert" className="text-sm text-[var(--danger)]">{text}</p> : null
+  return text ? (
+    <div id={id} role="alert" className="odl-field">
+      <p className="odl-error"><WarningCircle size={16} aria-hidden="true" /><span>{text}</span></p>
+    </div>
+  ) : null
 }
 
 /** One-of chips with radio semantics. */
@@ -73,7 +78,7 @@ export function HealthFields({ questions, values, errors, onChange, idPrefix = '
               <div key={q.key} className="flex flex-col gap-2">
                 <label htmlFor={id} className="flex flex-col gap-1">
                   <span className="text-base font-bold">{q.label}</span>
-                  {q.hint && <span className="text-sm text-muted-foreground">{q.hint}</span>}
+                  {q.hint && <span className="text-base text-muted-foreground">{q.hint}</span>}
                 </label>
                 <div className="relative">
                   <input
@@ -89,7 +94,7 @@ export function HealthFields({ questions, values, errors, onChange, idPrefix = '
                     onChange={(e) => onChange(q.key, e.target.value)}
                     className="h-12 w-full rounded-full border border-[var(--border-strong)] bg-background pl-4 pr-20 text-base tabular-nums text-foreground transition-[border-color,background-color] duration-[var(--dur-fast)] hover:bg-foreground/5 focus:border-foreground"
                   />
-                  <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-sm text-muted-foreground">{q.unit}</span>
+                  <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-base text-muted-foreground">{q.unit}</span>
                 </div>
                 <Err id={errId} text={err} />
               </div>
@@ -141,16 +146,24 @@ export function HealthFields({ questions, values, errors, onChange, idPrefix = '
               onChange(q.key, rest.includes(v) ? rest.filter((x) => x !== v) : [...rest, v])
             }
             const all = q.none ? [{ value: 'NONE', label: q.none }, ...q.options] : q.options
+            const chips = (options: typeof all) => (
+              <div className="flex flex-wrap gap-2">
+                {options.map((o) => (
+                  <button key={o.value} type="button" aria-pressed={picked.includes(o.value)} onClick={() => toggle(o.value)} className={chip}>
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+            )
             return (
               <div key={q.key} role="group" aria-labelledby={`${id}-l`} aria-describedby={err ? errId : undefined} data-invalid={err ? '' : undefined} className="flex flex-col gap-2">
                 <Label id={`${id}-l`} q={q} />
-                <div className="flex flex-wrap gap-2">
-                  {all.map((o) => (
-                    <button key={o.value} type="button" aria-pressed={picked.includes(o.value)} onClick={() => toggle(o.value)} className={chip}>
-                      {o.label}
-                    </button>
-                  ))}
-                </div>
+                {q.groups ? q.groups.map(([title, values]) => (
+                  <div key={title} role="group" aria-label={title} className="flex flex-col gap-2 not-first-of-type:mt-2">
+                    <p className="text-base text-muted-foreground" aria-hidden="true">{title}</p>
+                    {chips(all.filter((o) => values.includes(o.value)))}
+                  </div>
+                )) : chips(all)}
                 <Err id={errId} text={err} />
               </div>
             )
