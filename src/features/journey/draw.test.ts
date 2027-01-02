@@ -47,9 +47,10 @@ const stats = [
   f('lift', '100', 'kg', 'Single arm dumbbell overhead triceps extension on an incline bench'),
 ]
 const photo = { img: {} as CanvasImageSource, width: 900, height: 1200, view: START }
-const week = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].map((day) => ({ day, state: 'done' as const }))
+const run = ['2026-12-23', '2026-12-24', '2026-12-28', '2026-12-29', '2026-12-30']
+const art = { visits: 148, run, yoga: false, month: { month: '2026-12', lead: 1, days: Array.from({ length: 31 }, (_, i) => (i % 2 ? 60 + i : undefined)) } }
 const journey = (design: Design, n: number, photos: Journey['photos'] = {}): Journey =>
-  ({ design, icon: null, gym: 'Iron Den', name: 'Diya', figures: stats.slice(0, n), photos, streak: f('streak', '12', '', 'day streak'), week })
+  ({ design, icon: null, gym: 'Iron Den', name: 'Diya', figures: stats.slice(0, n), photos, streak: f('streak', '12', '', 'day streak'), art, lift: stats[0] })
 
 const SHAPES = ['3:4', '9:16', '16:9'] as Size[]
 const said = (d: Journey, size: Size) => {
@@ -63,7 +64,7 @@ describe('the shared picture', () => {
   const cases = SHAPES.flatMap((size) => [
     ...[0, 1, 2, 3, 4, 5, 6].map((n) => [size, journey('stats', n)] as const),
     ...[0, 1, 2, 3].flatMap((n) => sets.flatMap((ph) => [[size, journey('photo', n, ph)] as const, [size, journey('compare', n, ph)] as const])),
-    [size, journey('streak', 0)] as const,
+    ...(['visits', 'lift', 'streak', 'month'] as const).map((d) => [size, journey(d, 0)] as const),
   ])
   it('keeps every word inside the safe area, at a readable size, with the gym and markr. on it', () => {
     for (const [size, d] of cases) {
@@ -75,11 +76,13 @@ describe('the shared picture', () => {
         expect(t.right, `${at} ${t.s}`).toBeLessThanOrEqual(SIZES[size].w - 63.5)
         expect(t.px, `${at} ${t.s}`).toBeGreaterThanOrEqual(30)
       }
-      for (const word of ['markr', 'Iron Den', 'Diya']) expect(drawn.filter((t) => t.s === word), `${at} ${word}`).toHaveLength(1)
+      // A poster says the gym and the first name together, small.
+      const poster = ['visits', 'lift', 'streak', 'month'].includes(d.design)
+      for (const word of poster ? ['markr', 'Iron Den, Diya'] : ['markr', 'Iron Den', 'Diya']) expect(drawn.filter((t) => t.s === word), `${at} ${word}`).toHaveLength(1)
     }
   })
   it('uses only the sizes in the scale, one for every stat name and one for the other numbers', () => {
-    const scale: number[] = [...TYPE.gym, TYPE.name, TYPE.unit, ...TYPE.label, ...TYPE.number]
+    const scale: number[] = [...TYPE.gym, TYPE.name, TYPE.unit, ...TYPE.label, ...TYPE.number, ...TYPE.poster]
     const values = stats.map((s) => s.value)
     for (const [size, d] of cases) {
       const at = `${size} ${d.design} ${d.figures.length} ${Object.keys(d.photos).join('+')}`
@@ -87,7 +90,7 @@ describe('the shared picture', () => {
       for (const x of t) expect(scale, `${at} ${x.s}`).toContain(x.px)
       // Stat names are the 700 words that are not a unit or a pill.
       const names = t.filter((x) => x.font.startsWith('700') && !['kg', 'weeks', 'min', 'Before', 'Now'].includes(x.s))
-      if (d.design !== 'streak') expect(new Set(names.map((x) => x.px)).size, at).toBeLessThanOrEqual(1)
+      expect(new Set(names.map((x) => x.px)).size, at).toBeLessThanOrEqual(1)
       const others = values.slice(1, d.figures.length).map((v) => t.find((x) => x.s === v && x.font.includes('dot'))?.px).filter(Boolean)
       expect(new Set(others).size, at).toBeLessThanOrEqual(1)
     }

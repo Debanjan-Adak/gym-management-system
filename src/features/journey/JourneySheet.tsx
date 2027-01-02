@@ -1,4 +1,4 @@
-import { ArrowsClockwise, DownloadSimple, ImageSquare, ShareNetwork, Trash } from '@phosphor-icons/react'
+import { ArrowsClockwise, Check, DownloadSimple, ImageSquare, ShareNetwork, Trash } from '@phosphor-icons/react'
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent, type PointerEvent } from 'react'
 import { FilterTabs } from '@/components/shared/FilterTabs'
 import { btn, segItem, segPill, segTrack } from '@/components/shared/styles'
@@ -12,15 +12,20 @@ import { START, clampView, cropRect, MAX_ZOOM, type View } from './crop'
 import { drawJourney, type Frame, type Journey, type Which } from './draw'
 import { togglePick, usualPicks, withRecord, type Figure } from './figures'
 import { LIMITS, SIZES, type Design, type Size } from './layout'
+import { FEW, liftArt, monthName } from './posters'
 import { useJourney } from './useJourney'
 
 /** What the screen was opened to show: a streak that just grew, or a record just set. */
 export type Moment = { hero: 'streak' } | { record: Figure }
 
 const FORMATS: Size[] = ['3:4', '9:16', '16:9']
-const DESIGNS: [Design, string][] = [['stats', 'Stats'], ['photo', 'Photo'], ['compare', 'Before and now'], ['streak', 'Streak']]
-const SLOTS: Record<Design, Which[]> = { stats: [], streak: [], photo: ['now'], compare: ['before', 'now'] }
-type Tab = 'design' | 'photo' | 'stats'
+// Two short groups, seven in all at most. Posters come in the order they are first offered.
+const POSTERS: [Design, string][] = [['streak', 'Streak'], ['lift', 'Lift'], ['month', 'Month'], ['visits', 'Visits']]
+const OTHERS: [Design, string][] = [['stats', 'Stats'], ['photo', 'Photo'], ['compare', 'Before and now']]
+const SLOTS: Record<Design, Which[]> = { visits: [], lift: [], streak: [], month: [], stats: [], photo: ['now'], compare: ['before', 'now'] }
+type Tab = 'design' | 'lift' | 'photo' | 'stats'
+/** Where the window opens: a design, and on the Lift poster the exercise by name. */
+export type Start = { design?: Design; lift?: string }
 const FILE = 'markr-journey.png'
 /** The words that travel with the picture. */
 const shareText = (gym: string) => (gym ? `My journey at ${gym}` : 'My journey')
@@ -49,10 +54,12 @@ function PhotoInput({ which, busy, onPick }: { which: Which; busy: boolean; onPi
 }
 const PICK = 'kit-press cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus)]'
 
-function Studio({ moment, open, onClose }: { moment?: Moment; open: boolean; onClose: () => void }) {
+function Studio({ moment, start, open, onClose }: { moment?: Moment; start?: Start; open: boolean; onClose: () => void }) {
   const source = useJourney()
   const record = moment && 'record' in moment ? moment.record : null
-  const [chosen, setDesign] = useState<Design>('stats')
+  const [chosen, setDesign] = useState<Design | null>(start?.design ?? (record ? (liftArt(record) ? 'lift' : 'stats') : moment ? 'streak' : null))
+  const [liftId, setLift] = useState<string | null>(null)
+  const [sent, setSent] = useState<{ of: unknown; by: 'share' | 'save' } | null>(null)
   const [size, setSize] = useState<Size>('3:4')
   const [chosenTab, setTab] = useState<Tab>('design')
   // Null until the member picks: then three good ones.
@@ -68,10 +75,24 @@ function Studio({ moment, open, onClose }: { moment?: Moment; open: boolean; onC
   // Where the photos landed: for dragging, adding and the arrow keys.
   const [frames, setFrames] = useState<Frame[]>([])
 
-  const all = useMemo(() => (record ? withRecord(source.figures, record) : source.figures), [source.figures, record])
+  // The exercise asked for is offered even when it is not among the three heaviest.
+  const asked = source.lifts.find((f) => f.label === start?.lift)
+  const all = useMemo(() => {
+    const own = asked && !source.figures.some((f) => f.id === asked.id) ? [...source.figures, asked] : source.figures
+    return record ? withRecord(own, record) : own
+  }, [source.figures, asked, record])
   const streak = all.find((f) => f.id === 'streak') ?? null
-  const designs = DESIGNS.filter(([d]) => d !== 'streak' || streak)
-  const design = designs.some(([d]) => d === chosen) ? chosen : 'stats'
+  const lifts = useMemo(() => all.filter((f) => f.kind === 'lift' && liftArt(f)), [all])
+  // The one asked for, else a record just set, else one whose plates can be drawn.
+  const lift = lifts.find((f) => f.id === liftId) ?? lifts.find((f) => f.label === start?.lift) ?? lifts.find((f) => f.id === 'lift:record')
+    ?? lifts.find((f) => liftArt(f)?.kind === 'barbell') ?? lifts[0] ?? null
+  // A poster without enough to show is not offered.
+  const enough: Partial<Record<Design, boolean>> = {
+    streak: !!streak && source.art.run.length >= FEW, lift: !!lift, month: !!source.art.month, visits: source.art.visits >= FEW,
+  }
+  const posters = POSTERS.filter(([d]) => enough[d])
+  // A streak too short for its poster opens on the Stats picture, where it still leads.
+  const design = [...posters, ...OTHERS].some(([d]) => d === chosen) ? chosen! : (moment && 'hero' in moment ? undefined : posters[0]?.[0]) ?? 'stats'
   const limit = LIMITS[design]
   const picks = useMemo(() => (picked ?? usualPicks(all, moment && 'hero' in moment ? moment.hero : undefined)), [picked, all, moment])
   const shown = useMemo(() => picks.flatMap((id) => all.filter((f) => f.id === id)), [picks, all])
@@ -79,9 +100,9 @@ function Studio({ moment, open, onClose }: { moment?: Moment; open: boolean; onC
 
   const journeys = useMemo(() => {
     const held = Object.fromEntries(Object.entries(photos).map(([k, p]) => [k, { img: p.img, width: p.img.width, height: p.img.height, view: p.view }]))
-    const one = (d: Design): Journey => ({ design: d, icon: source.icon, gym: source.gym, name: source.name, figures: shown.slice(0, LIMITS[d]), photos: held, streak, week: source.week })
-    return Object.fromEntries(DESIGNS.map(([d]) => [d, one(d)])) as Record<Design, Journey>
-  }, [source.icon, source.gym, source.name, source.week, shown, streak, photos])
+    const one = (d: Design): Journey => ({ design: d, icon: source.icon, gym: source.gym, name: source.name, figures: shown.slice(0, LIMITS[d]), photos: held, streak, art: source.art, lift })
+    return Object.fromEntries([...POSTERS, ...OTHERS].map(([d]) => [d, one(d)])) as Record<Design, Journey>
+  }, [source.icon, source.gym, source.name, source.art, shown, streak, lift, photos])
   const picture = useMemo(() => ({ journey: journeys[design], size }), [journeys, design, size])
 
   // Photos are optional. Only a picture with neither a photo nor a picked figure is held back.
@@ -179,14 +200,24 @@ function Studio({ moment, open, onClose }: { moment?: Moment; open: boolean; onC
     move(which, (v) => ({ ...v, x: v.x - to[0] * 0.1, y: v.y - to[1] * 0.1 }))
   }
 
+  // The one moment: the icon of the button used becomes a tick once the picture has gone out, until the picture changes.
+  const done = sent?.of === picture ? sent.by : null
   const share = () => {
-    if (made) void shareOrDownload(made, FILE, { title: 'My journey', text: shareText(source.gym) }).catch(() => setProblem('Couldn’t share. Save the picture instead.'))
+    if (!made) return
+    void shareOrDownload(made, FILE, { title: 'My journey', text: shareText(source.gym) })
+      .then((to) => { if (to !== 'cancelled') setSent({ of: picture, by: 'share' }) }, () => setProblem('Couldn’t share. Save the picture instead.'))
   }
-  const save = () => made && saveFile(made, FILE)
+  const save = () => {
+    if (!made) return
+    saveFile(made, FILE)
+    setSent({ of: picture, by: 'save' })
+  }
+  const tick = <Check weight="bold" aria-hidden="true" className="heart-pop" />
   const busy = !made && !reason
   // Only what this design takes gets a tab; one that goes away falls back to Design.
   const tabs: { id: Tab; label: string }[] = [
     { id: 'design', label: 'Design' },
+    ...(design === 'lift' && lifts.length > 1 ? [{ id: 'lift' as const, label: 'Lift' }] : []),
     ...(slots.length ? [{ id: 'photo' as const, label: slots.length > 1 ? 'Photos' : 'Photo' }] : []),
     ...(limit > 0 && all.length ? [{ id: 'stats' as const, label: 'Stats' }] : []),
   ]
@@ -198,12 +229,12 @@ function Studio({ moment, open, onClose }: { moment?: Moment; open: boolean; onC
       <div className="flex gap-2">
         <button type="button" disabled={!made} aria-describedby={reason ? 'journey-reason' : undefined} onClick={canShare ? share : save}
           className={btn('primary', 'lg', 'min-w-0 flex-1')}>
-          {busy ? <Spinner /> : canShare ? <ShareNetwork weight="fill" aria-hidden="true" /> : <DownloadSimple weight="fill" aria-hidden="true" />}
-          {canShare ? 'Share' : 'Save picture'}
+          {busy ? <Spinner /> : done === (canShare ? 'share' : 'save') ? tick : canShare ? <ShareNetwork weight="fill" aria-hidden="true" /> : <DownloadSimple weight="fill" aria-hidden="true" />}
+          {canShare ? 'Share' : done ? 'Saved' : 'Save picture'}
         </button>
         {canShare && (
           <button type="button" disabled={!made} onClick={save} aria-label="Save picture" className={btn('secondary', 'icon', '!size-12')}>
-            <DownloadSimple weight="fill" aria-hidden="true" />
+            {done === 'save' ? tick : <DownloadSimple weight="fill" aria-hidden="true" />}
           </button>
         )}
       </div>
@@ -211,7 +242,20 @@ function Studio({ moment, open, onClose }: { moment?: Moment; open: boolean; onC
   )
 
   const draggable = frames.length > 0
-  const label = [source.name, ...(design === 'streak' ? (streak ? [said(streak)] : []) : on.map(said))].filter(Boolean).join(', ')
+  const month = source.art.month
+  const drawn: Partial<Record<Design, string>> = {
+    streak: streak ? said(streak) : '', lift: lift ? said(lift) : '', visits: `${source.art.visits} visits`,
+    month: month ? `${month.days.filter((d) => d !== undefined).length} days in ${monthName(month.month)}` : '',
+  }
+  const label = [source.name, ...(design in drawn ? [drawn[design]] : on.map(said))].filter(Boolean).join(', ')
+  const choice = ([d, words]: [Design, string]) => (
+    <button key={d} type="button" role="radio" aria-checked={design === d} onClick={() => setDesign(d)} className="flex min-w-0 flex-col items-center gap-1 !bg-transparent">
+      <span className={`block w-full rounded-[var(--radius-md)] border-2 p-1 ${design === d ? 'border-accent' : 'border-transparent'}`}>
+        {source.ready && <Thumb journey={journeys[d]} size={size} />}
+      </span>
+      <span className={`text-base leading-5 ${design === d ? 'font-bold' : 'text-muted-foreground'}`}>{words}</span>
+    </button>
+  )
   return (
     <Window open={open} onClose={onClose} title="My journey" size="page" footer={source.broken ? undefined : footer}>
       <Dirty on={!!(photos.before || photos.now)} />
@@ -248,23 +292,31 @@ function Studio({ moment, open, onClose }: { moment?: Moment; open: boolean; onC
             <div role="tabpanel" aria-label={tabs.find((t) => t.id === tab)!.label} className="flex flex-col gap-4">
               {tab === 'design' && (
                 <>
-                  <div role="radiogroup" aria-label="Design" className="grid grid-cols-4 items-start gap-2">
-                    {designs.map(([d, words]) => (
-                      <button key={d} type="button" role="radio" aria-checked={design === d} onClick={() => setDesign(d)} className="flex min-w-0 flex-col items-center gap-1 !bg-transparent">
-                        <span className={`block w-full rounded-[var(--radius-md)] border-2 p-1 ${design === d ? 'border-accent' : 'border-transparent'}`}>
-                          {source.ready && <Thumb journey={journeys[d]} size={size} />}
-                        </span>
-                        <span className={`text-base leading-5 ${design === d ? 'font-bold' : 'text-muted-foreground'}`}>{words}</span>
-                      </button>
-                    ))}
-                  </div>
                   <div role="radiogroup" aria-label="Aspect ratio" className={segTrack}>
                     {FORMATS.map((v) => (
                       <button key={v} type="button" role="radio" aria-checked={size === v} onClick={() => setSize(v)}
                         className={`${segItem(size === v)} ${size === v ? segPill : ''}`}>{v}</button>
                     ))}
                   </div>
+                  <div role="radiogroup" aria-label="Design" className="flex flex-col gap-4">
+                    {([['Posters', posters], ['Photo and stats', OTHERS]] as const).filter(([, list]) => list.length).map(([name, list]) => (
+                      <div key={name} role="group" aria-label={name} className="flex flex-col gap-1">
+                        <p aria-hidden="true" className="text-base font-bold">{name}</p>
+                        <div className="grid grid-cols-4 items-start gap-2">{list.map(choice)}</div>
+                      </div>
+                    ))}
+                  </div>
                 </>
+              )}
+              {tab === 'lift' && (
+                <div role="radiogroup" aria-label="Lift" className="flex flex-wrap gap-2">
+                  {lifts.map((f) => (
+                    <button key={f.id} type="button" role="radio" aria-checked={f.id === lift?.id} onClick={() => setLift(f.id)}
+                      className={btn(f.id === lift?.id ? 'primary' : 'secondary', 'sm', '!h-auto !min-h-11 !shrink !whitespace-normal !px-3 text-left')}>
+                      {said(f)}
+                    </button>
+                  ))}
+                </div>
               )}
               {tab === 'photo' && (
                 <div className="flex flex-col gap-2">
@@ -336,8 +388,8 @@ function PhotoThumb({ img, name }: { img: ImageBitmap; name: string }) {
 }
 
 /** The picture screen: from Progress, Profile, a new streak day and a new record. Mounted only while open. */
-export function JourneySheet({ open, onClose, moment }: { open: boolean; onClose: () => void; moment?: Moment }) {
+export function JourneySheet({ open, onClose, moment, start }: { open: boolean; onClose: () => void; moment?: Moment; start?: Start }) {
   // Kept while it slides out, then dropped, so the photos are freed and the next one starts fresh.
   const { mounted } = usePresence(open, '--dur-sheet-out')
-  return mounted ? <Studio open={open} onClose={onClose} moment={moment} /> : null
+  return mounted ? <Studio open={open} onClose={onClose} moment={moment} start={start} /> : null
 }

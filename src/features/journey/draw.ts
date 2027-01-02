@@ -3,7 +3,8 @@ import { text } from '@/features/member/card/drawCard'
 import { cropRect, type View } from './crop'
 import type { Figure } from './figures'
 import { ICON_INK, ICON_PATHS } from './icons'
-import { area, GAP, GROUP, ICON, isWide, MARGIN, photoBoxes, SIZES, statBoxes, TYPE, type Box, type Design, type Size } from './layout'
+import { area, GROUP, ICON, isWide, MARGIN, photoBoxes, posterBoxes, SIZES, statBoxes, TYPE, type Box, type Design, type Size } from './layout'
+import { barbell, fieldDots, liftArt, monthDots, monthName, runDots, type Art, type Dot, type LiftArt } from './posters'
 
 // The shared picture, drawn on a canvas: the same pixels are the preview, the thumbnail and the file.
 // It is made like a screen of the app: rounded flat tiles, ink on pastel, dot figures, bare filled icons, near-black ground.
@@ -13,7 +14,6 @@ import { area, GAP, GROUP, ICON, isWide, MARGIN, photoBoxes, SIZES, statBoxes, T
 
 export type Which = 'before' | 'now'
 export type Photo = { img: CanvasImageSource; width: number; height: number; view: View }
-export type Day = { day: string; short?: string; state: 'done' | 'today' | 'missed' | 'future' | 'closed' }
 export type Journey = {
   design: Design
   icon: HTMLImageElement | null
@@ -25,8 +25,10 @@ export type Journey = {
   figures: Figure[]
   photos: Partial<Record<Which, Photo>>
   streak: Figure | null
-  /** This week's Monday to Friday (yoga: the last three weekends). */
-  week: Day[]
+  /** What the one-idea posters are drawn from. */
+  art?: Art
+  /** The lift on the Lift poster. */
+  lift?: Figure | null
 }
 /** Where a photo is on the picture. */
 export type Frame = Box & { which: Which }
@@ -124,9 +126,9 @@ function figureWidth(p: Pen, f: Figure, px: number) {
   return widthOf(p, f.value, dots(p, px)) + (f.unit ? UNIT_GAP + widthOf(p, f.unit, body(p, TYPE.unit)) : 0)
 }
 /** The largest step up to `cap` at which every figure fits `w` by `h`. A dot figure stands about 0.72 of its size above the baseline. */
-function sizeFor(p: Pen, figures: Figure[], w: number, h: number, cap = TYPE.number[0]) {
+function sizeFor(p: Pen, figures: Figure[], w: number, h: number, cap = TYPE.number[0], steps = TYPE.number) {
   const fits = (px: number) => px <= cap && px * 0.72 <= h && figures.every((f) => figureWidth(p, f, px) <= w)
-  return TYPE.number.find(fits) ?? TYPE.number[TYPE.number.length - 1]
+  return steps.find(fits) ?? steps[steps.length - 1]
 }
 /** The number with its ink starting at `x`, its unit close beside it on the same baseline. */
 function figure(p: Pen, f: Figure, x: number, base: number, px: number, color = p.c.ink) {
@@ -392,48 +394,105 @@ function compareDesign(p: Pen, d: Journey, size: Size): Frame[] {
   return out
 }
 
-/** The streak large, and this week as five round days. */
-function streakDesign(p: Pen, d: Journey, size: Size) {
-  const a = area(size)
-  const f = d.streak
-  const wide = isWide(size)
-  // The week under the streak, or beside it when wide.
-  const half = (a.w - GAP) / 2
-  const weekH = 400
-  const top = wide ? { ...a, w: half } : { ...a, h: a.h - weekH - GAP }
-  if (f) statTiles(p, [top], [f])
-  const b = wide ? { ...a, x: a.x + half + GAP, w: half } : { ...a, y: a.y + top.h + GAP, h: weekH }
-  fill(p, b, RADIUS, p.c.tones[0])
-  const weekend = d.week.some((x) => x.short)
-  const px = TYPE.label[0]
-  const title = { px, rows: [weekend ? 'Weekend classes' : 'This week'], h: Math.round(px * 0.74) }
-  head(p, 'month', title, b.x + PAD, b.y + PAD, p.c.ink)
-  const slot = (b.w - 2 * PAD) / Math.max(1, d.week.length)
-  const r = Math.min(72, slot / 2 - 8)
-  // The days and their letters, centred in what is left under the title.
-  const over = PAD + title.h
-  const y = b.y + over + (b.h - over - PAD - (2 * r + 64)) / 2 + r
-  d.week.forEach((day, i) => {
-    // The first and last circles touch the padding, level with the title's edge.
-    const x = b.x + PAD + r + (d.week.length > 1 ? (i * (b.w - 2 * PAD - 2 * r)) / (d.week.length - 1) : 0)
-    const done = day.state === 'done'
-    p.ctx.save()
-    p.ctx.beginPath()
-    p.ctx.arc(x, y, done ? r : r - 5, 0, Math.PI * 2)
-    if (done) {
-      p.ctx.fillStyle = p.c.ink
-      p.ctx.fill()
-    } else {
-      p.ctx.strokeStyle = p.c.ink
-      p.ctx.lineWidth = 10
-      p.ctx.globalAlpha = day.state === 'today' ? 1 : 0.3
-      p.ctx.stroke()
+function disc(p: Pen, d: Dot, color: string) {
+  p.ctx.fillStyle = color
+  p.ctx.beginPath()
+  p.ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2)
+  p.ctx.fill()
+}
+function ring(p: Pen, d: Dot, color: string) {
+  p.ctx.strokeStyle = color
+  p.ctx.lineWidth = d.r * 0.32
+  p.ctx.beginPath()
+  p.ctx.arc(d.x, d.y, d.r * 0.84, 0, Math.PI * 2)
+  p.ctx.stroke()
+}
+/** White dots, the newest in the accent. */
+const newestLast = (p: Pen, dots: Dot[]) => dots.forEach((d, i) => disc(p, d, i === dots.length - 1 ? p.c.hero : p.c.white))
+
+/** Plates only where the bar's weight is really known; otherwise a plain dumbbell or weight stack that claims none. */
+function liftDrawing(p: Pen, art: LiftArt, b: Box) {
+  const pillIn = (x: number, y: number, w: number, h: number, color: string) => fill(p, { x, y, w, h }, Math.min(w, h) / 2, color)
+  const cx = b.x + b.w / 2
+  const cy = b.y + b.h / 2
+  const u = Math.min(b.w / 900, b.h / 600, 1.2)
+  if (art.kind === 'barbell') {
+    const { bar, discs } = barbell(art.side, b)
+    bar.forEach((x) => pillIn(x.x, x.y, x.w, x.h, p.c.white))
+    discs.forEach((x) => pillIn(x.x, x.y, x.w, x.h, p.c.hero))
+  } else if (art.kind === 'dumbbell') {
+    pillIn(cx - 330 * u, cy - 28 * u, 660 * u, 56 * u, p.c.white)
+    for (const side of [-1, 1]) {
+      pillIn(cx + side * 200 * u - 55 * u, cy - 220 * u, 110 * u, 440 * u, p.c.hero)
+      pillIn(cx + side * 320 * u - 45 * u, cy - 150 * u, 90 * u, 300 * u, p.c.hero)
     }
-    p.ctx.restore()
-    if (p.thumb) return
-    text(p.ctx, day.short ?? day.day.charAt(0), x, y + r + 64, { font: body(p, px), color: p.c.ink, align: 'center' })
+  } else if (art.kind === 'stack') {
+    pillIn(cx - 16 * u, cy - 320 * u, 32 * u, 150 * u, p.c.white)
+    for (let i = 0; i < 6; i++) pillIn(cx - 250 * u, cy - 190 * u + i * 88 * u, 500 * u, 72 * u, p.c.hero)
+    // The pin, through the third plate and out of its side.
+    pillIn(cx + 150 * u, cy + 2 * u, 160 * u, 40 * u, p.c.white)
+    disc(p, { x: cx + 310 * u, y: cy + 22 * u, r: 34 * u }, p.c.white)
+  } else if (art.kind === 'reps') {
+    newestLast(p, fieldDots(art.n, b))
+  } else {
+    // A clock of sixty: the seconds past the minute, whole minutes as dots inside.
+    const r = Math.min(b.w, b.h) * 0.46
+    const seconds = art.seconds % 60 || 60
+    for (let i = 0; i < 60; i++) {
+      const a = (i / 60) * Math.PI * 2 - Math.PI / 2
+      disc(p, { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, r: r * 0.038 }, i < seconds ? p.c.hero : p.c.empty)
+    }
+    const minutes = Math.ceil(art.seconds / 60) - 1
+    if (minutes > 0) fieldDots(minutes, { x: cx - r * 0.55, y: cy - r * 0.55, w: r * 1.1, h: r * 1.1 }).forEach((d) => disc(p, d, p.c.white))
+  }
+}
+
+/** What a poster draws, its one number and its one line; nothing when there is not enough to draw. */
+function posterParts(d: Journey) {
+  const art = d.art
+  if (d.design === 'lift') {
+    const f = d.lift
+    const drawing = f && liftArt(f)
+    return f && drawing ? { f, line: sentence(f.label), paint: (p: Pen, b: Box) => liftDrawing(p, drawing, b) } : null
+  }
+  if (!art) return null
+  const count = (n: number, line: string, paint: (p: Pen, b: Box) => void) => ({ f: { id: d.design, kind: 'visits', value: String(n), unit: '', label: line } as Figure, line: sentence(line), paint })
+  if (d.design === 'visits') return art.visits ? count(art.visits, art.visits === 1 ? 'visit' : 'visits', (p, b) => newestLast(p, fieldDots(art.visits, b))) : null
+  if (d.design === 'streak') return d.streak && art.run.length ? count(art.run.length, d.streak.label, (p, b) => newestLast(p, runDots(art.run, art.yoga, b))) : null
+  const m = art.month
+  if (!m) return null
+  const trained = m.days.filter((x) => x !== undefined).length
+  return count(trained, `days in ${monthName(m.month)}`, (p, b) => {
+    const dots = monthDots(m, b)
+    const newest = dots.map((x) => x.state !== 'rest').lastIndexOf(true)
+    dots.forEach((x, i) => {
+      if (x.state === 'untimed') ring(p, x, i === newest ? p.c.hero : p.c.white)
+      else disc(p, x, x.state === 'rest' ? p.c.empty : i === newest ? p.c.hero : p.c.white)
+    })
   })
-  frameLine(p, d, size)
+}
+
+/** One idea: the drawing, one number, one short line, then the gym, the first name and markr., all small. */
+function posterDesign(p: Pen, d: Journey, size: Size) {
+  const parts = posterParts(d)
+  if (!parts) return statsDesign(p, d, size)
+  const { art, who, line, words } = posterBoxes(size)
+  parts.paint(p, art)
+  const { f } = parts
+  const px = sizeFor(p, [f], words, TYPE.poster[0], TYPE.poster[0], TYPE.poster)
+  figure(p, f, MARGIN, line - TYPE.name - 24, px, p.c.white)
+  if (p.thumb) return
+  const font = body(p, TYPE.name)
+  text(p.ctx, clip(p, parts.line, words, font), MARGIN, line, { font, color: p.c.white })
+  const small = body(p, TYPE.name, 500)
+  const markr = 190 + GROUP
+  const wide = isWide(size)
+  const room = words - (wide ? 0 : markr)
+  // A long gym name is cut before the member's own is.
+  const own = d.gym && d.name ? `, ${d.name}` : ''
+  const name = d.gym ? clip(p, d.gym, room - widthOf(p, own, small), small) + own : d.name
+  if (name) text(p.ctx, clip(p, name, room, small), MARGIN, who, { font: small, color: p.c.white })
+  drawMarkr(p.ctx, wide ? MARGIN : SIZES[size].w - MARGIN, SIZES[size].bottom, TYPE.name, wide ? 'left' : 'right', p.c.white)
 }
 
 function statsDesign(p: Pen, d: Journey, size: Size) {
@@ -467,8 +526,8 @@ export function drawJourney(canvas: HTMLCanvasElement, d: Journey, size: Size, s
   let frames: Frame[] = []
   if (d.design === 'photo') frames = photoDesign(p, d, size)
   else if (d.design === 'compare') frames = compareDesign(p, d, size)
-  else if (d.design === 'streak') streakDesign(p, d, size)
-  else statsDesign(p, d, size)
+  else if (d.design === 'stats') statsDesign(p, d, size)
+  else posterDesign(p, d, size)
   ctx.restore()
   return frames
 }

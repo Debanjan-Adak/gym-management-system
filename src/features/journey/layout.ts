@@ -1,7 +1,7 @@
 // Where everything goes on the picture, in its own pixels. No drawing here, so it can be tested.
 
 export type Size = '3:4' | '9:16' | '16:9'
-export type Design = 'stats' | 'photo' | 'compare' | 'streak'
+export type Design = 'visits' | 'lift' | 'streak' | 'month' | 'stats' | 'photo' | 'compare'
 export type Box = { x: number; y: number; w: number; h: number }
 
 export const MARGIN = 64
@@ -25,6 +25,8 @@ export const TYPE = {
   /** Dot figures: the large one starts at the first, the others at `others`. */
   number: [288, 240, 192, 168, 144, 120, 96],
   others: 168,
+  /** A poster's one number. */
+  poster: [384, 336, 288, 240, 192, 168],
 }
 // A 9:16 story keeps its top 250 and bottom 340 px clear: the apps lay their own buttons there.
 export const SIZES: Record<Size, { w: number; h: number; top: number; bottom: number }> = {
@@ -35,7 +37,7 @@ export const SIZES: Record<Size, { w: number; h: number; top: number; bottom: nu
 /** On a wide picture with photos, the column left of them that holds all the words. */
 export const PANEL = 760
 /** How many stats each design takes. */
-export const LIMITS: Record<Design, number> = { stats: 6, photo: 3, compare: 3, streak: 0 }
+export const LIMITS: Record<Design, number> = { visits: 0, lift: 0, streak: 0, month: 0, stats: 6, photo: 3, compare: 3 }
 
 export const isWide = (size: Size) => SIZES[size].w > SIZES[size].h
 
@@ -77,6 +79,19 @@ export function statBoxes(n: number, b: Box): Box[] {
     wide ? { ...b, w: hero } : { ...b, h: hero },
     ...split(rest.y, rest.h, rows).flatMap(([y, h]) => row({ ...rest, y, h }, cols)),
   ]
+}
+
+/** A one-idea poster: the room for its drawing, and the baselines under or beside it. */
+export function posterBoxes(size: Size) {
+  const { w, top, bottom } = SIZES[size]
+  if (isWide(size)) {
+    // The words hold the left column; the drawing has the rest.
+    return { art: { x: PANEL, y: top, w: w - PANEL - MARGIN, h: bottom - top }, who: top + TYPE.name, line: bottom - 240, words: PANEL - 2 * MARGIN }
+  }
+  // From the foot up: who and markr., then a wider gap, the line, and the number over it.
+  const line = bottom - TYPE.name - 2 * GROUP
+  const y = top + GROUP
+  return { art: { x: MARGIN, y, w: w - 2 * MARGIN, h: line - TYPE.poster[0] - 2 * GROUP - y }, who: bottom, line, words: w - 2 * MARGIN }
 }
 
 /** The photo designs: where the photos go (one or two) and where the open figures go. */
