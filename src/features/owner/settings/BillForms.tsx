@@ -111,17 +111,21 @@ export function AutoBillsForm({ settings: s, ...state }: Props) {
       send={(v): BillingSettingsUpdate => v}
       saveLabel="Save automatic bills"
       done="Automatic bills saved"
-      // Turning one on makes real bills and notifies members, so it is asked. What these say follows public.run_billing_jobs.
+      // Turning one on, or billing renewals earlier, makes real bills and notifies members tonight, so it is asked.
+      // What these say follows public.run_billing_jobs.
       ask={(v) => {
-        const renewal = v.auto_renewal_invoices && !s.auto_renewal_invoices
-        const pt = v.auto_pt_invoices && !s.auto_pt_invoices
-        if (!renewal && !pt) return null
         const days = v.renewal_invoice_days_before
+        const renewalOn = v.auto_renewal_invoices && !s.auto_renewal_invoices
+        const ptOn = v.auto_pt_invoices && !s.auto_pt_invoices
+        const earlier = v.auto_renewal_invoices && s.auto_renewal_invoices && days > s.renewal_invoice_days_before
+        if (!renewalOn && !ptOn && !earlier) return null
         const body = [
-          renewal && `members whose plan ends within ${days} ${days === 1 ? 'day' : 'days'} get a renewal bill and a notification`,
-          pt && 'members with a monthly PT fee that is not billed yet get a bill and a notification, then every month',
+          (renewalOn || earlier) && `members whose plan ends within ${days} ${days === 1 ? 'day' : 'days'} get a renewal bill and a notification`,
+          ptOn && 'members with a monthly PT fee that is not billed yet get a bill and a notification, then every month',
         ].filter(Boolean).join(', and ')
-        return { title: 'Turn on automatic bills?', body: `From tonight, ${body}.`, confirm: 'Turn on' }
+        return renewalOn || ptOn
+          ? { title: 'Turn on automatic bills?', body: `From tonight, ${body}.`, confirm: 'Turn on' }
+          : { title: 'Bill earlier?', body: `From tonight, ${body}.`, confirm: 'Save' }
       }}
     >
       {({ register, watch, setValue, resetField, formState: { errors: e } }) => {

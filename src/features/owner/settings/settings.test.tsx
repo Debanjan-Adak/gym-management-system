@@ -58,10 +58,17 @@ describe('automatic bills are not turned on without the question', () => {
     press({}, { auto_renewal_invoices: true })
     expect(asked.mock.calls[0][0].body).toBe('From tonight, members whose plan ends within 7 days get a renewal bill and a notification.')
   })
-  it('saves at once when turning off or changing the days', () => {
+  it('asks before billing renewals earlier', () => {
+    press({ auto_renewal_invoices: true }, { renewal_invoice_days_before: 14 })
+    expect(save).not.toHaveBeenCalled()
+    expect(asked.mock.calls[0][0]).toMatchObject({ title: 'Bill earlier?', confirm: 'Save', body: 'From tonight, members whose plan ends within 14 days get a renewal bill and a notification.' })
+  })
+  it('saves at once when turning off, lowering the days or leaving them', () => {
     press({ auto_renewal_invoices: true }, { auto_renewal_invoices: false })
     press({ auto_renewal_invoices: true }, { renewal_invoice_days_before: 3 })
+    press({ auto_renewal_invoices: true }, { renewal_invoice_days_before: 7 })
+    press({}, { renewal_invoice_days_before: 14 })
     expect(asked).not.toHaveBeenCalled()
-    expect(save).toHaveBeenCalledTimes(2)
+    expect(save).toHaveBeenCalledTimes(4)
   })
 })
